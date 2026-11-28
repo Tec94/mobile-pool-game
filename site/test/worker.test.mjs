@@ -111,3 +111,26 @@ test('a second signup fills a name and ref the first left empty, keeps the first
     assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
   } finally { globalThis.fetch = real; }
 });
+test('a siteverify call that hangs is cut off after 4 s and stored as human 0', async () => {
+  const real = globalThis.fetch, timeout = AbortSignal.timeout; let ms;
+  AbortSignal.timeout = n => { ms = n; return AbortSignal.abort(new DOMException('timed out', 'TimeoutError')); }; // run the cut-off now
+  globalThis.fetch = (url, init) => new Promise((ok, no) => { if (init.signal?.aborted) no(init.signal.reason); init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
+  try {
+    tries = 0;
+    const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'slow@x.co', 'cf-turnstile-response': 'good' }) }), { ...env, TURNSTILE_SECRET: 's' });
+    assert.equal(r.status, 200); assert.equal(ms, 4000);
+    assert.equal(rows.find(r => r[0] === 'slow@x.co')[5], 0);
+  } finally { globalThis.fetch = real; AbortSignal.timeout = timeout; }
+});
+test('Turnstile on with no secret is logged as an error, and the signup is still stored unchecked', async () => {
+  const error = console.error, said = []; console.error = (...a) => said.push(a);
+  try {
+    tries = 0;
+    assert.equal((await post('{"email":"nosecret@x.co"}', 'application/json')).status, 200);
+    assert.deepEqual(said, []); // TURNSTILE unset: nothing to say
+    tries = 0;
+    const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"email":"nosecret2@x.co"}' }), { ...env, TURNSTILE: 'on' });
+    assert.equal(r.status, 200); assert.equal(rows.find(r => r[0] === 'nosecret2@x.co')[5], null);
+    assert.deepEqual(said, [['TURNSTILE=on but TURNSTILE_SECRET is unset']]);
+  } finally { console.error = error; }
+});

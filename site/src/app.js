@@ -9,7 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
-import { joined } from './join.mjs';
+import { joined, token } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -477,15 +477,15 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
     f.addEventListener('submit', async e => {
       e.preventDefault();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return bad(email.value.trim() ? 'That email does not look right.' : 'Type your email to join.');
-      btn.disabled = true;
+      const label = btn.firstChild, was = label.textContent; btn.disabled = true; label.textContent = 'Joining…';
       const box = f.querySelector('.cf-turnstile');
-      for (let i = 0; i < 30 && window.turnstile && !turnstile.getResponse(box); i++) await new Promise(r => setTimeout(r, 100)); // the invisible check may still be running
+      if (window.turnstile) await token(() => turnstile.getResponse(box)); // no script (blocked): send at once
       try {
         const r = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
         if (await joined(r)) done(true); else if (r.ok) throw 0; else if (r.status === 400) bad('That email does not look right.'); else throw 0;
       } catch { note.textContent = 'That did not go through. Try again.'; }
       try { turnstile.reset(box); } catch {} // a token works once
-      btn.disabled = false;
+      btn.disabled = false; label.textContent = was;
     });
   }
 }

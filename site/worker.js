@@ -21,6 +21,7 @@ export async function join(req, env) {
   // Turnstile: the page sends a token only a real browser gets. It never refuses anyone: a failed check is stored with human = 0,
   // a passed one with 1, so a real person whose browser fails the check is still on the list. NULL = not checked
   // (secret unset, or TURNSTILE "off" in wrangler.jsonc vars).
+  if (env.TURNSTILE === 'on' && !env.TURNSTILE_SECRET) console.error('TURNSTILE=on but TURNSTILE_SECRET is unset');
   const check = env.TURNSTILE !== 'off' && env.TURNSTILE_SECRET ? +(await human(form['cf-turnstile-response'], req, env)) : null;
   // A second signup with the same email gets the same answer, so the page never tells who is on the list. It only fills
   // a name or ref the first left empty, and a passed check upgrades human; nothing it sends replaces what is stored.
@@ -39,9 +40,10 @@ async function human(token, req, env) {
   body.append('secret', env.TURNSTILE_SECRET); body.append('response', token);
   const ip = req.headers.get('cf-connecting-ip'); if (ip) body.append('remoteip', ip);
   try {
-    const r = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body })).json();
+    // A slow Cloudflare must not hold the signup: past 4 s it is stored with human 0.
+    const r = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body, signal: AbortSignal.timeout(4000) })).json();
     return r.success === true;
-  } catch { return false; } // Cloudflare's check is down: refuse rather than let bots in
+  } catch { return false; } // Cloudflare's check is down or slow: store human 0, never refuse
 }
 
 // www and the old workers.dev address send pages to the real domain, keeping path and query (so ?ref= still counts).
