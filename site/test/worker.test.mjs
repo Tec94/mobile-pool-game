@@ -18,9 +18,18 @@ test('refuses a bad email and a bad body', async () => {
   for (const b of ['{"email":"nope"}', '{"email":["a@b.co"]}', 'not json', 'null']) assert.equal((await post(b)).status, 400, b);
   assert.equal(rows.length, 1);
 });
-test('a filled honeypot is answered but not stored', async () => {
-  assert.equal((await post(JSON.stringify({ email: 'bot@example.com', website: 'x' }))).status, 200);
-  assert.equal(rows.length, 1);
+test('a filled honeypot is answered but not stored, and logged with no address', async () => {
+  const warn = console.warn, said = []; console.warn = (...a) => said.push(a);
+  try {
+    const r = await post(JSON.stringify({ email: 'bot@example.com', fax_ext_hp: 'x' }));
+    assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true });
+    assert.equal(rows.length, 1);
+    assert.deepEqual(said, [['waitlist_honeypot_hit']]);
+  } finally { console.warn = warn; }
+});
+test('a website field a browser autofilled does not drop a real signup', async () => {
+  assert.equal((await post(JSON.stringify({ email: 'auto@example.com', website: 'https://me.example' }))).status, 200);
+  const i = rows.findIndex(r => r[0] === 'auto@example.com'); assert.ok(i >= 0, 'stored'); rows.splice(i, 1);
 });
 test('a plain form post is stored and sent back to the page', async () => {
   const r = await post('email=a%40b.co&name=', 'application/x-www-form-urlencoded');

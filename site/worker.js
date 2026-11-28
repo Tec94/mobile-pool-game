@@ -15,7 +15,8 @@ export async function join(req, env) {
   if (!form || typeof form !== 'object') return reply(false, 400, 'body');
   const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const email = text(form.email, 255).toLowerCase();
-  if (form.website) return reply(true, 200); // the hidden field only a bot fills: say yes, store nothing
+  // The hidden field only a bot fills (named so no autofill or password manager does): say yes, store nothing. No address in the log.
+  if (form.fax_ext_hp) { console.warn('waitlist_honeypot_hit'); return reply(true, 200); }
   if (email.length > 254 || !EMAIL.test(email)) return reply(false, 400, 'email');
   // Turnstile: the page sends a token only a real browser gets. It never refuses anyone: a failed check is stored with human = 0,
   // a passed one with 1, so a real person whose browser fails the check is still on the list. NULL = not checked
