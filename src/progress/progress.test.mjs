@@ -486,3 +486,22 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([hurt.keep({ ...hurt.profile(), coins: 9 }), (await app()).profile().coins], [true, 9], 'and saves go ahead from it');
   ok('a damaged saved profile is kept until the player starts again');
 }
+{ // a profile save that fails: nothing reports a pay, cue or rating as saved, and the profile in memory stays as on disk
+  const disk = globalThis.__disk; disk.clear(); // the fake file system of the block above
+  const a = await import('../progress.ts?fail'), was = a.profile();
+  globalThis.__fail = 'profile.new.json';
+  eq([a.keep({ ...was, coins: 9 }), a.profile()], [false, was], 'keep: false, the profile unchanged');
+  const g = a.award({ xp: 500, coins: 5 }, 'house');
+  eq([g.saved, a.profile()], [false, was], 'award: not saved, and no level-up or coins kept');
+  eq([a.unlockCue('surveyor'), a.profile().owned], [false, ['house']], 'unlockCue: not saved');
+  eq([a.maxPick('spin'), a.profile().maxxed], [false, undefined], 'maxPick: not saved');
+  eq([a.ramOwed(true), a.profile().ram], [false, undefined], 'ramOwed: not saved');
+  eq([a.featsDone({ heater: 1 }, true), a.profile().owned], [{ got: [], saved: false }, ['house']], 'featsDone: not saved, so no new cue to show');
+  eq(a.rivalDone(8, true, 7, 'even'), { from: was.rival[8].rating, to: was.rival[8].rating, saved: false }, 'rivalDone: not saved, the rating stays');
+  globalThis.__fail = undefined;
+  eq([a.award({ xp: 500, coins: 5 }).saved, a.profile().xp, readProfile(disk.get('profile.json')).xp], [true, 500, 500], 'the next save goes ahead');
+  eq([a.unlockCue('surveyor'), a.unlockCue('surveyor'), a.maxPick('spin'), a.ramOwed(true)], [true, true, true, true], 'saved, or nothing to save');
+  const r = a.rivalDone(8, true, 7, 'even');
+  eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { got: ['Aura'], saved: true }], 'a saved rating moves, a saved feat shows its cue');
+  ok('a failed profile save is reported, and nothing is kept as if saved');
+}
