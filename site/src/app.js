@@ -9,6 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
+import { joined } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -481,7 +482,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
       for (let i = 0; i < 30 && window.turnstile && !turnstile.getResponse(box); i++) await new Promise(r => setTimeout(r, 100)); // the invisible check may still be running
       try {
         const r = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
-        if (r.ok) done(true); else if (r.status === 400) bad('That email does not look right.'); else throw 0;
+        if (await joined(r)) done(true); else if (r.ok) throw 0; else if (r.status === 400) bad('That email does not look right.'); else throw 0;
       } catch { note.textContent = 'That did not go through. Try again.'; }
       try { turnstile.reset(box); } catch {} // a token works once
       btn.disabled = false;

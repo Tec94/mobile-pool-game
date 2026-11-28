@@ -5,7 +5,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export async function join(req, env) {
   const json = (req.headers.get('content-type') || '').includes('json');
   const reply = (ok, status, error) => (json ? Response.json({ ok, error }, { status })
-    : Response.redirect(new URL(ok ? '/?joined=1#join' : '/?error=1#join', req.url), 303));
+    : Response.redirect(new URL(ok ? '/?joined=1#join' : `/?error=${error}#join`, req.url), 303)); // the page names the trouble from ?error=
   // Another site's page must not post here in a visitor's name, and one address gets five tries a minute.
   const origin = req.headers.get('origin');
   if (origin && origin !== new URL(req.url).origin) return reply(false, 403, 'origin');

@@ -80,6 +80,6 @@ test('a signup the database did not store is not answered as joined', async () =
     const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"email":"g@h.co"}' }), down);
     assert.equal(r.status, 503); assert.deepEqual(await r.json(), { ok: false, error: 'db' });
     const f = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=g%40h.co' }), down);
-    assert.equal(f.status, 303); assert.match(f.headers.get('location'), /error=1/);
+    assert.equal(f.status, 303); assert.equal(new URL(f.headers.get('location')).href, 'https://x.test/?error=db#join');
   }
 });
