@@ -36,7 +36,7 @@ import { tourMatch as tm, type TourMatch as TM } from './src/tournament/match';
 import { DRAG, guideLen, nearest, pointAt, previewPower, rollOut, shorten, swing, TAP_MS, tapAim } from './src/shot/aim';
 import { farAhead, farGuide, type Guide, type GuideAsk, nearGuide } from './src/shot/far';
 import { guidePacer } from './src/shot/pacer';
-import { award, featsDone, keep, matchLeft, matchOpen, maxPick, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone, unlockCue } from './src/progress';
+import { award, featsDone, keep, matchLeft, matchOpen, maxPick, ownStats, passPlayPay, payRun, profile, profileDamaged, ramOwed, resetProfile, rivalDone, unlockCue } from './src/progress';
 import { shown, tenth } from './src/progress/rival';
 import { clear, clearFeats, isOpen, par, SCENARIOS, type Scenario, starCount, starsFor } from './src/scenarios/scenarios';
 import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk } from './src/daily/daily';
@@ -99,9 +99,12 @@ const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientati
 function Root() {
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
   const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : loadSettings()), [screen, go] = useState<Screen | typeof PLAY[number]>(CLIP ? 'ai' : 'home');
-  const [done, setDone] = useState(loadDone), [lesson, setLesson] = useState(0);
+  const [learnFile] = useState(loadDone), [done, setDone] = useState(learnFile.data), [lesson, setLesson] = useState(0);
   const learn = (i: number) => { setLesson(i); go('lesson'); };
-  const [stars, setStars] = useState(loadStars), [scen, setScen] = useState(0);
+  const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
+  // A damaged lessons or stars file is not saved over (no pay, as for a failed save) until the player starts again on Home.
+  const [hurt, setHurt] = useState({ learn: learnFile.damaged, stars: starFile.damaged });
+  const startFresh = () => { resetProfile(); if (hurt.learn) { saveDone([]); setDone([]); } if (hurt.stars) saveStars({}); setHurt({ learn: false, stars: false }); };
   const play = (i: number) => { setScen(i); go('scenario'); };
   // A scenario cleared: its new stars pay once, and only when saved; a first clear also counts toward the feats.
   // shortcut: tries start again when the scenario is left, so the par star can be retried from 1; keep them per table if that matters.
@@ -109,7 +112,7 @@ function Root() {
     const had = stars[s.id] ?? 0, c = clear(s, had, tries, guideOff, profile().cue);
     if (!c.n) return { ...c, saved: true };
     const now = { ...stars, [s.id]: c.bits };
-    if (!saveStars(now)) return { ...c, saved: false }; // unsaved stars stay unearned, so a later clear pays them
+    if (hurt.stars || !saveStars(now)) return { ...c, saved: false }; // unsaved stars stay unearned, so a later clear pays them
     setStars(now);
     if (!had) keep(clearFeats(profile(), s));
     return { ...c, saved: true, gained: award(c.pay, profile().cue) }; // the scenario played the player's own cue
@@ -143,7 +146,7 @@ function Root() {
   const pass = (id: string) => { // true = paid
     if (done.includes(id)) return false;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
-    setDone(now); const saved = saveDone(now); if (saved) award(LESSON_PAY);
+    setDone(now); const saved = !hurt.learn && saveDone(now); if (saved) award(LESSON_PAY);
     if (now.length >= PENCIL_AT) unlockCue('surveyor');
     return saved;
   };
@@ -185,7 +188,7 @@ function Root() {
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => setScen(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => { match.current = tourMatch(); if (match.current) go('tourMatch'); }} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={hurt.learn || hurt.stars || profileDamaged()} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => { match.current = tourMatch(); if (match.current) go('tourMatch'); }} />}
   </>;
 }
 

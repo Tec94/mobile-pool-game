@@ -142,21 +142,23 @@ import { addDays, addMonths, armChalk, chalkResult, dailyClear, dailyPick, dayKe
   const { LESSONS } = await import('../learn/lessons.ts'), { SCENARIOS } = await import('../scenarios/scenarios.ts');
   const [l1, l2] = LESSONS.map(l => l.id), s1 = SCENARIOS[0].id;
   disk.set('learn.json', JSON.stringify([l1]));
-  assert.deepStrictEqual(loadDone(), [l1], 'a learn.json from before still loads');
+  assert.deepStrictEqual(loadDone(), { data: [l1], damaged: false }, 'a learn.json from before still loads');
   assert(saveDone([l1, l2]), 'lessons saved');
   assert.deepStrictEqual(JSON.parse(disk.get('learn.bak.json')), [l1], 'the old list is the backup');
   disk.set('learn.json', '["les');
-  assert.deepStrictEqual(loadDone(), [l1], 'a damaged lessons file falls back to the backup: no lesson pays twice');
+  assert.deepStrictEqual(loadDone(), { data: [l1], damaged: false }, 'a damaged lessons file falls back to the backup: no lesson pays twice');
   disk.set('scenarios.json', JSON.stringify({ [s1]: 1 }));
-  assert.deepStrictEqual(loadStars(), { [s1]: 1 }, 'a scenarios.json from before still loads');
+  assert.deepStrictEqual(loadStars(), { data: { [s1]: 1 }, damaged: false }, 'a scenarios.json from before still loads');
   assert(saveStars({ [s1]: 3 }), 'stars saved');
   disk.set('scenarios.json', '{');
-  assert.deepStrictEqual(loadStars(), { [s1]: 1 }, 'damaged stars fall back to the backup');
+  assert.deepStrictEqual(loadStars(), { data: { [s1]: 1 }, damaged: false }, 'damaged stars fall back to the backup');
+  disk.set('scenarios.bak.json', '{'); disk.set('learn.bak.json', '[');
+  assert.deepStrictEqual([loadStars(), loadDone()], [{ data: {}, damaged: true }, { data: [], damaged: true }], 'every file damaged: damaged, do not save over them');
   disk.set('daily.json', '[]'); disk.delete('daily.new.json');
   assert.deepStrictEqual(loadDaily(today).daily, a, 'a list is not a daily file: the backup loads');
   disk.clear(); saveDone([l1]); globalThis.__full = true;
   assert(!saveDone([l1, l2]), 'a move that fails is no save');
   globalThis.__full = false;
-  assert.deepStrictEqual(loadDone(), [l1], 'and the failed save is gone, so the lesson it would have paid is not shown as passed');
+  assert.deepStrictEqual(loadDone().data, [l1], 'and the failed save is gone, so the lesson it would have paid is not shown as passed');
   console.log('lesson and star files: all checks passed');
 }

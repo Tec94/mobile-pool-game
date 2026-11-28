@@ -11,9 +11,15 @@ import { type Mood, rate, score, START } from './progress/rival';
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
 const PASS_PLAY: Pay = { xp: 40, coins: 20 };
 export const passPlayPay = (day: string, lost: string) => passPlay(profile(), day, lost, PASS_PLAY);
-let me: Profile | null = null;
-export const profile = () => (me ??= loadProfile());
-export function keep(p: Profile) { me = p; saveProfile(p); }
+let me: Profile | null = null, damaged = false;
+const load = () => { const l = loadProfile(); damaged = l.damaged; return l.data; };
+export const profile = () => (me ??= load());
+// Save the profile. false = not saved: the files on the phone are damaged and the player has not chosen to start again,
+// so they stay there to recover.
+export function keep(p: Profile) { profile(); if (damaged) return false; me = p; saveProfile(p); return true; }
+export const profileDamaged = () => (profile(), damaged);
+// The player chose to start again over a damaged save: the new profile is saved over it.
+export function resetProfile() { profile(); damaged = false; return keep(me!); }
 // Add the pay and save. cue = the player's own cue played for it (not a matched cue), which earns the XP as mastery.
 // Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.

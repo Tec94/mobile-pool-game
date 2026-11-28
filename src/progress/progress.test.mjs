@@ -465,3 +465,24 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([readProfile(JSON.stringify(p)).maxxed, readProfile(JSON.stringify({ ...p, maxxed: 'luck' })).maxxed], ['spin', undefined], 'the pick is saved and read defensively');
   ok('the Maxxed\'s Statmaxxing');
 }
+{ // the saved profile on the phone: a damaged save is never written over unasked (expo-file-system faked as in daily.test.mjs)
+  const disk = new Map(); globalThis.__DEV__ = false; globalThis.__disk = disk;
+  const fake = `export const Paths = { document: '' }; const d = globalThis.__disk;
+    export class File { constructor(_, n) { this.n = n } get exists() { return d.has(this.n) } textSync() { if (!d.has(this.n)) throw Error('none'); return d.get(this.n) }
+      writeSync(t) { if (globalThis.__fail === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
+  const { registerHooks } = await import('node:module');
+  registerHooks({ resolve: (s, c, next) => (s === 'expo-file-system' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true }
+    : next(/^\.\.?\//.test(s) && !/\.(ts|mjs|js)\b/.test(s) ? `${s}.ts` : s, c)) }); // src/progress.ts imports without the extension, as the app does
+  const { loadProfile } = await import('./save.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?${++fresh}`); // a new launch: the profile is loaded again
+  eq(loadProfile(), { data: readProfile(null), damaged: false }, 'no file: a new profile, safe to save');
+  disk.set('profile.json', '{"xp":12'); disk.set('profile.bak.json', '{oops');
+  eq(loadProfile(), { data: readProfile(null), damaged: true }, 'a damaged profile and backup: damaged, do not save over them');
+  const hurt = await app();
+  eq([hurt.profileDamaged(), hurt.keep({ ...hurt.profile(), coins: 9 }), hurt.profile().coins], [true, false, 0], 'keep refuses, and the profile in memory stays');
+  eq([disk.get('profile.json'), disk.get('profile.bak.json'), disk.has('profile.new.json')], ['{"xp":12', '{oops', false], 'the damaged files are still there to recover');
+  hurt.award({ xp: 50, coins: 5 }); eq([hurt.profile().xp, disk.get('profile.json')], [0, '{"xp":12'], 'a match pay is not saved over them either');
+  eq([hurt.resetProfile(), hurt.profileDamaged(), readProfile(disk.get('profile.json'))], [true, false, readProfile(null)], 'the player chose to start again: a new profile is saved');
+  eq([hurt.keep({ ...hurt.profile(), coins: 9 }), (await app()).profile().coins], [true, 9], 'and saves go ahead from it');
+  ok('a damaged saved profile is kept until the player starts again');
+}

@@ -29,5 +29,6 @@ export function saveJson(base: string, o: object) {
     if (__DEV__) console.warn(`${base} not saved`, e); return false;
   }
 }
-export const loadProfile = (): Profile => readProfile(loadJson('profile') ?? null);
+// damaged = there are files but none can be read: a new profile, but saving over them waits for the player (progress.ts).
+export function loadProfile() { const t = loadJson('profile'); return { data: readProfile(t ?? null), damaged: t === undefined }; }
 export const saveProfile = (p: Profile) => saveJson('profile', p);
