@@ -23,8 +23,12 @@ export async function join(req, env) {
   const check = env.TURNSTILE !== 'off' && env.TURNSTILE_SECRET ? +(await human(form['cf-turnstile-response'], req, env)) : null;
   // A second signup with the same email changes nothing (but a passed check upgrades it) and gets the same answer,
   // so the page never tells who is on the list.
-  await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = 1 WHERE excluded.human = 1')
-    .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check).run();
+  // A row the database did not store (an error or success false) is no signup: the page must not say joined.
+  try {
+    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = 1 WHERE excluded.human = 1')
+      .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check).run();
+    if (res?.success === false) return reply(false, 503, 'db');
+  } catch { return reply(false, 503, 'db'); }
   return reply(true, 200);
 }
 

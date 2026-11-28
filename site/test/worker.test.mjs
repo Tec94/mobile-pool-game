@@ -74,3 +74,12 @@ test('the Turnstile check never refuses: it marks the row human 1 or 0', async (
     assert.equal(human('t5@x.co'), null); // switched off: not checked
   } finally { globalThis.fetch = real; }
 });
+test('a signup the database did not store is not answered as joined', async () => {
+  for (const run of [async () => ({ success: false }), async () => { throw Error('D1 down'); }]) {
+    tries = 0; const down = { ...env, DB: { prepare: () => ({ bind: () => ({ run }) }) } };
+    const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"email":"g@h.co"}' }), down);
+    assert.equal(r.status, 503); assert.deepEqual(await r.json(), { ok: false, error: 'db' });
+    const f = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=g%40h.co' }), down);
+    assert.equal(f.status, 303); assert.match(f.headers.get('location'), /error=1/);
+  }
+});
