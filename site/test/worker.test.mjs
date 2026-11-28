@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import worker, { join } from '../worker.js';
 
@@ -82,4 +83,22 @@ test('a signup the database did not store is not answered as joined', async () =
     const f = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=g%40h.co' }), down);
     assert.equal(f.status, 303); assert.equal(new URL(f.headers.get('location')).href, 'https://x.test/?error=db#join');
   }
+});
+test('a second signup fills a name and ref the first left empty, keeps the first ones, and only upgrades human', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(':memory:'); // the real SQL, on SQLite as D1 runs it
+  db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const d1 = { ...env, DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { db.prepare(sql).run(...v); return { success: true }; } }) }) } };
+  const real = globalThis.fetch; globalThis.fetch = async (url, init) => Response.json({ success: init.body.get('response') === 'good' });
+  const go = (body, e = d1) => { tries = 0; return join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), e); };
+  const row = () => ({ ...db.prepare('SELECT name, ref, human FROM signups WHERE email = ?').get('k@l.co') });
+  try {
+    await go({ email: 'k@l.co' });
+    assert.deepEqual(row(), { name: null, ref: null, human: null });
+    await go({ email: 'K@l.co', name: 'Kay', ref: 'ig' });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: null });
+    await go({ email: 'k@l.co', name: 'Other', ref: 'tt', 'cf-turnstile-response': 'good' }, { ...d1, TURNSTILE_SECRET: 's' });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
+    await go({ email: 'k@l.co', 'cf-turnstile-response': 'bad' }, { ...d1, TURNSTILE_SECRET: 's' });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
+  } finally { globalThis.fetch = real; }
 });

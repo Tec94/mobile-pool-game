@@ -21,11 +21,11 @@ export async function join(req, env) {
   // a passed one with 1, so a real person whose browser fails the check is still on the list. NULL = not checked
   // (secret unset, or TURNSTILE "off" in wrangler.jsonc vars).
   const check = env.TURNSTILE !== 'off' && env.TURNSTILE_SECRET ? +(await human(form['cf-turnstile-response'], req, env)) : null;
-  // A second signup with the same email changes nothing (but a passed check upgrades it) and gets the same answer,
-  // so the page never tells who is on the list.
+  // A second signup with the same email gets the same answer, so the page never tells who is on the list. It only fills
+  // a name or ref the first left empty, and a passed check upgrades human; nothing it sends replaces what is stored.
   // A row the database did not store (an error or success false) is no signup: the page must not say joined.
   try {
-    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = 1 WHERE excluded.human = 1')
+    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref)')
       .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check).run();
     if (res?.success === false) return reply(false, 503, 'db');
   } catch { return reply(false, 503, 'db'); }
