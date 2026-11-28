@@ -1,17 +1,21 @@
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
 // It only stores the row: nothing is emailed until the game is on the App Store.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX = 4096; // bytes of body: a signup is a few hundred
 
 export async function join(req, env) {
-  const json = (req.headers.get('content-type') || '').includes('json');
+  const type = req.headers.get('content-type') || '', json = type.includes('json');
   const reply = (ok, status, error) => (json ? Response.json({ ok, error }, { status })
     : Response.redirect(new URL(ok ? '/?joined=1#join' : `/?error=${error}#join`, req.url), 303)); // the page names the trouble from ?error=
   // Another site's page must not post here in a visitor's name, and one address gets five tries a minute.
   const origin = req.headers.get('origin');
   if (origin && origin !== new URL(req.url).origin) return reply(false, 403, 'origin');
   if (!(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return reply(false, 429, 'slow');
-  if (+req.headers.get('content-length') > 4000) return reply(false, 413, 'size');
-  const form = json ? await req.json().catch(() => null) : await req.formData().then(Object.fromEntries, () => null);
+  if (+req.headers.get('content-length') > MAX) return reply(false, 413, 'size');
+  const bytes = await read(req.body).catch(() => null); // a chunked body has no Content-Length: count what is read
+  if (bytes === false) return reply(false, 413, 'size');
+  const form = !bytes ? null : json ? await bytes.text().then(JSON.parse).catch(() => null)
+    : await new Response(bytes, { headers: { 'content-type': type } }).formData().then(Object.fromEntries, () => null);
   if (!form || typeof form !== 'object') return reply(false, 400, 'body');
   const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const email = text(form.email, 255).toLowerCase();
@@ -32,6 +36,18 @@ export async function join(req, env) {
     if (res?.success === false) return reply(false, 503, 'db');
   } catch { return reply(false, 503, 'db'); }
   return reply(true, 200);
+}
+
+// The body as a Blob, or false past MAX bytes: reading stops there, so a big body costs no more than MAX.
+async function read(body) {
+  const parts = [], reader = body?.getReader();
+  for (let n = 0; reader;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((n += value.byteLength) > MAX) { reader.cancel().catch(() => {}); return false; }
+    parts.push(value);
+  }
+  return new Blob(parts);
 }
 
 async function human(token, req, env) {

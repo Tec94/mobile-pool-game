@@ -134,3 +134,35 @@ test('Turnstile on with no secret is logged as an error, and the signup is still
     assert.deepEqual(said, [['TURNSTILE=on but TURNSTILE_SECRET is unset']]);
   } finally { console.error = error; }
 });
+// A chunked body has no Content-Length, so only counting what is read keeps a big one out.
+const stream = (text, chunk = 1024) => new ReadableStream({ start(c) { const b = new TextEncoder().encode(text); for (let i = 0; i < b.length; i += chunk) c.enqueue(b.slice(i, i + chunk)); c.close(); } });
+const chunked = (body, type = 'application/json') => { tries = 0; return join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': type }, body, duplex: 'half' }), env); };
+test('a body past 4096 bytes is refused with 413 even with no Content-Length, and nothing is stored', async () => {
+  const n = rows.length, big = JSON.stringify({ email: 'big@x.co', name: 'x'.repeat(10 * 1024) });
+  const r = await chunked(stream(big));
+  assert.equal(r.headers.get('content-length'), null);
+  assert.equal(r.status, 413); assert.deepEqual(await r.json(), { ok: false, error: 'size' });
+  const f = await chunked(stream(`email=big%40x.co&name=${'x'.repeat(10 * 1024)}`), 'application/x-www-form-urlencoded');
+  assert.equal(f.status, 303); assert.equal(new URL(f.headers.get('location')).search, '?error=size');
+  let pulled = 0; // past the limit the rest is not read
+  const endless = new ReadableStream({ pull(c) { pulled++; c.enqueue(new Uint8Array(1024)); } });
+  assert.equal((await chunked(endless)).status, 413); assert.ok(pulled < 10, `${pulled} chunks`);
+  assert.equal(rows.length, n);
+});
+test('a body of exactly 4096 bytes is read, as JSON, url-encoded or multipart', async () => {
+  const pad = s => s + ' '.repeat(4096 - new TextEncoder().encode(s).length);
+  assert.equal((await chunked(stream(pad('{"email":"edge1@x.co","name":"Zoë"}')))).status, 200);
+  assert.equal((await chunked(stream(`email=edge2%40x.co&name=${'x'.repeat(4096 - 30)}`), 'application/x-www-form-urlencoded')).status, 303);
+  const form = new FormData(); form.append('email', 'edge3@x.co'); form.append('name', 'Mo');
+  const multi = new Request('https://x.test/', { method: 'POST', body: form });
+  assert.equal((await chunked(multi.body, multi.headers.get('content-type'))).status, 303);
+  for (const e of ['edge1@x.co', 'edge2@x.co', 'edge3@x.co']) assert.ok(rows.some(r => r[0] === e), e);
+  assert.equal(rows.find(r => r[0] === 'edge1@x.co')[1], 'Zoë'); assert.equal(rows.find(r => r[0] === 'edge3@x.co')[1], 'Mo');
+  assert.equal((await chunked(stream(pad('{"email":"edge4@x.co"}') + ' '))).status, 413);
+});
+test('a Content-Length past the limit is refused before the body is read', async () => {
+  const body = new ReadableStream({ pull() { throw Error('read'); } });
+  tries = 0;
+  const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': '5000' }, body, duplex: 'half' }), env);
+  assert.equal(r.status, 413);
+});
