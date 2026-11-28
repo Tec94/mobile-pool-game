@@ -8,6 +8,7 @@ npm ci --prefix ..   # the game's packages: the page and the free match (/play) 
 npm install
 npm run dev      # local page and a local database (first: npx wrangler d1 execute runout-waitlist --local --file schema.sql)
 npm run deploy   # builds public/app.js from src/app.js and the game's engine, and public/play (the free match), then deploys
+npm run deploy:verify  # after a deploy: runout.win, /play/ and the App Clip file answer 200 (the file as JSON)
 npm run export   # every signup as JSON; or Cloudflare dashboard > D1 > runout-waitlist > signups > Export
 ```
 
