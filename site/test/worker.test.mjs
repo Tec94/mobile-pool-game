@@ -166,3 +166,28 @@ test('a Content-Length past the limit is refused before the body is read', async
   const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': '5000' }, body, duplex: 'half' }), env);
   assert.equal(r.status, 413);
 });
+test('every response the worker makes itself has nosniff and HSTS, and the join ones no-store', async () => {
+  const page = new Response('page'), env2 = { ...env, ASSETS: { fetch: async () => page } };
+  const go = (url, init) => { tries = 0; return worker.fetch(new Request(url, init), env2); };
+  const api = { method: 'POST', headers: { 'content-type': 'application/json' } }, form = { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' } };
+  const own = {
+    'join ok': [go('https://runout.win/api/join', { ...api, body: '{"email":"hdr@x.co"}' }), 200, true],
+    'join bad': [go('https://runout.win/api/join', { ...api, body: '{"email":"no"}' }), 400, true],
+    'form ok': [go('https://runout.win/api/join', { ...form, body: 'email=hdr2%40x.co' }), 303, true],
+    'form bad': [go('https://runout.win/api/join', { ...form, body: 'email=no' }), 303, true],
+    'GET join': [go('https://runout.win/api/join'), 405, true],
+    'App Clip file': [go('https://runout.win/.well-known/apple-app-site-association'), 200, false],
+    'moved host': [go('https://www.runout.win/?ref=ig'), 301, false],
+  };
+  for (const [what, [res, status, nostore]] of Object.entries(own)) {
+    const r = await res;
+    assert.equal(r.status, status, what);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff', what);
+    assert.equal(r.headers.get('strict-transport-security'), 'max-age=31536000', what);
+    assert.equal(r.headers.get('cache-control'), nostore ? 'no-store' : null, what);
+  }
+  assert.equal((await go('https://runout.win/api/join', { ...form, body: 'email=no' })).headers.get('location'), 'https://runout.win/?error=email#join');
+  assert.equal((await go('https://www.runout.win/?ref=ig')).headers.get('location'), 'https://runout.win/?ref=ig');
+  assert.equal((await go('https://runout.win/api/join')).headers.get('allow'), 'POST');
+  assert.equal(await go('https://runout.win/'), page); // a page is served as it is: public/_headers sets its headers
+});

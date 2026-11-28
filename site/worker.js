@@ -2,11 +2,14 @@
 // It only stores the row: nothing is emailed until the game is on the App Store.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX = 4096; // bytes of body: a signup is a few hundred
+// public/_headers only reaches the files in public/: what the worker answers itself carries these, and the join answers are never cached.
+const SAFE = { 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000' };
+const API = { ...SAFE, 'cache-control': 'no-store' };
 
 export async function join(req, env) {
   const type = req.headers.get('content-type') || '', json = type.includes('json');
-  const reply = (ok, status, error) => (json ? Response.json({ ok, error }, { status })
-    : Response.redirect(new URL(ok ? '/?joined=1#join' : `/?error=${error}#join`, req.url), 303)); // the page names the trouble from ?error=
+  const reply = (ok, status, error) => (json ? Response.json({ ok, error }, { status, headers: API })
+    : new Response(null, { status: 303, headers: { ...API, location: new URL(ok ? '/?joined=1#join' : `/?error=${error}#join`, req.url).href } })); // the page names the trouble from ?error=
   // Another site's page must not post here in a visitor's name, and one address gets five tries a minute.
   const origin = req.headers.get('origin');
   if (origin && origin !== new URL(req.url).origin) return reply(false, 403, 'origin');
@@ -73,9 +76,9 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const { pathname } = url;
-    if (pathname === '/.well-known/apple-app-site-association') return Response.json(AASA);
-    if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return Response.redirect(`https://${HOME}${pathname}${url.search}`, 301);
-    if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { allow: 'POST' } });
+    if (pathname === '/.well-known/apple-app-site-association') return Response.json(AASA, { headers: SAFE });
+    if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
+    if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     return env.ASSETS.fetch(req);
   },
 };
