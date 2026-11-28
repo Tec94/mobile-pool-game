@@ -19,3 +19,6 @@ test('each form has a decoy no password manager or autofill fills, hidden from e
     assert.ok(label, 'the decoy sits in the off-screen hp label'); assert.doesNotMatch(label[1], /web|site|url|fax|phone|mail|name/i);
   }
 });
+test('the email fields do not capitalise or correct what a phone keyboard types', () => {
+  for (const f of forms) { const e = input(f, 'email'); assert.equal(e.autocapitalize, 'none'); assert.equal(e.autocorrect, 'off'); }
+});

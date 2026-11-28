@@ -9,7 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
-import { joined, token } from './join.mjs';
+import { joined, say, token } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -469,6 +469,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
   const done = keep => { for (const f of forms) { f.classList.add('sent'); f.querySelector('.done').hidden = false; } if (keep) try { localStorage.setItem('joined', '1'); } catch {} };
   let was = q.has('joined'); try { was ||= localStorage.getItem('joined'); } catch {}
   if (was) done(false);
+  else if (q.has('error')) forms[0].querySelector('.note').textContent = say(q.get('error')); // back from a plain form post that failed
   for (const f of forms) {
     const note = f.querySelector('.note'), email = f.elements.email, btn = f.querySelector('button');
     f.elements.ref.value = ref;
@@ -476,16 +477,14 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
     email.addEventListener('input', () => { note.textContent = ''; email.removeAttribute('aria-invalid'); });
     f.addEventListener('submit', async e => {
       e.preventDefault();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return bad(email.value.trim() ? 'That email does not look right.' : 'Type your email to join.');
-      const label = btn.firstChild, was = label.textContent; btn.disabled = true; label.textContent = 'Joining…';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return bad(email.value.trim() ? say(400) : 'Type your email to join.');
+      const label = btn.firstChild, idle = label.textContent; btn.disabled = true; label.textContent = 'Joining…';
       const box = f.querySelector('.cf-turnstile');
       if (window.turnstile) await token(() => turnstile.getResponse(box)); // no script (blocked): send at once
-      try {
-        const r = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
-        if (await joined(r)) done(true); else if (r.ok) throw 0; else if (r.status === 400) bad('That email does not look right.'); else throw 0;
-      } catch { note.textContent = 'That did not go through. Try again.'; }
+      const r = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) }).catch(() => null);
+      if (r && await joined(r)) done(true); else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
       try { turnstile.reset(box); } catch {} // a token works once
-      btn.disabled = false; label.textContent = was;
+      btn.disabled = false; label.textContent = idle;
     });
   }
 }

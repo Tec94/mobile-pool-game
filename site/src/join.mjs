@@ -10,3 +10,8 @@ export const token = async (get, ms = 800) => {
     const t = get(); if (t || performance.now() >= end) return t || '';
   }
 };
+
+// What the form says for a status from fetch, or for the error code a plain form post comes back with (?error=).
+const SLOW = 'Too many tries right now — wait a minute and try again.', BAD = 'That email does not look right.';
+const SAY = { __proto__: null, 429: SLOW, slow: SLOW, 400: BAD, email: BAD, body: BAD }; // no prototype: ?error= is anyone's text
+export const say = why => SAY[why] ?? 'That did not go through. Try again.';
