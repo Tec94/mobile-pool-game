@@ -37,6 +37,7 @@ import { DRAG, guideLen, nearest, pointAt, previewPower, rollOut, shorten, swing
 import { farAhead, farGuide, type Guide, type GuideAsk, nearGuide } from './src/shot/far';
 import { guidePacer } from './src/shot/pacer';
 import { award, featsDone, matchLeft, matchOpen, maxPick, ownStats, passPlayPay, payRun, profile, profileDamaged, ramOwed, resetProfile, rivalDone, unlockCue } from './src/progress';
+import { payOnce } from './src/saves';
 import { shown, tenth } from './src/progress/rival';
 import { clear, clearFeats, isOpen, par, SCENARIOS, type Scenario, starCount, starsFor } from './src/scenarios/scenarios';
 import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk } from './src/daily/daily';
@@ -154,10 +155,11 @@ function Root() {
   const pass = (id: string) => { // true = paid
     if (done.includes(id)) return false;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
-    setDone(now); let saved = !hurt.learn && !profileDamaged() && saveDone(now);
-    if (saved && !award(LESSON_PAY).saved) { saveDone(done); saved = false; } // like cleared: the pass goes back on disk, so it pays after the next launch
-    if (now.length >= PENCIL_AT) unlockCue('surveyor');
-    return saved;
+    if (hurt.learn || profileDamaged()) return false;
+    const r = payOnce(now, done, saveDone, () => award(LESSON_PAY)); // held only once the pass and its pay are saved
+    setDone(r.hold);
+    if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
+    return r.saved;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.
   const [loaded] = useState(loadRun), [run, setRun] = useState(loaded.run), runRef = useRef(run);
