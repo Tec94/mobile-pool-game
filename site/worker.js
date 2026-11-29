@@ -22,16 +22,17 @@ export async function join(req, env) {
   if (!form || typeof form !== 'object') return reply(false, 400, 'body');
   const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
   const email = text(form.email, 255).toLowerCase();
-  // The hidden field only a bot fills (named so no autofill or password manager does): say yes, store nothing. No address in the log.
-  if (form.fax_ext_hp) { console.warn('waitlist_honeypot_hit'); return reply(true, 200); }
   if (email.length > 254 || !EMAIL.test(email)) return reply(false, 400, 'email');
+  // The hidden field only a bot fills (named so no autofill or password manager does). A real person may still trip it:
+  // store the row marked human -1 and say yes, never drop it. No address in the log.
+  const trap = !!form.fax_ext_hp; if (trap) console.warn('waitlist_honeypot_hit');
   // Turnstile: the page sends a token only a real browser gets. It never refuses anyone: a failed check is stored with human = 0,
   // a passed one with 1, so a real person whose browser fails the check is still on the list. NULL = not checked
   // (secret unset, or TURNSTILE "off" in wrangler.jsonc vars).
   if (env.TURNSTILE === 'on' && !env.TURNSTILE_SECRET) console.error('TURNSTILE=on but TURNSTILE_SECRET is unset');
-  const check = env.TURNSTILE !== 'off' && env.TURNSTILE_SECRET ? +(await human(form['cf-turnstile-response'], req, env)) : null;
+  const check = trap ? -1 : env.TURNSTILE !== 'off' && env.TURNSTILE_SECRET ? +(await human(form['cf-turnstile-response'], req, env)) : null;
   // A second signup with the same email gets the same answer, so the page never tells who is on the list. It only fills
-  // a name or ref the first left empty, and a passed check upgrades human; nothing it sends replaces what is stored.
+  // a name or ref the first left empty, and only a passed check changes human (to 1): a 0 or a -1 never replaces what is stored.
   // A row the database did not store (an error or success false) is no signup: the page must not say joined.
   try {
     const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref)')

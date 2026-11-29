@@ -18,13 +18,17 @@ test('refuses a bad email and a bad body', async () => {
   for (const b of ['{"email":"nope"}', '{"email":["a@b.co"]}', 'not json', 'null']) assert.equal((await post(b)).status, 400, b);
   assert.equal(rows.length, 1);
 });
-test('a filled honeypot is answered but not stored, and logged with no address', async () => {
+test('a filled honeypot is answered ok and stored marked human -1, never dropped, and logged with no address', async () => {
   const warn = console.warn, said = []; console.warn = (...a) => said.push(a);
   try {
-    const r = await post(JSON.stringify({ email: 'bot@example.com', fax_ext_hp: 'x' }));
+    const r = await post(JSON.stringify({ email: 'Bot@example.com', name: 'Bo', fax_ext_hp: 'x' }));
     assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true });
-    assert.equal(rows.length, 1);
+    assert.equal(rows.length, 2);
+    const i = rows.findIndex(r => r[0] === 'bot@example.com'); assert.ok(i >= 0, 'stored');
+    assert.equal(rows[i][1], 'Bo'); assert.equal(rows[i][5], -1);
     assert.deepEqual(said, [['waitlist_honeypot_hit']]);
+    rows.splice(i, 1);
+    assert.equal((await post(JSON.stringify({ email: 'nope', fax_ext_hp: 'x' }))).status, 400); // no address to keep
   } finally { console.warn = warn; }
 });
 test('a website field a browser autofilled does not drop a real signup', async () => {
@@ -110,6 +114,29 @@ test('a second signup fills a name and ref the first left empty, keeps the first
     await go({ email: 'k@l.co', 'cf-turnstile-response': 'bad' }, { ...d1, TURNSTILE_SECRET: 's' });
     assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
   } finally { globalThis.fetch = real; }
+});
+test('a honeypot hit is stored as human -1 but never marks a row stored before it', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const d1 = { ...env, DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { db.prepare(sql).run(...v); return { success: true }; } }) }) } };
+  const real = globalThis.fetch, warn = console.warn; console.warn = () => {};
+  globalThis.fetch = async (url, init) => Response.json({ success: init.body.get('response') === 'good' });
+  const go = (body, e = d1) => { tries = 0; return join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), e); };
+  const on = { ...d1, TURNSTILE_SECRET: 's' };
+  const human = email => db.prepare('SELECT human FROM signups WHERE email = ?').get(email)?.human;
+  try {
+    assert.equal((await go({ email: 'hp@x.co', name: 'Hal', fax_ext_hp: 'x', 'cf-turnstile-response': 'good' }, on)).status, 200);
+    assert.equal(human('hp@x.co'), -1);
+    assert.equal(db.prepare('SELECT name FROM signups WHERE email = ?').get('hp@x.co').name, 'Hal');
+    await go({ email: 'hp@x.co' }, on); assert.equal(human('hp@x.co'), -1); // a failed check does not clear the mark
+    await go({ email: 'hp@x.co', 'cf-turnstile-response': 'good' }, on); assert.equal(human('hp@x.co'), 1); // a passed one upgrades it
+    for (const [email, first, e] of [['n@x.co', {}, d1], ['z@x.co', {}, on], ['o@x.co', { 'cf-turnstile-response': 'good' }, on]]) {
+      await go({ email, ...first }, e); const was = human(email);
+      await go({ email, fax_ext_hp: 'x' }, on);
+      assert.equal(human(email), was, email); // NULL, 0 and 1 stay as they were
+    }
+    assert.deepEqual([human('n@x.co'), human('z@x.co'), human('o@x.co')], [null, 0, 1]);
+  } finally { globalThis.fetch = real; console.warn = warn; }
 });
 test('a siteverify call that hangs is cut off after 4 s and stored as human 0', async () => {
   const real = globalThis.fetch, timeout = AbortSignal.timeout; let ms;
