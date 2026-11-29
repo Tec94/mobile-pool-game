@@ -18,8 +18,7 @@ import { drawTable, onTable, toScreen, toTable } from '../render/table';
 import { LEVEL, shotTip } from '../render/tip';
 import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
 import { choose, handCue, hooked, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State } from '../rules/rules';
-import { thinkAsync } from '../ai/think';
-import { choiceFor, type Move, nextSafeties, type Safeties, safetiesArg, softMove, think } from '../ai/turn';
+import { type Safeties } from '../ai/turn';
 import { TIERS } from '../ai/shot-ai';
 import { hustler, matchFeats, newLedger, type Pay, rackOver, settle, type Settled, type Vs } from '../progress/pay';
 import { fits, type Snap } from '../tournament/snap';
@@ -43,11 +42,11 @@ import { feel } from '../ui/slab';
 import { CLIP, fullGame } from '../clip';
 import { useCueTricks } from './useCueTricks';
 import { useGameLoop } from './useGameLoop';
+import { useAiTurn } from './useAiTurn';
 import { STICK } from './stick';
 
 const GRAB = 36; // px: a touch this near the cue ball in hand drags it. The ball is smaller than a fingertip, so the
 // ball keeps its distance from the finger and stays in view.
-const THINK_MS = 800; // the AI takes at least this long, so a fast tier does not shoot the moment the table stops
 // Sample shots, played from a fresh rack so the spin, jump and masse animation can be seen without aiming one.
 const DEMOS: [string, Partial<Shot>][] = [['Draw', { speed: 2.5, b: -0.45 }], ['Side', { speed: 1.2, a: 0.45 }], ['Jump', { speed: 4.2, elev: 0.7 }], ['Massé', { speed: 3.5, a: 0.4, elev: 1.19 }]];
 
@@ -113,7 +112,7 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
   // The Whisper's Soft hands (tricks.ts): its uses this rack, the pull of the last strike, and whether the player's last shot used it.
   const snooker = useRef(false); // the player came to the table with no straight line to a ball they may hit (Escape Artist)
   const opened = () => { if (vs && !tour && hustler(foe())) matchOpen(); }; // at a strike: the first one of a match marks it as in play (progress.ts matchOpen)
-  const safe = useRef<Safeties>(snap0?.safe ?? { row: 0, rack: 0 }), seed = useRef(snap0?.seed ?? Math.floor(Math.random() * 2 ** 31)), asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null), [thinking, setThinking] = useState(false);
+  const safe = useRef<Safeties>(snap0?.safe ?? { row: 0, rack: 0 }), seed = useRef(snap0?.seed ?? Math.floor(Math.random() * 2 ** 31));
   // A tournament match is saved at every strike (with the shot, so a relaunch plays the same shot again) and ruling.
   const snap = (shot?: Shot) => {
     if (!tour) return;
@@ -148,7 +147,7 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
   const shut = () => { const t = table.current; return moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
-  // The AI's line-up (lineUp, below): lining = draw the stick though the controls are shut.
+  // The AI's line-up (useAiTurn.ts lineUp): lining = draw the stick though the controls are shut.
   const lining = useRef(false), aiCall = useRef(-1); // aiCall = the AI's pocket, shown from its first move; the rules get it at the strike
   const touch = useRef<{ t: number; moved: boolean; ang: number; lever: number } | null>(null);
   const ended = useRef((r: LessonRec) => {});
@@ -211,24 +210,6 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
     t.rec = L ? newLessonRec() : newRec(sh); strike(t.B[0], sh, struck()); moving.current = true; wake.current();
     tip.set(LEVEL); setSheet(false); setTools(false); shot.set({ power: 0, fine: false, locked: true });
   };
-  // The AI's shot: its cue ball in hand, its line-up, its call, then the strike as fire() makes it. The AI strikes with
-  // the House Cue (STICK), its speed and tip held to that cue; every tier plans inside those limits (aim.ts HOUSE).
-  // stage: 0 slides the cue ball in hand, 1 places it and lines up, 2 strikes.
-  const play = (m: Move, stage = 0) => {
-    const t = table.current;
-    if (moving.current || t.rec || t.rules.phase === 'over' || !bot()) { aiCall.current = -1; return; } // no stale call ring if the turn went
-    if (!stage && m.call >= 0) { aiCall.current = m.call; called.current = performance.now(); paint(false); wake.current(); } // the call shows from the AI's first move; its ring settles as the player's does
-    if (!stage && m.at) { carry(m.at, () => play(m, 1)); return; }
-    const top = t.rules.phase === 'break' ? STICK.breakSpeed : STICK.maxSpeed, hold = (x: number) => Math.max(-STICK.tipLimit, Math.min(STICK.tipLimit, x));
-    if (stage < 2) {
-      if (m.at) moveCue(t.B, m.at[0], m.at[1], t.rules.hand);
-      lineUp(m.shot, top, hold, () => play(m, 2)); return;
-    }
-    if (m.call >= 0) t.rules = setCall(t.rules, m.call); // into the rules at the strike: a new ruling now would start the AI's turn again
-    safe.current = nextSafeties(safe.current, m.safety);
-    const sh = { ...m.shot, speed: Math.min(m.shot.speed, top), a: hold(m.shot.a), b: hold(m.shot.b) }; snap(sh); opened();
-    t.rec = newRec(sh); strike(t.B[0], sh, STICK); moving.current = true; paint(); redraw();
-  };
   // A tournament match reopened with a shot in flight: the same shot again from the same table.
   useEffect(() => {
     const t = table.current, sh = snap0?.shot;
@@ -236,66 +217,7 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
     if (t.rules.turn === 0) pre.current = t.B.map(b => ({ ...b }));
     t.rec = newRec(sh); strike(t.B[0], sh, t.rules.turn === 0 ? struck() : STICK); moving.current = true; shot.set({ power: 0, locked: true }); paint(); redraw();
   }, []);
-  // The AI's moves on the table play out over time: tween runs f(eased 0..1) each frame for ms, rests, then done().
-  // drop() ends a tween the turn left (a pause, a new ruling, leaving the match) and runs its undo.
-  const drop = useRef(() => {});
-  const tween = (ms: number, f: (e: number) => void, rest: number, done: () => void, undo: () => void) => {
-    const t0 = performance.now(); let raf = 0, wait: ReturnType<typeof setTimeout> | undefined;
-    const step = (now: number) => {
-      const k = ms > 0 ? Math.min(1, (now - t0) / ms) : 1; f(k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2); // ease in and out
-      if (k < 1) raf = requestAnimationFrame(step); else wait = setTimeout(() => { drop.current = () => {}; done(); }, rest);
-    };
-    drop.current = () => { cancelAnimationFrame(raf); clearTimeout(wait); drop.current = () => {}; undo(); };
-    raf = requestAnimationFrame(step);
-  };
-  // The AI's cue ball in hand slides to its spot, longer for a longer way. Lifted over the balls on the way: only the end
-  // spot must be legal. Dropped, the ball goes back.
-  const carry = ([x, y]: [number, number], done: () => void) => {
-    const c = table.current.B[0], x0 = c.x, y0 = c.y;
-    tween(Math.min(900, 350 + 400 * Math.hypot(x - x0, y - y0)), e => {
-      c.x = x0 + (x - x0) * e; c.y = y0 + (y - y0) * e;
-      paint(false); // the tick's pulse redraws the marks only, not the balls
-    }, 250, done, () => { c.x = x0; c.y = y0; aiCall.current = -1; paint(false); });
-  };
-  // The AI lines up on the controls as a player would: the stick turns to its aim while the tip dot moves to its spin,
-  // then the rail pulls to its power.
-  const lineUp = (m: Shot, top: number, hold: (x: number) => number, done: () => void) => {
-    const a0 = shot.get().aim, turn = ((m.ang - a0) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; // the short way round
-    const x = hold(m.a) / STICK.tipLimit, y = hold(m.b) / STICK.tipLimit, elev = Math.round((m.elev ?? 0) * 180 / Math.PI), p = Math.min(1, m.speed / top);
-    const quick = map.current.calm ? 0 : 1, undo = () => { lining.current = false; aiCall.current = -1; paint(false); tip.set(LEVEL); shot.set({ power: 0, shown: false }); };
-    lining.current = true; shot.set({ shown: true });
-    tween(500 * quick, e => { shot.set({ aim: a0 + turn * e }); tip.set({ x: x * e, y: y * e, elev: Math.round(elev * e) }); }, 150, () =>
-      tween((250 + 350 * p) * quick, e => shot.set({ power: p * e }), 250, () => { undo(); done(); }, undo), undo);
-  };
-  // The AI's turn: when the table rests and no ruling waits, think (off the JS thread), wait out THINK_MS, then decide
-  // or shoot. A pause, a new ruling or leaving the match drops a think that is still running; its result is ignored.
-  useEffect(() => {
-    const t = table.current, s = t.rules;
-    if (!vs || paused || s.turn !== 1 || s.phase === 'over' || t.rec || moving.current) return;
-    let live = true, wait: ReturnType<typeof setTimeout> | undefined;
-    const t0 = Date.now(), then = (f: () => void) => { if (live) wait = setTimeout(() => { setThinking(false); f(); }, Math.max(0, THINK_MS - (Date.now() - t0))); };
-    setThinking(true);
-    if (s.choice) then(() => apply.current(choose(s, choiceFor(s))));
-    else {
-      // A pause or a ruling-free remount of this effect reuses the think already asked for this table: the runtime runs
-      // one think at a time and cannot cancel, so asking again would queue a second full think behind it.
-      if (asked.current?.rules !== s) {
-        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, level.current, seed.current++, safetiesArg(safe.current), tour?.style];
-        asked.current = { rules: s, args, p: thinkAsync(...args) };
-      }
-      const { args, p } = asked.current;
-      p.then(m => then(() => play(m)), e => { // the runtime failed: think on the JS thread rather than stall the match
-        if (__DEV__) console.warn('AI think failed off the JS thread', e);
-        then(() => {
-          let m: Move;
-          try { m = think(args[0].map(b => ({ ...b })), [...args[1]], s, args[3], args[4], args[5], args[6]); }
-          catch (e2) { if (__DEV__) console.warn('AI think failed', e2); m = softMove(t.B, t.ids, s); }
-          play(m);
-        });
-      });
-    }
-    return () => { live = false; clearTimeout(wait); setThinking(false); drop.current(); };
-  }, [rules, paused]);
+  const { thinking } = useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, tour });
   // Where the finger is about the cue ball: its angle in the table frame and its distance on the screen.
   const finger = (px: number, py: number) => { const p = toTable(map.current, px, py), c = table.current.B[0]; return { ang: Math.atan2(p.y - c.y, p.x - c.x), lever: Math.hypot(p.x - c.x, p.y - c.y) * map.current.s }; };
   const pan = useRef(PanResponder.create({
