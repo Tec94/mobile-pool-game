@@ -22,3 +22,8 @@ test('each form has a decoy no password manager or autofill fills, hidden from e
 test('the email fields do not capitalise or correct what a phone keyboard types', () => {
   for (const f of forms) { const e = input(f, 'email'); assert.equal(e.autocapitalize, 'none'); assert.equal(e.autocorrect, 'off'); }
 });
+// The endpoint sends a plain form post back to /?joined=1#join or /?error=…#join: the page must land on the form.
+test('the #join of the redirects is the first waitlist form', () => {
+  assert.equal([...page.matchAll(/\bid="join"/g)].length, 1);
+  assert.match(forms[0], /^<form class="join" id="join"/);
+});
