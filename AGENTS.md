@@ -41,3 +41,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Integrity rules (hidden-downgrade prevention)
+
+- Never weaken, skip or delete an assertion to make a test pass. Change one only when the behaviour it checks is meant to change, and say so.
+- Fix a bug test first: write the regression test, see it fail, then fix.
+- Never swallow a failed save, or report success without checking the result: return `false` and let the caller keep the old state (see `src/progress/save.ts`).
+- Never turn a fast path off for good on one transient error: retry, and give up only after repeated failures (see `src/shot/pacer.ts`).
+- No exports for features that nothing calls: wire the feature or remove the code and leave a one-line note.
+- Gate dev-only tools and logs behind `__DEV__`.
+- Report the real pass and fail counts of `npm run typecheck`, `npm test` and `npm run frames`, not a summary.
