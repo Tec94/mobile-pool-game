@@ -4,7 +4,7 @@ import { CUE, HOLES, P } from '../physics/engine.ts';
 import { afterSoft, auraLine, brakeAt, brakeLine, flukeLine, gold, maxLine, newBrake, hindsight, newOmen, newPast, omenLine, pastLine, mog, mogLead, mogLine, newSoft, noteSunk, notch, overdrive, ramOwes, ratchet, softCan, softHands, softLine, STEPS, trickFor, whatever } from './tricks.ts';
 import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
 import { CUE_IDS, CUES, cueRack, specLine, specs, stick } from './cues.ts';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { cueGain, cueStats, masteryLevel, masteryNote, masteryOf, maxStats, nextPick, readMastery, statsOf, tuneDown, tuneUp, upCost } from './mastery.ts';
 import { buy, feat, featCount, featName, FEATS, gain, levelNote, levelOf, matchEnd, MAX_LEVEL, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
@@ -34,8 +34,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   for (const id of CUE_IDS) { const c = CUES[id]; assert([c.price !== undefined, !!c.feat, !!c.level, !!c.get, id === 'house'].filter(Boolean).length === 1, `${id}: one way to get it`); assert(!c.feat || FEATS[c.feat]?.cue === id, `${id}: its feat gives it`); }
   eq(CUE_IDS.filter(id => CUES[id].price !== undefined).reduce((a, id) => a + CUES[id].price, 0), 23100, 'the six coin cues cost 23,100');
   // Every cue the rack shows a new player has a live way to get it: a price, a feat that gives it, a level under the
-  // cap, or a `get` that App.tsx grants with unlockCue. The Heirloom (its boss not shipped) stays off the rack.
-  const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8');
+  // cap, or a `get` that the app grants with unlockCue (App.tsx or src/, tests aside). The Heirloom (its boss not shipped) stays off the rack.
+  const src = new URL('../', import.meta.url), app = [readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8'),
+    ...readdirSync(src, { recursive: true }).filter(f => /\.tsx?$/.test(f) && !/test/.test(f)).map(f => readFileSync(new URL(f, src), 'utf8'))].join('\n');
   for (const id of cueRack([])) { const c = CUES[id]; assert(id === 'house' || c.price !== undefined || (c.feat && FEATS[c.feat]?.cue === id) || (c.level && c.level <= MAX_LEVEL) || (c.get && app.includes(`unlockCue('${id}')`)), `${id}: on the rack with no way to get it`); }
   eq([cueRack([]).includes('heirloom'), cueRack(['house', 'heirloom']).includes('heirloom'), cueRack([]).length], [false, true, 25], 'the Heirloom shows only to a save that owns it (the Golden Cue)');
   ok('cue stats give the engine cue');
