@@ -50,6 +50,10 @@ const ROSTER = {
 } satisfies Record<string, CueInfo>;
 export type CueId = keyof typeof ROSTER;
 export const CUE_IDS = Object.keys(ROSTER) as CueId[];
+// The cues the rack and its count show: not a cue whose way to get it has not shipped (the Heirloom waits for the
+// Penthouse boss), unless the save owns it (profile.ts OLD gives the Heirloom for the old Golden Cue).
+const SOON: readonly CueId[] = ['heirloom'];
+export const cueRack = (owned: readonly CueId[]) => CUE_IDS.filter(id => !SOON.includes(id) || owned.includes(id));
 
 // Each joke cue has two copies, and both ship: "meme" (the joke as written) and "plain" (the same cue with the
 // joke's words taken out). Which one shows is this setting, per cue: a word that turns sour in the news is changed

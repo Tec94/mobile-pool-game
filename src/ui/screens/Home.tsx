@@ -7,7 +7,7 @@ import { addDays, dailyPick, streak, weekday } from '../../daily/daily';
 import { LESSONS } from '../../learn/lessons';
 import { profile } from '../../progress';
 import { levelOf } from '../../progress/profile';
-import { CUE_IDS, CUES } from '../../progress/cues';
+import { CUES, cueRack } from '../../progress/cues';
 import { shown } from '../../progress/rival';
 import { isOpen, SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
 import { RIVAL } from '../../settings/settings';
@@ -106,10 +106,10 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
       </Tile>
     ),
     cues: (
-      <Tile paint={MODE.cues} name={`Cues, ${CUES[me.cue].name} in use, ${me.owned.length} of ${CUE_IDS.length} cues`} title="Cues" onPress={() => go('cues')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }}>
+      <Tile paint={MODE.cues} name={`Cues, ${CUES[me.cue].name} in use, ${me.owned.length} of ${cueRack(me.owned).length} cues`} title="Cues" onPress={() => go('cues')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }}>
         <View style={styles.cue}><CueArt id={me.cue} w={Math.round(smallW)} h={Math.min(80, tileH - 58)} /></View>{/* first, so the name is drawn over the art */}
         <Txt numberOfLines={1} style={styles.line}>{CUES[me.cue].name}</Txt>
-        <Txt style={[styles.line, styles.owned]}>{`${me.owned.length} / ${CUE_IDS.length}`}</Txt>
+        <Txt style={[styles.line, styles.owned]}>{`${me.owned.length} / ${cueRack(me.owned).length}`}</Txt>
       </Tile>
     ),
   };
