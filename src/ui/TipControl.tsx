@@ -7,6 +7,7 @@ import Animated, { cubicBezier, FadeOut, useReducedMotion, useSharedValue } from
 import * as Haptics from 'expo-haptics';
 import { drawSide, drawTip, drawTipBall, grab, LEVEL, MAX_ELEV, moveElev, moveSpin, padReach, ringAt, ringTurn, SIDE, spinLabel, tapSpin, Tip, zone, zoneLabel } from '../render/tip';
 import { C, DARK, FONT } from '../theme';
+import { feel } from './slab';
 
 // The tip lives outside React state: the game screen reads it when a shot is made and never re-renders for it. Only
 // the button and the sheet below listen.
@@ -32,7 +33,7 @@ function useTipPicture(store: TipStore, key: (t: Tip) => string, draw: (c: SkCan
   return pic;
 }
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1); // a strong ease-out: a press and the sheet answer at once
-const tick = () => { Haptics.selectionAsync(); }, tap = () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); };
+const tick = () => feel(Haptics.selectionAsync), tap = () => feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
 
 // The cue ball in the control bar: the bare ball on the ground, in a 48 pt touch box. Its dot is the tip, and a badge
 // gives the elevation when the cue is raised. A press shrinks the ball by 3 pt at once, the travel of a slab face, and

@@ -57,6 +57,7 @@ import { Act, hudHeight, MatchHud, PayRow, PayTotal, Results } from './src/ui/Ma
 import { Menus, type Screen } from './src/ui/Menus';
 import { AimDial, PowerRail, RAIL_FONT, shotStore } from './src/ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from './src/ui/TipControl';
+import { feel } from './src/ui/slab';
 import { CLIP, CLIP_TIER, fullGame } from './src/clip';
 
 const GRAB = 36; // px: a touch this near the cue ball in hand drags it. The ball is smaller than a fingertip, so the
@@ -360,7 +361,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
     if (!o.armed || o.open || !canSee()) return;
     farAhead(t.B, t.ids, t.rules, shotOf(pull), struck()).then(res => {
       if (job !== h.job || !o.armed || table.current !== t || t.rec) return; // the shot changed while the answer came
-      Object.assign(o, { open: true, left: o.left - 1, gold: gold(t.rules, res), pull, plain: true }); Haptics.selectionAsync(); redraw(); dirty();
+      Object.assign(o, { open: true, left: o.left - 1, gold: gold(t.rules, res), pull, plain: true }); feel(Haptics.selectionAsync); redraw(); dirty();
     }, () => {});
   };
   const watch = () => { // every change of the aim, the pull or the tip: a move starts the 0.6 s again, and closes an open eye
@@ -393,7 +394,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
     const k = tr.k.brake, t = table.current, f = t.rec ? brakeAt(k.frames, queue.value.length) : null; if (!k.live || !f) return;
     t.B.splice(0, t.B.length, ...f.B); t.look.m = f.m; t.look.fx = f.fx as typeof t.look.fx; t.rec = f.rec; k.live = false; k.frames = [];
     const c = t.B[0]; c.vx = c.vy = c.vz = c.wx = c.wy = c.wz = 0; // dead: no speed and no spin
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); moving.current = true; pace.current = null; // the frames made ahead are dropped: the next one starts the queue again
+    feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)); moving.current = true; pace.current = null; // the frames made ahead are dropped: the next one starts the queue again
     scheduleOnUI(still, draw.current(), mark.current(), ...ringOf()); redraw(); wake.current();
   };
   // The Nonchalant's Whatever (tricks.ts): the player calls no pocket and has no guide; flukes = the paid flukes left this rack.
@@ -498,7 +499,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
             tr.k.omen.plain = false; // the Seer's price is paid on one shot
             noteShot(won.current, p, next.foul && next.phase !== 'over', s.phase === 'break' && next.phase === 'over' && next.winner === 0, hustler(foe()), next.phase === 'over' && next.winner === 1);
           } // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
-          if (next.phase === 'over' || next.foul) Haptics.notificationAsync(next.winner < 0 ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success);
+          if (next.phase === 'over' || next.foul) feel(() => Haptics.notificationAsync(next.winner < 0 ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success));
           tr.k.brake.live = false; tr.k.brake.frames = []; // the braked shot is over, tapped or not
           const ask = hind && s.turn === 0 && tr.k.past.was ? hindsight(next, 0) : 'no';
           if (ask === 'keep') tr.k.past.was!.kept = true; else if (ask === 'no') tr.k.past.was = null;
@@ -535,7 +536,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
     if (shut() || (mustCall(t.rules) && t.rules.call < 0)) { shot.set({ power: 0 }); return; } // a pocket must be called first: the HUD asks for it
     if (tr.k.omen.open) power = tr.k.omen.pull; // the Seer's frozen shot: the power the eye saw
     shutEye();
-    Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light);
+    feel(() => Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light));
     if (vs) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
     const sh = shotOf(power); snap(sh); opened();
     if (tr.k.brake.armed) { tr.k.brake = { left: 0, armed: false, live: true, frames: [] }; redraw(); } // used up at the strike, tapped or not
@@ -645,7 +646,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
       const k = mustCall(s) ? HOLES.findIndex(h => Math.hypot(h[0] - p.x, h[1] - p.y) < 0.1) : -1;
       grab.current = s.hand && Math.hypot(at.x - g.x0, at.y - g.y0) < GRAB ? { x: c.x - p.x, y: c.y - p.y } : k >= 0 ? 'call' : null;
       if (grab.current && grab.current !== 'call') dirty(); // the stick goes as the finger takes the ball
-      if (k >= 0 && grab.current === 'call') { if (k !== s.call) called.current = performance.now(); shutEye(); t.rules = setCall(s, k === s.call ? -1 : k); Haptics.selectionAsync(); paint(); redraw(); }
+      if (k >= 0 && grab.current === 'call') { if (k !== s.call) called.current = performance.now(); shutEye(); t.rules = setCall(s, k === s.call ? -1 : k); feel(Haptics.selectionAsync); paint(); redraw(); }
       touch.current = grab.current ? null : { t: Date.now(), moved: false, ...finger(g.x0, g.y0) };
     },
     onPanResponderMove: (_, g) => {
@@ -660,7 +661,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
     onPanResponderRelease: () => { // a tap points the cue at the tapped point
       const d = touch.current, s = shot.get(); if (grab.current) dirty(); touch.current = grab.current = null; // a carried cue ball gets its stick back
       if (!d || d.moved || Date.now() - d.t >= TAP_MS || d.lever < P.R * map.current.s) return; // a tap on the cue ball itself points nowhere
-      const aim = tapAim(s.aim, s.fine, d.ang); if (aim !== s.aim) { shot.set({ aim }); Haptics.selectionAsync(); }
+      const aim = tapAim(s.aim, s.fine, d.ang); if (aim !== s.aim) { shot.set({ aim }); feel(Haptics.selectionAsync); }
     },
     onPanResponderTerminate: () => { if (grab.current) dirty(); touch.current = grab.current = null; },
   })).current;
@@ -685,7 +686,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
   const ended = useRef((r: LessonRec) => {});
   ended.current = r => {
     const v = verdict(at.current!, r, table.current.B[0]), { stage: st, run: k } = les.current;
-    if (st !== 'watch') Haptics.notificationAsync(v.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning);
+    if (st !== 'watch') feel(() => Haptics.notificationAsync(v.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning));
     let out = { title: v.ok ? 'Nice' : 'Not this time', say: v.say, ok: v.ok };
     if (S) { // a miss is one more try; a clear says its stars, its pay and the star still to get
       if (!v.ok) setTries(les.current.tries + 1);
