@@ -9,7 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
-import { joined, say, token } from './join.mjs';
+import { busy, joined, say, send, token } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -478,13 +478,13 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
     f.addEventListener('submit', async e => {
       e.preventDefault();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return bad(email.value.trim() ? say(400) : 'Type your email to join.');
-      const label = btn.firstChild, idle = label.textContent; btn.disabled = true; label.textContent = 'Joining…';
-      const box = f.querySelector('.cf-turnstile');
-      if (window.turnstile) await token(() => turnstile.getResponse(box)); // no script (blocked): send at once
-      const r = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) }).catch(() => null);
-      if (r && await joined(r)) done(true); else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
-      try { turnstile.reset(box); } catch {} // a token works once
-      btn.disabled = false; label.textContent = idle;
+      await busy(btn, btn.firstChild, async () => {
+        const box = f.querySelector('.cf-turnstile');
+        if (window.turnstile) await token(() => turnstile.getResponse(box)); // no script (blocked): send at once
+        const r = await send(JSON.stringify(Object.fromEntries(new FormData(f))));
+        if (r && await joined(r)) done(true); else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
+        try { turnstile.reset(box); } catch {} // a token works once
+      }).catch(() => { note.textContent = say(); });
     });
   }
 }

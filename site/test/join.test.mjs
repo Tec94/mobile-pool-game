@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { joined, say, token } from '../src/join.mjs';
+import { busy, joined, say, send, token } from '../src/join.mjs';
 
 test('the page says joined only for a 2xx answer whose JSON says ok: true', async () => {
   assert.equal(await joined(Response.json({ ok: true })), true);
@@ -21,4 +21,29 @@ test('each trouble has its own words, from a status or from ?error= after a plai
   for (const [why, words] of [[429, slow], ['slow', slow], [400, bad], ['email', bad], ['body', bad], [503, again], [500, again], ['db', again], ['size', again], ['origin', again], [undefined, again], [200, again]])
     assert.equal(say(why), words, String(why));
   for (const why of ['constructor', '__proto__', 'toString', '1']) assert.equal(say(why), again, why); // ?error= is anyone's text
+});
+test('the join button and its label come back even when the send throws', async () => {
+  const btn = { disabled: false }, label = { textContent: 'Join the waitlist' }; let during;
+  await assert.rejects(busy(btn, label, async () => { during = [btn.disabled, label.textContent]; throw Error('getResponse'); }));
+  assert.deepEqual(during, [true, 'Joining…']);
+  assert.deepEqual([btn.disabled, label.textContent], [false, 'Join the waitlist']);
+  await busy(btn, label, async () => {});
+  assert.deepEqual([btn.disabled, label.textContent], [false, 'Join the waitlist']);
+});
+test('a Turnstile that throws is no token: the signup is still sent', async () => {
+  assert.equal(await token(() => { throw Error('no widget'); }, 0), '');
+});
+test('the join post gives up after 10 s, and the page then says it did not go through', async () => {
+  const timeout = AbortSignal.timeout; let ms, sent;
+  AbortSignal.timeout = n => { ms = n; return AbortSignal.abort(new DOMException('timed out', 'TimeoutError')); };
+  const hang = (url, init) => { sent = [url, init]; return new Promise((ok, no) => { if (init.signal.aborted) no(init.signal.reason); init.signal.addEventListener('abort', () => no(init.signal.reason)); }); };
+  try {
+    const r = await send('{"email":"a@b.co"}', hang);
+    assert.equal(r, null); assert.equal(ms, 10000);
+    assert.equal(sent[0], '/api/join'); assert.equal(sent[1].method, 'POST'); assert.equal(sent[1].body, '{"email":"a@b.co"}');
+    assert.equal(sent[1].headers['content-type'], 'application/json');
+    assert.equal(say(r?.status), 'That did not go through. Try again.');
+  } finally { AbortSignal.timeout = timeout; }
+  const ok = Response.json({ ok: true });
+  assert.equal(await send('{}', async () => ok), ok);
 });
