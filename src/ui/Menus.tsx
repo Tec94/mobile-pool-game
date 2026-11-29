@@ -18,8 +18,8 @@ export type Screen = 'home' | 'settings' | 'cues' | 'learn' | 'scenarios' | 'cal
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
 export interface ScenarioProps { stars: Stars; play: (scenario: number) => void }
-// unread = a saved file could not be read and is kept; startFresh = the player chose to start again over it
-export interface SaveProps { unread: boolean; startFresh: () => void }
+// unread = the alert for saved files that could not be read and are kept ('' = none); startFresh = the player chose to start again over them
+export interface SaveProps { unread: string; startFresh: () => void }
 export interface DailyProps { daily: Daily; today: string; day: string; playDay: (day: string) => void; arm: (on: boolean) => void }
 
 

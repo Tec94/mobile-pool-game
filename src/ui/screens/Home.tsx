@@ -131,9 +131,9 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     </View>
   );
   // A damaged save stays on the phone until the player asks, twice, to start again over it.
-  const lost = unread && (
+  const lost = !!unread && (
     <View style={styles.lost}>
-      <Txt accessibilityRole="alert" style={styles.lostText}>Your saved progress could not be read. It stays on the phone, and play saves nothing until you start again.</Txt>
+      <Txt accessibilityRole="alert" style={styles.lostText}>{unread}</Txt>
       <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) startFresh(); setSure(!sure); }} accessibilityLabel={sure ? 'Tap again to start again: the saved progress is lost' : 'Start again from nothing'}
         style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? 'Tap again: lose it' : 'Start again'}</Txt></Slab>
     </View>

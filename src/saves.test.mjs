@@ -1,6 +1,6 @@
 // Run: npm test. The order of a save and its pay (src/saves.ts): nothing is held or paid that is not on disk.
 import assert from 'node:assert';
-import { payFirst, payOnce, startAgain } from './saves.ts';
+import { lostLine, payFirst, payOnce, startAgain } from './saves.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
 { // a lesson passed: A was passed before, B is passed now
@@ -30,4 +30,13 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(run({ learn: true, stars: true }, true), [{ learn: false, stars: false }, ['reset', 'learn', 'stars']], 'the profile damaged too: all new, no mark, so play pays');
   eq(run({ learn: false, stars: false }, true), [{ learn: false, stars: false }, ['reset']], 'only the profile damaged');
   console.log('saves: start again');
+}
+{ // the Home alert names what is not saved: all play only when the profile is damaged
+  eq(lostLine(false, false, false), '', 'nothing damaged: no alert');
+  assert.match(lostLine(true, true, false), /play saves nothing/, 'the profile damaged: no play is saved');
+  const learn = lostLine(false, true, false), stars = lostLine(false, false, true), both = lostLine(false, true, true);
+  assert(!/play saves nothing/.test(learn + stars + both), 'the profile intact: other play still saves');
+  assert(/lessons/.test(learn) && !/scenario/.test(learn), 'only the lessons'); assert(/scenario/.test(stars) && !/lesson/.test(stars), 'only the stars');
+  assert(/lessons/.test(both) && /scenario/.test(both), 'both');
+  console.log('saves: the Home alert');
 }
