@@ -22,8 +22,9 @@ export function guidePacer<A, G>(sync: (a: A) => G, far: ((a: A) => Promise<G>) 
       else if (!g && id === gen) go(a, pull, true); // a failed one is worked out here
     };
     far(a).then(g => { fails = 0; end(g); }, e => {
-      if (++fails >= FAILS) { far = null; if (__DEV__) console.warn(`guide failed off the JS thread ${FAILS} times in a row: the JS thread from now on`, e); }
-      end(null);
+      const off = ++fails >= FAILS; if (off) far = null;
+      end(null); // first: a warn that throws (no __DEV__ outside the app) must not leave the pacer busy for good
+      if (off && typeof __DEV__ !== 'undefined' && __DEV__) console.warn(`guide failed off the JS thread ${FAILS} times in a row: the JS thread from now on`, e);
     });
   };
   return { ask: (a: A, pull = false) => { if (busy) next = [a, pull]; else go(a, pull); }, drop: () => { gen++; next = null; } };

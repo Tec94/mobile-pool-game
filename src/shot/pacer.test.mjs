@@ -50,3 +50,10 @@ const rig = (ms, far = true) => {
   const w = rig(20, false); w.p.ask(1, true); assert.deepStrictEqual(w.sync, [1]);
   ok('with no other thread, or one that failed 3 times in a row, the JS thread does the work');
 }
+{ // The third failure still shows its guide where __DEV__ is not defined (node scripts, the benches).
+  const dev = globalThis.__DEV__; delete globalThis.__DEV__;
+  const r = rig(20), fail = async (i) => { r.wait[i].no(new Error('x')); await flush(); };
+  try { for (let i = 0; i < 3; i++) { r.p.ask(i + 1, true); await fail(i); } } finally { globalThis.__DEV__ = dev; }
+  assert.deepStrictEqual(r.shown.map(s => s[0]), ['g1', 'g2', 'g3'], 'the third failed guide is worked out on the JS thread');
+  ok('a far thread that fails for good never leaves the pacer stuck');
+}
