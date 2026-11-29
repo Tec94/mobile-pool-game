@@ -1,6 +1,6 @@
 // Run: npm test. The order of a save and its pay (src/saves.ts): nothing is held or paid that is not on disk.
 import assert from 'node:assert';
-import { payFirst, payOnce } from './saves.ts';
+import { payFirst, payOnce, startAgain } from './saves.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
 { // a lesson passed: A was passed before, B is passed now
@@ -20,4 +20,14 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq([payFirst({ saved: false }, start), runs], [false, 0], 'the old pay not saved: no new run');
   eq([payFirst({ saved: true }, start), payFirst(null, start), runs], [true, true, 2], 'paid, or nothing owed: the new run starts');
   console.log('saves: the old run is paid first');
+}
+{ // start again: lessons or stars reset while the profile keeps their pay are marked in it first, so they never pay twice
+  const run = (hurt, whole, fail = '') => { const did = []; const io = k => (...a) => (did.push(a.length ? [k, ...a] : k), k !== fail);
+    return [startAgain(hurt, whole, { reset: io('reset'), mark: io('mark'), learn: io('learn'), stars: io('stars') }), did]; };
+  eq(run({ learn: true, stars: false }, false), [{ learn: false, stars: false }, [['mark', ['learn']], 'learn']], 'only the lessons damaged: marked, then reset');
+  eq(run({ learn: true, stars: true }, false, 'mark'), [{ learn: true, stars: true }, [['mark', ['learn', 'stars']]]], 'the mark not saved: nothing reset, still damaged');
+  eq(run({ learn: false, stars: true }, false, 'stars'), [{ learn: false, stars: true }, [['mark', ['stars']], 'stars']], 'the reset not saved: still damaged');
+  eq(run({ learn: true, stars: true }, true), [{ learn: false, stars: false }, ['reset', 'learn', 'stars']], 'the profile damaged too: all new, no mark, so play pays');
+  eq(run({ learn: false, stars: false }, true), [{ learn: false, stars: false }, ['reset']], 'only the profile damaged');
+  console.log('saves: start again');
 }

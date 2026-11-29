@@ -36,8 +36,8 @@ import { tourMatch as tm, type TourMatch as TM } from './src/tournament/match';
 import { DRAG, guideLen, nearest, pointAt, previewPower, rollOut, shorten, swing, TAP_MS, tapAim } from './src/shot/aim';
 import { farAhead, farGuide, type Guide, type GuideAsk, nearGuide } from './src/shot/far';
 import { guidePacer } from './src/shot/pacer';
-import { award, featsDone, matchLeft, matchOpen, maxPick, ownStats, passPlayPay, payRun, profile, profileDamaged, ramOwed, resetProfile, rivalDone, unlockCue } from './src/progress';
-import { payFirst, payOnce } from './src/saves';
+import { award, featsDone, keep, matchLeft, matchOpen, maxPick, ownStats, passPlayPay, payRun, profile, profileDamaged, ramOwed, resetProfile, rivalDone, unlockCue } from './src/progress';
+import { payFirst, payOnce, startAgain } from './src/saves';
 import { shown, tenth } from './src/progress/rival';
 import { clear, clearFeats, isOpen, par, SCENARIOS, type Scenario, starCount, starsFor } from './src/scenarios/scenarios';
 import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay } from './src/daily/daily';
@@ -105,7 +105,11 @@ function Root() {
   const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
   // A damaged lessons or stars file is not saved over (no pay, as for a failed save) until the player starts again on Home.
   const [hurt, setHurt] = useState({ learn: learnFile.damaged, stars: starFile.damaged });
-  const startFresh = () => { resetProfile(); if (hurt.learn) { saveDone([]); setDone([]); } if (hurt.stars) saveStars({}); setHurt({ learn: false, stars: false }); };
+  // Lessons or stars started again while the profile is kept pay nothing (Profile.repaid): the profile has their pay.
+  // done and stars are empty in memory while their file is damaged.
+  const startFresh = () => setHurt(startAgain(hurt, profileDamaged(), { reset: resetProfile, learn: () => saveDone([]), stars: () => saveStars({}),
+    mark: k => { const p = profile(); return keep({ ...p, repaid: [...new Set([...(p.repaid ?? []), ...k])] }); } }));
+  const repaid = (k: 'learn' | 'stars') => !!profile().repaid?.includes(k);
   const play = (i: number) => { setScen(i); go('scenario'); };
   // A scenario cleared: its new stars pay once, and only when saved; a first clear also counts toward the feats.
   // shortcut: tries start again when the scenario is left, so the par star can be retried from 1; keep them per table if that matters.
@@ -113,13 +117,11 @@ function Root() {
     const had = stars[s.id] ?? 0, c = clear(s, had, tries, guideOff, profile().cue);
     if (!c.n) return { ...c, saved: true };
     const now = { ...stars, [s.id]: c.bits };
-    if (hurt.stars || profileDamaged() || !saveStars(now)) return { ...c, saved: false }; // unsaved stars stay unearned, so a later clear pays them
-    // The pay goes in one profile save with a first clear's feats. A pay not saved puts the stars back, so a later clear
-    // pays them; if that save fails too, the stars stay unpaid as on disk: never paid twice.
-    const gained = award(c.pay, profile().cue, p => (had ? p : clearFeats(p, s))); // the scenario played the player's own cue
-    if (!gained.saved) { if (!saveStars(stars)) setStars(now); return { ...c, saved: false }; }
-    setStars(now);
-    return { ...c, saved: true, gained };
+    if (hurt.stars || profileDamaged()) return { ...c, saved: false }; // unsaved stars stay unearned, so a later clear pays them
+    // The pay goes in one profile save with a first clear's feats; stars started again (repaid) are saved and pay nothing.
+    const free = repaid('stars'), r = payOnce(now, stars, saveStars, () => (free ? null : award(c.pay, profile().cue, p => (had ? p : clearFeats(p, s))))); // the scenario played the player's own cue
+    setStars(r.hold);
+    return !r.saved ? { ...c, saved: false } : free ? { ...c, pay: { xp: 0, coins: 0 }, saved: true } : { ...c, saved: true, gained: r.gained! };
   };
   // The Daily Table. today is read at launch and again each time the app comes back, which a phone does for days.
   const [today, setToday] = useState(() => dayKey(new Date())), [day, setDay] = useState(today);
@@ -153,14 +155,14 @@ function Root() {
   };
   const nextScen = SCENARIOS[scen + 1]?.pack === SCENARIOS[scen].pack && isOpen(scen + 1, stars, profile().xp);
   // A lesson passed for the first time pays once and counts toward the Surveyor.
-  const pass = (id: string) => { // true = paid
-    if (done.includes(id)) return false;
+  const pass = (id: string): Pay | null => { // the pay, when saved; lessons started again (repaid) pay nothing
+    if (done.includes(id)) return null;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
-    if (hurt.learn || profileDamaged()) return false;
-    const r = payOnce(now, done, saveDone, () => award(LESSON_PAY)); // held only once the pass and its pay are saved
+    if (hurt.learn || profileDamaged()) return null;
+    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY))); // held only once the pass and its pay are saved
     setDone(r.hold);
     if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
-    return r.saved;
+    return r.saved ? (free ? { xp: 0, coins: 0 } : LESSON_PAY) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.
   const [loaded] = useState(loadRun), [run, setRun] = useState(loaded.run), runRef = useRef(run);
@@ -210,7 +212,7 @@ type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<ty
 // the whole try was played with the guide off. back = the page onQuit returns to, named on the result card.
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
-function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk }: { set: Settings; ai?: number; tour?: TourMatch; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => boolean; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean) => Clear }) {
+function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk }: { set: Settings; ai?: number; tour?: TourMatch; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean) => Clear }) {
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = tour ? tour.game : vs ? set.aiGame : set.game, race = tour ? tour.race : vs ? set.aiRace : set.race;
   const callAll = tour ? tour.callAll : set.callAll, bankRule = tour ? tour.bank : set.bank;
@@ -689,7 +691,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
       else {
         const c = onClear!(les.current.tries, !peeked.current), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the guide off.' : '';
-        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (c.gained?.mastery ? `\n${c.gained.mastery}` : '') : 'The stars could not be saved, so they pay nothing yet.';
+        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.mastery ? `\n${c.gained.mastery}` : '') : 'The stars could not be saved, so they pay nothing yet.';
         out = { title: `${'★'.repeat(k)}${'☆'.repeat(3 - k)}  Cleared`, say: [pay, left].filter(Boolean).join('\n'), ok: true };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
@@ -697,7 +699,7 @@ function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNex
     if (st === 'watch') out = { title: 'That is the shot', say: L!.how, ok: true };
     else if (st === 'solo') {
       const now = v.ok ? k + 1 : 0; setRun(now);
-      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id); out = { title: 'Lesson passed', say: paid ? `+${LESSON_PAY.xp} XP, first time.` : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true }; }
+      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id); out = { title: 'Lesson passed', say: paid ? (paid.xp ? `+${paid.xp} XP, first time.` : 'Saved. It paid before you started again.') : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true }; }
       else if (v.ok) out.title = `${now} of ${SOLO_RUN} in a row`;
       else if (k) out.say += ' The run starts again.';
     }

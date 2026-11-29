@@ -248,6 +248,11 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([readProfile(JSON.stringify({ pp: { day: 5, n: 2 } })).pp, readProfile(JSON.stringify({ pp: { day: '2026-11-22', n: 'x' } })).pp], [undefined, { day: '2026-11-22', n: 0 }], 'a damaged count is read safely');
   ok('pass and play pays 3 matches a day');
 }
+{ // repaid: lessons or stars started again over a damaged file while the profile kept their pay
+  eq(readProfile(JSON.stringify({ repaid: ['stars', 'learn'] })).repaid, ['learn', 'stars'], 'read back');
+  eq([readProfile(JSON.stringify({ repaid: ['coins', 3, 'learn'] })).repaid, readProfile(JSON.stringify({ repaid: 'learn' })).repaid, readProfile(JSON.stringify({ repaid: [] })).repaid, readProfile(null).repaid], [['learn'], undefined, undefined, undefined], 'read safely');
+  ok('the records started again are read back');
+}
 
 { // a match won only on the break: no match pay, no Fresh Chalk spent, the break's pots still paid
   const l = newLedger(); let asked = 0; const chalk = (won, p) => { asked++; return p; };
