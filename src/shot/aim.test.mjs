@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { CUE, P, predict, step, strike } from '../physics/engine.ts';
 import { DIAL, shotLayout } from '../render/cue.ts';
 import { RAIL } from '../render/table.ts';
-import { aimGuide, dialTurn, guideLen, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, SENS, shorten, swing, tapAim } from './aim.ts';
+import { aimGuide, dialTurn, guideLen, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim } from './aim.ts';
 const mk = (x, y, on = true) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
 const len = p => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
@@ -21,7 +21,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   ok('a tap aims until the fine dial was used');
 }
 { // The dial: 0.0012 rad per px, clockwise on the glass for a drag to the right or down.
-  near(dialTurn(0, 100).aim, -0.12, 1e-12, 'normal'); near(dialTurn(0, 100, SENS.Fast).aim, -0.24, 1e-12, 'fast'); near(dialTurn(0, 100, SENS.Slow).aim, -0.06, 1e-12, 'slow');
+  near(dialTurn(0, 100).aim, -0.12, 1e-12, 'normal'); near(dialTurn(0, 100, 2).aim, -0.24, 1e-12, 'fast'); near(dialTurn(0, 100, 0.5).aim, -0.06, 1e-12, 'slow');
   assert(!dialTurn(0.001, -5).tick, '0.001 to 0.007 rad stays inside one half degree');
   assert(dialTurn(0.001, -10).tick && dialTurn(0.001, 10).tick, 'a tick on each half degree line, both ways');
   near(nudge(0, 1), -0.1 * DEG, 1e-12, 'right or lower half'); near(nudge(0, -1), 0.1 * DEG, 1e-12, 'left or upper half');

@@ -14,9 +14,9 @@ export const DRAG = 6, TAP_MS = 300; // px of travel before a touch on the table
 export const swing = (aim: number, from: number, to: number, lever: number) => aim + wrap(to - from) * Math.min(1, lever / 40);
 // A tap points the cue at the tapped point, but a stray tap must not destroy an aim set with the fine dial.
 export const tapAim = (aim: number, fine: boolean, to: number) => (fine ? aim : to);
-export const SENS = { Slow: 0.5, Normal: 1, Fast: 2 }; // shortcut: always Normal, the settings screen picks one
 // The fine dial: px of drag to the right (portrait) or down (landscape). tick = the aim crossed a half degree line.
-export function dialTurn(aim: number, px: number, sens = SENS.Normal) {
+// sens = a sensitivity times the normal one; the app always uses 1 (no setting for it yet).
+export function dialTurn(aim: number, px: number, sens = 1) {
   const to = aim - px * 0.0012 * sens;
   return { aim: to, tick: Math.floor(to / (0.5 * DEG)) !== Math.floor(aim / (0.5 * DEG)) };
 }

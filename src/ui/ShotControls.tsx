@@ -91,7 +91,7 @@ export function PowerRail({ store, box, onStrike, wait = false, snap, marks, sho
 
 // The fine aim dial: a drag along it turns the aim 0.0012 rad per px with a tick each half degree, and a tap on
 // either half nudges 0.1 degree toward that side. It lies under the table in portrait and stands beside it in landscape.
-// shortcut: no undo of a big swing and no aim sensitivity setting (SENS in aim.ts); both come with the settings screen.
+// shortcut: no undo of a big swing and no aim sensitivity setting (dialTurn's sens in aim.ts); both come with the settings screen.
 export function AimDial({ store, box }: { store: ShotStore; box: Box }) {
   const locked = useSyncExternalStore(store.sub, () => store.get().locked);
   const pic = useSharedValue(EMPTY), drag = useRef<{ last: number; moved: number; t: number; side: number } | null>(null);
