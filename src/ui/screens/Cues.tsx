@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
 import { keep, profile } from '../../progress';
-import { CUE_IDS, CUES, type CueId, type CueInfo, FAMILIES, specs, type Stat } from '../../progress/cues';
+import { CUES, type CueId, type CueInfo, FAMILIES, cueRack, specs, type Stat } from '../../progress/cues';
 import { cueStats, locked, MASTERY_XP, masteryLevel, masteryOf, points, STATS, tunable, tuneDown, tuneUp, upCost, used } from '../../progress/mastery';
 import { buy, FEATS, featCount, type FeatId, featName, type Profile, select } from '../../progress/profile';
 import { C, CREAM, DARK, FONT } from '../../theme';
@@ -21,7 +21,7 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 // and the one button. Advanced swaps the trick text for the real numbers and fine print; upgrading never hides behind it.
 // shortcut: pass and play stays on House Cue stats, so the pick only counts once a mode with own cues lands.
 export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
-  const [p, setP] = useState(profile), [up, setUp] = useState(() => CUE_IDS.indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
+  const [p, setP] = useState(profile), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const { land, side, width, height } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const n = Math.max(1, Math.floor((left - 4) / (86 + 8))), cw = Math.floor((left - 8 - 8 * (n - 1)) / n); // 4 pt each side for the chosen outline
   // A change not saved is not made: the coins, the cue and the tuning stay as on disk, and the panel says so.
@@ -35,7 +35,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
     if (c.level) return `Level ${c.level}`;
     return id === 'surveyor' ? `${done.length}/${PENCIL_AT} lessons` : 'Locked';
   };
-  const id = CUE_IDS[up], c: CueInfo = CUES[id], owned = p.owned.includes(id), use = p.cue === id;
+  const rack = cueRack(p.owned), id = rack[up], c: CueInfo = CUES[id], owned = p.owned.includes(id), use = p.cue === id;
   // What gets a cue not yet owned: the first of it names the locked button.
   const f = c.feat as FeatId | undefined, need = owned ? [] : [
     f && `${featName(f)} ${featCount(p, f)}/${FEATS[f].count}`, c.level && `Reach level ${c.level}`, c.get && (id === 'surveyor' ? `${done.length}/${PENCIL_AT} lessons` : c.get),
@@ -48,7 +48,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, id), m = masteryOf(p, id);
   const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16 - (owned && tunable(id) ? 114 : 0)));
   return (
-    <Shell title="Cues" back={() => go('home')} extra={<Txt style={styles.count}>{`${p.owned.length} / ${CUE_IDS.length}`}</Txt>}>
+    <Shell title="Cues" back={() => go('home')} extra={<Txt style={styles.count}>{`${p.owned.length} / ${rack.length}`}</Txt>}>
       <Split wide at={Math.floor(up / n) * (H + 13)} panel={
         <Panel key={id} head={<>
           <Txt numberOfLines={1} style={styles.head}>{c.name}</Txt>
@@ -75,7 +75,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
           )}
         </Panel>}>
         <View style={styles.grid}>
-          {CUE_IDS.map((k, i) => {
+          {rack.map((k, i) => {
             const own = p.owned.includes(k), inUse = p.cue === k, ink = { color: own ? C.ink : C.chalk }, s2 = cueStats(p, k);
             return (
               <Slab key={k} paint={own ? CREAM : DARK} onPress={() => setUp(i)} accessibilityState={{ selected: i === up }}

@@ -30,7 +30,7 @@ const M = { ...TIERS[MASTERS - 1], think: Infinity }; // no clock: the same sear
   assert.deepStrictEqual(Object.keys(seen).sort(), ['bank2', 'bank3', 'bank4', 'kick2', 'kick3', 'kick4'], 'every count of cushions is found');
   ok('multi-cushion banks and kicks are real cushion paths, 2 to 4 cushions');
 }
-{ // The Masters plans and strikes inside the House Cue's limits, as the app strikes it (App.tsx play()): its search's
+{ // The Masters plans and strikes inside the House Cue's limits, as the app strikes it (src/game/useAiTurn.ts play()): its search's
   // shot (aim) and the struck one, on random tables and on forced jumps (JUMP_SPEED is past the House Cue's top speed).
   const house = stick('house', true), rnd = rng(21), kinds = new Set();
   for (let i = 0; i < 12; i++) {

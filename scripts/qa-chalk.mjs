@@ -74,7 +74,7 @@ const state = () => p.evaluate(() => {
   const r = tab.rules;
   return { B: tab.B.map(q => [q.x, q.y, q.on, Math.hypot(q.vx, q.vy)]), ids: tab.ids, balls: r.balls, turn: r.turn, phase: r.phase, choice: !!r.choice, rec: !!tab.rec, view: { s: view.s, ox: view.ox, oy: view.oy, land: view.land } };
 });
-// The rail in portrait (shotLayout, App's top = HUD of 9-ball 80, no safe-area insets on the web).
+// The rail in portrait (shotLayout, Game's top = HUD of 9-ball 80, no safe-area insets on the web).
 const rail = () => p.evaluate(() => { const r = [...document.querySelectorAll('div')].filter(d => { const b = d.getBoundingClientRect(); return b.width > 20 && b.width < 70 && b.height > 150 && b.left > innerWidth - 80; }).pop().getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; });
 // Ghost ball on the lowest ball into the pocket with the smallest cut; the break goes full at the rack.
 function aim(s) {

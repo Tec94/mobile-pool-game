@@ -4,7 +4,7 @@ import { fit, type Mastery, MAXXED_AT, maxedCues, NONE, paidCoins, readMastery, 
 import type { Aura, Pay } from './pay.ts';
 import { newRival, readRival, type Rival } from './rival.ts';
 
-// How a feat is counted in a match is in pay.ts and App.tsx; a feat here is its count and what a full one gives.
+// How a feat is counted in a match is in pay.ts and src/game/GameScreen.tsx; a feat here is its count and what a full one gives.
 export const FEATS = {
   reel: { name: 'Reel It In', count: 25, coins: 500 },
   bank: { name: 'Bank Robber', count: 30, cue: 'banker' },
