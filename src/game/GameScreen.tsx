@@ -20,7 +20,7 @@ import { drawCue, shotLayout } from '../render/cue';
 import { drawAim, drawTable, onTable, toScreen, toTable } from '../render/table';
 import { LEVEL, shotTip } from '../render/tip';
 import { type Lesson, LESSONS, lessonTable, type LessonRec, litCushions, newLessonRec, noteLesson, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
-import { canCall, choose, handCue, hooked, legalFirst, moveCue, newGame, newRec, ranOut, Rec, record, setCall, spotBall, State } from '../rules/rules';
+import { choose, handCue, hooked, legalFirst, moveCue, newGame, newRec, ranOut, Rec, record, setCall, spotBall, State } from '../rules/rules';
 import { thinkAsync } from '../ai/think';
 import { candsFor, choiceFor, type Move, nextSafeties, potPay, type Safeties, safetiesArg, softMove, think } from '../ai/turn';
 import { TIERS } from '../ai/shot-ai';
@@ -28,17 +28,15 @@ import { hustler, matchFeats, newLedger, noteShot, type Pay, rackOver, settle, t
 import { fits, type Snap } from '../tournament/snap';
 import { type TourMatch as TM } from '../tournament/match';
 import { DRAG, guideLen, nearest, pointAt, previewPower, rollOut, shorten, swing, TAP_MS, tapAim } from '../shot/aim';
-import { farAhead, farGuide, type Guide, type GuideAsk, nearGuide } from '../shot/far';
+import { farGuide, type Guide, type GuideAsk, nearGuide } from '../shot/far';
 import { guidePacer } from '../shot/pacer';
-import { award, featsDone, matchLeft, matchOpen, maxPick, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
-import { nextSaved } from '../saves';
+import { award, featsDone, matchLeft, matchOpen, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
 import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
 import { levelNote } from '../progress/profile';
-import { CUES, guideScale, LOW_TIP, plain, sketch, type Stat, stick } from '../progress/cues';
-import { maxStats } from '../progress/mastery';
-import { brakeAt, gold, hindsight, KEEP, HOLD_MS, STILL as HELD, mog, mogLead, trickFor } from '../progress/tricks';
+import { CUES, guideScale, LOW_TIP, plain, sketch, stick } from '../progress/cues';
+import { brakeAt, hindsight, KEEP, mog, mogLead } from '../progress/tricks';
 import { RIVAL, type Settings } from '../settings/settings';
 import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
@@ -48,6 +46,7 @@ import { AimDial, PowerRail, RAIL_FONT, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
 import { CLIP, fullGame } from '../clip';
+import { useCueTricks } from './useCueTricks';
 
 const GRAB = 36; // px: a touch this near the cue ball in hand drags it. The ball is smaller than a fingertip, so the
 // ball keeps its distance from the finger and stays in view.
@@ -70,6 +69,7 @@ const newTable = (rules: State) => {
 };
 // A tournament match's saved table, as Game plays it (snap.ts).
 const resumed = (t: unknown) => { const s = t as Snap, B = s.B.map(b => ({ ...b })); return { B, ids: [...s.ids], look: newLook(B), rules: s.rules, rec: null as Rec | null, push: s.push }; };
+export type Table = ReturnType<typeof newTable>;
 export type TourMatch = TM<ReturnType<typeof payRun>>;
 // A lesson's table. No rules play: the state only marks the lesson's pocket, and the lesson judges the shot.
 const newLesson = (l: Lesson) => {
@@ -146,6 +146,20 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
   const [hud, setHud] = useState(false), [rates, setRates] = useState(''); // frame rate readout, dev builds only: hold the Rack button to show or hide it
   const tip = useRef(tipStore()).current, [sheet, setSheet] = useState(false), [tools, setTools] = useState(false);
   const moving = useRef(false), grab = useRef<{ x: number; y: number } | 'call' | null>(null), called = useRef(0); // called = when the player called a pocket: its ring settles from then
+  const apply = useRef((s: State) => {}); // a ruling goes on the table (apply.current, below)
+  const bot = () => vs && table.current.rules.turn === 1; // on the AI's turn nothing can be touched
+  // A lesson plays with the engine's own cue, the one its reference shots are tuned on (src/learn/lessons.test.mjs).
+  // A scenario and quick match play with the player's own cue and its aim guide (stick stats count in challenges).
+  const own = useMemo(() => snap0?.cue ?? profile().cue, []), mine = useMemo(() => snap0?.stats ?? ownStats(own), []), cue = useMemo(() => (S || vs ? stick(own, false, mine, vs) : L ? CUE : STICK), []), pen = !!(S || vs) && sketch(own); // fixed for the life of the screen: a cue change takes effect at the next table
+  // The Aura's run comes from the profile into the ledger of a match against Hustler or harder (a tournament match that is picked up again keeps its own), and goes back when the match settles.
+  if (vs && own === 'aura' && hustler(foe()) && !won.current.aura) won.current.aura = { ...(profile().aura ?? { run: 0, owed: false }) };
+  // The stats and the stick in play. The cue's own, but for a cue whose trick changes its stats in a match (the Marble).
+  const inPlay = useRef({ stats: mine, cue });
+  const lines = vs && (own === 'daybreak' || own === 'banker' || own === 'vernier') ? own : undefined, optic = vs && own === 'optic'; // the cues whose trick is in the guide (aim.ts aimGuide)
+  const struck = () => (inPlay.current.cue.dead && table.current.rules.phase === 'break' ? { ...inPlay.current.cue, dead: false } : inPlay.current.cue); // the stick for the shot now: the Plumb's Dead stop is off on the break
+  const setStats = (st: typeof mine) => { const was = inPlay.current.stats; if (st.power === was.power && st.spin === was.spin && st.aim === was.aim) return; inPlay.current = { stats: st, cue: stick(own, false, st, vs) }; dirty(); };
+  const { maxxed, pick, tr, canPick, repick, marble, seer, hold, canSee, shutEye, hind, stay, takeBack, letStand, air, canBrake, free, mustCall, ram, powerOf, dark } =
+    useCueTricks({ vs, own, table, moving, shot, tip, won, snooker, apply, redraw, snap, bot, shut: () => shut(), struck, shotOf: p => shotOf(p), setStats, dirty: () => dirty(), paint: () => paint() });
   // The balls and the aim guide are Skia pictures, recorded on the JS thread and handed to the canvas through shared
   // values, so a frame of play or of aiming never re-renders React.
   // The marks (src/render/marks.ts) are a picture of their own: the pulse of the ring round the cue ball in hand
@@ -200,66 +214,9 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
   useEffect(() => { touch.current = null; paint(); }, where); // a drag measured in the old layout ends when the window turns
   useEffect(() => { const off = [shot.sub(dirty), tip.sub(dirty)]; return () => off.forEach(f => f()); }, []);
   useEffect(() => () => guides.drop(), []); // leaving the match: a guide still away is not shown on a table that is gone
-  useEffect(() => hind ? shot.sub(() => { if (tr.k.past.was?.kept && shot.get().power > 0.05) { tr.k.past.was = null; redraw(); } }) : undefined, []); // a pot can be taken back until the next pull
-  useEffect(() => { if (!seer) return; const off = [shot.sub(() => watch()), tip.sub(() => watch())]; return () => { off.forEach(f => f()); clearTimeout(hold.current.timer); }; }, []);
   useEffect(() => { held.current = paused; scheduleOnUI(setRing, ...ringOf()); wake.current(); }, [paused]); // the marks and the ring stop under the pause card, and move again after it
-  // A lesson plays with the engine's own cue, the one its reference shots are tuned on (src/learn/lessons.test.mjs).
-  // A scenario and quick match play with the player's own cue and its aim guide (stick stats count in challenges).
-  const own = useMemo(() => snap0?.cue ?? profile().cue, []), mine = useMemo(() => snap0?.stats ?? ownStats(own), []), cue = useMemo(() => (S || vs ? stick(own, false, mine, vs) : L ? CUE : STICK), []), pen = !!(S || vs) && sketch(own); // fixed for the life of the screen: a cue change takes effect at the next table
-  // The Aura's run comes from the profile into the ledger of a match against Hustler or harder (a tournament match that is picked up again keeps its own), and goes back when the match settles.
-  if (vs && own === 'aura' && hustler(foe()) && !won.current.aura) won.current.aura = { ...(profile().aura ?? { run: 0, owed: false }) };
-  // The stats and the stick in play. The cue's own, but for a cue whose trick changes its stats in a match (the Marble).
-  const inPlay = useRef({ stats: mine, cue });
-  const lines = vs && (own === 'daybreak' || own === 'banker' || own === 'vernier') ? own : undefined, optic = vs && own === 'optic'; // the cues whose trick is in the guide (aim.ts aimGuide)
-  const struck = () => (inPlay.current.cue.dead && table.current.rules.phase === 'break' ? { ...inPlay.current.cue, dead: false } : inPlay.current.cue); // the stick for the shot now: the Plumb's Dead stop is off on the break
-  const setStats = (st: typeof mine) => { const was = inPlay.current.stats; if (st.power === was.power && st.spin === was.spin && st.aim === was.aim) return; inPlay.current = { stats: st, cue: stick(own, false, st, vs) }; dirty(); };
-  // The Maxxed's Statmaxxing: one stat is 10. The pick is free before the break shot of a rack. Once a rack the player may
-  // pick again at the start of a turn (visit = the shots of this visit to the table); the pick is spent at the strike,
-  // when it is another stat than the turn began with (from), so the button can step through the three.
-  const maxxed = vs && own === 'maxxed', [pick, setPick] = useState<Stat>(() => profile().maxxed ?? 'aim'), tr = useRef(trickFor(vs ? own : undefined, pick, vs && own === 'ram' && !!profile().ram)).current; // the cue's trick in this rack (tricks.ts)
-  const canPick = () => { const t = table.current; return maxxed && !bot() && !moving.current && !t.rec && !t.rules.choice && (t.rules.phase === 'break' || (t.rules.phase === 'play' && tr.k.again && !tr.k.visit)); };
-  const repick = () => { if (!canPick()) return; const to = nextSaved(pick, maxPick); if (to !== pick) { setPick(to); setStats(maxStats(to)); } };
-  const marble = vs && own === 'marble'; // the Marble's Mog
-  // The Ram's Overdrive (tricks.ts): the player's pull stands for up to 120% power, and a strike past 100% owes a shot with no guide.
-  // The Seer's Omen (tricks.ts). hold = the pull that is held still: the shot it stands for (aim, tip and raise as one
-  // key, and the pull), the timer of its 0.6 s, and a count that a move raises, so an answer for an old shot is dropped.
-  const seer = vs && own === 'seer', hold = useRef<{ key: string; pull: number; timer?: ReturnType<typeof setTimeout>; job: number }>({ key: '', pull: 0, job: 0 });
-  const canSee = () => { const t = table.current; return seer && !shut() && t.rules.phase === 'play' && !t.push && !(canCall(t.rules) && t.rules.call < 0); }; // not on the break or a push-out, and where a call is needed, not before it
-  const shutEye = () => { const o = tr.k.omen; clearTimeout(hold.current.timer); hold.current.job++; if (o.armed || o.open) { o.armed = o.open = false; redraw(); dirty(); } };
-  const see = () => { // the pull held still: play the shot ahead, off the JS thread; the eye is open when it answers
-    const o = tr.k.omen, h = hold.current, t = table.current, job = h.job, pull = shot.get().power;
-    if (!o.armed || o.open || !canSee()) return;
-    farAhead(t.B, t.ids, t.rules, shotOf(pull), struck()).then(res => {
-      if (job !== h.job || !o.armed || table.current !== t || t.rec) return; // the shot changed while the answer came
-      Object.assign(o, { open: true, left: o.left - 1, gold: gold(t.rules, res), pull, plain: true }); feel(Haptics.selectionAsync); redraw(); dirty();
-    }, () => {});
-  };
-  const watch = () => { // every change of the aim, the pull or the tip: a move starts the 0.6 s again, and closes an open eye
-    const o = tr.k.omen, h = hold.current; if (!o.armed) return;
-    const { aim, power } = shot.get(), t = tip.get(), key = `${aim} ${t.x} ${t.y} ${t.elev}`;
-    if (key === h.key && Math.abs(power - h.pull) < HELD) return;
-    clearTimeout(h.timer); h.job++; h.key = key; h.pull = power;
-    if (o.open) shutEye(); else if (power >= 0.05) h.timer = setTimeout(see, HOLD_MS);
-  };
-  // The Hindsight's Take back (tricks.ts). was = the table, the rules and the pay as they were at the player's last
-  // strike (kept = that shot was a pot: it can be taken back until the next pull); stay = the ruling on a shot that
-  // ended the turn, fouled or lost the rack, held while the card asks.
-  const hind = vs && own === 'hindsight', stay = useRef<State | null>(null);
-  const takeBack = () => {
-    const w = tr.k.past.was, t = table.current; if (!w || moving.current || t.rec) return;
-    tr.k.past = { left: 0, blind: true, was: null }; stay.current = null;
-    t.B.splice(0, t.B.length, ...w.B); t.look.m = w.m; t.look.fx = [];
-    Object.assign(t, { rules: { ...w.rules, call: -1, hand: false }, rec: null, push: false }); // the call is cleared, and ball in hand is not given again
-    won.current = w.ledger; snooker.current = w.snooker; // the shot's pay and feat counts go back too
-    tip.set(LEVEL); paint(); redraw(); snap();
-    shot.set({ aim: Math.atan2(P.W / 2 - t.B[0].y, P.L / 2 - t.B[0].x), power: 0, fine: false, locked: shut() }); // lined up from nothing: the cue points at the centre spot, not at a ball
-  };
-  const letStand = () => { const n = stay.current; if (!n) return; stay.current = null; tr.k.past.was = null; apply.current(n); };
-  // The Airbrake's Brake (tricks.ts): a tap on the table while the armed shot plays puts back the table of the frame
-  // on screen, with the cue ball stopped dead, and play goes on from there.
+  // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.
-  const air = vs && own === 'airbrake';
-  const canBrake = () => air && !shut() && table.current.rules.phase === 'play' && (tr.k.brake.armed || tr.k.brake.left > 0);
   const brakeNow = () => {
     const k = tr.k.brake, t = table.current, f = t.rec ? brakeAt(k.frames, queue.value.length) : null; if (!k.live || !f) return;
     t.B.splice(0, t.B.length, ...f.B); t.look.m = f.m; t.look.fx = f.fx as typeof t.look.fx; t.rec = f.rec; k.live = false; k.frames = [];
@@ -267,22 +224,15 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
     feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)); moving.current = true; pace.current = null; // the frames made ahead are dropped: the next one starts the queue again
     scheduleOnUI(still, draw.current(), mark.current(), ...ringOf()); redraw(); wake.current();
   };
-  // The Nonchalant's Whatever (tricks.ts): the player calls no pocket and has no guide; flukes = the paid flukes left this rack.
-  const free = vs && own === 'nonchalant', mustCall = (s: State) => canCall(s) && !(free && s.turn === 0);
-  const ram = vs && own === 'ram';
-  const powerOf = (pull: number) => tr.power(pull, table.current.rules, tip.get().elev);
-  const dark = (pull: number) => tr.dark(pull, table.current.rules, tip.get().elev); // no guide: the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%
   const shotOf = (power: number): Shot => { const c = lining.current ? STICK : inPlay.current.cue; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (table.current.rules.phase === 'break' ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
-  const bot = () => vs && table.current.rules.turn === 1; // on the AI's turn nothing can be touched
   // The marks move while a called pocket settles. At rest they do not, and the ring round the cue ball in hand pulses on the UI thread.
   // Not under the pause card, which hides the table: the loop sleeps there.
   const beats = () => !map.current.calm && !held.current && performance.now() - called.current < SETTLE;
   const shut = () => { const t = table.current; return moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
   const watching = () => !!L && les.current.stage === 'watch' && !les.current.said && !moving.current && !table.current.rec; // the reference shot is lined up: its guide shows
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
-  const apply = useRef((s: State) => {});
   apply.current = (s: State) => {
     const t = table.current, hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0; // came = the turn passes to the player
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
