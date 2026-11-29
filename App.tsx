@@ -40,7 +40,7 @@ import { award, featsDone, matchLeft, matchOpen, maxPick, ownStats, passPlayPay,
 import { payOnce } from './src/saves';
 import { shown, tenth } from './src/progress/rival';
 import { clear, clearFeats, isOpen, par, SCENARIOS, type Scenario, starCount, starsFor } from './src/scenarios/scenarios';
-import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk } from './src/daily/daily';
+import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay } from './src/daily/daily';
 import { loadDaily, saveDaily } from './src/daily/save';
 import { loadStars, saveStars } from './src/scenarios/save';
 import { levelNote } from './src/progress/profile';
@@ -123,12 +123,13 @@ function Root() {
   };
   // The Daily Table. today is read at launch and again each time the app comes back, which a phone does for days.
   const [today, setToday] = useState(() => dayKey(new Date())), [day, setDay] = useState(today);
-  const [daily, setDaily] = useState(() => { const { daily: d, damaged } = loadDaily(today), g = grantChalk(d, today); if (g !== d && !damaged) saveDaily(g); return g; });
+  const dayHurt = useRef(false); // the daily file was damaged at launch: the resume grant does not save over it
+  const [daily, setDaily] = useState(() => { const { daily: d, damaged } = loadDaily(today), g = grantChalk(d, today); dayHurt.current = damaged; if (g !== d && !damaged) saveDaily(g); return g; });
   useEffect(() => {
     const sub = AppState.addEventListener('change', a => {
       if (a !== 'active') return;
-      const k = dayKey(new Date()), g = grantChalk(daily, k);
-      setToday(k); if (g !== daily) { saveDaily(g); setDaily(g); }
+      const k = dayKey(new Date()), g = resumeDay(daily, k, dayHurt.current, saveDaily);
+      setToday(k); if (g !== daily) setDaily(g);
     });
     return () => sub.remove();
   }, [daily]);

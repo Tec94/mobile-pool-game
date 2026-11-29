@@ -1,7 +1,7 @@
 // Run: npm test. The daily table: the 04:00 day, the pick, streaks from the calendar, the save, pay and Fresh Chalk.
 process.env.TZ = 'America/New_York'; // a zone with DST, set before any Date is made
 import assert from 'node:assert';
-import { addDays, addMonths, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, monthGrid, readDaily, streak, themePacks } from './daily.ts';
+import { addDays, addMonths, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, monthGrid, readDaily, resumeDay, streak, themePacks } from './daily.ts';
 
 { // the day runs 04:00 to 04:00 local
   assert.strictEqual(dayKey(new Date(2026, 10, 11, 3, 59)), '2026-11-10', '03:59 is still yesterday');
@@ -77,6 +77,17 @@ import { addDays, addMonths, armChalk, chalkResult, dailyClear, dailyPick, dayKe
   assert.deepStrictEqual(dailyClear(7, 7), { bits: 7, n: 0, pay: { xp: 0, coins: 0 } }, 'a repeat pays nothing');
   assert.deepStrictEqual(dailyClear(5, 1), { bits: 5, n: 0, pay: { xp: 0, coins: 0 } }, 'stars kept, nothing new');
   console.log('daily pay: all checks passed');
+}
+{ // back after midnight: the new day's chalk is saved, and held only when saved, never over a damaged file
+  const day1 = '2026-11-11', day2 = addDays(day1, 1), d = grantChalk(readDaily(null, day1), day1), saves = [];
+  const save = ok => g => (saves.push(g), ok);
+  assert.strictEqual(resumeDay(d, day2, true, save(true)), d, 'a damaged file at launch: nothing held');
+  assert.deepStrictEqual(saves, [], 'and nothing saved over it');
+  assert.strictEqual(resumeDay(d, day2, false, save(false)), d, 'the save fails: nothing held, so the grant comes again');
+  const g = resumeDay(d, day2, false, save(true));
+  assert.deepStrictEqual([g.chalk.charges, saves.at(-1)], [2, g], 'saved and held');
+  assert.strictEqual(resumeDay(g, day2, false, save(true)), g, 'the same day: nothing changes');
+  console.log('daily resume: all checks passed');
 }
 { // Fresh Chalk
   const today = '2026-11-11', fresh = readDaily(null, today);
