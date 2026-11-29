@@ -4,7 +4,7 @@ import { CUE, HOLES, P } from '../physics/engine.ts';
 import { afterSoft, auraLine, brakeAt, brakeLine, flukeLine, gold, maxLine, newBrake, hindsight, newOmen, newPast, omenLine, pastLine, mog, mogLead, mogLine, newSoft, noteSunk, notch, overdrive, ramOwes, ratchet, softCan, softHands, softLine, STEPS, trickFor, whatever } from './tricks.ts';
 import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
 import { CUE_IDS, CUES, specLine, specs, stick } from './cues.ts';
-import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, RAN_OUT, rackOver, safetyPay, settle, shotPay } from './pay.ts';
+import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { cueGain, cueStats, masteryLevel, masteryNote, masteryOf, maxStats, nextPick, readMastery, statsOf, tuneDown, tuneUp, upCost } from './mastery.ts';
 import { buy, feat, featCount, featName, FEATS, gain, levelNote, levelOf, matchEnd, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -57,14 +57,6 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   ok('shot pay');
 }
 
-{ const good = { legal: true, potted: false, push: false, hand: false, hardLeave: true, oppPotted: false, paidThisGame: 0 };
-  eq(safetyPay(good), { xp: 25, coins: 10 }, 'a good safety pays as Tough');
-  eq(safetyPay({ ...good, tier: 6 }).xp, 33, 'the tier counts'); eq(safetyPay({ ...good, cue: 'twig' }).xp, 38, 'the Twig counts');
-  for (const [k, v] of [['legal', false], ['potted', true], ['push', true], ['hand', true], ['hardLeave', false], ['oppPotted', true], ['paidThisGame', 2]])
-    eq(safetyPay({ ...good, [k]: v }), { xp: 0, coins: 0 }, `no pay when ${k} is ${v}`);
-  eq(safetyPay({ ...good, paidThisGame: 1 }).xp, 25, 'the second safety of a game still pays');
-  ok('safety pay: Tough, at most 2 a game');
-}
 { eq(matchPay({ tier: 3, won: true, fouls: 1 }), { xp: 180, coins: 120 }, 'a win: 60 and 40 a tier');
   eq(matchPay({ tier: 3, won: true, fouls: 0 }), { xp: 216, coins: 144 }, 'a win with no fouls: +20%');
   eq(matchPay({ tier: 2, won: false, ownPotted: 7, fouls: 0 }), { xp: 40, coins: 20 }, 'a loss with all 7 down: 20 and 10 a tier');
@@ -279,7 +271,6 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
 }
 
 { eq(shotPay({ pRef: 0.9, tier: 3, tour: 2 }), { xp: 20, coins: 8 }, 'a tournament final pays its shots x2');
-  eq(safetyPay({ tier: 3, tour: 1.5 }).xp, Math.round(1.5 * safetyPay({ tier: 3 }).xp), 'and its safeties');
   eq(matchPay({ tier: 3, won: true, fouls: 1, tour: 3 }), { xp: 540, coins: 360 }, 'a match: x its round and frames');
   eq(matchPay({ tier: 3, won: false, ownPotted: 1, fouls: 0, tour: 1.75 }), { xp: 15, coins: 8 }, 'tier before tour, as before the Masters: x(tour x tier) rounds the coins to 7');
   eq(settle(newLedger(), { tier: 3, won: true, early: false, tour: 3 }).match, matchPay({ tier: 3, won: true, fouls: 0, tour: 3 }), 'settle passes the tournament multiplier');
