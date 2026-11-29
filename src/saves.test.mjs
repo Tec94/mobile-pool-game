@@ -1,6 +1,6 @@
 // Run: npm test. The order of a save and its pay (src/saves.ts): nothing is held or paid that is not on disk.
 import assert from 'node:assert';
-import { payOnce } from './saves.ts';
+import { payFirst, payOnce } from './saves.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
 { // a lesson passed: A was passed before, B is passed now
@@ -14,4 +14,10 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(payOnce(['A', 'B'], ['A'], save(true), pay(true)), { hold: ['A', 'B'], saved: true, gained: { saved: true } }, 'all saved: held and paid');
   eq(payOnce(['A', 'B'], ['A'], save(true), () => null), { hold: ['A', 'B'], saved: true, gained: null }, 'nothing to pay: held');
   console.log('saves: a record that pays once');
+}
+{ // a new tournament run: the old run's pay mark is gone once the new run is saved, so its pay must be saved first
+  let runs = 0; const start = () => runs++;
+  eq([payFirst({ saved: false }, start), runs], [false, 0], 'the old pay not saved: no new run');
+  eq([payFirst({ saved: true }, start), payFirst(null, start), runs], [true, true, 2], 'paid, or nothing owed: the new run starts');
+  console.log('saves: the old run is paid first');
 }

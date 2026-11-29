@@ -9,3 +9,5 @@ export function payOnce<T, G extends { saved: boolean }>(now: T, was: T, save: (
   if (gained && !gained.saved) return { hold: save(was) ? was : now, saved: false, gained: null };
   return { hold: now, saved: true, gained };
 }
+// A new tournament run starts once the old run's pay (owed: null = nothing owed) is saved. false = not started.
+export function payFirst(owed: { saved: boolean } | null, start: () => void) { if (owed && !owed.saved) return false; start(); return true; }

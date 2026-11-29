@@ -37,7 +37,7 @@ import { DRAG, guideLen, nearest, pointAt, previewPower, rollOut, shorten, swing
 import { farAhead, farGuide, type Guide, type GuideAsk, nearGuide } from './src/shot/far';
 import { guidePacer } from './src/shot/pacer';
 import { award, featsDone, matchLeft, matchOpen, maxPick, ownStats, passPlayPay, payRun, profile, profileDamaged, ramOwed, resetProfile, rivalDone, unlockCue } from './src/progress';
-import { payOnce } from './src/saves';
+import { payFirst, payOnce } from './src/saves';
 import { shown, tenth } from './src/progress/rival';
 import { clear, clearFeats, isOpen, par, SCENARIOS, type Scenario, starCount, starsFor } from './src/scenarios/scenarios';
 import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay } from './src/daily/daily';
@@ -170,10 +170,10 @@ function Root() {
   // The next run's seed comes from the last run's (kept on disk until a new one starts), so abandoning a field and
   // starting again cannot re-roll it. Only the first run, or one after a damaged save, is random.
   // Anything the old run still owes is paid first: once the new run is saved, the old one's pay mark no longer matches.
+  // false = that pay was not saved, so no new run starts.
   const startRun = (o: Opts) => {
     const old = runRef.current;
-    if (old) payOut(old);
-    putRun(newRun(o, Math.floor((old ? rng(old.seed + 1)() : Math.random()) * 2 ** 31)));
+    return payFirst(old && payOut(old), () => putRun(newRun(o, Math.floor((old ? rng(old.seed + 1)() : Math.random()) * 2 ** 31))));
   };
   // The run's pay goes out after the run is saved, marked paid in the same profile save (payRun): a crash pays the rest
   // at the next launch, and nothing twice. The run's medal goes in that save too.
