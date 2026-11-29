@@ -1,12 +1,25 @@
 # Runout
 
-Expo (SDK 58) + React Native Skia + TypeScript. The physics engine is `src/physics/engine.ts`, a pure TS port of the
-lab engine with its checks in `src/physics/engine.test.mjs` (`npm test`). `App.tsx` is a smoke-test table: pull back
-anywhere to aim and shoot, tap Rack to reset, Demo to see a spin, jump or massé shot, Felt to change the cloth.
+An 8-ball and 9-ball pool game for iPhone: Expo (SDK 58), React Native Skia and TypeScript. From Home:
+
+- **Quick match** against the AI, Rookie to Legend, and the Chinese Masters (`src/ai`).
+- **Pass and play**: two players on one phone.
+- **Tournament**: a bracket of 4 or 8 AI players with their own styles (`src/tournament`).
+- **Learn**: 13 lessons, each watched, guided, then played solo (`src/learn`).
+- **Scenarios**: 9 packs of 12 set-piece tables, 3 stars each, opened by player level (`src/scenarios`).
+- **Daily Table**: one scenario a day, the same for every player, with a streak (`src/daily`).
+- **Cues**: 25 cues (the Heirloom waits for the Penthouse boss), each with its own trick, bought with coins or won by
+  feats, levels and lessons; XP, coins and cue tuning are in `src/progress`.
+
+The **App Clip** (`targets/RunoutClip`, `src/clip.ts`) runs the same bundle as one 8-ball quick match. `npm run demo`
+builds that match for the web into `site/public/play`; `site/` is the runout.win page and waitlist (see `site/README.md`).
+
+The physics engine is `src/physics/engine.ts`, pure TS. Game logic is in pure modules under `src/` with node tests
+beside them; `App.tsx` wires them to React.
 
 ```
 npm install
-npm test           # every src test file (about 20 s)
+npm test           # every src and site test file
 npm run typecheck
 npm run frames -- out   # review pictures without a phone, see below
 ```
