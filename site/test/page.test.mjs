@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const forms = [...page.matchAll(/<form class="join"[\s\S]*?<\/form>/g)].map(m => m[0]);
+const attrs = tag => Object.fromEntries([...tag.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].slice(1).map(m => [m[1], m[2] ?? '']));
+const input = (form, name) => { const t = form.match(new RegExp(`<input[^>]*name="${name}"[^>]*>`)); return t && attrs(t[0]); };
+
+test('the page has its two waitlist forms', () => assert.equal(forms.length, 2));
+// Autofill once filled a field named website for real people, and the endpoint dropped them as bots.
+test('each form has a decoy no password manager or autofill fills, hidden from every reader', () => {
+  for (const f of forms) {
+    assert.equal(input(f, 'website'), null);
+    const hp = input(f, 'fax_ext_hp');
+    assert.ok(hp, 'decoy is there');
+    for (const [k, v] of Object.entries({ autocomplete: 'new-password', tabindex: '-1', 'aria-hidden': 'true', 'data-lpignore': 'true', 'data-1p-ignore': 'true', 'data-bwignore': 'true' })) assert.equal(hp[k], v, k);
+    const label = f.match(/<label class="hp" aria-hidden="true">([^<]*)<input[^>]*name="fax_ext_hp"/);
+    assert.ok(label, 'the decoy sits in the off-screen hp label'); assert.doesNotMatch(label[1], /web|site|url|fax|phone|mail|name/i);
+  }
+});
+test('the email fields do not capitalise or correct what a phone keyboard types', () => {
+  for (const f of forms) { const e = input(f, 'email'); assert.equal(e.autocapitalize, 'none'); assert.equal(e.autocorrect, 'off'); }
+});
+// The endpoint sends a plain form post back to /?joined=1#join or /?error=…#join: the page must land on the form.
+test('the #join of the redirects is the first waitlist form', () => {
+  assert.equal([...page.matchAll(/\bid="join"/g)].length, 1);
+  assert.match(forms[0], /^<form class="join" id="join"/);
+});

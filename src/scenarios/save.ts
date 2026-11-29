@@ -2,6 +2,7 @@
 import { loadJson, saveJson } from '../progress/save.ts';
 import { readStars, type Stars } from './scenarios.ts';
 
-export const loadStars = (): Stars => readStars(loadJson('scenarios') ?? null);
+// damaged = there are files but none can be read: no stars, and the app does not save over them unasked.
+export function loadStars() { const t = loadJson('scenarios'); return { data: readStars(t ?? null), damaged: t === undefined }; }
 // false = not saved: the caller must not pay, or the stars would pay again after the next launch.
 export const saveStars = (st: Stars) => saveJson('scenarios', st);

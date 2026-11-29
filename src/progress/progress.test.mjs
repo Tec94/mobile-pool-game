@@ -3,10 +3,11 @@ import assert from 'node:assert';
 import { CUE, HOLES, P } from '../physics/engine.ts';
 import { afterSoft, auraLine, brakeAt, brakeLine, flukeLine, gold, maxLine, newBrake, hindsight, newOmen, newPast, omenLine, pastLine, mog, mogLead, mogLine, newSoft, noteSunk, notch, overdrive, ramOwes, ratchet, softCan, softHands, softLine, STEPS, trickFor, whatever } from './tricks.ts';
 import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
-import { CUE_IDS, CUES, specLine, specs, stick } from './cues.ts';
-import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, RAN_OUT, rackOver, safetyPay, settle, shotPay } from './pay.ts';
+import { CUE_IDS, CUES, cueRack, specLine, specs, stick } from './cues.ts';
+import { readdirSync, readFileSync } from 'node:fs';
+import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { cueGain, cueStats, masteryLevel, masteryNote, masteryOf, maxStats, nextPick, readMastery, statsOf, tuneDown, tuneUp, upCost } from './mastery.ts';
-import { buy, feat, featCount, featName, FEATS, gain, levelNote, levelOf, matchEnd, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
+import { buy, feat, featCount, featName, FEATS, gain, levelNote, levelOf, matchEnd, MAX_LEVEL, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
@@ -32,6 +33,12 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(Object.keys(CUES).length, 26, '26 cues'); eq(CUES.house.aim, 5, 'House Cue Aim 5');
   for (const id of CUE_IDS) { const c = CUES[id]; assert([c.price !== undefined, !!c.feat, !!c.level, !!c.get, id === 'house'].filter(Boolean).length === 1, `${id}: one way to get it`); assert(!c.feat || FEATS[c.feat]?.cue === id, `${id}: its feat gives it`); }
   eq(CUE_IDS.filter(id => CUES[id].price !== undefined).reduce((a, id) => a + CUES[id].price, 0), 23100, 'the six coin cues cost 23,100');
+  // Every cue the rack shows a new player has a live way to get it: a price, a feat that gives it, a level under the
+  // cap, or a `get` that the app grants with unlockCue (App.tsx or src/, tests aside). The Heirloom (its boss not shipped) stays off the rack.
+  const src = new URL('../', import.meta.url), app = [readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8'),
+    ...readdirSync(src, { recursive: true }).filter(f => /\.tsx?$/.test(f) && !/test/.test(f)).map(f => readFileSync(new URL(f, src), 'utf8'))].join('\n');
+  for (const id of cueRack([])) { const c = CUES[id]; assert(id === 'house' || c.price !== undefined || (c.feat && FEATS[c.feat]?.cue === id) || (c.level && c.level <= MAX_LEVEL) || (c.get && app.includes(`unlockCue('${id}')`)), `${id}: on the rack with no way to get it`); }
+  eq([cueRack([]).includes('heirloom'), cueRack(['house', 'heirloom']).includes('heirloom'), cueRack([]).length], [false, true, 25], 'the Heirloom shows only to a save that owns it (the Golden Cue)');
   ok('cue stats give the engine cue');
   eq(specLine(specs('house')), 'Power: 3.88 m/s top shot, 10.3 m/s break\nSpin: tip up to 10.5 mm off centre\nAim: guide 32 cm past contact', 'House Cue in real units');
   eq(specs('ram').shot.toFixed(2) + ' ' + specs('ram').brk.toFixed(1), '4.50 12.0', 'Ram: Power 10');
@@ -57,14 +64,6 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   ok('shot pay');
 }
 
-{ const good = { legal: true, potted: false, push: false, hand: false, hardLeave: true, oppPotted: false, paidThisGame: 0 };
-  eq(safetyPay(good), { xp: 25, coins: 10 }, 'a good safety pays as Tough');
-  eq(safetyPay({ ...good, tier: 6 }).xp, 33, 'the tier counts'); eq(safetyPay({ ...good, cue: 'twig' }).xp, 38, 'the Twig counts');
-  for (const [k, v] of [['legal', false], ['potted', true], ['push', true], ['hand', true], ['hardLeave', false], ['oppPotted', true], ['paidThisGame', 2]])
-    eq(safetyPay({ ...good, [k]: v }), { xp: 0, coins: 0 }, `no pay when ${k} is ${v}`);
-  eq(safetyPay({ ...good, paidThisGame: 1 }).xp, 25, 'the second safety of a game still pays');
-  ok('safety pay: Tough, at most 2 a game');
-}
 { eq(matchPay({ tier: 3, won: true, fouls: 1 }), { xp: 180, coins: 120 }, 'a win: 60 and 40 a tier');
   eq(matchPay({ tier: 3, won: true, fouls: 0 }), { xp: 216, coins: 144 }, 'a win with no fouls: +20%');
   eq(matchPay({ tier: 2, won: false, ownPotted: 7, fouls: 0 }), { xp: 40, coins: 20 }, 'a loss with all 7 down: 20 and 10 a tier');
@@ -248,6 +247,11 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([readProfile(JSON.stringify({ pp: { day: 5, n: 2 } })).pp, readProfile(JSON.stringify({ pp: { day: '2026-11-22', n: 'x' } })).pp], [undefined, { day: '2026-11-22', n: 0 }], 'a damaged count is read safely');
   ok('pass and play pays 3 matches a day');
 }
+{ // repaid: lessons or stars started again over a damaged file while the profile kept their pay
+  eq(readProfile(JSON.stringify({ repaid: ['stars', 'learn'] })).repaid, ['learn', 'stars'], 'read back');
+  eq([readProfile(JSON.stringify({ repaid: ['coins', 3, 'learn'] })).repaid, readProfile(JSON.stringify({ repaid: 'learn' })).repaid, readProfile(JSON.stringify({ repaid: [] })).repaid, readProfile(null).repaid], [['learn'], undefined, undefined, undefined], 'read safely');
+  ok('the records started again are read back');
+}
 
 { // a match won only on the break: no match pay, no Fresh Chalk spent, the break's pots still paid
   const l = newLedger(); let asked = 0; const chalk = (won, p) => { asked++; return p; };
@@ -274,7 +278,6 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
 }
 
 { eq(shotPay({ pRef: 0.9, tier: 3, tour: 2 }), { xp: 20, coins: 8 }, 'a tournament final pays its shots x2');
-  eq(safetyPay({ tier: 3, tour: 1.5 }).xp, Math.round(1.5 * safetyPay({ tier: 3 }).xp), 'and its safeties');
   eq(matchPay({ tier: 3, won: true, fouls: 1, tour: 3 }), { xp: 540, coins: 360 }, 'a match: x its round and frames');
   eq(matchPay({ tier: 3, won: false, ownPotted: 1, fouls: 0, tour: 1.75 }), { xp: 15, coins: 8 }, 'tier before tour, as before the Masters: x(tour x tier) rounds the coins to 7');
   eq(settle(newLedger(), { tier: 3, won: true, early: false, tour: 3 }).match, matchPay({ tier: 3, won: true, fouls: 0, tour: 3 }), 'settle passes the tournament multiplier');
@@ -464,4 +467,44 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([cueStats(p, 'maxxed'), cueStats(p, 'house').power, cueStats(NEW, 'maxxed').aim], [{ power: 5, spin: 10, aim: 5 }, CUES.house.power + 1, 10], 'the card and the lessons show the last pick; another cue shows its tuning');
   eq([readProfile(JSON.stringify(p)).maxxed, readProfile(JSON.stringify({ ...p, maxxed: 'luck' })).maxxed], ['spin', undefined], 'the pick is saved and read defensively');
   ok('the Maxxed\'s Statmaxxing');
+}
+{ // the saved profile on the phone: a damaged save is never written over unasked (expo-file-system faked as in daily.test.mjs)
+  const disk = new Map(); globalThis.__DEV__ = false; globalThis.__disk = disk;
+  const fake = `export const Paths = { document: '' }; const d = globalThis.__disk;
+    export class File { constructor(_, n) { this.n = n } get exists() { return d.has(this.n) } textSync() { if (!d.has(this.n)) throw Error('none'); return d.get(this.n) }
+      writeSync(t) { if (globalThis.__fail === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
+  const { registerHooks } = await import('node:module');
+  registerHooks({ resolve: (s, c, next) => (s === 'expo-file-system' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true }
+    : next(/^\.\.?\//.test(s) && !/\.(ts|mjs|js)\b/.test(s) ? `${s}.ts` : s, c)) }); // src/progress.ts imports without the extension, as the app does
+  const { loadProfile } = await import('./save.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?${++fresh}`); // a new launch: the profile is loaded again
+  eq(loadProfile(), { data: readProfile(null), damaged: false }, 'no file: a new profile, safe to save');
+  disk.set('profile.json', '{"xp":12'); disk.set('profile.bak.json', '{oops');
+  eq(loadProfile(), { data: readProfile(null), damaged: true }, 'a damaged profile and backup: damaged, do not save over them');
+  const hurt = await app();
+  eq([hurt.profileDamaged(), hurt.keep({ ...hurt.profile(), coins: 9 }), hurt.profile().coins], [true, false, 0], 'keep refuses, and the profile in memory stays');
+  eq([disk.get('profile.json'), disk.get('profile.bak.json'), disk.has('profile.new.json')], ['{"xp":12', '{oops', false], 'the damaged files are still there to recover');
+  hurt.award({ xp: 50, coins: 5 }); eq([hurt.profile().xp, disk.get('profile.json')], [0, '{"xp":12'], 'a match pay is not saved over them either');
+  eq([hurt.resetProfile(), hurt.profileDamaged(), readProfile(disk.get('profile.json'))], [true, false, readProfile(null)], 'the player chose to start again: a new profile is saved');
+  eq([hurt.keep({ ...hurt.profile(), coins: 9 }), (await app()).profile().coins], [true, 9], 'and saves go ahead from it');
+  ok('a damaged saved profile is kept until the player starts again');
+}
+{ // a profile save that fails: nothing reports a pay, cue or rating as saved, and the profile in memory stays as on disk
+  const disk = globalThis.__disk; disk.clear(); // the fake file system of the block above
+  const a = await import('../progress.ts?fail'), was = a.profile();
+  globalThis.__fail = 'profile.new.json';
+  eq([a.keep({ ...was, coins: 9 }), a.profile()], [false, was], 'keep: false, the profile unchanged');
+  const g = a.award({ xp: 500, coins: 5 }, 'house');
+  eq([g.saved, a.profile()], [false, was], 'award: not saved, and no level-up or coins kept');
+  eq([a.unlockCue('surveyor'), a.profile().owned], [false, ['house']], 'unlockCue: not saved');
+  eq([a.maxPick('spin'), a.profile().maxxed], [false, undefined], 'maxPick: not saved');
+  eq([a.ramOwed(true), a.profile().ram], [false, undefined], 'ramOwed: not saved');
+  eq([a.featsDone({ heater: 1 }, true), a.profile().owned], [{ got: [], saved: false }, ['house']], 'featsDone: not saved, so no new cue to show');
+  eq(a.rivalDone(8, true, 7, 'even'), { from: was.rival[8].rating, to: was.rival[8].rating, saved: false }, 'rivalDone: not saved, the rating stays');
+  globalThis.__fail = undefined;
+  eq([a.award({ xp: 500, coins: 5 }).saved, a.profile().xp, readProfile(disk.get('profile.json')).xp], [true, 500, 500], 'the next save goes ahead');
+  eq([a.unlockCue('surveyor'), a.unlockCue('surveyor'), a.maxPick('spin'), a.ramOwed(true)], [true, true, true, true], 'saved, or nothing to save');
+  const r = a.rivalDone(8, true, 7, 'even');
+  eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { got: ['Aura'], saved: true }], 'a saved rating moves, a saved feat shows its cue');
+  ok('a failed profile save is reported, and nothing is kept as if saved');
 }

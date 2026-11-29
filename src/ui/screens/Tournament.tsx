@@ -15,12 +15,13 @@ import { Cta, Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
 import { Line } from './Setup';
 
-export interface TourProps { run: Run | null; damaged?: boolean; startRun: (o: Opts) => void; abandon: () => void; playTour: () => void }
+export interface TourProps { run: Run | null; damaged?: boolean; startRun: (o: Opts) => boolean; abandon: () => void; playTour: () => void }
 
 export function Tournament(p: Props & TourProps) {
   const [fresh, setFresh] = useState(false); // New cup pressed: the setup, the ended run kept until Start (its seed seeds the next)
+  const [held, setHeld] = useState(false); // Start pressed, but the last run's pay could not be saved, so no new run
   if (p.run && (p.run.state === 'playing' || !fresh)) return <Bracket {...p} run={p.run} again={() => setFresh(true)} />;
-  return <TourSetup {...p} start={o => { setFresh(false); p.startRun(o); }} />;
+  return <TourSetup {...p} held={held} start={o => { const ok = p.startRun(o); setHeld(!ok); if (ok) setFresh(false); }} />;
 }
 
 const RACKS = { 1: 1, 3: 2.5, 5: 4 }; // racks a match, on average; 6 minutes a rack
@@ -44,7 +45,7 @@ function Bars({ rating, color, w = 5 }: { rating: number; color: string; w?: num
   return <View style={styles.bars}>{Array.from({ length: 6 }, (_, k) => <View key={k} style={{ width: w, height: Math.max(3, w * 0.6), backgroundColor: color, opacity: rating >= k + 1 ? 1 : rating > k ? 0.6 : 0.35 }} />)}</View>;
 }
 
-function TourSetup({ set, change, go, start, run, damaged }: Props & TourProps & { start: (o: Opts) => void }) {
+function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourProps & { start: (o: Opts) => void; held: boolean }) {
   const me = profile(), level = levelOf(me.xp).level, open = (c: number) => cupOpen(c, me.trophies, level);
   const o: Opts = { ...set.tour, cup: open(set.tour.cup) ? set.tour.cup : 0 }, pick = (x: Partial<Opts>) => change({ tour: { ...o, ...x } });
   const won = prize(o, rounds(o.size)), short = useFrame().height < 430; // a landscape phone: the trophy sits beside its notes
@@ -68,6 +69,7 @@ function TourSetup({ set, change, go, start, run, damaged }: Props & TourProps &
         </Panel>}>
         <View style={{ gap: 9 }}>
           {damaged && !run && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>Your last tournament could not be read.</Txt>}
+          {held && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>The last cup's pay could not be saved, so a new cup cannot start yet.</Txt>}
           <Line label="Cup">
             <View style={styles.cups} accessibilityRole="radiogroup" accessibilityLabel="Cup">
               {CUPS.map((c, i) => {

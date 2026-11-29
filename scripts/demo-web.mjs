@@ -40,7 +40,11 @@ await new Promise((ok, fail) => {
   x.on('exit', code => (code === 0 || /Exported: /.test(log) ? end() : (clearTimeout(late), fail(new Error('expo export failed: ' + code)))));
 });
 } finally {
-  stop();
+  // After its last line expo gets 1.5 s to exit by itself; only a tree still up then is killed. Off Windows the tree
+  // is the process group (signal 0 only asks whether any of it is left).
+  const alive = () => x.exitCode === null && x.signalCode === null, up = () => { if (process.platform === 'win32') return alive(); try { process.kill(-x.pid, 0); return true; } catch { return false; } };
+  if (alive()) await new Promise(r => { const t = setTimeout(r, 1500); x.once('exit', () => { clearTimeout(t); r(); }); });
+  if (up()) stop();
   try { clean(); } catch {} // the copy is only for the build, failed or not; a locked file on Windows can stay until the next one
 }
 if (!existsSync(join(out, 'index.html'))) throw new Error('no index.html in ' + out);

@@ -8,6 +8,7 @@ import Animated, { useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { Box, DIAL, drawDial, drawRail, pullOf } from '../render/cue';
 import { dialTurn, nudge, powerTick, pullPower, railLabel, release, TAP_MS } from '../shot/aim';
+import { feel } from './slab';
 
 // The shot being set up lives outside React state, as the tip does: a frame of aiming or pulling redraws Skia
 // pictures through shared values and never renders the game screen.
@@ -23,7 +24,7 @@ const picture = (draw: (c: SkCanvas) => void) => { const rec = Skia.PictureRecor
 const EMPTY = picture(() => {});
 // The rail label's face: the system font at 13 pt semibold, grown with the text size setting up to 1.15x as the React label was.
 export const RAIL_FONT = (() => { try { return matchFont({ fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }), fontSize: 13 * Math.min(1.15, PixelRatio.getFontScale()), fontWeight: '600' }); } catch { return null; } })();
-const tick = () => { Haptics.selectionAsync(); };
+const tick = () => feel(Haptics.selectionAsync);
 const dimmed = (store: ShotStore) => () => { const v = store.get(); return v.locked && !v.shown; };
 const dim = (locked: boolean) => ({ opacity: locked ? 0.35 : 1, transitionProperty: 'opacity', transitionDuration: '200ms' }) as const; // the controls wait while balls move
 
@@ -50,7 +51,7 @@ export function PowerRail({ store, box, onStrike, wait = false, snap, marks, sho
   }, [box.width, box.height]);
   const setPower = (to: number) => {
     const snap = now.current.snap, p = snap ? snap(to) : to, k = snap ? (p === store.get().power || p <= 0.05 ? 0 : p >= 1 ? 2 : 1) : powerTick(store.get().power, p);
-    if (k === 2) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy); else if (k) tick();
+    if (k === 2) feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)); else if (k) tick();
     store.set({ power: p });
   };
   const pan = useRef(PanResponder.create({
@@ -90,7 +91,7 @@ export function PowerRail({ store, box, onStrike, wait = false, snap, marks, sho
 
 // The fine aim dial: a drag along it turns the aim 0.0012 rad per px with a tick each half degree, and a tap on
 // either half nudges 0.1 degree toward that side. It lies under the table in portrait and stands beside it in landscape.
-// shortcut: no undo of a big swing and no aim sensitivity setting (SENS in aim.ts); both come with the settings screen.
+// shortcut: no undo of a big swing and no aim sensitivity setting (dialTurn's sens in aim.ts); both come with the settings screen.
 export function AimDial({ store, box }: { store: ShotStore; box: Box }) {
   const locked = useSyncExternalStore(store.sub, () => store.get().locked);
   const pic = useSharedValue(EMPTY), drag = useRef<{ last: number; moved: number; t: number; side: number } | null>(null);

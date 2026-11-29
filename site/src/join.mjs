@@ -1,0 +1,27 @@
+// The waitlist form's answers, apart from the page so a test can run them.
+
+// Joined only when the endpoint says the row is stored: a 200 from anything else (a proxy, an error page) is not a signup.
+export const joined = async r => r.ok && (await r.json().catch(() => null))?.ok === true;
+
+// The invisible Turnstile check may still be running: wait for its token, but at most 800 ms, then send without one
+// (the endpoint never refuses for a missing token, it stores the row as human 0).
+export const token = async (get, ms = 800) => {
+  for (const end = performance.now() + ms; ; await new Promise(r => setTimeout(r, 100))) {
+    let t = ''; try { t = get(); } catch {} // a widget that throws gives no token: send without one
+    if (t || performance.now() >= end) return t || '';
+  }
+};
+
+// The button says Joining… and is off while run goes, and comes back whatever run does (a throw included).
+export const busy = async (btn, label, run) => {
+  const idle = label.textContent; btn.disabled = true; label.textContent = 'Joining…';
+  try { await run(); } finally { btn.disabled = false; label.textContent = idle; }
+};
+
+// The join post, or null when it fails or takes past 10 s (a phone on a bad network): the form then says try again.
+export const send = (body, post = fetch) => post('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(10000) }).catch(() => null);
+
+// What the form says for a status from fetch, or for the error code a plain form post comes back with (?error=).
+const SLOW = 'Too many tries right now — wait a minute and try again.', BAD = 'That email does not look right.';
+const SAY = { __proto__: null, 429: SLOW, slow: SLOW, 400: BAD, email: BAD, body: BAD }; // no prototype: ?error= is anyone's text
+export const say = why => SAY[why] ?? 'That did not go through. Try again.';

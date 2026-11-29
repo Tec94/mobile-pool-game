@@ -11,7 +11,7 @@ import { type Cand, NINE, randomLayout, rng, SOLIDS, STRIPES, type Tier, TIERS }
 
 const pct = (a: number[], p: number) => a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
 const ms = (a: number[]) => [0.5, 1].map((p) => pct(a, p).toFixed(1)).join('/');
-// The AI's strike as the app makes it (App.tsx play()): the House Cue's speed and tip limits. The benches strike every
+// The AI's strike as the app makes it (src/game/useAiTurn.ts play()): the House Cue's speed and tip limits. The benches strike every
 // tier this way, so they measure what the phone plays.
 const STICK = stick('house', true), hold = (x: number) => Math.max(-STICK.tipLimit, Math.min(STICK.tipLimit, x));
 export const asPlayed = (s: Shot, brk = false): Shot => ({ ...s, speed: Math.min(s.speed, brk ? STICK.breakSpeed : STICK.maxSpeed), a: hold(s.a), b: hold(s.b) });

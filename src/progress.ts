@@ -11,41 +11,47 @@ import { type Mood, rate, score, START } from './progress/rival';
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
 const PASS_PLAY: Pay = { xp: 40, coins: 20 };
 export const passPlayPay = (day: string, lost: string) => passPlay(profile(), day, lost, PASS_PLAY);
-let me: Profile | null = null;
-export const profile = () => (me ??= loadProfile());
-export function keep(p: Profile) { me = p; saveProfile(p); }
+let me: Profile | null = null, damaged = false;
+const load = () => { const l = loadProfile(); damaged = l.damaged; return l.data; };
+export const profile = () => (me ??= load());
+// Save the profile. false = not saved, and the profile in memory stays as on disk: the write failed, or the files on
+// the phone are damaged and the player has not chosen to start again, so they stay there to recover.
+export function keep(p: Profile) { profile(); if (damaged || !saveProfile(p)) return false; me = p; return true; }
+export const profileDamaged = () => (profile(), damaged);
+// The player chose to start again over a damaged save: the new profile is saved over it.
+export function resetProfile() { profile(); damaged = false; return keep(me!); }
 // Add the pay and save. cue = the player's own cue played for it (not a matched cue), which earns the XP as mastery.
-// Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card.
+// Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card, and saved:
+// false = none of it was kept, so the card must not show it.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
   const g = gain(profile(), pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null;
-  keep(then(m ? m.profile : g.profile));
-  return { ...g, mastery: m && cue ? masteryNote(cue, m) : '' };
+  const saved = keep(then(m ? m.profile : g.profile));
+  return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved };
 }
 // The player's own cue as it plays now, with its tuning.
 export const ownStats = (id: CueId) => cueStats(profile(), id);
-// The Maxxed's pick, saved when it is made: the next rack, the lessons and the cue's card show it.
-export function maxPick(pick: Stat) { const p = profile(); if (p.maxxed !== pick) keep({ ...p, maxxed: pick }); }
-// Give a cue and save; an owned cue writes nothing. Learn calls this with 'surveyor' at 10 lessons.
-export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); if (q !== p) keep(q); }
+// The Maxxed's pick, saved when it is made: the next rack, the lessons and the cue's card show it. false = not saved.
+export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === pick || keep({ ...p, maxxed: pick }); }
+// Give a cue and save; an owned cue writes nothing. Learn calls this with 'surveyor' at 10 lessons. false = not saved.
+export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); return q === p || keep(q); }
 // A match against the AI is over: count its feats and its part in the Unbeaten streak (profile.ts matchEnd), and save.
-// Gives the names of the cues this gave, for the results card. aura = the Aura's run as the match left it.
+// Gives the names of the cues this gave, for the results card (none when not saved). aura = the Aura's run as the match left it.
 export function featsDone(feats: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
-  const p = profile(), q = matchEnd(p, feats, won, aura);
-  if (q !== p) keep(q);
-  return q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name);
+  const p = profile(), q = matchEnd(p, feats, won, aura), saved = q === p || keep(q);
+  return { got: saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name) : [], saved };
 }
 // A strike in a match that counts for the streak: the first one marks the match in the save, so that closing the app
 // in it is a loss at the next launch (matchLeft), as leaving it is. A match left before its first strike is no loss.
 export function matchOpen() { const p = profile(); if (!p.open) keep({ ...p, open: true }); }
 // The Ram's shot with no guide, owed or paid off: saved at the strike, so that closing the app cannot drop it.
-export function ramOwed(owed: boolean) { const { ram, ...p } = profile(); if (!!ram !== owed) keep(owed ? { ...p, ram: true } : p); }
+export function ramOwed(owed: boolean) { const { ram, ...p } = profile(); return !!ram === owed || keep(owed ? { ...p, ram: true } : p); }
 export function matchLeft() { if (profile().open) featsDone({}, false); }
-// A finished Rival match: move that game's rating (src/progress/rival.ts) and save. Gives the ratings before and after.
-export function rivalDone(game: 8 | 9, won: boolean, left: number, mood: Mood): [number, number] {
-  const p = profile(), r = p.rival[game], next = rate(r, score(game, won, left), mood);
-  keep({ ...p, rival: { ...p.rival, [game]: next } });
-  return [r.rating, next.rating];
+// A finished Rival match: move that game's rating (src/progress/rival.ts) and save. Gives the ratings before and after
+// (the same when not saved).
+export function rivalDone(game: 8 | 9, won: boolean, left: number, mood: Mood) {
+  const p = profile(), r = p.rival[game], next = rate(r, score(game, won, left), mood), saved = keep({ ...p, rival: { ...p.rival, [game]: next } });
+  return { from: r.rating, to: saved ? next.rating : r.rating, saved };
 }
 // Back to the start rating, as a new save has it.
 export function rivalReset(game: 8 | 9) { const p = profile(); keep({ ...p, rival: { ...p.rival, [game]: { ...START } } }); }

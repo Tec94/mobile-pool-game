@@ -87,6 +87,11 @@ export function grantChalk(s: Daily, today: string): Daily {
   const n = daysBetween(s.chalk.lastGrantDay, today);
   return n ? { ...s, chalk: { ...s.chalk, charges: Math.min(CHALK_CAP, s.chalk.charges + Math.max(0, n)), lastGrantDay: today } } : s;
 }
+// The app came back (a phone keeps it open for days): the chalk of the days since, saved. Gives the state to hold: the
+// grant only once saved, and never saved over a file damaged at launch (damaged), so a later launch grants it.
+export function resumeDay(s: Daily, today: string, damaged: boolean, save: (d: Daily) => boolean): Daily {
+  const g = grantChalk(s, today); return g !== s && !damaged && save(g) ? g : s;
+}
 export const armChalk = (s: Daily, on: boolean): Daily =>
   s.chalk.armed === on || (on && s.chalk.charges < 1) ? s : { ...s, chalk: { ...s.chalk, armed: on } };
 // After a match: an armed charge pays the match pay again on a win (not the shot pay) and is spent; a loss keeps it armed.

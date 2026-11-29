@@ -28,3 +28,24 @@ eq(readSettings(JSON.stringify({ menus: '1' })).menus, 0, 'menus is the number 0
 ok('menus load landscape unless saved as portrait');
 eq([readSettings(null).bank, readSettings(JSON.stringify({ bank: 1 })).bank, readSettings(JSON.stringify({ bank: '1' })).bank], [0, 1, 0], 'bank shots: off by default, 0 to 2');
 ok('bank shots load in range');
+
+{ // the settings on the phone: saved as the profile is (src/progress/save.ts), so a write that fails or is cut off
+  // leaves the last good file (expo-file-system faked as in progress.test.mjs)
+  const disk = new Map(); globalThis.__DEV__ = false; globalThis.__disk = disk;
+  const fake = `export const Paths = { document: '' }; const d = globalThis.__disk;
+    export class File { constructor(_, n) { this.n = n } get exists() { return d.has(this.n) } textSync() { if (!d.has(this.n)) throw Error('none'); return d.get(this.n) }
+      writeSync(t) { if (globalThis.__fail === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
+  const { registerHooks } = await import('node:module');
+  registerHooks({ resolve: (s, c, next) => (s === 'expo-file-system' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true } : next(s, c)) });
+  const { loadSettings, saveSettings } = await import('./save.ts');
+  eq(loadSettings(), DEFAULTS, 'no file: the defaults');
+  disk.set('settings.json', JSON.stringify({ race: 5 })); eq(loadSettings().race, 5, 'a settings.json saved before this change still loads');
+  eq(saveSettings({ ...DEFAULTS, race: 3 }), true, 'a save says it saved');
+  eq([readSettings(disk.get('settings.json')).race, readSettings(disk.get('settings.bak.json')).race, disk.has('settings.new.json')], [3, 5, false], 'the last good file is the backup');
+  disk.set('settings.json', '{"race":'); eq(loadSettings().race, 5, 'a damaged file: the backup loads');
+  disk.set('settings.bak.json', '{oops'); eq(loadSettings(), DEFAULTS, 'both damaged: the defaults (settings are not precious)');
+  disk.set('settings.json', JSON.stringify({ race: 3 })); globalThis.__fail = 'settings.new.json';
+  eq([saveSettings({ ...DEFAULTS, race: 5 }), loadSettings().race], [false, 3], 'a save that fails says so and keeps the last good file');
+  globalThis.__fail = undefined;
+  ok('settings are saved with a backup and load from it');
+}

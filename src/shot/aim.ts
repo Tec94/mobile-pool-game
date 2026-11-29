@@ -1,6 +1,6 @@
 'worklet'; // aimGuide also runs on the worklet runtime (src/shot/far.ts): define a function before its callers
 // The shot controls as plain numbers: how a touch turns the aim, how a pull on the rail becomes power, and what the
-// guide shows. No drawing and no React here; src/ui/ShotControls.tsx and App.tsx are the shells around it.
+// guide shows. No drawing and no React here; src/ui/ShotControls.tsx and src/game are the shells around it.
 // The aim is an angle in radians in the table frame. The screen shows the table mirrored (toScreen flips one axis in
 // both orientations), so a clockwise turn on the glass is a smaller angle here.
 import { P, POCKET, predict, STRAIGHT } from '../physics/engine.ts';
@@ -14,9 +14,9 @@ export const DRAG = 6, TAP_MS = 300; // px of travel before a touch on the table
 export const swing = (aim: number, from: number, to: number, lever: number) => aim + wrap(to - from) * Math.min(1, lever / 40);
 // A tap points the cue at the tapped point, but a stray tap must not destroy an aim set with the fine dial.
 export const tapAim = (aim: number, fine: boolean, to: number) => (fine ? aim : to);
-export const SENS = { Slow: 0.5, Normal: 1, Fast: 2 }; // shortcut: always Normal, the settings screen picks one
 // The fine dial: px of drag to the right (portrait) or down (landscape). tick = the aim crossed a half degree line.
-export function dialTurn(aim: number, px: number, sens = SENS.Normal) {
+// sens = a sensitivity times the normal one; the app always uses 1 (no setting for it yet).
+export function dialTurn(aim: number, px: number, sens = 1) {
   const to = aim - px * 0.0012 * sens;
   return { aim: to, tick: Math.floor(to / (0.5 * DEG)) !== Math.floor(aim / (0.5 * DEG)) };
 }

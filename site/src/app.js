@@ -9,6 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
+import { busy, joined, say, send, token } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -468,6 +469,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
   const done = keep => { for (const f of forms) { f.classList.add('sent'); f.querySelector('.done').hidden = false; } if (keep) try { localStorage.setItem('joined', '1'); } catch {} };
   let was = q.has('joined'); try { was ||= localStorage.getItem('joined'); } catch {}
   if (was) done(false);
+  else if (q.has('error')) forms[0].querySelector('.note').textContent = say(q.get('error')); // back from a plain form post that failed
   for (const f of forms) {
     const note = f.querySelector('.note'), email = f.elements.email, btn = f.querySelector('button');
     f.elements.ref.value = ref;
@@ -475,16 +477,14 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
     email.addEventListener('input', () => { note.textContent = ''; email.removeAttribute('aria-invalid'); });
     f.addEventListener('submit', async e => {
       e.preventDefault();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return bad(email.value.trim() ? 'That email does not look right.' : 'Type your email to join.');
-      btn.disabled = true;
-      const box = f.querySelector('.cf-turnstile');
-      for (let i = 0; i < 30 && window.turnstile && !turnstile.getResponse(box); i++) await new Promise(r => setTimeout(r, 100)); // the invisible check may still be running
-      try {
-        const r = await fetch('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(f))) });
-        if (r.ok) done(true); else if (r.status === 400) bad('That email does not look right.'); else throw 0;
-      } catch { note.textContent = 'That did not go through. Try again.'; }
-      try { turnstile.reset(box); } catch {} // a token works once
-      btn.disabled = false;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return bad(email.value.trim() ? say(400) : 'Type your email to join.');
+      await busy(btn, btn.firstChild, async () => {
+        const box = f.querySelector('.cf-turnstile');
+        if (window.turnstile) await token(() => turnstile.getResponse(box)); // no script (blocked): send at once
+        const r = await send(JSON.stringify(Object.fromEntries(new FormData(f))));
+        if (r && await joined(r)) done(true); else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
+        try { turnstile.reset(box); } catch {} // a token works once
+      }).catch(() => { note.textContent = say(); });
     });
   }
 }
