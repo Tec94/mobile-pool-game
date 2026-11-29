@@ -218,3 +218,8 @@ test('every response the worker makes itself has nosniff and HSTS, and the join 
   assert.equal((await go('https://runout.win/api/join')).headers.get('allow'), 'POST');
   assert.equal(await go('https://runout.win/'), page); // a page is served as it is: public/_headers sets its headers
 });
+// Many real people share one address (iCloud Private Relay, a carrier NAT): five a minute turned some of them away.
+test('the rate limit lets 20 signups a minute through from one address', () => {
+  const conf = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  assert.deepEqual(conf.ratelimits.find(r => r.name === 'LIMIT').simple, { limit: 20, period: 60 });
+});

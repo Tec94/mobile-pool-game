@@ -10,7 +10,7 @@ export async function join(req, env) {
   const type = req.headers.get('content-type') || '', json = type.includes('json');
   const reply = (ok, status, error) => (json ? Response.json({ ok, error }, { status, headers: API })
     : new Response(null, { status: 303, headers: { ...API, location: new URL(ok ? '/?joined=1#join' : `/?error=${error}#join`, req.url).href } })); // the page names the trouble from ?error=
-  // Another site's page must not post here in a visitor's name, and one address gets five tries a minute.
+  // Another site's page must not post here in a visitor's name, and one address gets twenty tries a minute.
   const origin = req.headers.get('origin');
   if (origin && origin !== new URL(req.url).origin) return reply(false, 403, 'origin');
   if (!(await env.LIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return reply(false, 429, 'slow');
