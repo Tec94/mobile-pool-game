@@ -51,5 +51,6 @@
     "demo": "node scripts/demo-web.mjs",
     "bench:draw": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/draw-bench.mjs"
   },
-  "private": true
+  "private": true,
+  "engines": { "node": ">=22.6.0" }
 }
