@@ -14,7 +14,7 @@ const think = (B, ids, s, level, seed, safeties, style) => clocked(B, ids, s, le
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const mk = (x, y, on = true) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on });
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
-// The table at the start of a rack, as App.tsx racks it.
+// The table at the start of a rack, as src/game/GameScreen.tsx racks it.
 const racked = game => { const [x, y] = breakSpot(); return { B: [mk(x - 1e-3, y), ...rack(game).map(([, x, y]) => mk(x, y))], ids: [0, ...rack(game).map(([id]) => id)] }; };
 // Player 1 at an 8-ball table with groups set: player 1 has stripes.
 const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, solids: 0, ...more });
@@ -170,7 +170,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   ok('the human pots pay against the AI');
 }
 
-// A whole rack, AI against AI, through think(), the rules and the engine, as App.tsx glues them. Returns the shots.
+// A whole rack, AI against AI, through think(), the rules and the engine, as Game (src/game) glues them. Returns the shots.
 function playRack(game, tiers, seed, cap = 150) {
   let s = newGame(game, 0, true), t = racked(game), shots = 0, safe = [{ row: 0, rack: 0 }, { row: 0, rack: 0 }];
   const settle = next => { if (next.phase === 'break') { t = racked(game); safe = safe.map(() => ({ row: 0, rack: 0 })); } else { for (const id of next.spot) spotBall(t.B, t.ids.indexOf(id)); if (next.hand) handCue(t.B, next.hand); } s = next; };

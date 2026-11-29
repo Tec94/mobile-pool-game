@@ -43,7 +43,7 @@ export function shotPay(p: Pot): Pay {
   return paid(usual, p.tour, p.aura ? 20 : 12); // the Aura's pay tops out at 20 times a plain pot
 }
 
-// Safety pay (a safety pays as Tough, at most 2 a game) is planned: it needs the AI's reply, which App.tsx does not track yet.
+// Safety pay (a safety pays as Tough, at most 2 a game) is planned: it needs the AI's reply, which src/game does not track yet.
 
 // A match against an AI tier 1 to 7. A win against the Chinese Masters (7) pays 10 times a win against Legend (Jack
 // 2026-11-23: a ridiculous reward, it is that hard to beat) when the player ran out every rack they won; a loss to them,

@@ -1,4 +1,4 @@
-// A tournament match as it is saved in the run (Run.live.table, written by Game in App.tsx at every strike and ruling):
+// A tournament match as it is saved in the run (Run.live.table, written by Game in src/game/GameScreen.tsx at every strike and ruling):
 // the table, the rules, the pay so far, the AI's counters, the cue as tuned, and the shot struck if one was in flight.
 // The engine is deterministic, so that shot plays out the same again after a relaunch.
 import { CUES, type CueId } from '../progress/cues.ts';
