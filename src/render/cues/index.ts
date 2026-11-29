@@ -4,11 +4,11 @@
 import type { Skia, SkCanvas, SkFont, SkPicture } from '@shopify/react-native-skia';
 import { Ctx2D } from '../ctx2d.ts';
 import { DIGITS } from '../digits.ts';
-import { ALL, G, LENGTH } from './art.ts';
+import { ALL, type Art, G, LENGTH } from './art.ts';
 
 // tail = how far the end piece runs past the butt, in metres at life size; slide and zoom move and shrink the cue on
 // its card, so a mark further up the butt is in frame; accent = the cue's own colour, for its effects
-export interface CueArt { name: string; tail?: number; slide?: number; zoom?: number; accent?: string; paint(g: unknown): void; over?(g: unknown): void; under?(g: unknown): void; silhouette?(g: unknown): void }
+export type CueArt = Art;
 const NAMES = {
   house: 'House Cue', ironwood: 'Ironwood', whisper: 'Whisper', marquise: 'Marquise', surveyor: 'Surveyor', banker: 'Banker', plumb: 'Plumb', heirloom: 'Heirloom',
   ratchet: 'Ratchet', ram: 'Ram', gyro: 'Gyro', optic: 'Optic', vernier: 'Vernier', airbrake: 'Airbrake',
@@ -17,7 +17,7 @@ const NAMES = {
 };
 export type ArtId = keyof typeof NAMES;
 export const ART_IDS = Object.keys(NAMES) as ArtId[];
-const find = (name: string) => { const a = (ALL as CueArt[]).find(c => c.name === name); if (!a) throw new Error(`no drawing for ${name}`); return a; };
+const find = (name: string) => { const a = ALL.find(c => c.name === name); if (!a) throw new Error(`no drawing for ${name}`); return a; };
 export const ART = Object.fromEntries(ART_IDS.map(id => [id, find(NAMES[id])])) as Record<ArtId, CueArt>;
 export const CUE_LEN: number = LENGTH;
 const SHADE = 'rgba(6,18,15,0.45)', REST = 1.3; // REST = the time every still picture is drawn at, as the review sheets were
