@@ -179,11 +179,16 @@ test('a body past 4096 bytes is refused with 413 even with no Content-Length, an
 test('a body of exactly 4096 bytes is read, as JSON, url-encoded or multipart', async () => {
   const pad = s => s + ' '.repeat(4096 - new TextEncoder().encode(s).length);
   assert.equal((await chunked(stream(pad('{"email":"edge1@x.co","name":"Zoë"}')))).status, 200);
-  assert.equal((await chunked(stream(`email=edge2%40x.co&name=${'x'.repeat(4096 - 30)}`), 'application/x-www-form-urlencoded')).status, 303);
+  const enc = (email, n) => { const s = `email=${email}&name=`; return s + 'x'.repeat(n - s.length); };
+  assert.equal(new TextEncoder().encode(enc('edge2%40x.co', 4096)).length, 4096);
+  assert.equal((await chunked(stream(enc('edge2%40x.co', 4096)), 'application/x-www-form-urlencoded')).status, 303);
+  const over = await chunked(stream(enc('edge5%40x.co', 4097)), 'application/x-www-form-urlencoded');
+  assert.equal(over.status, 303); assert.equal(new URL(over.headers.get('location')).search, '?error=size');
   const form = new FormData(); form.append('email', 'edge3@x.co'); form.append('name', 'Mo');
   const multi = new Request('https://x.test/', { method: 'POST', body: form });
   assert.equal((await chunked(multi.body, multi.headers.get('content-type'))).status, 303);
   for (const e of ['edge1@x.co', 'edge2@x.co', 'edge3@x.co']) assert.ok(rows.some(r => r[0] === e), e);
+  assert.ok(!rows.some(r => r[0] === 'edge5@x.co'), 'a 4097-byte form is not stored');
   assert.equal(rows.find(r => r[0] === 'edge1@x.co')[1], 'Zoë'); assert.equal(rows.find(r => r[0] === 'edge3@x.co')[1], 'Mo');
   assert.equal((await chunked(stream(pad('{"email":"edge4@x.co"}') + ' '))).status, 413);
 });
