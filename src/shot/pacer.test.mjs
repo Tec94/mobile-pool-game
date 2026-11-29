@@ -35,9 +35,18 @@ const rig = (ms, far = true) => {
   r.wait[1].ok(); await flush(); assert.deepStrictEqual(r.shown.map(s => s[0]), ['g3']);
   ok('a guide for a table that changed is dropped');
 }
-{ // The other thread fails: that guide and all later ones are worked out on the JS thread.
-  const r = rig(20); r.p.ask(1, true); r.wait[0].no(new Error('x')); await flush(); r.p.ask(2, true);
-  assert.deepStrictEqual([r.sync, r.sent, r.shown.map(s => s[0])], [[1, 2], [1], ['g1', 'g2']]);
+{ // The other thread fails: that guide is worked out on the JS thread, and the next still goes far. Only after 3
+  // failures in a row does the JS thread do all later ones; a guide that comes back starts the count again.
+  globalThis.__DEV__ = false;
+  const r = rig(20), fail = async (i) => { r.wait[i].no(new Error('x')); await flush(); };
+  r.p.ask(1, true); await fail(0); r.p.ask(2, true);
+  assert.deepStrictEqual([r.sync, r.sent, r.shown.map(s => s[0])], [[1], [1, 2], ['g1']], 'one failure: still far');
+  await fail(1); r.p.ask(3, true); r.wait[2].ok(); await flush(); // 2 failures, then a guide comes back
+  r.p.ask(4, true); await fail(3); r.p.ask(5, true); await fail(4); r.p.ask(6, true);
+  assert.deepStrictEqual([r.sync, r.sent], [[1, 2, 4, 5], [1, 2, 3, 4, 5, 6]], 'the guide that came back reset the count');
+  await fail(5); r.p.ask(7, true);
+  assert.deepStrictEqual([r.sync, r.sent], [[1, 2, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6]], '3 failures in a row: the JS thread from now on');
+  assert.deepStrictEqual(r.shown.map(s => s[0]), ['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7']);
   const w = rig(20, false); w.p.ask(1, true); assert.deepStrictEqual(w.sync, [1]);
-  ok('with no other thread, or a failed one, the JS thread does the work');
+  ok('with no other thread, or one that failed 3 times in a row, the JS thread does the work');
 }
