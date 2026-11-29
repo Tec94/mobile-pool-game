@@ -12,21 +12,21 @@ import { shown } from '../../progress/rival';
 import { isOpen, SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
 import { RIVAL } from '../../settings/settings';
 import { CUPS, cupOpen, nextMatch, roundName, type Run } from '../../tournament/bracket';
-import { C, CREAM, FONT, MODE } from '../../theme';
+import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { CueArt } from '../CuePicture';
 import { Trophy } from '../Glyph';
 import { DAYS, dateOf, THEMES } from '../days';
-import type { DailyProps, LearnProps, Props, ScenarioProps } from '../Menus';
+import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
 import { MiniBracket } from './Tournament';
 
-type HomeProps = Props & LearnProps & ScenarioProps & Omit<DailyProps, 'day'> & { run: Run | null };
+type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & { run: Run | null };
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
-export function Home({ set, go, done, stars, daily, today, run: tourRun }: HomeProps) {
-  const { land, side, pad, width } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 });
+export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh }: HomeProps) {
+  const { land, side, pad, width } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id)), total = totalStars(stars), all = 3 * SCENARIOS.length;
   // The next table to play: the first open one not yet cleared, else the first open one short of three stars.
@@ -130,10 +130,18 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun }: HomeP
       <View style={styles.pair}>{tiles.pass}{tiles.cues}</View>
     </View>
   );
+  // A damaged save stays on the phone until the player asks, twice, to start again over it.
+  const lost = !!unread && (
+    <View style={styles.lost}>
+      <Txt accessibilityRole="alert" style={styles.lostText}>{unread}</Txt>
+      <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) startFresh(); setSure(!sure); }} accessibilityLabel={sure ? 'Tap again to start again: the saved progress is lost' : 'Start again from nothing'}
+        style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? 'Tap again: lose it' : 'Start again'}</Txt></Slab>
+    </View>
+  );
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
   return (
     <Shell settings={() => go('settings')}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{body}</Scroll>
+      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
     </Shell>
   );
 }
@@ -163,4 +171,8 @@ const styles = StyleSheet.create({
   vsText: { fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.ink },
   owned: { position: 'absolute', right: 12, top: 10 },
   cue: { position: 'absolute', left: 0, bottom: 0 },
+  lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  lostText: { flex: 1, fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk },
+  fresh: { paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  freshText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.85 },
 });

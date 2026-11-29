@@ -248,6 +248,11 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([readProfile(JSON.stringify({ pp: { day: 5, n: 2 } })).pp, readProfile(JSON.stringify({ pp: { day: '2026-11-22', n: 'x' } })).pp], [undefined, { day: '2026-11-22', n: 0 }], 'a damaged count is read safely');
   ok('pass and play pays 3 matches a day');
 }
+{ // repaid: lessons or stars started again over a damaged file while the profile kept their pay
+  eq(readProfile(JSON.stringify({ repaid: ['stars', 'learn'] })).repaid, ['learn', 'stars'], 'read back');
+  eq([readProfile(JSON.stringify({ repaid: ['coins', 3, 'learn'] })).repaid, readProfile(JSON.stringify({ repaid: 'learn' })).repaid, readProfile(JSON.stringify({ repaid: [] })).repaid, readProfile(null).repaid], [['learn'], undefined, undefined, undefined], 'read safely');
+  ok('the records started again are read back');
+}
 
 { // a match won only on the break: no match pay, no Fresh Chalk spent, the break's pots still paid
   const l = newLedger(); let asked = 0; const chalk = (won, p) => { asked++; return p; };
@@ -464,4 +469,44 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([cueStats(p, 'maxxed'), cueStats(p, 'house').power, cueStats(NEW, 'maxxed').aim], [{ power: 5, spin: 10, aim: 5 }, CUES.house.power + 1, 10], 'the card and the lessons show the last pick; another cue shows its tuning');
   eq([readProfile(JSON.stringify(p)).maxxed, readProfile(JSON.stringify({ ...p, maxxed: 'luck' })).maxxed], ['spin', undefined], 'the pick is saved and read defensively');
   ok('the Maxxed\'s Statmaxxing');
+}
+{ // the saved profile on the phone: a damaged save is never written over unasked (expo-file-system faked as in daily.test.mjs)
+  const disk = new Map(); globalThis.__DEV__ = false; globalThis.__disk = disk;
+  const fake = `export const Paths = { document: '' }; const d = globalThis.__disk;
+    export class File { constructor(_, n) { this.n = n } get exists() { return d.has(this.n) } textSync() { if (!d.has(this.n)) throw Error('none'); return d.get(this.n) }
+      writeSync(t) { if (globalThis.__fail === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
+  const { registerHooks } = await import('node:module');
+  registerHooks({ resolve: (s, c, next) => (s === 'expo-file-system' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true }
+    : next(/^\.\.?\//.test(s) && !/\.(ts|mjs|js)\b/.test(s) ? `${s}.ts` : s, c)) }); // src/progress.ts imports without the extension, as the app does
+  const { loadProfile } = await import('./save.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?${++fresh}`); // a new launch: the profile is loaded again
+  eq(loadProfile(), { data: readProfile(null), damaged: false }, 'no file: a new profile, safe to save');
+  disk.set('profile.json', '{"xp":12'); disk.set('profile.bak.json', '{oops');
+  eq(loadProfile(), { data: readProfile(null), damaged: true }, 'a damaged profile and backup: damaged, do not save over them');
+  const hurt = await app();
+  eq([hurt.profileDamaged(), hurt.keep({ ...hurt.profile(), coins: 9 }), hurt.profile().coins], [true, false, 0], 'keep refuses, and the profile in memory stays');
+  eq([disk.get('profile.json'), disk.get('profile.bak.json'), disk.has('profile.new.json')], ['{"xp":12', '{oops', false], 'the damaged files are still there to recover');
+  hurt.award({ xp: 50, coins: 5 }); eq([hurt.profile().xp, disk.get('profile.json')], [0, '{"xp":12'], 'a match pay is not saved over them either');
+  eq([hurt.resetProfile(), hurt.profileDamaged(), readProfile(disk.get('profile.json'))], [true, false, readProfile(null)], 'the player chose to start again: a new profile is saved');
+  eq([hurt.keep({ ...hurt.profile(), coins: 9 }), (await app()).profile().coins], [true, 9], 'and saves go ahead from it');
+  ok('a damaged saved profile is kept until the player starts again');
+}
+{ // a profile save that fails: nothing reports a pay, cue or rating as saved, and the profile in memory stays as on disk
+  const disk = globalThis.__disk; disk.clear(); // the fake file system of the block above
+  const a = await import('../progress.ts?fail'), was = a.profile();
+  globalThis.__fail = 'profile.new.json';
+  eq([a.keep({ ...was, coins: 9 }), a.profile()], [false, was], 'keep: false, the profile unchanged');
+  const g = a.award({ xp: 500, coins: 5 }, 'house');
+  eq([g.saved, a.profile()], [false, was], 'award: not saved, and no level-up or coins kept');
+  eq([a.unlockCue('surveyor'), a.profile().owned], [false, ['house']], 'unlockCue: not saved');
+  eq([a.maxPick('spin'), a.profile().maxxed], [false, undefined], 'maxPick: not saved');
+  eq([a.ramOwed(true), a.profile().ram], [false, undefined], 'ramOwed: not saved');
+  eq([a.featsDone({ heater: 1 }, true), a.profile().owned], [{ got: [], saved: false }, ['house']], 'featsDone: not saved, so no new cue to show');
+  eq(a.rivalDone(8, true, 7, 'even'), { from: was.rival[8].rating, to: was.rival[8].rating, saved: false }, 'rivalDone: not saved, the rating stays');
+  globalThis.__fail = undefined;
+  eq([a.award({ xp: 500, coins: 5 }).saved, a.profile().xp, readProfile(disk.get('profile.json')).xp], [true, 500, 500], 'the next save goes ahead');
+  eq([a.unlockCue('surveyor'), a.unlockCue('surveyor'), a.maxPick('spin'), a.ramOwed(true)], [true, true, true, true], 'saved, or nothing to save');
+  const r = a.rivalDone(8, true, 7, 'even');
+  eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { got: ['Aura'], saved: true }], 'a saved rating moves, a saved feat shows its cue');
+  ok('a failed profile save is reported, and nothing is kept as if saved');
 }

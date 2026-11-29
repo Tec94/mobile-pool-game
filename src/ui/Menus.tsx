@@ -18,15 +18,17 @@ export type Screen = 'home' | 'settings' | 'cues' | 'learn' | 'scenarios' | 'cal
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
 export interface ScenarioProps { stars: Stars; play: (scenario: number) => void }
+// unread = the alert for saved files that could not be read and are kept ('' = none); startFresh = the player chose to start again over them
+export interface SaveProps { unread: string; startFresh: () => void }
 export interface DailyProps { daily: Daily; today: string; day: string; playDay: (day: string) => void; arm: (on: boolean) => void }
 
 
-export function Menus(p: Props & LearnProps & ScenarioProps & DailyProps & TourProps & { screen: Screen }) {
+export function Menus(p: Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & { screen: Screen }) {
   return <ChalkCount.Provider value={p.daily.chalk.charges}>{page(p)}</ChalkCount.Provider>;
 }
 
-function page(p: Props & LearnProps & ScenarioProps & DailyProps & TourProps & { screen: Screen }) {
-  const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run } = p;
+function page(p: Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & { screen: Screen }) {
+  const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh } = p;
   if (screen === 'tour') return <Tournament {...p} />;
   if (screen === 'settings') return <SettingsPage set={set} change={change} go={go} />;
   if (screen === 'setup' || screen === 'pass') return <Setup mode={screen === 'setup' ? 'quick' : 'pass'} set={set} change={change} go={go} daily={daily} arm={arm} />;
@@ -34,5 +36,5 @@ function page(p: Props & LearnProps & ScenarioProps & DailyProps & TourProps & {
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} />;
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;
   if (screen === 'calendar') return <Calendar go={go} daily={daily} today={today} day={day} playDay={playDay} />;
-  return <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} />;
+  return <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} />;
 }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import worker, { join } from '../worker.js';
 
@@ -17,9 +18,22 @@ test('refuses a bad email and a bad body', async () => {
   for (const b of ['{"email":"nope"}', '{"email":["a@b.co"]}', 'not json', 'null']) assert.equal((await post(b)).status, 400, b);
   assert.equal(rows.length, 1);
 });
-test('a filled honeypot is answered but not stored', async () => {
-  assert.equal((await post(JSON.stringify({ email: 'bot@example.com', website: 'x' }))).status, 200);
-  assert.equal(rows.length, 1);
+test('a filled honeypot is answered ok and stored marked human -1, never dropped, and logged with no address', async () => {
+  const warn = console.warn, said = []; console.warn = (...a) => said.push(a);
+  try {
+    const r = await post(JSON.stringify({ email: 'Bot@example.com', name: 'Bo', fax_ext_hp: 'x' }));
+    assert.equal(r.status, 200); assert.deepEqual(await r.json(), { ok: true });
+    assert.equal(rows.length, 2);
+    const i = rows.findIndex(r => r[0] === 'bot@example.com'); assert.ok(i >= 0, 'stored');
+    assert.equal(rows[i][1], 'Bo'); assert.equal(rows[i][5], -1);
+    assert.deepEqual(said, [['waitlist_honeypot_hit']]);
+    rows.splice(i, 1);
+    assert.equal((await post(JSON.stringify({ email: 'nope', fax_ext_hp: 'x' }))).status, 400); // no address to keep
+  } finally { console.warn = warn; }
+});
+test('a website field a browser autofilled does not drop a real signup', async () => {
+  assert.equal((await post(JSON.stringify({ email: 'auto@example.com', website: 'https://me.example' }))).status, 200);
+  const i = rows.findIndex(r => r[0] === 'auto@example.com'); assert.ok(i >= 0, 'stored'); rows.splice(i, 1);
 });
 test('a plain form post is stored and sent back to the page', async () => {
   const r = await post('email=a%40b.co&name=', 'application/x-www-form-urlencoded');
@@ -73,4 +87,144 @@ test('the Turnstile check never refuses: it marks the row human 1 or 0', async (
     assert.equal((await go({ email: 't5@x.co' }, { ...env3, TURNSTILE: 'off' })).status, 200);
     assert.equal(human('t5@x.co'), null); // switched off: not checked
   } finally { globalThis.fetch = real; }
+});
+test('a signup the database did not store is not answered as joined', async () => {
+  for (const run of [async () => ({ success: false }), async () => { throw Error('D1 down'); }]) {
+    tries = 0; const down = { ...env, DB: { prepare: () => ({ bind: () => ({ run }) }) } };
+    const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"email":"g@h.co"}' }), down);
+    assert.equal(r.status, 503); assert.deepEqual(await r.json(), { ok: false, error: 'db' });
+    const f = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'email=g%40h.co' }), down);
+    assert.equal(f.status, 303); assert.equal(new URL(f.headers.get('location')).href, 'https://x.test/?error=db#join');
+  }
+});
+test('a second signup fills a name and ref the first left empty, keeps the first ones, and only upgrades human', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(':memory:'); // the real SQL, on SQLite as D1 runs it
+  db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const d1 = { ...env, DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { db.prepare(sql).run(...v); return { success: true }; } }) }) } };
+  const real = globalThis.fetch; globalThis.fetch = async (url, init) => Response.json({ success: init.body.get('response') === 'good' });
+  const go = (body, e = d1) => { tries = 0; return join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), e); };
+  const row = () => ({ ...db.prepare('SELECT name, ref, human FROM signups WHERE email = ?').get('k@l.co') });
+  try {
+    await go({ email: 'k@l.co' });
+    assert.deepEqual(row(), { name: null, ref: null, human: null });
+    await go({ email: 'K@l.co', name: 'Kay', ref: 'ig' });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: null });
+    await go({ email: 'k@l.co', name: 'Other', ref: 'tt', 'cf-turnstile-response': 'good' }, { ...d1, TURNSTILE_SECRET: 's' });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
+    await go({ email: 'k@l.co', 'cf-turnstile-response': 'bad' }, { ...d1, TURNSTILE_SECRET: 's' });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
+  } finally { globalThis.fetch = real; }
+});
+test('a honeypot hit is stored as human -1 but never marks a row stored before it', async () => {
+  const { DatabaseSync } = await import('node:sqlite'), db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  const d1 = { ...env, DB: { prepare: sql => ({ bind: (...v) => ({ run: async () => { db.prepare(sql).run(...v); return { success: true }; } }) }) } };
+  const real = globalThis.fetch, warn = console.warn; console.warn = () => {};
+  globalThis.fetch = async (url, init) => Response.json({ success: init.body.get('response') === 'good' });
+  const go = (body, e = d1) => { tries = 0; return join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), e); };
+  const on = { ...d1, TURNSTILE_SECRET: 's' };
+  const human = email => db.prepare('SELECT human FROM signups WHERE email = ?').get(email)?.human;
+  try {
+    assert.equal((await go({ email: 'hp@x.co', name: 'Hal', fax_ext_hp: 'x', 'cf-turnstile-response': 'good' }, on)).status, 200);
+    assert.equal(human('hp@x.co'), -1);
+    assert.equal(db.prepare('SELECT name FROM signups WHERE email = ?').get('hp@x.co').name, 'Hal');
+    await go({ email: 'hp@x.co' }, on); assert.equal(human('hp@x.co'), -1); // a failed check does not clear the mark
+    await go({ email: 'hp@x.co', 'cf-turnstile-response': 'good' }, on); assert.equal(human('hp@x.co'), 1); // a passed one upgrades it
+    for (const [email, first, e] of [['n@x.co', {}, d1], ['z@x.co', {}, on], ['o@x.co', { 'cf-turnstile-response': 'good' }, on]]) {
+      await go({ email, ...first }, e); const was = human(email);
+      await go({ email, fax_ext_hp: 'x' }, on);
+      assert.equal(human(email), was, email); // NULL, 0 and 1 stay as they were
+    }
+    assert.deepEqual([human('n@x.co'), human('z@x.co'), human('o@x.co')], [null, 0, 1]);
+  } finally { globalThis.fetch = real; console.warn = warn; }
+});
+test('a siteverify call that hangs is cut off after 4 s and stored as human 0', async () => {
+  const real = globalThis.fetch, timeout = AbortSignal.timeout; let ms;
+  AbortSignal.timeout = n => { ms = n; return AbortSignal.abort(new DOMException('timed out', 'TimeoutError')); }; // run the cut-off now
+  globalThis.fetch = (url, init) => new Promise((ok, no) => { if (init.signal?.aborted) no(init.signal.reason); init.signal?.addEventListener('abort', () => no(init.signal.reason)); });
+  try {
+    tries = 0;
+    const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'slow@x.co', 'cf-turnstile-response': 'good' }) }), { ...env, TURNSTILE_SECRET: 's' });
+    assert.equal(r.status, 200); assert.equal(ms, 4000);
+    assert.equal(rows.find(r => r[0] === 'slow@x.co')[5], 0);
+  } finally { globalThis.fetch = real; AbortSignal.timeout = timeout; }
+});
+test('Turnstile on with no secret is logged as an error, and the signup is still stored unchecked', async () => {
+  const error = console.error, said = []; console.error = (...a) => said.push(a);
+  try {
+    tries = 0;
+    assert.equal((await post('{"email":"nosecret@x.co"}', 'application/json')).status, 200);
+    assert.deepEqual(said, []); // TURNSTILE unset: nothing to say
+    tries = 0;
+    const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"email":"nosecret2@x.co"}' }), { ...env, TURNSTILE: 'on' });
+    assert.equal(r.status, 200); assert.equal(rows.find(r => r[0] === 'nosecret2@x.co')[5], null);
+    assert.deepEqual(said, [['TURNSTILE=on but TURNSTILE_SECRET is unset']]);
+  } finally { console.error = error; }
+});
+// A chunked body has no Content-Length, so only counting what is read keeps a big one out.
+const stream = (text, chunk = 1024) => new ReadableStream({ start(c) { const b = new TextEncoder().encode(text); for (let i = 0; i < b.length; i += chunk) c.enqueue(b.slice(i, i + chunk)); c.close(); } });
+const chunked = (body, type = 'application/json') => { tries = 0; return join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': type }, body, duplex: 'half' }), env); };
+test('a body past 4096 bytes is refused with 413 even with no Content-Length, and nothing is stored', async () => {
+  const n = rows.length, big = JSON.stringify({ email: 'big@x.co', name: 'x'.repeat(10 * 1024) });
+  const r = await chunked(stream(big));
+  assert.equal(r.headers.get('content-length'), null);
+  assert.equal(r.status, 413); assert.deepEqual(await r.json(), { ok: false, error: 'size' });
+  const f = await chunked(stream(`email=big%40x.co&name=${'x'.repeat(10 * 1024)}`), 'application/x-www-form-urlencoded');
+  assert.equal(f.status, 303); assert.equal(new URL(f.headers.get('location')).search, '?error=size');
+  let pulled = 0; // past the limit the rest is not read
+  const endless = new ReadableStream({ pull(c) { pulled++; c.enqueue(new Uint8Array(1024)); } });
+  assert.equal((await chunked(endless)).status, 413); assert.ok(pulled < 10, `${pulled} chunks`);
+  assert.equal(rows.length, n);
+});
+test('a body of exactly 4096 bytes is read, as JSON, url-encoded or multipart', async () => {
+  const pad = s => s + ' '.repeat(4096 - new TextEncoder().encode(s).length);
+  assert.equal((await chunked(stream(pad('{"email":"edge1@x.co","name":"Zoë"}')))).status, 200);
+  const enc = (email, n) => { const s = `email=${email}&name=`; return s + 'x'.repeat(n - s.length); };
+  assert.equal(new TextEncoder().encode(enc('edge2%40x.co', 4096)).length, 4096);
+  assert.equal((await chunked(stream(enc('edge2%40x.co', 4096)), 'application/x-www-form-urlencoded')).status, 303);
+  const over = await chunked(stream(enc('edge5%40x.co', 4097)), 'application/x-www-form-urlencoded');
+  assert.equal(over.status, 303); assert.equal(new URL(over.headers.get('location')).search, '?error=size');
+  const form = new FormData(); form.append('email', 'edge3@x.co'); form.append('name', 'Mo');
+  const multi = new Request('https://x.test/', { method: 'POST', body: form });
+  assert.equal((await chunked(multi.body, multi.headers.get('content-type'))).status, 303);
+  for (const e of ['edge1@x.co', 'edge2@x.co', 'edge3@x.co']) assert.ok(rows.some(r => r[0] === e), e);
+  assert.ok(!rows.some(r => r[0] === 'edge5@x.co'), 'a 4097-byte form is not stored');
+  assert.equal(rows.find(r => r[0] === 'edge1@x.co')[1], 'Zoë'); assert.equal(rows.find(r => r[0] === 'edge3@x.co')[1], 'Mo');
+  assert.equal((await chunked(stream(pad('{"email":"edge4@x.co"}') + ' '))).status, 413);
+});
+test('a Content-Length past the limit is refused before the body is read', async () => {
+  const body = new ReadableStream({ pull() { throw Error('read'); } });
+  tries = 0;
+  const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': '5000' }, body, duplex: 'half' }), env);
+  assert.equal(r.status, 413);
+});
+test('every response the worker makes itself has nosniff and HSTS, and the join ones no-store', async () => {
+  const page = new Response('page'), env2 = { ...env, ASSETS: { fetch: async () => page } };
+  const go = (url, init) => { tries = 0; return worker.fetch(new Request(url, init), env2); };
+  const api = { method: 'POST', headers: { 'content-type': 'application/json' } }, form = { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' } };
+  const own = {
+    'join ok': [go('https://runout.win/api/join', { ...api, body: '{"email":"hdr@x.co"}' }), 200, true],
+    'join bad': [go('https://runout.win/api/join', { ...api, body: '{"email":"no"}' }), 400, true],
+    'form ok': [go('https://runout.win/api/join', { ...form, body: 'email=hdr2%40x.co' }), 303, true],
+    'form bad': [go('https://runout.win/api/join', { ...form, body: 'email=no' }), 303, true],
+    'GET join': [go('https://runout.win/api/join'), 405, true],
+    'App Clip file': [go('https://runout.win/.well-known/apple-app-site-association'), 200, false],
+    'moved host': [go('https://www.runout.win/?ref=ig'), 301, false],
+  };
+  for (const [what, [res, status, nostore]] of Object.entries(own)) {
+    const r = await res;
+    assert.equal(r.status, status, what);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff', what);
+    assert.equal(r.headers.get('strict-transport-security'), 'max-age=31536000', what);
+    assert.equal(r.headers.get('cache-control'), nostore ? 'no-store' : null, what);
+  }
+  assert.equal((await go('https://runout.win/api/join', { ...form, body: 'email=no' })).headers.get('location'), 'https://runout.win/?error=email#join');
+  assert.equal((await go('https://www.runout.win/?ref=ig')).headers.get('location'), 'https://runout.win/?ref=ig');
+  assert.equal((await go('https://runout.win/api/join')).headers.get('allow'), 'POST');
+  assert.equal(await go('https://runout.win/'), page); // a page is served as it is: public/_headers sets its headers
+});
+// Many real people share one address (iCloud Private Relay, a carrier NAT): five a minute turned some of them away.
+test('the rate limit lets 20 signups a minute through from one address', () => {
+  const conf = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  assert.deepEqual(conf.ratelimits.find(r => r.name === 'LIMIT').simple, { limit: 20, period: 60 });
 });
