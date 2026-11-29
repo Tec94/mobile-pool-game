@@ -22,7 +22,7 @@ def handle(c):
             except OSError:
                 pass  # the client went away: handle closes it
             c.close()
-        threading.Thread(target=down, daemon=True).start()
+        t = threading.Thread(target=down, daemon=True); t.start()
         while True:
             d = c.recv(65536)
             if not d:
@@ -30,6 +30,7 @@ def handle(c):
             p.stdin.write(d)
         p.stdin.close()
         p.wait(timeout=5)  # the relay sends the rest of its reply and ends
+        t.join(5)  # and that reply reaches the client before it is closed
     except subprocess.TimeoutExpired:
         pass  # a relay that will not end is stopped below; any other error still shows, after the clean-up
     finally:
