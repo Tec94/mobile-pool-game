@@ -1,4 +1,6 @@
 // The order of a save and its pay, for the app (App.tsx): pure, with the saves and pays passed in.
+import { nextPick } from './progress/mastery.ts';
+import type { Stat } from './progress/cues.ts';
 
 // A record that pays once (the passed lessons, a scenario's stars): saved first, then paid (pay: null = nothing to pay).
 // hold = the record for memory, saved = record and pay kept. A pay not saved puts the record back on disk, so a later
@@ -25,3 +27,5 @@ export function lostLine(profile: boolean, learn: boolean, stars: boolean) {
   const what = [learn && 'lessons', stars && 'scenario stars'].filter(Boolean).join(' and ');
   return what && `Your saved ${what} could not be read. They stay on the phone, and ${learn && stars ? 'lessons and scenarios' : learn ? 'lessons' : 'scenarios'} save nothing until you start again.`;
 }
+// The Maxxed's next pick, to hold only once saved (progress.ts maxPick), or the next rack would play a pick the save lost.
+export function nextSaved(pick: Stat, save: (p: Stat) => boolean) { const to = nextPick(pick); return save(to) ? to : pick; }

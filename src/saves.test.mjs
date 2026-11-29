@@ -1,6 +1,6 @@
 // Run: npm test. The order of a save and its pay (src/saves.ts): nothing is held or paid that is not on disk.
 import assert from 'node:assert';
-import { lostLine, payFirst, payOnce, startAgain } from './saves.ts';
+import { lostLine, nextSaved, payFirst, payOnce, startAgain } from './saves.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
 { // a lesson passed: A was passed before, B is passed now
@@ -39,4 +39,9 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   assert(/lessons/.test(learn) && !/scenario/.test(learn), 'only the lessons'); assert(/scenario/.test(stars) && !/lesson/.test(stars), 'only the stars');
   assert(/lessons/.test(both) && /scenario/.test(both), 'both');
   console.log('saves: the Home alert');
+}
+{ // the Maxxed's pick changes only when saved
+  eq([nextSaved('aim', () => false), nextSaved('aim', () => true)], ['aim', 'power'], 'not saved: the pick stays; saved: the next');
+  const asked = []; nextSaved('power', p => (asked.push(p), true)); eq(asked, ['spin'], 'the next pick is saved');
+  console.log('saves: the Maxxed pick');
 }
