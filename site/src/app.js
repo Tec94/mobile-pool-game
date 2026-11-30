@@ -9,7 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
-import { busy, joined, say, send, sharer, token } from './join.mjs';
+import { busy, firstRef, joined, say, send, sharer, token } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -465,7 +465,8 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
 // ---- The waitlist forms ----
 {
   const forms = document.querySelectorAll('form.join'), q = new URLSearchParams(location.search);
-  const ref = (q.get('ref') || q.get('utm_source') || '').slice(0, 40);
+  let ref = (q.get('ref') || q.get('utm_source') || '').slice(0, 40);
+  try { ref = firstRef(sessionStorage.getItem('ref') || '', ref); if (ref) sessionStorage.setItem('ref', ref); } catch {} // storage blocked: this page's ref only
   // Joined: the form gives way to what comes next. email = the address just joined (none on a return visit): only then is
   // the phone asked, sent as a second join with the same email, which only sets platform.
   const done = (keep, email) => {

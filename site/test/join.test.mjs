@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { busy, joined, say, send, sharer, token } from '../src/join.mjs';
+import { busy, firstRef, joined, say, send, sharer, token } from '../src/join.mjs';
 
 test('the page says joined only for a 2xx answer whose JSON says ok: true', async () => {
   assert.equal(await joined(Response.json({ ok: true })), true);
@@ -57,4 +57,14 @@ test('share: the share sheet first, else a copied link, else no button', async (
   await sharer({ clipboard: { writeText: async t => copied.push(t) } }, 'u')(label);
   assert.deepEqual(copied, ['u']); assert.equal(label.textContent, 'Link copied');
   assert.equal(sharer({}, 'u'), null);
+});
+
+test('ref: the first source this tab saw stays, a later different one is added once', () => {
+  assert.equal(firstRef('', 'ig'), 'ig');
+  assert.equal(firstRef('ig', ''), 'ig');
+  assert.equal(firstRef('ig', 'ig'), 'ig');
+  assert.equal(firstRef('ig', 'play'), 'ig+play');
+  assert.equal(firstRef('ig+play', 'play'), 'ig+play'); // a second match and back
+  assert.equal(firstRef('', ''), '');
+  assert.equal(firstRef('x'.repeat(39), 'play').length, 40);
 });

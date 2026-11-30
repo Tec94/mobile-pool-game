@@ -31,3 +31,7 @@ export const say = why => SAY[why] ?? 'That did not go through. Try again.';
 export const sharer = (nav, url) => nav.share ? () => nav.share({ title: 'Runout', url }).catch(() => {})
   : nav.clipboard?.writeText ? label => nav.clipboard.writeText(url).then(() => { const was = label.textContent; label.textContent = 'Link copied'; setTimeout(() => { label.textContent = was; }, 2000); }, () => {})
   : null;
+
+// The ref a signup carries: the first one this tab saw (kept in sessionStorage), so a visitor who comes from Instagram, plays
+// the free match and comes back with ?ref=play counts as ig+play, not play. now = this page's ?ref=; first = the stored one.
+export const firstRef = (first, now) => (!first ? now : !now || now === first || first.endsWith(`+${now}`) ? first : `${first}+${now}`).slice(0, 40);
