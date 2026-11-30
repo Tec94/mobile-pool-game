@@ -27,9 +27,10 @@ const SAY = { __proto__: null, 429: SLOW, slow: SLOW, 400: BAD, email: BAD, body
 export const say = why => SAY[why] ?? 'That did not go through. Try again.';
 
 // The Share button: the phone's share sheet, or else the link copied (the label says so for 2 s); null when neither
-// works, and the button goes. A closed sheet or a refused copy is no error.
+// exists, and the button goes. A closed sheet is no error.
 export const sharer = (nav, url) => nav.share ? () => nav.share({ title: 'Runout', url }).catch(() => {})
-  : nav.clipboard?.writeText ? label => nav.clipboard.writeText(url).then(() => { const was = label.textContent; label.textContent = 'Link copied'; setTimeout(() => { label.textContent = was; }, 2000); }, () => {})
+  : nav.clipboard?.writeText ? label => { const was = label.textContent, show = t => { label.textContent = t; setTimeout(() => { label.textContent = was; }, 2000); };
+    return nav.clipboard.writeText(url).then(() => show('Link copied'), () => show('runout.win')); } // a refused copy (some in-app browsers) shows the address to type
   : null;
 
 // The ref a signup carries: the first one this tab saw (kept in sessionStorage), so a visitor who comes from Instagram, plays

@@ -56,6 +56,9 @@ test('share: the share sheet first, else a copied link, else no button', async (
   const label = { textContent: 'Share' }, copied = [];
   await sharer({ clipboard: { writeText: async t => copied.push(t) } }, 'u')(label);
   assert.deepEqual(copied, ['u']); assert.equal(label.textContent, 'Link copied');
+  const refused = { textContent: 'Share' };
+  await sharer({ clipboard: { writeText: async () => { throw new Error('denied'); } } }, 'u')(refused);
+  assert.equal(refused.textContent, 'runout.win'); // a refused copy shows the address
   assert.equal(sharer({}, 'u'), null);
 });
 
