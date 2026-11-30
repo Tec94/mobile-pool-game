@@ -37,12 +37,19 @@ export const sharer = (nav, url) => nav.share ? () => nav.share({ title: 'Runout
 // Instagram, plays the free match and comes back on ?ref=play still counts as Instagram. now = this page's ?ref=; first = the stored one.
 export const firstRef = (first, now) => first || now;
 
-// Page events (section_view, scroll_depth, cta, demo) for POST /api/e by sendBeacon: at most 5 a post (the endpoint keeps no
-// more) with this page load's id and the Ref. A page that cannot send holds at most 20. No cookie, nothing kept after the page.
-export const tracker = (beacon, pid, ref) => {
+// Page events (section_view, scroll_depth, cta, demo) for POST /api/e: at most 5 a post (the endpoint keeps no more) with this
+// page load's id and the Ref. send resolves true on a 2xx: only then do the events leave the queue, so a refused post (429, 503)
+// goes again on the next flush. One post at a time. A page that cannot send holds at most 20. No cookie, nothing kept after the page.
+export const tracker = (send, pid, ref) => {
   const q = [];
+  let out = false;
   return {
     add: (...e) => { if (q.length < 20) q.push(e); },
-    flush: () => { if (q.length) beacon('/api/e', JSON.stringify({ pid, ref, e: q.splice(0, 5) })); },
+    flush: async () => {
+      if (out || !q.length) return;
+      out = true;
+      const e = q.slice(0, 5);
+      try { if (await send('/api/e', JSON.stringify({ pid, ref, e }))) q.splice(0, e.length); } catch {} finally { out = false; }
+    },
   };
 };

@@ -37,8 +37,8 @@ async function record(env, rows) {
   } catch { return false; }
 }
 
-// POST /api/e from the page (sendBeacon): { pid, ref, e: [[name, k, v?], ...] }. Same origin only, 6 posts a minute from one
-// address and 10 from all (a burst guard), at most 2 KB and 5 events; anything outside the allowlists is dropped.
+// POST /api/e from the page (fetch with keepalive): { pid, ref, e: [[name, k, v?], ...] }. Same origin only, 6 posts a minute from one
+// address and 600 from all (a burst guard), at most 2 KB and 5 events; anything outside the allowlists is dropped.
 export async function events(req, env) {
   const say = status => new Response(null, { status, headers: API });
   if (req.headers.get('origin') !== new URL(req.url).origin) return say(403);

@@ -227,6 +227,8 @@ test('every response the worker makes itself has nosniff and HSTS, and the join 
 test('the rate limit lets 20 signups a minute through from one address', () => {
   const conf = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   assert.deepEqual(conf.ratelimits.find(r => r.name === 'LIMIT').simple, { limit: 20, period: 60 });
+  // ETOTAL is a burst guard well above one busy minute (the page sends every 30 s); the 40,000-row day is the real bound.
+  assert.ok(conf.ratelimits.find(r => r.name === 'ETOTAL').simple.limit >= 300);
 });
 test('the phone picked after joining is stored as ios or android, anything else as none, and is bound before the device', async () => {
   const seen = [], db = { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); } }) }) };

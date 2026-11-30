@@ -69,19 +69,34 @@ test('ref: the first source this tab saw stays for the visit, so a /play round t
   assert.equal(firstRef('', 'play'), 'play'); // straight to the free match first: play is the source
   assert.equal(firstRef('', ''), '');
 });
-test('page events go out by beacon, at most 5 a post with the page load id and Ref, and nothing when there are none', () => {
-  const sent = [], t = tracker((url, body) => sent.push([url, JSON.parse(body)]), 'p', 'bio');
-  t.flush();
+test('page events go out at most 5 a post with the page load id and Ref, and nothing when there are none', async () => {
+  const sent = [], t = tracker(async (url, body) => { sent.push([url, JSON.parse(body)]); return true; }, 'p', 'bio');
+  await t.flush();
   assert.deepEqual(sent, []);
   for (let i = 0; i < 7; i++) t.add('cta', 'play');
   t.add('demo', 'shoot', 2);
-  t.flush(); t.flush(); t.flush();
+  await t.flush(); await t.flush(); await t.flush();
   assert.deepEqual(sent.map(([u, b]) => [u, b.pid, b.ref, b.e.length]), [['/api/e', 'p', 'bio', 5], ['/api/e', 'p', 'bio', 3]]);
   assert.deepEqual(sent[1][1].e.at(-1), ['demo', 'shoot', 2]);
 });
-test('a page that cannot send holds at most 20 events', () => {
-  const sent = [], t = tracker((url, body) => sent.push(JSON.parse(body).e.length), '', '');
+test('events leave the queue only after a 2xx: a refused or failed post is sent again on the next flush', async () => {
+  const answers = [false, Promise.reject(new Error('offline')), true], sent = [];
+  const t = tracker(async (url, body) => { sent.push(JSON.parse(body).e.length); return answers.shift(); }, '', '');
+  for (let i = 0; i < 3; i++) t.add('cta', 'play');
+  await t.flush(); await t.flush(); await t.flush(); await t.flush();
+  assert.deepEqual(sent, [3, 3, 3]);
+});
+test('a flush while a post is out sends nothing, so no event goes twice', async () => {
+  let done, sent = 0;
+  const t = tracker(() => { sent++; return new Promise(r => { done = r; }); }, '', '');
+  t.add('cta', 'play');
+  const first = t.flush(); await t.flush();
+  done(true); await first; await t.flush();
+  assert.equal(sent, 1);
+});
+test('a page that cannot send holds at most 20 events', async () => {
+  const sent = [], t = tracker(async (url, body) => { sent.push(JSON.parse(body).e.length); return true; }, '', '');
   for (let i = 0; i < 30; i++) t.add('cta', 'share');
-  for (let i = 0; i < 6; i++) t.flush();
+  for (let i = 0; i < 6; i++) await t.flush();
   assert.deepEqual(sent, [5, 5, 5, 5]);
 });

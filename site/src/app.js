@@ -467,9 +467,10 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
   const forms = document.querySelectorAll('form.join'), q = new URLSearchParams(location.search);
   let ref = (q.get('ref') || q.get('utm_source') || '').slice(0, 40);
   try { ref = firstRef(sessionStorage.getItem('ref') || '', ref); if (ref) sessionStorage.setItem('ref', ref); } catch {} // storage blocked: this page's ref only
-  // Site events: pid is this page load's id, in memory only. Sent every 10 s and when the page is hidden (or left).
-  const pid = crypto.randomUUID?.() || '', track = tracker((url, body) => navigator.sendBeacon?.(url, body), pid, ref);
-  setInterval(track.flush, 10000);
+  // Site events: pid is this page load's id, in memory only. Sent every 30 s and when the page is hidden (or left);
+  // keepalive lets the post finish after the page goes, and its status says whether the events can leave the queue.
+  const pid = crypto.randomUUID?.() || '', track = tracker((url, body) => fetch(url, { method: 'POST', body, keepalive: true }).then(r => r.ok), pid, ref);
+  setInterval(track.flush, 30000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') track.flush(); });
   const reached = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { track.add('section_view', e.target.dataset.section); reached.unobserve(e.target); } }, { threshold: 0.25 });
   for (const s of document.querySelectorAll('[data-section]')) reached.observe(s);
