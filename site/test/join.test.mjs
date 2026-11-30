@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { busy, joined, say, send, token } from '../src/join.mjs';
+import { busy, joined, say, send, sharer, token } from '../src/join.mjs';
 
 test('the page says joined only for a 2xx answer whose JSON says ok: true', async () => {
   assert.equal(await joined(Response.json({ ok: true })), true);
@@ -46,4 +46,15 @@ test('the join post gives up after 10 s, and the page then says it did not go th
   } finally { AbortSignal.timeout = timeout; }
   const ok = Response.json({ ok: true });
   assert.equal(await send('{}', async () => ok), ok);
+});
+
+test('share: the share sheet first, else a copied link, else no button', async () => {
+  const got = [];
+  await sharer({ share: async d => got.push(d) }, 'https://runout.win/?ref=share')();
+  assert.deepEqual(got, [{ title: 'Runout', url: 'https://runout.win/?ref=share' }]);
+  await sharer({ share: async () => { throw new Error('closed'); } }, 'u')(); // a closed sheet is no error
+  const label = { textContent: 'Share' }, copied = [];
+  await sharer({ clipboard: { writeText: async t => copied.push(t) } }, 'u')(label);
+  assert.deepEqual(copied, ['u']); assert.equal(label.textContent, 'Link copied');
+  assert.equal(sharer({}, 'u'), null);
 });

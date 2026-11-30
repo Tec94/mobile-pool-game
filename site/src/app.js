@@ -9,7 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
-import { busy, joined, say, send, token } from './join.mjs';
+import { busy, joined, say, send, sharer, token } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -466,7 +466,22 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
 {
   const forms = document.querySelectorAll('form.join'), q = new URLSearchParams(location.search);
   const ref = (q.get('ref') || q.get('utm_source') || '').slice(0, 40);
-  const done = keep => { for (const f of forms) { f.classList.add('sent'); f.querySelector('.done').hidden = false; } if (keep) try { localStorage.setItem('joined', '1'); } catch {} };
+  // Joined: the form gives way to what comes next. email = the address just joined (none on a return visit): only then is
+  // the phone asked, sent as a second join with the same email, which only sets platform.
+  const done = (keep, email) => {
+    for (const f of forms) {
+      f.classList.add('sent'); f.querySelector('.done').hidden = false;
+      const phone = f.querySelector('.phone'); phone.hidden = !email;
+      if (email) for (const b of phone.querySelectorAll('button')) b.onclick = () => pick(b.value, email);
+    }
+    if (keep) try { localStorage.setItem('joined', '1'); } catch {}
+  };
+  const pick = (platform, email) => {
+    for (const b of document.querySelectorAll('.phone button')) b.setAttribute('aria-pressed', b.value === platform);
+    send(JSON.stringify({ email, platform, ref })); // best effort: a lost pick costs nothing but the pick
+  };
+  const share = sharer(navigator, `${location.origin}/?ref=share`);
+  for (const b of document.querySelectorAll('.done .share')) if (share) { b.hidden = false; b.onclick = () => share(b.firstChild); } else b.remove();
   let was = q.has('joined'); try { was ||= localStorage.getItem('joined'); } catch {}
   if (was) done(false);
   else if (q.has('error')) forms[0].querySelector('.note').textContent = say(q.get('error')); // back from a plain form post that failed
@@ -482,7 +497,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
         const box = f.querySelector('.cf-turnstile');
         if (window.turnstile) await token(() => turnstile.getResponse(box)); // no script (blocked): send at once
         const r = await send(JSON.stringify(Object.fromEntries(new FormData(f))));
-        if (r && await joined(r)) done(true); else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
+        if (r && await joined(r)) done(true, email.value.trim()); else if (r?.status === 400) bad(say(400)); else note.textContent = say(r?.status);
         try { turnstile.reset(box); } catch {} // a token works once
       }).catch(() => { note.textContent = say(); });
     });
