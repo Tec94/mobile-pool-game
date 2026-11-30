@@ -55,7 +55,15 @@ label i { font-style: normal; font-weight: 500; opacity: .6; }
 .join .go { --face: var(--blue); --lip: var(--blue-lip); color: var(--ink); }
 .hp, .cf-turnstile { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .note { font-size: 14px; font-weight: 700; color: #A52B22; } .note:empty { display: none; }
-.done { display: flex; align-items: center; gap: 14px; padding: 8px 4px; } .done b { font-size: 26px; letter-spacing: -.02em; line-height: 1; }
+.done { display: grid; gap: 12px; padding: 4px 0 6px; }
+.got { display: flex; align-items: center; gap: 14px; padding: 4px 4px 0; } .got b { font-size: 26px; letter-spacing: -.02em; line-height: 1; }
+/* After joining: which phone (one tap), then the free match and a share. Two slabs a row, the face pressed in once picked. */
+.done .phone, .done .next { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.done .slab { min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 0 10px; text-decoration: none; text-align: center; }
+.done .slab b { font-size: 18px; letter-spacing: -.02em; line-height: 1; }
+.done .phone [aria-pressed=true] { --face: var(--gold); --lip: var(--gold-lip); color: var(--ink); transform: translateY(3px); box-shadow: 0 2px 0 var(--lip); }
+.done .next a { --face: var(--blue); --lip: var(--blue-lip); color: var(--ink); }
+.done .next > :only-child { grid-column: 1 / -1; }
 .join.sent > :not(.done) { display: none; }
 .join.sent .done { animation: rise .32s var(--out) both; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }

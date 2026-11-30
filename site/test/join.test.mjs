@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { busy, joined, say, send, token } from '../src/join.mjs';
+import { busy, firstRef, joined, say, send, sharer, token } from '../src/join.mjs';
 
 test('the page says joined only for a 2xx answer whose JSON says ok: true', async () => {
   assert.equal(await joined(Response.json({ ok: true })), true);
@@ -46,4 +46,30 @@ test('the join post gives up after 10 s, and the page then says it did not go th
   } finally { AbortSignal.timeout = timeout; }
   const ok = Response.json({ ok: true });
   assert.equal(await send('{}', async () => ok), ok);
+});
+
+test('share: the share sheet first, else a copied link, else no button', async () => {
+  const got = [];
+  await sharer({ share: async d => got.push(d) }, 'https://runout.win/?ref=share')();
+  assert.deepEqual(got, [{ title: 'Runout', url: 'https://runout.win/?ref=share' }]);
+  await sharer({ share: async () => { throw new Error('closed'); } }, 'u')(); // a closed sheet is no error
+  const label = { textContent: 'Share' }, copied = [];
+  await sharer({ clipboard: { writeText: async t => copied.push(t) } }, 'u')(label);
+  assert.deepEqual(copied, ['u']); assert.equal(label.textContent, 'Link copied');
+  const refused = { textContent: 'Share' };
+  await sharer({ clipboard: { writeText: async () => { throw new Error('denied'); } } }, 'u')(refused);
+  assert.equal(refused.textContent, 'runout.win'); // a refused copy shows the address
+  assert.equal(sharer({}, 'u'), null);
+});
+
+test('ref: the first source this tab saw stays, a later different one is added once', () => {
+  assert.equal(firstRef('', 'ig'), 'ig');
+  assert.equal(firstRef('ig', ''), 'ig');
+  assert.equal(firstRef('ig', 'ig'), 'ig');
+  assert.equal(firstRef('ig', 'play'), 'ig+play');
+  assert.equal(firstRef('ig+play', 'play'), 'ig+play'); // a second match and back
+  assert.equal(firstRef('', ''), '');
+  assert.equal(firstRef('ig+play', 'ig'), 'ig+play'); // back to a page with the first ref again
+  assert.equal(firstRef('x'.repeat(39), 'play'), 'x'.repeat(39)); // no room: no half token
+  assert.equal(firstRef('', 'y'.repeat(40)), 'y'.repeat(40));
 });
