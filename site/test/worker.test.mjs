@@ -228,3 +228,10 @@ test('the rate limit lets 20 signups a minute through from one address', () => {
   const conf = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
   assert.deepEqual(conf.ratelimits.find(r => r.name === 'LIMIT').simple, { limit: 20, period: 60 });
 });
+test('the phone picked after joining is stored as ios or android, anything else as none, and is the last value bound', async () => {
+  const seen = [], db = { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); } }) }) };
+  const pick = p => join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'p@example.com', platform: p }) }), { ...env, DB: db });
+  for (const p of ['ios', 'android', 'windows', 7, undefined]) assert.equal((await pick(p)).status, 200);
+  assert.deepEqual(seen.map(([, v]) => v.at(-1)), ['ios', 'android', null, null, null]);
+  assert.match(seen[0][0], /platform = COALESCE\(excluded\.platform, signups\.platform\)/); // a later pick replaces, no pick keeps
+});

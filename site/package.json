@@ -7,7 +7,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "deploy:verify": "node scripts/verify.mjs",
-    "export": "wrangler d1 execute runout-waitlist --remote --json --command \"SELECT email, name, ref, country, created_at, human FROM signups ORDER BY created_at\""
+    "export": "wrangler d1 execute runout-waitlist --remote --json --command \"SELECT email, name, ref, country, created_at, human, platform FROM signups ORDER BY created_at\""
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

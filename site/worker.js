@@ -1,6 +1,7 @@
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
 // It only stores the row: nothing is emailed until the game is on the App Store.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const PHONES = ['ios', 'android'];
 const MAX = 4096; // bytes of body: a signup is a few hundred
 // public/_headers only reaches the files in public/: what the worker answers itself carries these, and the join answers are never cached.
 const SAFE = { 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000' };
@@ -34,9 +35,11 @@ export async function join(req, env) {
   // A second signup with the same email gets the same answer, so the page never tells who is on the list. It only fills
   // a name or ref the first left empty, and only a passed check changes human (to 1): a 0 or a -1 never replaces what is stored.
   // A row the database did not store (an error or success false) is no signup: the page must not say joined.
+  // platform: the phone picked after joining (a second post with the same email). The last pick wins, so a wrong tap can be put right.
+  const platform = PHONES.includes(form.platform) ? form.platform : null;
   try {
-    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref)')
-      .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check).run();
+    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human, platform) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref), platform = COALESCE(excluded.platform, signups.platform)')
+      .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check, platform).run();
     if (res?.success === false) return reply(false, 503, 'db');
   } catch { return reply(false, 503, 'db'); }
   return reply(true, 200);
