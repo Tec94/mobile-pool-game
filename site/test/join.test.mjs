@@ -69,5 +69,7 @@ test('ref: the first source this tab saw stays, a later different one is added o
   assert.equal(firstRef('ig', 'play'), 'ig+play');
   assert.equal(firstRef('ig+play', 'play'), 'ig+play'); // a second match and back
   assert.equal(firstRef('', ''), '');
-  assert.equal(firstRef('x'.repeat(39), 'play').length, 40);
+  assert.equal(firstRef('ig+play', 'ig'), 'ig+play'); // back to a page with the first ref again
+  assert.equal(firstRef('x'.repeat(39), 'play'), 'x'.repeat(39)); // no room: no half token
+  assert.equal(firstRef('', 'y'.repeat(40)), 'y'.repeat(40));
 });

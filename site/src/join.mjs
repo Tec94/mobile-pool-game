@@ -35,4 +35,4 @@ export const sharer = (nav, url) => nav.share ? () => nav.share({ title: 'Runout
 
 // The ref a signup carries: the first one this tab saw (kept in sessionStorage), so a visitor who comes from Instagram, plays
 // the free match and comes back with ?ref=play counts as ig+play, not play. now = this page's ?ref=; first = the stored one.
-export const firstRef = (first, now) => (!first ? now : !now || now === first || first.endsWith(`+${now}`) ? first : `${first}+${now}`).slice(0, 40);
+export const firstRef = (first, now) => !first ? now : !now || first.split('+').includes(now) || first.length + now.length >= 40 ? first : `${first}+${now}`; // never a cut token: past 40 the first source stays alone
