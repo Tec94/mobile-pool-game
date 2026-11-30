@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { busy, firstRef, joined, say, send, sharer, token, tracker } from '../src/join.mjs';
+import { busy, firstRef, joined, pageRef, say, send, sharer, token, tracker } from '../src/join.mjs';
 
 test('the page says joined only for a 2xx answer whose JSON says ok: true', async () => {
   assert.equal(await joined(Response.json({ ok: true })), true);
@@ -62,6 +62,11 @@ test('share: the share sheet first, else a copied link, else no button', async (
   assert.equal(sharer({}, 'u'), null);
 });
 
+test('a Ref over 40 characters is other, never cut to a prefix the grammar could take', () => {
+  assert.equal(pageRef('comment-' + 'v3-call-it-2'.repeat(3)), 'other');
+  assert.equal(pageRef('comment-v3-call-it-2'), 'comment-v3-call-it-2');
+  assert.equal(pageRef(''), '');
+});
 test('ref: the first source this tab saw stays for the visit, so a /play round trip (back on ?ref=play) still credits it', () => {
   assert.equal(firstRef('', 'bio'), 'bio');
   assert.equal(firstRef('bio', 'play'), 'bio');

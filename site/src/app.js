@@ -9,7 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
-import { busy, firstRef, joined, say, send, sharer, token, tracker } from './join.mjs';
+import { busy, firstRef, joined, pageRef, say, send, sharer, token, tracker } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -465,7 +465,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
 // ---- The waitlist forms ----
 {
   const forms = document.querySelectorAll('form.join'), q = new URLSearchParams(location.search);
-  let ref = (q.get('ref') || q.get('utm_source') || '').slice(0, 40);
+  let ref = pageRef(q.get('ref') || q.get('utm_source') || '');
   try { ref = firstRef(sessionStorage.getItem('ref') || '', ref); if (ref) sessionStorage.setItem('ref', ref); } catch {} // storage blocked: this page's ref only
   // Site events: pid is this page load's id, in memory only. Sent every 30 s and when the page is hidden (or left);
   // keepalive lets the post finish after the page goes, and its status says whether the events can leave the queue.

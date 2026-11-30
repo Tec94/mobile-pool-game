@@ -36,6 +36,8 @@ export const sharer = (nav, url) => nav.share ? () => nav.share({ title: 'Runout
 // The ref a signup and every page event carry: the first one this tab saw (kept in sessionStorage), so a visitor who comes from
 // Instagram, plays the free match and comes back on ?ref=play still counts as Instagram. now = this page's ?ref=; first = the stored one.
 export const firstRef = (first, now) => first || now;
+// This page's ?ref=: one over the grammar's 40 characters is other (cut, it could pass as a real Ref). The worker checks the rest.
+export const pageRef = v => (v.length > 40 ? 'other' : v);
 
 // Page events (section_view, scroll_depth, cta, demo) for POST /api/e: at most 5 a post (the endpoint keeps no more) with this
 // page load's id and the Ref. send resolves true on a 2xx: only then do the events leave the queue, so a refused post (429, 503)
