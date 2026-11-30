@@ -242,3 +242,12 @@ test('device: ios, android or other from the User-Agent, none without one; the f
   assert.equal(device('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), 'other');
   assert.equal(device(null), null);
 });
+
+test('a database without the platform and device columns still stores the signup, without them', async () => {
+  const runs = [], db = { prepare: sql => ({ bind: (...v) => ({ run: async () => { if (/platform/.test(sql)) throw new Error('D1_ERROR: table signups has no column named platform'); runs.push(v); } }) }) };
+  const err = console.error; console.error = () => {};
+  try {
+    const r = await join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"email":"old@example.com","platform":"ios"}' }), { ...env, DB: db });
+    assert.equal(r.status, 200); assert.equal(runs.length, 1); assert.equal(runs[0].length, 6);
+  } finally { console.error = err; }
+});

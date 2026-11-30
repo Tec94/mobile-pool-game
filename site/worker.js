@@ -39,9 +39,14 @@ export async function join(req, env) {
   // A row the database did not store (an error or success false) is no signup: the page must not say joined.
   // platform: the phone picked after joining (a second post with the same email). The last pick wins, so a wrong tap can be put right.
   const platform = PHONES.includes(form.platform) ? form.platform : null;
+  const row = [email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check];
+  const UPSERT = 'ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref)';
+  const store = () => env.DB.prepare(`INSERT INTO signups (email, name, ref, country, created_at, human, platform, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ${UPSERT}, platform = COALESCE(excluded.platform, signups.platform), device = COALESCE(signups.device, excluded.device)`)
+    .bind(...row, platform, device(req.headers.get('user-agent'))).run();
+  // A database the platform/device ALTER has not reached yet still takes the signup, without them: a deploy in the wrong order loses no one.
+  const plain = () => env.DB.prepare(`INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ${UPSERT}`).bind(...row).run();
   try {
-    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human, platform, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref), platform = COALESCE(excluded.platform, signups.platform), device = COALESCE(signups.device, excluded.device)')
-      .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check, platform, device(req.headers.get('user-agent'))).run();
+    const res = await store().catch(e => { if (!/column/i.test(e?.message)) throw e; console.error('signups lacks platform/device: run the ALTERs in schema.sql'); return plain(); });
     if (res?.success === false) return reply(false, 503, 'db');
   } catch { return reply(false, 503, 'db'); }
   return reply(true, 200);
