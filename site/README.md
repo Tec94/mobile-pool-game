@@ -7,7 +7,7 @@ database `runout-waitlist`, table `signups` (`schema.sql`). Nothing is emailed.
 npm ci --prefix ..   # the game's packages: the page and the free match (/play) are built from them
 npm install
 npm run dev      # local page and a local database (first: npx wrangler d1 execute runout-waitlist --local --file schema.sql)
-npm run deploy   # builds public/app.js from src/app.js and the game's engine, and public/play (the free match), then deploys
+npm run deploy   # first checks the live D1 has the columns the worker writes (stops if not), then builds public/app.js from src/app.js and the game's engine, and public/play (the free match), and deploys
 npm run deploy:verify  # after a deploy: runout.win, /play/ and the App Clip file answer 200 (the file as JSON), a bad join a JSON 400
 npm run export   # every signup as JSON; or Cloudflare dashboard > D1 > runout-waitlist > signups > Export
 ```
