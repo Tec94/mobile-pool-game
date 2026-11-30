@@ -2,6 +2,8 @@
 // It only stores the row: nothing is emailed until the game is on the App Store.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONES = ['ios', 'android'];
+// The phone the signup came from, read from the User-Agent: kept for every row, the first one stays. Not a pick: a guess anyone can fake.
+export const device = ua => /iPhone|iPad|iPod/.test(ua || '') ? 'ios' : /Android/.test(ua || '') ? 'android' : ua ? 'other' : null;
 const MAX = 4096; // bytes of body: a signup is a few hundred
 // public/_headers only reaches the files in public/: what the worker answers itself carries these, and the join answers are never cached.
 const SAFE = { 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000' };
@@ -38,8 +40,8 @@ export async function join(req, env) {
   // platform: the phone picked after joining (a second post with the same email). The last pick wins, so a wrong tap can be put right.
   const platform = PHONES.includes(form.platform) ? form.platform : null;
   try {
-    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human, platform) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref), platform = COALESCE(excluded.platform, signups.platform)')
-      .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check, platform).run();
+    const res = await env.DB.prepare('INSERT INTO signups (email, name, ref, country, created_at, human, platform, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref), platform = COALESCE(excluded.platform, signups.platform), device = COALESCE(signups.device, excluded.device)')
+      .bind(email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check, platform, device(req.headers.get('user-agent'))).run();
     if (res?.success === false) return reply(false, 503, 'db');
   } catch { return reply(false, 503, 'db'); }
   return reply(true, 200);
