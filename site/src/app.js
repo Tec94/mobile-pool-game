@@ -9,7 +9,7 @@ import { zone } from '../../src/render/tip.ts';
 import { aimGuide } from '../../src/shot/aim.ts';
 import { BALLS, C, CLOTHS } from '../../src/theme.ts';
 import { ALL, G, LENGTH } from '../../src/render/cues/art.ts';
-import { busy, firstRef, joined, say, send, sharer, token } from './join.mjs';
+import { busy, firstRef, joined, say, send, sharer, token, tracker } from './join.mjs';
 import { ball, POCKET, PRESETS, shotOf } from './presets.mjs';
 import { BALLS as SPOTS, FILM, inView, NOW, ALSO, PLAN, PLANS, replays, shotFor, STEPS, when } from './roadmap.mjs';
 
@@ -467,6 +467,16 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
   const forms = document.querySelectorAll('form.join'), q = new URLSearchParams(location.search);
   let ref = (q.get('ref') || q.get('utm_source') || '').slice(0, 40);
   try { ref = firstRef(sessionStorage.getItem('ref') || '', ref); if (ref) sessionStorage.setItem('ref', ref); } catch {} // storage blocked: this page's ref only
+  // Site events: pid is this page load's id, in memory only. Sent every 10 s and when the page is hidden (or left).
+  const pid = crypto.randomUUID?.() || '', track = tracker((url, body) => navigator.sendBeacon?.(url, body), pid, ref);
+  setInterval(track.flush, 10000);
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') track.flush(); });
+  const reached = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { track.add('section_view', e.target.dataset.section); reached.unobserve(e.target); } }, { threshold: 0.25 });
+  for (const s of document.querySelectorAll('[data-section]')) reached.observe(s);
+  let deep = 0; // scroll depth, each quarter once
+  addEventListener('scroll', () => { const at = Math.min(100, 25 * Math.floor(4 * (scrollY + innerHeight) / document.documentElement.scrollHeight)); while (deep < at) track.add('scroll_depth', String(deep += 25)); }, { passive: true });
+  for (const a of document.querySelectorAll('a[href="/play/"]')) a.addEventListener('click', () => track.add('cta', 'play'));
+  document.getElementById('shoot')?.addEventListener('click', () => track.add('demo', 'shoot'));
   // Joined: the form gives way to what comes next. email = the address just joined (none on a return visit): only then is
   // the phone asked, sent as a second join with the same email, which only sets platform.
   const done = (keep, email) => {
@@ -482,17 +492,17 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
     send(JSON.stringify({ email, platform, ref })); // best effort: a lost pick costs nothing but the pick
   };
   const share = sharer(navigator, `${location.origin}/?ref=share`);
-  for (const b of document.querySelectorAll('.done .share')) if (share) { b.hidden = false; b.onclick = () => share(b.firstChild); } else b.remove();
+  for (const b of document.querySelectorAll('.done .share')) if (share) { b.hidden = false; b.onclick = () => { track.add('cta', 'share'); share(b.firstChild); }; } else b.remove();
   let was = q.has('joined'); try { was ||= localStorage.getItem('joined'); } catch {}
   if (was) done(false);
   else if (q.has('error')) forms[0].querySelector('.note').textContent = say(q.get('error')); // back from a plain form post that failed
   for (const f of forms) {
     const note = f.querySelector('.note'), email = f.elements.email, btn = f.querySelector('button');
-    f.elements.ref.value = ref;
+    f.elements.ref.value = ref; f.elements.pid.value = pid;
     const bad = text => { note.textContent = text; email.setAttribute('aria-invalid', 'true'); email.focus(); };
     email.addEventListener('input', () => { note.textContent = ''; email.removeAttribute('aria-invalid'); });
     f.addEventListener('submit', async e => {
-      e.preventDefault();
+      e.preventDefault(); track.add('cta', 'join');
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim())) return bad(email.value.trim() ? say(400) : 'Type your email to join.');
       await busy(btn, btn.firstChild, async () => {
         const box = f.querySelector('.cf-turnstile');

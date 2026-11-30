@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { busy, firstRef, joined, say, send, sharer, token } from '../src/join.mjs';
+import { busy, firstRef, joined, say, send, sharer, token, tracker } from '../src/join.mjs';
 
 test('the page says joined only for a 2xx answer whose JSON says ok: true', async () => {
   assert.equal(await joined(Response.json({ ok: true })), true);
@@ -62,14 +62,26 @@ test('share: the share sheet first, else a copied link, else no button', async (
   assert.equal(sharer({}, 'u'), null);
 });
 
-test('ref: the first source this tab saw stays, a later different one is added once', () => {
-  assert.equal(firstRef('', 'ig'), 'ig');
-  assert.equal(firstRef('ig', ''), 'ig');
-  assert.equal(firstRef('ig', 'ig'), 'ig');
-  assert.equal(firstRef('ig', 'play'), 'ig+play');
-  assert.equal(firstRef('ig+play', 'play'), 'ig+play'); // a second match and back
+test('ref: the first source this tab saw stays for the visit, so a /play round trip (back on ?ref=play) still credits it', () => {
+  assert.equal(firstRef('', 'bio'), 'bio');
+  assert.equal(firstRef('bio', 'play'), 'bio');
+  assert.equal(firstRef('bio', ''), 'bio');
+  assert.equal(firstRef('', 'play'), 'play'); // straight to the free match first: play is the source
   assert.equal(firstRef('', ''), '');
-  assert.equal(firstRef('ig+play', 'ig'), 'ig+play'); // back to a page with the first ref again
-  assert.equal(firstRef('x'.repeat(39), 'play'), 'x'.repeat(39)); // no room: no half token
-  assert.equal(firstRef('', 'y'.repeat(40)), 'y'.repeat(40));
+});
+test('page events go out by beacon, at most 5 a post with the page load id and Ref, and nothing when there are none', () => {
+  const sent = [], t = tracker((url, body) => sent.push([url, JSON.parse(body)]), 'p', 'bio');
+  t.flush();
+  assert.deepEqual(sent, []);
+  for (let i = 0; i < 7; i++) t.add('cta', 'play');
+  t.add('demo', 'shoot', 2);
+  t.flush(); t.flush(); t.flush();
+  assert.deepEqual(sent.map(([u, b]) => [u, b.pid, b.ref, b.e.length]), [['/api/e', 'p', 'bio', 5], ['/api/e', 'p', 'bio', 3]]);
+  assert.deepEqual(sent[1][1].e.at(-1), ['demo', 'shoot', 2]);
+});
+test('a page that cannot send holds at most 20 events', () => {
+  const sent = [], t = tracker((url, body) => sent.push(JSON.parse(body).e.length), '', '');
+  for (let i = 0; i < 30; i++) t.add('cta', 'share');
+  for (let i = 0; i < 6; i++) t.flush();
+  assert.deepEqual(sent, [5, 5, 5, 5]);
 });

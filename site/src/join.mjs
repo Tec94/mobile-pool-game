@@ -33,6 +33,16 @@ export const sharer = (nav, url) => nav.share ? () => nav.share({ title: 'Runout
     return nav.clipboard.writeText(url).then(() => show('Link copied'), () => show('runout.win')); } // a refused copy (some in-app browsers) shows the address to type
   : null;
 
-// The ref a signup carries: the first one this tab saw (kept in sessionStorage), so a visitor who comes from Instagram, plays
-// the free match and comes back with ?ref=play counts as ig+play, not play. now = this page's ?ref=; first = the stored one.
-export const firstRef = (first, now) => !first ? now : !now || first.split('+').includes(now) || first.length + now.length >= 40 ? first : `${first}+${now}`; // never a cut token: past 40 the first source stays alone
+// The ref a signup and every page event carry: the first one this tab saw (kept in sessionStorage), so a visitor who comes from
+// Instagram, plays the free match and comes back on ?ref=play still counts as Instagram. now = this page's ?ref=; first = the stored one.
+export const firstRef = (first, now) => first || now;
+
+// Page events (section_view, scroll_depth, cta, demo) for POST /api/e by sendBeacon: at most 5 a post (the endpoint keeps no
+// more) with this page load's id and the Ref. A page that cannot send holds at most 20. No cookie, nothing kept after the page.
+export const tracker = (beacon, pid, ref) => {
+  const q = [];
+  return {
+    add: (...e) => { if (q.length < 20) q.push(e); },
+    flush: () => { if (q.length) beacon('/api/e', JSON.stringify({ pid, ref, e: q.splice(0, 5) })); },
+  };
+};
