@@ -1,0 +1,6 @@
+{
+  "about": "Contract between the Runout Site and the TryPost repo (analytics/brands/site-contract.json holds the same file). sections: the only section_view k. words: the Series short paths (runout.win/<word> gives ref r-<word>), the words of runout.json series. refs: the static Refs; with r-<word>, comment-<stem> ([a-z0-9-]) and other, at most 40 characters, they are the whole Ref grammar.",
+  "sections": ["hero", "demo", "join"],
+  "words": ["callit", "whichball", "spin", "yousaid", "tries"],
+  "refs": ["bio", "share", "play"]
+}

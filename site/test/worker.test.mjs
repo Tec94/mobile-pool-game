@@ -9,10 +9,10 @@ const env = { LIMIT: { limit: async () => ({ success: ++tries <= 100 }) }, DB: {
 const post = (body, type = 'application/json', more = {}) => join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': type, ...more }, body }), env);
 
 test('stores a signup once, in lower case, name optional', async () => {
-  assert.equal((await post(JSON.stringify({ email: ' Jo@Example.com ', name: 'Jo', ref: 'ig' }))).status, 200);
+  assert.equal((await post(JSON.stringify({ email: ' Jo@Example.com ', name: 'Jo', ref: 'bio' }))).status, 200);
   assert.equal((await post(JSON.stringify({ email: 'jo@example.com' }))).status, 200);
   assert.equal(rows.length, 1);
-  assert.deepEqual(rows[0].slice(0, 3), ['jo@example.com', 'Jo', 'ig']);
+  assert.deepEqual(rows[0].slice(0, 3), ['jo@example.com', 'Jo', 'bio']);
 });
 test('refuses a bad email and a bad body', async () => {
   for (const b of ['{"email":"nope"}', '{"email":["a@b.co"]}', 'not json', 'null']) assert.equal((await post(b)).status, 400, b);
@@ -107,12 +107,12 @@ test('a second signup fills a name and ref the first left empty, keeps the first
   try {
     await go({ email: 'k@l.co' });
     assert.deepEqual(row(), { name: null, ref: null, human: null });
-    await go({ email: 'K@l.co', name: 'Kay', ref: 'ig' });
-    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: null });
+    await go({ email: 'K@l.co', name: 'Kay', ref: 'bio' });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'bio', human: null });
     await go({ email: 'k@l.co', name: 'Other', ref: 'tt', 'cf-turnstile-response': 'good' }, { ...d1, TURNSTILE_SECRET: 's' });
-    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'bio', human: 1 });
     await go({ email: 'k@l.co', 'cf-turnstile-response': 'bad' }, { ...d1, TURNSTILE_SECRET: 's' });
-    assert.deepEqual(row(), { name: 'Kay', ref: 'ig', human: 1 });
+    assert.deepEqual(row(), { name: 'Kay', ref: 'bio', human: 1 });
   } finally { globalThis.fetch = real; }
 });
 test('a honeypot hit is stored as human -1 but never marks a row stored before it', async () => {
@@ -232,7 +232,7 @@ test('the phone picked after joining is stored as ios or android, anything else 
   const seen = [], db = { prepare: sql => ({ bind: (...v) => ({ run: async () => { seen.push([sql, v]); } }) }) };
   const pick = p => join(new Request('https://x.test/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'p@example.com', platform: p }) }), { ...env, DB: db });
   for (const p of ['ios', 'android', 'windows', 7, undefined]) assert.equal((await pick(p)).status, 200);
-  assert.deepEqual(seen.map(([, v]) => v.at(-2)), ['ios', 'android', null, null, null]);
+  assert.deepEqual(seen.map(([, v]) => v.at(-3)), ['ios', 'android', null, null, null]);
   assert.match(seen[0][0], /platform = COALESCE\(excluded\.platform, signups\.platform\)/); // a later pick replaces, no pick keeps
 });
 

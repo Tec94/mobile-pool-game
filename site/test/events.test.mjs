@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import worker, { REFS, SECTIONS, WORDS } from '../worker.js';
+import { d1 } from './d1.mjs';
+
+const contract = JSON.parse(readFileSync(new URL('./site-contract.json', import.meta.url), 'utf8'));
+const PID = '0b6e3f6a-8f1e-4c2a-9d3b-1a2b3c4d5e6f', PID2 = '1c7f4a7b-9a2f-4d3b-8e4c-2b3c4d5e6f70';
+const limiter = n => { const used = {}; return { limit: async ({ key }) => ({ success: (used[key] = (used[key] || 0) + 1) <= n }) }; };
+const fresh = () => ({ DB: d1(), LIMIT: limiter(100), ELIMIT: limiter(6), ETOTAL: limiter(10), ASSETS: { fetch: async () => new Response('page') } });
+const beacon = (env, body, headers = {}) => worker.fetch(new Request('https://runout.win/api/e', { method: 'POST',
+  headers: { origin: 'https://runout.win', 'content-type': 'text/plain;charset=UTF-8', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) }), env);
+const join = (env, body) => worker.fetch(new Request('https://runout.win/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
+const get = (env, path, headers = {}) => worker.fetch(new Request(`https://runout.win${path}`, { headers }), env);
+const all = (env, sql) => env.DB.db.prepare(sql).all().map(r => ({ ...r }));
+const events = env => all(env, 'SELECT name, k, v, ref, pid, bot FROM events ORDER BY rowid');
+const today = () => new Date().toISOString().slice(0, 10);
+
+test('the sections, Series words and static Refs are the ones of the shared contract', () => {
+  assert.deepEqual({ sections: SECTIONS, words: WORDS, refs: REFS }, { sections: contract.sections, words: contract.words, refs: contract.refs });
+});
+test('page events are stored, at most 5 a request, and the day counter adds each batch and its own row', async () => {
+  const env = fresh();
+  const e = [['section_view', 'hero'], ['section_view', 'demo'], ['scroll_depth', '50'], ['cta', 'play'], ['demo', 'shoot', 2], ['section_view', 'join'], ['cta', 'share']];
+  assert.equal((await beacon(env, { pid: PID, ref: 'bio', e })).status, 204);
+  assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref, r.pid]), [['section_view', 'hero', null, 'bio', PID], ['section_view', 'demo', null, 'bio', PID],
+    ['scroll_depth', '50', null, 'bio', PID], ['cta', 'play', null, 'bio', PID], ['demo', 'shoot', 2, 'bio', PID]]);
+  assert.deepEqual(all(env, 'SELECT day, rows FROM event_days'), [{ day: today(), rows: 6 }]);
+  await beacon(env, { e: [['cta', 'join']] });
+  assert.deepEqual(all(env, 'SELECT rows FROM event_days'), [{ rows: 8 }]);
+});
+test('an event outside the allowlists is dropped, and a v that is not a short number is stored as none', async () => {
+  const env = fresh();
+  await beacon(env, { e: [['section_view', 'footer'], ['constructor', 'x'], ['scroll_depth', '50', 'x'], ['demo', 'shoot', 1e9], ['cta', 'play', 2.5]] });
+  assert.deepEqual(events(env).map(r => [r.name, r.k, r.v]), [['scroll_depth', '50', null], ['demo', 'shoot', null], ['cta', 'play', null]]);
+  assert.equal((await beacon(env, 'not json')).status, 400);
+  assert.equal((await beacon(env, { e: [['nope', 'x']] })).status, 204);
+  assert.equal(events(env).length, 3);
+});
+test('a post from another site, one with no origin and a body past 2 KB are refused, and nothing is stored', async () => {
+  const env = fresh(), ok = { e: [['cta', 'play']] };
+  assert.equal((await beacon(env, ok, { origin: 'https://evil.test' })).status, 403);
+  const none = await worker.fetch(new Request('https://runout.win/api/e', { method: 'POST', body: JSON.stringify(ok) }), env);
+  assert.equal(none.status, 403);
+  assert.equal((await beacon(env, { ...ok, pad: 'x'.repeat(2048) })).status, 413);
+  assert.equal(events(env).length, 0);
+});
+test('a Ref outside the grammar is stored as other and a pid that is not a UUID as none', async () => {
+  const env = fresh();
+  for (const ref of ['evil<script>', 'r-spin', 'r-nope', 'comment-v3-call-it-2', 'bio', 'comment-' + 'a'.repeat(33), undefined]) await beacon(env, { pid: 'x', ref, e: [['cta', 'play']] }, { 'cf-connecting-ip': String(ref) });
+  assert.deepEqual(events(env).map(r => r.ref), ['other', 'r-spin', 'other', 'comment-v3-call-it-2', 'bio', 'other', null]);
+  assert.ok(events(env).every(r => r.pid === null));
+});
+test('one address gets 6 event posts a minute and the whole Site 10', async () => {
+  const env = fresh(), from = ip => beacon(env, { e: [['cta', 'play']] }, { 'cf-connecting-ip': ip });
+  for (let i = 0; i < 6; i++) assert.equal((await from('a')).status, 204);
+  assert.equal((await from('a')).status, 429);
+  for (let i = 0; i < 4; i++) assert.equal((await from('b')).status, 204);
+  assert.equal((await from('b')).status, 429);
+  assert.equal(events(env).length, 10);
+});
+test('past 40,000 rows a day events are refused, and a signup is still stored', async () => {
+  const env = fresh();
+  env.DB.db.prepare('INSERT INTO event_days (day, rows) VALUES (?, 40000)').run(today());
+  assert.equal((await beacon(env, { e: [['cta', 'play']] })).status, 503);
+  assert.equal((await get(env, '/')).status, 200);
+  assert.equal((await join(env, { email: 'full@x.co', pid: PID })).status, 200);
+  assert.deepEqual(all(env, 'SELECT email, pid FROM signups'), [{ email: 'full@x.co', pid: PID }]);
+  assert.equal(events(env).length, 0);
+  assert.deepEqual(all(env, 'SELECT rows FROM event_days'), [{ rows: 40000 }]);
+});
+test('a stored signup writes one signup event; the pid is stored on the first signup only; a bad join Ref is other', async () => {
+  const env = fresh();
+  assert.equal((await join(env, { email: 'p@x.co', pid: PID, ref: 'r-callit' })).status, 200);
+  assert.equal((await join(env, { email: 'p@x.co', pid: PID2, ref: 'bio' })).status, 200);
+  assert.equal((await join(env, { email: 'p@x.co', platform: 'ios' })).status, 200); // the phone pick is no signup
+  await join(env, { email: 'q@x.co', pid: 'not-a-uuid', ref: 'ig+play' });
+  assert.deepEqual(all(env, 'SELECT email, pid, ref, platform FROM signups ORDER BY email'), [
+    { email: 'p@x.co', pid: PID, ref: 'r-callit', platform: 'ios' }, { email: 'q@x.co', pid: null, ref: 'other', platform: null }]);
+  assert.deepEqual(events(env).map(r => [r.name, r.pid, r.ref]), [['signup', PID, 'r-callit'], ['signup', PID2, 'bio'], ['signup', null, 'other']]);
+});
+test('a Series short path redirects with its Ref; other paths behave as today', async () => {
+  const env = fresh();
+  for (const w of WORDS) {
+    const r = await get(env, `/${w}`);
+    assert.equal(r.status, 302); assert.equal(r.headers.get('location'), `https://runout.win/?ref=r-${w}`);
+  }
+  assert.equal(await (await get(env, '/nope')).text(), 'page');
+  assert.equal(await (await get(env, '/spin/x')).text(), 'page');
+});
+test('a page view is stored for HTML GETs of / and /play/ with the referrer host, in-app flag, Ref and bot flag', async () => {
+  const env = fresh();
+  await get(env, '/?ref=bio', { referer: 'https://l.instagram.com/?u=x', 'user-agent': 'Mozilla/5.0 (iPhone) Instagram 300.0' });
+  await get(env, '/play/?utm_source=r-spin', { 'user-agent': 'Googlebot/2.1' });
+  await get(env, '/style.css');
+  await worker.fetch(new Request('https://runout.win/', { method: 'HEAD' }), env);
+  assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref, r.bot]), [['page_view', '/', 'l.instagram.com inapp', 'bio', 0], ['page_view', '/play/', null, 'r-spin', 1]]);
+});
+test('one address writes at most 6 page views a minute, and the page is served past that', async () => {
+  const env = fresh();
+  for (let i = 0; i < 7; i++) assert.equal(await (await get(env, '/', { 'cf-connecting-ip': 'a' })).text(), 'page');
+  assert.equal(events(env).length, 6);
+});
+test('on Cloudflare the page view is written after the page is answered (waitUntil)', async () => {
+  const env = fresh(), later = [];
+  assert.equal(await (await worker.fetch(new Request('https://runout.win/'), env, { waitUntil: p => later.push(p) })).text(), 'page');
+  assert.equal(later.length, 1);
+  await later[0];
+  assert.equal(events(env).length, 1);
+});
+test('the page loads when events cannot be written', async () => {
+  const env = { ...fresh(), DB: undefined, ELIMIT: undefined };
+  assert.equal(await (await get(env, '/')).text(), 'page');
+});
