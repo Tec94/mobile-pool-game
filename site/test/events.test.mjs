@@ -69,7 +69,7 @@ test('past 40,000 rows a day events are refused, and a signup is still stored', 
   assert.equal(events(env).length, 0);
   assert.deepEqual(all(env, 'SELECT rows FROM event_days'), [{ rows: 40000 }]);
 });
-test('a stored signup writes one signup event; the pid is stored on the first signup only; a bad join Ref is other', async () => {
+test('a new signup writes one signup event, a re-join none; the pid is stored on the first signup only; a bad join Ref is other', async () => {
   const env = fresh();
   assert.equal((await join(env, { email: 'p@x.co', pid: PID, ref: 'r-callit' })).status, 200);
   assert.equal((await join(env, { email: 'p@x.co', pid: PID2, ref: 'bio' })).status, 200);
@@ -77,7 +77,7 @@ test('a stored signup writes one signup event; the pid is stored on the first si
   await join(env, { email: 'q@x.co', pid: 'not-a-uuid', ref: 'ig+play' });
   assert.deepEqual(all(env, 'SELECT email, pid, ref, platform FROM signups ORDER BY email'), [
     { email: 'p@x.co', pid: PID, ref: 'r-callit', platform: 'ios' }, { email: 'q@x.co', pid: null, ref: 'other', platform: null }]);
-  assert.deepEqual(events(env).map(r => [r.name, r.pid, r.ref]), [['signup', PID, 'r-callit'], ['signup', PID2, 'bio'], ['signup', null, 'other']]);
+  assert.deepEqual(events(env).map(r => [r.name, r.pid, r.ref]), [['signup', PID, 'r-callit'], ['signup', null, 'other']]);
 });
 test('a Series short path redirects with its Ref; other paths behave as today', async () => {
   const env = fresh();

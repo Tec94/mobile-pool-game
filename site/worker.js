@@ -100,11 +100,14 @@ export async function join(req, env) {
     .bind(...signup, platform, device(req.headers.get('user-agent')), pid).run();
   // A database the platform/device/pid ALTERs have not reached yet still takes the signup, without them: a deploy in the wrong order loses no one.
   const plain = () => env.DB.prepare(`INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ${UPSERT}`).bind(...signup).run();
+  // A re-join (the email is stored already) writes no signup event. A failed read counts as a new signup.
+  let had = null;
+  try { had = await env.DB.prepare('SELECT 1 AS k FROM signups WHERE email = ?').bind(email).first('k'); } catch {}
   try {
     const res = await store().catch(e => { if (!/column/i.test(e?.message)) throw e; console.error('signups lacks platform/device/pid: run the ALTERs in schema.sql'); return plain(); });
     if (res?.success === false) return reply(false, 503, 'db');
   } catch { return reply(false, 503, 'db'); }
-  if (!platform) await record(env, [row(req, pid, 'signup', null, null, ref)]); // the phone pick is a second post, no signup
+  if (!had && !platform) await record(env, [row(req, pid, 'signup', null, null, ref)]); // a re-join and the phone pick (a second post) are no signup
   return reply(true, 200);
 }
 
