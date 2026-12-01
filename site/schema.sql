@@ -18,4 +18,4 @@ CREATE TABLE IF NOT EXISTS saves (id TEXT PRIMARY KEY, rev INTEGER NOT NULL, dat
 CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT NOT NULL, expires_at INTEGER NOT NULL);
 -- saves and codes are not on the live DB yet. Run before the app uses them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
--- Until then /api/save, /api/link and /api/redeem answer 503, and /api/join works as before.
+-- Until then the save endpoints (save, load, forget, link, redeem) answer 503, and /api/join works as before.
