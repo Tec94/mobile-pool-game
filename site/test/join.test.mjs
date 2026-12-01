@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { busy, firstRef, joined, say, send, sharer, token } from '../src/join.mjs';
+import { busy, firstRef, joined, pageRef, say, send, sharer, token, tracker } from '../src/join.mjs';
 
 test('the page says joined only for a 2xx answer whose JSON says ok: true', async () => {
   assert.equal(await joined(Response.json({ ok: true })), true);
@@ -62,14 +62,46 @@ test('share: the share sheet first, else a copied link, else no button', async (
   assert.equal(sharer({}, 'u'), null);
 });
 
-test('ref: the first source this tab saw stays, a later different one is added once', () => {
-  assert.equal(firstRef('', 'ig'), 'ig');
-  assert.equal(firstRef('ig', ''), 'ig');
-  assert.equal(firstRef('ig', 'ig'), 'ig');
-  assert.equal(firstRef('ig', 'play'), 'ig+play');
-  assert.equal(firstRef('ig+play', 'play'), 'ig+play'); // a second match and back
+test('a Ref over 40 characters is other, never cut to a prefix the grammar could take', () => {
+  assert.equal(pageRef('comment-' + 'v3-call-it-2'.repeat(3)), 'other');
+  assert.equal(pageRef('comment-v3-call-it-2'), 'comment-v3-call-it-2');
+  assert.equal(pageRef(''), '');
+});
+test('ref: the first source this tab saw stays for the visit, so a /play round trip (back on ?ref=play) still credits it', () => {
+  assert.equal(firstRef('', 'bio'), 'bio');
+  assert.equal(firstRef('bio', 'play'), 'bio');
+  assert.equal(firstRef('bio', ''), 'bio');
+  assert.equal(firstRef('', 'play'), 'play'); // straight to the free match first: play is the source
   assert.equal(firstRef('', ''), '');
-  assert.equal(firstRef('ig+play', 'ig'), 'ig+play'); // back to a page with the first ref again
-  assert.equal(firstRef('x'.repeat(39), 'play'), 'x'.repeat(39)); // no room: no half token
-  assert.equal(firstRef('', 'y'.repeat(40)), 'y'.repeat(40));
+});
+test('page events go out at most 5 a post with the page load id and Ref, and nothing when there are none', async () => {
+  const sent = [], t = tracker(async (url, body) => { sent.push([url, JSON.parse(body)]); return true; }, 'p', 'bio');
+  await t.flush();
+  assert.deepEqual(sent, []);
+  for (let i = 0; i < 7; i++) t.add('cta', 'play');
+  t.add('demo', 'shoot', 2);
+  await t.flush(); await t.flush(); await t.flush();
+  assert.deepEqual(sent.map(([u, b]) => [u, b.pid, b.ref, b.e.length]), [['/api/e', 'p', 'bio', 5], ['/api/e', 'p', 'bio', 3]]);
+  assert.deepEqual(sent[1][1].e.at(-1), ['demo', 'shoot', 2]);
+});
+test('events leave the queue only after a 2xx: a refused or failed post is sent again on the next flush', async () => {
+  const answers = [false, Promise.reject(new Error('offline')), true], sent = [];
+  const t = tracker(async (url, body) => { sent.push(JSON.parse(body).e.length); return answers.shift(); }, '', '');
+  for (let i = 0; i < 3; i++) t.add('cta', 'play');
+  await t.flush(); await t.flush(); await t.flush(); await t.flush();
+  assert.deepEqual(sent, [3, 3, 3]);
+});
+test('a flush while a post is out sends nothing, so no event goes twice', async () => {
+  let done, sent = 0;
+  const t = tracker(() => { sent++; return new Promise(r => { done = r; }); }, '', '');
+  t.add('cta', 'play');
+  const first = t.flush(); await t.flush();
+  done(true); await first; await t.flush();
+  assert.equal(sent, 1);
+});
+test('a page that cannot send holds at most 20 events', async () => {
+  const sent = [], t = tracker(async (url, body) => { sent.push(JSON.parse(body).e.length); return true; }, '', '');
+  for (let i = 0; i < 30; i++) t.add('cta', 'share');
+  for (let i = 0; i < 6; i++) await t.flush();
+  assert.deepEqual(sent, [5, 5, 5, 5]);
 });

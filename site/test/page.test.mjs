@@ -27,3 +27,11 @@ test('the #join of the redirects is the first waitlist form', () => {
   assert.equal([...page.matchAll(/\bid="join"/g)].length, 1);
   assert.match(forms[0], /^<form class="join" id="join"/);
 });
+test('each form sends the page load id, as a hidden field', () => {
+  for (const f of forms) assert.equal(input(f, 'pid')?.type, 'hidden');
+});
+// Site events: section_view takes only these k (the shared contract with the TryPost repo, test/site-contract.json).
+test('the page marks the three contract sections, each once', () => {
+  const contract = JSON.parse(readFileSync(new URL('./site-contract.json', import.meta.url), 'utf8'));
+  assert.deepEqual([...page.matchAll(/data-section="([^"]*)"/g)].map(m => m[1]), contract.sections);
+});

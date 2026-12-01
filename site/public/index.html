@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="hero">
+<header class="hero" data-section="hero">
   <div class="rig"><canvas id="hero-felt" aria-hidden="true"></canvas><canvas id="hero" role="img" aria-label="A pool table: the cue ball breaks a rack of fifteen balls."></canvas></div>
   <p class="brand"><img src="/icon.png" alt="" width="36" height="36"> Runout <span class="chip">In App Store review</span></p>
   <h1><span>Get the</span> <span>first rack.</span></h1>
@@ -34,6 +34,7 @@
       <label><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required maxlength="254" placeholder="you@example.com" enterkeyhint="send"></label>
       <label class="hp" aria-hidden="true">Leave this empty<input name="fax_ext_hp" tabindex="-1" autocomplete="new-password" aria-hidden="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></label>
       <input type="hidden" name="ref">
+      <input type="hidden" name="pid">
       <div class="cf-turnstile" data-sitekey="0x4AAAAAAGRURNK0vnhq-N0-" data-action="join"></div>
       <button class="slab go"><b>Join the waitlist</b></button>
       <p class="note" role="alert"></p>
@@ -48,7 +49,7 @@
 </header>
 
 <main>
-<section class="lab" id="lab">
+<section class="lab" id="lab" data-section="demo">
   <h2>Tilt the cue.</h2>
   <div class="keys" role="radiogroup" aria-label="Shot" id="presets"></div>
   <div class="rig"><canvas id="table-felt" aria-hidden="true"></canvas><canvas id="table" role="img" aria-label="Practice table. Tap the table to aim, then press Shoot."></canvas></div>
@@ -92,7 +93,7 @@
   </div>
 </section>
 
-<section class="last">
+<section class="last" data-section="join">
   <h2><span>Pay once.</span> <span>No ads.</span></h2>
   <div class="card">
     <form class="join" method="post" action="/api/join" novalidate>
@@ -100,6 +101,7 @@
       <label><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required maxlength="254" placeholder="you@example.com" enterkeyhint="send"></label>
       <label class="hp" aria-hidden="true">Leave this empty<input name="fax_ext_hp" tabindex="-1" autocomplete="new-password" aria-hidden="true" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></label>
       <input type="hidden" name="ref">
+      <input type="hidden" name="pid">
       <div class="cf-turnstile" data-sitekey="0x4AAAAAAGRURNK0vnhq-N0-" data-action="join"></div>
       <button class="slab go"><b>Join the waitlist</b></button>
       <p class="note" role="alert"></p>

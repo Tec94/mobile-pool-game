@@ -9,6 +9,59 @@ const MAX = 4096; // bytes of body: a signup is a few hundred
 const SAFE = { 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000' };
 const API = { ...SAFE, 'cache-control': 'no-store' };
 
+// Site events. The contract with the TryPost repo (test/site-contract.json, the same file there): the section ids, the Series
+// short-path words (runout.win/<word> gives ref r-<word>) and the static Refs. With comment-<stem> and other they are the whole
+// Ref grammar: a Ref outside it is stored as other, so no free text enters the database.
+export const SECTIONS = ['hero', 'demo', 'join'];
+export const WORDS = ['callit', 'whichball', 'spin', 'yousaid', 'tries'];
+export const REFS = ['bio', 'share', 'play'];
+const GRAMMAR = new RegExp(`^(?:${REFS.join('|')}|r-(?:${WORDS.join('|')})|comment-[a-z0-9-]+)$`);
+export const refOf = v => typeof v !== 'string' || !v ? null : v.length <= 40 && GRAMMAR.test(v) ? v : 'other';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// The k each page event may carry (no prototype: the name is anyone's text). v is only a short number.
+const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join', 'play', 'share'], demo: ['shoot'] };
+const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
+const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups
+const EMAX = 2048;
+const row = (req, pid, name, k, v, ref) => [new Date().toISOString(), pid, name, k, v, ref, req.cf?.country || null, +BOT.test(req.headers.get('user-agent') || '')];
+
+// Event rows under the day budget, read first (the rate limiters count per Cloudflare location, this is the real bound).
+// True when written. Never throws and never touches signups: a refused or failed write costs only the events.
+async function record(env, rows) {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    if ((await env.DB.prepare('SELECT rows FROM event_days WHERE day = ?').bind(day).first('rows') ?? 0) >= BUDGET) return false;
+    await env.DB.batch([...rows.map(r => env.DB.prepare('INSERT INTO events (ts, pid, name, k, v, ref, country, bot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(...r)),
+      env.DB.prepare('INSERT INTO event_days (day, rows) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET rows = event_days.rows + excluded.rows').bind(day, rows.length + 1)]);
+    return true;
+  } catch { return false; }
+}
+
+// POST /api/e from the page (fetch with keepalive): { pid, ref, e: [[name, k, v?], ...] }. Same origin only, 6 posts a minute from one
+// address and 600 from all (a burst guard), at most 2 KB and 5 events; anything outside the allowlists is dropped.
+export async function events(req, env) {
+  const say = status => new Response(null, { status, headers: API });
+  if (req.headers.get('origin') !== new URL(req.url).origin) return say(403);
+  if (!(await env.ELIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success || !(await env.ETOTAL.limit({ key: 'all' })).success) return say(429);
+  if (+req.headers.get('content-length') > EMAX) return say(413);
+  const bytes = await read(req.body, EMAX).catch(() => null);
+  if (bytes === false) return say(413);
+  const body = await bytes?.text().then(JSON.parse).catch(() => null);
+  if (!body || typeof body !== 'object') return say(400);
+  const pid = UUID.test(body.pid) ? body.pid : null, ref = refOf(body.ref);
+  const list = (Array.isArray(body.e) ? body.e.slice(0, 5) : []).filter(e => Array.isArray(e) && KINDS[e[0]]?.includes(e[1]))
+    .map(([name, k, v]) => row(req, pid, name, k, Number.isInteger(v) && Math.abs(v) < 1e6 ? v : null, ref));
+  return say(!list.length || await record(env, list) ? 204 : 503);
+}
+
+// page_view for an HTML GET of / or /play/: k the path, v the referrer host and 'inapp' for Instagram's and Facebook's browsers.
+async function view(req, env, url) {
+  try { if (!(await env.ELIMIT.limit({ key: `pv:${req.headers.get('cf-connecting-ip') || 'none'}` })).success) return; } catch { return; }
+  let host = null; try { host = new URL(req.headers.get('referer')).hostname.slice(0, 60); } catch {}
+  const v = [host, /Instagram|FBAN|FBAV/.test(req.headers.get('user-agent') || '') && 'inapp'].filter(Boolean).join(' ') || null;
+  await record(env, [row(req, null, 'page_view', url.pathname, v, refOf(url.searchParams.get('ref') || url.searchParams.get('utm_source')))]);
+}
+
 export async function join(req, env) {
   const type = req.headers.get('content-type') || '', json = type.includes('json');
   const reply = (ok, status, error) => (json ? Response.json({ ok, error }, { status, headers: API })
@@ -39,16 +92,22 @@ export async function join(req, env) {
   // A row the database did not store (an error or success false) is no signup: the page must not say joined.
   // platform: the phone picked after joining (a second post with the same email). The last pick wins, so a wrong tap can be put right.
   const platform = PHONES.includes(form.platform) ? form.platform : null;
-  const row = [email, text(form.name, 60) || null, text(form.ref, 40) || null, req.cf?.country || null, new Date().toISOString(), check];
+  // ref: outside the grammar it is other. pid: the page load's id, kept from the first signup only (no UPSERT sets it).
+  const ref = refOf(typeof form.ref === 'string' ? form.ref.trim() : ''), pid = UUID.test(form.pid) ? form.pid : null;
+  const signup = [email, text(form.name, 60) || null, ref, req.cf?.country || null, new Date().toISOString(), check];
   const UPSERT = 'ON CONFLICT(email) DO UPDATE SET human = CASE WHEN excluded.human = 1 THEN 1 ELSE signups.human END, name = COALESCE(signups.name, excluded.name), ref = COALESCE(signups.ref, excluded.ref)';
-  const store = () => env.DB.prepare(`INSERT INTO signups (email, name, ref, country, created_at, human, platform, device) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ${UPSERT}, platform = COALESCE(excluded.platform, signups.platform), device = COALESCE(signups.device, excluded.device)`)
-    .bind(...row, platform, device(req.headers.get('user-agent'))).run();
-  // A database the platform/device ALTER has not reached yet still takes the signup, without them: a deploy in the wrong order loses no one.
-  const plain = () => env.DB.prepare(`INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ${UPSERT}`).bind(...row).run();
+  const store = () => env.DB.prepare(`INSERT INTO signups (email, name, ref, country, created_at, human, platform, device, pid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ${UPSERT}, platform = COALESCE(excluded.platform, signups.platform), device = COALESCE(signups.device, excluded.device)`)
+    .bind(...signup, platform, device(req.headers.get('user-agent')), pid).run();
+  // A database the platform/device/pid ALTERs have not reached yet still takes the signup, without them: a deploy in the wrong order loses no one.
+  const plain = () => env.DB.prepare(`INSERT INTO signups (email, name, ref, country, created_at, human) VALUES (?, ?, ?, ?, ?, ?) ${UPSERT}`).bind(...signup).run();
+  // A re-join (the email is stored already) writes no signup event. A failed read counts as a new signup.
+  let had = null;
+  try { had = await env.DB.prepare('SELECT 1 AS k FROM signups WHERE email = ?').bind(email).first('k'); } catch {}
   try {
-    const res = await store().catch(e => { if (!/column/i.test(e?.message)) throw e; console.error('signups lacks platform/device: run the ALTERs in schema.sql'); return plain(); });
+    const res = await store().catch(e => { if (!/column/i.test(e?.message)) throw e; console.error('signups lacks platform/device/pid: run the ALTERs in schema.sql'); return plain(); });
     if (res?.success === false) return reply(false, 503, 'db');
   } catch { return reply(false, 503, 'db'); }
+  if (!had && !platform) await record(env, [row(req, pid, 'signup', null, null, ref)]); // a re-join and the phone pick (a second post) are no signup
   return reply(true, 200);
 }
 
@@ -154,8 +213,10 @@ const MOVED = /^www\.runout\.win$|\.workers\.dev$/;
 const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] } };
 const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'] };
 
+const PAGES = ['/', '/play/'];
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const { pathname } = url;
     if (pathname === '/.well-known/apple-app-site-association') return Response.json(AASA, { headers: SAFE });
@@ -163,6 +224,10 @@ export default {
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];
     if (methods) return methods.includes(req.method) ? saves(req, env) : new Response(`${methods.join(' or ')} only`, { status: 405, headers: { ...API, allow: methods.join(', ') } });
+    if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
+    // A Series short path (runout.win/spin) carries its Ref to the page.
+    if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
+    if (req.method === 'GET' && PAGES.includes(pathname)) { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // never holds the page up
     return env.ASSETS.fetch(req);
   },
 };
