@@ -17,12 +17,17 @@ export function loadJson(base: string, list = false) {
   for (const n of names) { const t = good(n, list); if (t) return t; }
   return names.some(n => { try { return file(n).exists; } catch { return false; } }) ? undefined : null;
 }
+// A saved change of progress makes the cloud copy stale (src/account/sync.ts listens). The account and the settings are
+// per device, and a pull's own writes (mark false) are the cloud copy already.
+let stale = () => {};
+export const onStale = (f: () => void) => { stale = f; };
 // Sync, like saveSettings: two quick saves cannot land out of order. A failed save keeps the last good file.
-export function saveJson(base: string, o: object) {
+export function saveJson(base: string, o: object, mark = base !== 'account' && base !== 'settings') {
   try {
     file(`${base}.new.json`).writeSync(JSON.stringify(o));
     if (good(`${base}.json`, Array.isArray(o))) file(`${base}.json`).moveSync(file(`${base}.bak.json`), { overwrite: true });
     file(`${base}.new.json`).moveSync(file(`${base}.json`), { overwrite: true });
+    if (mark) stale();
     return true;
   } catch (e) {
     try { file(`${base}.new.json`).delete(); } catch {} // a save that failed must not load as the newest at the next launch: it was not paid
