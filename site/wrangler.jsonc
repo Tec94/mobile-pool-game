@@ -9,7 +9,14 @@
   "workers_dev": true,
   "d1_databases": [{ "binding": "DB", "database_name": "runout-waitlist", "database_id": "aa62e36e-f59a-492a-b17f-abad799fcdf0" }],
   // Twenty signups a minute from one address (worker.js): many real people can share one (iCloud Private Relay, carrier NAT). namespace_id is any number not used by another limiter in the account.
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 20, "period": 60 } }],
+  // SAVES: every /api/save, /api/load, /api/forget and /api/link call (a session pushes a handful of times). CREATE: a new save row, so one address
+  // cannot fill the table. REDEEM: guesses at a link code (40 bits: hopeless at 10 a minute).
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 20, "period": 60 } },
+    { "name": "SAVES", "namespace_id": "2602", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CREATE", "namespace_id": "2603", "simple": { "limit": 5, "period": 60 } },
+    { "name": "REDEEM", "namespace_id": "2604", "simple": { "limit": 10, "period": 60 } }
+  ],
   "build": { "command": "npm run build" },
   // TURNSTILE "off" skips the Turnstile check in worker.js (signups are stored either way; the check only sets signups.human).
   "vars": { "TURNSTILE": "on" },

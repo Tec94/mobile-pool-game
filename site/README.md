@@ -12,6 +12,10 @@ npm run deploy:verify  # after a deploy: runout.win, /play/ and the App Clip fil
 npm run export   # every signup as JSON; or Cloudflare dashboard > D1 > runout-waitlist > signups > Export
 ```
 
+Saves (no login): `PUT /api/save`, `POST /api/load`, `/api/forget`, `/api/link` and `/api/redeem` keep a player's files under a
+random id, in the tables `saves` and `codes`. They are not on the live D1 yet: until `npx wrangler d1 execute runout-waitlist
+--remote --file schema.sql` is run (it only makes missing tables; needs Jack's approval), these answer 503 and `/api/join` works as before.
+
 The tables on the page run `src/physics/engine.ts` of the game. The three starting shots are in `src/presets.mjs`;
 `npm test` at the repo root checks that each still pots its ball.
 
