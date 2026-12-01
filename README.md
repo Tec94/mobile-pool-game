@@ -97,6 +97,18 @@ year) instead of the 7 days a free Apple ID gets. TestFlight and App Store build
 GitHub minutes: macOS builds are free on a public repo. On a private repo the free 2,000 minutes count 10x on macOS,
 so about 200 macOS minutes, roughly 8 to 12 builds a month.
 
+## Android
+
+GitHub > Actions > **Android build** builds `Runout.apk` (arm64 phones and x86_64 emulators) and launches it on an
+emulator: the `android-smoke` artifact has the screenshots and logcat. It runs on a pull request that changes the
+workflow, `app.json` or the package files, and from Run workflow once it is on the default branch.
+
+1. Download the **Runout-android-apk** artifact from the run, or `gh run download -n Runout-android-apk -R Tec94/mobile-pool-game`.
+2. Start an emulator in Android Studio (Device Manager, an x86_64 image) and drag `Runout.apk` onto its window, or
+   `adb install -r Runout.apk`.
+
+The APK is signed with the debug keystore: a test build, not the one for the Play Store.
+
 ## Release to TestFlight and the App Store (EAS)
 
 EAS (Expo's build service, free plan: 15 iOS builds a month) builds on Expo's Macs, makes and stores the distribution

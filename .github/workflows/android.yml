@@ -1,0 +1,81 @@
+# Builds an Android .apk for an emulator or a phone (see README), then installs it on an emulator and checks that it launches.
+# A pull request that changes this file or the app's config runs it too: dispatch only works once it is on the default branch.
+name: Android build
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/android.yml, app.json, package.json, package-lock.json]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4  # caches ~/.gradle (the wrapper, dependencies, build cache)
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # A test build: release (bundled JS, no dev server) but signed with the template's debug keystore, so anyone can
+      # install it. Not the Play Store upload, which needs an upload key. arm64-v8a for phones, x86_64 for the emulator.
+      - name: Build
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      - run: mv android/app/build/outputs/apk/release/app-release.apk Runout.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Runout-android-apk
+          path: Runout.apk
+          retention-days: 14
+  # Launch proof: install on an API 34 emulator, wait, screenshot, and fail if the app is gone or crashed.
+  smoke:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Enable KVM  # the emulator runs far too slowly without it
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@v4
+        with: { name: Runout-android-apk }
+      # The emulator action runs each line of `script` as its own command, so the check is a file.
+      - name: Write the check
+        run: |
+          cat > "$RUNNER_TEMP/smoke.sh" <<'EOF'
+          set -u
+          mkdir -p smoke
+          adb install -r Runout.apk
+          adb logcat -c
+          adb shell am start -W -n com.tec94.pool/.MainActivity
+          sleep 40
+          adb exec-out screencap -p > smoke/portrait.png
+          # The app locks its own orientation (settings), so this shows what a turned device does, if anything.
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 1
+          sleep 5
+          adb exec-out screencap -p > smoke/landscape.png
+          adb logcat -d | grep -E 'com\.tec94\.pool|ReactNative|AndroidRuntime|libc' > smoke/logcat.txt
+          adb logcat -d -b crash > smoke/crash.txt
+          ok=0
+          adb shell pidof com.tec94.pool || { echo '::error::com.tec94.pool is not running'; ok=1; }
+          # A JS fatal ends in a JavascriptException in the crash buffer too.
+          grep -q 'Process: com.tec94.pool' smoke/crash.txt && { echo '::error::the app crashed, see crash.txt'; cat smoke/crash.txt; ok=1; }
+          exit $ok
+          EOF
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash "$RUNNER_TEMP/smoke.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-smoke
+          path: smoke/
+          retention-days: 14
