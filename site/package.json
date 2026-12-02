@@ -5,7 +5,7 @@
   "scripts": {
     "build": "esbuild src/app.js --bundle --format=esm --minify --target=es2020 --outfile=public/app.js && node ../scripts/demo-web.mjs",
     "dev": "wrangler dev",
-    "predeploy": "wrangler d1 execute runout-waitlist --remote --command \"SELECT platform, device FROM signups LIMIT 0\"",
+    "predeploy": "wrangler d1 execute runout-waitlist --remote --command \"SELECT platform, device, pid FROM signups LIMIT 0; SELECT ts FROM events LIMIT 0; SELECT day, rows FROM event_days LIMIT 0\"",
     "deploy": "wrangler deploy",
     "deploy:verify": "node scripts/verify.mjs",
     "export": "wrangler d1 execute runout-waitlist --remote --json --command \"SELECT email, name, ref, country, created_at, human, platform, device FROM signups ORDER BY created_at\""
