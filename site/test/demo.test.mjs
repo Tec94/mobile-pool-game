@@ -16,10 +16,17 @@ test('each demo swap of a game file exports the same names', () => {
     assert.deepEqual(names(read(swap)), names(read(file)), `${swap} vs ${file}`);
   }
 });
-test('the demo file system has every name the game imports from expo-file-system', () => {
-  const have = names(read('demo/fs.js')), files = readdirSync(new URL('../../src', import.meta.url), { recursive: true }).filter(f => /\.tsx?$/.test(f));
-  for (const f of files) for (const [, list] of read(`src/${f}`).matchAll(/import \{([^}]*)\} from 'expo-file-system'/g))
-    for (const n of list.split(',').map(s => s.trim().replace(/^type\s+/, '')).filter(Boolean)) assert.ok(have.includes(n), `src/${f} imports ${n}`);
+test('each demo swap of a package has every name the game imports from it', () => {
+  const swaps = [...read('demo/metro.config.js').match(/const SWAP = \{([^}]*)\}/)[1].matchAll(/'([^']+)': '(demo\/[^']+)'/g)];
+  assert.ok(swaps.length >= 2);
+  const files = readdirSync(new URL('../../src', import.meta.url), { recursive: true }).filter(f => /\.tsx?$/.test(f));
+  for (const [, pkg, swap] of swaps) {
+    const src = read(swap), have = names(src);
+    for (const f of files) for (const [, def, list = ''] of read(`src/${f}`).matchAll(new RegExp(`import (\\w+)?(?:, )?(?:\\{([^}]*)\\})? from '${pkg}'`, 'g'))) {
+      if (def) assert.match(src, /^export default /m, `src/${f} imports the default of ${pkg}`);
+      for (const n of list.split(',').map(s => s.trim()).filter(n => n && !n.startsWith('type '))) assert.ok(have.includes(n), `src/${f} imports ${n} from ${pkg}`);
+    }
+  }
 });
 test('the demo zooms a desktop window to a big phone and leaves a phone at 1', async () => {
   const { zoomOf } = await import('../../demo/zoom.ts');

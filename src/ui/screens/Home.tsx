@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { cloud } from '../../account/device';
+import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
 import { addDays, dailyPick, streak, weekday } from '../../daily/daily';
 import { LESSONS } from '../../learn/lessons';
@@ -17,16 +18,16 @@ import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { CueArt } from '../CuePicture';
 import { Trophy } from '../Glyph';
 import { DAYS, dateOf, THEMES } from '../days';
-import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps } from '../Menus';
+import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
 import { MiniBracket } from './Tournament';
 
-type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & { run: Run | null };
+type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full'> & { run: Run | null };
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
-export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh }: HomeProps) {
+export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, full }: HomeProps) {
   const { land, side, pad, width } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
   useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
@@ -63,7 +64,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const tourLine = live ? `${CUPS[live.opts.cup].name} · ${roundName(live, m)}` : `${CUPS[top].name} Cup`;
   const tiles = {
     tour: (
-      <Tile paint={MODE.tour} name={`Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`} title="Tournament" onPress={() => go('tour')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }} face={{ gap: 4 }}>
+      <Tile paint={MODE.tour} name={`Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`} title="Tournament" lock={locked('tour', full)} onPress={() => go('tour')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }} face={{ gap: 4 }}>
         <Txt numberOfLines={1} style={[styles.line, { color: C.chalk }]}>{tourLine}</Txt>
         <View style={{ flex: 1, justifyContent: 'center', alignItems: live ? 'flex-start' : 'center' }}>
           {live ? <MiniBracket run={live} w={Math.max(60, smallW - 24)} h={Math.max(40, Math.min(110, tileH - 70))} /> : <Trophy medal={me.trophies[top]} size={Math.max(36, Math.min(72, tileH - 74))} />}
@@ -71,7 +72,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
       </Tile>
     ),
     daily: (
-      <Tile paint={MODE.daily} name={`Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, run of ${run} days` : ''}`} title="Daily Table" onPress={() => go('calendar')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }}>
+      <Tile paint={MODE.daily} name={`Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, run of ${run} days` : ''}`} title="Daily Table" lock={locked('calendar', full)} onPress={() => go('calendar')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }}>
         <Txt style={styles.line}>{`${DAYS[wd].slice(0, 3)} ${+today.slice(8, 10)} · ${THEMES[wd]}`}</Txt>
         <View style={{ flex: 1 }} />
         <View style={styles.week}>
@@ -84,7 +85,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
       </Tile>
     ),
     scenarios: (
-      <Tile paint={MODE.scenarios} name={`Scenarios, ${total} of ${all} stars`} title="Scenarios" onPress={() => go('scenarios')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }} face={{ gap: 4 }}>
+      <Tile paint={MODE.scenarios} name={`Scenarios, ${total} of ${all} stars`} title="Scenarios" lock={locked('scenarios', full)} onPress={() => go('scenarios')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }} face={{ gap: 4 }}>
         {ns !== undefined && scenW > 50 && <View style={{ marginTop: 2 }}><MiniTable width={scenW} {...tableOf(SCENARIOS[ns])} /></View>}
         <View style={{ flex: 1 }} />
         <Txt style={[styles.count, { color: C.chalk }]}>{total}<Txt style={styles.of}>{` / ${all} ★`}</Txt></Txt>
@@ -100,7 +101,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
       </Tile>
     ),
     pass: (
-      <Tile paint={MODE.pass} name={`Pass and play, ${set.names[0]} against ${set.names[1]}`} title="Pass and play" onPress={() => go('pass')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }}>
+      <Tile paint={MODE.pass} name={`Pass and play, ${set.names[0]} against ${set.names[1]}`} title="Pass and play" lock={locked('pass', full)} onPress={() => go('pass')} style={{ flex: 1, minHeight: land ? 120 : 106, height: land ? undefined : tileH }}>
         <View style={{ flex: 1 }} />
         <View style={styles.vs}>
           <BallArt n={1} size={34} label={set.names[0].slice(0, 2)} /><Txt style={styles.vsText}>vs</Txt><BallArt n={2} size={34} label={set.names[1].slice(0, 2)} />

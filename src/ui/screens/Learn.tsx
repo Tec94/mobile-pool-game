@@ -1,32 +1,35 @@
 import { useRef, useState } from 'react';
 import { type ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { locked } from '../../account/unlock';
 import { LESSONS } from '../../learn/lessons';
 import { C, CREAM, DARK, FONT, inkOn, MODE } from '../../theme';
-import type { LearnProps, Props } from '../Menus';
+import { Glyph } from '../Glyph';
+import type { LearnProps, Props, UnlockProps } from '../Menus';
 import { MiniTable, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Txt } from '../slab';
 import { short } from './Home';
 
 // Every lesson is open from the start: a tap starts it. Each tile draws its table, the pocket, the ring and where to hit
-// the cue ball. Purple = passed, cream = the next one, dark = not yet. Landscape: two rows that run off the right edge.
-export function Learn({ go, done, learn }: Pick<Props, 'go'> & LearnProps) {
+// the cue ball. Purple = passed, cream = the next one, dark = not yet; a lock in place of the cue ball = the unlock opens
+// it (a tap opens the paywall). Landscape: two rows that run off the right edge.
+export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps & Pick<UnlockProps, 'full'>) {
   const { land, side, pad, width } = useFrame(), next = LESSONS.findIndex(l => !done.includes(l.id)), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land); // scroll to the next lesson on each layout until the player drags
   if (seen.current !== land) { seen.current = land; dragged.current = false; }
   // Landscape: every column across the screen when a tile can be 84 pt wide, else 150 pt tiles that scroll. Portrait: three across.
   const across = Math.ceil(LESSONS.length / 2), fit = (width - 2 * side - (across - 1) * 8) / across, W = fit >= 84 ? fit : 150;
   const [rowH, setRowH] = useState(150), tw = land ? W : (width - 2 * side - 16) / 3;
   const tile = (i: number) => {
-    const l = LESSONS[i], passed = done.includes(l.id), paint = passed ? MODE.learn : i === next ? CREAM : DARK, ink = { color: inkOn(paint) };
+    const l = LESSONS[i], passed = done.includes(l.id), paint = passed ? MODE.learn : i === next ? CREAM : DARK, ink = { color: inkOn(paint) }, lock = locked({ lesson: i }, full);
     return (
-      <Tile key={l.id} paint={paint} name={`Lesson ${i + 1}, ${l.title}, ${passed ? 'passed' : 'not passed'}`} onPress={() => learn(i)}
+      <Tile key={l.id} paint={paint} name={`Lesson ${i + 1}, ${l.title}, ${passed ? 'passed' : lock ? 'locked' : 'not passed'}`} onPress={() => learn(i)}
         style={land ? { width: W, height: rowH } : { width: tw }} face={[styles.tile, paint === DARK && styles.outline]}>
         <MiniTable width={tw - 16} {...tableOf(l)} />
         <View style={[styles.row, tw < 130 && { paddingRight: 18 }]}>
           <Txt style={[styles.num, ink, i !== next && { opacity: 0.7 }]}>{passed ? '✓' : i + 1}</Txt>
           <Txt numberOfLines={2} style={[styles.name, tw < 130 && styles.nameSmall, ink]}>{short(l)}</Txt>
         </View>
-        <View style={styles.spin}><SpinDot tip={l.ref.tip} size={tw < 130 ? 18 : 24} /></View>
+        <View style={styles.spin}>{lock ? <Glyph id="lock" size={tw < 130 ? 16 : 20} color={inkOn(paint)} /> : <SpinDot tip={l.ref.tip} size={tw < 130 ? 18 : 24} />}</View>
       </Tile>
     );
   };

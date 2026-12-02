@@ -10,7 +10,9 @@ export type Bundle = Record<Name, string | null>; // each file's JSON text; null
 // id = the recovery key and the bearer secret of the saves API (and later the purchases' app user id); full = the unlock as
 // last known; rev = the server revision this device holds; dirty = saves changed since rev; sync = the player linked a
 // device, so the app calls the server (never before).
-export interface Account { v: 1; id: string; full: boolean; rev: number; dirty: boolean; sync: boolean }
+// synced = iOS: RevenueCat has this device's receipt and answered after it (src/account/unlock.ts); absent = not yet.
+// old = iOS: this device could have bought the paid app (a save from before the first launch with a key); absent = not decided.
+export interface Account { v: 1; id: string; full: boolean; rev: number; dirty: boolean; sync: boolean; synced?: true; old?: boolean }
 export interface Found { id: string; rev: number; data: Bundle; mine: number; theirs: number } // mine, theirs = the profiles' total XP
 // offline = no answer or a server fault; code = a wrong or spent code; key = no save for that key; slow = rate limited;
 // full = this device has the unlock and the other id may not; damaged = a save file could not be read, so there is nothing to link;
@@ -40,13 +42,13 @@ export function clean(typed: unknown, len: 8 | 26) {
 // it only when there was none, so a damaged file stays until the player links again.
 export function readAccount(text: string | null | undefined, make: () => string): Account {
   let o: any = null; try { o = JSON.parse(text ?? 'null'); } catch {}
-  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true };
+  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }) };
   return { v: 1, id: make(), full: false, rev: 0, dirty: true, sync: false }; // dirty: nothing of it is on the server yet
 }
 export const xpOf = (profile: string | null | undefined) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };
 // A device with the unlock must not adopt an id without it: custom ids do not merge purchases, so it would lose the unlock.
-// shortcut: the other id's unlock is not known before the purchases lane asks RevenueCat, so a device with the unlock makes the code itself.
-// Note: theirs has no caller yet; the purchases lane (spec section 4, next) passes it, and fills onIdChange in sync.ts.
+// shortcut: the other id's unlock is only known through RevenueCat's REST API with a secret key (not in an app), so the
+// callers pass no theirs and a device with the unlock makes the code itself; add a server endpoint if that matters.
 export const refused = (full: boolean, theirs = false) => full && !theirs;
 
 export function readBundle(load: Io['load']) {

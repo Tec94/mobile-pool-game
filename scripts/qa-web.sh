@@ -2,6 +2,7 @@
 # QA only: build the app for the web in a scratch copy (never in the repo) and print the dist path. Serve it with
 # `python3 -m http.server -d <dist>` and drive it with scripts/qa-daily.mjs. Usage: scripts/qa-web.sh <scratch-dir>
 # The copy swaps expo-file-system (a no-op on web) for localStorage keys 'qa-fs:<name>', so saves can be seeded and read.
+# EXPO_PUBLIC_QA=1 lets ?unlock=locked|full fake the store (src/account/device.ts), so the locks and the paywall can be shot.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd) dir=${1:?usage: qa-web.sh <scratch-dir>}
 case "$(realpath -m "$dir")/" in "$repo"/*) echo "scratch dir must be outside the repo" >&2; exit 1;; esac
@@ -34,5 +35,5 @@ c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file
 module.exports = c;
 EOF
 mkdir -p public && cp node_modules/canvaskit-wasm/bin/full/canvaskit.wasm public/
-CI=1 npx expo export --platform web >&2
+EXPO_PUBLIC_QA=1 CI=1 npx expo export --platform web >&2
 echo "$dir/app/dist"

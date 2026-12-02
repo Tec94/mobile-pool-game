@@ -1,0 +1,103 @@
+// The one-time unlock (crossplatform spec, section 4): RevenueCat's entitlement "full", cached in account.json, and the
+// gate of the free slice. Pure, with the SDK and the account passed in (src/account/device.ts gives the real ones), so the
+// money rules have tests in unlock.test.mjs. Every SDK failure is caught and leaves the cached state.
+import type { Account } from './account.ts';
+
+export const ENTITLEMENT = 'full';
+// The iOS build number (CFBundleVersion) of the first free build. A buyer of the paid app has a lower original build and
+// keeps everything on iOS. 0 = not cut yet: nobody is grandfathered (unlock.test.mjs fails if the iOS key is set first).
+export const FIRST_FREE_BUILD = 0;
+export const FREE_TIERS = 2, FREE_LESSONS = 5; // Rookie and Regular; the first five lessons
+// Screens the free slice does not open (Menus' Screen and App's tables). The quick match setup, Learn, Cues and Settings stay open.
+const PAID = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch'];
+export type What = string | { tier?: number; game?: number; lesson?: number };
+
+// The gate: a screen, or a quick match's tier (the Rival is past the tiers) and game, or a lesson by index.
+export function locked(what: What, full: boolean) {
+  if (full) return false;
+  if (typeof what === 'string') return PAID.includes(what);
+  return (what.tier ?? 0) >= FREE_TIERS || (what.game ?? 8) !== 8 || (what.lesson ?? 0) >= FREE_LESSONS;
+}
+// The quick match a player without the unlock plays: a locked saved tier falls back to Rookie, 9-ball to 8-ball.
+export const freeMatch = <S extends { tier: number; aiGame: 8 | 9 }>(s: S, full: boolean): S =>
+  locked({ tier: s.tier }, full) || locked({ game: s.aiGame }, full) ? { ...s, tier: locked({ tier: s.tier }, full) ? 0 : s.tier, aiGame: 8 } : s;
+
+// What the unlock needs of RevenueCat's CustomerInfo.
+export interface Info { entitlements: { active: Record<string, unknown> }; originalApplicationVersion: string | null }
+// iOS: the build the player first got. Only a whole build number counts: null = no receipt known, and the sandbox
+// (App Review, TestFlight) says "1.0", which must still show the paywall.
+export const grandfathered = (v: string | null, first = FIRST_FREE_BUILD) => /^\d+$/.test(v ?? '') && +v! < first;
+export const fullOf = (c: Info, ios: boolean, first = FIRST_FREE_BUILD) => !!c.entitlements.active[ENTITLEMENT] || (ios && grandfathered(c.originalApplicationVersion, first));
+
+export interface Offer { price: string; pkg: unknown } // price = the store's localized string, never typed here
+export interface Sdk {
+  configure: (key: string, id: string) => void; listen: (f: (c: Info) => void) => void;
+  info: () => Promise<Info>; sync: () => Promise<unknown>; logIn: (id: string) => Promise<Info>; restore: () => Promise<Info>;
+  offer: () => Promise<Offer | null>; // the current offering's lifetime package
+  buy: (o: Offer) => Promise<Info>; // throws the SDK's error: code '1' cancelled, '6' already bought, '20' payment pending (PURCHASES_ERROR_CODE)
+}
+// key = this platform's public key ('' = purchases off); store = Apple or Google sells (not the web); keep = the account's
+// save (sync.ts); push = saveJson's mark, so a linked account pushes after the usual wait.
+// played = a save exists from before this launch (profile XP > 0).
+export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: () => Account; keep: (a: Account) => boolean; push: () => void; played: () => boolean }
+// charged = the store took the payment but the answer has no entitlement yet; pending = it waits for approval (Ask to Buy,
+// a Google pending payment): the listener unlocks when it completes.
+export type Bought = 'done' | 'charged' | 'pending' | 'cancel' | 'owned' | 'fail';
+
+export function unlocker(io: Io) {
+  let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
+  // iOS before RevenueCat first answered after the receipt sync.
+  const unsynced = () => io.ios && !synced && !io.acc().synced;
+  // Could this device have bought the paid app? Decided once, at the first launch with a key, and kept in account.json:
+  // a save from before that launch (played). A fresh install says no, so a non-payer offline is not open for ever.
+  let old = io.acc().old;
+  const mayOwn = () => { if (old === undefined) { old = io.played(); io.keep({ ...io.acc(), old }); } return old; };
+  // A possible buyer of the paid app before that answer: nothing is locked (offline they keep what they paid for, and
+  // App.tsx rewrites no saved setup) until it comes.
+  const waiting = () => !!io.key && unsynced() && mayOwn();
+  const full = () => !io.key || waiting() || (live ?? io.acc().full);
+  const safe = <T,>(f: () => Promise<T>) => f().then(r => r, () => undefined);
+  // What RevenueCat says: in memory at once, and cached for an offline launch (a failed cache save still holds in memory).
+  // A refund clears it. after = the answer after the first receipt sync, marked so the sync never runs again.
+  const set = (c: Info, after = false) => {
+    const was = full(), f = fullOf(c, io.ios);
+    live = f; synced ||= after;
+    if (io.acc().full !== f || (after && !io.acc().synced)) io.keep({ ...io.acc(), full: f, ...(synced && { synced: true as const }) });
+    if (full() !== was) told(full());
+    return f;
+  };
+  return {
+    full, onChange: (f: (full: boolean) => void) => { told = f; },
+    // At launch. iOS, once: RevenueCat gets the receipt (syncPurchases), so a buyer of the paid app is grandfathered. A
+    // sync or answer that fails tries again at the next launch; once answered (account.json synced), never again.
+    start: async () => {
+      if (!io.key || started) return;
+      started = true;
+      try { io.sdk.configure(io.key, io.acc().id); io.sdk.listen(c => set(c)); } catch { return; }
+      const c = await safe(io.sdk.info);
+      if (c) set(c);
+      if (unsynced() && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d, true); }
+    },
+    // The id changed (a link, src/account/sync.ts): RevenueCat follows it. Custom ids do not merge purchases, so a device
+    // that had bought in its store restores, which moves the purchase to this id (spec section 1).
+    adopted: async (id: string) => {
+      if (!io.key) return;
+      const had = live ?? io.acc().full, c = await safe(() => io.sdk.logIn(id)); // bought, not open while waiting
+      if (!c) return;
+      // Rare today: refused() (account.ts) stops a device whose cached unlock is set from adopting an id, so this runs
+      // only when the cache save failed. Kept for the spec, for when theirs is known.
+      if (!set(c) && had && io.store) { const r = await safe(io.sdk.restore); if (r) set(r); }
+    },
+    // null = the store has no offer to sell; 'offline' = it did not answer (the paywall asks again on a tap).
+    offer: async (): Promise<Offer | null | 'offline'> => (io.key ? io.sdk.offer().then(o => o ?? null, () => 'offline' as const) : null),
+    // A purchase: paid, so sync goes on and the first push follows (the player now has a save worth keeping).
+    buy: async (o: Offer): Promise<Bought> => {
+      let f: boolean;
+      try { f = set(await io.sdk.buy(o)); } catch (e: any) { return e?.code === '1' || e?.userCancelled ? 'cancel' : e?.code === '6' ? 'owned' : e?.code === '20' ? 'pending' : 'fail'; }
+      io.keep({ ...io.acc(), sync: true }); io.push();
+      return f ? 'done' : 'charged';
+    },
+    // done = unlocked here, so devices still on the old id lose it: they link again from this one.
+    restore: async (): Promise<'done' | 'none' | 'fail'> => { const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : 'none'; },
+  };
+}
