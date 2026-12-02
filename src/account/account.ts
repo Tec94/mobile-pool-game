@@ -23,7 +23,10 @@ export interface Io {
   drop: (name: string) => boolean; // dropJson: the file and its backups gone
   menu: () => boolean; // a menu is on screen, not a table: a pushed open match would be scored as left on the other device
   api: (path: string, body: object) => Promise<{ status: number; body: any } | null>; // null = no answer
-  last: Bundle | null; // the bundle this phone last pushed, kept in memory: a 409 that holds it is a 200 whose answer was lost
+  // The bundle of a push with no answer yet, kept in memory: a 409 that holds it is a 200 whose answer was lost. Set by the
+  // first such push and cleared by a 200 or a settle, so a later push cannot put its own newer bundle in its place.
+  // shortcut: only the first unanswered push is kept, so a second lost answer goes through the XP rule; keep a list if that matters.
+  last: Bundle | null;
 }
 
 // 26 chars of 5 random bits: 130 bits. 256 is a multiple of 32, so b & 31 is even.
@@ -81,9 +84,12 @@ const replace = (data: Bundle, io: Io, ks: Name[]) => ks.every(k => (data[k] ===
 // true = files were written (the app reloads them).
 function settle(s: { rev: number; data: Bundle }, io: Io) {
   const a = io.acc(), { data: local, damaged } = readBundle(io.load), rev = damaged ? 0 : s.rev;
-  if (s.rev === a.rev) return false;
-  // This phone's own push, its answer lost: the server holds what was sent. Take the rev and push again.
-  if (a.dirty && io.last && FILES.every(k => io.last![k] === null || io.last![k] === s.data[k])) { io.keep({ ...a, rev }); return false; }
+  // Same rev: nothing new, but a damaged file still lets go of the rev, so the push after Start again gets a 409.
+  if (s.rev === a.rev) { if (damaged && a.rev) io.keep({ ...a, rev: 0, dirty: true }); return false; }
+  // This phone's own push, its answer lost: the server holds what was sent (a null file keeps what it had, so at least one
+  // file must be the same). Take the rev and push again.
+  const sent = io.last; io.last = null;
+  if (a.dirty && sent && FILES.some(k => sent[k] !== null && sent[k] === s.data[k]) && FILES.every(k => sent[k] === null || sent[k] === s.data[k])) { io.keep({ ...a, rev }); return false; }
   if (a.dirty && xpOf(local.profile) > xpOf(s.data.profile)) { if (lose(s.data, io)) io.keep({ ...a, rev }); return false; } // still dirty: the next push wins
   const ks = changes(s.data, io);
   if (ks.length && ((a.dirty && !lose(local, io)) || !replace(s.data, io, ks))) return ks.length > 0;
@@ -107,12 +113,14 @@ export async function pull(io: Io) {
 // conflict wrote the server's files here; 'size' or 'bad' = the server will not take this save.
 export async function push(io: Io): Promise<boolean | Fail> {
   const a = io.acc(), local = readBundle(io.load);
-  if (!a.sync || !a.dirty || !io.menu() || local.damaged) return false;
-  io.last = local.data;
+  if (!a.sync || !io.menu()) return false;
+  if (local.damaged) { if (a.rev) io.keep({ ...a, rev: 0, dirty: true }); return false; } // as in settle
+  if (!a.dirty) return false;
+  io.last ??= local.data;
   const r = await io.api('/api/save', { id: a.id, rev: a.rev, data: local.data }), b = io.acc();
   if (b.id !== a.id) return false;
   // Dirty again when a save came while the push was out.
-  if (r?.status === 200 && Number.isSafeInteger(r.body?.rev)) { io.keep({ ...b, rev: r.body.rev, dirty: JSON.stringify(readBundle(io.load).data) !== JSON.stringify(local.data) }); return false; }
+  if (r?.status === 200 && Number.isSafeInteger(r.body?.rev)) { io.last = null; io.keep({ ...b, rev: r.body.rev, dirty: JSON.stringify(readBundle(io.load).data) !== JSON.stringify(local.data) }); return false; }
   if (r?.status === 409) return shaped(r.body) && io.menu() && settle(r.body, io);
   return r?.status === 413 || r?.status === 400 ? fail(r) : false;
 }

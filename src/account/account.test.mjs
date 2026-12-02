@@ -178,6 +178,37 @@ test('finding 4: a 409 that holds this phone\'s own last push takes the rev and 
   eq([p.s.a.rev, p.s.a.dirty, 'profile.lost' in p.disk], [4, true, false], 'not lost to its own older push');
 });
 
+test('round 2 A: same rev, a damaged file, Start again: the push goes at rev 0 and the server copy comes back', async () => {
+  const good = bundle({ profile: prof(800) });
+  const p = phone({ profile: DAMAGED }, { rev: 4 }, [{ status: 200, body: { rev: 4, data: good } }]);
+  await pull(p.io); eq([p.s.a.rev, p.s.a.dirty], [0, true], 'the pull at the same rev lets go of the rev');
+  p.disk.profile = prof(0); // Start again
+  p.io.api = async (path, body) => (eq([path, body.rev], ['/api/save', 0]), { status: 409, body: { rev: 4, data: good } });
+  eq(await push(p.io), true); eq([p.disk.profile, p.s.a.rev, p.s.a.dirty], [prof(800), 4, false]);
+  // No pull came first: the push itself lets go of the rev while the file is damaged.
+  const q = phone({ profile: DAMAGED }, { rev: 4, dirty: true });
+  eq(await push(q.io), false); eq([q.calls, q.s.a.rev, q.s.a.dirty], [[], 0, true]);
+});
+
+test('round 2 C: a lost 200, then a save, then a push: the phone keeps its newer files', async () => {
+  const newer = JSON.stringify({ ...NEW, xp: 10, coins: 99 });
+  const p = phone({ profile: prof(10) }, { dirty: true }, [null]); // the server took rev 4, the answer was lost
+  await push(p.io);
+  p.disk.profile = newer; // coins change, the same XP
+  p.io.api = async (path, body) => (body.data.profile === newer ? { status: 409, body: { rev: 4, data: bundle({ profile: prof(10) }) } } : assert.fail('sent ' + body.data.profile));
+  eq(await push(p.io), false);
+  eq([p.disk.profile, p.s.a.rev, p.s.a.dirty, 'profile.lost' in p.disk], [newer, 4, true, false]);
+});
+
+test('round 2 D: a lost push of no files matches nothing', async () => {
+  const p = phone({}, { dirty: true }, [null]);
+  await push(p.io);
+  p.disk.profile = prof(5);
+  p.io.api = async () => ({ status: 409, body: { rev: 4, data: bundle({ profile: prof(50) }) } });
+  eq(await push(p.io), true);
+  eq([p.disk.profile, p.s.a.rev, p.s.a.dirty], [prof(50), 4, false], 'the XP rule, not "my own push"');
+});
+
 test('413, 400 and 503: a save the server will not take says so; a fault is silent', async () => {
   for (const [status, want] of [[413, 'size'], [400, 'bad'], [503, false], [429, false]]) {
     const p = phone({ profile: prof(10) }, { dirty: true }, [{ status, body: {} }]);
