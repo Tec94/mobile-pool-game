@@ -19,6 +19,12 @@ test('the web build swaps no game file and is not the App Clip', async () => {
   assert.ok(DEFAULTS.tier < FREE_TIERS, 'a first visit plays a free opponent');
   delete globalThis.localStorage;
 });
+test('the release build drops EXPO_PUBLIC_QA, so ?unlock= never fakes the store on runout.win', () => {
+  const s = read('scripts/demo-web.mjs');
+  assert.match(s, /delete env\.EXPO_PUBLIC_QA/);
+  assert.match(s, /spawn\('npx', \[[^\]]*\][^)]*\{[^}]*\benv\b[,}]/, 'the build gets that env');
+  assert.doesNotMatch(s, /env: \{ \.\.\.process\.env/);
+});
 // A localStorage: quota = how many keys it holds before a write throws, as a full one does.
 function shelf(quota = Infinity) {
   const m = new Map();
