@@ -9,6 +9,7 @@ export interface Deps {
   fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ status: number; json(): Promise<any> }>;
   base: string; random: (n: number) => Uint8Array; reload: () => void;
   after: (f: () => void, ms: number) => unknown; cancel: (t: any) => void; // setTimeout, clearTimeout
+  idChanged?: (id: string) => void; // an adopt took another id: the purchases follow it (src/account/unlock.ts adopted)
 }
 export const PUSH_MS = 5000; // a push waits for the saves to settle: a session pushes a handful of times
 
@@ -56,7 +57,7 @@ export function syncer(d: Deps) {
   // At launch and when the app comes back. A table on screen puts it off to the next menu.
   const wake = () => { if (menu) pull(); else owed = true; };
   return {
-    account, wake, stuck: () => stuck,
+    account, wake, stuck: () => stuck, keep: io.keep, // keep: the unlock caches full and turns sync on (src/account/unlock.ts)
     onPulled: (f: () => void) => { remount = f; },
     // saveJson's mark: dirty in memory even when the account cannot be saved, so this session still pushes it.
     stale: () => { const a = account(); if (!a.dirty && !io.keep({ ...a, dirty: true })) me = { ...a, dirty: true }; if (a.sync) later(); },
@@ -73,13 +74,10 @@ export function syncer(d: Deps) {
     forget: () => queue(() => A.forget(io)),
     adopt: (f: A.Found) => {
       if (!A.adopt(f, io)) return false;
-      linked = true; wrote = true; onIdChange(f.id); took(); // remount even with no file changed: Home says "Linked"
+      linked = true; wrote = true; d.idChanged?.(f.id); took(); // remount even with no file changed: Home says "Linked"
       return true;
     },
     // Home says "Linked" once, after the remount an adopt makes.
     takeLinked: () => { const l = linked; linked = false; return l; },
   };
 }
-// The id changed. The purchases lane fills this: Purchases.logIn(id), then restorePurchases() on a device that bought in
-// its store, as custom ids do not merge purchases (spec section 1).
-function onIdChange(_id: string) {}

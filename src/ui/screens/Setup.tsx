@@ -2,13 +2,15 @@
 // The opponent is the Rival, who adapts between matches, or a fixed AI tier; each mode keeps its own setup.
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { locked } from '../../account/unlock';
 import { MASTERS, TIERS } from '../../ai/shot-ai';
 import { profile, rivalReset } from '../../progress';
 import { matchPay } from '../../progress/pay';
 import { MOODS, shown } from '../../progress/rival';
 import { NAME_MAX, RACES, RIVAL, type Settings } from '../../settings/settings';
 import { C, CREAM, DARK, FONT, SEAL } from '../../theme';
-import type { DailyProps, Props } from '../Menus';
+import { Glyph } from '../Glyph';
+import type { DailyProps, Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf } from '../MiniTable';
 import { Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { BallArt, Key, Keys, num, Slab, Txt } from '../slab';
@@ -34,7 +36,8 @@ export function Line({ label, inline, note, children }: { label: string; inline?
 }
 
 let typed: [string, string] | undefined; // the names being typed outlive a page change
-export function Setup({ mode, set, change: save, go, daily, arm }: Props & Pick<DailyProps, 'daily' | 'arm'> & { mode: 'quick' | 'pass' }) {
+// A locked opponent or game (src/account/unlock.ts) shows a lock and opens the paywall; a purchase then picks it.
+export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: Props & Pick<DailyProps, 'daily' | 'arm'> & Pick<UnlockProps, 'full' | 'wall'> & { mode: 'quick' | 'pass' }) {
   const quick = mode === 'quick', [sure, setSure] = useState(false), [names, setTyped] = useState(typed ?? set.names);
   const change = (p: Partial<Settings>) => { setSure(false); save(p); }; // any change disarms a reset, so one tap never resets another game
   const reset = () => { if (sure) rivalReset(set.aiGame); setSure(!sure); }; // a reset throws the rating away: a second tap (no Alert: it does nothing on web)
@@ -59,7 +62,12 @@ export function Setup({ mode, set, change: save, go, daily, arm }: Props & Pick<
           cta={{ label: 'Play', name: quick ? 'Play quick match' : 'Play pass and play', onPress: start }} foot={!narrow && pays} />}>
         <View style={{ gap: tight ? 6 : land ? 10 : 14 }}>
           <View style={[styles.group, tight && { gap: 6 }]}>
-            <Line label="Game" inline={il}><Keys label="Game" value={game} pick={g => change(quick ? { aiGame: g } : { game: g })} options={GAMES} /></Line>
+            <Line label="Game" inline={il}>
+              <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Game">
+                {GAMES.map(([t, g]) => <Key key={t} label={t} name={quick && locked({ game: g }, full) ? `${t}, locked` : t} on={game === g} icon={quick && locked({ game: g }, full) && <Glyph id="lock" size={13} color={C.chalk} />}
+                  onPress={() => (quick ? wall({ game: g }, () => change({ aiGame: g })) : change({ game: g }))} />)}
+              </View>
+            </Line>
             <Line label="Race to" inline={il}><Keys label="Race to" value={quick ? set.aiRace : set.race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></Line>
           </View>
           {quick ? <View style={[styles.group, tight && { gap: 6 }]}>
@@ -67,13 +75,13 @@ export function Setup({ mode, set, change: save, go, daily, arm }: Props & Pick<
               <View style={styles.opps} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
                 {[RIVAL, ...TIERS.map((_, i) => i)].map(t => {
                   // The Masters chip is off the ladder: seal red (cream on its red lip when picked), set apart, its name on two lines and no bars.
-                  const on = set.tier === t, top = t === TOP, ink = { color: on ? (top ? SEAL[1] : C.ink) : C.chalk };
+                  const on = set.tier === t, top = t === TOP, ink = { color: on ? (top ? SEAL[1] : C.ink) : C.chalk }, lock = locked({ tier: t }, full);
                   return (
-                    <Slab key={t} paint={on ? (top ? [CREAM[0], SEAL[1]] : CREAM) : top ? SEAL : [C.keyOff, 'transparent']} lip={on ? 3 : 0} radius={3} onPress={() => change({ tier: t })} hitSlop={{ top: 4, bottom: 4 }}
-                      accessibilityRole="radio" accessibilityLabel={t === RIVAL ? `Rival, rating ${rating}` : TIERS[t].name} accessibilityState={{ checked: on }} aria-checked={on}
+                    <Slab key={t} paint={on ? (top ? [CREAM[0], SEAL[1]] : CREAM) : top ? SEAL : [C.keyOff, 'transparent']} lip={on ? 3 : 0} radius={3} onPress={() => wall({ tier: t }, () => change({ tier: t }))} hitSlop={{ top: 4, bottom: 4 }}
+                      accessibilityRole="radio" accessibilityLabel={`${t === RIVAL ? `Rival, rating ${rating}` : TIERS[t].name}${lock ? ', locked' : ''}`} accessibilityState={{ checked: on }} aria-checked={on}
                       style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, marginBottom: on ? 0 : 3, marginLeft: top ? 4 : 0 }} face={styles.opp}>
                       <Txt numberOfLines={top ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.oppName, ink, top && styles.two]}>{t === RIVAL ? 'Rival' : top ? TIERS[t].name.replace(' ', '\n') : TIERS[t].name}</Txt>
-                      {t === RIVAL ? <Txt style={[styles.rating, ink]}>{rating}</Txt>
+                      {lock ? <Glyph id="lock" size={11} color={ink.color} /> : t === RIVAL ? <Txt style={[styles.rating, ink]}>{rating}</Txt>
                         : !top && <View style={styles.bars}>{TIERS.slice(0, TOP).map((_, k) => <View key={k} style={[styles.bar, { backgroundColor: ink.color, opacity: k <= t ? 1 : 0.22 }]} />)}</View>}
                     </Slab>
                   );

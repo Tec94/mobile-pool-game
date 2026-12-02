@@ -19,6 +19,7 @@ random id, in the tables `saves` and `codes`. They are not on the live D1 yet: u
 The tables on the page run `src/physics/engine.ts` of the game. The three starting shots are in `src/presets.mjs`;
 `npm test` at the repo root checks that each still pots its ball.
 
-`/play` is one free 8-ball match against the AI: the App Clip's match, built for the web by `scripts/demo-web.mjs`
-(`npm run demo` at the repo root) with React Native for the web and Skia's CanvasKit. Its bundle leaves out every menu
-(`demo/`); its own headers are in `public/_headers`.
+`/play` is the whole game with the free slice (8-ball against Rookie and Regular, the first five lessons), built for the
+web by `scripts/demo-web.mjs` (`npm run demo` at the repo root) with React Native for the web and Skia's CanvasKit. Saves
+are localStorage keys `runout:<name>` (`demo/fs.js`). With an empty web key in `src/account/keys.ts` the rest stays locked
+and the RevenueCat SDK is left out of the bundle; its own headers are in `public/_headers`.

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile } from '../progress';
 import { levelOf } from '../progress/profile';
 import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
+import { Glyph } from './Glyph';
 import { BallArt, Chip, feel, Hatch, num, Slab, Txt, TYPE } from './slab';
 
 // Fresh Chalk charges for the strip. The daily state lives in App, so Menus provides it here for every screen.
@@ -138,11 +139,14 @@ export function Cta({ label, name, onPress, off, quiet, slim, sub }: Action) {
   );
 }
 
-// A mode or a choice as one pressable slab: its title, then what it shows (children).
-export function Tile({ paint, name, title, onPress, style, face, children }: { paint: Paint; name: string; title?: string; onPress?: () => void; style?: StyleProp<ViewStyle>; face?: StyleProp<ViewStyle>; children?: ReactNode }) {
+// A mode or a choice as one pressable slab: its title, then what it shows (children). lock = the unlock opens it: a lock
+// in the top right corner (a tap opens the paywall).
+export function Tile({ paint, name, title, lock, onPress, style, face, children }: { paint: Paint; name: string; title?: string; lock?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; face?: StyleProp<ViewStyle>; children?: ReactNode }) {
   return (
-    <Slab paint={paint} onPress={onPress} accessibilityRole="button" accessibilityLabel={name} style={style} face={[styles.tile, face]}>
+    <Slab paint={paint} onPress={onPress} accessibilityRole="button" accessibilityLabel={lock ? `${name}, locked` : name} style={style} face={[styles.tile, face]}>
       {title && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tileTitle, { color: inkOn(paint) }]}>{title}</Txt>}
+      {/* in the corner, in the face's padding, so the title keeps its width */}
+      {lock && <View style={styles.lock}><Glyph id="lock" size={14} color={inkOn(paint)} /></View>}
       {children}
     </Slab>
   );
@@ -185,4 +189,5 @@ const styles = StyleSheet.create({
   more: { height: 21, paddingHorizontal: 8, borderRadius: 3, backgroundColor: C.chalk, borderBottomWidth: 3, borderBottomColor: CREAM[1], justifyContent: 'center' }, // a small chalk slab with its lip
   moreText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
   tileTitle: { fontFamily: FONT.display, fontSize: 19, lineHeight: 21 },
+  lock: { position: 'absolute', top: 6, right: 6 },
 });

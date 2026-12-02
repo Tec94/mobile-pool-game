@@ -1,4 +1,4 @@
-// Builds the free web demo (the App Clip's one 8-ball match) into site/public/play, which runout.win serves at /play.
+// Builds /play, the whole game for the web with the free slice, into site/public/play, which runout.win serves.
 // The build runs in a copy of the repo, so the demo's entry, Metro config and app.json changes never touch the app.
 // Needs the root `npm ci` first. Usage: node scripts/demo-web.mjs
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -28,7 +28,9 @@ rmSync(out, { recursive: true, force: true });
 
 // expo export can stay up after it has written everything (seen on Linux), so the build ends at its last line. The
 // output path is relative: on Windows the shell would split an absolute path with a space in it.
-const x = spawn('npx', ['expo', 'export', '--platform', 'web', '--output-dir', '../site/public/play', ...process.argv.slice(2)], { cwd: tmp, env: { ...process.env, CI: '1' }, shell: process.platform === 'win32', detached: process.platform !== 'win32' });
+// The release build: no EXPO_PUBLIC_QA from the shell, which would put ?unlock= (src/account/device.ts) live on runout.win.
+const env = { ...process.env, CI: '1' }; delete env.EXPO_PUBLIC_QA;
+const x = spawn('npx', ['expo', 'export', '--platform', 'web', '--output-dir', '../site/public/play', ...process.argv.slice(2)], { cwd: tmp, env, shell: process.platform === 'win32', detached: process.platform !== 'win32' });
 const stop = () => { try { process.platform === 'win32' ? spawnSync('taskkill', ['/pid', String(x.pid), '/T', '/F']) : process.kill(-x.pid); } catch {} }; // the whole tree: npx, then expo
 let log = '';
 try {

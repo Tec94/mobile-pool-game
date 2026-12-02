@@ -23,5 +23,5 @@ const q = typeof location !== 'undefined' ? new URLSearchParams(location.search)
 const [top, right, bottom, left] = (q || '0,0,0,0').split(',').map(Number);
 export const useSafeAreaInsets = () => ({ top, right, bottom, left });
 JS
-rm -rf dist; CI=1 npx expo export --platform web >&2
+rm -rf dist; EXPO_PUBLIC_QA=1 CI=1 npx expo export --platform web >&2
 echo "$dir/app/dist"

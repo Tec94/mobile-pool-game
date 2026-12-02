@@ -10,10 +10,13 @@
   ! Cache-Control
   Cache-Control: public, max-age=86400
 
-# The free match (scripts/demo-web.mjs): CanvasKit is WebAssembly, and React Native for the web writes its styles inline.
+# The game (scripts/demo-web.mjs): CanvasKit is WebAssembly, React Native for the web writes its styles inline, and the
+# menus draw their pictures as data: images. The web unlock (RevenueCat Web Billing over Stripe): api.revenuecat.com and
+# e.revenue.cat are its API and events, da08ctfrofx1b.cloudfront.net the checkout's icon and fonts; Stripe.js comes from
+# js.stripe.com (and *.js.stripe.com frames), calls api.stripe.com, and frames hooks.stripe.com for 3-D Secure.
 /play/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://js.stripe.com https://*.js.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://da08ctfrofx1b.cloudfront.net; img-src 'self' data: https://da08ctfrofx1b.cloudfront.net; connect-src 'self' https://api.revenuecat.com https://e.revenue.cat https://api.stripe.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
 
 /play/_expo/*
   ! Cache-Control
