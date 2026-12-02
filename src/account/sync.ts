@@ -13,21 +13,24 @@ export interface Deps {
 export const PUSH_MS = 5000; // a push waits for the saves to settle: a session pushes a handful of times
 
 export function syncer(d: Deps) {
-  let me: A.Account | null = null, menu = false, owed = false, timer: unknown, remount = () => {}, linked = false;
+  let me: A.Account | null = null, menu = false, owed = false, timer: unknown, remount = () => {}, linked = false, wrote = false;
   let stuck: A.Fail | null = null; // the server will not take this save (413, 400): no more pushes this session, and Settings > Account says so
-  // The account, made and saved on first launch.
+  // The account, made and saved on first launch. A file damaged at launch lets go of the rev at once (as settle and push do),
+  // so Start again before any pull still pushes at rev 0 and goes through the XP rule.
   const account = () => {
     if (me) return me;
     const t = d.load('account');
     me = A.readAccount(t, () => A.makeId(d.random(26)));
     if (t === null) d.save('account', me);
+    if (me.rev && A.readBundle(io.load).damaged) { const z: A.Account = { ...me, rev: 0, dirty: true }; if (!io.keep(z)) me = z; }
     return me;
   };
   const io: A.Io = {
     acc: account, keep: a => { if (!d.save('account', a)) return false; me = a; return true; },
     load: n => d.load(n, n.startsWith('learn')),
-    write: (n, t) => d.save(n, JSON.parse(t), false), // account.ts checked the text; false: the cloud copy already has it
-    drop: d.drop, menu: () => menu, last: null,
+    // account.ts checked the text; false: the cloud copy already has it. wrote: the app must read the game files again.
+    write: (n, t) => { if (!n.endsWith('.lost')) wrote = true; return d.save(n, JSON.parse(t), false); },
+    drop: n => { if (!n.endsWith('.lost')) wrote = true; return d.drop(n); }, menu: () => menu, last: null,
     api: async (path, body) => {
       const stop = new AbortController(), late = d.after(() => stop.abort(), 15000); // a hung call must not hold the line
       try {
@@ -39,14 +42,15 @@ export function syncer(d: Deps) {
   // One call at a time, in order: a push still out cannot land after a delete or a new id.
   let line: Promise<unknown> = Promise.resolve();
   const queue = <T,>(f: () => Promise<T>) => { const p = line.then(f); line = p.catch(() => {}); return p; };
-  // Files a pull wrote: the profile cache goes, and Root remounts (App.tsx), so every useState reads them again.
-  const took = (t: unknown) => { if (t === true) { d.reload(); remount(); } };
-  const pull = () => queue(() => A.pull(io)).then(t => { if (t === null) owed = true; took(t); if (account().sync && account().dirty) later(); });
+  // Files a call wrote (a pull, a push or a link that lost a conflict, an adopt): the profile cache goes, and Root remounts
+  // (App.tsx), so every useState reads them again and no stale state is saved over them.
+  const took = () => { if (wrote) { wrote = false; d.reload(); remount(); } };
+  const pull = () => queue(() => A.pull(io)).then(t => { if (t === null) owed = true; took(); if (account().sync && account().dirty) later(); });
   // A conflict this phone won (or its own push whose answer was lost) leaves it dirty at a new rev: push again.
   const push = () => queue(async () => {
     const rev = account().rev, t = await A.push(io);
     if (t === 'size' || t === 'bad') stuck = t; else if (account().dirty && account().rev !== rev) later();
-    took(t);
+    took();
   });
   const later = () => { d.cancel(timer); timer = d.after(() => { if (menu && !stuck) push(); }, PUSH_MS); };
   // At launch and when the app comes back. A table on screen puts it off to the next menu.
@@ -63,13 +67,13 @@ export function syncer(d: Deps) {
       if (owed) { owed = false; pull(); } else if (account().sync && account().dirty) later();
     },
     // The player's calls on Settings > Account. A link the player asks for tries a stuck save once more.
-    link: () => queue(async () => { const r = await A.link(io); stuck = r === 'size' || r === 'bad' ? r : null; return r; }),
+    link: () => queue(async () => { const r = await A.link(io); stuck = r === 'size' || r === 'bad' ? r : null; took(); return r; }),
     redeem: (typed: string) => queue(() => A.redeem(typed, io)),
     load: (typed: string, none?: A.Fail) => queue(() => A.load(typed, io, none)),
     forget: () => queue(() => A.forget(io)),
     adopt: (f: A.Found) => {
       if (!A.adopt(f, io)) return false;
-      linked = true; onIdChange(f.id); took(true);
+      linked = true; wrote = true; onIdChange(f.id); took(); // remount even with no file changed: Home says "Linked"
       return true;
     },
     // Home says "Linked" once, after the remount an adopt makes.

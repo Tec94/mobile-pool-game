@@ -6,15 +6,16 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const ID = 'A'.repeat(26), tick = () => new Promise(r => setImmediate(r));
 
 // A phone: files, a fetch that answers from a list (or waits for a hand-released answer), and a clock run by hand.
-function phone(acc, answers = []) {
-  const disk = { account: JSON.stringify({ v: 1, id: ID, full: false, rev: 3, dirty: false, sync: true, ...acc }), profile: '{"xp":5}' }, calls = [], timers = [], s = { nokeep: false };
+function phone(acc, answers = [], files = { profile: '{"xp":5}' }) {
+  const disk = { account: JSON.stringify({ v: 1, id: ID, full: false, rev: 3, dirty: false, sync: true, ...acc }), ...files }, calls = [], timers = [], s = { nokeep: false, reloads: 0, remounts: 0 };
   const c = syncer({
-    load: n => disk[n] ?? null,
+    load: n => (n in disk ? disk[n] : null), // a key holding undefined = damaged
     save: (n, o) => (n === 'account' && s.nokeep ? false : ((disk[n] = JSON.stringify(o)), true)),
-    drop: n => (delete disk[n], true), random: n => new Uint8Array(n), reload: () => {}, base: '',
+    drop: n => (delete disk[n], true), random: n => new Uint8Array(n), reload: () => { s.reloads++; }, base: '',
     fetch: async (url, init) => { calls.push([url, init.method]); const a = answers.shift(); const r = typeof a === 'function' ? await a() : a; if (!r) throw Error('offline'); return { status: r.status, json: async () => r.body }; },
     after: (f, ms) => (timers.push({ f, ms, on: true }), timers.length - 1), cancel: t => { if (timers[t]) timers[t].on = false; },
   });
+  c.onPulled(() => { s.remounts++; });
   const run = () => { const live = timers.filter(t => t.on && t.ms === PUSH_MS); live.forEach(t => { t.on = false; t.f(); }); return live.length; };
   return { c, disk, calls, timers, run, s };
 }
@@ -59,4 +60,16 @@ test('a save the server will not take stops the pushes this session', async () =
   p.c.onMenu(true); p.run(); await tick(); await tick();
   eq([p.c.stuck(), p.calls.length], ['size', 1]);
   p.c.stale(); p.run(); await tick(); eq(p.calls.length, 1, 'no retry loop');
+});
+
+test('round 2 B: a link whose push lost a conflict reloads the files it wrote', async () => {
+  const p = phone({ dirty: true }, [{ status: 409, body: { rev: 9, data: { profile: '{"xp":50}', scenarios: null, daily: null, learn: null, tournament: null } } }, { status: 200, body: { code: 'ABCD1234', expires: 9 } }]);
+  p.c.onMenu(true);
+  eq(await p.c.link(), { code: 'ABCD1234', expires: 9 });
+  eq([JSON.parse(p.disk.profile).xp, p.s.reloads, p.s.remounts], [50, 1, 1], 'the server copy is read again, not saved over');
+});
+
+test('round 2 A: a file damaged at launch lets go of the rev before any pull', () => {
+  const p = phone({ rev: 4 }, [], { profile: undefined });
+  eq([p.c.account().rev, p.c.account().dirty, JSON.parse(p.disk.account).rev], [0, true, 0]);
 });
