@@ -77,6 +77,8 @@ export function unlocker(io: Io) {
       if (!io.key) return;
       const had = full(), c = await safe(() => io.sdk.logIn(id));
       if (!c) return;
+      // This cannot run today: refused() (account.ts) stops a device with the unlock from adopting an id. Kept for the
+      // spec, for when theirs is known.
       if (!set(c) && had && io.store) { const r = await safe(io.sdk.restore); if (r) set(r); }
     },
     // null = the store has no offer to sell; 'offline' = it did not answer (the paywall asks again on a tap).
