@@ -21,7 +21,7 @@ const BUY: Partial<Record<Bought, string>> = {
   owned: 'Already bought on this store account: tap Restore purchase.', fail: 'The purchase failed. Try again.',
   pending: 'Waiting for approval. The game unlocks when the payment completes.', charged: 'Bought. Tap Restore purchase if the game does not unlock.',
 };
-type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean } | null;
+type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
 
 export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
   const { land, side, pad } = useFrame(), w = usePanel(true);
@@ -37,7 +37,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
     setBusy('buy'); setSay(null);
     const r = await unlock.buy(o); setBusy('');
     if (r === 'done') goOn();
-    else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]! });
+    else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]!, calm: r === 'pending' });
   };
   const restore = async () => {
     setBusy('restore'); setSay(null); stay.current = true;
@@ -46,7 +46,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
     setSay({ at: 'restore', ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? 'No purchase found on this account' : 'No connection. Try again.' });
   };
   const restored = say?.ok && unlock.full();
-  const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, say.ok && { color: C.chalk }]}>{say.text}</Txt>;
+  const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, (say.ok || say.calm) && { color: C.chalk }]}>{say.text}</Txt>;
   const cta = restored ? { label: 'Play', onPress: goOn }
     : offer === 'offline' ? { label: 'No connection. Tap to retry.', onPress: ask, slim: true }
     : offer ? { label: busy === 'buy' ? 'Buying…' : `Buy · ${offer.price}`, name: `Buy the full game for ${offer.price}`, onPress: () => buy(offer), off: !!busy }
