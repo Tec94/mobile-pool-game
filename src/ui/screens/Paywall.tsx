@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { unlock } from '../../account/device';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { cloud, unlock } from '../../account/device';
 import type { Bought, Offer } from '../../account/unlock';
 import { LESSONS } from '../../learn/lessons';
 import { C, FONT, MODE, type Paint } from '../../theme';
 import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame, usePanel } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
-import { Act } from './Account';
+import { Act, KeyRow } from './Account';
 
 // The paywall (crossplatform spec, section 4): what the unlock gives, the store's own price, Buy and Restore. It fits the
 // screen in both orientations. No code field and no web price or link here (Apple 3.1.1, 3.1.3(b)): a purchase made on
@@ -33,10 +33,12 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   // A restore stays, to say what it means for the other devices. stay = a restore is out or has said so.
   const left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
   useEffect(() => { if (full && !stay.current) goOn(); }, [full]);
+  // A web purchase shows the recovery key once before going on: browser storage can be cleared, and the key brings it back.
+  const web = Platform.OS === 'web', [keyed, setKeyed] = useState(false);
   const buy = async (o: Offer) => {
-    setBusy('buy'); setSay(null);
-    const r = await unlock.buy(o); setBusy('');
-    if (r === 'done') goOn();
+    setBusy('buy'); setSay(null); stay.current = web;
+    const r = await unlock.buy(o); setBusy(''); stay.current = web && r === 'done'; // the key stays up until Play
+    if (r === 'done') web ? setKeyed(true) : goOn();
     else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]!, calm: r === 'pending' });
   };
   const restore = async () => {
@@ -59,6 +61,11 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
           {GIVES.map(([t, p]) => <View key={t} style={styles.give}><Slab paint={p} lip={3} radius={3} style={styles.mark} /><Txt style={styles.giveText}>{t}</Txt></View>)}
         </View>
         <Slab paint={[C.panel, '#0A1513']} style={land ? { width: w } : undefined} face={styles.panel}>
+          {keyed ? <>
+            <Txt accessibilityRole="alert" style={styles.linkText}>Unlocked. Keep this key: it brings the game back if this browser forgets it.</Txt>
+            <KeyRow id={cloud.account().id} />
+            <Cta label="Play" onPress={goOn} />
+          </> : <>
           <Cta {...cta} />
           {!!offer && offer !== 'offline' && !restored && <Txt style={styles.once}>One-time purchase. No subscription.</Txt>}
           {line('buy')}
@@ -67,6 +74,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
           <Pressable onPress={() => go('account')} accessibilityRole="button" hitSlop={8} style={styles.link}>
             <Txt style={styles.linkText}>Bought on another device? <Txt style={{ color: C.gold }}>Link it ›</Txt></Txt>
           </Pressable>
+          </>}
         </Slab>
       </View>
     </Shell>
