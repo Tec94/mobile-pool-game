@@ -31,10 +31,10 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   useEffect(ask, []);
   // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once.
   // A restore stays, to say what it means for the other devices. stay = a restore is out or has said so.
-  const left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
+  const web = Platform.OS === 'web', left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
   useEffect(() => { if (full && !stay.current) goOn(); }, [full]);
   // A web purchase shows the recovery key once before going on: browser storage can be cleared, and the key brings it back.
-  const web = Platform.OS === 'web', [keyed, setKeyed] = useState(false);
+  const [keyed, setKeyed] = useState(false);
   const buy = async (o: Offer) => {
     setBusy('buy'); setSay(null); stay.current = web;
     const r = await unlock.buy(o); setBusy(''); stay.current = web && r === 'done'; // the key stays up until Play
@@ -49,7 +49,10 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   };
   const restored = say?.ok && unlock.full();
   const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, (say.ok || say.calm) && { color: C.chalk }]}>{say.text}</Txt>;
+  // The web with no key: nothing sells yet, so the button leads to the waitlist (ref=play counts it, as the old demo did).
+  const wait = web && !unlock.sells;
   const cta = restored ? { label: 'Play', onPress: goOn }
+    : wait ? { label: 'Join the waitlist', onPress: () => { location.href = '/?ref=play'; } }
     : offer === 'offline' ? { label: 'No connection. Tap to retry.', onPress: ask, slim: true }
     : offer ? { label: busy === 'buy' ? 'Buying…' : `Buy · ${offer.price}`, name: `Buy the full game for ${offer.price}`, onPress: () => buy(offer), off: !!busy }
     : { label: offer === null ? 'Not on sale now. Try again later.' : 'Getting the price…', onPress: () => {}, off: true, slim: true };
@@ -69,11 +72,11 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
           <Cta {...cta} />
           {!!offer && offer !== 'offline' && !restored && <Txt style={styles.once}>One-time purchase. No subscription.</Txt>}
           {line('buy')}
-          {!restored && <Act label={busy === 'restore' ? 'Restoring…' : 'Restore purchase'} off={!!busy} onPress={restore} />}
+          {!restored && !wait && <Act label={busy === 'restore' ? 'Restoring…' : 'Restore purchase'} off={!!busy} onPress={restore} />}
           {line('restore')}
-          <Pressable onPress={() => go('account')} accessibilityRole="button" hitSlop={8} style={styles.link}>
+          {!wait && <Pressable onPress={() => go('account')} accessibilityRole="button" hitSlop={8} style={styles.link}>
             <Txt style={styles.linkText}>Bought on another device? <Txt style={{ color: C.gold }}>Link it ›</Txt></Txt>
-          </Pressable>
+          </Pressable>}
           </>}
         </Slab>
       </View>
