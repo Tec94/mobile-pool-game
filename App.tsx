@@ -133,10 +133,14 @@ function Root({ full }: { full: boolean }) {
   // The next run's seed comes from the last run's (kept on disk until a new one starts), so abandoning a field and
   // starting again cannot re-roll it. Only the first run, or one after a damaged save, is random.
   // Anything the old run still owes is paid first: once the new run is saved, the old one's pay mark no longer matches.
-  // false = that pay was not saved, so no new run starts.
+  // false = that pay was not saved, so no new run starts. Locked (a refund on the screen): the paywall, then the start.
   const startRun = (o: Opts) => {
-    const old = runRef.current;
-    return payFirst(old && payOut(old), () => putRun(newRun(o, Math.floor((old ? rng(old.seed + 1)() : Math.random()) * 2 ** 31))));
+    let ok = true;
+    open('tour', () => {
+      const old = runRef.current;
+      ok = payFirst(old && payOut(old), () => putRun(newRun(o, Math.floor((old ? rng(old.seed + 1)() : Math.random()) * 2 ** 31))));
+    });
+    return ok;
   };
   // The run's pay goes out after the run is saved, marked paid in the same profile save (payRun): a crash pays the rest
   // at the next launch, and nothing twice. The run's medal goes in that save too.
@@ -146,8 +150,13 @@ function Root({ full }: { full: boolean }) {
   const match = useRef<TourMatch | undefined>(undefined); // fixed while the match screen is up: the run changes under it
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
   const playing = (PLAY as readonly string[]).includes(screen);
-  // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball (never under a match in play).
-  useEffect(() => { if (!CLIP && !playing && freeMatch(set, full) !== set) setSet(s => freeMatch(s, full)); }, [full, playing]);
+  // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball, and a locked menu goes home
+  // (never under a match in play).
+  useEffect(() => {
+    if (CLIP || playing) return;
+    if (freeMatch(set, full) !== set) setSet(s => freeMatch(s, full));
+    if (locked(screen, full)) show('home');
+  }, [full, playing, screen]);
   const first = useRef(true);
   useEffect(() => { if (first.current) first.current = false; else saveSettings(set); }, [set]);
   useEffect(() => { if (done.length >= PENCIL_AT) unlockCue('surveyor'); }, []); // also at launch: lessons passed before cues existed still count
