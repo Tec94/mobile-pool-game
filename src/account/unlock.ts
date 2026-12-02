@@ -55,7 +55,9 @@ export function unlocker(io: Io) {
   // A possible buyer of the paid app before that answer: nothing is locked (offline they keep what they paid for, and
   // App.tsx rewrites no saved setup) until it comes.
   const waiting = () => !!io.key && unsynced() && mayOwn();
-  const full = () => !io.key || waiting() || (live ?? io.acc().full);
+  // No key: purchases off. In a store app the whole game is open (dev, CI, before the keys are set); on the web nothing
+  // sells and the free slice stays locked, as the site is public and an empty key must never give the game away.
+  const full = () => (!io.key && io.store) || waiting() || (live ?? io.acc().full);
   const safe = <T,>(f: () => Promise<T>) => f().then(r => r, () => undefined);
   // What RevenueCat says: in memory at once, and cached for an offline launch (a failed cache save still holds in memory).
   // A refund clears it. after = the answer after the first receipt sync, marked so the sync never runs again.
