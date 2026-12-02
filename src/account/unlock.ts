@@ -100,6 +100,7 @@ export function unlocker(io: Io) {
       return f ? 'done' : 'charged';
     },
     // done = unlocked here, so devices still on the old id lose it: they link again from this one.
-    restore: async (): Promise<'done' | 'none' | 'fail'> => { const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : 'none'; },
+    // No key: nothing was ever sold here, and the SDK is not configured (on the web not even in the bundle).
+    restore: async (): Promise<'done' | 'none' | 'fail'> => { if (!io.key) return 'none'; const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : 'none'; },
   };
 }

@@ -53,7 +53,7 @@ test('an empty key: purchases off, the whole game open, RevenueCat never called'
 test('an empty key on the web: the free slice stays locked and nothing sells, as the site is public', async () => {
   const d = device({ key: '', store: false });
   await d.u.start(); await d.u.adopted(ID2);
-  eq([d.u.full(), await d.u.offer(), d.calls], [false, null, []]);
+  eq([d.u.full(), await d.u.offer(), await d.u.restore(), d.calls], [false, null, 'none', []], 'Restore finds nothing and never calls the SDK, which is not in the bundle');
   eq(locked('daily', d.u.full()), true);
 });
 
