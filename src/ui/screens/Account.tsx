@@ -37,11 +37,12 @@ function Act({ label, name, onPress, off, paint = DARK }: { label: string; name?
     </Slab>
   );
 }
-// 16 px text: iOS Safari zooms the page into a smaller field.
+// 16 px text: iOS Safari zooms the page into a smaller field. The 26-char key takes two lines, so all of it shows.
 function Field({ value, set, len, name }: { value: string; set: (v: string) => void; len: number; name: string }) {
-  return <TextInput value={value} onChangeText={t => set(t.toUpperCase())} maxLength={len + 8} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false}
-    returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={len === 8 ? 'XXXX XXXX' : undefined} placeholderTextColor={C.chalk + '40'}
-    style={[styles.input, { width: len > 8 ? 262 : 124 }]} />;
+  const key = len > 8;
+  return <TextInput value={value} onChangeText={t => set(t.replace(/\n/g, '').toUpperCase())} maxLength={len + 8} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false}
+    multiline={key} submitBehavior="blurAndSubmit" returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={key ? undefined : 'XXXX XXXX'} placeholderTextColor={C.chalk + '40'}
+    style={[styles.input, key ? { width: 262, height: 64, paddingVertical: 9, lineHeight: 22 } : { width: 124 }]} />;
 }
 
 export function Account({ go }: Pick<Props, 'go'>) {

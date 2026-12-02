@@ -144,8 +144,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   return (
     <Shell settings={() => go('settings')}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
-      {/* over the tiles for 3 s, so the screen still fits without scrolling */}
-      {linked && <View pointerEvents="none" style={[styles.toast, { bottom: Math.max(pad.bottom, 16) + 12 }]}><Txt accessibilityRole="alert" style={styles.toastText}>Linked. Progress loaded.</Txt></View>}
+      {/* over the XP bar for 3 s, where nothing takes a tap, so the screen still fits without scrolling */}
+      {linked && <View pointerEvents="none" style={[styles.toast, { top: pad.top + (land ? 8 : 40) }]}><Txt accessibilityRole="alert" style={styles.toastText}>Linked. Progress loaded.</Txt></View>}
     </Shell>
   );
 }
