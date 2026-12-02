@@ -1,14 +1,46 @@
-// The cloud save on this device: src/account/sync.ts given the real files, fetch, random bytes and timers.
+// The cloud save and the unlock on this device: src/account/sync.ts and unlock.ts given the real files, fetch, random
+// bytes, timers and RevenueCat.
 import { Platform } from 'react-native';
 import { getRandomBytes } from 'expo-crypto';
+import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { dropJson, loadJson, onStale, saveJson } from '../progress/save';
 import { reloadProfile } from '../progress';
+import { CLIP } from '../clip';
+import { KEYS } from './keys';
 import { syncer } from './sync';
+import { type Info, type Sdk, unlocker } from './unlock';
 
 export const cloud = syncer({
   load: loadJson, save: saveJson, drop: dropJson, random: getRandomBytes, reload: reloadProfile,
   // called through d, so each is wrapped: the browser's fetch and timers throw "Illegal invocation" with another this
   fetch: (url, init) => fetch(url, init), after: (f, ms) => setTimeout(f, ms), cancel: t => clearTimeout(t),
   base: Platform.OS === 'web' ? '' : 'https://runout.win', // the web app is served by the same Worker
+  idChanged: id => { unlock.adopted(id); },
 });
 onStale(cloud.stale);
+
+const sdk: Sdk = {
+  configure: (apiKey, appUserID) => Purchases.configure({ apiKey, appUserID }), listen: f => Purchases.addCustomerInfoUpdateListener(f),
+  info: () => Purchases.getCustomerInfo(), sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
+  logIn: async id => (await Purchases.logIn(id)).customerInfo,
+  // The offering marked current in the dashboard ("default"), its lifetime package.
+  offer: async () => { const p = (await Purchases.getOfferings()).current?.lifetime; return p ? { price: p.product.priceString, pkg: p } : null; },
+  buy: async o => (await Purchases.purchasePackage(o.pkg as PurchasesPackage)).customerInfo,
+};
+// QA only (a dev build, or the web build of scripts/qa-web.sh, which sets EXPO_PUBLIC_QA; never a release): ?unlock=locked
+// or ?unlock=full plays as if this platform had a key, with a store faked here. ?price= is its price (none: the store has
+// no offer), ?buy=cancel|owned|fail how a Buy ends (else it unlocks).
+const qa = (__DEV__ || process.env.EXPO_PUBLIC_QA === '1') && Platform.OS === 'web' ? new URLSearchParams(location.search) : null, fake = qa?.get('unlock');
+const faked = (full: boolean, q: URLSearchParams): Sdk => {
+  const info = (on: boolean): Info => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: null });
+  return {
+    configure: () => {}, listen: () => {}, info: async () => info(full), sync: async () => {}, logIn: async () => info(full), restore: async () => info(false),
+    offer: async () => (q.get('price') ? { price: q.get('price')!, pkg: null } : null),
+    buy: async () => { const b = q.get('buy'); if (b) throw { code: b === 'cancel' ? '1' : b === 'owned' ? '6' : '2' }; return info(true); },
+  };
+};
+// The App Clip plays its one match with no purchases: no key, so nothing is locked.
+export const unlock = unlocker({
+  key: fake ? 'qa' : CLIP ? '' : KEYS[Platform.OS as keyof typeof KEYS] ?? '', ios: Platform.OS === 'ios', store: Platform.OS !== 'web',
+  sdk: fake && qa ? faked(fake === 'full', qa) : sdk, acc: cloud.account, keep: cloud.keep, push: cloud.stale,
+});

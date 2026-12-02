@@ -1,0 +1,110 @@
+// Run: npm test. The unlock (src/account/unlock.ts): the free slice's gate and every money rule, with RevenueCat faked.
+import assert from 'node:assert';
+import test from 'node:test';
+import { FIRST_FREE_BUILD, FREE_LESSONS, freeMatch, fullOf, grandfathered, locked, unlocker } from './unlock.ts';
+import { KEYS } from './keys.ts';
+import { RIVAL } from '../settings/settings.ts';
+const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
+const ID = 'A'.repeat(26), ID2 = 'B'.repeat(26);
+const info = (on, original = '7') => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: original });
+
+// A device: the account, RevenueCat's answers (a function throws or answers late), and every call it got.
+function device({ key = 'k', ios = false, store = true, acc = {}, sdk = {} } = {}) {
+  const calls = [], s = { a: { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false, ...acc }, pushes: 0, told: [], listener: null };
+  const call = (n, def) => async (...a) => { calls.push([n, ...a]); const r = n in sdk ? sdk[n] : def; return typeof r === 'function' ? r(...a) : r; };
+  const u = unlocker({
+    key, ios, store, acc: () => s.a, keep: a => (s.nokeep ? false : ((s.a = a), true)), push: () => { s.pushes++; },
+    sdk: {
+      configure: (k, id) => { calls.push(['configure', k, id]); if (sdk.configure) sdk.configure(); }, listen: f => { s.listener = f; },
+      info: call('info', info(false)), sync: call('sync', undefined), logIn: call('logIn', info(false)), restore: call('restore', info(false)),
+      offer: call('offer', { price: '1,99 €', pkg: 'lifetime' }), buy: call('buy', info(true)),
+    },
+  });
+  u.onChange(f => s.told.push(f));
+  return { u, s, calls };
+}
+const fail = () => { throw Object.assign(new Error('offline'), { code: '10' }); };
+
+test('the free slice: 8-ball against Rookie and Regular, five lessons; everything else locked until the unlock', () => {
+  for (const open of ['home', 'setup', 'learn', 'cues', 'settings', 'account', { tier: 0, game: 8 }, { tier: 1, game: 8 }, { lesson: 0 }, { lesson: FREE_LESSONS - 1 }])
+    eq(locked(open, false), false, JSON.stringify(open));
+  const shut = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch', { game: 9 }, { tier: 0, game: 9 }, { lesson: FREE_LESSONS }, { lesson: 30 },
+    ...[2, 3, 4, 5, 6, RIVAL].map(tier => ({ tier, game: 8 }))]; // Hustler up to the Chinese Masters (6), and the Rival
+  for (const w of shut) { eq(locked(w, false), true, JSON.stringify(w)); eq(locked(w, true), false, `${JSON.stringify(w)} with the unlock`); }
+});
+
+test('a saved locked opponent or 9-ball falls back to Rookie and 8-ball, and only without the unlock', () => {
+  const s = { tier: 5, aiGame: 9, aiRace: 3 };
+  eq(freeMatch(s, false), { tier: 0, aiGame: 8, aiRace: 3 });
+  eq(freeMatch({ ...s, tier: RIVAL, aiGame: 8 }, false).tier, 0, 'the Rival too');
+  eq(freeMatch({ ...s, tier: 1 }, false), { tier: 1, aiGame: 8, aiRace: 3 }, 'Regular stays');
+  const ok = { tier: 1, aiGame: 8 }; assert.equal(freeMatch(ok, false), ok, 'nothing locked: the same object, so no save');
+  assert.equal(freeMatch(s, true), s);
+});
+
+test('an empty key: purchases off, the whole game open, RevenueCat never called', async () => {
+  const d = device({ key: '' });
+  await d.u.start(); await d.u.adopted(ID2);
+  eq([d.u.full(), await d.u.offer(), d.calls], [true, null, []]);
+  eq(KEYS.ios === '' || FIRST_FREE_BUILD > 0, true, 'the iOS key is set: set FIRST_FREE_BUILD too, or no buyer of the paid app keeps it');
+});
+
+test('offline: the cached unlock holds; RevenueCat answering moves it', async () => {
+  const off = device({ acc: { full: true }, sdk: { info: fail } });
+  await off.u.start(); eq([off.u.full(), off.s.a.full], [true, true], 'no answer: the cache');
+  const none = device({ sdk: { info: fail } }); await none.u.start(); eq(none.u.full(), false);
+  const boom = device({ acc: { full: true }, sdk: { configure: fail } }); await boom.u.start(); eq(boom.u.full(), true, 'configure throws: still the cache');
+  const on = device({ sdk: { info: info(true) } });
+  await on.u.start(); eq([on.u.full(), on.s.a.full, on.s.told, on.calls[0]], [true, true, [true], ['configure', 'k', ID]], 'configured with the account id; cached');
+});
+
+test('the listener sets and clears full: a refund locks again', async () => {
+  const d = device(); await d.u.start();
+  d.s.listener(info(true)); eq([d.u.full(), d.s.a.full], [true, true]);
+  d.s.listener(info(false)); eq([d.u.full(), d.s.a.full, d.s.told], [false, false, [true, false]], 'refund: cleared, cache too');
+  const unsaved = device(); await unsaved.u.start(); unsaved.s.nokeep = true;
+  unsaved.s.listener(info(true)); eq([unsaved.u.full(), unsaved.s.a.full], [true, false], 'the cache save failed: memory still holds the purchase');
+});
+
+test('iOS grandfather: a build below FIRST_FREE_BUILD keeps everything; null is not grandfathered; sandbox says 1.0', () => {
+  eq([grandfathered(null, 120), grandfathered('1.0', 120), grandfathered('119', 120), grandfathered('120', 120), grandfathered('', 120), grandfathered('x', 120)], [false, true, true, false, false, false]);
+  eq(grandfathered('1.0', 0), false, 'not cut yet: nobody');
+  eq([fullOf(info(false, '5'), true, 120), fullOf(info(false, '5'), false, 120), fullOf(info(false, null), true, 120), fullOf(info(true, null), false, 120)], [true, false, false, true], 'iOS only; the entitlement anywhere');
+});
+
+test('iOS: no original build known yet, so the receipt is synced once, then read again', async () => {
+  const d = device({ ios: true, sdk: { info: info(false, null) } });
+  await d.u.start(); eq(d.calls.map(c => c[0]), ['configure', 'info', 'sync', 'info']);
+  const known = device({ ios: true }); await known.u.start(); eq(known.calls.map(c => c[0]), ['configure', 'info'], 'known: no sync');
+  const andr = device({ sdk: { info: info(false, null) } }); await andr.u.start(); eq(andr.calls.map(c => c[0]), ['configure', 'info'], 'Android: no sync');
+  const down = device({ ios: true, acc: { full: true }, sdk: { info: info(false, null), sync: fail } });
+  await down.u.start(); eq(down.calls.map(c => c[0]), ['configure', 'info', 'sync'], 'a failed sync: tried at the next launch');
+  await d.u.start(); eq(d.calls.length, 4, 'once a launch');
+});
+
+test('buying: done unlocks and turns sync on with a push; cancel is silent; owned and fail change nothing', async () => {
+  const d = device(); await d.u.start();
+  const o = await d.u.offer(); eq(o, { price: '1,99 €', pkg: 'lifetime' }, "the store's price string");
+  eq([await d.u.buy(o), d.u.full(), d.s.a.full, d.s.a.sync, d.s.pushes], ['done', true, true, true, 1]);
+  for (const [code, want] of [['1', 'cancel'], ['6', 'owned'], ['10', 'fail']]) {
+    const e = device({ sdk: { buy: () => { throw { code }; } } }); await e.u.start();
+    eq([await e.u.buy(o), e.u.full(), e.s.a.full, e.s.a.sync, e.s.pushes], [want, false, false, false, 0], code);
+  }
+  const odd = device({ sdk: { buy: info(false) } }); eq(await odd.u.buy(o), 'fail', 'paid but no entitlement: not done');
+  eq(await device({ sdk: { offer: fail } }).u.offer(), null, 'no offer: unavailable');
+});
+
+test('restore: done unlocks here, none when there is nothing, fail when offline', async () => {
+  eq(await device({ sdk: { restore: info(true) } }).u.restore(), 'done');
+  eq(await device().u.restore(), 'none');
+  const off = device({ acc: { full: true }, sdk: { restore: fail } }); eq([await off.u.restore(), off.u.full()], ['fail', true]);
+});
+
+test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks the unlock restores', async () => {
+  const d = device({ acc: { full: true }, sdk: { info: info(true) } }); await d.u.start(); // bought on this id
+  d.s.a = { ...d.s.a, id: ID2 }; await d.u.adopted(ID2);
+  eq(d.calls.filter(c => c[0] !== 'info').map(c => c[0] === 'logIn' ? c.join(' ') : c[0]), ['configure', `logIn ${ID2}`, 'restore']);
+  const has = device({ sdk: { logIn: info(true) } }); await has.u.adopted(ID2); eq([has.u.full(), has.calls.map(c => c[0])], [true, ['logIn']], 'the id has it: no restore');
+  const web = device({ store: false, acc: { full: true } }); await web.u.adopted(ID2); eq(web.calls.map(c => c[0]), ['logIn'], 'the web sells by id: nothing to restore');
+  const off = device({ acc: { full: true }, sdk: { logIn: fail } }); await off.u.adopted(ID2); eq(off.u.full(), true, 'offline: the cache');
+});

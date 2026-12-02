@@ -45,8 +45,8 @@ export function readAccount(text: string | null | undefined, make: () => string)
 }
 export const xpOf = (profile: string | null | undefined) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };
 // A device with the unlock must not adopt an id without it: custom ids do not merge purchases, so it would lose the unlock.
-// shortcut: the other id's unlock is not known before the purchases lane asks RevenueCat, so a device with the unlock makes the code itself.
-// Note: theirs has no caller yet; the purchases lane (spec section 4, next) passes it, and fills onIdChange in sync.ts.
+// shortcut: the other id's unlock is only known through RevenueCat's REST API with a secret key (not in an app), so the
+// callers pass no theirs and a device with the unlock makes the code itself; add a server endpoint if that matters.
 export const refused = (full: boolean, theirs = false) => full && !theirs;
 
 export function readBundle(load: Io['load']) {
