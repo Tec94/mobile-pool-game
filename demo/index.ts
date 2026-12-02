@@ -6,7 +6,7 @@ import { zoomPage } from './zoom';
 zoomPage(); // a desktop window draws the match at a big phone's proportions
 
 // A visit that starts here (runout.win/play/?ref=hl-play, or the bio's utm_source) keeps its source for the waitlist page,
-// which reads this tab's first ref (site/src/join.mjs firstRef): "Get the full game" then signs up as hl-play+play.
+// which reads this tab's first ref (site/src/join.mjs firstRef).
 try {
   const q = new URLSearchParams(location.search), ref = (q.get('ref') || q.get('utm_source') || '').slice(0, 40);
   if (ref && !sessionStorage.getItem('ref')) sessionStorage.setItem('ref', ref);

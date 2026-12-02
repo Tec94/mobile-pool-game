@@ -1,4 +1,4 @@
-// Builds the free web demo (the App Clip's one 8-ball match) into site/public/play, which runout.win serves at /play.
+// Builds /play, the whole game for the web with the free slice, into site/public/play, which runout.win serves.
 // The build runs in a copy of the repo, so the demo's entry, Metro config and app.json changes never touch the app.
 // Needs the root `npm ci` first. Usage: node scripts/demo-web.mjs
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';

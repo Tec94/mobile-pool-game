@@ -12,7 +12,8 @@ An 8-ball and 9-ball pool game for iPhone: Expo (SDK 58), React Native Skia and 
   feats, levels and lessons; XP, coins and cue tuning are in `src/progress`.
 
 The **App Clip** (`targets/RunoutClip`, `src/clip.ts`) runs the same bundle as one 8-ball quick match. `npm run demo`
-builds that match for the web into `site/public/play`; `site/` is the runout.win page and waitlist (see `site/README.md`).
+builds the whole game for the web into `site/public/play`, with the free slice locked until the web unlock; `site/` is the
+runout.win page and waitlist (see `site/README.md`).
 
 The physics engine is `src/physics/engine.ts`, pure TS. Game logic is in pure modules under `src/` with node tests
 beside them; `App.tsx` wires them to React.
