@@ -58,6 +58,9 @@ export function unlocker(io: Io) {
   // No key: purchases off. In a store app the whole game is open (dev, CI, before the keys are set); on the web nothing
   // sells and the free slice stays locked, as the site is public and an empty key must never give the game away (not even
   // an account.json edited in the browser's storage).
+  // shortcut: on the web the cache is a localStorage key the player can edit, and it holds until RevenueCat answers (for
+  // the whole page load when that answer fails, so a blocked api.revenuecat.com keeps an edited unlock). Upgrade to a
+  // cache signed by the server, or to no web cache, if web sales are worth defending against that.
   const full = () => (!io.key ? io.store : waiting() || (live ?? io.acc().full));
   const safe = <T,>(f: () => Promise<T>) => f().then(r => r, () => undefined);
   // What RevenueCat says: in memory at once, and cached for an offline launch (a failed cache save still holds in memory).
