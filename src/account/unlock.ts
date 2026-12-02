@@ -42,29 +42,31 @@ export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: 
 export type Bought = 'done' | 'cancel' | 'owned' | 'fail';
 
 export function unlocker(io: Io) {
-  let live: boolean | null = null, started = false, told = (_: boolean) => {};
+  let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
+  // iOS before RevenueCat first answered after the receipt sync.
+  const waiting = () => io.ios && !synced && !io.acc().synced;
   const full = () => !io.key || (live ?? io.acc().full);
   const safe = <T,>(f: () => Promise<T>) => f().then(r => r, () => undefined);
   // What RevenueCat says: in memory at once, and cached for an offline launch (a failed cache save still holds in memory).
-  // A refund clears it.
-  const set = (c: Info) => {
+  // A refund clears it. after = the answer after the first receipt sync, marked so the sync never runs again.
+  const set = (c: Info, after = false) => {
     const was = full(), f = fullOf(c, io.ios);
-    live = f;
-    if (io.acc().full !== f) io.keep({ ...io.acc(), full: f });
+    live = f; synced ||= after;
+    if (io.acc().full !== f || (after && !io.acc().synced)) io.keep({ ...io.acc(), full: f, ...(synced && { synced: true as const }) });
     if (full() !== was) told(full());
     return f;
   };
   return {
     full, onChange: (f: (full: boolean) => void) => { told = f; },
-    // At launch. iOS: RevenueCat with no original build for this player yet gets the receipt (syncPurchases), so a buyer of
-    // the paid app is grandfathered; a failed sync tries again at the next launch, and a known build never syncs again.
+    // At launch. iOS, once: RevenueCat gets the receipt (syncPurchases), so a buyer of the paid app is grandfathered. A
+    // sync or answer that fails tries again at the next launch; once answered (account.json synced), never again.
     start: async () => {
       if (!io.key || started) return;
       started = true;
-      try { io.sdk.configure(io.key, io.acc().id); io.sdk.listen(set); } catch { return; }
+      try { io.sdk.configure(io.key, io.acc().id); io.sdk.listen(c => set(c)); } catch { return; }
       const c = await safe(io.sdk.info);
       if (c) set(c);
-      if (io.ios && c && c.originalApplicationVersion === null && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d); }
+      if (waiting() && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d, true); }
     },
     // The id changed (a link, src/account/sync.ts): RevenueCat follows it. Custom ids do not merge purchases, so a device
     // that had bought in its store restores, which moves the purchase to this id (spec section 1).

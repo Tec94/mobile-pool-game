@@ -73,13 +73,15 @@ test('iOS grandfather: a whole build below FIRST_FREE_BUILD keeps everything; nu
   eq([fullOf(info(false, '5'), true, 120), fullOf(info(false, '5'), false, 120), fullOf(info(false, null), true, 120), fullOf(info(true, null), false, 120)], [true, false, false, true], 'iOS only; the entitlement anywhere');
 });
 
-test('iOS: no original build known yet, so the receipt is synced once, then read again', async () => {
+test('iOS: the receipt is synced once, and account.json remembers it after RevenueCat answered', async () => {
   const d = device({ ios: true, sdk: { info: info(false, null) } });
-  await d.u.start(); eq(d.calls.map(c => c[0]), ['configure', 'info', 'sync', 'info']);
-  const known = device({ ios: true }); await known.u.start(); eq(known.calls.map(c => c[0]), ['configure', 'info'], 'known: no sync');
-  const andr = device({ sdk: { info: info(false, null) } }); await andr.u.start(); eq(andr.calls.map(c => c[0]), ['configure', 'info'], 'Android: no sync');
+  await d.u.start(); eq([d.calls.map(c => c[0]), d.s.a.synced], [['configure', 'info', 'sync', 'info'], true]);
+  const next = device({ ios: true, acc: d.s.a }); await next.u.start(); eq(next.calls.map(c => c[0]), ['configure', 'info'], 'the next launch: never again');
+  const andr = device({ sdk: { info: info(false, null) } }); await andr.u.start(); eq([andr.calls.map(c => c[0]), andr.s.a.synced], [['configure', 'info'], undefined], 'Android: no sync');
   const down = device({ ios: true, acc: { full: true }, sdk: { info: info(false, null), sync: fail } });
-  await down.u.start(); eq(down.calls.map(c => c[0]), ['configure', 'info', 'sync'], 'a failed sync: tried at the next launch');
+  await down.u.start(); eq([down.calls.map(c => c[0]), down.s.a.synced], [['configure', 'info', 'sync'], undefined], 'a failed sync: tried at the next launch');
+  let n = 0; const mute = device({ ios: true, sdk: { info: () => { if (n++) fail(); return info(false); } } });
+  await mute.u.start(); eq(mute.s.a.synced, undefined, 'synced but no answer after it: tried again');
   await d.u.start(); eq(d.calls.length, 4, 'once a launch');
 });
 
