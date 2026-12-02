@@ -17,6 +17,15 @@ CREATE TABLE IF NOT EXISTS event_days (day TEXT PRIMARY KEY, rows INTEGER NOT NU
 -- Added 2026-11-30 to the live DB (run before deploying the worker that writes it):
 -- ALTER TABLE signups ADD COLUMN platform TEXT;
 -- ALTER TABLE signups ADD COLUMN device TEXT;
+
+-- Saves that follow a player between devices with no login. id = 26 chars Crockford base32 (130 random bits): the bearer
+-- secret and the RevenueCat appUserID. rev goes up by one each write. data = a JSON object of the game's files, each its JSON text or null.
+CREATE TABLE IF NOT EXISTS saves (id TEXT PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL, updated_at TEXT NOT NULL);
+-- One-use link codes (8 chars, same alphabet) that hand an id to a second device. expires_at = ms since 1970; /api/link and /api/redeem delete expired rows.
+CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT NOT NULL, expires_at INTEGER NOT NULL);
+-- saves and codes are not on the live DB yet. Run before the app uses them (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then the save endpoints (save, load, forget, link, redeem) answer 503, and /api/join works as before.
 -- To add to the live DB before deploying the worker that writes them (needs Jack's OK, docs/runbooks/phase-1-data.md in the TryPost repo):
 -- ALTER TABLE signups ADD COLUMN pid TEXT;
 -- and the CREATE TABLE IF NOT EXISTS events and event_days above.

@@ -123,6 +123,77 @@ async function read(body, max = MAX) {
   return new Blob(parts);
 }
 
+// Saves with no login: a player's files under a random id that is also the bearer secret, and one-use link codes that hand
+// the id to a second device. Ids and codes are Crockford base32 (no I L O U); lower case is taken and made upper case.
+// The id is only ever in a body: invocation logs keep URLs.
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
+const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // settings are per device: never synced
+// 256 KB: a maxed save is 27 KB at 3 years and the Daily history adds about 7 KB a year.
+const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000;
+const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
+const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
+// Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
+const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === FILES.length
+  && FILES.every(k => d[k] === null || (typeof d[k] === 'string' && isJson(d[k])));
+// A null file keeps the stored one (a device that never opened Daily must not wipe it), inside the same statement as the rev check.
+const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(data, '$.${k}'))`).join(', ')})`;
+
+// PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code }.
+// Every database trouble (a missing table before the migration too) is a 503: never an answer the app could take as stored.
+async function saves(req, env) {
+  const url = new URL(req.url), path = url.pathname, say = (body, status = 200) => Response.json(body, { status, headers: API });
+  const origin = req.headers.get('origin'); // the web app is same origin, the native apps send none
+  if (origin && origin !== url.origin) return say({ error: 'origin' }, 403);
+  const ip = { key: req.headers.get('cf-connecting-ip') || 'none' };
+  if (!(await (path === '/api/redeem' ? env.REDEEM : env.SAVES).limit(ip)).success) return say({ error: 'slow' }, 429);
+  const max = path === '/api/save' ? SAVE_MAX : SMALL;
+  if (+req.headers.get('content-length') > max) return say({ error: 'size' }, 413);
+  const bytes = await read(req.body, max).catch(() => null);
+  if (bytes === false) return say({ error: 'size' }, 413);
+  const body = bytes && await bytes.text().then(JSON.parse).catch(() => null);
+  if (!body || typeof body !== 'object') return say({ error: 'body' }, 400);
+  const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
+  const now = Date.now(), DB = env.DB;
+  const stored = async id => { const row = await DB.prepare('SELECT rev, data FROM saves WHERE id = ?').bind(id).first(); return row && { rev: row.rev, data: JSON.parse(row.data) }; };
+  try {
+    if (path === '/api/redeem') {
+      const code = upper(body.code, CODE);
+      if (!code) return say({ error: 'code' }, 400);
+      // One statement takes the code and every expired one (no cron), so two devices with the same code never both get the id.
+      const { results } = await DB.prepare('DELETE FROM codes WHERE code = ? OR expires_at <= ? RETURNING code, id, expires_at').bind(code, now).all();
+      const hit = results.find(r => r.code === code && r.expires_at > now);
+      return hit ? say({ id: hit.id }) : say({ error: 'none' }, 404);
+    }
+    const id = upper(body.id, ID);
+    if (!id) return say({ error: 'id' }, 400);
+    if (path === '/api/load') { const row = await stored(id); return row ? say(row) : say({ error: 'none' }, 404); }
+    if (path === '/api/forget') { // a batch is one transaction: no code is left that hands out a deleted id
+      const done = await DB.batch([DB.prepare('DELETE FROM codes WHERE id = ?').bind(id), DB.prepare('DELETE FROM saves WHERE id = ?').bind(id)]);
+      if (done.some(r => r?.success === false)) throw Error('db');
+      return say({ ok: true });
+    }
+    if (path === '/api/link') {
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => B32[b & 31]).join(''), expires = now + CODE_MS;
+      // One statement: no save row, no code. A clash with a live code (1 in 2^40) throws: a 503 the app tries again.
+      if (!(await run(DB.prepare('INSERT INTO codes (code, id, expires_at) SELECT ?, id, ? FROM saves WHERE id = ?').bind(code, expires, id))).meta.changes) return say({ error: 'none' }, 404);
+      await run(DB.prepare('DELETE FROM codes WHERE (id = ? AND code != ?) OR expires_at <= ?').bind(id, code, now));
+      return say({ code, expires });
+    }
+    const { rev, data } = body;
+    if (!Number.isSafeInteger(rev) || rev < 0 || !files(data)) return say({ error: 'body' }, 400);
+    const at = new Date(now).toISOString();
+    // D1 has no transaction a worker can hold open: the rev check and the write are one statement, so two devices never both win.
+    if ((await run(DB.prepare(`UPDATE saves SET rev = rev + 1, data = ${MERGE}, updated_at = ? WHERE id = ? AND rev = ?`).bind(...FILES.map(k => data[k]), at, id, rev))).meta.changes) return say({ rev: rev + 1 });
+    let row = await stored(id);
+    if (!row) {
+      if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
+      if ((await run(DB.prepare('INSERT INTO saves (id, rev, data, updated_at) VALUES (?, 1, ?, ?) ON CONFLICT DO NOTHING').bind(id, JSON.stringify(data), at))).meta.changes) return say({ rev: 1 });
+      row = await stored(id); // another device made the row between the two statements
+    }
+    return say(row, 409);
+  } catch { return say({ error: 'db' }, 503); }
+}
+
 async function human(token, req, env) {
   if (typeof token !== 'string' || !token || token.length > 2048) return false;
   const body = new FormData();
@@ -141,6 +212,7 @@ const HOME = 'runout.win';
 const MOVED = /^www\.runout\.win$|\.workers\.dev$/;
 // Lets runout.win links open the App Clip (team id + clip bundle id). Apple wants JSON with no redirect.
 const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] } };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 
@@ -151,6 +223,8 @@ export default {
     if (pathname === '/.well-known/apple-app-site-association') return Response.json(AASA, { headers: SAFE });
     if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
+    const methods = SAVE_PATHS[pathname];
+    if (methods) return methods.includes(req.method) ? saves(req, env) : new Response(`${methods.join(' or ')} only`, { status: 405, headers: { ...API, allow: methods.join(', ') } });
     if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
