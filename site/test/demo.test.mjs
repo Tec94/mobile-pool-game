@@ -45,6 +45,7 @@ test('the web saves are localStorage keys runout:<name> and survive a reload', a
   delete globalThis.localStorage;
 });
 test('a tab whose saves another tab changed writes nothing more', async () => {
+  assert.doesNotMatch(read('demo/fs.js'), /\(\?<[!=]/, 'no regex lookbehind: Safari before 16.4 fails to parse the page');
   const heard = []; globalThis.addEventListener = (t, f) => { if (t === 'storage') heard.push(f); };
   const ls = shelf(), tab = await files('tabs', ls);
   for (const f of heard) { f({ key: 'runout:.probe' }); f({ key: 'runout:settings.new.json' }); } // a tab opening, a save on its way

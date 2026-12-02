@@ -11,7 +11,8 @@ const store = (() => {
 // way, so counting them would make two open tabs reload each other for ever.
 let stale = false;
 if (store) globalThis.addEventListener?.('storage', e => {
-  if (stale || (e.key !== null && !/^runout:.+(?<!\.new)\.json$/.test(e.key))) return;
+  // no regex lookbehind: Safari before 16.4 cannot parse one, and the whole page would stay blank
+  if (stale || (e.key !== null && !(e.key.startsWith('runout:') && e.key.endsWith('.json') && !e.key.endsWith('.new.json')))) return;
   stale = true; globalThis.dispatchEvent?.(new Event('runout:stale'));
 });
 const own = () => { if (stale) throw new Error('another tab saved: this one reloads'); };
