@@ -1,7 +1,8 @@
 // Home only picks a mode: quick match as the big cream slab with the one Play, every other mode a tile that opens its
 // screen in one tap and shows its state as a picture.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { cloud } from '../../account/device';
 import { TIERS } from '../../ai/shot-ai';
 import { addDays, dailyPick, streak, weekday } from '../../daily/daily';
 import { LESSONS } from '../../learn/lessons';
@@ -26,7 +27,8 @@ type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProp
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh }: HomeProps) {
-  const { land, side, pad, width } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false);
+  const { land, side, pad, width } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
+  useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id)), total = totalStars(stars), all = 3 * SCENARIOS.length;
   // The next table to play: the first open one not yet cleared, else the first open one short of three stars.
@@ -142,6 +144,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   return (
     <Shell settings={() => go('settings')}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
+      {/* over the tiles for 3 s, so the screen still fits without scrolling */}
+      {linked && <View pointerEvents="none" style={[styles.toast, { bottom: Math.max(pad.bottom, 16) + 12 }]}><Txt accessibilityRole="alert" style={styles.toastText}>Linked. Progress loaded.</Txt></View>}
     </Shell>
   );
 }
@@ -172,6 +176,8 @@ const styles = StyleSheet.create({
   owned: { position: 'absolute', right: 12, top: 10 },
   cue: { position: 'absolute', left: 0, bottom: 0 },
   lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  toast: { position: 'absolute', alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 4, backgroundColor: CREAM[0], borderBottomWidth: 3, borderBottomColor: CREAM[1] },
+  toastText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.ink },
   lostText: { flex: 1, fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk },
   fresh: { paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   freshText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.85 },
