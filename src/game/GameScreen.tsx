@@ -70,10 +70,11 @@ const newLesson = (l: Lesson) => {
 export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award> };
 // A match, a lesson (lesson), or a scenario (scen, any table: the daily table plays one too). fresh = the lesson has not
 // been passed before; onPass = it was just passed; onClear = the scenario was just cleared, with its tries and whether
-// the whole try was played with the guide off. back = the page onQuit returns to, named on the result card.
+// the whole try was played with the guide off. back = the page onQuit returns to, named on the result card. onMore = the
+// match result offers the whole game (the web without the unlock).
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
-export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk }: { set: Settings; ai?: number; tour?: TourMatch; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean) => Clear }) {
+export function Game({ set, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk }: { set: Settings; ai?: number; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean) => Clear }) {
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = tour ? tour.game : vs ? set.aiGame : set.game, race = tour ? tour.race : vs ? set.aiRace : set.race;
   const callAll = tour ? tour.callAll : set.callAll, bankRule = tour ? tour.bank : set.bank;
@@ -403,7 +404,9 @@ export function Game({ set, ai = -1, tour, onQuit, lesson: n = -1, fresh, onPass
           <View style={styles.acts}>
             {tour && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />
-              {done && (CLIP ? <Act paint={DARK} label="Get the full game" onPress={fullGame} /> : <Act paint={DARK} label="Menu" onPress={onQuit} />)}
+              {done && (CLIP ? <Act paint={DARK} label="Get the full game" onPress={fullGame} /> : <>
+                {onMore && <Act paint={DARK} label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act paint={DARK} label="Menu" onPress={onQuit} />
+              </>)}
             </>}
           </View>
         </Results>
@@ -450,6 +453,6 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: C.menu + 'B3' },
   pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
   left: { textAlign: 'left' },
-  acts: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }, // wraps: three results on a narrow phone
   rates: { position: 'absolute', color: C.chalk, fontSize: 10, lineHeight: 13, fontVariant: ['tabular-nums'] },
 });

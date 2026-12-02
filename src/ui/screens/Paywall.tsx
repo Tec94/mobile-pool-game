@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { unlock } from '../../account/device';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { cloud, unlock } from '../../account/device';
 import type { Bought, Offer } from '../../account/unlock';
 import { LESSONS } from '../../learn/lessons';
 import { C, FONT, MODE, type Paint } from '../../theme';
 import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame, usePanel } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
-import { Act } from './Account';
+import { Act, KeyRow } from './Account';
 
 // The paywall (crossplatform spec, section 4): what the unlock gives, the store's own price, Buy and Restore. It fits the
 // screen in both orientations. No code field and no web price or link here (Apple 3.1.1, 3.1.3(b)): a purchase made on
@@ -29,14 +29,16 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const [offer, setOffer] = useState<Offer | null | 'offline'>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
   const ask = () => { setOffer(undefined); unlock.offer().then(setOffer); };
   useEffect(ask, []);
-  // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once.
+  // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once. On
+  // the web the recovery key shows first, as browser storage can be cleared and the key brings the game back.
   // A restore stays, to say what it means for the other devices. stay = a restore is out or has said so.
-  const left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
-  useEffect(() => { if (full && !stay.current) goOn(); }, [full]);
+  const web = Platform.OS === 'web', left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
+  const [keyed, setKeyed] = useState(false);
+  useEffect(() => { if (full && !stay.current) (web ? setKeyed(true) : goOn()); }, [full]);
   const buy = async (o: Offer) => {
     setBusy('buy'); setSay(null);
     const r = await unlock.buy(o); setBusy('');
-    if (r === 'done') goOn();
+    if (r === 'done') web ? setKeyed(true) : goOn();
     else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]!, calm: r === 'pending' });
   };
   const restore = async () => {
@@ -47,7 +49,10 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   };
   const restored = say?.ok && unlock.full();
   const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, (say.ok || say.calm) && { color: C.chalk }]}>{say.text}</Txt>;
+  // The web with no key: nothing sells yet, so the button leads to the waitlist (ref=play counts it, as the old demo did).
+  const wait = web && !unlock.sells;
   const cta = restored ? { label: 'Play', onPress: goOn }
+    : wait ? { label: 'Join the waitlist', onPress: () => { location.href = '/?ref=play'; } }
     : offer === 'offline' ? { label: 'No connection. Tap to retry.', onPress: ask, slim: true }
     : offer ? { label: busy === 'buy' ? 'Buying…' : `Buy · ${offer.price}`, name: `Buy the full game for ${offer.price}`, onPress: () => buy(offer), off: !!busy }
     : { label: offer === null ? 'Not on sale now. Try again later.' : 'Getting the price…', onPress: () => {}, off: true, slim: true };
@@ -59,14 +64,22 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
           {GIVES.map(([t, p]) => <View key={t} style={styles.give}><Slab paint={p} lip={3} radius={3} style={styles.mark} /><Txt style={styles.giveText}>{t}</Txt></View>)}
         </View>
         <Slab paint={[C.panel, '#0A1513']} style={land ? { width: w } : undefined} face={styles.panel}>
+          {keyed ? <>
+            <Txt accessibilityRole="alert" style={styles.linkText}>Unlocked. Keep this key: it brings the game back if this browser forgets it.</Txt>
+            <KeyRow id={cloud.account().id} />
+            <Cta label="Play" onPress={goOn} />
+          </> : <>
           <Cta {...cta} />
           {!!offer && offer !== 'offline' && !restored && <Txt style={styles.once}>One-time purchase. No subscription.</Txt>}
           {line('buy')}
-          {!restored && <Act label={busy === 'restore' ? 'Restoring…' : 'Restore purchase'} off={!!busy} onPress={restore} />}
+          {/* the web has no store to restore from: a purchase comes back by its recovery key, on Settings > Account */}
+          {!restored && !wait && (web ? <Act label="Already bought? Enter recovery key" off={!!busy} onPress={() => go('account')} />
+            : <Act label={busy === 'restore' ? 'Restoring…' : 'Restore purchase'} off={!!busy} onPress={restore} />)}
           {line('restore')}
-          <Pressable onPress={() => go('account')} accessibilityRole="button" hitSlop={8} style={styles.link}>
+          {!wait && <Pressable onPress={() => go('account')} accessibilityRole="button" hitSlop={8} style={styles.link}>
             <Txt style={styles.linkText}>Bought on another device? <Txt style={{ color: C.gold }}>Link it ›</Txt></Txt>
-          </Pressable>
+          </Pressable>}
+          </>}
         </Slab>
       </View>
     </Shell>

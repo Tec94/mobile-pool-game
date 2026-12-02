@@ -48,6 +48,7 @@ export function featsDone(feats: Partial<Record<FeatId, number>>, won?: boolean,
 export function matchOpen() { const p = profile(); if (!p.open) keep({ ...p, open: true }); }
 // The Ram's shot with no guide, owed or paid off: saved at the strike, so that closing the app cannot drop it.
 export function ramOwed(owed: boolean) { const { ram, ...p } = profile(); return !!ram === owed || keep(owed ? { ...p, ram: true } : p); }
+// shortcut: opening /play in a second tab during a match still counts that match as left; upgrade to a tab lock if players hit it.
 export function matchLeft() { if (profile().open) featsDone({}, false); }
 // A finished Rival match: move that game's rating (src/progress/rival.ts) and save. Gives the ratings before and after
 // (the same when not saved).

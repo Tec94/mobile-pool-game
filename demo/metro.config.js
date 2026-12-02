@@ -1,14 +1,11 @@
-// Metro for the web demo (scripts/demo-web.mjs copies this to the build copy's root): src/clip, expo-file-system and
-// react-native-purchases are swapped for the demo's own, and the parts of the game the demo never opens are left out of the bundle.
+// Metro for /play (scripts/demo-web.mjs copies this to the build copy's root): expo-file-system is swapped for the page's
+// localStorage files. react-native-purchases is swapped for an empty module while the web key is empty: nothing sells
+// then (src/account/unlock.ts), and the real SDK adds about 300 KB gzipped to the bundle.
 const { getDefaultConfig } = require('expo/metro-config');
+const { readFileSync } = require('fs');
 const path = require('path');
 const c = getDefaultConfig(__dirname), up = c.resolver.resolveRequest;
-const SWAP = { 'expo-file-system': 'demo/fs.js', 'react-native-purchases': 'demo/purchases.js' };
-const SWAP_SRC = { 'src/clip': 'demo/clip.ts', 'src/ui/Menus': 'demo/menus.ts' };
-c.resolver.resolveRequest = (ctx, name, p) => {
-  if (SWAP[name]) return { type: 'sourceFile', filePath: path.join(__dirname, SWAP[name]) };
-  const r = (up ?? ctx.resolveRequest)(ctx, name, p);
-  const rel = r.type === 'sourceFile' && path.relative(__dirname, r.filePath).replace(/\\/g, '/').replace(/\.tsx?$/, '');
-  return rel && SWAP_SRC[rel] ? { type: 'sourceFile', filePath: path.join(__dirname, SWAP_SRC[rel]) } : r;
-};
+const webKey = /\bweb: '([^']*)'/.exec(readFileSync(path.join(__dirname, 'src/account/keys.ts'), 'utf8'))[1];
+const SWAP = { 'expo-file-system': 'demo/fs.js', ...(!webKey && { 'react-native-purchases': 'demo/purchases.js' }) };
+c.resolver.resolveRequest = (ctx, name, p) => SWAP[name] ? { type: 'sourceFile', filePath: path.join(__dirname, SWAP[name]) } : (up ?? ctx.resolveRequest)(ctx, name, p);
 module.exports = c;

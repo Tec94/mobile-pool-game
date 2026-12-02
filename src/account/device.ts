@@ -8,6 +8,7 @@ import { profile, reloadProfile } from '../progress';
 import { CLIP } from '../clip';
 import { KEYS } from './keys';
 import { syncer } from './sync';
+import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker } from './unlock';
 
 export const cloud = syncer({
@@ -18,6 +19,13 @@ export const cloud = syncer({
   idChanged: id => { unlock.adopted(id); },
 });
 onStale(cloud.stale);
+
+// A menu or a table is on screen (App.tsx). On the web a stale tab reloads on a menu while visible (src/account/tab.ts).
+const tab = staleTab(() => location.reload(), () => document.visibilityState === 'visible');
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('runout:stale', tab.stale); document.addEventListener('visibilitychange', tab.shown);
+}
+export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); };
 
 const sdk: Sdk = {
   configure: (apiKey, appUserID) => Purchases.configure({ apiKey, appUserID }), listen: f => Purchases.addCustomerInfoUpdateListener(f),

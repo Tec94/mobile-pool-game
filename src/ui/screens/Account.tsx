@@ -37,6 +37,17 @@ export function Act({ label, name, onPress, off, paint = DARK }: { label: string
     </Slab>
   );
 }
+// The recovery key and its Copy (also on the paywall once, after a web purchase).
+export function KeyRow({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
+  return (
+    <Line label="Recovery key · keep private">
+      <Txt selectable style={styles.key}>{spaced(id)}</Txt>
+      <Act label={copied ? 'Copied' : 'Copy'} name="Copy recovery key" onPress={() => { setStringAsync(id).then(setCopied, () => {}); }} />
+    </Line>
+  );
+}
 // 16 px text: iOS Safari zooms the page into a smaller field. The 26-char key takes two lines, so all of it shows.
 function Field({ value, set, len, name }: { value: string; set: (v: string) => void; len: number; name: string }) {
   const key = len > 8;
@@ -50,11 +61,10 @@ export function Account({ go }: Pick<Props, 'go'>) {
   const [code, setCode] = useState<{ code: string; expires: number } | null>(null), [typed, setTyped] = useState(''), [key, setKey] = useState('');
   // held = the id a code gave: the code is spent, so a failed load or "Keep mine" can try again without a new code.
   const [held, setHeld] = useState<string | null>(null), [found, setFound] = useState<{ f: Found; at: At } | null>(null);
-  const [copied, setCopied] = useState(false), [sure, setSure] = useState(false), a = cloud.account(), stuck = cloud.stuck();
+  const [sure, setSure] = useState(false), a = cloud.account(), stuck = cloud.stuck();
   const left = code ? Math.ceil((code.expires - Date.now()) / 60000) : 0;
   useEffect(() => { if (!code) return; const t = setInterval(() => tick(n => n + 1), 10000); return () => clearInterval(t); }, [code]); // the minutes left count down
   useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 5000); return () => clearTimeout(t); }, [sure]); // a second tap, soon
-  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
   const line = (at: At) => (say?.at === at ? say.text : undefined);
   // One call at a time; a failure says why in its row, and the player tries again.
   const call = async <T,>(at: At, f: () => Promise<T | Fail>, then: (r: T) => void) => {
@@ -109,10 +119,7 @@ export function Account({ go }: Pick<Props, 'go'>) {
       <Field value={key} set={setKey} len={26} name="Recovery key" />
       <Act label="Use" off={busy || !key.trim()} onPress={() => call('key', () => cloud.load(key), take('key'))} />
     </Line>
-    <Line label="Recovery key · keep private">
-      <Txt selectable style={styles.key}>{spaced(a.id)}</Txt>
-      <Act label={copied ? 'Copied' : 'Copy'} name="Copy recovery key" onPress={() => { setStringAsync(a.id).then(setCopied, () => {}); }} />
-    </Line>
+    <KeyRow id={a.id} />
     <Line label="Cloud save" say={sure ? 'Other linked devices put it back when they next play.' : line('delete')} ok={sure || say?.ok}>
       <Act label={sure ? 'Tap again: delete' : 'Delete cloud save'} name={sure ? 'Tap again to delete the cloud save' : 'Delete cloud save'} paint={sure ? WARN : DARK} off={busy || !a.sync}
         onPress={() => (sure ? call('delete', cloud.forget, () => { setCode(null); setSay({ at: 'delete', text: 'Cloud save deleted.', ok: true }); }) : setSure(true))} />

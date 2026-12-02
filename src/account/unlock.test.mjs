@@ -50,6 +50,15 @@ test('an empty key: purchases off, the whole game open, RevenueCat never called'
   eq(KEYS.ios === '' || FIRST_FREE_BUILD > 0, true, 'the iOS key is set: set FIRST_FREE_BUILD too, or no buyer of the paid app keeps it');
 });
 
+test('an empty key on the web: the free slice stays locked and nothing sells, as the site is public', async () => {
+  const d = device({ key: '', store: false });
+  await d.u.start(); await d.u.adopted(ID2);
+  eq([d.u.full(), d.u.sells, await d.u.offer(), await d.u.restore(), d.calls], [false, false, null, 'none', []], 'Restore finds nothing and never calls the SDK, which is not in the bundle');
+  eq(locked('daily', d.u.full()), true);
+  const edited = device({ key: '', store: false, acc: { full: true } }); // account.json edited in localStorage
+  eq(edited.u.full(), false, 'no key on the web: the cached unlock counts for nothing');
+});
+
 test('offline: the cached unlock holds; RevenueCat answering moves it', async () => {
   const off = device({ acc: { full: true }, sdk: { info: fail } });
   await off.u.start(); eq([off.u.full(), off.s.a.full], [true, true], 'no answer: the cache');
