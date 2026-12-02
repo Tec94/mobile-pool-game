@@ -38,7 +38,7 @@ function page(p: All) {
   if (screen === 'tour') return <Tournament {...p} />;
   if (screen === 'settings') return <SettingsPage set={set} change={change} go={go} />;
   if (screen === 'account') return <Account go={go} />;
-  if (screen === 'paywall') return <Paywall go={go} leave={leave} />;
+  if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
   if (screen === 'setup' || screen === 'pass') return <Setup mode={screen === 'setup' ? 'quick' : 'pass'} set={set} change={change} go={go} daily={daily} arm={arm} full={full} wall={wall} />;
   if (screen === 'cues') return <Cues go={go} done={done} />;
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} full={full} />;

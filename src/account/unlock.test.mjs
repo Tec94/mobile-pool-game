@@ -99,11 +99,14 @@ test('buying: done unlocks and turns sync on with a push; cancel is silent; owne
   const d = device(); await d.u.start();
   const o = await d.u.offer(); eq(o, { price: '1,99 €', pkg: 'lifetime' }, "the store's price string");
   eq([await d.u.buy(o), d.u.full(), d.s.a.full, d.s.a.sync, d.s.pushes], ['done', true, true, true, 1]);
-  for (const [code, want] of [['1', 'cancel'], ['6', 'owned'], ['10', 'fail']]) {
+  for (const [code, want] of [['1', 'cancel'], ['6', 'owned'], ['20', 'pending'], ['10', 'fail']]) {
     const e = device({ sdk: { buy: () => { throw { code }; } } }); await e.u.start();
     eq([await e.u.buy(o), e.u.full(), e.s.a.full, e.s.a.sync, e.s.pushes], [want, false, false, false, 0], code);
   }
-  const odd = device({ sdk: { buy: info(false) } }); eq(await odd.u.buy(o), 'fail', 'paid but no entitlement: not done');
+  const odd = device({ sdk: { buy: info(false) } });
+  eq([await odd.u.buy(o), odd.u.full(), odd.s.a.sync], ['charged', false, true], 'paid but no entitlement in the answer: charged, the sync on');
+  const wait = device({ sdk: { buy: () => { throw { code: '20' }; } } }); await wait.u.start(); await wait.u.buy(o);
+  wait.s.listener(info(true)); eq([wait.u.full(), wait.s.told], [true, [true]], 'pending: the listener unlocks when the payment completes');
   eq(await device({ sdk: { offer: fail } }).u.offer(), null, 'no offer: unavailable');
 });
 

@@ -34,12 +34,14 @@ export interface Sdk {
   configure: (key: string, id: string) => void; listen: (f: (c: Info) => void) => void;
   info: () => Promise<Info>; sync: () => Promise<unknown>; logIn: (id: string) => Promise<Info>; restore: () => Promise<Info>;
   offer: () => Promise<Offer | null>; // the current offering's lifetime package
-  buy: (o: Offer) => Promise<Info>; // throws the SDK's error: code '1' cancelled, '6' already bought (PURCHASES_ERROR_CODE)
+  buy: (o: Offer) => Promise<Info>; // throws the SDK's error: code '1' cancelled, '6' already bought, '20' payment pending (PURCHASES_ERROR_CODE)
 }
 // key = this platform's public key ('' = purchases off); store = Apple or Google sells (not the web); keep = the account's
 // save (sync.ts); push = saveJson's mark, so a linked account pushes after the usual wait.
 export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: () => Account; keep: (a: Account) => boolean; push: () => void }
-export type Bought = 'done' | 'cancel' | 'owned' | 'fail';
+// charged = the store took the payment but the answer has no entitlement yet; pending = it waits for approval (Ask to Buy,
+// a Google pending payment): the listener unlocks when it completes.
+export type Bought = 'done' | 'charged' | 'pending' | 'cancel' | 'owned' | 'fail';
 
 export function unlocker(io: Io) {
   let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
@@ -78,11 +80,12 @@ export function unlocker(io: Io) {
       if (!set(c) && had && io.store) { const r = await safe(io.sdk.restore); if (r) set(r); }
     },
     offer: async () => (io.key ? (await safe(io.sdk.offer)) ?? null : null),
-    // A purchase: done = unlocked, and sync goes on so the first push follows (the player now has a save worth keeping).
+    // A purchase: paid, so sync goes on and the first push follows (the player now has a save worth keeping).
     buy: async (o: Offer): Promise<Bought> => {
-      try { if (!set(await io.sdk.buy(o))) return 'fail'; } catch (e: any) { return e?.code === '1' || e?.userCancelled ? 'cancel' : e?.code === '6' ? 'owned' : 'fail'; }
+      let f: boolean;
+      try { f = set(await io.sdk.buy(o)); } catch (e: any) { return e?.code === '1' || e?.userCancelled ? 'cancel' : e?.code === '6' ? 'owned' : e?.code === '20' ? 'pending' : 'fail'; }
       io.keep({ ...io.acc(), sync: true }); io.push();
-      return 'done';
+      return f ? 'done' : 'charged';
     },
     // done = unlocked here, so devices still on the old id lose it: they link again from this one.
     restore: async (): Promise<'done' | 'none' | 'fail'> => { const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : 'none'; },

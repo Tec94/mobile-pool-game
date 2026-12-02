@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { unlock } from '../../account/device';
-import type { Offer } from '../../account/unlock';
+import type { Bought, Offer } from '../../account/unlock';
 import { LESSONS } from '../../learn/lessons';
 import { C, FONT, MODE, type Paint } from '../../theme';
 import type { Props, UnlockProps } from '../Menus';
@@ -16,28 +16,37 @@ const GIVES: [string, Paint][] = [
   ['Every opponent, up to the Chinese Masters', MODE.tour], ['9-ball and pass and play', MODE.pass],
   [`All ${LESSONS.length} lessons and every scenario`, MODE.scenarios], ['The Daily Table and tournaments', MODE.daily], ['The Rival', MODE.learn],
 ];
+// What a Buy that did not unlock says in its row (cancel says nothing).
+const BUY: Partial<Record<Bought, string>> = {
+  owned: 'Already bought on this store account: tap Restore purchase.', fail: 'The purchase failed. Try again.',
+  pending: 'Waiting for approval. The game unlocks when the payment completes.', charged: 'Bought. Tap Restore purchase if the game does not unlock.',
+};
 type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean } | null;
 
-export function Paywall({ go, leave }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave'>) {
+export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
   const { land, side, pad } = useFrame(), w = usePanel(true);
   // offer: undefined = asking the store, null = it has none to sell now
   const [offer, setOffer] = useState<Offer | null>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
   useEffect(() => { let on = true; unlock.offer().then(o => { if (on) setOffer(o); }); return () => { on = false; }; }, []);
+  // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once.
+  // A restore stays, to say what it means for the other devices. stay = a restore is out or has said so.
+  const left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
+  useEffect(() => { if (full && !stay.current) goOn(); }, [full]);
   const buy = async (o: Offer) => {
     setBusy('buy'); setSay(null);
     const r = await unlock.buy(o); setBusy('');
-    if (r === 'done') leave(true); // on to where the player was heading
-    else if (r !== 'cancel') setSay({ at: 'buy', text: r === 'owned' ? 'Already bought on this store account: tap Restore purchase.' : 'The purchase failed. Try again.' });
+    if (r === 'done') goOn();
+    else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]! });
   };
   const restore = async () => {
-    setBusy('restore'); setSay(null);
-    const r = await unlock.restore(); setBusy('');
+    setBusy('restore'); setSay(null); stay.current = true;
+    const r = await unlock.restore(); setBusy(''); stay.current = r === 'done';
     // A restore moves the purchase to this device's id, so devices still on the old one lose it.
     setSay({ at: 'restore', ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? 'No purchase found on this account' : 'No connection. Try again.' });
   };
   const restored = say?.ok && unlock.full();
   const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, say.ok && { color: C.chalk }]}>{say.text}</Txt>;
-  const cta = restored ? { label: 'Play', onPress: () => leave(true) }
+  const cta = restored ? { label: 'Play', onPress: goOn }
     : offer ? { label: busy === 'buy' ? 'Buying…' : `Buy · ${offer.price}`, name: `Buy the full game for ${offer.price}`, onPress: () => buy(offer), off: !!busy }
     : { label: offer === null ? 'Not on sale now. Try again later.' : 'Getting the price…', onPress: () => {}, off: true, slim: true };
   return (
