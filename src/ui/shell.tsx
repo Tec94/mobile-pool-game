@@ -144,8 +144,8 @@ export function Cta({ label, name, onPress, off, quiet, slim, sub }: Action) {
 export function Tile({ paint, name, title, lock, onPress, style, face, children }: { paint: Paint; name: string; title?: string; lock?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; face?: StyleProp<ViewStyle>; children?: ReactNode }) {
   return (
     <Slab paint={paint} onPress={onPress} accessibilityRole="button" accessibilityLabel={lock ? `${name}, locked` : name} style={style} face={[styles.tile, face]}>
-      {title && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tileTitle, lock && styles.lockRoom, { color: inkOn(paint) }]}>{title}</Txt>}
-      {/* in the corner; the title keeps clear of it */}
+      {title && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tileTitle, { color: inkOn(paint) }]}>{title}</Txt>}
+      {/* in the corner, in the face's padding, so the title keeps its width */}
       {lock && <View style={styles.lock}><Glyph id="lock" size={14} color={inkOn(paint)} /></View>}
       {children}
     </Slab>
@@ -190,5 +190,4 @@ const styles = StyleSheet.create({
   moreText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
   tileTitle: { fontFamily: FONT.display, fontSize: 19, lineHeight: 21 },
   lock: { position: 'absolute', top: 6, right: 6 },
-  lockRoom: { marginRight: 8 },
 });
