@@ -82,10 +82,10 @@ export function unlocker(io: Io) {
     // that had bought in its store restores, which moves the purchase to this id (spec section 1).
     adopted: async (id: string) => {
       if (!io.key) return;
-      const had = full(), c = await safe(() => io.sdk.logIn(id));
+      const had = live ?? io.acc().full, c = await safe(() => io.sdk.logIn(id)); // bought, not open while waiting
       if (!c) return;
-      // This cannot run today: refused() (account.ts) stops a device with the unlock from adopting an id. Kept for the
-      // spec, for when theirs is known.
+      // Rare today: refused() (account.ts) stops a device whose cached unlock is set from adopting an id, so this runs
+      // only when the cache save failed. Kept for the spec, for when theirs is known.
       if (!set(c) && had && io.store) { const r = await safe(io.sdk.restore); if (r) set(r); }
     },
     // null = the store has no offer to sell; 'offline' = it did not answer (the paywall asks again on a tap).

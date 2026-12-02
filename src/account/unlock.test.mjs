@@ -126,6 +126,7 @@ test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks 
   const has = device({ sdk: { logIn: info(true) } }); await has.u.adopted(ID2); eq([has.u.full(), has.calls.map(c => c[0])], [true, ['logIn']], 'the id has it: no restore');
   const web = device({ store: false, acc: { full: true } }); await web.u.adopted(ID2); eq(web.calls.map(c => c[0]), ['logIn'], 'the web sells by id: nothing to restore');
   const off = device({ acc: { full: true }, sdk: { logIn: fail } }); await off.u.adopted(ID2); eq(off.u.full(), true, 'offline: the cache');
+  const wait = device({ ios: true, played: true }); eq(wait.u.full(), true); await wait.u.adopted(ID2); eq(wait.calls.map(c => c[0]), ['logIn'], 'open only while iOS waits: nothing bought, nothing to restore');
 });
 
 // App.tsx is React Native, so its wiring is read, not run.
