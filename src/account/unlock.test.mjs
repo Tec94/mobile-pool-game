@@ -107,7 +107,7 @@ test('buying: done unlocks and turns sync on with a push; cancel is silent; owne
   eq([await odd.u.buy(o), odd.u.full(), odd.s.a.sync], ['charged', false, true], 'paid but no entitlement in the answer: charged, the sync on');
   const wait = device({ sdk: { buy: () => { throw { code: '20' }; } } }); await wait.u.start(); await wait.u.buy(o);
   wait.s.listener(info(true)); eq([wait.u.full(), wait.s.told], [true, [true]], 'pending: the listener unlocks when the payment completes');
-  eq(await device({ sdk: { offer: fail } }).u.offer(), null, 'no offer: unavailable');
+  eq([await device({ sdk: { offer: fail } }).u.offer(), await device({ sdk: { offer: null } }).u.offer()], ['offline', null], 'the store did not answer, or has no offer');
 });
 
 test('restore: done unlocks here, none when there is nothing, fail when offline', async () => {

@@ -79,7 +79,8 @@ export function unlocker(io: Io) {
       if (!c) return;
       if (!set(c) && had && io.store) { const r = await safe(io.sdk.restore); if (r) set(r); }
     },
-    offer: async () => (io.key ? (await safe(io.sdk.offer)) ?? null : null),
+    // null = the store has no offer to sell; 'offline' = it did not answer (the paywall asks again on a tap).
+    offer: async (): Promise<Offer | null | 'offline'> => (io.key ? io.sdk.offer().then(o => o ?? null, () => 'offline' as const) : null),
     // A purchase: paid, so sync goes on and the first push follows (the player now has a save worth keeping).
     buy: async (o: Offer): Promise<Bought> => {
       let f: boolean;

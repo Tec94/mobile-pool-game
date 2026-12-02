@@ -25,9 +25,10 @@ type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean } | null;
 
 export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
   const { land, side, pad } = useFrame(), w = usePanel(true);
-  // offer: undefined = asking the store, null = it has none to sell now
-  const [offer, setOffer] = useState<Offer | null>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
-  useEffect(() => { let on = true; unlock.offer().then(o => { if (on) setOffer(o); }); return () => { on = false; }; }, []);
+  // offer: undefined = asking the store, null = it has none to sell now, offline = no answer (a tap asks again)
+  const [offer, setOffer] = useState<Offer | null | 'offline'>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
+  const ask = () => { setOffer(undefined); unlock.offer().then(setOffer); };
+  useEffect(ask, []);
   // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once.
   // A restore stays, to say what it means for the other devices. stay = a restore is out or has said so.
   const left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
@@ -47,6 +48,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const restored = say?.ok && unlock.full();
   const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, say.ok && { color: C.chalk }]}>{say.text}</Txt>;
   const cta = restored ? { label: 'Play', onPress: goOn }
+    : offer === 'offline' ? { label: "Can't reach the store. Tap to try again.", onPress: ask, slim: true }
     : offer ? { label: busy === 'buy' ? 'Buying…' : `Buy · ${offer.price}`, name: `Buy the full game for ${offer.price}`, onPress: () => buy(offer), off: !!busy }
     : { label: offer === null ? 'Not on sale now. Try again later.' : 'Getting the price…', onPress: () => {}, off: true, slim: true };
   return (
