@@ -136,7 +136,7 @@ test('App: every locked way in asks the gate, and pay already owed is not gated'
     for (const l of app.split('\n').filter(l => l.includes(f.endsWith(')') ? f : `${f}(`) && !l.includes('useState')))
       assert.match(l, /open\(/, `${f} outside the gate: ${l.trim()}`);
   assert.match(app, /const go = \(to[^\n]*open\(/, 'go asks the gate');
-  assert.match(app, /const startRun = [^]*?open\('tour'/, 'a new cup asks the gate');
+  assert.match(app, /const startRun = [^]*?let ok = false;\s*open\('tour'/, 'a new cup asks the gate, and only opening the paywall starts nothing');
   assert.match(app, /if \(locked\(screen, full\)\) show\('home'\);/, 'a refund sends a locked menu home');
   assert.match(app, /useEffect\(\(\) => \{ if \(run\) payOut\(run\); \}, \[\]\)/, 'a crashed run is paid at launch, unlocked or not');
 });

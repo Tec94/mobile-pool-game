@@ -133,9 +133,10 @@ function Root({ full }: { full: boolean }) {
   // The next run's seed comes from the last run's (kept on disk until a new one starts), so abandoning a field and
   // starting again cannot re-roll it. Only the first run, or one after a damaged save, is random.
   // Anything the old run still owes is paid first: once the new run is saved, the old one's pay mark no longer matches.
-  // false = that pay was not saved, so no new run starts. Locked (a refund on the screen): the paywall, then the start.
+  // false = no new run started: that pay was not saved, or it is locked (a refund on the screen) and the paywall is up,
+  // which starts it after a buy.
   const startRun = (o: Opts) => {
-    let ok = true;
+    let ok = false;
     open('tour', () => {
       const old = runRef.current;
       ok = payFirst(old && payOut(old), () => putRun(newRun(o, Math.floor((old ? rng(old.seed + 1)() : Math.random()) * 2 ** 31))));
