@@ -60,6 +60,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
         </View>
         <Slab paint={[C.panel, '#0A1513']} style={land ? { width: w } : undefined} face={styles.panel}>
           <Cta {...cta} />
+          {!!offer && offer !== 'offline' && !restored && <Txt style={styles.once}>One-time purchase. No subscription.</Txt>}
           {line('buy')}
           {!restored && <Act label={busy === 'restore' ? 'Restoring…' : 'Restore purchase'} off={!!busy} onPress={restore} />}
           {line('restore')}
@@ -79,6 +80,7 @@ const styles = StyleSheet.create({
   mark: { width: 18, height: 18 },
   giveText: { fontFamily: FONT.bold, fontSize: 16, lineHeight: 20, color: C.chalk, flexShrink: 1 },
   panel: { padding: 14, gap: 12, alignItems: 'stretch' },
+  once: { fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk, opacity: 0.75, textAlign: 'center', marginTop: -4 },
   say: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.warn },
   link: { paddingVertical: 6 },
   linkText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk },
