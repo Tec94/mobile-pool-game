@@ -1,7 +1,7 @@
 // The root: the menus (src/ui/Menus.tsx), or a table (src/game/GameScreen.tsx): a match, a lesson or a scenario.
 // Root routes by state (screen) and keeps what outlives a table: the settings, the saves and their pay.
 import { useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler } from 'react-native';
+import { AppState, BackHandler, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
@@ -61,6 +61,8 @@ function Root({ full }: { full: boolean }) {
   };
   const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
+  // The web's quick match result offers the whole game, as the old one-match demo did: the paywall, then Home.
+  const more = Platform.OS === 'web' && !full ? () => { gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
   const [learnFile] = useState(loadDone), [done, setDone] = useState(learnFile.data), [lesson, setLesson] = useState(0);
   const learn = (i: number) => open({ lesson: i }, () => { setLesson(i); show('lesson'); });
   const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
@@ -171,7 +173,7 @@ function Root({ full }: { full: boolean }) {
   }, [screen]);
   return <>
     <StatusBar style="light" />
-    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onQuit={() => go('home')} />
+    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onQuit={() => go('home')} />
       : screen === 'lesson' ? <Game key={lesson} set={set} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
