@@ -43,9 +43,10 @@ export type Bought = 'done' | 'cancel' | 'owned' | 'fail';
 
 export function unlocker(io: Io) {
   let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
-  // iOS before RevenueCat first answered after the receipt sync.
+  // iOS before RevenueCat first answered after the receipt sync: this could be a buyer of the paid app, so nothing is
+  // locked (offline they keep what they paid for, and App.tsx rewrites no saved setup) until that answer.
   const waiting = () => io.ios && !synced && !io.acc().synced;
-  const full = () => !io.key || (live ?? io.acc().full);
+  const full = () => !io.key || waiting() || (live ?? io.acc().full);
   const safe = <T,>(f: () => Promise<T>) => f().then(r => r, () => undefined);
   // What RevenueCat says: in memory at once, and cached for an offline launch (a failed cache save still holds in memory).
   // A refund clears it. after = the answer after the first receipt sync, marked so the sync never runs again.

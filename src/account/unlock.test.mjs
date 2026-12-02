@@ -85,6 +85,16 @@ test('iOS: the receipt is synced once, and account.json remembers it after Reven
   await d.u.start(); eq(d.calls.length, 4, 'once a launch');
 });
 
+test('iOS: open until RevenueCat first answered after the receipt sync, so an offline buyer of the paid app keeps it', async () => {
+  const off = device({ ios: true, sdk: { info: fail } }), s = { tier: 5, aiGame: 9 };
+  await off.u.start(); eq([off.u.full(), freeMatch(s, off.u.full())], [true, s], 'offline first launch: open, the saved setup kept');
+  const d = device({ ios: true, sdk: { info: info(false, null) } });
+  d.u.start(); eq(d.u.full(), true, 'asking');
+  await new Promise(r => setTimeout(r, 0)); eq([d.u.full(), d.s.told], [false, [false]], 'answered: the free slice');
+  const later = device({ ios: true, acc: { synced: true }, sdk: { info: fail } }); await later.u.start(); eq(later.u.full(), false, 'answered before: the cache');
+  const andr = device({ sdk: { info: fail } }); await andr.u.start(); eq(andr.u.full(), false, 'Android: the cache');
+});
+
 test('buying: done unlocks and turns sync on with a push; cancel is silent; owned and fail change nothing', async () => {
   const d = device(); await d.u.start();
   const o = await d.u.offer(); eq(o, { price: '1,99 €', pkg: 'lifetime' }, "the store's price string");
