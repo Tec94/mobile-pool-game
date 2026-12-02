@@ -405,7 +405,7 @@ export function Game({ set, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh
             {tour && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />
               {done && (CLIP ? <Act paint={DARK} label="Get the full game" onPress={fullGame} /> : <>
-                {onMore && <Act paint={DARK} label="Get the full game" onPress={onMore} />}<Act paint={DARK} label="Menu" onPress={onQuit} />
+                {onMore && <Act paint={DARK} label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act paint={DARK} label="Menu" onPress={onQuit} />
               </>)}
             </>}
           </View>
