@@ -48,7 +48,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const restored = say?.ok && unlock.full();
   const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, say.ok && { color: C.chalk }]}>{say.text}</Txt>;
   const cta = restored ? { label: 'Play', onPress: goOn }
-    : offer === 'offline' ? { label: "Can't reach the store. Tap to try again.", onPress: ask, slim: true }
+    : offer === 'offline' ? { label: 'No connection. Tap to retry.', onPress: ask, slim: true }
     : offer ? { label: busy === 'buy' ? 'Buying…' : `Buy · ${offer.price}`, name: `Buy the full game for ${offer.price}`, onPress: () => buy(offer), off: !!busy }
     : { label: offer === null ? 'Not on sale now. Try again later.' : 'Getting the price…', onPress: () => {}, off: true, slim: true };
   return (
