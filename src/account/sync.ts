@@ -1,0 +1,85 @@
+// The cloud save's calls and timers (crossplatform spec, section 3); src/account/account.ts holds the rules. Everything
+// platform is passed in (src/account/device.ts gives the real ones, sync.test.mjs fakes), so the queue, the timer and the
+// mark are tested. Every failure is silent and tried again at the next trigger (a save, the app coming back, a return to
+// the menus): the game never waits on the server.
+import * as A from './account.ts';
+
+export interface Deps {
+  load: (name: string, list?: boolean) => string | null | undefined; save: (name: string, o: object, mark?: boolean) => boolean; drop: (name: string) => boolean;
+  fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ status: number; json(): Promise<any> }>;
+  base: string; random: (n: number) => Uint8Array; reload: () => void;
+  after: (f: () => void, ms: number) => unknown; cancel: (t: any) => void; // setTimeout, clearTimeout
+}
+export const PUSH_MS = 5000; // a push waits for the saves to settle: a session pushes a handful of times
+
+export function syncer(d: Deps) {
+  let me: A.Account | null = null, menu = false, owed = false, timer: unknown, remount = () => {}, linked = false, wrote = false;
+  let stuck: A.Fail | null = null; // the server will not take this save (413, 400): no more pushes this session, and Settings > Account says so
+  // The account, made and saved on first launch. A file damaged at launch lets go of the rev at once (as settle and push do),
+  // so Start again before any pull still pushes at rev 0 and goes through the XP rule.
+  const account = () => {
+    if (me) return me;
+    const t = d.load('account');
+    me = A.readAccount(t, () => A.makeId(d.random(26)));
+    if (t === null) d.save('account', me);
+    if (me.rev && A.readBundle(io.load).damaged) { const z: A.Account = { ...me, rev: 0, dirty: true }; if (!io.keep(z)) me = z; }
+    return me;
+  };
+  const io: A.Io = {
+    acc: account, keep: a => { if (!d.save('account', a)) return false; me = a; return true; },
+    load: n => d.load(n, n.startsWith('learn')),
+    // account.ts checked the text; false: the cloud copy already has it. wrote: the app must read the game files again.
+    write: (n, t) => { if (!n.endsWith('.lost')) wrote = true; return d.save(n, JSON.parse(t), false); },
+    drop: n => { if (!n.endsWith('.lost')) wrote = true; return d.drop(n); }, menu: () => menu, last: null,
+    api: async (path, body) => {
+      const stop = new AbortController(), late = d.after(() => stop.abort(), 15000); // a hung call must not hold the line
+      try {
+        const r = await d.fetch(d.base + path, { method: path === '/api/save' ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
+        return { status: r.status, body: await r.json().catch(() => null) };
+      } catch { return null; } finally { d.cancel(late); }
+    },
+  };
+  // One call at a time, in order: a push still out cannot land after a delete or a new id.
+  let line: Promise<unknown> = Promise.resolve();
+  const queue = <T,>(f: () => Promise<T>) => { const p = line.then(f); line = p.catch(() => {}); return p; };
+  // Files a call wrote (a pull, a push or a link that lost a conflict, an adopt): the profile cache goes, and Root remounts
+  // (App.tsx), so every useState reads them again and no stale state is saved over them.
+  const took = () => { if (wrote) { wrote = false; d.reload(); remount(); } };
+  const pull = () => queue(() => A.pull(io)).then(t => { if (t === null) owed = true; took(); if (account().sync && account().dirty) later(); });
+  // A conflict this phone won (or its own push whose answer was lost) leaves it dirty at a new rev: push again.
+  const push = () => queue(async () => {
+    const rev = account().rev, t = await A.push(io);
+    if (t === 'size' || t === 'bad') stuck = t; else if (account().dirty && account().rev !== rev) later();
+    took();
+  });
+  const later = () => { d.cancel(timer); timer = d.after(() => { if (menu && !stuck) push(); }, PUSH_MS); };
+  // At launch and when the app comes back. A table on screen puts it off to the next menu.
+  const wake = () => { if (menu) pull(); else owed = true; };
+  return {
+    account, wake, stuck: () => stuck,
+    onPulled: (f: () => void) => { remount = f; },
+    // saveJson's mark: dirty in memory even when the account cannot be saved, so this session still pushes it.
+    stale: () => { const a = account(); if (!a.dirty && !io.keep({ ...a, dirty: true })) me = { ...a, dirty: true }; if (a.sync) later(); },
+    // A menu or a table is on screen (App.tsx): back on a menu, what was put off runs.
+    onMenu: (on: boolean) => {
+      menu = on;
+      if (!on) return;
+      if (owed) { owed = false; pull(); } else if (account().sync && account().dirty) later();
+    },
+    // The player's calls on Settings > Account. A link the player asks for tries a stuck save once more.
+    link: () => queue(async () => { const r = await A.link(io); stuck = r === 'size' || r === 'bad' ? r : null; took(); return r; }),
+    redeem: (typed: string) => queue(() => A.redeem(typed, io)),
+    load: (typed: string, none?: A.Fail) => queue(() => A.load(typed, io, none)),
+    forget: () => queue(() => A.forget(io)),
+    adopt: (f: A.Found) => {
+      if (!A.adopt(f, io)) return false;
+      linked = true; wrote = true; onIdChange(f.id); took(); // remount even with no file changed: Home says "Linked"
+      return true;
+    },
+    // Home says "Linked" once, after the remount an adopt makes.
+    takeLinked: () => { const l = linked; linked = false; return l; },
+  };
+}
+// The id changed. The purchases lane fills this: Purchases.logIn(id), then restorePurchases() on a device that bought in
+// its store, as custom ids do not merge purchases (spec section 1).
+function onIdChange(_id: string) {}

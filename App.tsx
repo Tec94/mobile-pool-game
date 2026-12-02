@@ -24,11 +24,20 @@ import { type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { CLIP, CLIP_TIER } from './src/clip';
+import { cloud } from './src/account/device';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
 
 export default function App() {
+  // The cloud save (src/account/sync.ts) pulls at launch and when the app comes back. Files it wrote remount Root, so
+  // every useState below reads them again.
+  const [pulls, setPulls] = useState(0);
+  useEffect(() => {
+    cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake();
+    const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
+    return () => sub.remove();
+  }, []);
   if (!useFontsReady()) return null;
-  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Root /></SafeAreaProvider>;
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Root key={pulls} /></SafeAreaProvider>;
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
@@ -129,6 +138,7 @@ function Root() {
   useEffect(matchLeft, []); // the app was closed in a match that counts for the Unbeaten streak: a loss, as leaving it is
   // The lock follows the place: the menus are one way up (settings.menus), a match, lesson or table its own (settings.orient).
   const playing = (PLAY as readonly string[]).includes(screen);
+  useEffect(() => cloud.onMenu(!playing), [playing]); // the cloud save pushes and pulls only from a menu: a pushed open match would be scored as left
   useEffect(() => { ScreenOrientation.lockAsync(playing ? LOCKS[set.orient] : MENU_LOCKS[set.menus]).catch(() => {}); }, [playing, set.orient, set.menus]);
   useEffect(() => { // Android back: from a menu page to home
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go('home'); return true; } return false; });
