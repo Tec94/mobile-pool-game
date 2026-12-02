@@ -1,5 +1,6 @@
 // Run: npm test. The unlock (src/account/unlock.ts): the free slice's gate and every money rule, with RevenueCat faked.
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { FIRST_FREE_BUILD, FREE_LESSONS, freeMatch, fullOf, grandfathered, locked, unlocker } from './unlock.ts';
 import { KEYS } from './keys.ts';
@@ -107,4 +108,14 @@ test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks 
   const has = device({ sdk: { logIn: info(true) } }); await has.u.adopted(ID2); eq([has.u.full(), has.calls.map(c => c[0])], [true, ['logIn']], 'the id has it: no restore');
   const web = device({ store: false, acc: { full: true } }); await web.u.adopted(ID2); eq(web.calls.map(c => c[0]), ['logIn'], 'the web sells by id: nothing to restore');
   const off = device({ acc: { full: true }, sdk: { logIn: fail } }); await off.u.adopted(ID2); eq(off.u.full(), true, 'offline: the cache');
+});
+
+// App.tsx is React Native, so its wiring is read, not run.
+test('App: every locked way in asks the gate, and pay already owed is not gated', () => {
+  const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8');
+  for (const f of ['setLesson', 'setScen', 'setDay', "show('tourMatch')"])
+    for (const l of app.split('\n').filter(l => l.includes(f.endsWith(')') ? f : `${f}(`) && !l.includes('useState')))
+      assert.match(l, /open\(/, `${f} outside the gate: ${l.trim()}`);
+  assert.match(app, /const go = \(to[^\n]*open\(/, 'go asks the gate');
+  assert.match(app, /useEffect\(\(\) => \{ if \(run\) payOut\(run\); \}, \[\]\)/, 'a crashed run is paid at launch, unlocked or not');
 });

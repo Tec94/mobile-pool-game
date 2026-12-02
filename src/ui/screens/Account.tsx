@@ -30,7 +30,7 @@ function Line({ label, say, ok, children }: { label: string; say?: string; ok?: 
     </View>
   );
 }
-function Act({ label, name, onPress, off, paint = DARK }: { label: string; name?: string; onPress: () => void; off?: boolean; paint?: Paint }) {
+export function Act({ label, name, onPress, off, paint = DARK }: { label: string; name?: string; onPress: () => void; off?: boolean; paint?: Paint }) {
   return (
     <Slab paint={paint} lip={3} radius={3} onPress={onPress} disabled={off} accessibilityLabel={name ?? label} face={styles.act}>
       <Txt style={[styles.actText, paint !== DARK && { color: C.ink }]}>{label}</Txt>

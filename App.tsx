@@ -24,20 +24,23 @@ import { type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { CLIP, CLIP_TIER } from './src/clip';
-import { cloud } from './src/account/device';
+import { cloud, unlock } from './src/account/device';
+import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
 
 export default function App() {
   // The cloud save (src/account/sync.ts) pulls at launch and when the app comes back. Files it wrote remount Root, so
   // every useState below reads them again.
-  const [pulls, setPulls] = useState(0);
+  // The unlock (src/account/unlock.ts) checks RevenueCat at launch and follows its updates (a purchase, a refund).
+  const [pulls, setPulls] = useState(0), [full, setFull] = useState(unlock.full);
   useEffect(() => {
     cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake();
+    unlock.onChange(setFull); unlock.start();
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();
   }, []);
   if (!useFontsReady()) return null;
-  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Root key={pulls} /></SafeAreaProvider>;
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Root key={pulls} full={full} /></SafeAreaProvider>;
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
@@ -45,11 +48,21 @@ const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch'] as cons
 const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientation.OrientationLock.PORTRAIT_UP];
 
 // The screen on show and the settings. A match reads its setup when it starts.
-function Root() {
+function Root({ full }: { full: boolean }) {
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
-  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : loadSettings()), [screen, go] = useState<Screen | typeof PLAY[number]>(CLIP ? 'ai' : 'home');
+  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(CLIP ? 'ai' : 'home');
+  // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
+  // leave the paywall to. Nothing here stops pay already owed (the tournament's below, at launch).
+  const gate = useRef({ back: 'home' as Screen, then: () => {} });
+  const open = (what: What, then: () => void) => {
+    if (!locked(what, full)) return then();
+    gate.current = { back: screen === 'lesson' ? 'learn' : (PLAY as readonly string[]).includes(screen) || screen === 'paywall' ? 'home' : screen as Screen, then };
+    show('paywall');
+  };
+  const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
+  const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
   const [learnFile] = useState(loadDone), [done, setDone] = useState(learnFile.data), [lesson, setLesson] = useState(0);
-  const learn = (i: number) => { setLesson(i); go('lesson'); };
+  const learn = (i: number) => open({ lesson: i }, () => { setLesson(i); show('lesson'); });
   const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
   // A damaged lessons or stars file is not saved over (no pay, as for a failed save) until the player starts again on Home.
   const [hurt, setHurt] = useState({ learn: learnFile.damaged, stars: starFile.damaged });
@@ -58,7 +71,7 @@ function Root() {
   const startFresh = () => setHurt(startAgain(hurt, profileDamaged(), { reset: resetProfile, learn: () => saveDone([]), stars: () => saveStars({}),
     mark: k => { const p = profile(); return keep({ ...p, repaid: [...new Set([...(p.repaid ?? []), ...k])] }); } }));
   const repaid = (k: 'learn' | 'stars') => !!profile().repaid?.includes(k);
-  const play = (i: number) => { setScen(i); go('scenario'); };
+  const play = (i: number) => open('scenario', () => { setScen(i); show('scenario'); });
   // A scenario cleared: its new stars pay once, and only when saved; a first clear also counts toward the feats.
   // shortcut: tries start again when the scenario is left, so the par star can be retried from 1; keep them per table if that matters.
   const cleared = (s: Scenario, tries: number, guideOff: boolean): Clear => {
@@ -83,7 +96,7 @@ function Root() {
     });
     return () => sub.remove();
   }, [daily]);
-  const playDay = (k: string) => { setDay(k); go('daily'); };
+  const playDay = (k: string) => open('daily', () => { setDay(k); show('daily'); });
   const arm = (on: boolean) => { const g = armChalk(daily, on); if (g !== daily && saveDaily(g)) setDaily(g); };
   // A quick match ended: an armed charge pays the match pay again on a win, only when its spending is saved. unchalk
   // gives the charge back when the doubled pay could not be saved (spent = the state before the spend).
@@ -132,12 +145,14 @@ function Root() {
   const tourMatch = () => tm({ get: () => runRef.current, put: putRun, pay: payOut, keep: (x) => { runRef.current = x; saveRun(x); } });
   const match = useRef<TourMatch | undefined>(undefined); // fixed while the match screen is up: the run changes under it
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
+  const playing = (PLAY as readonly string[]).includes(screen);
+  // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball (never under a match in play).
+  useEffect(() => { if (!CLIP && !playing && freeMatch(set, full) !== set) setSet(s => freeMatch(s, full)); }, [full, playing]);
   const first = useRef(true);
   useEffect(() => { if (first.current) first.current = false; else saveSettings(set); }, [set]);
   useEffect(() => { if (done.length >= PENCIL_AT) unlockCue('surveyor'); }, []); // also at launch: lessons passed before cues existed still count
   useEffect(matchLeft, []); // the app was closed in a match that counts for the Unbeaten streak: a loss, as leaving it is
   // The lock follows the place: the menus are one way up (settings.menus), a match, lesson or table its own (settings.orient).
-  const playing = (PLAY as readonly string[]).includes(screen);
   useEffect(() => cloud.onMenu(!playing), [playing]); // the cloud save pushes and pulls only from a menu: a pushed open match would be scored as left
   useEffect(() => { ScreenOrientation.lockAsync(playing ? LOCKS[set.orient] : MENU_LOCKS[set.menus]).catch(() => {}); }, [playing, set.orient, set.menus]);
   useEffect(() => { // Android back: from a menu page to home
@@ -147,10 +162,10 @@ function Root() {
   return <>
     <StatusBar style="light" />
     {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onQuit={() => go('home')} />
-      : screen === 'lesson' ? <Game key={lesson} set={set} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => setLesson(lesson + 1)} onQuit={() => go('learn')} />
-      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => setScen(scen + 1) : undefined} onQuit={() => go('scenarios')} />
+      : screen === 'lesson' ? <Game key={lesson} set={set} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
+      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => { match.current = tourMatch(); if (match.current) go('tourMatch'); }} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} />}
   </>;
 }
