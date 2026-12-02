@@ -4,7 +4,7 @@ import { C, CLOTHS, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
-import { Keys, Txt, TYPE } from '../slab';
+import { Chip, Keys, Txt, TYPE } from '../slab';
 
 // A setting: its name, an optional line on what it does, and its keys. Landscape: one row, every key group on one left
 // edge. Portrait: a column, so name, note and keys each start at the gutter.
@@ -29,7 +29,8 @@ function Line({ label, note, children }: { label: string; note?: string; childre
 export function SettingsPage({ set, change, go }: Props) {
   const { land, side, pad } = useFrame();
   return (
-    <Shell title="Settings" back={() => go('home')}>
+    // The account sits in the strip: the settings rows fill a landscape phone.
+    <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
       <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 10, gap: land ? 8 : 20 }}>
         <Line label="Calling">
           <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />

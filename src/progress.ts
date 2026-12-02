@@ -14,6 +14,8 @@ export const passPlayPay = (day: string, lost: string) => passPlay(profile(), da
 let me: Profile | null = null, damaged = false;
 const load = () => { const l = loadProfile(); damaged = l.damaged; return l.data; };
 export const profile = () => (me ??= load());
+// A pull wrote new files (src/account/sync.ts): the next read loads them.
+export const reloadProfile = () => { me = null; };
 // Save the profile. false = not saved, and the profile in memory stays as on disk: the write failed, or the files on
 // the phone are damaged and the player has not chosen to start again, so they stay there to recover.
 export function keep(p: Profile) { profile(); if (damaged || !saveProfile(p)) return false; me = p; return true; }
