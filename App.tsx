@@ -24,7 +24,7 @@ import { type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { CLIP, CLIP_TIER } from './src/clip';
-import { cloud, unlock } from './src/account/device';
+import { atMenu, cloud, unlock } from './src/account/device';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
 
@@ -165,7 +165,7 @@ function Root({ full }: { full: boolean }) {
   useEffect(() => { if (done.length >= PENCIL_AT) unlockCue('surveyor'); }, []); // also at launch: lessons passed before cues existed still count
   useEffect(matchLeft, []); // the app was closed in a match that counts for the Unbeaten streak: a loss, as leaving it is
   // The lock follows the place: the menus are one way up (settings.menus), a match, lesson or table its own (settings.orient).
-  useEffect(() => cloud.onMenu(!playing), [playing]); // the cloud save pushes and pulls only from a menu: a pushed open match would be scored as left
+  useEffect(() => atMenu(!playing), [playing]); // the cloud save pushes and pulls only from a menu: a pushed open match would be scored as left
   useEffect(() => { ScreenOrientation.lockAsync(playing ? LOCKS[set.orient] : MENU_LOCKS[set.menus]).catch(() => {}); }, [playing, set.orient, set.menus]);
   useEffect(() => { // Android back: from a menu page to home
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go('home'); return true; } return false; });

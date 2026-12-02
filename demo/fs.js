@@ -5,9 +5,14 @@ const k = n => 'runout:' + n, mem = new Map();
 const store = (() => {
   try { const s = globalThis.localStorage; s.setItem(k('.probe'), '1'); s.removeItem(k('.probe')); return s; } catch { return null; }
 })();
+// /play open in two tabs: once the other one saved, this tab's copy in memory is old, so it writes nothing more (its saves
+// return false) and never puts back an old account id or progress. src/account/device.ts reloads it at the next menu.
+let stale = false;
+if (store) globalThis.addEventListener?.('storage', e => { if (e.key === null || e.key.startsWith('runout:')) stale = true; });
+const own = () => { if (stale) throw new Error('another tab saved: this one reloads'); };
 const get = n => (store ? store.getItem(k(n)) : mem.get(n) ?? null);
-const set = (n, t) => (store ? store.setItem(k(n), t) : mem.set(n, t));
-const drop = n => (store ? store.removeItem(k(n)) : mem.delete(n));
+const set = (n, t) => { own(); return store ? store.setItem(k(n), t) : mem.set(n, t); };
+const drop = n => { own(); return store ? store.removeItem(k(n)) : mem.delete(n); };
 // Ask once that the browser not clear the saves under storage pressure; a refusal changes nothing.
 if (store) globalThis.navigator?.storage?.persist?.().catch(() => {});
 

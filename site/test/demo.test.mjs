@@ -44,6 +44,16 @@ test('the web saves are localStorage keys runout:<name> and survive a reload', a
   assert.equal(b.loadJson('profile'), '{"xp":9}');
   delete globalThis.localStorage;
 });
+test('a tab whose saves another tab changed writes nothing more', async () => {
+  const heard = []; globalThis.addEventListener = (t, f) => { if (t === 'storage') heard.push(f); };
+  const ls = shelf(), tab = await files('tabs', ls);
+  assert.equal(tab.saveJson('account', { id: 'OLD' }), true);
+  ls.setItem('runout:account.json', '{"id":"NEW"}'); for (const f of heard) f({ key: 'runout:account.json' }); // the other tab linked
+  assert.equal(tab.saveJson('account', { id: 'OLD', sync: false }), false, 'the stale tab cannot write');
+  assert.equal(ls.getItem('runout:account.json'), '{"id":"NEW"}', 'the other tab\'s account stays');
+  for (const f of heard) f({ key: 'ref' }); // a key that is not a save changes nothing more
+  delete globalThis.addEventListener; delete globalThis.localStorage;
+});
 test('full or blocked web storage never throws out of a save', async () => {
   const full = await files('full', shelf(2)); // the probe fits; a third file is one too many
   assert.equal(full.saveJson('a', { n: 1 }), true);
