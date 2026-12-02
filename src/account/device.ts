@@ -8,6 +8,7 @@ import { profile, reloadProfile } from '../progress';
 import { CLIP } from '../clip';
 import { KEYS } from './keys';
 import { syncer } from './sync';
+import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker } from './unlock';
 
 export const cloud = syncer({
@@ -19,13 +20,12 @@ export const cloud = syncer({
 });
 onStale(cloud.stale);
 
-// A menu or a table is on screen (App.tsx). /play open in two tabs: when the other tab saves, this one's files are old
-// (demo/fs.js then refuses its writes and sends runout:stale), so it reloads at once on a menu, or back on a menu after the table: a reload
-// under a table would lose the match.
-let menu = false, stale = false;
-const reload = () => { if (menu && stale) location.reload(); };
-if (Platform.OS === 'web' && typeof window !== 'undefined') window.addEventListener('runout:stale', () => { stale = true; reload(); });
-export const atMenu = (on: boolean) => { menu = on; cloud.onMenu(on); reload(); };
+// A menu or a table is on screen (App.tsx). On the web a stale tab reloads on a menu while visible (src/account/tab.ts).
+const tab = staleTab(() => location.reload(), () => document.visibilityState === 'visible');
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('runout:stale', tab.stale); document.addEventListener('visibilitychange', tab.shown);
+}
+export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); };
 
 const sdk: Sdk = {
   configure: (apiKey, appUserID) => Purchases.configure({ apiKey, appUserID }), listen: f => Purchases.addCustomerInfoUpdateListener(f),
