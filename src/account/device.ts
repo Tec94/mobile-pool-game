@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import { getRandomBytes } from 'expo-crypto';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { dropJson, loadJson, onStale, saveJson } from '../progress/save';
-import { reloadProfile } from '../progress';
+import { profile, reloadProfile } from '../progress';
 import { CLIP } from '../clip';
 import { KEYS } from './keys';
 import { syncer } from './sync';
@@ -43,4 +43,5 @@ const faked = (full: boolean, q: URLSearchParams): Sdk => {
 export const unlock = unlocker({
   key: fake ? 'qa' : CLIP ? '' : KEYS[Platform.OS as keyof typeof KEYS] ?? '', ios: Platform.OS === 'ios', store: Platform.OS !== 'web',
   sdk: fake && qa ? faked(fake === 'full', qa) : sdk, acc: cloud.account, keep: cloud.keep, push: cloud.stale,
+  played: () => profile().xp > 0,
 });

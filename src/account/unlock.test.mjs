@@ -10,11 +10,11 @@ const ID = 'A'.repeat(26), ID2 = 'B'.repeat(26);
 const info = (on, original = '7') => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: original });
 
 // A device: the account, RevenueCat's answers (a function throws or answers late), and every call it got.
-function device({ key = 'k', ios = false, store = true, acc = {}, sdk = {} } = {}) {
+function device({ key = 'k', ios = false, store = true, played = false, acc = {}, sdk = {} } = {}) {
   const calls = [], s = { a: { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false, ...acc }, pushes: 0, told: [], listener: null };
   const call = (n, def) => async (...a) => { calls.push([n, ...a]); const r = n in sdk ? sdk[n] : def; return typeof r === 'function' ? r(...a) : r; };
   const u = unlocker({
-    key, ios, store, acc: () => s.a, keep: a => (s.nokeep ? false : ((s.a = a), true)), push: () => { s.pushes++; },
+    key, ios, store, acc: () => s.a, keep: a => (s.nokeep ? false : ((s.a = a), true)), push: () => { s.pushes++; }, played: () => played,
     sdk: {
       configure: (k, id) => { calls.push(['configure', k, id]); if (sdk.configure) sdk.configure(); }, listen: f => { s.listener = f; },
       info: call('info', info(false)), sync: call('sync', undefined), logIn: call('logIn', info(false)), restore: call('restore', info(false)),
@@ -85,14 +85,17 @@ test('iOS: the receipt is synced once, and account.json remembers it after Reven
   await d.u.start(); eq(d.calls.length, 4, 'once a launch');
 });
 
-test('iOS: open until RevenueCat first answered after the receipt sync, so an offline buyer of the paid app keeps it', async () => {
-  const off = device({ ios: true, sdk: { info: fail } }), s = { tier: 5, aiGame: 9 };
-  await off.u.start(); eq([off.u.full(), freeMatch(s, off.u.full())], [true, s], 'offline first launch: open, the saved setup kept');
-  const d = device({ ios: true, sdk: { info: info(false, null) } });
+test('iOS: a device with a save from before the key waits for RevenueCat after the receipt sync; a fresh install does not', async () => {
+  const off = device({ ios: true, played: true, sdk: { info: fail } }), s = { tier: 5, aiGame: 9 };
+  await off.u.start(); eq([off.u.full(), freeMatch(s, off.u.full()), off.s.a.old], [true, s, true], 'XP > 0, offline: open, the saved setup kept, decided');
+  const fresh = device({ ios: true, sdk: { info: fail } });
+  await fresh.u.start(); eq([fresh.u.full(), fresh.s.a.old], [false, false], 'a fresh install offline: locked, decided');
+  const kept = device({ ios: true, played: true, acc: { old: false }, sdk: { info: fail } }); eq(kept.u.full(), false, 'decided once: XP earned later does not open it');
+  eq(device({ played: true, sdk: { info: fail } }).u.full(), false, 'Android: never waits');
+  const d = device({ ios: true, played: true, sdk: { info: info(false, null) } });
   d.u.start(); eq(d.u.full(), true, 'asking');
   await new Promise(r => setTimeout(r, 0)); eq([d.u.full(), d.s.told], [false, [false]], 'answered: the free slice');
-  const later = device({ ios: true, acc: { synced: true }, sdk: { info: fail } }); await later.u.start(); eq(later.u.full(), false, 'answered before: the cache');
-  const andr = device({ sdk: { info: fail } }); await andr.u.start(); eq(andr.u.full(), false, 'Android: the cache');
+  const later = device({ ios: true, played: true, acc: { synced: true, old: true }, sdk: { info: fail } }); await later.u.start(); eq(later.u.full(), false, 'answered before: the cache');
 });
 
 test('buying: done unlocks and turns sync on with a push; cancel is silent; owned and fail change nothing', async () => {

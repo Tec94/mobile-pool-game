@@ -38,16 +38,23 @@ export interface Sdk {
 }
 // key = this platform's public key ('' = purchases off); store = Apple or Google sells (not the web); keep = the account's
 // save (sync.ts); push = saveJson's mark, so a linked account pushes after the usual wait.
-export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: () => Account; keep: (a: Account) => boolean; push: () => void }
+// played = a save exists from before this launch (profile XP > 0).
+export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: () => Account; keep: (a: Account) => boolean; push: () => void; played: () => boolean }
 // charged = the store took the payment but the answer has no entitlement yet; pending = it waits for approval (Ask to Buy,
 // a Google pending payment): the listener unlocks when it completes.
 export type Bought = 'done' | 'charged' | 'pending' | 'cancel' | 'owned' | 'fail';
 
 export function unlocker(io: Io) {
   let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
-  // iOS before RevenueCat first answered after the receipt sync: this could be a buyer of the paid app, so nothing is
-  // locked (offline they keep what they paid for, and App.tsx rewrites no saved setup) until that answer.
-  const waiting = () => io.ios && !synced && !io.acc().synced;
+  // iOS before RevenueCat first answered after the receipt sync.
+  const unsynced = () => io.ios && !synced && !io.acc().synced;
+  // Could this device have bought the paid app? Decided once, at the first launch with a key, and kept in account.json:
+  // a save from before that launch (played). A fresh install says no, so a non-payer offline is not open for ever.
+  let old = io.acc().old;
+  const mayOwn = () => { if (old === undefined) { old = io.played(); io.keep({ ...io.acc(), old }); } return old; };
+  // A possible buyer of the paid app before that answer: nothing is locked (offline they keep what they paid for, and
+  // App.tsx rewrites no saved setup) until it comes.
+  const waiting = () => !!io.key && unsynced() && mayOwn();
   const full = () => !io.key || waiting() || (live ?? io.acc().full);
   const safe = <T,>(f: () => Promise<T>) => f().then(r => r, () => undefined);
   // What RevenueCat says: in memory at once, and cached for an offline launch (a failed cache save still holds in memory).
@@ -69,7 +76,7 @@ export function unlocker(io: Io) {
       try { io.sdk.configure(io.key, io.acc().id); io.sdk.listen(c => set(c)); } catch { return; }
       const c = await safe(io.sdk.info);
       if (c) set(c);
-      if (waiting() && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d, true); }
+      if (unsynced() && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d, true); }
     },
     // The id changed (a link, src/account/sync.ts): RevenueCat follows it. Custom ids do not merge purchases, so a device
     // that had bought in its store restores, which moves the purchase to this id (spec section 1).
