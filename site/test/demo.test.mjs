@@ -47,7 +47,8 @@ test('the web saves are localStorage keys runout:<name> and survive a reload', a
 test('a tab whose saves another tab changed writes nothing more', async () => {
   const heard = []; globalThis.addEventListener = (t, f) => { if (t === 'storage') heard.push(f); };
   const ls = shelf(), tab = await files('tabs', ls);
-  assert.equal(tab.saveJson('account', { id: 'OLD' }), true);
+  for (const f of heard) { f({ key: 'runout:.probe' }); f({ key: 'runout:settings.new.json' }); } // a tab opening, a save on its way
+  assert.equal(tab.saveJson('account', { id: 'OLD' }), true, 'not stale: two tabs opening must not reload each other for ever');
   ls.setItem('runout:account.json', '{"id":"NEW"}'); for (const f of heard) f({ key: 'runout:account.json' }); // the other tab linked
   assert.equal(tab.saveJson('account', { id: 'OLD', sync: false }), false, 'the stale tab cannot write');
   assert.equal(ls.getItem('runout:account.json'), '{"id":"NEW"}', 'the other tab\'s account stays');

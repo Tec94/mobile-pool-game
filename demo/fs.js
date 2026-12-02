@@ -6,9 +6,14 @@ const store = (() => {
   try { const s = globalThis.localStorage; s.setItem(k('.probe'), '1'); s.removeItem(k('.probe')); return s; } catch { return null; }
 })();
 // /play open in two tabs: once the other one saved, this tab's copy in memory is old, so it writes nothing more (its saves
-// return false) and never puts back an old account id or progress. src/account/device.ts reloads it at the next menu.
+// return false) and never puts back an old account id or progress. src/account/device.ts hears runout:stale and reloads
+// it at the next menu. Only a save file counts: the probe above runs at every page load, and a .new file is a save on its
+// way, so counting them would make two open tabs reload each other for ever.
 let stale = false;
-if (store) globalThis.addEventListener?.('storage', e => { if (e.key === null || e.key.startsWith('runout:')) stale = true; });
+if (store) globalThis.addEventListener?.('storage', e => {
+  if (stale || (e.key !== null && !/^runout:.+(?<!\.new)\.json$/.test(e.key))) return;
+  stale = true; globalThis.dispatchEvent?.(new Event('runout:stale'));
+});
 const own = () => { if (stale) throw new Error('another tab saved: this one reloads'); };
 const get = n => (store ? store.getItem(k(n)) : mem.get(n) ?? null);
 const set = (n, t) => { own(); return store ? store.setItem(k(n), t) : mem.set(n, t); };
