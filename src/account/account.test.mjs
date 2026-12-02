@@ -1,8 +1,8 @@
 // Run: npm test. Progress between devices (src/account/account.ts): every data-safety rule of the crossplatform spec,
-// with the files, the server and the screen faked, and a maxed-out save measured against the server's 32 KB cap.
+// with the files, the server and the screen faked, and a maxed-out save measured against the server's cap.
 import assert from 'node:assert';
 import test from 'node:test';
-import { adopt, B32, clean, FILES, forget, link, makeId, pull, push, readAccount, recover, redeem, refused } from './account.ts';
+import { adopt, B32, clean, FILES, forget, link, load, makeId, pull, push, readAccount, redeem, refused } from './account.ts';
 import { CUE_IDS } from '../progress/cues.ts';
 import { FEATS, NEW } from '../progress/profile.ts';
 import { SCENARIOS } from '../scenarios/data.ts';
@@ -14,13 +14,15 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
 const ID = 'A'.repeat(26), ID2 = 'B'.repeat(26), DAMAGED = undefined;
 const prof = xp => JSON.stringify({ ...NEW, xp });
-// A phone: files by name (a key holding undefined = damaged), the account, a table or a menu, and the server's answers in order.
+// A phone: files by name (a key holding undefined = damaged), the account, a table or a menu, and the server's answers in
+// order. s.fail = names whose writes fail; s.nokeep = the account save fails.
 function phone(files = {}, acc = {}, answers = []) {
-  const disk = { ...files }, calls = [], writes = [], s = { menu: true, a: { v: 1, id: ID, full: false, rev: 3, dirty: false, sync: true, ...acc } };
+  const disk = { ...files }, calls = [], writes = [], s = { menu: true, fail: [], nokeep: false, a: { v: 1, id: ID, full: false, rev: 3, dirty: false, sync: true, ...acc } };
   const io = {
-    acc: () => s.a, keep: a => ((s.a = a), true),
+    acc: () => s.a, keep: a => (s.nokeep ? false : ((s.a = a), true)), last: null,
     load: n => (n in disk ? disk[n] : null),
-    write: (n, t) => (writes.push(n), (disk[n] = t), true),
+    write: (n, t) => (s.fail.includes(n) ? false : (writes.push(n), (disk[n] = t), true)),
+    drop: n => (s.fail.includes(n) ? false : (writes.push('-' + n), delete disk[n], true)),
     menu: () => s.menu,
     api: async (path, body) => { calls.push([path, body]); const r = answers.shift(); return typeof r === 'function' ? r() : r ?? null; },
   };
@@ -40,11 +42,11 @@ test('ids and codes: made from random bytes, typed forgivingly', () => {
 
 test('the account file: new, kept, or damaged (not saved over)', () => {
   const fresh = readAccount(null, () => ID);
-  eq(fresh, { a: { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false }, made: true }, 'first launch: a new account to save, sync off');
+  eq(fresh, { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false }, 'first launch: a new account, sync off');
   const kept = { v: 1, id: ID2, full: true, rev: 9, dirty: false, sync: true };
-  eq(readAccount(JSON.stringify(kept), () => ID), { a: kept, made: false }, 'read back as saved');
+  eq(readAccount(JSON.stringify(kept), () => ID), kept, 'read back as saved');
   for (const t of [undefined, '{"id":"short","rev":1}', '{"id":"' + ID + '","rev":-1}'])
-    eq(readAccount(t, () => ID2), { a: { v: 1, id: ID2, full: false, rev: 0, dirty: true, sync: false }, made: false }, `damaged ${t}: a new id, sync off, not saved`);
+    eq(readAccount(t, () => ID2), { v: 1, id: ID2, full: false, rev: 0, dirty: true, sync: false }, `damaged ${t}: a new id, sync off`);
 });
 
 test('pull: a null never replaces a file, a damaged file is never written over, and nothing is marked dirty', async () => {
@@ -52,11 +54,14 @@ test('pull: a null never replaces a file, a damaged file is never written over, 
   eq(await pull(p.io), true, 'files written');
   eq([p.disk.profile, p.disk.daily, p.disk.learn], [prof(50), DAMAGED, '["aim"]'], 'profile replaced; damaged daily and null learn untouched');
   eq(p.writes, ['profile'], 'only the profile was written, through the pull write');
-  eq(p.s.a, { v: 1, id: ID, full: false, rev: 5, dirty: false, sync: true }, 'the rev moves, dirty stays false');
+  const ok = phone({ profile: prof(10) }, {}, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50) }) } }]);
+  eq([await pull(ok.io), ok.s.a], [true, { v: 1, id: ID, full: false, rev: 5, dirty: false, sync: true }], 'the rev moves, dirty stays false');
   const same = phone({ profile: prof(10) }, { rev: 5 }, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50) }) } }]);
   eq([await pull(same.io), same.writes], [false, []], 'same rev: nothing new');
   const bad = phone({ profile: prof(10) }, {}, [{ status: 200, body: { rev: 5, data: bundle({ learn: '{"not":"a list"}' }) } }]);
   eq([await pull(bad.io), bad.writes, bad.s.a.rev], [null, [], 3], 'a file the game cannot read is refused whole');
+  const twice = phone({ profile: prof(50) }, { rev: 2 }, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50) }) } }]);
+  eq([await pull(twice.io), twice.writes, twice.s.a.rev], [false, [], 5], 'the same text is not written again');
 });
 
 test('push: only when synced and dirty, never while a file is damaged', async () => {
@@ -112,24 +117,83 @@ test('link: sync on, the save pushed first, a code back; nothing to link from da
   eq(await link(phone({}, {}, [{ status: 429, body: {} }]).io), 'slow'); eq(await link(phone({}, {}, []).io), 'offline');
 });
 
-test('redeem and recovery key: found for the player to confirm, then adopted; refused on a device with the unlock', async () => {
+test('redeem and recovery key: found for the player to confirm, then adopted whole; refused on a device with the unlock', async () => {
   const there = { status: 200, body: { rev: 4, data: bundle({ profile: prof(300), scenarios: '{"a":7}' }) } };
-  const p = phone({ profile: prof(120), scenarios: '{"b":1}', daily: '{"stars":{}}' }, { id: ID, sync: false, rev: 0, dirty: true }, [{ status: 200, body: { id: ID2 } }, there]);
-  const f = await redeem(' abcd-1234 ', p.io);
+  const p = phone({ profile: prof(120), scenarios: '{"b":1}', tournament: '{"v":1}' }, { id: ID, sync: false, rev: 0, dirty: true }, [{ status: 200, body: { id: ID2 } }, there]);
+  const id = await redeem(' abcd-1234 ', p.io), f = await load(id, p.io, 'code');
   eq(p.calls, [['/api/redeem', { code: 'ABCD1234' }], ['/api/load', { id: ID2 }]]);
   eq([f.mine, f.theirs], [120, 300], 'both XP totals, for the confirmation');
   eq(adopt(f, p.io), true);
   eq(p.s.a, { v: 1, id: ID2, full: false, rev: 4, dirty: false, sync: true }, 'the linked id, its rev, sync on, not dirty');
-  eq([p.disk.profile, p.disk['profile.lost'], p.disk['scenarios.lost'], p.disk.daily, 'daily.lost' in p.disk], [prof(300), prof(120), '{"b":1}', '{"stars":{}}', false], 'replaced files go to .lost; a null keeps the local daily');
+  eq([p.disk.profile, p.disk['profile.lost'], p.disk['scenarios.lost'], p.disk['tournament.lost']], [prof(300), prof(120), '{"b":1}', '{"v":1}'], 'this phone\'s files go to .lost');
+  eq('tournament' in p.disk, false, 'a run the linked save has none of is gone: it cannot be paid into the linked account');
   eq(await redeem('ABCD1234', phone({}, {}, [{ status: 404, body: {} }]).io), 'code', 'wrong or spent');
   eq(await redeem('ABC', phone().io), 'code', 'not a code: no call');
-  eq(await recover(ID2.toLowerCase(), phone({}, {}, [{ status: 404, body: {} }]).io), 'key', 'no save for that key');
-  eq((await recover(ID2, phone({}, {}, [there]).io)).id, ID2);
+  eq(await load(ID2.toLowerCase(), phone({}, {}, [{ status: 404, body: {} }]).io), 'key', 'no save for that key');
+  eq((await load(ID2, phone({}, {}, [there]).io)).id, ID2);
   const full = phone({}, { full: true });
-  eq([await redeem('ABCD1234', full.io), await recover(ID2, full.io), full.calls], ['full', 'full', []], 'this device has the unlock: refused before any call');
+  eq([await redeem('ABCD1234', full.io), await load(ID2, full.io), full.calls], ['full', 'full', []], 'this device has the unlock: refused before any call');
   eq([refused(true, false), refused(true, true), refused(false, false)], [true, false, false], 'only a full device adopting an id without the unlock');
-  const d = phone({ profile: DAMAGED }, {}); adopt({ id: ID2, rev: 2, data: bundle({ profile: prof(5) }), mine: 0, theirs: 5 }, d.io);
-  eq(d.disk.profile, DAMAGED, 'adopting never writes over a damaged file');
+});
+
+test('finding 1: Start again over a damaged file never replaces the server copy', async () => {
+  // The profile is damaged; a pull takes the other files but holds rev 0, dirty.
+  const p = phone({ profile: DAMAGED, learn: '["aim"]' }, { rev: 3 }, [{ status: 200, body: { rev: 9, data: bundle({ profile: prof(800), learn: '["aim","power"]' }) } }]);
+  await pull(p.io);
+  eq([p.disk.profile, p.disk.learn, p.s.a.rev, p.s.a.dirty], [DAMAGED, '["aim","power"]', 0, true]);
+  // Start again: a fresh profile. The push goes at rev 0, gets a 409, and the XP rule gives the server's good copy back.
+  p.disk.profile = prof(0);
+  p.io.api = async (path, body) => (eq([path, body.rev], ['/api/save', 0]), { status: 409, body: { rev: 9, data: bundle({ profile: prof(800), learn: '["aim","power"]' }) } });
+  eq(await push(p.io), true);
+  eq([p.disk.profile, p.s.a.rev, p.s.a.dirty], [prof(800), 9, false]);
+  // adopt over a damaged file: rev 0 too.
+  const d = phone({ profile: DAMAGED }, {}); adopt({ id: ID2, rev: 2, data: bundle({ profile: prof(5), daily: '{"stars":{}}' }), mine: 0, theirs: 5 }, d.io);
+  eq([d.disk.profile, d.disk.daily, d.s.a.rev, d.s.a.dirty], [DAMAGED, '{"stars":{}}', 0, true], 'adopting never writes over a damaged file, nor holds the rev');
+});
+
+test('finding 2: a failed write while adopting keeps rev 0, so the next pull takes the server copy again', async () => {
+  const p = phone({ profile: prof(10), learn: '["aim"]' }, { sync: false });
+  p.s.fail = ['learn'];
+  const f = { id: ID2, rev: 6, data: bundle({ profile: prof(90), learn: '["aim","power"]' }), mine: 10, theirs: 90 };
+  eq(adopt(f, p.io), true);
+  eq([p.s.a.id, p.s.a.rev, p.s.a.dirty, p.disk.learn], [ID2, 0, false, '["aim"]']);
+  p.s.fail = []; p.io.api = async () => ({ status: 200, body: { rev: 6, data: f.data } });
+  eq(await pull(p.io), true); eq([p.disk.learn, p.s.a.rev], ['["aim","power"]', 6], 'taken again');
+  // A .lost that cannot be written: nothing changes at all.
+  const q = phone({ profile: prof(10) }, { sync: false }); q.s.fail = ['profile.lost'];
+  eq([adopt(f, q.io), q.s.a.id, q.disk.profile], [false, ID, prof(10)]);
+  // The account cannot be saved: no file is written.
+  const r = phone({ profile: prof(10) }, { sync: false }); r.s.nokeep = true;
+  eq([adopt(f, r.io), r.disk.profile], [false, prof(10)]);
+  // A failed write in a pull keeps the rev, so the next pull tries again.
+  const s = phone({ profile: prof(10) }, {}, [{ status: 200, body: { rev: 7, data: bundle({ profile: prof(90) }) } }]); s.s.fail = ['profile'];
+  await pull(s.io); eq(s.s.a.rev, 3);
+});
+
+test('finding 4: a 409 that holds this phone\'s own last push takes the rev and stays dirty', async () => {
+  const p = phone({ profile: prof(10) }, { dirty: true }, [null]); // the 200 was lost
+  await push(p.io); eq([p.s.a.rev, p.s.a.dirty], [3, true]);
+  p.io.api = async () => ({ status: 409, body: { rev: 4, data: bundle({ profile: prof(10), daily: '{"stars":{}}' }) } });
+  eq(await push(p.io), false);
+  eq([p.s.a.rev, p.s.a.dirty, 'profile.lost' in p.disk], [4, true, false], 'not lost to its own older push');
+});
+
+test('413, 400 and 503: a save the server will not take says so; a fault is silent', async () => {
+  for (const [status, want] of [[413, 'size'], [400, 'bad'], [503, false], [429, false]]) {
+    const p = phone({ profile: prof(10) }, { dirty: true }, [{ status, body: {} }]);
+    eq([await push(p.io), p.s.a.dirty], [want, true], String(status));
+  }
+  eq(await link(phone({ profile: prof(10) }, { dirty: true }, [{ status: 413, body: {} }]).io), 'size', 'link names it');
+  eq(await link(phone({}, {}, [{ status: 503, body: {} }]).io), 'offline');
+});
+
+test('(b) .lost: one set per replace, never over a bigger earlier loss', async () => {
+  const p = phone({ profile: prof(10), learn: '["aim"]', 'daily.lost': '{"old":1}' }, { dirty: true }, [{ status: 409, body: { rev: 6, data: bundle({ profile: prof(90) }) } }]);
+  await push(p.io);
+  eq([p.disk['profile.lost'], p.disk['learn.lost'], 'daily.lost' in p.disk], [prof(10), '["aim"]', false], 'the set holds this bundle only');
+  const q = phone({ profile: prof(10), 'profile.lost': prof(5000) }, { dirty: true }, [{ status: 409, body: { rev: 6, data: bundle({ profile: prof(90) }) } }]);
+  await push(q.io);
+  eq([q.disk['profile.lost'], q.disk.profile], [prof(5000), prof(90)], 'a bigger loss stays');
 });
 
 test('delete the cloud save: sync off, everything pushed again on the next link', async () => {
@@ -138,7 +202,7 @@ test('delete the cloud save: sync off, everything pushed again on the next link'
   const q = phone({}, { rev: 5 }); eq([await forget(q.io), q.s.a.sync], ['offline', true], 'no answer: nothing changes');
 });
 
-test('a maxed-out save fits the 32 KB cap of PUT /api/save', () => {
+test('a maxed-out save fits the 256 KB cap of PUT /api/save', () => {
   const r = (lo, hi) => lo + Math.random() * (hi - lo);
   const profile = { ...NEW, xp: 412345, coins: 98765, owned: [...CUE_IDS], cue: CUE_IDS[CUE_IDS.length - 1],
     feats: Object.fromEntries(Object.keys(FEATS).map(k => [k, { play: 999, scen: 99 }])),
@@ -155,6 +219,6 @@ test('a maxed-out save fits the 32 KB cap of PUT /api/save', () => {
     learn: JSON.stringify(LESSONS.map(l => l.id)), tournament: JSON.stringify(run) };
   eq(Object.keys(data), [...FILES]);
   const bytes = Buffer.byteLength(JSON.stringify({ id: ID, rev: 123456, data }));
-  console.log(`account: maxed-out save is ${bytes} bytes (${(bytes / 1024).toFixed(1)} KB) of 32768; files:`, Object.fromEntries(FILES.map(k => [k, data[k].length])));
-  assert(bytes <= 32 * 1024, `${bytes} bytes`);
+  console.log(`account: maxed-out save is ${bytes} bytes (${(bytes / 1024).toFixed(1)} KB) of 262144; files:`, Object.fromEntries(FILES.map(k => [k, data[k].length])));
+  assert(bytes <= 256 * 1024, `${bytes} bytes`);
 });

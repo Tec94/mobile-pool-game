@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Clipboard, StyleSheet, TextInput, View } from 'react-native';
 import type { Fail, Found } from '../../account/account';
-import { account, adopt, forget, link, recover, redeem } from '../../account/sync';
+import { cloud } from '../../account/device';
 import { C, CREAM, DARK, FONT, type Paint } from '../../theme';
 import type { Props } from '../Menus';
 import { Shell, useFrame } from '../shell';
@@ -12,6 +12,7 @@ import { num, Slab, Txt, TYPE } from '../slab';
 const SAY: Record<Fail, string> = {
   offline: 'No connection. Try again.', code: 'Wrong or expired code.', key: 'No cloud save for that key.', slow: 'Too many tries. Wait a minute.',
   full: 'This device has the unlock: make the code here and enter it on the other device.', damaged: 'Your saves could not be read. Start again on Home first.',
+  size: 'Your save is too large to sync.', bad: 'The server did not take this save.',
 };
 const WARN: Paint = [C.warn, '#A33A30'], DELETED = 'Cloud save deleted.';
 // 4 by 4, easier to read out; typing takes the spaces back out (account.ts clean).
@@ -36,7 +37,7 @@ function Field({ value, set, len, name }: { value: string; set: (v: string) => v
 export function Account({ go }: Pick<Props, 'go'>) {
   const { land, side, pad } = useFrame(), [busy, setBusy] = useState(false), [say, setSay] = useState(''), [, tick] = useState(0);
   const [code, setCode] = useState<{ code: string; expires: number } | null>(null), [typed, setTyped] = useState(''), [key, setKey] = useState('');
-  const [found, setFound] = useState<Found | null>(null), [copied, setCopied] = useState(false), [sure, setSure] = useState(false), a = account();
+  const [found, setFound] = useState<Found | null>(null), [copied, setCopied] = useState(false), [sure, setSure] = useState(false), a = cloud.account();
   const left = code ? Math.ceil((code.expires - Date.now()) / 60000) : 0;
   useEffect(() => { if (!code) return; const t = setInterval(() => tick(n => n + 1), 10000); return () => clearInterval(t); }, [code]); // the minutes left count down
   // One call at a time; a failure says why, and the player tries again.
@@ -46,7 +47,7 @@ export function Account({ go }: Pick<Props, 'go'>) {
     if (typeof r === 'string') setSay(SAY[r as Fail]); else then(r);
   };
   // A save that has progress is replaced only when the player says so, seeing both totals; adopting remounts the app (App.tsx).
-  const take = (f: Found) => { if (f.mine > 0) setFound(f); else if (!adopt(f)) setSay(SAY.offline); };
+  const take = (f: Found) => { if (f.mine > 0) setFound(f); else if (!cloud.adopt(f)) setSay(SAY.offline); };
   if (found) return (
     <Shell title="Account" back={() => setFound(null)}>
       <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16), justifyContent: 'center', alignItems: 'center' }]}>
@@ -58,7 +59,7 @@ export function Account({ go }: Pick<Props, 'go'>) {
         </View>
         <View style={styles.row}>
           <Act label="Keep mine" onPress={() => setFound(null)} />
-          <Act label="Replace" name={`Replace ${num(found.mine)} XP with ${num(found.theirs)} XP`} paint={WARN} onPress={() => { if (!adopt(found)) { setFound(null); setSay(SAY.offline); } }} />
+          <Act label="Replace" name={`Replace ${num(found.mine)} XP with ${num(found.theirs)} XP`} paint={WARN} onPress={() => { if (!cloud.adopt(found)) { setFound(null); setSay(SAY.offline); } }} />
         </View>
       </View>
     </Shell>
@@ -68,11 +69,11 @@ export function Account({ go }: Pick<Props, 'go'>) {
       {code && left > 0 ? <>
         <Txt accessibilityLabel={`Code ${code.code.split('').join(' ')}`} style={styles.code}>{spaced(code.code)}</Txt>
         <Txt style={[styles.label, TYPE.num]}>{`${left} min left`}</Txt>
-      </> : <Act label={busy ? 'Wait…' : 'Make a code'} off={busy} onPress={() => call(link, setCode)} />}
+      </> : <Act label={busy ? 'Wait…' : 'Make a code'} off={busy} onPress={() => call(cloud.link, setCode)} />}
     </Line>
     <Line label="Enter a code">
       <Field value={typed} set={setTyped} len={8} name="Code from your other device" />
-      <Act label="Link" off={busy || !typed.trim()} onPress={() => call(() => redeem(typed), take)} />
+      <Act label="Link" off={busy || !typed.trim()} onPress={() => call(async () => { const id = await cloud.redeem(typed); return id.length === 26 ? cloud.load(id, 'code') : (id as Fail); }, take)} />
     </Line>
   </View>;
   // 344 pt: the key and Copy, or the field and Use, on one line, so a 667 pt landscape phone still fits the column.
@@ -83,11 +84,11 @@ export function Account({ go }: Pick<Props, 'go'>) {
     </Line>
     <Line label="Enter recovery key">
       <Field value={key} set={setKey} len={26} name="Recovery key" />
-      <Act label="Use" off={busy || !key.trim()} onPress={() => call(() => recover(key), take)} />
+      <Act label="Use" off={busy || !key.trim()} onPress={() => call(() => cloud.load(key), take)} />
     </Line>
     <Line label="Cloud save">
       <Act label={sure ? 'Tap again: delete' : 'Delete cloud save'} name={sure ? 'Tap again to delete the cloud save' : 'Delete cloud save'} paint={sure ? WARN : DARK} off={busy || !a.sync}
-        onPress={() => (sure ? call(forget, () => { setCode(null); setSay(DELETED); }) : setSure(true))} />
+        onPress={() => (sure ? call(cloud.forget, () => { setCode(null); setSay(DELETED); }) : setSure(true))} />
     </Line>
   </View>;
   return (

@@ -13,14 +13,17 @@ export type Bundle = Record<Name, string | null>; // each file's JSON text; null
 export interface Account { v: 1; id: string; full: boolean; rev: number; dirty: boolean; sync: boolean }
 export interface Found { id: string; rev: number; data: Bundle; mine: number; theirs: number } // mine, theirs = the profiles' total XP
 // offline = no answer or a server fault; code = a wrong or spent code; key = no save for that key; slow = rate limited;
-// full = this device has the unlock and the other id may not; damaged = a save file could not be read, so there is nothing to link
-export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged';
+// full = this device has the unlock and the other id may not; damaged = a save file could not be read, so there is nothing to link;
+// size = the save is over the server's cap; bad = the server will not take it
+export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged' | 'size' | 'bad';
 export interface Io {
   acc: () => Account; keep: (a: Account) => boolean; // the account in memory, and its save (false = not saved: memory stays)
   load: (name: string) => string | null | undefined; // loadJson: undefined = files there, none readable
   write: (name: string, text: string) => boolean; // the pull's write: atomic like saveJson, but it marks nothing dirty
+  drop: (name: string) => boolean; // dropJson: the file and its backups gone
   menu: () => boolean; // a menu is on screen, not a table: a pushed open match would be scored as left on the other device
   api: (path: string, body: object) => Promise<{ status: number; body: any } | null>; // null = no answer
+  last: Bundle | null; // the bundle this phone last pushed, kept in memory: a 409 that holds it is a 200 whose answer was lost
 }
 
 // 26 chars of 5 random bits: 130 bits. 256 is a multiple of 32, so b & 31 is even.
@@ -30,16 +33,17 @@ export function clean(typed: unknown, len: 8 | 26) {
   const t = typeof typed === 'string' ? typed.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1') : '';
   return t.length === len && [...t].every(c => B32.includes(c)) ? t : null;
 }
-// The account from its text (loadJson). None yet: a new one, made = save it. Damaged: a new one with sync off (it calls
-// nobody) that is not saved, so the damaged file stays until the player links again.
-export function readAccount(text: string | null | undefined, make: () => string): { a: Account; made: boolean } {
+// The account from its text (loadJson). None yet or damaged: a new one with sync off (it calls nobody). The caller saves
+// it only when there was none, so a damaged file stays until the player links again.
+export function readAccount(text: string | null | undefined, make: () => string): Account {
   let o: any = null; try { o = JSON.parse(text ?? 'null'); } catch {}
-  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { a: { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true }, made: false };
-  return { a: { v: 1, id: make(), full: false, rev: 0, dirty: true, sync: false }, made: text === null }; // dirty: nothing of it is on the server yet
+  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true };
+  return { v: 1, id: make(), full: false, rev: 0, dirty: true, sync: false }; // dirty: nothing of it is on the server yet
 }
-export const xpOf = (profile: string | null) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };
+export const xpOf = (profile: string | null | undefined) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };
 // A device with the unlock must not adopt an id without it: custom ids do not merge purchases, so it would lose the unlock.
 // shortcut: the other id's unlock is not known before the purchases lane asks RevenueCat, so a device with the unlock makes the code itself.
+// Note: theirs has no caller yet; the purchases lane (spec section 4, next) passes it, and fills onIdChange in sync.ts.
 export const refused = (full: boolean, theirs = false) => full && !theirs;
 
 export function readBundle(load: Io['load']) {
@@ -50,39 +54,44 @@ export function readBundle(load: Io['load']) {
 // A server answer the game can read: a rev and the five files, each JSON text or null. The server checks this too.
 const shaped = (b: any): b is { rev: number; data: Bundle } => !!b && Number.isSafeInteger(b.rev) && b.rev > 0 && !!b.data
   && FILES.every(k => b.data[k] === null || (typeof b.data[k] === 'string' && fits(k, b.data[k])));
-// The kind the game reads (src/progress/save.ts good): the lessons are a list, the rest objects.
-const fits = (k: string, t: string) => { try { const o = JSON.parse(t); return !!o && typeof o === 'object' && Array.isArray(o) === k.startsWith('learn'); } catch { return false; } };
+// The kind the game reads (src/progress/jsonfile.ts good): the lessons are a list, the rest objects.
+const fits = (k: string, t: string) => { try { const o = JSON.parse(t); return !!o && typeof o === 'object' && Array.isArray(o) === (k === 'learn'); } catch { return false; } };
 
-// Write a pulled bundle. A null keeps the local file (that device never had it), and a damaged local file is never written
-// over: it waits for Start again on Home. lost = the local files: each one replaced goes to <name>.lost.json first (.bak is
-// overwritten by the next save, so it is no backup), and one whose copy fails is not replaced. false = a write failed.
-function replace(data: Bundle, io: Io, lost?: Bundle) {
-  let ok = true;
-  for (const k of FILES) {
-    const t = data[k], was = lost?.[k];
-    if (t === null || io.load(k) === undefined || t === was) continue;
-    ok = (!was || io.write(`${k}.lost`, was)) && io.write(k, t) && ok;
-  }
-  return ok;
+// The losing bundle goes to <name>.lost.json as one set (.bak is overwritten by the next save, so it is no backup). Decided
+// once: none of it when the .lost there already has more XP, so a bigger earlier loss is kept. false = a write failed.
+function lose(b: Bundle, io: Io) {
+  if (xpOf(io.load('profile.lost')) > xpOf(b.profile)) return true;
+  return FILES.every(k => (b[k] === null ? io.drop(`${k}.lost`) : io.write(`${k}.lost`, b[k]!)));
 }
+// The files a bundle would change here. A damaged local file is never written over (it waits for Start again on Home) and
+// the same text is not written again. A null keeps the local file, except on adopt (whole): the phone takes the other save
+// as it is, so a run, stars or lessons of its own cannot be paid into the linked account.
+const changes = (data: Bundle, io: Io, whole = false) => FILES.filter(k => {
+  const t = data[k], here = io.load(k);
+  return here !== undefined && t !== here && (t !== null || (whole && here !== null));
+});
+// false = a write failed.
+const replace = (data: Bundle, io: Io, ks: Name[]) => ks.every(k => (data[k] === null ? io.drop(k) : io.write(k, data[k]!)));
+
 // The server holds s. Same rev: nothing new. Not dirty: take it. Dirty, so both changed: the bundle whose profile has more
-// total XP wins as a whole (ties: the server), and the loser goes to <name>.lost.json.
+// total XP wins as a whole (ties: the server), and the loser goes to .lost. While a local file is damaged the server's rev
+// is never held (rev 0, dirty): the first push after Start again then gets a 409 and goes through this XP rule, so an empty
+// file never replaces the server's good copy. A failed write keeps the rev, so the next pull tries again.
 // shortcut: whole-bundle pick loses the other device's session, upgrade to per-file merge when online play needs it
 // true = files were written (the app reloads them).
 function settle(s: { rev: number; data: Bundle }, io: Io) {
-  const a = io.acc();
+  const a = io.acc(), { data: local, damaged } = readBundle(io.load), rev = damaged ? 0 : s.rev;
   if (s.rev === a.rev) return false;
-  const local = readBundle(io.load).data;
-  if (a.dirty && xpOf(local.profile) > xpOf(s.data.profile)) {
-    for (const k of FILES) { const t = s.data[k]; if (t !== null) io.write(`${k}.lost`, t); }
-    io.keep({ ...a, rev: s.rev }); // still dirty: the next push stores this bundle over the server's
-    return false;
-  }
-  // A failed write keeps the rev, so the next pull tries again.
-  if (replace(s.data, io, a.dirty ? local : undefined)) io.keep({ ...a, rev: s.rev, dirty: false });
-  return true;
+  // This phone's own push, its answer lost: the server holds what was sent. Take the rev and push again.
+  if (a.dirty && io.last && FILES.every(k => io.last![k] === null || io.last![k] === s.data[k])) { io.keep({ ...a, rev }); return false; }
+  if (a.dirty && xpOf(local.profile) > xpOf(s.data.profile)) { if (lose(s.data, io)) io.keep({ ...a, rev }); return false; } // still dirty: the next push wins
+  const ks = changes(s.data, io);
+  if (ks.length && ((a.dirty && !lose(local, io)) || !replace(s.data, io, ks))) return ks.length > 0;
+  io.keep({ ...a, rev, dirty: damaged });
+  return ks.length > 0;
 }
-const fail = (r: { status: number } | null): Fail => (r?.status === 429 ? 'slow' : 'offline');
+// 413: the save is over the server's cap; 400: the server will not take it. Neither gets better by trying again.
+const fail = (r: { status: number } | null): Fail => (r?.status === 429 ? 'slow' : r?.status === 413 ? 'size' : r?.status === 400 ? 'bad' : 'offline');
 
 // Pull (at launch, and when the app comes back). null = not now (a table is up, or no answer): the next return to a menu
 // tries again. true = files were written.
@@ -95,54 +104,58 @@ export async function pull(io: Io) {
   return settle(r.body, io);
 }
 // Push the bundle when it changed. Nothing while a file is damaged: it would replace the server's good copy. true = a
-// conflict wrote the server's files here.
-export async function push(io: Io) {
+// conflict wrote the server's files here; 'size' or 'bad' = the server will not take this save.
+export async function push(io: Io): Promise<boolean | Fail> {
   const a = io.acc(), local = readBundle(io.load);
   if (!a.sync || !a.dirty || !io.menu() || local.damaged) return false;
+  io.last = local.data;
   const r = await io.api('/api/save', { id: a.id, rev: a.rev, data: local.data }), b = io.acc();
   if (b.id !== a.id) return false;
   // Dirty again when a save came while the push was out.
   if (r?.status === 200 && Number.isSafeInteger(r.body?.rev)) { io.keep({ ...b, rev: r.body.rev, dirty: JSON.stringify(readBundle(io.load).data) !== JSON.stringify(local.data) }); return false; }
-  return r?.status === 409 && shaped(r.body) && io.menu() ? settle(r.body, io) : false;
+  if (r?.status === 409) return shaped(r.body) && io.menu() && settle(r.body, io);
+  return r?.status === 413 || r?.status === 400 ? fail(r) : false;
 }
 
 // Device A: a code for device B. sync goes on here, and the save is pushed first, since a code needs a save on the server.
 export async function link(io: Io): Promise<{ code: string; expires: number } | Fail> {
   if (!io.acc().sync && !io.keep({ ...io.acc(), sync: true })) return 'offline';
-  await push(io);
-  let r = await io.api('/api/link', { id: io.acc().id });
+  let p = await push(io), r = typeof p === 'string' ? null : await io.api('/api/link', { id: io.acc().id });
   // No save stored (deleted from another device): push it all again, once. A damaged file is never pushed.
   if (r?.status === 404) {
     if (readBundle(io.load).damaged) return 'damaged';
-    if (io.keep({ ...io.acc(), dirty: true })) { await push(io); r = await io.api('/api/link', { id: io.acc().id }); }
+    if (io.keep({ ...io.acc(), dirty: true })) { p = await push(io); r = typeof p === 'string' ? null : await io.api('/api/link', { id: io.acc().id }); }
   }
+  if (typeof p === 'string') return p;
   const code = clean(r?.body?.code, 8);
   return r?.status === 200 && code && Number.isFinite(r.body.expires) ? { code, expires: r.body.expires } : fail(r);
 }
-// Device B: what a code or a recovery key leads to, for the player to confirm (Found) before adopt.
-async function find(id: string, none: Fail, io: Io): Promise<Found | Fail> {
-  const r = await io.api('/api/load', { id });
-  if (r?.status === 404) return none;
-  return r?.status === 200 && shaped(r.body) ? { id, ...r.body, mine: xpOf(readBundle(io.load).data.profile), theirs: xpOf(r.body.data.profile) } : fail(r);
-}
-export async function redeem(typed: string, io: Io): Promise<Found | Fail> {
+// Device B: a code gives the other device's id. The code is spent here, so the screen keeps the id for another try at load.
+export async function redeem(typed: string, io: Io): Promise<string | Fail> {
   const code = clean(typed, 8);
   if (!code) return 'code';
   if (refused(io.acc().full)) return 'full';
   const r = await io.api('/api/redeem', { code }), id = clean(r?.body?.id, 26);
   if (r?.status === 404 || r?.status === 400) return 'code';
-  return r?.status === 200 && id ? find(id, 'code', io) : fail(r);
+  return r?.status === 200 && id ? id : fail(r);
 }
-export async function recover(typed: string, io: Io) {
+// What an id (from a code, or a recovery key typed) leads to, for the player to confirm (Found) before adopt.
+export async function load(typed: string, io: Io, none: Fail = 'key'): Promise<Found | Fail> {
   const id = clean(typed, 26);
-  return !id ? 'key' : refused(io.acc().full) ? 'full' : find(id, 'key', io);
+  if (!id) return none;
+  if (refused(io.acc().full)) return 'full';
+  const r = await io.api('/api/load', { id });
+  if (r?.status === 404 || r?.status === 400) return none;
+  return r?.status === 200 && shaped(r.body) ? { id, ...r.body, mine: xpOf(readBundle(io.load).data.profile), theirs: xpOf(r.body.data.profile) } : fail(r);
 }
-// The player said yes (asked first when mine > 0): this device takes the id and its files; the files it replaces go to
-// <name>.lost.json. false = the account was not saved, and nothing was written.
+// The player said yes (asked first when mine > 0): this device takes the id and its files whole; its own go to .lost first.
+// The account is saved at rev 0 before any file is written, and takes the rev only once all are: a failed write or a
+// damaged file leaves rev 0, so the next pull or push sorts it out instead of pushing a mixed bundle over the linked one.
+// false = nothing changed (a .lost or the account could not be saved).
 export function adopt(f: Found, io: Io) {
-  const local = readBundle(io.load).data;
-  if (!io.keep({ ...io.acc(), id: f.id, rev: f.rev, dirty: false, sync: true })) return false;
-  replace(f.data, io, local);
+  const { data: local, damaged } = readBundle(io.load), ks = changes(f.data, io, true);
+  if ((ks.length && !lose(local, io)) || !io.keep({ ...io.acc(), id: f.id, rev: 0, dirty: damaged, sync: true })) return false;
+  if (replace(f.data, io, ks) && !damaged) io.keep({ ...io.acc(), rev: f.rev });
   return true;
 }
 // Delete the cloud save (and its codes). The id stays: it is the purchases' user id. Linking again pushes everything.
