@@ -29,15 +29,15 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const [offer, setOffer] = useState<Offer | null | 'offline'>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
   const ask = () => { setOffer(undefined); unlock.offer().then(setOffer); };
   useEffect(ask, []);
-  // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once.
+  // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once. On
+  // the web the recovery key shows first, as browser storage can be cleared and the key brings the game back.
   // A restore stays, to say what it means for the other devices. stay = a restore is out or has said so.
   const web = Platform.OS === 'web', left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
-  useEffect(() => { if (full && !stay.current) goOn(); }, [full]);
-  // A web purchase shows the recovery key once before going on: browser storage can be cleared, and the key brings it back.
   const [keyed, setKeyed] = useState(false);
+  useEffect(() => { if (full && !stay.current) (web ? setKeyed(true) : goOn()); }, [full]);
   const buy = async (o: Offer) => {
-    setBusy('buy'); setSay(null); stay.current = web;
-    const r = await unlock.buy(o); setBusy(''); stay.current = web && r === 'done'; // the key stays up until Play
+    setBusy('buy'); setSay(null);
+    const r = await unlock.buy(o); setBusy('');
     if (r === 'done') web ? setKeyed(true) : goOn();
     else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]!, calm: r === 'pending' });
   };
