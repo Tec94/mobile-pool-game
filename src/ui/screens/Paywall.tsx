@@ -72,7 +72,9 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
           <Cta {...cta} />
           {!!offer && offer !== 'offline' && !restored && <Txt style={styles.once}>One-time purchase. No subscription.</Txt>}
           {line('buy')}
-          {!restored && !wait && <Act label={busy === 'restore' ? 'Restoring…' : 'Restore purchase'} off={!!busy} onPress={restore} />}
+          {/* the web has no store to restore from: a purchase comes back by its recovery key, on Settings > Account */}
+          {!restored && !wait && (web ? <Act label="Already bought? Enter recovery key" off={!!busy} onPress={() => go('account')} />
+            : <Act label={busy === 'restore' ? 'Restoring…' : 'Restore purchase'} off={!!busy} onPress={restore} />)}
           {line('restore')}
           {!wait && <Pressable onPress={() => go('account')} accessibilityRole="button" hitSlop={8} style={styles.link}>
             <Txt style={styles.linkText}>Bought on another device? <Txt style={{ color: C.gold }}>Link it ›</Txt></Txt>
