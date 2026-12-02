@@ -67,9 +67,9 @@ test('the listener sets and clears full: a refund locks again', async () => {
   unsaved.s.listener(info(true)); eq([unsaved.u.full(), unsaved.s.a.full], [true, false], 'the cache save failed: memory still holds the purchase');
 });
 
-test('iOS grandfather: a build below FIRST_FREE_BUILD keeps everything; null is not grandfathered; sandbox says 1.0', () => {
-  eq([grandfathered(null, 120), grandfathered('1.0', 120), grandfathered('119', 120), grandfathered('120', 120), grandfathered('', 120), grandfathered('x', 120)], [false, true, true, false, false, false]);
-  eq(grandfathered('1.0', 0), false, 'not cut yet: nobody');
+test('iOS grandfather: a whole build below FIRST_FREE_BUILD keeps everything; null and the sandbox "1.0" do not', () => {
+  eq([grandfathered(null, 120), grandfathered('1.0', 120), grandfathered('119', 120), grandfathered('120', 120), grandfathered('', 120), grandfathered('x', 120), grandfathered('5a', 120)], [false, false, true, false, false, false, false]);
+  eq(grandfathered('1', 0), false, 'not cut yet: nobody');
   eq([fullOf(info(false, '5'), true, 120), fullOf(info(false, '5'), false, 120), fullOf(info(false, null), true, 120), fullOf(info(true, null), false, 120)], [true, false, false, true], 'iOS only; the entitlement anywhere');
 });
 

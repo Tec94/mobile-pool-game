@@ -24,8 +24,9 @@ export const freeMatch = <S extends { tier: number; aiGame: 8 | 9 }>(s: S, full:
 
 // What the unlock needs of RevenueCat's CustomerInfo.
 export interface Info { entitlements: { active: Record<string, unknown> }; originalApplicationVersion: string | null }
-// iOS: the build the player first got. null = no receipt known (not grandfathered); the sandbox says "1.0".
-export const grandfathered = (v: string | null, first = FIRST_FREE_BUILD) => parseInt(v ?? '', 10) < first; // NaN (none, not a number) is not below
+// iOS: the build the player first got. Only a whole build number counts: null = no receipt known, and the sandbox
+// (App Review, TestFlight) says "1.0", which must still show the paywall.
+export const grandfathered = (v: string | null, first = FIRST_FREE_BUILD) => /^\d+$/.test(v ?? '') && +v! < first;
 export const fullOf = (c: Info, ios: boolean, first = FIRST_FREE_BUILD) => !!c.entitlements.active[ENTITLEMENT] || (ios && grandfathered(c.originalApplicationVersion, first));
 
 export interface Offer { price: string; pkg: unknown } // price = the store's localized string, never typed here
