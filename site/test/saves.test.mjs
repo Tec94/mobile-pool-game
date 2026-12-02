@@ -160,17 +160,17 @@ test('each limit gives 429: SAVES for all but redeem, CREATE only for a new row,
 const stream = (text, chunk = 4096) => new ReadableStream({ start(c) { const b = new TextEncoder().encode(text); for (let i = 0; i < b.length; i += chunk) c.enqueue(b.slice(i, i + chunk)); c.close(); } });
 const chunked = (env, path, text) => worker.fetch(new Request(`https://runout.win${path}`, { method: path === '/api/save' ? 'PUT' : 'POST', body: stream(text), duplex: 'half' }), env);
 const pad = (obj, n) => { const s = JSON.stringify(obj); return s.slice(0, -1) + ' '.repeat(n - s.length) + '}'; };
-test('a save body is cut at 32 KB and the others at 1 KB, with or without Content-Length', async () => {
+test('a save body is cut at 256 KB and the others at 1 KB, with or without Content-Length', async () => {
   const { env, db } = setup();
-  assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: 0, data: DATA }, 32 * 1024 + 1))).status, 413);
+  assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: 0, data: DATA }, 256 * 1024 + 1))).status, 413);
   assert.equal(count(db, 'saves'), 0);
-  assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: 0, data: DATA }, 32 * 1024))).status, 200);
+  assert.equal((await chunked(env, '/api/save', pad({ id: ID, rev: 0, data: DATA }, 256 * 1024))).status, 200);
   for (const p of ['/api/load', '/api/forget', '/api/link']) assert.equal((await chunked(env, p, pad({ id: ID }, 1025))).status, 413, p);
   assert.equal((await chunked(env, '/api/redeem', pad({ code: 'ABCDEFGH' }, 1025))).status, 413);
   assert.equal((await chunked(env, '/api/link', pad({ id: ID }, 1024))).status, 200);
   assert.equal(count(db, 'saves'), 1);
   const body = new ReadableStream({ pull() { throw Error('read'); } });
-  const r = await worker.fetch(new Request('https://runout.win/api/save', { method: 'PUT', headers: { 'content-length': String(32 * 1024 + 1) }, body, duplex: 'half' }), env);
+  const r = await worker.fetch(new Request('https://runout.win/api/save', { method: 'PUT', headers: { 'content-length': String(256 * 1024 + 1) }, body, duplex: 'half' }), env);
   assert.equal(r.status, 413);
 });
 

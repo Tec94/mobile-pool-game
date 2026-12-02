@@ -128,7 +128,8 @@ async function read(body, max = MAX) {
 // The id is only ever in a body: invocation logs keep URLs.
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
 const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // settings are per device: never synced
-const SAVE_MAX = 32 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000;
+// 256 KB: a maxed save is 27 KB at 3 years and the Daily history adds about 7 KB a year.
+const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000;
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
 // Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
