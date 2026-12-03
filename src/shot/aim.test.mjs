@@ -58,6 +58,11 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   near(len(aimGuide(B, shot, 10, undefined, undefined, true).path) - len(m.path), 0.6, 1e-9, 'the watch stage of a lesson: 0.6 m of the real cue ball path after the contact');
   const pen = aimGuide(B, shot, 5, undefined, undefined, true, 0.85); near(len(pen.path) - len(m.path), guideLen(5) * 0.85, 1e-9, 'Giant Pencil at Aim 5: the real path, 15% shorter'); near(len(pen.ob), guideLen(5) * 0.85, 1e-9, 'and the object ball path too'); assert(pen.stub.length === 0, 'no stub with the real path');
   assert(aimGuide(B, shot, 0).ob.length < 2, 'Off: no object ball path');
+  { // Off: the cue ball's line to the first contact and nothing past it, on a hit, a kick and a miss
+    const o = aimGuide(B, shot, 0), e = o.path.at(-1); near(Math.hypot(e[0] - o.ghost[0], e[1] - o.ghost[1]), 0, 1e-9, 'Off: the line ends at the ghost'); assert(o.ob.length < 2 && !o.stub.length, 'Off: no object ball path or stub');
+    const k = aimGuide([mk(1, 0.3), mk(1.4, 0.12)], { ang: Math.atan2(-0.27, 0.3), speed: 2, a: 0, b: 0 }, 0); assert(k.path.at(-1)[1] < P.R + 1e-3 && k.first === -1 && !k.ob.length && !k.stub.length, 'Off, a kick: the line ends at the cushion');
+    const x = aimGuide([mk(0.5, mid), mk(1, 0.2)], shot, 0); assert(!x.ghost && x.path.at(-1)[0] > P.L - P.R - 1e-3 && !x.ob.length && !x.stub.length, 'Off, a miss: the line ends at the cushion');
+  }
   const jump = aimGuide([mk(0.3, mid)], { ang: Math.PI, speed: 4.5, a: 0, b: 0, elev: 42 * DEG }, 5); assert(jump.lost && !jump.ghost, 'a jump off the table is lost');
   ok('the guide grows with every Aim point');
 }
