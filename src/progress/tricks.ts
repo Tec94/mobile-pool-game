@@ -65,7 +65,7 @@ export const newPast = () => ({ left: 1, blind: false });
 // What the ruling on the player's shot means for it. 'ask' = the shot ended the turn, fouled or lost the rack: the game
 // stops and asks. 'keep' = a pot: it may be taken back until the next pull. 'no' = it won the rack.
 export const hindsight = (next: State, me: number) => (next.phase === 'over' && next.winner === me ? 'no' : next.foul || next.turn !== me || next.phase === 'over' ? 'ask' : 'keep');
-export const pastLine = (p: { left: number; blind: boolean }) => (p.blind ? { text: 'No guide', label: 'Take back: this shot has no guide' } : { text: p.left ? '●' : '○', dim: !p.left, label: p.left ? 'Take back: 1 left this rack' : 'Take back: none left this rack' });
+export const pastLine = (p: { left: number; blind: boolean }) => (p.blind ? { text: 'Guide off', label: 'Take back: this shot has the guide off' } : { text: p.left ? '●' : '○', dim: !p.left, label: p.left ? 'Take back: 1 left this rack' : 'Take back: none left this rack' });
 
 // The Airbrake's Brake: armed once a rack, for a shot of 70% power at most. A tap on the table while that shot plays
 // stops the cue ball dead where it was in the frame on screen. left = the uses left this rack; armed = the next strike
@@ -97,7 +97,7 @@ export function noteSunk(sunk: number[], s: State, r: Rec, ruled: State) { if (s
 // What the HUD shows after the player's name for a trick with a state (ui/MatchHud.tsx Trick).
 // The Aura: what the next pot of the run pays, as a multiple of its usual pay.
 export const auraLine = (a: Aura) => (a.owed ? { text: 'x0', dim: true, label: 'Minus aura: the next pot pays nothing' } : { text: `x${1 + 0.25 * a.run}`, label: `Aura: ${a.run} in a row, the next pot pays ${1 + 0.25 * a.run} times` });
-export const RAM_LINE = { text: 'No guide', label: 'Overdrive: this shot has no guide' };
+export const RAM_LINE = { text: 'Guide off', label: 'Overdrive: this shot has the guide off' };
 export const softLine = (w: Soft) => ({ text: '●'.repeat(w.left) + '○'.repeat(2 - w.left), dim: !softCan(w), label: softCan(w) ? `Soft hands: ${w.left} left this rack` : w.left ? 'Soft hands: not on this turn' : 'Soft hands: none left this rack' });
 // The number is the change to each stat, always 3: not the lead in balls.
 export const mogLine = (lead: number) => (lead > 0 ? { text: 'Mogging +3', label: 'Mogging: 8 in every stat' } : lead < 0 ? { text: 'Mogged −3', dim: true, label: 'Mogged: 2 in every stat' } : null);
@@ -120,7 +120,7 @@ export function trickFor(own: CueId | undefined, pick: Stat, owed: boolean) {
   const power = (pull: number, s: State, elev: number) => (own === 'ram' && s.turn === 0 ? overdrive(pull, s.phase !== 'break' && elev < 4) : k.brake.armed && s.turn === 0 ? Math.min(BRAKE_MAX, pull) : pull);
   return {
     k, power,
-    // No guide: the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%.
+    // Guide off (the line to the first contact only, useGameLoop): the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%.
     dark: (pull: number, s: State, elev: number) => s.turn === 0 && (own === 'nonchalant' || k.past.blind || (own === 'ram' && ((k.owed && s.phase !== 'break') || power(pull, s, elev) > 1))),
     // A new rack. The Seer's price owed goes over to it.
     rack(pick: Stat) { Object.assign(k, { notches: [], soft: newSoft(), flukes: newFlukes(), omen: newOmen(k.omen.plain), past: { ...newPast(), was: null }, brake: newBrake(), sunk: [0, 0], again: true, visit: 0, from: pick }); },
