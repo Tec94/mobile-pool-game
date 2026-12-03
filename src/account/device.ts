@@ -32,7 +32,11 @@ const sdk: Sdk = {
   info: () => Purchases.getCustomerInfo(), sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
   // The offering marked current in the dashboard ("default"), its lifetime package.
-  offer: async () => { const p = (await Purchases.getOfferings()).current?.lifetime; return p ? { price: p.product.priceString, pkg: p } : null; },
+  offer: async () => {
+    // The paywall is open: on the web the checkout's Stripe script loads now, so a Buy waits less (the SDK asks for it
+    // only at the Buy). The address is the SDK's own (purchases-js, loadStripe); if a new SDK changes it this only loads a file nobody uses.
+    if (Platform.OS === 'web' && !document.querySelector('link[href*="js.stripe.com"][rel=preload]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: 'https://js.stripe.com/dahlia/stripe.js' }));
+    const p = (await Purchases.getOfferings()).current?.lifetime; return p ? { price: p.product.priceString, pkg: p } : null; },
   buy: async o => (await Purchases.purchasePackage(o.pkg as PurchasesPackage)).customerInfo,
 };
 // QA only (a dev build, or the web build of scripts/qa-web.sh, which sets EXPO_PUBLIC_QA; never a release): ?unlock=locked
