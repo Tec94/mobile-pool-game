@@ -8,7 +8,10 @@ export const zoomOf = (w: number, h: number) => Math.max(1, Math.min(Math.max(w,
 
 export function zoomPage() {
   const vv = window.visualViewport, dpr = window.devicePixelRatio || 1;
-  const z = () => zoomOf(window.innerWidth, window.innerHeight);
+  // RevenueCat's checkout (a page of its own, drawn into #rcb-ui-root over the game) is laid out for a real window:
+  // while it is open the zoom is off, and the page lets it scroll and select (html.pay, demo/index.html).
+  const pay = document.getElementById('rcb-ui-root');
+  const z = () => (pay?.childElementCount ? 1 : zoomOf(window.innerWidth, window.innerHeight));
   const apply = () => { document.documentElement.style.setProperty('zoom', String(z())); };
   apply();
   window.addEventListener('resize', apply);
@@ -26,4 +29,8 @@ export function zoomPage() {
   const rect = Element.prototype.getBoundingClientRect;
   Element.prototype.getBoundingClientRect = function () { const r = rect.call(this), k = z(); return new DOMRect(r.x / k, r.y / k, r.width / k, r.height / k); };
   vv?.dispatchEvent(new Event('resize')); // in case anything read the window size before the patch
+  if (pay) new MutationObserver(() => {
+    document.documentElement.classList.toggle('pay', pay.childElementCount > 0);
+    apply(); vv?.dispatchEvent(new Event('resize'));
+  }).observe(pay, { childList: true });
 }

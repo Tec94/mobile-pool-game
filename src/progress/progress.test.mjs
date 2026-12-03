@@ -363,7 +363,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
       },
       power: (pull, s, elev) => (ram && s.turn === 0 ? overdrive(pull, s.phase !== 'break' && elev < 4) : o.brake.armed && s.turn === 0 ? Math.min(0.7, pull) : pull),
       dark(pull, s, elev) { return s.turn === 0 && (free || o.past.blind || (ram && ((o.blind && s.phase !== 'break') || this.power(pull, s, elev) > 1))); },
-      line: (rules, ledger, hard) => (ledger.aura ? auraLine(ledger.aura) : ram && o.blind && rules.phase !== 'break' ? { text: 'No guide', label: 'Overdrive: this shot has no guide' } : vs && own === 'whisper' ? softLine(o.soft) : marble ? mogLine(mogLead(rules, o.sunk)) : vs && own === 'maxxed' ? maxLine(o.again) : free && hard ? flukeLine(o.flukes) : vs && own === 'seer' ? omenLine(o.omen) : vs && own === 'hindsight' ? pastLine(o.past) : vs && own === 'airbrake' ? brakeLine(o.brake) : null),
+      line: (rules, ledger, hard) => (ledger.aura ? auraLine(ledger.aura) : ram && o.blind && rules.phase !== 'break' ? { text: 'Guide off', label: 'Overdrive: this shot has the guide off' } : vs && own === 'whisper' ? softLine(o.soft) : marble ? mogLine(mogLead(rules, o.sunk)) : vs && own === 'maxxed' ? maxLine(o.again) : free && hard ? flukeLine(o.flukes) : vs && own === 'seer' ? omenLine(o.omen) : vs && own === 'hindsight' ? pastLine(o.past) : vs && own === 'airbrake' ? brakeLine(o.brake) : null),
     };
   };
   for (const own of [undefined, 'house', 'whisper', 'nonchalant', 'marble', 'ram', 'maxxed', 'seer', 'hindsight', 'airbrake', 'ratchet']) {
@@ -383,7 +383,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   m.turn('power'); eq([m.k.visit, m.k.from], [0, 'power'], 'a new turn');
   const b = trickFor('maxxed', 'aim', false); b.strike(0.5, { ...g8, phase: 'break' }, 'spin', 0.5); eq(b.k.again, true, 'the pick before the break is free');
   const r = trickFor('ram', 'aim', false); r.strike(1, { ...g8, phase: 'break' }, 'aim', 1.2); eq(r.k.owed, false, 'Ram: a break owes nothing');
-  r.strike(1, g8, 'aim', 1.2); eq([r.k.owed, r.dark(0.1, g8, 0), r.line(g8, newLedger(), false).text], [true, true, 'No guide'], 'past 100% owes a shot with no guide');
+  r.strike(1, g8, 'aim', 1.2); eq([r.k.owed, r.dark(0.1, g8, 0), r.line(g8, newLedger(), false).text], [true, true, 'Guide off'], 'past 100% owes a shot with no guide');
   const k = trickFor('ratchet', 'aim', false); k.strike(0.33, g8, 'aim', 0.33); k.strike(1, g8, 'aim', 1); eq(k.rail(p => p, () => 0).marks(), [0.33, 1], 'Ratchet: the rail notches the pulls');
   k.rack('aim'); eq(k.rail(p => p, () => 0).marks(), [], 'a new rack clears them');
   const w = trickFor('seer', 'aim', false); w.k.omen.plain = true; w.k.omen.left = 0; w.k.sunk[0] = 3; w.rack('spin');
@@ -424,7 +424,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const s = { ...newGame(8), phase: 'play', hand: null, solids: 0, balls: [1, 2, 8, 9, 10], call: 3 }, hit = { ...newRec(), first: 1, railAfter: true }, of = r => hindsight(judge(s, r), 0);
   eq([of({ ...hit, pots: [{ id: 1, pocket: 3 }] }), of(hit), of({ ...hit, first: 9 }), of({ ...hit, pots: [{ id: 8, pocket: 3 }] })], ['keep', 'ask', 'ask', 'ask'], 'a pot can be taken back until the next pull; a miss, a foul and a lost rack ask');
   const last = { ...s, balls: [8, 9, 10] }; eq(hindsight(judge(last, { ...hit, first: 8, pots: [{ id: 8, pocket: 3 }] }), 0), 'no', 'a shot that wins the rack is not taken back');
-  eq([pastLine(newPast()).text, pastLine({ left: 0, blind: true }).text, pastLine({ left: 0, blind: false }).dim], ['●', 'No guide', true], 'the HUD: 1 pip, and no guide on the shot in its place');
+  eq([pastLine(newPast()).text, pastLine({ left: 0, blind: true }).text, pastLine({ left: 0, blind: false }).dim], ['●', 'Guide off', true], 'the HUD: 1 pip, and no guide on the shot in its place');
   ok('the Hindsight asks');
 }
 { // the Airbrake's Brake: the copy of the table for the frame on screen
