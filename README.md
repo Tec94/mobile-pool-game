@@ -2,7 +2,7 @@
 
 An 8-ball and 9-ball pool game for iPhone: Expo (SDK 58), React Native Skia and TypeScript. From Home:
 
-- **Quick match** against the AI, Rookie to Legend, and the Chinese Masters (`src/ai`).
+- **Quick match** against the AI, Rookie to Legend, and the Master (`src/ai`).
 - **Pass and play**: two players on one phone.
 - **Tournament**: a bracket of 4 or 8 AI players with their own styles (`src/tournament`).
 - **Learn**: 13 lessons, each watched, guided, then played solo (`src/learn`).

@@ -13,7 +13,7 @@ import { Act, KeyRow } from './Account';
 // screen in both orientations. No code field and no web price or link here (Apple 3.1.1, 3.1.3(b)): a purchase made on
 // another device comes over by a link on Settings > Account.
 const GIVES: [string, Paint][] = [
-  ['Every opponent, up to the Chinese Masters', MODE.tour], ['9-ball and pass and play', MODE.pass],
+  ['Every opponent, up to the Master', MODE.tour], ['9-ball and pass and play', MODE.pass],
   [`All ${LESSONS.length} lessons and every scenario`, MODE.scenarios], ['The Daily Table and tournaments', MODE.daily], ['The Rival', MODE.learn],
 ];
 // What a Buy that did not unlock says in its row (cancel says nothing).
