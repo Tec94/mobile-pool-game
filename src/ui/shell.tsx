@@ -48,6 +48,8 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: 1 }]}>{title}</Txt>
           {extra}
         </> : <>
+          {/* the web game (runout.win/play) is a page of the site: its way back there */}
+          {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><Txt style={styles.chipNum}>{land ? '‹ runout.win' : '‹ Site'}</Txt></Chip>}
           <BallArt n={level} size={30} label={level} />
           <Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt>
           {land && xp}
