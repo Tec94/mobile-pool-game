@@ -6,7 +6,7 @@ import type { Account } from './account.ts';
 export const ENTITLEMENT = 'full';
 // The iOS build number (CFBundleVersion) of the first free build. A buyer of the paid app has a lower original build and
 // keeps everything on iOS. 0 = not cut yet: nobody is grandfathered (unlock.test.mjs fails if the iOS key is set first).
-export const FIRST_FREE_BUILD = 0;
+export const FIRST_FREE_BUILD = 12;
 export const FREE_TIERS = 2, FREE_LESSONS = 5; // Rookie and Regular; the first five lessons
 // Screens the free slice does not open (Menus' Screen and App's tables). The quick match setup, Learn, Cues and Settings stay open.
 const PAID = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch'];
