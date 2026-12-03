@@ -7,7 +7,9 @@ export const ENTITLEMENT = 'full';
 // The iOS build number (CFBundleVersion) of the first free build. A buyer of the paid app has a lower original build and
 // keeps everything on iOS. 0 = not cut yet: nobody is grandfathered (unlock.test.mjs fails if the iOS key is set first).
 export const FIRST_FREE_BUILD = 12;
-export const FREE_TIERS = 2, FREE_LESSONS = 5; // Rookie and Regular; the first five lessons
+export const FREE_TIERS = 2, WEB_FREE_TIERS = 5, FREE_LESSONS = 5; // Rookie and Regular (the web game: to Pro, Jack 2026-12-03); the first five lessons
+// React Native has no document: only the web game has one.
+const freeTiers = () => (typeof document === 'undefined' ? FREE_TIERS : WEB_FREE_TIERS);
 // Screens the free slice does not open (Menus' Screen and App's tables). The quick match setup, Learn, Cues and Settings stay open.
 const PAID = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch'];
 export type What = string | { tier?: number; game?: number; lesson?: number };
@@ -16,7 +18,7 @@ export type What = string | { tier?: number; game?: number; lesson?: number };
 export function locked(what: What, full: boolean) {
   if (full) return false;
   if (typeof what === 'string') return PAID.includes(what);
-  return (what.tier ?? 0) >= FREE_TIERS || (what.game ?? 8) !== 8 || (what.lesson ?? 0) >= FREE_LESSONS;
+  return (what.tier ?? 0) >= freeTiers() || (what.game ?? 8) !== 8 || (what.lesson ?? 0) >= FREE_LESSONS;
 }
 // The quick match a player without the unlock plays: a locked saved tier falls back to Rookie, 9-ball to 8-ball.
 export const freeMatch = <S extends { tier: number; aiGame: 8 | 9 }>(s: S, full: boolean): S =>
