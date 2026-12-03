@@ -92,7 +92,7 @@ export function Game({ set, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh
   const table = useRef(L ? newLesson(L) : snap0 ? resumed(snap0) : newTable(newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)))), HUD = L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
   // The lesson's step, the passes in a row in the solo step, and the verdict on the last shot (a card over the table).
   const [stage, setStage] = useState<Stage>('watch'), [run, setRun] = useState(0), [said, setSaid] = useState<{ title: string; say: string; ok: boolean } | null>(null);
-  // A scenario counts its tries; the third star wants a try with the aim guide never on screen (peeked = it was).
+  // A scenario counts its tries; the third star wants a try with the aim guide never on (peeked = it was; off still shows the line to the first contact).
   const [tries, setTries] = useState(1), [guideOff, setGuideOff] = useState(false), peeked = useRef(false);
   const les = useRef({ stage, run, said, tries, guideOff }); les.current = { stage, run, said, tries, guideOff };
   const pure = useRef(!snap0); // Purist: no shot of this match was played with the guide on (a match picked up again does not count)
