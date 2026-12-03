@@ -50,7 +50,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
   // line = the newest guide; redo = it or the stick must be drawn again; took = what it took and where; gap = the longest wait between two turns of the JS thread (readout)
-  const line = useRef<Guide | null>(null), redo = useRef(false), took = useRef<[number, boolean]>([0, false]), gap = useRef(0);
+  const line = useRef<Guide | null>(null), bare = useRef(false), redo = useRef(false), took = useRef<[number, boolean]>([0, false]), gap = useRef(0);
   const guides = useRef(guidePacer<GuideAsk, Guide>(nearGuide, farGuide(), (g, ms, off) => { line.current = g; redo.current = true; took.current = [ms, off]; wake.current(); })).current;
   const [hud, setHud] = useState(false), [rates, setRates] = useState(''); // frame rate readout, dev builds only: hold the Rack button to show or hide it
   // The balls and the aim guide are Skia pictures, recorded on the JS thread and handed to the canvas through shared
@@ -122,11 +122,13 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const tick = (t: number) => {
       raf = 0; if (dead) return;
       const { B, ids, look, rules: s, rec, push: pushOut } = table.current;
+      const off = !!(S || vs) && les.current.guideOff && !lining.current; // the player's guide off: the cue ball's line to the first contact, nothing past it
+      if (off !== bare.current) { bare.current = off; guides.drop(); line.current = null; stale.current = true; } // a guide worked out for the other setting is not drawn
       if (stale.current) { // one guide a frame, however many touches came. While a shot can be made the guide and the cue stick are always there: for the pull on the rail, or for a firm shot without one
         stale.current = false; redo.current = true;
         const { power } = shot.get();
-        const ai = lining.current, stat = ai ? GUIDE_AIM : S || vs ? inPlay.current.stats.aim : L ? 10 : GUIDE_AIM, trick = ai ? undefined : lines, sketched = !ai && pen; // the AI's line-up shows the House Cue's guide, no cue tricks
-        if (!shut() || watching() || ai) guides.ask({ B, shot: shotOf(previewPower(power)), aim: stat, budget: trick === 'daybreak' ? DAY_WORK : trick === 'banker' || guideLen(stat) > 0.45 ? LONG_WORK : GUIDE_WORK, stick: ai ? STICK : struck(), real: watching() || sketched, scale: sketched ? guideScale(own) : 1, trick }, power > 0.05); // lessons use the full guide; watch shows the real path, as the shot plays next; so does the Surveyor, on a shorter guide
+        const ai = lining.current, stat = ai ? GUIDE_AIM : S || vs ? inPlay.current.stats.aim : L ? 10 : GUIDE_AIM, trick = ai || off ? undefined : lines, sketched = !ai && !off && pen; // the AI's line-up shows the House Cue's guide, no cue tricks
+        if (!shut() || watching() || ai) guides.ask({ B, shot: shotOf(previewPower(power)), aim: off ? 0 : stat, budget: trick === 'daybreak' ? DAY_WORK : trick === 'banker' || guideLen(stat) > 0.45 ? LONG_WORK : GUIDE_WORK, stick: ai ? STICK : struck(), real: !off && (watching() || sketched), scale: sketched ? guideScale(own) : 1, trick }, power > 0.05); // lessons use the full guide; watch shows the real path, as the shot plays next; so does the Surveyor, on a shorter guide
         else { guides.drop(); line.current = null; }
       }
       if (redo.current) { // the stick follows the finger every frame; the line is the newest guide there is, a few frames old when it came from the other thread
@@ -134,7 +136,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         if (!shut() || watching() || lining.current) {
           const bad = !!g && !L && !pushOut && g.first > 0 && !legalFirst(s, ids[g.first]); // the ghost meets a ball the rules do not allow first
           const coiled = vs && s.turn === 0 && own === 'coil' && tip.get().elev >= 4; // the Coil's price: with the cue raised the guide stops 20 cm from the cue ball
-          if (g && !((S || vs) && les.current.guideOff && !lining.current) && !dark(power)) { peeked.current = true; if (coiled) drawAim(Skia, c, map.current, shorten(g.path, 0.2)); else {
+          if (g && !dark(power)) { if (!off) peeked.current = true; if (coiled) drawAim(Skia, c, map.current, shorten(g.path, 0.2)); else if (off) drawAim(Skia, c, map.current, g.path, g.ghost, g.lands, g.lost, [], bad); else {
               // The Optic's Range, for the speed the guide shows: a mark where the cue ball's roll would end before the first ball, and a ring of the first ball's reach. A ring wider than 2.5 m is a number by the ball.
               const ranged = optic && !lining.current, far = ranged && g.first > 0 && 2 * g.roll > 2.5;
               drawAim(Skia, c, map.current, g.path, g.ghost, g.lands, g.lost, g.ob, bad, g.stub, { fill: g.dead, gold: tr.k.omen.open && tr.k.omen.gold, ...(ranged && { mark: pointAt(g.path, rollOut(shotOf(previewPower(power)).speed)), ring: g.first > 0 && !far ? [B[g.first].x, B[g.first].y, g.roll] : null, note: far ? `${g.roll.toFixed(1)} m` : '', font: RAIL_FONT }) });

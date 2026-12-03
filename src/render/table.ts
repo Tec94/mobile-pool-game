@@ -65,7 +65,7 @@ export function drawTable(api: typeof Skia, canvas: SkCanvas, v: View, cloth = C
 
 // The aim guide, in the chalk line of the approved design: the cue ball's path, and a ghost ball where it first
 // meets a ball. Each run on the cloth is one path, so the joints of a see-through line do not double up.
-// With a raised cue the ball can leave the cloth: a gap in the line is the ball in the air, a small ring is where it
+// With a raised cue the ball can leave the cloth: a dashed stretch of the line is the ball in the air, a small ring is where it
 // lands (`lands`), and a ring in the warning colour is where it leaves the table or falls in a pocket (`lost`).
 // `ob` is the path of the ball it meets first, from that ball. `bad` = the rules do not let the cue ball hit that ball
 // first: the ghost is a prohibited sign in the warning colour and the ball's path is not drawn, as the shot is a foul.
@@ -76,13 +76,14 @@ export function drawTable(api: typeof Skia, canvas: SkCanvas, v: View, cloth = C
 export function drawAim(api: typeof Skia, canvas: SkCanvas, v: View, path: number[][], ghost?: number[] | null, lands: number[][] = [], lost = false, ob: number[][] = [], bad = false, stub: number[][] = [], x: { fill?: boolean; mark?: number[] | null; ring?: number[] | null; note?: string; font?: SkFont | null; gold?: boolean } = {}) {
   const r = P.R * v.s, p = api.Paint(); p.setAntiAlias(true); p.setColor(api.Color(x.gold ? C.gold : C.chalk)); p.setStyle(1); p.setStrokeCap(1); p.setStrokeJoin(1); // gold = the Seer's eye says this shot pots; stroke, round, round
   p.setAlphaf(0.92); p.setStrokeWidth(0.19 * r);
-  let run: number[][] = [];
-  const end = () => { // a point under 1 px from the last one kept is left out (a slow pull's path has a point every mm), the last one never
-    if (run.length > 1) { const pts = run.map(([x, y]) => toScreen(v, x, y)), kept = [pts[0]]; for (let i = 1; i < pts.length; i++) { const q = kept[kept.length - 1]; if (i === pts.length - 1 || Math.hypot(pts[i].x - q.x, pts[i].y - q.y) >= 1) kept.push(pts[i]); } canvas.drawPath(api.Path.Polygon(kept, false), p); }
+  const dash = p.copy(); dash.setPathEffect(api.PathEffect.MakeDash([0.5 * r, 0.7 * r], 0)); // the ball in the air; round caps make the dashes about as long as the gaps
+  let run: number[][] = [], up = false; // up = the run is in the air
+  const end = (f = p) => { // a point under 1 px from the last one kept is left out (a slow pull's path has a point every mm), the last one never
+    if (run.length > 1) { const pts = run.map(([x, y]) => toScreen(v, x, y)), kept = [pts[0]]; for (let i = 1; i < pts.length; i++) { const q = kept[kept.length - 1]; if (i === pts.length - 1 || Math.hypot(pts[i].x - q.x, pts[i].y - q.y) >= 1) kept.push(pts[i]); } canvas.drawPath(api.Path.Polygon(kept, false), f); }
     run = [];
   };
-  for (const q of path) if ((q[2] || 0) > 0.05 * P.R) end(); else run.push(q);
-  end();
+  for (const q of path) { const a = (q[2] || 0) > 0.05 * P.R; if (a !== up && run.length) { const last = run[run.length - 1]; end(up ? dash : p); run = [last]; } up = a; run.push(q); } // the next run starts where this one ends: one unbroken line
+  end(up ? dash : p);
   if (!bad) { run = ob; end(); }
   if (!bad && stub.length > 1) {
     const a = toScreen(v, stub[0][0], stub[0][1]), b = toScreen(v, stub[1][0], stub[1][1]), f = api.Paint(); f.setAntiAlias(true); f.setStyle(1); f.setStrokeCap(1); f.setStrokeWidth(0.16 * r);
