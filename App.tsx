@@ -13,6 +13,7 @@ import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
 import { award, keep, matchLeft, payRun, profile, profileDamaged, resetProfile, unlockCue } from './src/progress';
+import { starter } from './src/progress/profile';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
 import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor } from './src/scenarios/scenarios';
 import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay } from './src/daily/daily';
@@ -49,6 +50,8 @@ const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientati
 
 // The screen on show and the settings. A match reads its setup when it starts.
 function Root({ full }: { full: boolean }) {
+  // The web game's welcome gift, once per save (profile.ts starter).
+  useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
   const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(CLIP ? 'ai' : 'home');
   // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
