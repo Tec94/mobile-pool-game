@@ -30,7 +30,7 @@ test('the free slice: 8-ball against Rookie and Regular, five lessons; everythin
   for (const open of ['home', 'setup', 'learn', 'cues', 'settings', 'account', { tier: 0, game: 8 }, { tier: 1, game: 8 }, { lesson: 0 }, { lesson: FREE_LESSONS - 1 }])
     eq(locked(open, false), false, JSON.stringify(open));
   const shut = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch', { game: 9 }, { tier: 0, game: 9 }, { lesson: FREE_LESSONS }, { lesson: 30 },
-    ...[2, 3, 4, 5, 6, RIVAL].map(tier => ({ tier, game: 8 }))]; // Hustler up to the Chinese Masters (6), and the Rival
+    ...[2, 3, 4, 5, 6, RIVAL].map(tier => ({ tier, game: 8 }))]; // Hustler up to the Master (6), and the Rival
   for (const w of shut) { eq(locked(w, false), true, JSON.stringify(w)); eq(locked(w, true), false, `${JSON.stringify(w)} with the unlock`); }
 });
 
@@ -148,4 +148,13 @@ test('App: every locked way in asks the gate, and pay already owed is not gated'
   assert.match(app, /const startRun = [^]*?let ok = false;\s*open\('tour'/, 'a new cup asks the gate, and only opening the paywall starts nothing');
   assert.match(app, /if \(locked\(screen, full\)\) show\('home'\);/, 'a refund sends a locked menu home');
   assert.match(app, /useEffect\(\(\) => \{ if \(run\) payOut\(run\); \}, \[\]\)/, 'a crashed run is paid at launch, unlocked or not');
+});
+
+test('the web game opens Rookie to Pro; Legend, the Master and the Rival stay locked', () => {
+  globalThis.document = {};
+  try {
+    for (const tier of [0, 1, 2, 3, 4]) eq(locked({ tier, game: 8 }, false), false, `tier ${tier}`);
+    for (const tier of [5, 6, RIVAL]) eq(locked({ tier, game: 8 }, false), true, `tier ${tier}`);
+    eq(locked({ game: 9 }, false), true, '9-ball stays locked');
+  } finally { delete globalThis.document; }
 });
