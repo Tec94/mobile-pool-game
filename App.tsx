@@ -21,6 +21,7 @@ import { loadDaily, saveDaily } from './src/daily/save';
 import { loadStars, saveStars } from './src/scenarios/save';
 import { type CueId } from './src/progress/cues';
 import { loadSettings, saveSettings } from './src/settings/save';
+import * as sound from './src/sound/play';
 import { type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
@@ -165,6 +166,7 @@ function Root({ full }: { full: boolean }) {
   }, [full, playing, screen]);
   const first = useRef(true);
   useEffect(() => { if (first.current) first.current = false; else saveSettings(set); }, [set]);
+  useEffect(() => sound.set({ table: set.table, taps: set.taps, mute: set.mute }), [set.table, set.taps, set.mute]);
   useEffect(() => { if (done.length >= PENCIL_AT) unlockCue('surveyor'); }, []); // also at launch: lessons passed before cues existed still count
   useEffect(matchLeft, []); // the app was closed in a match that counts for the Unbeaten streak: a loss, as leaving it is
   // The lock follows the place: the menus are one way up (settings.menus), a match, lesson or table its own (settings.orient).
@@ -176,11 +178,11 @@ function Root({ full }: { full: boolean }) {
   }, [screen]);
   return <>
     <StatusBar style="light" />
-    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onQuit={() => go('home')} />
-      : screen === 'lesson' ? <Game key={lesson} set={set} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
-      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
-      : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
-      : screen === 'daily' ? <Game key={`d${day}`} set={set} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
+    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} change={change} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onQuit={() => go('home')} />
+      : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
+      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
+      : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
+      : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
       : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} />}
   </>;
 }

@@ -113,6 +113,14 @@
           }
         }
       ],
+      [
+        "react-native-audio-api",
+        {
+          "iosBackgroundMode": false,
+          "androidForegroundService": false,
+          "androidPermissions": []
+        }
+      ],
       "@bacons/apple-targets"
     ],
     "extra": {

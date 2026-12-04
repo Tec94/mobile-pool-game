@@ -477,6 +477,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
   let deep = 0; // scroll depth, each quarter once
   addEventListener('scroll', () => { const at = Math.min(100, 25 * Math.floor(4 * (scrollY + innerHeight) / document.documentElement.scrollHeight)); while (deep < at) track.add('scroll_depth', String(deep += 25)); }, { passive: true });
   for (const a of document.querySelectorAll('a[href="/play/"]')) a.addEventListener('click', () => track.add('cta', 'play'));
+  for (const a of document.querySelectorAll('a.store')) a.addEventListener('click', () => track.add('cta', 'ios'));
   document.getElementById('shoot')?.addEventListener('click', () => track.add('demo', 'shoot'));
   // Joined: the form gives way to what comes next. email = the address just joined (none on a return visit): only then is
   // the phone asked, sent as a second join with the same email, which only sets platform.

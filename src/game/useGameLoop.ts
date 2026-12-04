@@ -25,6 +25,8 @@ import type { Scenario } from '../scenarios/scenarios';
 import { RAIL_FONT, type ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
+import { hear, type Hit, mixFrame, strikeHit } from '../sound/mix';
+import * as sound from '../sound/play';
 import type { Table } from './GameScreen';
 import { GUIDE_AIM, STICK } from './stick';
 
@@ -99,7 +101,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // Where the ring is and whether it pulses: the player's own ball in hand, at rest, not paused, motion not reduced.
   const ringOf = (): [number[], number] => { const { B, rules: s, rec } = table.current, v = map.current, c = toScreen(v, B[0].x, B[0].y); return [[c.x, c.y, P.R * v.s], !v.calm && !held.current && !rec && !bot() && !s.choice && s.hand ? 1 : 0]; };
   const setMarks = (mk: SkPicture) => { 'worklet'; marks.value = mk; };
-  const pace = useRef<Pace | null>(null), made = useRef([0, 0]); // made = frames made and the ms they took, for the readout
+  const pace = useRef<Pace | null>(null), made = useRef([0, 0]), heard = useRef<object | null>(null); // heard = the shot record whose strike was played // made = frames made and the ms they took, for the readout
   // The table as it is now, shown at once in place of any frames that wait. Play that goes on starts its frames again.
   // A ball the rules or a finger moved did not travel there: no speed streak.
   // again = the guide is drawn again too; a ball the AI carries does not need that.
@@ -153,8 +155,11 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         if (!p) p = pace.current = newPace(frameOf(seen.value[4]));
         if (!on) { on = true; clearTimeout(timer); live.current.setActive(true); }
         for (let n = 0, ms; n < 4 && busy() && (ms = nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
-          const t0 = performance.now();
-          moving.current = advance(B, look, ms, moving.current, rec ? ev => (L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids)) : undefined);
+          const t0 = performance.now(), hits: Hit[] = []; let k = 0;
+          if (rec && rec !== heard.current) { heard.current = rec; sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
+          moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); });
+          sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms
+          // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
           scheduleOnUI(push, draw.current(), busy() ? p.frame : STILL, first && !n, first && !n ? mark.current() : null);
           const cost = performance.now() - t0; spent(p, cost); made.current[0]++; made.current[1] += cost;
