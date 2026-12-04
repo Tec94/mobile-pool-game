@@ -6,6 +6,7 @@ import { PanResponder, PixelRatio, Platform, StyleSheet } from 'react-native';
 import { Canvas, matchFont, Picture, Skia, SkCanvas } from '@shopify/react-native-skia';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import * as sound from '../sound/play';
 import { Box, DIAL, drawDial, drawRail, pullOf } from '../render/cue';
 import { dialTurn, nudge, powerTick, pullPower, railLabel, release, TAP_MS } from '../shot/aim';
 import { feel } from './slab';
@@ -24,7 +25,7 @@ const picture = (draw: (c: SkCanvas) => void) => { const rec = Skia.PictureRecor
 const EMPTY = picture(() => {});
 // The rail label's face: the system font at 13 pt semibold, grown with the text size setting up to 1.15x as the React label was.
 export const RAIL_FONT = (() => { try { return matchFont({ fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }), fontSize: 13 * Math.min(1.15, PixelRatio.getFontScale()), fontWeight: '600' }); } catch { return null; } })();
-const tick = () => feel(Haptics.selectionAsync);
+const tick = () => { feel(Haptics.selectionAsync); sound.tick(); };
 const dimmed = (store: ShotStore) => () => { const v = store.get(); return v.locked && !v.shown; };
 const dim = (locked: boolean) => ({ opacity: locked ? 0.35 : 1, transitionProperty: 'opacity', transitionDuration: '200ms' }) as const; // the controls wait while balls move
 
@@ -51,7 +52,7 @@ export function PowerRail({ store, box, onStrike, wait = false, snap, marks, sho
   }, [box.width, box.height]);
   const setPower = (to: number) => {
     const snap = now.current.snap, p = snap ? snap(to) : to, k = snap ? (p === store.get().power || p <= 0.05 ? 0 : p >= 1 ? 2 : 1) : powerTick(store.get().power, p);
-    if (k === 2) feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)); else if (k) tick();
+    if (k === 2) { feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)); sound.firm(); } else if (k) tick();
     store.set({ power: p });
   };
   const pan = useRef(PanResponder.create({

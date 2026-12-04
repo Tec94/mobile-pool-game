@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
 import { BALLS, C, CREAM, DARK, FONT, type Paint } from '../theme';
+import { tap } from '../sound/play';
 
 const PRESS = 3; // pt the face moves down when pressed
 const SLOP = { top: 9, bottom: 9, left: 6, right: 6 }; // a 34 x 36 pt key or a 26 pt chip still takes a 44 pt touch each way
@@ -26,7 +27,7 @@ export interface SlabProps extends A11y {
   face?: StyleProp<ViewStyle>;      // the face: padding, layout of the children
   children?: ReactNode;
 }
-// A face on a lip. Static without onPress. Disabled = 40% opacity.
+// A face on a lip. Static without onPress. Disabled = 40% opacity. A press taps (src/sound/play.ts).
 export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, style, face: faceStyle, children, ...a11y }: SlabProps) {
   const body = (down: boolean) => <>
     <View style={[StyleSheet.absoluteFill, { top: h, backgroundColor: lip, borderRadius: radius }]} />
@@ -35,7 +36,7 @@ export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLo
   const box = [disabled && { opacity: 0.4 }, style]; // a style's own opacity wins: the stage button shows off as dark, not dim
   if (!onPress) return <View style={box} {...a11y}>{body(false)}</View>;
   return (
-    <Pressable onPress={onPress} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" pressRetentionOffset={16} {...a11y}
+    <Pressable onPress={() => { tap(); onPress(); }} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" pressRetentionOffset={16} {...a11y}
       accessibilityState={{ disabled: !!disabled, ...a11y.accessibilityState }} style={box}>
       {({ pressed }) => body(pressed)}
     </Pressable>
