@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ReactNode, useEffect, useState } from 'react';
+import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
 import { C, CLOTHS, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
-import { Chip, Keys, Txt, TYPE } from '../slab';
+import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
+import { preview } from '../../sound/play';
 
 // A setting: its name, an optional line on what it does, and its keys. Landscape: one row, every key group on one left
 // edge. Portrait: a column, so name, note and keys each start at the gutter.
@@ -22,6 +23,23 @@ function Line({ label, note, children }: { label: string; note?: string; childre
       <Txt style={[styles.label, styles.lift]}>{label}</Txt>
       <Txt style={[styles.note, styles.lift]}>{note ?? ''}</Txt>
       <View style={styles.keys}>{children}</View>
+    </View>
+  );
+}
+
+// A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it. Let go and it plays at that volume.
+const BAR = 160;
+function Level({ label, value, pick, hear }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void }) {
+  const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
+  const at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / BAR * 10))); // past the bar's end is 10
+  const done = (to: number) => { setV(to); pick(to); hear(to); };
+  return (
+    <View style={styles.level}
+      onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
+      onResponderGrant={e => setV(at(e))} onResponderMove={e => setV(at(e))} onResponderRelease={e => done(at(e))}
+      accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 10, now: v, text: v ? `${v * 10}%` : 'Off' }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => done(Math.max(0, Math.min(10, v + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}>
+      <View pointerEvents="none" style={styles.levelRow}><Blocks value={v} width={BAR} /><Txt style={[TYPE.small, TYPE.num, styles.levelNum]}>{v ? `${v * 10}%` : 'Off'}</Txt></View>
     </View>
   );
 }
@@ -48,6 +66,12 @@ export function SettingsPage({ set, change, go }: Props) {
         <Line label="Cue angle zones" note="Colours on the cue angle ring. One colour: learn the angles yourself.">
           <Keys label="Cue angle zones" value={set.zones} pick={zones => change({ zones })} options={[['Colours', true], ['One colour', false]]} />
         </Line>
+        <Line label="Table sounds" note="Recorded by KVV_Audio, freesound.org, CC BY 4.0.">
+          <Level label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
+        </Line>
+        <Line label="Taps" note="Menu presses and the shot controls' ticks.">
+          <Level label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
+        </Line>
       </Scroll>
     </Shell>
   );
@@ -60,4 +84,7 @@ const styles = StyleSheet.create({
   lift: { marginBottom: 3 }, // centre on the key face, not face and lip
   keys: { width: 212, alignItems: 'flex-start' },
   col: { alignItems: 'flex-start', gap: 6 },
+  level: { width: 212, paddingVertical: 12 }, // a 34 pt touch on a 10 pt bar
+  levelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  levelNum: { width: 40 },
 });

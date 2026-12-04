@@ -20,7 +20,7 @@ const TABLE: Name[] = ['cue', 'clack', 'cluster', 'pocket'];
 let api: any = null; try { api = require('react-native-audio-api'); } catch {}
 let ctx: any = null, buses: { table: any; taps: any } | null = null;
 const bufs: Partial<Record<Name, any[]>> = {};
-let levels = { table: 1, taps: 1 }, muted = false, turn = 0;
+let levels = { table: 10, taps: 10 }, muted = false, turn = 0;
 
 const uri = (m: any): string => (typeof m === 'string' ? m : m?.uri ?? Image.resolveAssetSource?.(m)?.uri ?? '');
 function start() {
@@ -29,8 +29,8 @@ function start() {
     if (Platform.OS === 'ios') api.AudioManager.setSystemOptions({ ios: { category: 'ambient', options: ['mixWithOthers'] } });
     // shortcut: Android has no silent switch and this plays whatever the ringer mode; follow it if players ask.
     ctx = new api.AudioContext();
-    const bus = (v: number) => { const g = ctx.createGain(); g.gain.value = v; g.connect(ctx.destination); return g; };
-    buses = { table: bus(levels.table), taps: bus(levels.taps) }; set({});
+    const bus = () => { const g = ctx.createGain(); g.connect(ctx.destination); return g; };
+    buses = { table: bus(), taps: bus() }; set({});
     for (const name of Object.keys(FILES) as Name[]) Promise.all(FILES[name].map(m => ctx.decodeAudioData(uri(m)))).then(b => { bufs[name] = b; }, () => {});
   } catch { api = null; ctx = null; }
   return ctx;
@@ -42,10 +42,10 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   document.addEventListener('pointerdown', wake, { capture: true }); document.addEventListener('keydown', wake, { capture: true });
 }
 
-// Volumes 0 to 1 (Settings) and the pause card's mute.
+// The Settings volumes, 0 to 10 (squared, so each step sounds about as big), and the pause card's mute.
 export function set({ table = levels.table, taps = levels.taps, mute = muted }: { table?: number; taps?: number; mute?: boolean }) {
   levels = { table, taps }; muted = mute;
-  if (buses) { buses.table.gain.value = mute ? 0 : table; buses.taps.gain.value = mute ? 0 : taps; }
+  if (buses) { buses.table.gain.value = mute ? 0 : (table / 10) ** 2; buses.taps.gain.value = mute ? 0 : (taps / 10) ** 2; }
 }
 
 function play(name: Name, take: number, gain: number, delay = 0) {
@@ -66,5 +66,5 @@ export const one = (h: Hit | null) => { if (h) play(h.k, h.take, h.gain); };
 export const tap = () => play('tap', turn++ & 1, 1);
 export const tick = () => play('tick', turn++ & 1, 1);
 export const firm = () => play('firm', 0, 1);
-// Settings: what a volume sounds like, after the slider is let go.
-export const preview = (which: 'table' | 'taps') => (which === 'table' ? play('clack', 3, 1) : play('tap', 0, 1));
+// Settings: what a volume sounds like, as the slider is let go (before the saved setting comes back round).
+export const preview = (which: 'table' | 'taps', level: number) => { set({ [which]: level, mute: false }); if (which === 'table') play('clack', 3, 1); else play('tap', 0, 1); };
