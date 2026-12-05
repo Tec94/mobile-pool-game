@@ -187,7 +187,7 @@ test('friends are listed by name, whatever order their ids are in', async () => 
 });
 
 const get = path => worker.fetch(new Request(`https://runout.win${path}`), { ASSETS: { fetch: async () => new Response('asset', { status: 404 }) } });
-test('runout.win/f/<code> is a page that sends the visitor to the web game with the code', async () => {
+test('runout.win/f/<code> is a page (GET or HEAD) that sends the visitor to the web game with the code', async () => {
   for (const [path, code] of [['/f/AB12CD34', 'AB12CD34'], ['/f/ab12cd34', 'AB12CD34']]) {
     const r = await get(path), html = await r.text();
     assert.equal(r.status, 200, path); assert.match(r.headers.get('content-type'), /^text\/html/);
@@ -198,6 +198,11 @@ test('runout.win/f/<code> is a page that sends the visitor to the web game with 
   }
   for (const path of ['/f/AB12CD3', '/f/AB12CD345', '/f/AB12CDI4', '/f/AB12CD34/x', '/f/', '/f/%3Cscript%3E', '/f/AB12CD34%00'])
     assert.equal((await get(path)).status, 404, path);
+  assert.equal((await worker.fetch(new Request('https://runout.win/f/AB12CD34', { method: 'HEAD' }), {})).status, 200);
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+    const r = await worker.fetch(new Request('https://runout.win/f/AB12CD34', { method }), {});
+    assert.deepEqual([r.status, r.headers.get('allow')], [405, 'GET, HEAD'], method);
+  }
 });
 
 test('the app opens runout.win/f/ links: the Apple association, the Android one and app.json agree', async () => {

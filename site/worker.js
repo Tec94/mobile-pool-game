@@ -367,7 +367,10 @@ export default {
     if (pathname === '/.well-known/apple-app-site-association') return Response.json(AASA, { headers: SAFE });
     if (pathname === '/.well-known/assetlinks.json') return Response.json(ASSETLINKS, { headers: SAFE });
     if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
-    if (pathname.startsWith('/f/')) { const code = upper(pathname.slice(3), CODE); return code ? friendPage(code) : new Response('Not found', { status: 404, headers: SAFE }); }
+    if (pathname.startsWith('/f/')) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('GET or HEAD only', { status: 405, headers: { ...SAFE, allow: 'GET, HEAD' } });
+      const code = upper(pathname.slice(3), CODE); return code ? friendPage(code) : new Response('Not found', { status: 404, headers: SAFE });
+    }
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];
     if (methods) return methods.includes(req.method) ? saves(req, env) : new Response(`${methods.join(' or ')} only`, { status: 405, headers: { ...API, allow: methods.join(', ') } });
