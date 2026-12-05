@@ -14,11 +14,12 @@
 # menus draw their pictures as data: images. The web unlock (RevenueCat Web Billing over Stripe): api.revenuecat.com and
 # e.revenue.cat are its API and events, da08ctfrofx1b.cloudfront.net the checkout's icon and fonts; Stripe.js comes from
 # js.stripe.com (and *.js.stripe.com frames), calls api.stripe.com, and frames hooks.stripe.com for 3-D Secure.
+# accounts.google.com/gsi: Google Identity Services, the web Google sign-in button (shown once keys.ts GOOGLE.web is set).
 # static.cloudflareinsights.com and cloudflareinsights.com (here and on the pages above): Cloudflare Web Analytics, whose
 # script Cloudflare adds to each page and which sends the visit counts.
 /play/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; style-src 'self' 'unsafe-inline'; font-src 'self' https://da08ctfrofx1b.cloudfront.net; img-src 'self' data: https://da08ctfrofx1b.cloudfront.net; connect-src 'self' https://cloudflareinsights.com https://api.revenuecat.com https://e.revenue.cat https://api.stripe.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com; frame-src https://accounts.google.com/gsi/ https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self' https://da08ctfrofx1b.cloudfront.net; img-src 'self' data: https://da08ctfrofx1b.cloudfront.net; connect-src 'self' https://accounts.google.com/gsi/ https://cloudflareinsights.com https://api.revenuecat.com https://e.revenue.cat https://api.stripe.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
 
 /play/_expo/*
   ! Cache-Control
