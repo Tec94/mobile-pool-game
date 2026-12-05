@@ -14,8 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version: 22, cache: npm, cache-dependency-path: "package-lock.json\nsite/package-lock.json" }
       - run: npm ci
+      - run: npm ci --prefix site  # esbuild: site/test/online.test.mjs bundles the Worker
       - run: npm run test:all  # npm test plus the calibration tier (*.calib.mjs)
       - run: npx expo prebuild -p ios
       - name: Build without signing

@@ -1,0 +1,129 @@
+// A Durable Object run in node, for the match and queue servers' tests: its state (KV storage, the alarm, the WebSocket
+// hibernation API), WebSocket pairs whose client end the test holds, and a clock the test moves. Signatures and limits as
+// Cloudflare's docs give them (durable-objects/api/state, /api/alarms, /api/legacy-kv-storage-api, best-practices/websockets), 2026-12.
+// Write a DO as a plain class with constructor(ctx, env) that keeps ctx itself: `extends DurableObject` imports
+// 'cloudflare:workers', which node cannot load, and every site test imports worker.js, which exports the DOs.
+// shortcut: not modelled: SQL storage, transactions, deleteAll, get/put options (allowConcurrency, noCache), list's
+// start-with-startAfter error, auto-responses, webSocketError, a webSocketClose for the server's own close(), ctx.abort,
+// RPC, output gates (a write is kept even when the handler then throws), and close reasons past 123 bytes. Events run
+// one at a time per object, which is stricter than input gates (they open on an await that is not storage, such as a
+// fetch): add what a server comes to use, and test interleavings on Cloudflare (wrangler dev) when they matter.
+import { serialize } from 'node:v8';
+
+const OPEN = 1, CLOSED = 3, RESERVED = [1004, 1005, 1006, 1015];
+// Node has no WebSocketPair and no 101 Response: what the DO's fetch makes for an upgrade. Each test file is its own process.
+class Socket {
+  readyState = OPEN; got = []; closeCode = null; closeReason = null; #attachment = null;
+  // The client end sends to the DO's webSocketMessage; the DO's end sends to the client's got.
+  send(m) {
+    if (typeof m !== 'string' && !(m instanceof ArrayBuffer) && !ArrayBuffer.isView(m)) throw TypeError('send takes a string, an ArrayBuffer or a view of one');
+    if (this.readyState !== OPEN) throw Error('send on a closed WebSocket');
+    return this.peer.owner ? this.peer.owner.message(this.peer, m) : void this.peer.got.push(m);
+  }
+  // The runtime answers a close frame itself (compatibility date 2026-04-07 on): both ends close, and the DO hears of it.
+  close(code = 1000, reason = '') {
+    if (code < 1000 || code > 4999 || RESERVED.includes(code)) throw new DOMException(`close code ${code} is reserved`, 'InvalidAccessError');
+    return this.#end(code, reason, true);
+  }
+  // The client end's network goes: the DO hears 1006, not clean.
+  drop() { return this.#end(1006, '', false); }
+  #end(code, reason, clean) {
+    if (this.readyState !== OPEN) return; // a second close does nothing
+    this.readyState = this.peer.readyState = CLOSED;
+    const client = this.peer.owner ? this : this.peer;
+    client.closeCode = code; client.closeReason = reason;
+    return this.peer.owner?.closed(this.peer, code, reason, clean);
+  }
+  serializeAttachment(v) {
+    if (serialize(v).length > 16384) throw Error('serializeAttachment: the value is past 16384 bytes');
+    this.#attachment = structuredClone(v);
+  }
+  deserializeAttachment() { return structuredClone(this.#attachment); }
+}
+globalThis.WebSocketPair = class { constructor() { const c = new Socket(), s = new Socket(); c.peer = s; s.peer = c; this[0] = c; this[1] = s; } };
+globalThis.Response = class extends Response {
+  constructor(body, init) {
+    super(body, init?.status === 101 ? { ...init, status: 200 } : init);
+    if (init?.status === 101) Object.defineProperty(this, 'status', { value: 101 });
+    this.webSocket = init?.webSocket ?? null;
+  }
+};
+
+// The KV storage API: a value is stored and read as a structured clone. list() sorts by UTF-16 code units, which matches the
+// runtime's UTF-8 byte order for any key without characters past U+FFFF.
+function kv(hasAlarm) {
+  const data = new Map(), copy = k => structuredClone(data.get(k));
+  let alarm = null, retry = 0;
+  const storage = {
+    get: async k => (Array.isArray(k) ? new Map(k.filter(x => data.has(x)).map(x => [x, copy(x)])) : copy(k)),
+    put: async (k, v) => { for (const [x, y] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) data.set(x, structuredClone(y)); },
+    delete: async k => (Array.isArray(k) ? k.filter(x => data.delete(x)).length : data.delete(k)),
+    list: async ({ prefix = '', start, startAfter, end, reverse = false, limit = Infinity } = {}) => {
+      const keys = [...data.keys()].filter(k => k.startsWith(prefix) && !(k < start) && !(k <= startAfter) && !(k >= end)).sort();
+      return new Map((reverse ? keys.reverse() : keys).slice(0, limit).map(k => [k, copy(k)]));
+    },
+    getAlarm: async () => alarm,
+    setAlarm: async at => {
+      if (!hasAlarm()) throw Error('Your Durable Object class must have an alarm() handler in order to call setAlarm()');
+      alarm = +at; retry = 0;
+    },
+    deleteAlarm: async () => { alarm = null; },
+  };
+  return {
+    storage,
+    due: now => (alarm !== null && alarm <= now ? alarm : null),
+    take: () => { alarm = null; return { retryCount: retry, isRetry: retry > 0 }; }, // getAlarm() is null while it runs
+    failed: now => { if (retry < 6) alarm = now + 2000 * 2 ** retry++; else retry = 0; }, // retried 2 s on, doubling, 6 times
+  };
+}
+
+// durable(t, Class, env): the DO built as the runtime builds it, new Class(ctx, env). t = the node:test context, whose
+// mock of Date (Date.now and new Date()) ends with the test. connect(path) upgrades through the DO's fetch and gives the
+// client end; advance(ms) moves the clock, firing the alarm at its time and retrying it when it throws (each error is
+// kept in alarmErrors); hibernate() drops the instance, as eviction does.
+export function durable(t, Class, env = {}) {
+  let now = 1_700_000_000_000, queue = Promise.resolve();
+  t.mock.timers.enable({ apis: ['Date'], now });
+  const setNow = v => { now = v; t.mock.timers.setTime(v); };
+  // One event at a time: a message, a close or an alarm waits for the one before to finish.
+  const serial = f => { const p = queue.then(f); queue = p.catch(() => {}); return p; };
+  const { storage, due, take, failed } = kv(() => typeof Class.prototype.alarm === 'function');
+  const sockets = [], tagsOf = new WeakMap(), closing = new WeakSet(), ID = 'd0'.repeat(32);
+  const owner = {
+    message: (ws, m) => serial(() => h.obj.webSocketMessage(ws, m)),
+    // The closing socket stays listed, closed, until its own webSocketClose returns.
+    closed: (ws, code, reason, clean) => { closing.add(ws); return serial(() => h.obj.webSocketClose?.(ws, code, reason, clean)).finally(() => closing.delete(ws)); },
+  };
+  const ctx = {
+    id: { toString: () => ID, equals: o => String(o) === ID },
+    storage,
+    acceptWebSocket: (ws, tags = []) => {
+      if (tags.length > 10 || tags.some(x => typeof x !== 'string' || x.length > 256)) throw Error('acceptWebSocket: at most 10 tags of 256 characters');
+      ws.owner = owner; tagsOf.set(ws, [...tags]); sockets.push(ws);
+    },
+    getWebSockets: tag => sockets.filter(ws => (ws.readyState === OPEN || closing.has(ws)) && (tag === undefined || tagsOf.get(ws).includes(tag))),
+    getTags: ws => { if (!tagsOf.has(ws)) throw Error('getTags: not a WebSocket this object accepted'); return [...tagsOf.get(ws)]; },
+    // f starts now, and every later event waits for it.
+    blockConcurrencyWhile: f => { const p = (async () => f())(); queue = queue.then(() => p).catch(() => {}); return p; },
+    waitUntil: () => {}, // no effect in a DO, as on Cloudflare
+  };
+  const h = {
+    obj: new Class(ctx, env), storage, alarmErrors: [],
+    async connect(path = '/') {
+      const r = await h.obj.fetch(new Request(`https://do.test${path}`, { headers: { upgrade: 'websocket' } }));
+      if (r.status !== 101) throw Error(`the DO answered ${r.status}, not an upgrade`);
+      return r.webSocket;
+    },
+    async advance(ms) {
+      const end = now + ms;
+      for (let at; (at = due(end)) !== null;) {
+        setNow(Math.max(now, at));
+        const info = take();
+        await serial(() => h.obj.alarm(info)).catch(e => { h.alarmErrors.push(e); failed(now); });
+      }
+      setNow(end);
+    },
+    hibernate() { h.obj = new Class(ctx, env); },
+  };
+  return h;
+}

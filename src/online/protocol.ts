@@ -1,0 +1,57 @@
+// The online contract: every message between the app and the match server, and the version gate. The Worker in site/
+// imports this file, so the app repo owns the contract; fixtures.ts holds the cases both sides' tests run.
+import { CUE, P, type Shot } from '../physics/engine.ts';
+
+// Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
+// that differ in any of these must not meet.
+export const PROTOCOL = 1;
+// The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
+// bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
+export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
+
+// One shot as played: the stroke, where the cue ball in hand was put (m), and the called pocket (HOLES index).
+export interface Play { shot: Shot; at?: [number, number]; call?: number }
+export interface Hello { t: 'hello'; v: number; golden: string[] }
+export type Msg = Hello
+  | ({ t: 'shot'; turn: number } & Play)
+  | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // fouls = the rules' fouls in a row
+  | { t: 'error'; error: string; message: string };
+
+export const current = (h: Hello) => h.v === PROTOCOL && h.golden.join() === GOLDEN.join();
+
+// Field checks. A comparison is false for NaN, so a range check also refuses NaN and the infinities.
+type Check = (v: unknown) => boolean;
+const num = (lo: number, hi: number): Check => v => typeof v === 'number' && v >= lo && v <= hi;
+const int = (lo: number, hi: number): Check => v => Number.isInteger(v) && num(lo, hi)(v);
+const opt = (f: Check): Check => v => v === undefined || f(v);
+const text = (max: number): Check => v => typeof v === 'string' && v.length <= max;
+const hash: Check = v => typeof v === 'string' && /^[0-9a-f]{16}$/.test(v);
+const list = (f: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(f);
+const tuple = (...f: Check[]): Check => v => Array.isArray(v) && v.length === f.length && f.every((g, i) => g(v[i]));
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'; // an array fails on its keys
+// The first key that is not in the schema or fails its check, or null.
+const bad = (v: Record<string, unknown>, schema: Record<string, Check>, skip = '') =>
+  Object.keys(v).find(k => k !== skip && !Object.hasOwn(schema, k)) ?? Object.keys(schema).find(k => !schema[k](v[k])) ?? null;
+const obj = (schema: Record<string, Check>): Check => v => isObj(v) && !bad(v, schema);
+
+// The stock cue's limits; replay.ts also holds the tip to its ring and the speed to maxSpeed after the break.
+const SHOT = obj({ ang: num(-7, 7), speed: num(0, CUE.breakSpeed), a: num(-CUE.tipLimit, CUE.tipLimit), b: num(-CUE.tipLimit, CUE.tipLimit), elev: opt(num(0, CUE.maxElev)) });
+const TURN = int(0, 10000);
+const KINDS: Record<string, Record<string, Check>> = {
+  hello: { v: int(0, 1e6), golden: list(hash, 16) },
+  shot: { turn: TURN, shot: SHOT, at: opt(tuple(num(0, P.L), num(0, P.W))), call: opt(int(0, 5)) },
+  turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
+  error: { error: text(40), message: text(300) },
+};
+
+// The kinds a client may send. parse() knows the server's too (the app reads them), so a server takes only these: a turn
+// or an error from a client would be a forgery.
+export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot']);
+
+// Untrusted parsed JSON in, the message or the reason it was refused out.
+export function parse(v: unknown): Msg | string {
+  if (!isObj(v)) return 'not an object';
+  if (typeof v.t !== 'string' || !Object.hasOwn(KINDS, v.t)) return 'unknown t'; // hasOwn: t is anyone's text (__proto__)
+  const k = bad(v, KINDS[v.t], 't');
+  return k ? `bad ${k}` : v as unknown as Msg;
+}

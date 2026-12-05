@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { acos, asin, atan2, breakSpot, cos, CUE, exp, rack, simulate, sin, tan } from './engine.ts';
-const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
+import { GOLDEN } from '../online/protocol.ts'; // the online version gate sends the same list
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 // 1. The exact functions agree with Math's to the last few bits.
@@ -22,11 +22,11 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 // 2. No engine-dependent maths in the files that decide where balls go and what the rules say.
 { const banned = /Math\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log2|log10|log1p|pow|cbrt|hypot|random)\b|\*\*/;
-  for (const f of ['engine.ts', '../rules/rules.ts']) {
+  for (const f of ['engine.ts', '../rules/rules.ts', '../online/replay.ts']) {
     const code = readFileSync(new URL(f, import.meta.url), 'utf8').split('\n').map(l => l.replace(/\/\/.*$/, ''));
     code.forEach((l, i) => assert(!banned.test(l), `${f}:${i + 1} uses ${l.match(banned)?.[0]}: use the exact maths in engine.ts`));
   }
-  ok('engine and rules use only exact maths'); }
+  ok('engine, rules and the online replay use only exact maths'); }
 
 // 3. Golden shots: every ball's final state, bit for bit. A new hash here means every device must update together,
 // so change it only on purpose (a physics change), never to make a test pass on one machine.

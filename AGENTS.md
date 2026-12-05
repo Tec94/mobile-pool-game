@@ -16,7 +16,7 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
 npm run typecheck           # tsc --noEmit
-npm test                    # every src/**/*.test.mjs (node --test); a new test file is picked up by its name
+npm test                    # every src/**/*.test.mjs and site/test/*.test.mjs (node --test); needs `npm ci --prefix site` too (esbuild bundles the Worker)
 npm run test:calib          # the slow AI calibration tier (src/**/*.calib.mjs); run it before pushing an AI change
 npm run frames              # draws every picture once: the drawing code's only check
 npx expo-doctor             # diagnose dependency and config issues
