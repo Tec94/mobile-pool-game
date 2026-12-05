@@ -64,6 +64,15 @@ test('a pass over the pending clears stops at the first one with no answer: a la
   assert.deepEqual(Object.keys(saved), ['scen:c', 'scen:d']);
 });
 
+test('a clear made again while its first send is out is kept: the answer was for the old one', async () => {
+  const shot = { ang: 1, speed: 2, a: 0, b: 0, elev: 0 }, old = { score: { scen: 'a', cue: 'house', shot } }, fresh = { score: { scen: 'a', cue: 'house', shot: { ...shot, speed: 3 } } };
+  let saved = { 'scen:a': old };
+  const load = () => JSON.parse(JSON.stringify(saved)), save = p => { saved = p; };
+  const api = { base: 'https://x', fetch: async () => { saved = { 'scen:a': fresh }; return { status: 200, json: async () => ({ ok: true }) }; } };
+  await sendAll(api, ID, '2026-12-05', false, load, save);
+  assert.deepEqual(saved, { 'scen:a': fresh });
+});
+
 test('the one more try for a cue the server has not seen waits for the save push: the next clear does not use it up', async () => {
   const shot = { ang: 1, speed: 2, a: 0, b: 0, elev: 0 }, a = { score: { scen: 'a', cue: 'ironwood', shot } }, b = { score: { scen: 'b', cue: 'ironwood', shot } };
   let saved = { 'scen:a': a };
