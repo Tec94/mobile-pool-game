@@ -380,7 +380,8 @@ async function match(req, env) {
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
-  down: 'The match server could not answer. Trying again…' };
+  down: 'The match server could not answer. Trying again…', refused: 'Too many of your shots could not be played. Leave the match.' };
+const REFUSALS = 3; // a player's refused steps, over the match, before each one closes the socket
 const OPEN = 1; // WebSocket.OPEN
 // Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
 const SOCKETS = 8;
@@ -401,7 +402,7 @@ export class Match {
     let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
     if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
     const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => (w.deserializeAttachment()?.seat ?? -1) >= 0);
-    const st = Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table']));
+    const st = Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused']));
     const sync = (w, seat) => send(w, { t: 'sync', seat, names: st.names, ...st.setup, log: st.log });
     let seat = ws.deserializeAttachment()?.seat ?? -1;
     if (m.t === 'hello') {
@@ -427,7 +428,14 @@ export class Match {
     if (m.turn !== t.n || seat !== (s.phase === 'over' ? 1 - s.breaker : s.turn)) { err(ws, 'turn'); return sync(ws, seat); }
     for (const w of seated()) if (w !== ws && w.deserializeAttachment().seat !== seat) send(w, m); // the opponent's screen plays it now
     let next;
-    try { next = play(st.setup, t, m); } catch { err(ws, 'step'); for (const w of seated()) sync(w, w.deserializeAttachment().seat); return; }
+    try { next = play(st.setup, t, m); } catch {
+      // Each refused step makes the opponent's phone play it, then the whole match again: a third one closes the sender.
+      const refused = st.refused ?? [0, 0]; refused[seat]++;
+      await storage.put('refused', refused);
+      err(ws, 'step'); for (const w of seated()) sync(w, w.deserializeAttachment().seat);
+      if (refused[seat] >= REFUSALS) { err(ws, 'refused'); ws.close(4400, 'refused'); }
+      return;
+    }
     st.log.push(m);
     await storage.put({ log: st.log, table: next });
     const ruling = { t: 'turn', turn: m.turn, stateHash: stateHash(next.B, next.s), nextPlayer: next.s.turn, fouls: next.s.fouls };

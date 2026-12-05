@@ -229,3 +229,17 @@ test('a result D1 refused past every alarm retry is written at the next hello', 
   await say(await s.connect(), hello(B));
   assert.deepEqual({ ...s.DB.db.prepare('SELECT winner, score FROM matches').get() }, { winner: 1, score: '0-1' });
 });
+
+test('a player whose steps are refused three times is closed out: the opponent is not made to play them again and again', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  for (const [k, st] of LIVE.log.slice(0, 3).entries()) await say(k ? b : a, st);
+  take(a); take(b);
+  const offTable = { ...LIVE.log[3], at: [0.02, 0.02] };
+  for (let k = 0; k < 3; k++) { await say(a, offTable); assert.equal(a.closeCode, k < 2 ? null : 4400, `refusal ${k + 1}`); }
+  assert.deepEqual(got(a).at(-1).error, 'refused');
+  assert.equal(take(b).filter(m => m.t === 'shot').length, 3, 'forwarded before the ruling, as every step is');
+  const again = await s.connect();
+  await say(again, hello(A)); take(again);
+  await say(again, offTable);
+  assert.equal(again.closeCode, 4400, 'a reconnect does not clear the count');
+});
