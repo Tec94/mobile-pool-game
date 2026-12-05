@@ -1,0 +1,31 @@
+// A live match against a friend (#249), by its code: a card while the friend is not in yet, then the table. Leaving
+// before the friend comes takes the invite back (a taken one stays: the friend can still play it).
+// shortcut: a match left once it began cannot be picked up again from the menus; a list of open matches would.
+import { StyleSheet, View } from 'react-native';
+import { Game } from '../../game/GameScreen';
+import { invitesCall, useNet } from '../../online/device';
+import type { Settings } from '../../settings/settings';
+import { C, FONT } from '../../theme';
+import { Cta, Shell, useFrame } from '../shell';
+import { Txt, TYPE } from '../slab';
+
+export function Live({ code, set, change, onQuit }: { code: string; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void }) {
+  const live = useNet(code), { side, pad } = useFrame();
+  if (live.net.seat >= 0) return <Game net={live} set={set} change={change} onQuit={onQuit} />;
+  const leave = () => { invitesCall(code).finally(onQuit); };
+  return (
+    <Shell title="Live match" back={leave}>
+      <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
+        <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your friend…</Txt>
+        <Txt accessibilityRole={live.net.say ? 'alert' : undefined} style={live.net.say ? styles.say : styles.line}>{live.net.say || 'The match starts when you are both in.'}</Txt>
+        <Cta label="Leave" name="Leave and take the invite back" onPress={leave} />
+      </View>
+    </Shell>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { flex: 1, gap: 14, justifyContent: 'center', maxWidth: 560 },
+  line: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: C.chalk },
+  say: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: C.warn },
+});

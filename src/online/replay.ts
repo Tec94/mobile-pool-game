@@ -37,7 +37,7 @@ export interface Table { B: Ball[]; ids: number[]; s: State; score: [number, num
 
 // The rack laid before step n: every rack of a match has its own seed (the app draws one offline), from the match's seed
 // and n, so both sides lay the same one. No seed = the engine's fixed rack.
-const rackAt = (m: Setup, s: State, n: number) => {
+export const rackAt = (m: Setup, s: State, n: number) => {
   const [x, y] = breakSpot(), r = rack(m.game, undefined, undefined, m.seed === undefined ? undefined : (m.seed + Math.imul(n, 0x9e3779b9)) | 0);
   const mk = (bx: number, by: number): Ball => ({ x: bx, y: by, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
   return { B: [mk(x - 1e-3, y), ...r.map(([, bx, by]) => mk(bx, by))], ids: [0, ...r.map(([id]) => id)], s }; // above the head string, not on it, as GameScreen racks
