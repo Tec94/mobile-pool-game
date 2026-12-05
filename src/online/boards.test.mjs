@@ -14,13 +14,13 @@ const ID = 'A'.repeat(26), row = (i, more) => ({ pid: `P${i}`, name: `N${i}`, sc
 
 test('a board answers its rows and whether it is self-reported; a failure is a sentence', async () => {
   const { api, sent } = server([200, STANDING], [403, { error: 'terms' }], [429, { error: 'slow' }], [500, {}], Error('down'), ...badStandings.map(b => [200, b]));
-  assert.deepEqual(await board(api, ID, 'cups', 'friends'), STANDING);
-  assert.deepEqual(sent, [['https://x/api/board', { id: ID, board: 'cups', view: 'friends' }]]);
-  assert.equal(await board(api, ID, 'scen', 'top'), SAY.terms);
-  assert.equal(await board(api, ID, 'scen', 'top'), SAY.slow);
-  assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE);
-  assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE);
-  for (const b of badStandings) assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE, `a malformed answer: ${JSON.stringify(b)}`);
+  assert.deepEqual(await board(api, ID, 'cups', 'friends', 6), STANDING);
+  assert.deepEqual(sent, [['https://x/api/board', { id: ID, board: 'cups', view: 'friends', n: 6 }]]);
+  assert.equal(await board(api, ID, 'scen', 'top', 10), SAY.terms);
+  assert.equal(await board(api, ID, 'scen', 'top', 10), SAY.slow);
+  assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE);
+  assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE);
+  for (const b of badStandings) assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE, `a malformed answer: ${JSON.stringify(b)}`);
 });
 
 test('a score is sent with the account id; the answer says whether to send it again, never a throw', async () => {

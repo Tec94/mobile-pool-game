@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { boardCall, reportSelf, sendClears } from '../../online/device';
 import { fit, place } from '../../online/boards';
-import { type Board, BOARDS as SELF, type Row as Entry, type Standing, type View as Show } from '../../online/protocol';
+import { type Board, BOARDS as SELF, ROWS, type Row as Entry, type Standing, type View as Show } from '../../online/protocol';
 import { Btn } from '../Btn';
 import { C, FONT } from '../../theme';
 import { Row, Shell, useFrame } from '../shell';
@@ -24,13 +24,14 @@ export function Boards({ back }: { back: () => void }) {
   const { land, side, pad } = useFrame();
   const [b, setB] = useState<Board>('daily'), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
   const [got, setGot] = useState<Standing | string | null>(null);
-  const view = SELF[b] ? 'friends' : chosen;
+  const view = SELF[b] ? 'friends' : chosen, n = Math.min(ROWS, Math.floor((h + 4) / (ROW_H + 4))); // the rows that fit, asked for once laid out
   useEffect(() => { reportSelf(); sendClears(); }, []); // the cup wins and the Unbeaten streak as this device's save has them, and the clears not yet taken
   useEffect(() => {
+    if (n < 1) return;
     let live = true; setGot(null);
-    boardCall(b, view).then(r => { if (live) setGot(r); });
+    boardCall(b, view, n).then(r => { if (live) setGot(r); });
     return () => { live = false; };
-  }, [b, view]);
+  }, [b, view, n]);
 
   const [, , about] = BOARDS.find(x => x[0] === b)!;
   const empty = view === 'me' ? 'Clear a table online to get on this board.' : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
@@ -57,7 +58,7 @@ export function Boards({ back }: { back: () => void }) {
           {got === null ? <Txt style={styles.about}>Loading…</Txt>
             : typeof got === 'string' ? <Txt accessibilityRole="alert" style={styles.say}>{got}</Txt>
             : !got.rows.length ? <Txt style={styles.about}>{empty}</Txt>
-            : fit(got.rows, Math.floor((h + 4) / (ROW_H + 4))).map(line)}
+            : fit(got.rows, n).map(line)}
         </View>
       </View>
     </Shell>

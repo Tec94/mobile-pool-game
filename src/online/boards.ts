@@ -11,9 +11,9 @@ async function post(api: Api, path: string, body: object) {
     return { status: r.status, body: await r.json() };
   } finally { clearTimeout(late); }
 }
-export async function board(api: Api, id: string, b: Board, view: View): Promise<Standing | string> {
+export async function board(api: Api, id: string, b: Board, view: View, n: number): Promise<Standing | string> {
   try {
-    const r = await post(api, '/api/board', { id, board: b, view });
+    const r = await post(api, '/api/board', { id, board: b, view, n });
     if (r.status === 200) return isStanding(r.body) ? r.body : OFFLINE;
     return r.status === 429 ? SAY.slow : r.body?.error === 'terms' ? SAY.terms : OFFLINE;
   } catch { return OFFLINE; }

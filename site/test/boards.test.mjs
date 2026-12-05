@@ -24,7 +24,7 @@ const call = async (env, path, body) => {
 const player = async (env, id, more = {}) => ({ id, ...(await call(env, '/api/profile', { id, terms: TERMS, band: 'adult', ...more }))[1] });
 const A = 'A'.repeat(26), B = 'B'.repeat(26), C = 'C'.repeat(26);
 // Every board the Worker answers is one the app reads (protocol.ts isStanding).
-const board = async (env, p, b, view = 'top') => { const r = await call(env, '/api/board', { id: p.id, board: b, view }); if (r[0] === 200) assert.ok(isStanding(r[1]), JSON.stringify(r[1])); return r; };
+const board = async (env, p, b, view = 'top', n = 10) => { const r = await call(env, '/api/board', { id: p.id, board: b, view, n }); if (r[0] === 200) assert.ok(isStanding(r[1]), JSON.stringify(r[1])); return r; };
 const score = async (env, p, body) => call(env, '/api/score', { id: p.id, ...body });
 // The server's clock: noon UTC on a day, or a time given.
 const at = when => mock.method(Date, 'now', () => (typeof when === 'number' ? when : Date.parse(`${when}T12:00:00Z`)));
@@ -135,17 +135,19 @@ const seed = (db, n, scoreOf, board = 'scen') => {
 };
 const pidOf = i => `P${String(i).padStart(11, '0')}`;
 
-test('around me: the five above and the five below, ties ranked by who got there first, ranks shared by equal scores', async () => {
+test('as many rows as fit: the top n, or around me up to n - 1 above and below, ties ranked by who got there first, ranks shared by equal scores', async () => {
   const { env, db } = setup();
   seed(db, 30, i => 30 - Math.floor(i / 3)); // three players on each score: ranks 1, 1, 1, 4, 4, 4 ...
   const me = { id: `Z${'0'.repeat(17)}00000014` }; // the 15th: score 26, rank 13
-  const [status, { rows }] = await board(env, me, 'scen', 'me');
+  assert.deepEqual((await board(env, me, 'scen', 'top', 6))[1].rows.map(r => r.pid), [0, 1, 2, 3, 4, 5].map(pidOf), 'a landscape phone: 6 rows');
+  assert.deepEqual((await board(env, me, 'scen', 'me', 3))[1].rows.map(r => r.pid), [12, 13, 14, 15, 16].map(pidOf));
+  const [status, { rows }] = await board(env, me, 'scen', 'me', 6);
   assert.equal(status, 200);
   assert.deepEqual(rows.map(r => [r.pid, r.score, r.rank]), [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19].map(i => [pidOf(i), 30 - Math.floor(i / 3), 3 * Math.floor(i / 3) + 1]));
   assert.deepEqual(rows.filter(r => r.me).map(r => r.pid), [pidOf(14)]);
   const top = (await board(env, me, 'scen', 'top'))[1].rows;
   assert.deepEqual(top.map(r => r.pid), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(pidOf));
-  assert.deepEqual((await board(env, { id: `Z${'0'.repeat(17)}00000000` }, 'scen', 'me'))[1].rows.map(r => r.pid), [0, 1, 2, 3, 4, 5].map(pidOf), 'the first has none above');
+  assert.deepEqual((await board(env, { id: `Z${'0'.repeat(17)}00000000` }, 'scen', 'me', 6))[1].rows.map(r => r.pid), [0, 1, 2, 3, 4, 5].map(pidOf), 'the first has none above');
   const off = await player(env, A);
   assert.deepEqual(await board(env, off, 'scen', 'me'), [200, { board: 'scen', self: false, rows: [] }], 'not on the board: no rows');
   // A score that moved between reading the rows and reading the buckets: its bucket is gone, and it still has a rank.
@@ -224,15 +226,15 @@ test('on a board of 120,000 players every read is an index seek: top, around me,
 test('bad input is refused before any query; a player without accepted terms has no boards', async () => {
   const env = { ...setup().env, DB: { prepare: () => { throw Error('queried'); }, batch: () => { throw Error('queried'); } } };
   const shot = { ang: 0, speed: 1, a: 0, b: 0 }, body = async b => (await call(env, '/api/score', { id: A, cue: 'house', shot, ...b }))[1].error;
-  for (const id of ['', A.slice(1), 7, null]) for (const [p, b] of [['/api/score', { scen: 'pots-1', cue: 'house', shot }], ['/api/board', { board: 'scen', view: 'top' }]])
+  for (const id of ['', A.slice(1), 7, null]) for (const [p, b] of [['/api/score', { scen: 'pots-1', cue: 'house', shot }], ['/api/board', { board: 'scen', view: 'top', n: 10 }]])
     assert.deepEqual(await call(env, p, { id, ...b }), [400, { error: 'id' }], `${p} ${id}`);
   for (const b of badBoards)
     assert.deepEqual(await call(env, '/api/board', { id: A, ...b }), [400, { error: 'body' }], JSON.stringify(b));
   for (const b of badScores)
     assert.equal(await body(b), 'body', JSON.stringify(b));
   const { env: live, db } = setup(), stranger = { id: C };
-  for (const [p, b] of [['/api/score', { scen: 'pots-1', cue: 'house', shot }], ['/api/score', { cups: 1, unbeaten: 1 }], ['/api/board', { board: 'scen', view: 'top' }]])
+  for (const [p, b] of [['/api/score', { scen: 'pots-1', cue: 'house', shot }], ['/api/score', { cups: 1, unbeaten: 1 }], ['/api/board', { board: 'scen', view: 'top', n: 10 }]])
     assert.deepEqual(await call(live, p, { id: stranger.id, ...b }), [403, { error: 'terms' }], p);
   const old = await player(live, A); db.prepare('UPDATE players SET terms = ? WHERE pid = ?').run(TERMS - 1, old.pid); // the text changed since
-  assert.deepEqual(await call(live, '/api/board', { id: A, board: 'scen', view: 'top' }), [403, { error: 'terms' }]);
+  assert.deepEqual(await call(live, '/api/board', { id: A, board: 'scen', view: 'top', n: 10 }), [403, { error: 'terms' }]);
 });

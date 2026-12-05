@@ -26,7 +26,7 @@ export async function storeBand(): Promise<Band> {
 const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
 export const join = (local: Local, name?: string) => call(api, cloud.account().id, local, name);
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
-export const boardCall = (b: Board, view: View) => board(api, cloud.account().id, b, view);
+export const boardCall = (b: Board, view: View, n: number) => board(api, cloud.account().id, b, view, n);
 // Sent only once the player has set up online on this device, and never awaited.
 const online = () => loadLocal().terms === TERMS;
 // The clears not yet answered (boards.ts Pending), kept like online.json: per device, never synced. A clear that cannot

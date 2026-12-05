@@ -1,4 +1,4 @@
-import { BOARDS, current, GOLDEN, parse, PROTOCOL, TERMS, VIEWS } from '../src/online/protocol.ts';
+import { BOARDS, current, GOLDEN, parse, PROTOCOL, ROWS, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
 import { clears, cueOf } from '../src/online/clear.ts';
@@ -297,13 +297,13 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 
 // Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
 // replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
-// and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view } answers a Standing (the shapes are in
+// and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view, n } answers a Standing (the shapes are in
 // src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board
 // strictly ahead of the player below it (pct, a whole percent, rounded up); in the friends view the rank among those friends. Called from saves(),
 // like players(), so the same origin, SAVES limit, 1 KB cap and 503 apply. Names go through shown(); the secret id never leaves.
 // shortcut: blocks do not hide players on the global boards (a block already ends the friendship, so friends views are
 // clean); filter them when the global top shows names that matter (#251 moderation).
-const TOP = 1000, PAGE = 10, AROUND = 5;
+const TOP = 1000;
 // The Daily day open to a player now: today where they are. tz = the device's offset, minutes east of UTC (UTC-12 to
 // UTC+14), and a day starts at 04:00 (daily.ts dayKey). So the streak counts clears sent on their own day, never a missed
 // day cleared later (which the game's own streak allows). The offset is kept (zones) and may change once a WEEK, for travel.
@@ -322,10 +322,10 @@ const ROW = 'SELECT s.pid, s.score, s.t, p.name, p.band FROM scores s CROSS JOIN
 async function boards(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID), now = Date.now();
   if (!id) return say({ error: 'id' }, 400);
-  const b = body.board, view = body.view, kinds = ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)), kind = kinds[0];
+  const b = body.board, view = body.view, n = body.n, kinds = ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)), kind = kinds[0];
   let table = null, shot = null;
   if (path === '/api/board') {
-    if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view)) return say({ error: 'body' }, 400);
+    if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view) || !(Number.isInteger(n) && n >= 1 && n <= ROWS)) return say({ error: 'body' }, 400);
     if (BOARDS[b] && view !== 'friends') return say({ error: 'friends' }, 403);
   } else if (kinds.length !== 1) return say({ error: 'body' }, 400);
   else if (kind === 'cups') {
@@ -371,11 +371,11 @@ async function boards(path, body, env, say) {
     results.sort((x, y) => y.score - x.score || y.t - x.t || (x.pid < y.pid ? 1 : -1));
     return out(results, r => ({ rank: 1 + results.findIndex(x => x.score === r.score) })); // equal scores share a rank
   }
-  if (view === 'top') ({ results } = await DB.prepare(`${ROW} WHERE s.board = ? ${desc} LIMIT ?`).bind(b, PAGE).all());
-  else { // the player's row, then the AROUND above and below it: two row-value seeks on the rank index
+  if (view === 'top') ({ results } = await DB.prepare(`${ROW} WHERE s.board = ? ${desc} LIMIT ?`).bind(b, n).all());
+  else { // the player's row, then up to n - 1 above and below it (the app shows the n around it): two row-value seeks on the rank index
     const mine = await DB.prepare(`${ROW} WHERE s.board = ? AND s.pid = ?`).bind(b, me.pid).first();
     if (!mine) return out([]);
-    const k = [b, mine.score, mine.t, mine.pid, AROUND], key = '(s.score, s.t, s.pid)';
+    const k = [b, mine.score, mine.t, mine.pid, n - 1], key = '(s.score, s.t, s.pid)';
     const [up, down] = await Promise.all([DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} > (?2, ?3, ?4) ORDER BY s.score, s.t, s.pid LIMIT ?5`).bind(...k).all(),
       DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} < (?2, ?3, ?4) ${desc} LIMIT ?5`).bind(...k).all()]);
     results = [...up.results.reverse(), mine, ...down.results];
