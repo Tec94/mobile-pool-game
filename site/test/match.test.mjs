@@ -200,3 +200,19 @@ test('a hello D1 cannot answer is told to come back: the socket closes, so the a
   await say(again, hello(A)); await say(b, hello(B));
   assert.deepEqual(got(again).map(m => m.t), ['sync']);
 });
+
+// The fake runs one event at a time; Cloudflare lets another in while a handler waits on D1 (input gates hold only for
+// storage). Here Alice's hello waits on D1 while Bob's runs from start to end, straight into the object.
+test('a first hello that waits on D1 while the other player joins still starts the match', async t => {
+  const s = await setup(t), a = await s.connect(), b = await s.connect(), prepare = s.DB.prepare;
+  let open; const gate = new Promise(r => { open = r; });
+  s.DB.prepare = sql => {
+    const q = prepare(sql);
+    return sql.startsWith('SELECT pid FROM players') ? { bind: (...v) => (v[0] === A ? { first: async c => { await gate; return q.bind(...v).first(c); } } : q.bind(...v)) } : q;
+  };
+  const alice = s.h.obj.webSocketMessage(a.peer, JSON.stringify(hello(A)));
+  await s.h.obj.webSocketMessage(b.peer, JSON.stringify(hello(B)));
+  open(); await alice;
+  assert.deepEqual([got(a).map(m => m.t), got(b).map(m => m.t)], [['sync'], ['sync']]);
+  assert.deepEqual(await s.h.storage.get('joined'), [true, true]);
+});

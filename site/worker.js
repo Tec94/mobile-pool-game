@@ -411,7 +411,8 @@ export class Match {
         if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
         ws.serializeAttachment({ seat });
       }
-      const was = st.joined ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
+      // Read again after seat(): another hello may have come in while it waited on D1.
+      const was = (await storage.get('joined')) ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
       if (was[0] && was[1]) return sync(ws, seat);
