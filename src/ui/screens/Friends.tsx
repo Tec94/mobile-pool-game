@@ -1,0 +1,82 @@
+// Friends (#247), from the Online hub: the player's code and a Share button, the add field (a code typed or pasted, or the
+// one a runout.win/f/ link opened the app with), and the list with who is online, each with Remove and Block. The list is
+// asked again every 30 s while the screen is up. src/online/friends.ts holds the logic.
+import { setStringAsync } from 'expo-clipboard';
+import { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Share, StyleSheet, View } from 'react-native';
+import { friendsCall } from '../../online/device';
+import { type Act, codeOf, type Friend, linkOf } from '../../online/friends';
+import type { Me } from '../../online/protocol';
+import { Btn } from '../Btn';
+import { C, FONT, MODE } from '../../theme';
+import { Cta, Field, Scroll, Shell, useFrame } from '../shell';
+import { Txt } from '../slab';
+
+export function Friends({ me, code, back }: { me: Me; code: string; back: () => void }) {
+  const { land, side, pad } = useFrame();
+  const [list, setList] = useState<Friend[] | null>(null), [say, setSay] = useState(''), [typed, setTyped] = useState(code), [busy, setBusy] = useState(false), [sure, setSure] = useState('');
+  const had = useRef(false); // a list came: a failed poll keeps it and says nothing
+  const call = async (act?: Act) => {
+    if (act) { setBusy(true); setSay(''); }
+    const r = await friendsCall(act); setBusy(false);
+    if (typeof r !== 'string') { had.current = true; setList(r); if (act && 'add' in act) setTyped(''); } else if (act || !had.current) setSay(r);
+  };
+  useEffect(() => { call(); const t = setInterval(() => call(), 30000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (code) setTyped(code); }, [code]); // a link that came while the screen is up
+  const add = () => { const c = codeOf(typed); if (busy) return; if (c) call({ add: c }); else setSay('Enter an 8-character code or a runout.win/f/ link.'); };
+  const share = () => {
+    const link = linkOf(me.code);
+    // The web shares where the browser can, else copies; a closed share sheet is no failure.
+    Share.share({ message: `Add me on Runout: ${link}` }).catch(e => { if (e?.name !== 'AbortError') setStringAsync(link).then(() => setSay('Link copied.'), () => setSay(link)); });
+  };
+
+  const row = (f: Friend) => (
+    <View key={f.pid} style={styles.row}>
+      <View accessible accessibilityLabel={`${f.name}, ${f.online ? 'online' : 'offline'}`} style={styles.who}>
+        <View style={[styles.dot, { backgroundColor: f.online ? MODE.cues[0] : C.chalk + '40' }]} />
+        <Txt numberOfLines={1} style={styles.name}>{f.name}</Txt>
+      </View>
+      <Btn label="Remove" name={`Remove ${f.name}`} off={busy} onPress={() => call({ remove: f.pid })} />
+      {/* asks once: the first press arms it, the second blocks */}
+      <Btn label={sure === f.pid ? 'Block?' : 'Block'} name={sure === f.pid ? `Block ${f.name}? Press again to block` : `Block ${f.name}`} off={busy}
+        onPress={() => { if (sure !== f.pid) return setSure(f.pid); setSure(''); call({ block: f.pid }); }} />
+    </View>
+  );
+  const spaced = me.code.replace(/(.{4})(?=.)/, '$1 ');
+  return (
+    <Shell title="Friends" back={back}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
+          <View style={[{ gap: 10 }, land && { width: 300 }]}>
+            <View style={styles.row}>
+              <View accessible accessibilityLabel={`Your friend code, ${me.code.split('').join(' ')}`} style={{ flex: 1 }}>
+                <Txt style={styles.label}>Your friend code</Txt>
+                <Txt style={styles.code}>{spaced}</Txt>
+              </View>
+              <Btn label="Share" name="Share your friend link" onPress={share} />
+            </View>
+            <Field value={typed} set={t => { setTyped(t); setSay(''); }} done={add} name="Friend code or link" placeholder="Friend code" max={200} caps />
+            {!!say && <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt>}
+            <Cta label={busy ? 'Adding…' : 'Add friend'} off={busy || !typed.trim()} onPress={add} />
+          </View>
+          <Scroll style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+            {list === null ? <Txt style={styles.line}>Loading…</Txt>
+              : !list.length ? <Txt style={styles.line}>No friends yet. Share your code, or add theirs.</Txt>
+              : <View style={{ gap: 6 }}>{list.map(row)}</View>}
+          </Scroll>
+        </View>
+      </KeyboardAvoidingView>
+    </Shell>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
+  name: { flexShrink: 1, fontFamily: FONT.bold, fontSize: 16, lineHeight: 20, color: C.chalk },
+  label: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk, opacity: 0.7 },
+  code: { fontFamily: FONT.display, fontSize: 24, lineHeight: 28, color: C.chalk, fontVariant: ['tabular-nums'] },
+  line: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: C.chalk },
+  say: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.warn },
+});

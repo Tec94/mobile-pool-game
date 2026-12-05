@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { BASE, cloud } from '../account/device';
 import { loadJson, saveJson } from '../progress/save';
 import { type Band, readBand } from './age';
+import { type Act, friends } from './friends';
 import { join as call, type Local, readLocal } from './profile';
 
 export const loadLocal = () => readLocal(JSON.parse(loadJson('online') ?? 'null'));
@@ -18,3 +19,4 @@ export async function storeBand(): Promise<Band> {
 }
 // called through a wrapper: the browser's fetch throws "Illegal invocation" with another this
 export const join = (local: Local, name?: string) => call({ fetch: (url, init) => fetch(url, init), base: BASE }, cloud.account().id, local, name);
+export const friendsCall = (act?: Act) => friends({ fetch: (url, init) => fetch(url, init), base: BASE }, cloud.account().id, act);

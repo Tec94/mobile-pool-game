@@ -19,7 +19,7 @@ export const readLocal = (o: any): Local => ({ terms: Number.isInteger(o?.terms)
 
 export interface Api { fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<{ status: number; json(): Promise<any> }>; base: string }
 export const OFFLINE = 'No connection. Try again.';
-const SAY: Record<string, string> = { slow: 'Too many tries. Wait a minute.', terms: 'The terms changed. Update Runout to play online.', age: 'Names are off for players under 13.' };
+export const SAY: Record<string, string> = { slow: 'Too many tries. Wait a minute.', terms: 'The terms changed. Update Runout to play online.', age: 'Names are off for players under 13.' };
 const isMe = (b: any): b is Me => typeof b?.pid === 'string' && typeof b.code === 'string' && typeof b.name === 'string' && BANDS.includes(b.band) && typeof b.named === 'boolean';
 // The profile, made on the first call (it accepts the terms) and read after; name = the picked name to store. A string
 // = what to tell the player: the filter's reason for a name, else why to wait or try again.
