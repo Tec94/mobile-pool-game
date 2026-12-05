@@ -9,7 +9,7 @@ import { TERMS } from '../../src/online/protocol.ts';
 import { generated } from '../../src/online/names.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
-const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open() } }; };
+const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open(), REDEEM: open() } }; };
 const call = async (env, path, body) => {
   const r = await worker.fetch(new Request(`https://runout.win${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) }), env);
   return [r.status, await r.json()];
@@ -125,7 +125,7 @@ test('a player has at most 200 friends: past that, adding them or by them is ref
   assert.equal((await friend(env, b, { add: a.code }))[0], 200, 'a friend added again is no new one');
 });
 
-test('the saves API rules: another site 403, over 1 KB 413, POST only, the per-address limit', async () => {
+test('the saves API rules: another site 403, over 1 KB 413, POST only, the per-address limits', async () => {
   const { env } = setup(), a = await player(env, A);
   const go = (p, b, headers = {}, method = 'POST', e = env) => worker.fetch(new Request(`https://runout.win${p}`, { method, headers: { 'content-type': 'application/json', ...headers }, body: b && JSON.stringify(b) }), e);
   for (const [p, b] of [['/api/friends', { id: A }], ['/api/friend', { id: A, add: a.code }]]) {
@@ -135,6 +135,9 @@ test('the saves API rules: another site 403, over 1 KB 413, POST only, the per-a
     assert.deepEqual([r.status, r.headers.get('allow')], [405, 'POST'], p);
     assert.equal((await go(p, b, {}, 'POST', { ...env, SAVES: { limit: async () => ({ success: false }) } })).status, 429, p);
   }
+  const shut = { ...env, REDEEM: { limit: async () => ({ success: false }) } }; // the code guesses' limit, as /api/redeem
+  assert.equal((await go('/api/friend', { id: A, add: a.code }, {}, 'POST', shut)).status, 429, 'an add');
+  for (const [p, b] of [['/api/friends', { id: A }], ['/api/friend', { id: A, remove: '0123456789AB' }]]) assert.equal((await go(p, b, {}, 'POST', shut)).status, 200, `not ${JSON.stringify(b)}`);
 });
 
 test('a database without the friends tables, or one that fails, answers 503 and never ok', async () => {

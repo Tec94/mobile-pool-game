@@ -165,7 +165,7 @@ async function saves(req, env) {
   const stored = async id => { const row = await DB.prepare('SELECT rev, data FROM saves WHERE id = ?').bind(id).first(); return row && { rev: row.rev, data: JSON.parse(row.data) }; };
   try {
     if (path === '/api/profile' || path === '/api/player') return await players(path, body, env, ip, say);
-    if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, say);
+    if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, ip, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -249,7 +249,7 @@ const FRIENDS = 200; // a list's cap, so a read stays one bounded query
 const ADD = `INSERT OR IGNORE INTO friends (a, b) SELECT x, y FROM (SELECT ?1 AS x, ?2 AS y UNION ALL SELECT ?2, ?1)
   WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE pid = ?2 AND blocked = ?1)
   AND (SELECT COUNT(*) FROM friends WHERE a = ?1 AND b != ?2) < ?3 AND (SELECT COUNT(*) FROM friends WHERE a = ?2 AND b != ?1) < ?3`;
-async function friends(path, body, env, say) {
+async function friends(path, body, env, ip, say) {
   const DB = env.DB, id = upper(body.id, ID);
   if (!id) return say({ error: 'id' }, 400);
   // /api/friend: exactly one action, its code or public id checked before any query.
@@ -257,6 +257,7 @@ async function friends(path, body, env, say) {
   if (path === '/api/friend' && acts.length !== 1) return say({ error: 'body' }, 400);
   const them = act === 'add' ? upper(body.add, CODE) : act ? upper(body[act], PID) : null;
   if (act && !them) return say({ error: act === 'add' ? 'code' : 'pid' }, 400);
+  if (act === 'add' && !(await env.REDEEM.limit(ip)).success) return say({ error: 'slow' }, 429); // a code is guessed like a link code
   const me = await DB.prepare('SELECT pid, code, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403); // no profile yet, or terms that changed since
   const now = Date.now(); // the screen polls every 30 s: write seen only when it is older than that
