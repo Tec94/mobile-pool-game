@@ -19,9 +19,12 @@ const RULES = [
 ];
 const MODES: [string, Paint][] = [['Quick', MODE.pass], ['Ranked', MODE.tour], ['Friends', MODE.cues], ['Games', MODE.learn], ['Boards', MODE.daily]];
 const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
+// A name's width in ems of the display font, by its widest glyphs (W 1.0, N 0.79, b 0.65): the size that fits it on one
+// line is worked out, since adjustsFontSizeToFit does nothing on the web.
+const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /[A-Z0-9]/.test(c) ? 0.8 : 0.65), 0);
 
 export function Online({ go }: Pick<Props, 'go'>) {
-  const { land, side, pad } = useFrame();
+  const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
   const keep = (l: Local) => { saveLocal(l); setLocal(l); }; // a failed save holds in memory for this visit
@@ -84,9 +87,11 @@ export function Online({ go }: Pick<Props, 'go'>) {
       <Field value={typed} set={t => { setTyped(t); setSay(''); }} done={use} name="Your name" placeholder="Name" max={16} />);
   }
 
-  // The hub: the name others see and the public id, then the modes, each still to come.
+  // The hub: the name others see and the public id, each whole on its own line, then the modes, each still to come.
+  // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
+  const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
   const tile = ([t, p]: [string, Paint]) => (
-    <Slab key={t} paint={p} disabled accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${t}, coming soon`} style={{ flex: 1, opacity: 0.6 }} face={styles.tile}>
+    <Slab key={t} paint={p} disabled accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${t}, coming soon`} style={{ flex: 1, opacity: 0.9 }} face={styles.tile}>
       <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
       <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>
     </Slab>
@@ -95,7 +100,7 @@ export function Online({ go }: Pick<Props, 'go'>) {
     <Shell title="Online" back={() => go('home')}>
       <View style={[body, { gap: 10 }]}>
         <View accessible accessibilityLabel={`${me?.name}, player id ${me?.pid.split('').join(' ')}`} style={styles.who}>
-          <Txt numberOfLines={1} adjustsFontSizeToFit style={[TYPE.title, { flexShrink: 1 }]}>{me?.name}</Txt>
+          <Txt numberOfLines={1} adjustsFontSizeToFit style={[TYPE.title, { fontSize: size, lineHeight: size + 4 }]}>{me?.name}</Txt>
           <Txt style={styles.pid}>{`#${spaced(me?.pid ?? '')}`}</Txt>
         </View>
         <View style={[styles.row, { flex: 1 }]}>{MODES.slice(0, 2).map(tile)}</View>
@@ -118,7 +123,7 @@ const styles = StyleSheet.create({
   line: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: C.chalk, maxWidth: 520 },
   say: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.warn },
   input: { height: 44, paddingHorizontal: 10, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold, fontSize: 16 },
-  who: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
+  who: { gap: 2 },
   pid: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.chalk, opacity: 0.7, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', gap: 8 },
   tile: { paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'space-between' },
