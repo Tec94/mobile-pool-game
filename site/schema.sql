@@ -35,7 +35,9 @@ CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT NOT NULL, expir
 -- same alphabet), random, shared by its owner (runout.win/f/<code>): the only id that goes in a URL. name = the typed display
 -- name (word-filtered in src/online/names.ts), NULL until picked, and never stored for an under-13 player. band = the age
 -- band only (src/online/age.ts BANDS); a known band is kept. terms = the version of the terms accepted (src/online/protocol.ts TERMS).
-CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL);
+-- seen = ms since 1970 of the player's last /api/profile or /api/friends call (written at most every 30 s by the list):
+-- friends see the player online for 2 minutes after it.
+CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL, seen INTEGER);
 -- Friends (#247): a friendship is mutual, one row each way (a's list is WHERE a = ?), both written and deleted together.
 -- a and b are public ids (players.pid). At most 200 a player (worker.js FRIENDS).
 CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b));

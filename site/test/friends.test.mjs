@@ -18,7 +18,7 @@ const player = async (env, id, more = {}) => ({ id, ...(await call(env, '/api/pr
 const A = 'A'.repeat(26), B = 'B'.repeat(26), C = 'C'.repeat(26);
 const list = async (env, p) => call(env, '/api/friends', { id: p.id });
 const friend = async (env, p, action) => call(env, '/api/friend', { id: p.id, ...action });
-const row = p => ({ pid: p.pid, name: p.name });
+const row = (p, online = true) => ({ pid: p.pid, name: p.name, online }); // every player here has just called /api/profile
 
 test('adding by code makes both players friends, each seeing the other by the name shown to others', async () => {
   const { env, db } = setup();
@@ -28,7 +28,7 @@ test('adding by code makes both players friends, each seeing the other by the na
   assert.deepEqual(await list(env, b), [200, { friends: [row(a)] }]);
   const kid = await player(env, C, { band: 'under13' });
   db.prepare("UPDATE players SET name = 'Typed' WHERE pid = ?").run(kid.pid); // a name stored by an older build: still never served
-  assert.deepEqual((await friend(env, b, { add: kid.code }))[1].friends.find(f => f.pid === kid.pid), { pid: kid.pid, name: generated(kid.pid) });
+  assert.deepEqual((await friend(env, b, { add: kid.code }))[1].friends.find(f => f.pid === kid.pid), { pid: kid.pid, name: generated(kid.pid), online: true });
 });
 
 test('an unknown code is not found and the player\'s own code is refused; neither makes a friend', async () => {
@@ -125,4 +125,39 @@ test('a database without the friends tables, or one that fails, answers 503 and 
   const writes = { ...t.env.DB, prepare: sql => (/^(INSERT|DELETE)/.test(sql) ? { bind: () => ({ run: async () => ({ success: false }) }) } : t.env.DB.prepare(sql)), batch: async l => l.map(() => ({ success: false })) };
   for (const body of [{ add: d.code }, { remove: d.pid }, { block: d.pid }])
     assert.deepEqual(await call({ ...t.env, DB: writes }, '/api/friend', { id: c.id, ...body }), [503, { error: 'db' }], JSON.stringify(body));
+});
+
+const seen = (db, p) => db.prepare('SELECT seen FROM players WHERE pid = ?').get(p.pid).seen;
+const ago = (db, p, ms) => db.prepare('UPDATE players SET seen = ? WHERE pid = ?').run(Date.now() - ms, p.pid);
+test('a friend is online for 2 minutes after their last profile or friends call, and the online come first', async () => {
+  const { env, db } = setup();
+  const a = await player(env, A, { name: 'Alice' }), b = await player(env, B, { name: 'Bob' }), c = await player(env, C, { name: 'Aaron' });
+  await friend(env, a, { add: b.code }); await friend(env, a, { add: c.code });
+  ago(db, b, 121_000); ago(db, c, 119_000);
+  assert.deepEqual(await list(env, a), [200, { friends: [row(c), row(b, false)] }]);
+  await call(env, '/api/profile', { id: B });
+  ago(db, c, 121_000);
+  assert.deepEqual(await list(env, a), [200, { friends: [row(b), row(c, false)] }], 'the online first');
+  ago(db, b, 121_000);
+  assert.deepEqual(await list(env, a), [200, { friends: [row(c, false), row(b, false)] }], 'then by name');
+  await list(env, c);
+  assert.deepEqual((await list(env, a))[1].friends, [row(c), row(b, false)], 'the list call marks its caller');
+});
+
+test('the friends list writes seen at most every 30 seconds', async () => {
+  const { env, db } = setup(), a = await player(env, A);
+  ago(db, a, 29_000); const was = seen(db, a);
+  await list(env, a);
+  assert.equal(seen(db, a), was);
+  ago(db, a, 31_000);
+  await list(env, a);
+  assert.ok(Date.now() - seen(db, a) < 1000);
+});
+
+test('friends are listed by name, whatever order their ids are in', async () => {
+  const { env } = setup(), a = await player(env, A);
+  const them = await Promise.all(['D', 'E', 'F'].map(l => player(env, l.repeat(26))));
+  them.sort((x, y) => (x.pid < y.pid ? 1 : -1)); // the last id gets the first name
+  for (const [i, p] of them.entries()) { p.name = ['Ann', 'Ben', 'Cal'][i]; await call(env, '/api/profile', { id: p.id, name: p.name }); await friend(env, a, { add: p.code }); }
+  assert.deepEqual((await list(env, a))[1].friends.map(f => f.name), ['Ann', 'Ben', 'Cal']);
 });

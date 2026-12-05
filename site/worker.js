@@ -235,14 +235,14 @@ async function players(path, body, env, ip, say) {
     const pid = random(12), code = random(8);
     await run(DB.prepare("INSERT INTO players (id, pid, code, band, terms, created_at) VALUES (?, ?, ?, 'unknown', ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, pid, code, TERMS, new Date().toISOString()));
   }
-  const row = await DB.prepare(`UPDATE players SET terms = MAX(terms, ?), band = ${BAND}, name = CASE WHEN ${BAND} = 'under13' THEN NULL ELSE COALESCE(?, name) END WHERE id = ? RETURNING pid, code, name, band`)
-    .bind(accept ? TERMS : 0, band, band, picked?.name ?? null, id).first(); // no row (a lost insert): row.band throws, a 503
+  const row = await DB.prepare(`UPDATE players SET terms = MAX(terms, ?), band = ${BAND}, name = CASE WHEN ${BAND} = 'under13' THEN NULL ELSE COALESCE(?, name) END, seen = ? WHERE id = ? RETURNING pid, code, name, band`)
+    .bind(accept ? TERMS : 0, band, band, picked?.name ?? null, Date.now(), id).first(); // no row (a lost insert): row.band throws, a 503
   if (picked && row.band === 'under13') return say({ error: 'age' }, 403);
   return say({ pid: row.pid, code: row.code, name: shown(row), band: row.band, named: !!row.name });
 }
 
 // Friends (#247): POST /api/friends { id } lists; POST /api/friend { id, add: code } | { id, remove: pid } | { id, block: pid }
-// changes, then lists. The answer is { friends: [{ pid, name }] }. Called from saves(), like players(). A friendship is
+// changes, then lists. The answer is { friends: [{ pid, name, online }] }. Called from saves(), like players(). A friendship is
 // mutual (one row each way); a block ends it and stops either player adding the other, and a blocked player gets the answer
 // a wrong code gets, so it cannot tell it was blocked.
 const FRIENDS = 200; // a list's cap, so a read stays one bounded query
@@ -256,6 +256,8 @@ async function friends(path, body, env, say) {
   if (act && !them) return say({ error: act === 'add' ? 'code' : 'pid' }, 400);
   const me = await DB.prepare('SELECT pid, code, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403); // no profile yet, or terms that changed since
+  const now = Date.now(); // the screen polls every 30 s: write seen only when it is older than that
+  await run(DB.prepare('UPDATE players SET seen = ? WHERE id = ? AND COALESCE(seen, 0) < ?').bind(now, id, now - 30_000));
   if (them === me.code || them === me.pid) return say({ error: 'self' }, 400);
   const pair = (sql, b) => [DB.prepare(sql).bind(me.pid, b), DB.prepare(sql).bind(b, me.pid)];
   const unfriend = b => DB.prepare('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)').bind(me.pid, b, b, me.pid);
@@ -272,8 +274,10 @@ async function friends(path, body, env, say) {
     await batch(DB, [DB.prepare('INSERT OR IGNORE INTO blocks (pid, blocked) VALUES (?, ?)').bind(me.pid, them), unfriend(them)]);
   }
   // Every friend's name in one query; shown() is the only name others see.
-  const { results } = await DB.prepare('SELECT p.pid, p.name, p.band FROM friends f JOIN players p ON p.pid = f.b WHERE f.a = ? LIMIT ?').bind(me.pid, FRIENDS).all();
-  return say({ friends: results.map(r => ({ pid: r.pid, name: shown(r) })) });
+  // shortcut: presence = last API call within 2 min; upgrade when the live match/presence server (#249) exists
+  const { results } = await DB.prepare('SELECT p.pid, p.name, p.band, p.seen FROM friends f JOIN players p ON p.pid = f.b WHERE f.a = ? LIMIT ?').bind(me.pid, FRIENDS).all();
+  const list = results.map(r => ({ pid: r.pid, name: shown(r), online: r.seen > now - 120_000 }));
+  return say({ friends: list.sort((x, y) => +y.online - +x.online || x.name.localeCompare(y.name)) }); // the online first, then by name
 }
 // Either player blocked the other (public ids): no friendship, and no invite (#249).
 export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
