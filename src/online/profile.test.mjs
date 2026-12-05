@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { join, OFFLINE, readLocal, step } from './profile.ts';
 import { TERMS } from './protocol.ts';
+import { MOVED } from '../account/signin.ts';
 
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const me = (o = {}) => ({ pid: 'K7D2M9QX4T0P', name: 'SteadyBank42', band: 'adult', named: false, ...o });
@@ -60,4 +61,7 @@ test('a refused name says the server\'s reason; no answer or a bad one says to t
     { status: 200, body: null }, { status: 200, body: me({ pid: 5 }) }, { status: 200, body: me({ name: null }) }, { status: 200, body: me({ band: 'teen' }) }, { status: 200, body: me({ named: 'yes' }) }, { status: 400, body: { error: 'body' } }, { status: 400, body: { error: 'name', reason: 5 } }, { status: 404, body: 'Not found' }];
   for (const a of offline) eq(await join(server(a).api, ID, local), OFFLINE, JSON.stringify(a));
   assert.match(OFFLINE, /try again/i);
+});
+test('a dropped id (merged at a sign-in elsewhere) is told its progress moved', async () => {
+  eq(await join(server({ status: 410, body: { error: 'merged' } }).api, ID, local), MOVED);
 });

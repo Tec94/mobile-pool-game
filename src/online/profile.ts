@@ -3,6 +3,7 @@
 // runs it. Every failure is a sentence for the player and a retry, never a throw.
 import { TERMS, type Me } from './protocol.ts';
 import { BANDS, type Band } from './age.ts';
+import { MOVED } from '../account/signin.ts';
 
 // On the device (online.json, never synced): the terms version accepted and the age band: the store's, read once, or
 // the birth year's when the store says unknown (declined, failed, an iOS before 26, Play signals not shared).
@@ -31,6 +32,6 @@ export async function join(api: Api, id: string, local: Local, name?: string): P
     const b = await r.json();
     if (r.status === 200) return isMe(b) ? b : OFFLINE;
     if (b?.error === 'name' && typeof b.reason === 'string') return b.reason;
-    return r.status === 429 ? SAY.slow : b?.error === 'terms' || b?.error === 'age' ? SAY[b.error] : OFFLINE;
+    return r.status === 410 ? MOVED : r.status === 429 ? SAY.slow : b?.error === 'terms' || b?.error === 'age' ? SAY[b.error] : OFFLINE;
   } catch { return OFFLINE; } finally { clearTimeout(late); }
 }

@@ -138,6 +138,13 @@ test('redeem and recovery key: found for the player to confirm, then adopted who
   eq([refused(true, false), refused(true, true), refused(false, false)], [true, false, false], 'only a full device adopting an id without the unlock');
 });
 
+test('a code or a key leaves a sign-in behind: adopt drops login (that login is another id\'s) and merged (a dropped id\'s device under 13 links back this way)', () => {
+  const f = { id: ID2, rev: 2, data: bundle({ profile: prof(5) }), mine: 0, theirs: 5 };
+  const p = phone({}, { login: 'apple', merged: true, sync: false });
+  eq(adopt(f, p.io), true);
+  eq(p.s.a, { v: 1, id: ID2, full: false, rev: 2, dirty: false, sync: true }, 'not signed in, not merged, synced');
+});
+
 test('finding 1: Start again over a damaged file never replaces the server copy', async () => {
   // The profile is damaged; a pull takes the other files but holds rev 0, dirty.
   const p = phone({ profile: DAMAGED, learn: '["aim"]' }, { rev: 3 }, [{ status: 200, body: { rev: 9, data: bundle({ profile: prof(800), learn: '["aim","power"]' }) } }]);

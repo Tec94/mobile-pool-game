@@ -11,6 +11,9 @@ export const SAY: Record<Fail, string> = {
   offline: 'No connection. Try again.', code: 'Wrong or expired code.', key: 'No cloud save for that key.', slow: 'Too many tries. Wait a minute.',
   full: 'This device has the unlock: make the code here and enter it on the other device.', damaged: 'Your saves could not be read. Start again on Home first.',
   size: 'Your save is too large to sync.', bad: 'The server did not take this save.',
+  merged: 'That progress moved to a signed-in account. Sign in with that account to get it.', age: 'Sign-in is for players 13 and over.',
+  token: 'Sign-in did not finish. Try again.', email: 'Enter your email address.', online: 'Sign-in needs your age group. Go back and try again.',
+  retry: 'Something changed. Try again.', later: 'Too many codes for this email. Try again later.',
 };
 export const WARN: Paint = [C.warn, '#A33A30']; // the choice that drops progress
 

@@ -3,6 +3,7 @@
 // mark are tested. Every failure is silent and tried again at the next trigger (a save, the app coming back, a return to
 // the menus): the game never waits on the server.
 import * as A from './account.ts';
+import * as S from './signin.ts';
 
 export interface Deps {
   load: (name: string, list?: boolean) => string | null | undefined; save: (name: string, o: object, mark?: boolean) => boolean; drop: (name: string) => boolean;
@@ -36,10 +37,13 @@ export function syncer(d: Deps) {
       const stop = new AbortController(), late = d.after(() => stop.abort(), 15000); // a hung call must not hold the line
       try {
         const r = await d.fetch(d.base + path, { method: path === '/api/save' ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
+        if (r.status === 410 && (body as { id?: string }).id === account().id) merged(); // this id was dropped at a sign-in
         return { status: r.status, body: await r.json().catch(() => null) };
       } catch { return null; } finally { d.cancel(late); }
     },
   };
+  // Merged: sync off, so nothing calls the server for it again; in memory even when the account cannot be saved.
+  const merged = () => { const m: A.Account = { ...account(), merged: true, sync: false }; if (!io.keep(m)) me = m; };
   // One call at a time, in order: a push still out cannot land after a delete or a new id.
   let line: Promise<unknown> = Promise.resolve();
   const queue = <T,>(f: () => Promise<T>) => { const p = line.then(f); line = p.catch(() => {}); return p; };
@@ -53,6 +57,11 @@ export function syncer(d: Deps) {
     if (t === 'size' || t === 'bad') stuck = t; else if (account().dirty && account().rev !== rev) later();
     took();
   });
+  const take = (f: A.Found) => {
+    if (!A.adopt(f, io)) return false;
+    linked = true; wrote = true; d.idChanged?.(f.id); took(); // remount even with no file changed: Home says "Linked"
+    return true;
+  };
   const later = () => { d.cancel(timer); timer = d.after(() => { if (menu && !stuck) push(); }, PUSH_MS); };
   // At launch and when the app comes back. A table on screen puts it off to the next menu.
   const wake = () => { if (menu) pull(); else owed = true; };
@@ -72,11 +81,12 @@ export function syncer(d: Deps) {
     redeem: (typed: string) => queue(() => A.redeem(typed, io)),
     load: (typed: string, none?: A.Fail) => queue(() => A.load(typed, io, none)),
     forget: () => queue(() => A.forget(io)),
-    adopt: (f: A.Found) => {
-      if (!A.adopt(f, io)) return false;
-      linked = true; wrote = true; d.idChanged?.(f.id); took(); // remount even with no file changed: Home says "Linked"
-      return true;
-    },
+    adopt: take,
+    merged, // the Online profile got 410 (src/online/device.ts)
+    // Sign-in (src/account/signin.ts): the login's id is adopted like a link's.
+    sendCode: (email: string) => queue(() => S.sendCode(email, io)),
+    // Signed in: push (sync may have just gone on), so the login's id holds this save before another device signs in.
+    signIn: (proof: S.Proof, keep?: 'login' | 'device') => queue(() => S.signIn(proof, io, take, keep)).then(r => { if (r === true) push(); return r; }),
     // Home says "Linked" once, after the remount an adopt makes.
     takeLinked: () => { const l = linked; linked = false; return l; },
   };

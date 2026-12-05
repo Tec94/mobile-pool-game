@@ -1,6 +1,7 @@
 // The Online screen's device side: src/online/profile.ts and age.ts given the real files, fetch, account id and store.
 import { Platform } from 'react-native';
 import { BASE, cloud } from '../account/device';
+import { MOVED } from '../account/signin';
 import { loadJson, saveJson } from '../progress/save';
 import { type Band, readBand } from './age';
 import { join as call, type Local, readLocal } from './profile';
@@ -17,4 +18,8 @@ export async function storeBand(): Promise<Band> {
   } catch { return 'unknown'; }
 }
 // called through a wrapper: the browser's fetch throws "Illegal invocation" with another this
-export const join = (local: Local, name?: string) => call({ fetch: (url, init) => fetch(url, init), base: BASE }, cloud.account().id, local, name);
+export const join = async (local: Local, name?: string) => {
+  const r = await call({ fetch: (url, init) => fetch(url, init), base: BASE }, cloud.account().id, local, name);
+  if (r === MOVED) cloud.merged(); // the id was dropped at a sign-in: Online and Account then ask to sign in
+  return r;
+};
