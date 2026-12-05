@@ -14,7 +14,7 @@ export type Paint = readonly [string, string];
 export const CREAM: Paint = ['#EFE6D2', '#B9AD92'], DARK: Paint = ['#1B3530', '#0A1513'];
 export const SEAL: Paint = ['#B8312A', '#7A1A15']; // the Chinese Masters' chip: seal red, so the meme tier reads as off the ladder
 // Each mode takes its ball's colour. Quick match is cream.
-export const MODE = { daily: ['#4B98EE', '#2A69B8'], scenarios: ['#E0483C', '#A52B22'], learn: ['#8448C8', '#5A2B93'], pass: ['#EC7428', '#B04F12'], cues: ['#3FBF7F', '#2A8C5A'], tour: ['#A8323F', '#74202A'] } satisfies Record<string, Paint>;
+export const MODE = { daily: ['#4B98EE', '#2A69B8'], scenarios: ['#E0483C', '#A52B22'], learn: ['#8448C8', '#5A2B93'], pass: ['#EC7428', '#B04F12'], cues: ['#3FBF7F', '#2A8C5A'], tour: ['#A8323F', '#74202A'], online: ['#2FA7A0', '#1E7A75'] } satisfies Record<string, Paint>;
 // Text on a face: ink on light faces (cream, daily, pass, cues), chalk on scenarios, learn, tournament and dark.
 // By the face, so a mixed paint (a dark face on a learn lip) reads right too.
 export const inkOn = (p: Paint) => ([MODE.scenarios[0], MODE.learn[0], MODE.tour[0], DARK[0]].includes(p[0]) ? C.chalk : C.ink);
