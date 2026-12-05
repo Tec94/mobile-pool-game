@@ -40,7 +40,7 @@ export function useNet(code: string) {
     const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/match?m=${code}`; // the web app: its own host
     const open = () => {
       const s = new WebSocket(url); ws.current = s;
-      s.onopen = () => s.send(JSON.stringify(ref.current!.hello));
+      s.onopen = () => { feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); };
       s.onmessage = e => { let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
       s.onclose = e => { if (live && ws.current === s) { feed({ t: 'closed', code: e.code }); if (!ref.current!.stop) again = setTimeout(open, 3000); } };
     };

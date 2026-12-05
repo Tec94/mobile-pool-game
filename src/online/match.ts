@@ -23,8 +23,8 @@ export interface Net {
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
-// number `turn`; the socket closed, with its close code; or a message from the server.
-export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'closed'; code: number } | Msg;
+// number `turn`; the socket opened, or closed with its close code; or a message from the server.
+export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | Msg;
 export interface Out { net: Net; send: Msg[] }
 
 export const start = (hello: Hello): Net =>
@@ -50,6 +50,7 @@ export function step(n: Net, m: In): Out {
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
     return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
   }
+  if (m.t === 'open') return keep({ ...n, say: '' }); // the error was about the socket before: a waiting host gets no message to clear it
   if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400 }); // a step now would not reach the server, and the sync would undo it
   if (m.t === 'error') return keep({ ...n, say: m.message });
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync

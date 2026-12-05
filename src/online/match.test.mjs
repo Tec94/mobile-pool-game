@@ -104,3 +104,9 @@ test('a close with 4400 is a refusal for good: the app does not open the socket 
   assert.deepStrictEqual([net.stop, net.up], [true, false]);
   assert.strictEqual(feed(start(hello), { t: 'closed', code: 1011 }).net.stop, false, 'the server could not answer: try again');
 });
+
+test('a socket that opens again clears the last error: the waiting card does not keep it until the friend joins', () => {
+  const down = { t: 'error', error: 'down', message: 'The match server could not answer. Trying again…' };
+  const { net } = feed(start(hello), down, { t: 'closed', code: 1011 }, { t: 'open' });
+  assert.deepStrictEqual([net.say, net.seat], ['', -1]);
+});
