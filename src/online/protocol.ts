@@ -55,3 +55,12 @@ export function parse(v: unknown): Msg | string {
   const k = bad(v, KINDS[v.t], 't');
   return k ? `bad ${k}` : v as unknown as Msg;
 }
+
+// The online profile endpoints (site/worker.js), JSON over POST like the saves API: the secret id only ever in a body.
+// TERMS = the version of runout.win/terms: raise it when the text changes, and every player is asked again.
+export const TERMS = 1;
+// POST /api/profile { id, terms?, band?, name? }: the owner's own profile, made on the first call that accepts the terms.
+// name = the name shown to others (src/online/names.ts shown); named = a typed name is stored.
+export interface Me { pid: string; name: string; band: string; named: boolean }
+// POST /api/player { pid }: what anyone may read of a player.
+export interface Player { pid: string; name: string }
