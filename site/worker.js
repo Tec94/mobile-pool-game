@@ -352,7 +352,8 @@ async function boards(path, body, env, say) {
     if (zone && zone.tz !== body.tz && now - zone.t < WEEK) return say({ error: 'tz' }, 409);
   }
   if (table) {
-    // The cue must be one the player's saved profile owns, with its tuning there: the shot is replayed on that cue.
+    // The cue must be one the player's saved profile owns, with its tuning there: the shot is replayed on that cue. The save
+    // is written by the client, so this keeps honest players on their own cue and is not a security boundary.
     const cue = cueOf(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(id).first('p'), body.cue);
     if (!cue) return say({ error: 'cue' }, 403);
     if (!clears(table, shot, cue)) return say({ error: 'replay' }, 400);
