@@ -61,7 +61,8 @@ test('the rows that fit: a window of n that keeps the player in it, else the fir
   assert.deepEqual(fit(rows, 0), []);
 });
 
-test('a place is the exact rank near the top, a percentile below', () => {
+test('a place is the exact rank near the top, below it the share of players ahead', () => {
   assert.equal(place({ rank: 12 }), '#12');
-  assert.equal(place({ pct: 7 }), 'Top 7%');
+  assert.equal(place({ pct: 7 }), '7% ahead');
+  assert.equal(place({ pct: 63 }), '63% ahead', 'last, tied with the other 37%');
 });

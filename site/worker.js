@@ -298,8 +298,8 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 // Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
 // replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
 // and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view } answers a Standing (the shapes are in
-// src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board at or
-// above the player below it (pct, a whole percent); in the friends view the rank among those friends. Called from saves(),
+// src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board
+// strictly ahead of the player below it (pct, a whole percent, rounded up); in the friends view the rank among those friends. Called from saves(),
 // like players(), so the same origin, SAVES limit, 1 KB cap and 503 apply. Names go through shown(); the secret id never leaves.
 // shortcut: blocks do not hide players on the global boards (a block already ends the friendship, so friends views are
 // clean); filter them when the global top shows names that matter (#251 moderation).
@@ -384,7 +384,7 @@ async function boards(path, body, env, say) {
   // scores, so a score whose own bucket moved between the two reads still has a rank.
   const counts = (await DB.prepare('SELECT score, n FROM buckets WHERE board = ? ORDER BY score DESC').bind(b).all()).results;
   const total = counts.reduce((n, c) => n + c.n, 0), above = s => counts.reduce((n, c) => (c.score > s ? n + c.n : n), 0);
-  return out(results, r => { const rank = above(r.score) + 1; return rank <= TOP ? { rank } : { pct: Math.ceil(100 * rank / total) }; });
+  return out(results, r => { const rank = above(r.score) + 1; return rank <= TOP ? { rank } : { pct: Math.ceil(100 * (rank - 1) / total) }; });
 }
 
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:

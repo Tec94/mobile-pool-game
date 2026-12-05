@@ -36,7 +36,7 @@ export function Boards({ back }: { back: () => void }) {
   const empty = view === 'me' ? 'Clear a table online to get on this board.' : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
   const line = (r: Entry) => (
     <View key={r.pid} accessible accessibilityLabel={`${place(r)}, ${r.name}${r.me ? ', you' : ''}, player id ${r.pid.split('').join(' ')}, ${r.score}`} style={[styles.row, r.me && styles.me]}>
-      <Txt numberOfLines={1} style={[styles.place, r.me && styles.ink]}>{place(r)}</Txt>
+      <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.place, r.me && styles.ink]}>{place(r)}</Txt>
       <View style={styles.who}>
         <Txt numberOfLines={1} style={[styles.name, r.me && styles.ink]}>{r.name}</Txt>
         <Txt numberOfLines={1} style={[styles.pid, r.me && styles.ink]}>{`#${spaced(r.pid)}`}</Txt>
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
   row: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderRadius: 4 },
   me: { backgroundColor: C.chalk },
   ink: { color: C.ink },
-  place: { width: 76, fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, fontVariant: ['tabular-nums'] },
+  place: { width: 88, fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, fontVariant: ['tabular-nums'] },
   who: { flex: 1, minWidth: 0 },
   name: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 19, color: C.chalk },
   pid: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, color: C.chalk, opacity: 0.7, fontVariant: ['tabular-nums'] },

@@ -46,4 +46,5 @@ export function fit(rows: Row[], n: number) {
   const at = rows.findIndex(r => r.me), from = at < 0 ? 0 : Math.max(0, Math.min(rows.length - n, at - Math.floor((n - 1) / 2)));
   return rows.slice(from, from + n);
 }
-export const place = (r: Pick<Row, 'rank' | 'pct'>) => (r.rank !== undefined ? `#${r.rank}` : `Top ${r.pct}%`);
+// Below the exact ranks, the share of players ahead: "Top 63%" would read well for a player tied for last.
+export const place = (r: Pick<Row, 'rank' | 'pct'>) => (r.rank !== undefined ? `#${r.rank}` : `${r.pct}% ahead`);
