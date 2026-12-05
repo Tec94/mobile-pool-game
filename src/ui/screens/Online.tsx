@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react
 import { bandOfYear } from '../../online/age';
 import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
+import { Boards } from './Boards';
 import { Friends } from './Friends';
 import { step, type Local } from '../../online/profile';
 import { type Me, TERMS } from '../../online/protocol';
@@ -37,7 +38,7 @@ export function Online({ go, link, took }: Pick<Props, 'go'> & { link: string; t
     if (typeof r === 'string') setSay(r); else setMe(r);
   };
   useEffect(() => { if (at === 'join') call(); }, [at]);
-  const [friends, setFriends] = useState(!!link);
+  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(false);
   useEffect(() => { if (link) setFriends(true); }, [link]);
   useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
@@ -94,15 +95,16 @@ export function Online({ go, link, took }: Pick<Props, 'go'> & { link: string; t
   }
 
   if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} />;
+  if (boards && me) return <Boards back={() => setBoards(false)} />;
 
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  // Friends opens; the rest are still to come.
+  // Friends and Boards open; the rest are still to come.
   const tile = ([t, p]: [string, Paint]) => {
-    const open = t === 'Friends';
+    const open = t === 'Friends' || t === 'Boards';
     return (
-      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => setFriends(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
+      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => (t === 'Friends' ? setFriends : setBoards)(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
         accessibilityLabel={open ? t : `${t}, coming soon`} style={{ flex: 1, opacity: open ? 1 : 0.9 }} face={styles.tile}>
         <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
         {!open && <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>}

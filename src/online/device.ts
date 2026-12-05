@@ -2,7 +2,9 @@
 import { Platform } from 'react-native';
 import { BASE, cloud } from '../account/device';
 import { loadJson, saveJson } from '../progress/save';
-import { report, type Score } from './boards';
+import { profile } from '../progress';
+import { featCount } from '../progress/profile';
+import { type Board, board, report, type Score, type View } from './boards';
 import { TERMS } from './protocol';
 import { type Band, readBand } from './age';
 import { type Act, friends } from './friends';
@@ -23,6 +25,10 @@ export async function storeBand(): Promise<Band> {
 const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
 export const join = (local: Local, name?: string) => call(api, cloud.account().id, local, name);
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
-// A clear (App.tsx), sent only once the player has set up online on this device; never awaited, and a lost one is not
-// tried again: the player can clear the table again.
+export const boardCall = (b: Board, view: View) => board(api, cloud.account().id, b, view);
+// A clear (App.tsx) or the self-reported counts (the Boards screen), sent only once the player has set up online on
+// this device; never awaited, and a lost one is not tried again: the player can clear the table again.
 export const scoreCall = (s: Score) => { if (loadLocal().terms === TERMS) report(api, cloud.account().id, s); };
+// The AI cups won (a gold is the title, src/tournament/bracket.ts medalOf) and the Unbeaten streak, as this save has them:
+// the feat's count, since the game keeps no streak past the feat's 5.
+export const reportSelf = () => { const p = profile(); scoreCall({ cups: p.trophies.filter(m => m === 3).length, unbeaten: featCount(p, 'unbeaten') }); };
