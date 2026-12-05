@@ -266,9 +266,8 @@ test('a player whose steps are refused three times is closed out: the opponent i
   assert.deepEqual(got(a).at(-1).error, 'refused');
   assert.equal(take(b).filter(m => m.t === 'shot').length, 3, 'forwarded before the ruling, as every step is');
   const again = await s.connect();
-  await say(again, hello(A)); take(again);
-  await say(again, offTable);
-  assert.equal(again.closeCode, 4400, 'a reconnect does not clear the count');
+  await say(again, hello(A));
+  assert.deepEqual([got(again).map(m => m.error), again.closeCode], [['refused'], 4400], 'a reconnect is closed at its hello: no step of it is forwarded');
 });
 
 const declined = s => post(s.env, '/api/invite', { id: B, decline: s.code }), expired = async s => { s.DB.db.prepare('UPDATE matches SET created = 0').run(); };

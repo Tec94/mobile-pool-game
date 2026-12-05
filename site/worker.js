@@ -429,6 +429,7 @@ export class Match {
       if (!had) ws.serializeAttachment({ seat });
       // Read again once seated: while this hello waited on D1, another hello or a step (not sent to this socket) came in.
       st = await read();
+      if (st.refused?.[seat] >= REFUSALS) { err(ws, 'refused'); return ws.close(4400, 'refused'); } // closed out for the match
       const was = st.joined ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
