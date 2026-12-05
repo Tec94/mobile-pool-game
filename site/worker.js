@@ -390,6 +390,7 @@ const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello f
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many of your shots could not be played. Leave the match.' };
 // Whose step: the player to shoot or to pick, and after a frame the next rack's breaker (WPA 1.3).
 const toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
+const CHECK_MS = 10_000; // a waiting host's app says hello every 15 s
 const REFUSALS = 3; // a player's refused steps, over the match, before each one closes the socket
 const OPEN = 1; // WebSocket.OPEN
 // Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
@@ -413,27 +414,32 @@ export class Match {
     let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
     if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
     const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => seatOf(w) >= 0);
-    const read = async () => Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused']));
+    const read = async () => Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended']));
     let st = await read();
     const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
     let seat = seatOf(ws);
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
       const had = seat >= 0; // seated by an earlier hello on this socket
+      let checked = ws.deserializeAttachment()?.checked ?? 0;
       try {
         // Until both are in, the invite can be turned down or run out: the waiting host's app says hello again to ask.
-        if (!(st.joined?.[0] && st.joined?.[1]) && !(await this.open(st.code))) { err(ws, 'gone'); return ws.close(4400, 'gone'); }
+        // D1 is asked for a socket at most every CHECK_MS, however often it says hello.
+        if (!(st.joined?.[0] && st.joined?.[1]) && Date.now() - checked >= CHECK_MS) {
+          if (!(await this.open(st.code))) { err(ws, 'gone'); return ws.close(4400, 'gone'); }
+          checked = Date.now();
+        }
         if (!had) seat = await this.seat(st, m.id);
       } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
       if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
-      if (!had) ws.serializeAttachment({ seat });
+      ws.serializeAttachment({ seat, checked });
       // Read again once seated: while this hello waited on D1, another hello or a step (not sent to this socket) came in.
       st = await read();
       if (st.refused?.[seat] >= REFUSALS) { err(ws, 'refused'); return ws.close(4400, 'refused'); } // closed out for the match
       const was = st.joined ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
-      if (was[0] && was[1]) { if (matchOver(st.setup, st.table)) await this.finish(); return sync(ws); } // a result the alarm gave up on
+      if (was[0] && was[1]) { if (matchOver(st.setup, st.table) && !st.ended) await this.finish(); return sync(ws); } // a result the alarm gave up on
       for (const w of seated()) sync(w); // the second player is in: the match starts
       return;
     }
@@ -486,6 +492,7 @@ export class Match {
     if (!table || !matchOver(setup, table)) return;
     const [x, y] = table.score;
     await run(this.env.DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ? AND ended IS NULL').bind(x > y ? 0 : 1, `${x}-${y}`, Date.now(), code));
+    await this.ctx.storage.put('ended', true); // in D1 now: a later hello writes nothing
   }
 }
 

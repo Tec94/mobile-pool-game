@@ -162,11 +162,29 @@ test('the match result goes in the matches row, and nothing is played after it; 
   assert.equal(got(b).at(-1).error, 'over');
 });
 
-test('a result D1 takes at once needs no alarm', async t => {
+// Counts the D1 statements that start with sql.
+function count(s, sql) {
+  const prepare = s.DB.prepare, n = { n: 0 };
+  s.DB.prepare = q => { if (q.startsWith(sql)) n.n++; return prepare(q); };
+  return n;
+}
+test('a result D1 takes at once needs no alarm, and a hello after it writes nothing', async t => {
   const s = await setup(t, FOULS), { a, b } = await both(s);
   for (let k = 0; k < 5; k++) await say(k % 2 ? b : a, foul(k));
   assert.deepEqual({ ...s.DB.db.prepare('SELECT winner, score FROM matches').get() }, { winner: 1, score: '0-1' });
   assert.equal(await s.h.storage.getAlarm(), null);
+  const updates = count(s, 'UPDATE matches');
+  for (let k = 0; k < 3; k++) await say(b, hello(B));
+  assert.equal(updates.n, 0);
+});
+
+test('the hellos of a waiting host read D1 once in 10 s', async t => {
+  const s = await setup(t, LIVE, false), a = await s.connect(), reads = count(s, 'SELECT 1 AS k FROM matches WHERE code = ? AND');
+  for (let k = 0; k < 3; k++) await say(a, hello(A));
+  assert.equal(reads.n, 1);
+  await s.h.advance(10_000);
+  await say(a, hello(A));
+  assert.equal(reads.n, 2);
 });
 
 test('/api/match: a socket only, from this site or the app, under the per-address limit, with a code', async t => {
@@ -276,6 +294,7 @@ for (const [how, end] of [['is turned down', declined], ['runs out', expired]]) 
   await say(a, hello(A));
   assert.deepEqual(got(a), [], 'waiting');
   await end(s);
+  await s.h.advance(10_000); // the server reads D1 for it at most every 10 s
   await say(a, hello(A)); // the app says hello again while it waits
   assert.deepEqual([got(a).map(m => m.error), a.closeCode], [['gone'], 4400]);
 });
