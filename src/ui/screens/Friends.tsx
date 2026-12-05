@@ -5,7 +5,7 @@ import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Share, StyleSheet, View } from 'react-native';
 import { friendsCall } from '../../online/device';
-import { type Act, codeOf, type Friend, linkOf } from '../../online/friends';
+import { type Act, codeOf, type Friend } from '../../online/friends';
 import type { Me } from '../../online/protocol';
 import { Btn } from '../Btn';
 import { C, FONT, MODE } from '../../theme';
@@ -36,7 +36,7 @@ export function Friends({ me, code, back }: { me: Me; code: string; back: () => 
   useEffect(() => { if (code) setTyped(code); }, [code]); // a link that came while the screen is up
   const add = () => { const c = codeOf(typed); if (busy) return; if (c) call({ add: c }); else setSay('Enter an 8-character code or a runout.win/f/ link.'); };
   const share = () => {
-    const link = linkOf(me.code);
+    const link = `https://runout.win/f/${me.code}`;
     // The web shares where the browser can, else copies; a closed share sheet is no failure.
     Share.share({ message: `Add me on Runout: ${link}` }).catch(e => { if (e?.name !== 'AbortError') setStringAsync(link).then(() => setSay('Link copied.'), () => setSay(link)); });
   };

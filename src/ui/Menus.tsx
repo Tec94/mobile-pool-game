@@ -30,9 +30,7 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it
-export interface LinkProps { link: string; took: () => void }
-
-type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & LinkProps & { screen: Screen };
+type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; screen: Screen };
 export function Menus(p: All) {
   return <ChalkCount.Provider value={p.daily.chalk.charges}>{page(p)}</ChalkCount.Provider>;
 }
