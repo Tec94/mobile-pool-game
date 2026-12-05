@@ -2,7 +2,7 @@
 // the Worker, with fetch faked.
 import assert from 'node:assert';
 import test from 'node:test';
-import { join, OFFLINE, readLocal, step } from './profile.ts';
+import { ageStep, join, OFFLINE, readLocal, step } from './profile.ts';
 import { TERMS } from './protocol.ts';
 import { MOVED } from '../account/signin.ts';
 
@@ -27,6 +27,10 @@ test('the age: the store once on a phone, and the birth year (once) when it cann
   eq(step({ terms: TERMS, band: 'unknown' }, null, true), 'year');
   eq(step({ terms: TERMS, band: '13to15' }, null), 'join', 'the store\'s band is kept');
   eq(step({ terms: TERMS, band: '13to15' }, null, true), 'join', 'the year\'s band is kept: never asked again');
+});
+test('sign-in asks the same age steps, with no terms: null once the band is known', () => {
+  eq([ageStep(null), ageStep('unknown'), ageStep(null, true), ageStep('unknown', true)], ['age', 'year', 'year', 'year']);
+  eq([ageStep('under13'), ageStep('adult', true)], [null, null]);
 });
 
 test('the device file: a whole terms version and a band, anything else read as not yet asked', () => {

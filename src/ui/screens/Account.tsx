@@ -8,9 +8,14 @@ import { Act, SAY, Versus, WARN } from '../acts';
 import type { Props } from '../Menus';
 import { Shell, useFrame } from '../shell';
 import { num, Txt, TYPE } from '../slab';
+import { CLIP } from '../../clip';
+import { MOVED } from '../../account/signin';
+import { loadLocal } from '../../online/device';
+import { SignIn } from './SignIn';
 
 // Settings > Account: progress between devices with no login (crossplatform spec, section 1). Everything fits the screen,
 // two columns in landscape. The fields come first in each column, so the keyboard of a 667 x 375 phone leaves them in sight.
+const NAMES = { apple: 'Apple', google: 'Google', email: 'email' } as const;
 type At = 'make' | 'enter' | 'key' | 'delete'; // the row a line belongs to
 // 4 by 4, easier to read out; typing takes the spaces back out (account.ts clean).
 const spaced = (s: string) => s.replace(/(.{4})(?=.)/g, '$1 ');
@@ -69,6 +74,9 @@ export function Account({ go }: Pick<Props, 'go'>) {
     return cloud.load(id, 'code');
   }, take('enter'));
 
+  // The id was dropped at a sign-in on another device: sign in to get the progress back (re-rendered once signed in).
+  // Under 13 (no sign-in): the rows below, so a code or the recovery key adopts the kept id (adopt clears merged).
+  if (a.merged && loadLocal().band !== 'under13') return <SignIn back={() => go('settings')} title="Account" lead={MOVED} done={() => tick(n => n + 1)} />;
   if (found) {
     const { f, at } = found, more = f.mine > f.theirs;
     return (
@@ -90,6 +98,9 @@ export function Account({ go }: Pick<Props, 'go'>) {
         <Txt style={[styles.label, TYPE.num]}>{`${left} min left`}</Txt>
       </> : <Act label={busy ? 'Wait…' : 'Make a code'} off={busy} onPress={() => call('make', cloud.link, setCode)} />}
     </Line>
+    {/* Sign-in (#258): its own screen. Never for under 13 or in the App Clip. */}
+    {!CLIP && loadLocal().band !== 'under13' && (a.login ? <Line label="Signed in"><Txt style={styles.actText}>{`With ${NAMES[a.login]}`}</Txt></Line>
+      : <Line label="Sign in to keep your progress"><Act label="Sign in ›" name="Sign in" onPress={() => go('signin')} /></Line>)}
   </View>;
   // 344 pt: the key and Copy, or the field and Use, on one line, so a 667 pt landscape phone still fits the column.
   const keyCol = <View style={[styles.col, land && { width: 344 }]}>

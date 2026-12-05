@@ -1,4 +1,5 @@
-// The account screens' shared pieces: Settings > Account (src/ui/screens/Account.tsx) and the paywall use them.
+// The account screens' shared pieces: Settings > Account (src/ui/screens/Account.tsx), Sign in (SignIn.tsx) and the paywall
+// use them. Here so those screens import one way (Account opens SignIn; neither imports the other's insides).
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Fail } from '../account/account';
@@ -25,7 +26,8 @@ export function Act({ label, name, onPress, off, paint = DARK }: { label: string
   );
 }
 
-// Two XP totals side by side and the choice between them: replacing this device's progress with a linked save's.
+// Two XP totals side by side and the choice between them: replacing this device's progress with a linked save's, or
+// which progress a sign-in keeps.
 export function Versus({ title, back, sides, children }: { title: string; back: () => void; sides: [string, number][]; children: ReactNode }) {
   const { side, pad } = useFrame();
   return (

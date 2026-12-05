@@ -3,6 +3,8 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { bandOfYear } from '../../online/age';
+import { cloud } from '../../account/device';
+import { MOVED, MOVED_YOUNG } from '../../account/signin';
 import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
 import { step, type Local } from '../../online/profile';
@@ -11,6 +13,7 @@ import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
 import { Cta, type Action, Shell, useFrame } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
+import { SignIn } from './SignIn';
 
 const RULES = [
   'No hateful, sexual or abusive names or chat. Players who break the rules lose online play.',
@@ -33,10 +36,14 @@ export function Online({ go }: Pick<Props, 'go'>) {
     const r = await join(local, name); setBusy(false);
     if (typeof r === 'string') setSay(r); else setMe(r);
   };
-  useEffect(() => { if (at === 'join') call(); }, [at]);
+  // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
+  const moved = !!cloud.account().merged;
+  useEffect(() => { if (at === 'join' && !moved) call(); }, [at, moved]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
-  useEffect(() => { if (at === 'age') storeBand().then(band => keep({ ...local, band })); }, [at]);
+  useEffect(() => { if (at === 'age' && !moved) storeBand().then(band => keep({ ...local, band })); }, [at, moved]); // moved: SignIn asks
 
+  // Under 13 (no sign-in): the sentence alone, pointing to Account's code and key rows.
+  if (moved) return <SignIn back={() => go('home')} title="Online" lead={local.band === 'under13' ? MOVED_YOUNG : MOVED} done={() => setLocal(loadLocal())} />; // the band SignIn may have kept
   const body = { flex: 1, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) };
   // A question: its title and lines on the left (on top in portrait), the field and the one button on the right. Above
   // the keyboard (an iPhone in landscape has room for little else): padding on iOS, no behavior elsewhere, as RN advises.
