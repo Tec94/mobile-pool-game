@@ -3,6 +3,7 @@
 // runs it. Every failure is a sentence for the player and a retry, never a throw.
 import { TERMS, type Me } from './protocol.ts';
 import { BANDS, type Band } from './age.ts';
+import { MOVED } from '../account/signin.ts';
 
 // On the device (online.json, never synced): the terms version accepted and the age band: the store's, read once, or
 // the birth year's when the store says unknown (declined, failed, an iOS before 26, Play signals not shared).
@@ -12,8 +13,9 @@ export interface Local { terms: number; band: Band | null }
 type Step = 'terms' | 'age' | 'year' | 'join' | 'name' | 'hub';
 // The server's band wins (another device may have read a younger one): under 13 never picks a name. web = no store.
 export const step = (local: Local, me: Me | null, web = false): Step =>
-  local.terms !== TERMS ? 'terms' : !local.band ? (web ? 'year' : 'age') : local.band === 'unknown' ? 'year' : !me ? 'join'
-    : !me.named && me.band !== 'under13' ? 'name' : 'hub';
+  local.terms !== TERMS ? 'terms' : ageStep(local.band, web) ?? (!me ? 'join' : !me.named && me.band !== 'under13' ? 'name' : 'hub');
+// The age steps alone (sign-in asks them too, src/ui/screens/SignIn.tsx): the store once, then the year; null = known.
+export const ageStep = (band: Band | null, web = false): 'age' | 'year' | null => (!band ? (web ? 'year' : 'age') : band === 'unknown' ? 'year' : null);
 // loadJson's answer: a damaged or missing file asks again (nothing in it is progress).
 export const readLocal = (o: any): Local => ({ terms: Number.isInteger(o?.terms) ? o.terms : 0, band: BANDS.includes(o?.band) ? o.band : null });
 
@@ -31,6 +33,6 @@ export async function join(api: Api, id: string, local: Local, name?: string): P
     const b = await r.json();
     if (r.status === 200) return isMe(b) ? b : OFFLINE;
     if (b?.error === 'name' && typeof b.reason === 'string') return b.reason;
-    return r.status === 429 ? SAY.slow : b?.error === 'terms' || b?.error === 'age' ? SAY[b.error] : OFFLINE;
+    return r.status === 410 ? MOVED : r.status === 429 ? SAY.slow : b?.error === 'terms' || b?.error === 'age' ? SAY[b.error] : OFFLINE;
   } catch { return OFFLINE; } finally { clearTimeout(late); }
 }

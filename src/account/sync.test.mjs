@@ -73,3 +73,29 @@ test('round 2 A: a file damaged at launch lets go of the rev before any pull', (
   const p = phone({ rev: 4 }, [], { profile: undefined });
   eq([p.c.account().rev, p.c.account().dirty, JSON.parse(p.disk.account).rev], [0, true, 0]);
 });
+
+test('a 410 for this account\'s own id marks it merged and stops syncing; one for another id (a typed key) does not', async () => {
+  const p = phone({ dirty: true }, [{ status: 410, body: { error: 'merged' } }, { status: 410, body: { error: 'merged' } }]);
+  eq(await p.c.load('B'.repeat(26)), 'merged', 'a recovery key of a dropped id');
+  eq(p.c.account().merged, undefined);
+  p.c.onMenu(true); p.run(); await tick(); await tick();
+  eq([p.c.account().merged, p.c.account().sync, JSON.parse(p.disk.account).merged], [true, false, true]);
+  p.c.stale(); p.run(); await tick(); eq(p.calls.length, 2, 'no more pushes');
+});
+
+test('sign-in goes through the queue; the login\'s id is adopted and the app remounts', async () => {
+  const there = { rev: 2, data: { profile: '{"xp":9}', scenarios: null, daily: null, learn: null, tournament: null } };
+  const p = phone({ sync: false }, [{ status: 200, body: { ok: true } }, { status: 200, body: { id: 'B'.repeat(26) } }, { status: 200, body: there }], { profile: '{"xp":0}' });
+  eq(await p.c.sendCode('jack@example.com'), true);
+  eq(await p.c.signIn({ provider: 'email', email: 'jack@example.com', code: '123456' }, 'login'), true);
+  eq(p.calls.map(c => c[0]), ['/api/code', '/api/signin', '/api/load']);
+  eq([p.c.account().id, p.c.account().login, p.c.account().sync, p.s.remounts, p.c.takeLinked()], ['B'.repeat(26), 'email', true, 1, true]);
+});
+
+test('a sign-in on this id with sync off pushes the save next, so a new device restores it', async () => {
+  const p = phone({ sync: false, dirty: true, rev: 0 }, [{ status: 200, body: { id: ID } }, { status: 200, body: { rev: 1 } }], { profile: '{"xp":40}' });
+  p.c.onMenu(true);
+  eq(await p.c.signIn({ provider: 'apple', token: 't' }), true);
+  await tick(); await tick();
+  eq([p.calls.map(c => c[0]), p.c.account().rev, p.c.account().dirty], [['/api/signin', '/api/save'], 1, false]);
+});

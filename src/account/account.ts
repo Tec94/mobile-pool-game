@@ -12,12 +12,18 @@ export type Bundle = Record<Name, string | null>; // each file's JSON text; null
 // device, so the app calls the server (never before).
 // synced = iOS: RevenueCat has this device's receipt and answered after it (src/account/unlock.ts); absent = not yet.
 // old = iOS: this device could have bought the paid app (a save from before the first launch with a key); absent = not decided.
-export interface Account { v: 1; id: string; full: boolean; rev: number; dirty: boolean; sync: boolean; synced?: true; old?: boolean }
+// login = signed in (src/account/signin.ts) with that provider; merged = the server dropped this id when two accounts became
+// one at a sign-in on another device: every call for it is refused (410), sync is off, and the screens ask to sign in.
+const LOGINS = ['apple', 'google', 'email'] as const;
+export interface Account { v: 1; id: string; full: boolean; rev: number; dirty: boolean; sync: boolean; synced?: true; old?: boolean; login?: (typeof LOGINS)[number]; merged?: true }
 export interface Found { id: string; rev: number; data: Bundle; mine: number; theirs: number } // mine, theirs = the profiles' total XP
 // offline = no answer or a server fault; code = a wrong or spent code; key = no save for that key; slow = rate limited;
 // full = this device has the unlock and the other id may not; damaged = a save file could not be read, so there is nothing to link;
-// size = the save is over the server's cap; bad = the server will not take it
-export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged' | 'size' | 'bad';
+// size = the save is over the server's cap; bad = the server will not take it; merged = that id was dropped at a sign-in;
+// sign-in (src/account/signin.ts): age = under 13, token = the provider's proof was refused, email = not an address,
+// online = no age group known for this id or sent by this device (the server checks 13 and over), retry = another sign-in
+// changed the logins first, later = that address had its codes for the hour or the day
+export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged' | 'size' | 'bad' | 'merged' | 'age' | 'token' | 'email' | 'online' | 'retry' | 'later';
 export interface Io {
   acc: () => Account; keep: (a: Account) => boolean; // the account in memory, and its save (false = not saved: memory stays)
   load: (name: string) => string | null | undefined; // loadJson: undefined = files there, none readable
@@ -42,7 +48,7 @@ export function clean(typed: unknown, len: 8 | 26) {
 // it only when there was none, so a damaged file stays until the player links again.
 export function readAccount(text: string | null | undefined, make: () => string): Account {
   let o: any = null; try { o = JSON.parse(text ?? 'null'); } catch {}
-  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }) };
+  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }), ...(LOGINS.includes(o.login) && { login: o.login }), ...(o.merged === true && { merged: true as const }) };
   return { v: 1, id: make(), full: false, rev: 0, dirty: true, sync: false }; // dirty: nothing of it is on the server yet
 }
 export const xpOf = (profile: string | null | undefined) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };
@@ -99,7 +105,8 @@ function settle(s: { rev: number; data: Bundle }, io: Io) {
   return ks.length > 0;
 }
 // 413: the save is over the server's cap; 400: the server will not take it. Neither gets better by trying again.
-const fail = (r: { status: number } | null): Fail => (r?.status === 429 ? 'slow' : r?.status === 413 ? 'size' : r?.status === 400 ? 'bad' : 'offline');
+// 410: the id was dropped at a sign-in (sync.ts marks this account merged when the id was its own).
+export const fail = (r: { status: number } | null): Fail => (r?.status === 429 ? 'slow' : r?.status === 413 ? 'size' : r?.status === 400 ? 'bad' : r?.status === 410 ? 'merged' : 'offline');
 
 // Pull (at launch, and when the app comes back). null = not now (a table is up, or no answer): the next return to a menu
 // tries again. true = files were written.
@@ -149,11 +156,12 @@ export async function redeem(typed: string, io: Io): Promise<string | Fail> {
   if (r?.status === 404 || r?.status === 400) return 'code';
   return r?.status === 200 && id ? id : fail(r);
 }
-// What an id (from a code, or a recovery key typed) leads to, for the player to confirm (Found) before adopt.
-export async function load(typed: string, io: Io, none: Fail = 'key'): Promise<Found | Fail> {
+// What an id (from a code, or a recovery key typed) leads to, for the player to confirm (Found) before adopt. theirs = the
+// other id has the unlock if this one had it (a sign-in: the server moved it), so a device with the unlock may take it.
+export async function load(typed: string, io: Io, none: Fail = 'key', theirs = false): Promise<Found | Fail> {
   const id = clean(typed, 26);
   if (!id) return none;
-  if (refused(io.acc().full)) return 'full';
+  if (refused(io.acc().full, theirs)) return 'full';
   const r = await io.api('/api/load', { id });
   if (r?.status === 404 || r?.status === 400) return none;
   return r?.status === 200 && shaped(r.body) ? { id, ...r.body, mine: xpOf(readBundle(io.load).data.profile), theirs: xpOf(r.body.data.profile) } : fail(r);
@@ -161,10 +169,12 @@ export async function load(typed: string, io: Io, none: Fail = 'key'): Promise<F
 // The player said yes (asked first when mine > 0): this device takes the id and its files whole; its own go to .lost first.
 // The account is saved at rev 0 before any file is written, and takes the rev only once all are: a failed write or a
 // damaged file leaves rev 0, so the next pull or push sorts it out instead of pushing a mixed bundle over the linked one.
+// login and merged were this id's: they go (a sign-in sets login again after, src/account/signin.ts), so a dropped id's
+// device that links back with a code or a key (under 13 it cannot sign in) is not asked to sign in any more.
 // false = nothing changed (a .lost or the account could not be saved).
 export function adopt(f: Found, io: Io) {
-  const { data: local, damaged } = readBundle(io.load), ks = changes(f.data, io, true);
-  if ((ks.length && !lose(local, io)) || !io.keep({ ...io.acc(), id: f.id, rev: 0, dirty: damaged, sync: true })) return false;
+  const { data: local, damaged } = readBundle(io.load), ks = changes(f.data, io, true), { login, merged, ...a } = io.acc();
+  if ((ks.length && !lose(local, io)) || !io.keep({ ...a, id: f.id, rev: 0, dirty: damaged, sync: true })) return false;
   if (replace(f.data, io, ks) && !damaged) io.keep({ ...io.acc(), rev: f.rev });
   return true;
 }
