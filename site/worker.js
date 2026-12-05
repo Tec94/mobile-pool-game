@@ -138,7 +138,7 @@ const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000, HOUR = 3600
 const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B32[b & 31]).join('');
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
-// A dropped id (merged at sign-in): save, load, link and profile answer 410 merged once the input is checked, so its
+// A dropped id (merged at sign-in): save, load, link, profile and friends answer 410 merged once the input is checked, so its
 // devices are asked to sign in (signin answers them only with a login's id) and are never handed the kept id otherwise.
 // forget still deletes its save: the player may remove progress nobody can reach any more.
 const gone = (DB, id) => DB.prepare('SELECT 1 AS k FROM merged WHERE id = ?').bind(id).first('k');
@@ -439,6 +439,7 @@ async function friends(path, body, env, ip, say) {
   const them = act === 'add' ? upper(body.add, CODE) : act ? upper(body[act], PID) : null;
   if (act && !them) return say({ error: act === 'add' ? 'code' : 'pid' }, 400);
   if (act === 'add' && !(await env.REDEEM.limit(ip)).success) return say({ error: 'slow' }, 429); // a code is guessed like a link code
+  if (await gone(DB, id)) return say(MERGED, 410); // a dropped id has no friends: its devices are asked to sign in
   const me = await DB.prepare('SELECT pid, code, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403); // no profile yet, or terms that changed since
   const now = Date.now(); // the screen polls every 30 s: write seen only when it is older than that
