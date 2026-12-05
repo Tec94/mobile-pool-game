@@ -2,8 +2,8 @@
 // gives the same hash).
 import assert from 'node:assert';
 import test from 'node:test';
-import { replay } from './replay.ts';
-import { MATCH } from './fixtures.ts';
+import { begin, matchOver, nextRack, play, replay, stateHash } from './replay.ts';
+import { LIVE, MATCH, NINE } from './fixtures.ts';
 
 test('a recorded match replays to the same hash every time', () => {
   // A new hash here means bump PROTOCOL (protocol.ts): a physics, rules or hash-input change, and every device must
@@ -28,8 +28,52 @@ test('a ball in hand the rules did not give, or with no room, is refused', () =>
   // Between the 3 and the 1: slid off the 3 it lands on the 1.
   assert.throws(() => replay(8, [...MATCH.slice(0, 3), { ...MATCH[3], at: [0.1025, 0.92] }]), /hand/);
 });
-test('a rules choice stops the replay: the protocol has no pick yet', () => {
+test('a shot while a rules choice waits is refused', () => {
   assert.throws(() => replay(8, [{ shot: { ang: 0, speed: 1, a: 0, b: 0 } }, MATCH[1]]), /choice/); // a soft break: fewer than four balls to a rail
+});
+
+// A live match's steps, each with the hash the table has after it.
+const steps = ({ setup, log }) => { let t = begin(setup); return log.map(st => (t = play(setup, t, st), stateHash(t.B, t.s))); };
+test('a live match plays to the same hashes every time: picks, a ball in hand, a call', () => {
+  // A new hash here means bump PROTOCOL (protocol.ts), as above.
+  assert.deepStrictEqual(steps(LIVE), ['566c192e75c439dc', 'e136c2851ed56a5f', 'd89db85c0e47d7bc', 'bf34f771f1bea3ce']);
+  assert.deepStrictEqual(steps(LIVE), steps(structuredClone(LIVE)));
+  const t0 = begin(LIVE.setup), t1 = play(LIVE.setup, t0, LIVE.log[0]);
+  assert.deepStrictEqual(begin(LIVE.setup), t0, 'a step leaves the table it was given');
+  assert.deepStrictEqual(t1.s.choice.length, 3); // the illegal break: the next player picks
+  assert.notStrictEqual(stateHash(play(LIVE.setup, t1, { t: 'pick', turn: 1, i: 1 }).B, t1.s), stateHash(t1.B, t1.s)); // rack again: a new rack
+  assert.throws(() => play(LIVE.setup, t1, { t: 'pick', turn: 1, i: 3 }), /choice/);
+  assert.throws(() => play(LIVE.setup, t0, { t: 'pick', turn: 0, i: 0 }), /choice/);
+});
+test('the rack comes from the match seed: another seed, another rack; no seed, the fixed rack', () => {
+  const hash = setup => { const t = begin(setup); return stateHash(t.B, t.s); };
+  assert.notStrictEqual(hash(LIVE.setup), hash({ ...LIVE.setup, seed: 1235 }));
+  assert.notStrictEqual(hash(LIVE.setup), hash({ ...LIVE.setup, seed: undefined }));
+  assert.strictEqual(replay(8, []), hash({ game: 8, race: 1, callAll: true }));
+});
+test('a frame won counts, the next rack is laid for the other player to break, and the match ends at the race', () => {
+  const { setup, log } = NINE, t = play(setup, begin(setup), log[0]);
+  assert.deepStrictEqual([t.s.phase, t.s.winner, t.score, matchOver(setup, t)], ['over', 0, [1, 0], false]);
+  const next = nextRack(setup, t);
+  assert.deepStrictEqual([next.s.phase, next.s.turn, next.n], ['break', 1, 1]);
+  assert.notDeepStrictEqual(next.B, begin(setup).B, 'its own rack');
+  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
+  assert.deepStrictEqual(play(setup, t, brk), play(setup, next, brk), 'the next step racks first');
+  assert.ok(matchOver({ ...setup, race: 1 }, t));
+  assert.throws(() => play({ ...setup, race: 1 }, t, brk), /over/);
+});
+test('a ball in hand lies exactly where it was put; a push out only when the rules allow one', () => {
+  const { setup, log } = LIVE; let t = begin(setup);
+  for (const st of log.slice(0, 3)) t = play(setup, t, st);
+  const B = t.B.map(b => ({ ...b }));
+  const placed = play(setup, t, { ...log[3], shot: { ang: 0, speed: 0.05, a: 0, b: 0 } }); // too soft to reach a ball: it barely moves
+  assert.deepStrictEqual(t.B, B, 'the table given is not moved');
+  assert.ok(Math.hypot(placed.B[0].x - 1.3, placed.B[0].y - 0.4) < 0.05);
+  assert.throws(() => play(setup, t, { ...log[3], at: [t.B[1].x, t.B[1].y] }), /hand/); // on a ball
+  assert.throws(() => play(setup, t, { ...log[3], push: true }), /push/); // 8-ball has no push out
+  const nine = NINE.setup, broke = play(nine, begin(nine), { t: 'shot', turn: 0, shot: { ang: 0.01, speed: 12, a: 0, b: 0 } }); // no 9: the next shot may push out
+  const pushed = play(nine, broke, { t: 'shot', turn: 1, push: true, shot: { ang: 1, speed: 1, a: 0, b: 0 } });
+  assert.deepStrictEqual(pushed.s.choice.map(o => o.label), ['Shoot', 'Pass it back']); // the other player picks
 });
 test('a shot the stock cue cannot play is refused: too hard, the tip past the miscue limit, the cue raised too far', () => {
   const brk = { ang: 0.013, speed: 12, a: 0, b: 0 }, next = MATCH[1].shot;
