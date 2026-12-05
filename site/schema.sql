@@ -38,3 +38,20 @@ CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQU
 -- players is not on the live DB yet. Run before the app uses it (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/profile and /api/player answer 503.
+
+-- Optional sign-in (#258). A login is a provider's account: 'apple' or 'google' with the ID token's sub, or 'email' with the
+-- address in lower case. id = the saves id it signs in to (the bearer secret). A login maps to one id; an id may have many.
+CREATE TABLE IF NOT EXISTS logins (provider TEXT NOT NULL, subject TEXT NOT NULL, id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (provider, subject));
+CREATE INDEX IF NOT EXISTS logins_id ON logins (id);
+-- The emailed 6-digit sign-in code, one per address: hash = SHA-256 hex of "email:code", expires_at = ms since 1970 (10 minutes),
+-- tries = wrong codes checked so far (five kill it). A new code replaces hash, expires_at and tries; a sign-in deletes the row.
+-- sent_at, sends = the hour the address's codes are counted from (ms) and how many were sent in it (five an hour);
+-- day_at, day_sends = the same for the day (ten a day). A send deletes the rows whose sent_at is a day old.
+CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL, sent_at INTEGER NOT NULL, sends INTEGER NOT NULL, day_at INTEGER NOT NULL, day_sends INTEGER NOT NULL);
+-- An id dropped when two accounts became one at sign-in. Its devices get 410 merged from save, load, link, profile and signin
+-- (forget still deletes its save),
+-- and are asked to sign in; they are never handed the kept id.
+CREATE TABLE IF NOT EXISTS merged (id TEXT PRIMARY KEY, at TEXT NOT NULL);
+-- logins, email_codes and merged are not on the live DB yet. Run before deploying the worker that reads them (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then /api/code and /api/signin answer 503, and so do save, load, link and profile (they look up merged first).
