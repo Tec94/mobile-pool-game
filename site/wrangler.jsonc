@@ -11,8 +11,9 @@
   // Twenty signups a minute from one address (worker.js): many real people can share one (iCloud Private Relay, carrier NAT). namespace_id is any number not used by another limiter in the account.
   // Site events (POST /api/e and page views): ELIMIT 6 a minute from one address, ETOTAL 600 a minute from all (key "all", a burst
   // guard well above a busy minute; limiters count per Cloudflare location, so the real bound is the 40,000 event rows a day in worker.js).
-  // SAVES: every /api/save, /api/load, /api/forget and /api/link call (a session pushes a handful of times). CREATE: a new save row, so one address
-  // cannot fill the table. REDEEM: guesses at a link code (40 bits: hopeless at 10 a minute).
+  // SAVES: every /api/save, /api/load, /api/forget and /api/link call (a session pushes a handful of times), and the online
+  // /api/profile and /api/player. CREATE: a new save row or a new player, so one address cannot fill the tables. REDEEM: guesses at
+  // a link code (40 bits: hopeless at 10 a minute).
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 20, "period": 60 } },
     { "name": "ELIMIT", "namespace_id": "2602", "simple": { "limit": 6, "period": 60 } },

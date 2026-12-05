@@ -11,11 +11,12 @@ import { syncer } from './sync';
 import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker } from './unlock';
 
+export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
 export const cloud = syncer({
   load: loadJson, save: saveJson, drop: dropJson, random: getRandomBytes, reload: reloadProfile,
   // called through d, so each is wrapped: the browser's fetch and timers throw "Illegal invocation" with another this
   fetch: (url, init) => fetch(url, init), after: (f, ms) => setTimeout(f, ms), cancel: t => clearTimeout(t),
-  base: Platform.OS === 'web' ? '' : 'https://runout.win', // the web app is served by the same Worker
+  base: BASE,
   idChanged: id => { unlock.adopted(id); },
 });
 onStale(cloud.stale);

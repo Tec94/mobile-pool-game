@@ -1,4 +1,6 @@
-import { current, GOLDEN, parse, PROTOCOL } from '../src/online/protocol.ts';
+import { current, GOLDEN, parse, PROTOCOL, TERMS } from '../src/online/protocol.ts';
+import { checkName, shown } from '../src/online/names.ts';
+import { BANDS } from '../src/online/age.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -135,13 +137,15 @@ const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // setti
 const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000;
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
+const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
 // Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
 const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === FILES.length
   && FILES.every(k => d[k] === null || (typeof d[k] === 'string' && isJson(d[k])));
 // A null file keeps the stored one (a device that never opened Daily must not wipe it), inside the same statement as the rev check.
 const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(data, '$.${k}'))`).join(', ')})`;
 
-// PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code }.
+// PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code },
+// and the online players: POST /api/profile, POST /api/player (players below).
 // Every database trouble (a missing table before the migration too) is a 503: never an answer the app could take as stored.
 async function saves(req, env) {
   const url = new URL(req.url), path = url.pathname, say = (body, status = 200) => Response.json(body, { status, headers: API });
@@ -155,10 +159,10 @@ async function saves(req, env) {
   if (bytes === false) return say({ error: 'size' }, 413);
   const body = bytes && await bytes.text().then(JSON.parse).catch(() => null);
   if (!body || typeof body !== 'object') return say({ error: 'body' }, 400);
-  const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
   const now = Date.now(), DB = env.DB;
   const stored = async id => { const row = await DB.prepare('SELECT rev, data FROM saves WHERE id = ?').bind(id).first(); return row && { rev: row.rev, data: JSON.parse(row.data) }; };
   try {
+    if (path === '/api/profile' || path === '/api/player') return await players(path, body, env, ip, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -195,6 +199,41 @@ async function saves(req, env) {
     }
     return say(row, 409);
   } catch { return say({ error: 'db' }, 503); }
+}
+
+// Online players (#246): POST /api/profile { id, terms?, band?, name? }, the owner's own profile (Me in src/online/protocol.ts),
+// and POST /api/player { pid }, what anyone may read of a player. Called from saves(), so they share its rules (origin,
+// the SAVES limit, the 1 KB cap) and its 503 for every database trouble. The secret id is never in an answer: the owner
+// sent it, and every read for others goes through shown(), which never serves an under-13 player's typed name.
+const PID = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+// A known band is kept (a later answer cannot make a player older); an under-13 band clears a typed name and refuses a new one.
+const BAND = "CASE WHEN band = 'unknown' THEN COALESCE(?, band) ELSE band END";
+async function players(path, body, env, ip, say) {
+  const DB = env.DB;
+  if (path === '/api/player') {
+    const pid = upper(body.pid, PID);
+    if (!pid) return say({ error: 'pid' }, 400);
+    const row = await DB.prepare('SELECT pid, name, band FROM players WHERE pid = ?').bind(pid).first();
+    return row ? say({ pid: row.pid, name: shown(row) }) : say({ error: 'none' }, 404);
+  }
+  const id = upper(body.id, ID), band = body.band ?? null, picked = body.name === undefined ? null : checkName(body.name);
+  if (!id) return say({ error: 'id' }, 400);
+  if (band !== null && !BANDS.includes(band)) return say({ error: 'body' }, 400);
+  if (picked && 'reason' in picked) return say({ error: 'name', reason: picked.reason }, 400);
+  // shortcut: the server does not ask RevenueCat whether this player has the unlock; the queue and match servers check
+  // it when they take a player (#249, #255), and nothing here is worth more than a name.
+  const accept = body.terms === TERMS; // a call that accepts the terms makes the profile; any other needs them accepted already
+  const had = await DB.prepare('SELECT terms FROM players WHERE id = ?').bind(id).first();
+  if (!accept && had?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  if (accept && !had) {
+    if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
+    const pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => B32[b & 31]).join(''); // 60 bits: a clash throws, a 503 the app tries again
+    await run(DB.prepare("INSERT INTO players (id, pid, band, terms, created_at) VALUES (?, ?, 'unknown', ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, pid, TERMS, new Date().toISOString()));
+  }
+  const row = await DB.prepare(`UPDATE players SET terms = MAX(terms, ?), band = ${BAND}, name = CASE WHEN ${BAND} = 'under13' THEN NULL ELSE COALESCE(?, name) END WHERE id = ? RETURNING pid, name, band`)
+    .bind(accept ? TERMS : 0, band, band, picked?.name ?? null, id).first(); // no row (a lost insert): row.band throws, a 503
+  if (picked && row.band === 'under13') return say({ error: 'age' }, 403);
+  return say({ pid: row.pid, name: shown(row), band: row.band, named: !!row.name });
 }
 
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
@@ -234,7 +273,7 @@ const HOME = 'runout.win';
 const MOVED = /^www\.runout\.win$|\.workers\.dev$/;
 // Lets runout.win links open the App Clip (team id + clip bundle id). Apple wants JSON with no redirect.
 const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] } };
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 
