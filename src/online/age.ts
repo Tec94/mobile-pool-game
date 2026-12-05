@@ -1,5 +1,5 @@
 // The player's age as a band only (v2 spec, Age signal): read once from the store (Apple Declared Age Range, Play Age
-// Signals) or, on the web, from a birth year asked once, and kept on the device and the server. The exact age and the
+// Signals) or, on the web or when the store says unknown, from a birth year asked once, and kept on the device and the server. The exact age and the
 // year are never stored. Pure: the Worker reads BANDS, src/online/device.ts gives readBand the real store calls.
 export const BANDS = ['under13', '13to15', '16to17', 'adult', 'unknown'] as const;
 export type Band = (typeof BANDS)[number];
@@ -17,7 +17,7 @@ export const bandOfYear = (year: unknown, now: number): Band | null =>
 // expo-age-range's calls: requestAgeSignalsAccessAsync (Android) and requestAgeRangeAsync.
 export interface Store { access: () => Promise<string | null>; range: (o: { threshold1: number; threshold2?: number; threshold3?: number }) => Promise<Range> }
 // The store's band. Declared Age Range needs iOS 26 (before it the call answers 18, an adult, for everyone); Play Age
-// Signals answers only once the player shares them. A refusal or a failure is unknown. os, version = Platform's.
+// Signals answers only once the player shares them. A refusal or a failure is unknown: the birth year is asked instead. os, version = Platform's.
 export async function readBand(os: string, version: string | number, s: Store): Promise<Band> {
   try {
     if (os === 'ios' ? parseFloat(String(version)) < 26 : os !== 'android' || (await s.access()) !== 'SHARED') return 'unknown';

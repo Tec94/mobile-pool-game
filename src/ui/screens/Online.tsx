@@ -1,4 +1,4 @@
-// Online (v2 spec): the first run asks the terms, then the age band (the store's, or a birth year on the web), then a name
+// Online (v2 spec): the first run asks the terms, then the age band (the store's, else a birth year), then a name
 // (never for under 13), and lands on the hub. The steps are src/online/profile.ts; every screen fits without scrolling.
 import { type ReactNode, useEffect, useState } from 'react';
 import { Linking, Platform, StyleSheet, TextInput, View } from 'react-native';
@@ -23,7 +23,7 @@ const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 export function Online({ go }: Pick<Props, 'go'>) {
   const { land, side, pad } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
-  const [typed, setTyped] = useState(''), at = step(local, me);
+  const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
   const keep = (l: Local) => { saveLocal(l); setLocal(l); }; // a failed save holds in memory for this visit
   const call = async (name?: string) => {
     setBusy(true); setSay('');
@@ -31,8 +31,8 @@ export function Online({ go }: Pick<Props, 'go'>) {
     if (typeof r === 'string') setSay(r); else setMe(r);
   };
   useEffect(() => { if (at === 'join') call(); }, [at]);
-  // The store's band is read once; the web asks for a year instead.
-  useEffect(() => { if (at === 'age' && Platform.OS !== 'web') storeBand().then(band => keep({ ...local, band })); }, [at]);
+  // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
+  useEffect(() => { if (at === 'age') storeBand().then(band => keep({ ...local, band })); }, [at]);
 
   const body = { flex: 1, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) };
   // A question: its title and lines on the left (on top in portrait), the field and the one button on the right.
@@ -57,8 +57,9 @@ export function Online({ go }: Pick<Props, 'go'>) {
       <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={[styles.line, { color: C.gold }]}>Read the terms ›</Txt></>,
     { label: 'I agree', name: 'I agree to the terms', onPress: () => keep({ ...local, terms: TERMS }) });
 
-  if (at === 'age') {
-    if (Platform.OS !== 'web') return ask('Your age group', <Txt style={styles.line}>Asking your phone for your age group…</Txt>, { label: 'Wait…', onPress: () => {}, off: true, slim: true });
+  if (at === 'age') return ask('Your age group', <Txt style={styles.line}>Asking your phone for your age group…</Txt>, { label: 'Wait…', onPress: () => {}, off: true, slim: true });
+
+  if (at === 'year') {
     const band = /^\d{4}$/.test(typed) ? bandOfYear(+typed, new Date().getFullYear()) : null;
     return ask('Your birth year', <Txt style={styles.line}>Only an age group is kept, never the year.</Txt>,
       { label: 'Continue', off: !band, onPress: () => { if (band) { setTyped(''); keep({ ...local, band }); } } },

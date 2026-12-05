@@ -14,10 +14,18 @@ test('first run: the terms, then the age band, then the server, then a name (nev
   eq(step({ terms: TERMS, band: null }, null), 'age');
   eq(step({ terms: TERMS, band: 'adult' }, null), 'join');
   eq(step({ terms: TERMS, band: 'adult' }, me()), 'name');
-  eq(step({ terms: TERMS, band: 'unknown' }, me({ band: 'unknown' })), 'name');
+  eq(step({ terms: TERMS, band: 'adult' }, me({ band: 'unknown' })), 'name', 'another device\'s unknown still picks a name');
   eq(step({ terms: TERMS, band: 'under13' }, me({ band: 'under13' })), 'hub');
   eq(step({ terms: TERMS, band: 'adult' }, me({ band: 'under13' })), 'hub', 'the server\'s band wins');
   eq(step({ terms: TERMS, band: 'adult' }, me({ named: true })), 'hub');
+});
+test('the age: the store once on a phone, and the birth year (once) when it cannot say or on the web', () => {
+  eq(step({ terms: TERMS, band: null }, null), 'age', 'a phone asks its store first');
+  eq(step({ terms: TERMS, band: 'unknown' }, null), 'year', 'the store declined, failed or has no answer: the year, not the store again');
+  eq(step({ terms: TERMS, band: null }, null, true), 'year', 'the web has no store');
+  eq(step({ terms: TERMS, band: 'unknown' }, null, true), 'year');
+  eq(step({ terms: TERMS, band: '13to15' }, null), 'join', 'the store\'s band is kept');
+  eq(step({ terms: TERMS, band: '13to15' }, null, true), 'join', 'the year\'s band is kept: never asked again');
 });
 
 test('the device file: a whole terms version and a band, anything else read as not yet asked', () => {

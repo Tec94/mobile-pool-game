@@ -4,13 +4,16 @@
 import { TERMS, type Me } from './protocol.ts';
 import { BANDS, type Band } from './age.ts';
 
-// On the device (online.json, never synced): the terms version accepted and the age band, read once.
+// On the device (online.json, never synced): the terms version accepted and the age band: the store's, read once, or
+// the birth year's when the store says unknown (declined, failed, an iOS before 26, Play signals not shared).
 export interface Local { terms: number; band: Band | null }
-// terms, age: asked on the device; join: the server makes or reads the profile; name: the name pick; hub: done.
-export type Step = 'terms' | 'age' | 'join' | 'name' | 'hub';
-// The server's band wins (another device may have read a younger one): under 13 never picks a name.
-export const step = (local: Local, me: Me | null): Step =>
-  local.terms !== TERMS ? 'terms' : !local.band ? 'age' : !me ? 'join' : !me.named && me.band !== 'under13' ? 'name' : 'hub';
+// terms: asked on the device; age: the store asked (a phone); year: the birth year asked (the web, or the store could not
+// say); join: the server makes or reads the profile; name: the name pick; hub: done.
+export type Step = 'terms' | 'age' | 'year' | 'join' | 'name' | 'hub';
+// The server's band wins (another device may have read a younger one): under 13 never picks a name. web = no store.
+export const step = (local: Local, me: Me | null, web = false): Step =>
+  local.terms !== TERMS ? 'terms' : !local.band ? (web ? 'year' : 'age') : local.band === 'unknown' ? 'year' : !me ? 'join'
+    : !me.named && me.band !== 'under13' ? 'name' : 'hub';
 // loadJson's answer: a damaged or missing file asks again (nothing in it is progress).
 export const readLocal = (o: any): Local => ({ terms: Number.isInteger(o?.terms) ? o.terms : 0, band: BANDS.includes(o?.band) ? o.band : null });
 
