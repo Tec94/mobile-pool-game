@@ -38,7 +38,7 @@ test('the player\'s own step goes out numbered, and the server\'s matching rulin
 
 test('while the socket is down the player\'s own step is not taken; the sync on reconnect takes steps again', () => {
   const { turn: _, ...mine } = LIVE.log[3];
-  let { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 3)), { t: 'closed' }, { t: 'mine', step: mine });
+  let { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 3)), { t: 'closed', code: 1006 }, { t: 'mine', step: mine });
   assert.deepStrictEqual([net.up, net.steps.length, send], [false, 3, []]);
   ({ net, send } = feed(net, sync(LIVE, 0, LIVE.log.slice(0, 3)), { t: 'mine', step: mine }));
   assert.deepStrictEqual([net.up, send], [true, [LIVE.log[3]]]);
@@ -97,4 +97,10 @@ test('a sync whose table this client cannot reach says to update, and takes no m
   const { turn: _, ...mine } = LIVE.log[3];
   const { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 3)), other, { t: 'mine', step: mine });
   assert.deepStrictEqual([net.say.includes('Update'), net.up, send], [true, false, []]);
+});
+
+test('a close with 4400 is a refusal for good: the app does not open the socket again, also not back in front', () => {
+  const { net } = feed(start(hello), valid.find(m => m.t === 'error'), { t: 'closed', code: 4400 });
+  assert.deepStrictEqual([net.stop, net.up], [true, false]);
+  assert.strictEqual(feed(start(hello), { t: 'closed', code: 1011 }).net.stop, false, 'the server could not answer: try again');
 });

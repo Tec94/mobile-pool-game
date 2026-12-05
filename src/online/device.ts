@@ -29,7 +29,8 @@ export const inviteCall = (act: ({ to: string } & Rules) | { accept: string }) =
 
 // A live match's socket (#249) and its state (src/online/match.ts): net for the screen, feed for its own steps, now for
 // the state between renders. The socket is opened again 3 s after it drops and when the app comes back to the front;
-// the hello it opens with gets the whole match again. A close with 4400 is a refusal for good: the error says why.
+// the hello it opens with gets the whole match again. A close with 4400 is a refusal for good, also back in front: the
+// error says why.
 export function useNet(code: string) {
   const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id })));
   const ws = useRef<WebSocket | null>(null);
@@ -41,12 +42,12 @@ export function useNet(code: string) {
       const s = new WebSocket(url); ws.current = s;
       s.onopen = () => s.send(JSON.stringify(ref.current!.hello));
       s.onmessage = e => { let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
-      s.onclose = e => { if (live && ws.current === s) { feed({ t: 'closed' }); if (e.code !== 4400) again = setTimeout(open, 3000); } };
+      s.onclose = e => { if (live && ws.current === s) { feed({ t: 'closed', code: e.code }); if (!ref.current!.stop) again = setTimeout(open, 3000); } };
     };
     open();
     // While the friend is not in, hello again now and then: the answer says if the invite was turned down or ran out.
     const ask = setInterval(() => { if (ref.current!.seat < 0 && ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(ref.current!.hello)); }, 15000);
-    const sub = AppState.addEventListener('change', a => { if (a === 'active' && ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); } });
+    const sub = AppState.addEventListener('change', a => { if (a === 'active' && !ref.current!.stop && ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); } });
     return () => { live = false; clearTimeout(again); clearInterval(ask); sub.remove(); ws.current?.close(); };
   }, [code]);
   return { net, feed, now: () => ref.current! };

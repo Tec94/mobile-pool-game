@@ -20,14 +20,15 @@ export interface Net {
   reset: number;             // raised when the screen must lay the official table
   say: string;               // the server's last error, for the player
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
+  stop: boolean;             // the server closed the socket for good (4400): it is not opened again
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
-// number `turn`; the socket closed; or a message from the server.
-export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'closed' } | Msg;
+// number `turn`; the socket closed, with its close code; or a message from the server.
+export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'closed'; code: number } | Msg;
 export interface Out { net: Net; send: Msg[] }
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false });
 
 // The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
 export const next = (n: Net): Step | undefined => n.steps[n.shown];
@@ -49,7 +50,7 @@ export function step(n: Net, m: In): Out {
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
     return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
   }
-  if (m.t === 'closed') return keep({ ...n, up: false }); // a step now would not reach the server, and the sync would undo it
+  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400 }); // a step now would not reach the server, and the sync would undo it
   if (m.t === 'error') return keep({ ...n, say: m.message });
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync
   if (m.t === 'mine') {
