@@ -44,6 +44,7 @@
         "appclips:runout.win"
       ],
       "appleTeamId": "T753GG3LAJ",
+      "usesAppleSignIn": true,
       "entitlements": {
         "com.apple.developer.associated-appclip-app-identifiers": [
           "$(AppIdentifierPrefix)com.tec94.pool.Clip"
@@ -122,7 +123,8 @@
           "androidPermissions": []
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-apple-authentication"
     ],
     "extra": {
       "eas": {
