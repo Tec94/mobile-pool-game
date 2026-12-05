@@ -1,9 +1,9 @@
 // Friends (#247), from the Online hub: the player's code and a Share button, the add field (a code typed or pasted, or the
 // one a runout.win/f/ link opened the app with), and the list with who is online, each with Remove and Block. The list is
-// asked again every 30 s while the screen is up. src/online/friends.ts holds the logic.
+// asked again every 30 s while the screen is up and the app in front. src/online/friends.ts holds the logic.
 import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Share, StyleSheet, View } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform, Share, StyleSheet, View } from 'react-native';
 import { friendsCall } from '../../online/device';
 import { type Act, codeOf, type Friend, linkOf } from '../../online/friends';
 import type { Me } from '../../online/protocol';
@@ -25,7 +25,14 @@ export function Friends({ me, code, back }: { me: Me; code: string; back: () => 
     if (act) { acting.current = false; setBusy(false); }
     if (typeof r !== 'string') { had.current = true; setList(r); if (act && 'add' in act) setTyped(''); } else if (act || !had.current) setSay(r);
   };
-  useEffect(() => { call(); const t = setInterval(() => call(), 30000); return () => clearInterval(t); }, []);
+  // Polls only while the app is in front (on the web AppState follows the tab's visibility): a hidden one is not online.
+  useEffect(() => {
+    let t: ReturnType<typeof setInterval> | undefined;
+    const poll = (a?: string | null) => { clearInterval(t); t = undefined; if (a === 'active') { call(); t = setInterval(() => call(), 30000); } };
+    poll(AppState.currentState);
+    const sub = AppState.addEventListener('change', poll);
+    return () => { clearInterval(t); sub.remove(); };
+  }, []);
   useEffect(() => { if (code) setTyped(code); }, [code]); // a link that came while the screen is up
   const add = () => { const c = codeOf(typed); if (busy) return; if (c) call({ add: c }); else setSay('Enter an 8-character code or a runout.win/f/ link.'); };
   const share = () => {
