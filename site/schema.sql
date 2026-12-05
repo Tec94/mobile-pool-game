@@ -31,10 +31,11 @@ CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT NOT NULL, expir
 -- and the CREATE TABLE IF NOT EXISTS events and event_days above.
 
 -- Online players (#246). id = the saves id (account.ts), the bearer secret: only its owner sends it, and no answer
--- carries it. pid = the public player id (12 chars, same alphabet), random, shown to others. name = the typed display
+-- carries it. pid = the public player id (12 chars, same alphabet), random, shown to others. code = the friend code (8 chars,
+-- same alphabet), random, shared by its owner (runout.win/f/<code>): the only id that goes in a URL. name = the typed display
 -- name (word-filtered in src/online/names.ts), NULL until picked, and never stored for an under-13 player. band = the age
 -- band only (src/online/age.ts BANDS); a known band is kept. terms = the version of the terms accepted (src/online/protocol.ts TERMS).
-CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL);
 -- players is not on the live DB yet. Run before the app uses it (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/profile and /api/player answer 503.

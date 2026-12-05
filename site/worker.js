@@ -135,6 +135,7 @@ const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/,
 const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // settings are per device: never synced
 // 256 KB: a maxed save is 27 KB at 3 years and the Daily history adds about 7 KB a year.
 const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000;
+const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B32[b & 31]).join('');
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
@@ -180,7 +181,7 @@ async function saves(req, env) {
       return say({ ok: true });
     }
     if (path === '/api/link') {
-      const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => B32[b & 31]).join(''), expires = now + CODE_MS;
+      const code = random(8), expires = now + CODE_MS;
       // One statement: no save row, no code. A clash with a live code (1 in 2^40) throws: a 503 the app tries again.
       if (!(await run(DB.prepare('INSERT INTO codes (code, id, expires_at) SELECT ?, id, ? FROM saves WHERE id = ?').bind(code, expires, id))).meta.changes) return say({ error: 'none' }, 404);
       await run(DB.prepare('DELETE FROM codes WHERE (id = ? AND code != ?) OR expires_at <= ?').bind(id, code, now));
@@ -201,10 +202,11 @@ async function saves(req, env) {
   } catch { return say({ error: 'db' }, 503); }
 }
 
-// Online players (#246): POST /api/profile { id, terms?, band?, name? }, the owner's own profile (Me in src/online/protocol.ts),
-// and POST /api/player { pid }, what anyone may read of a player. Called from saves(), so they share its rules (origin,
-// the SAVES limit, the 1 KB cap) and its 503 for every database trouble. The secret id is never in an answer: the owner
-// sent it, and every read for others goes through shown(), which never serves an under-13 player's typed name.
+// Online players (#246): POST /api/profile { id, terms?, band?, name? }, the owner's own profile (Me in src/online/protocol.ts,
+// with the friend code to share), and POST /api/player { pid }, what anyone may read of a player. Called from saves(), so
+// they share its rules (origin, the SAVES limit, the 1 KB cap) and its 503 for every database trouble. The secret id is
+// never in an answer: the owner sent it, and every read for others goes through shown(), which never serves an under-13
+// player's typed name.
 const PID = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 // A known band is kept (a later answer cannot make a player older); an under-13 band clears a typed name and refuses a new one.
 const BAND = "CASE WHEN band = 'unknown' THEN COALESCE(?, band) ELSE band END";
@@ -227,13 +229,14 @@ async function players(path, body, env, ip, say) {
   if (!accept && had?.terms !== TERMS) return say({ error: 'terms' }, 403);
   if (accept && !had) {
     if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
-    const pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => B32[b & 31]).join(''); // 60 bits: a clash throws, a 503 the app tries again
-    await run(DB.prepare("INSERT INTO players (id, pid, band, terms, created_at) VALUES (?, ?, 'unknown', ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, pid, TERMS, new Date().toISOString()));
+    // pid 60 bits, the friend code 40: a clash with another player's throws, a 503 the app tries again
+    const pid = random(12), code = random(8);
+    await run(DB.prepare("INSERT INTO players (id, pid, code, band, terms, created_at) VALUES (?, ?, ?, 'unknown', ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, pid, code, TERMS, new Date().toISOString()));
   }
-  const row = await DB.prepare(`UPDATE players SET terms = MAX(terms, ?), band = ${BAND}, name = CASE WHEN ${BAND} = 'under13' THEN NULL ELSE COALESCE(?, name) END WHERE id = ? RETURNING pid, name, band`)
+  const row = await DB.prepare(`UPDATE players SET terms = MAX(terms, ?), band = ${BAND}, name = CASE WHEN ${BAND} = 'under13' THEN NULL ELSE COALESCE(?, name) END WHERE id = ? RETURNING pid, code, name, band`)
     .bind(accept ? TERMS : 0, band, band, picked?.name ?? null, id).first(); // no row (a lost insert): row.band throws, a 503
   if (picked && row.band === 'under13') return say({ error: 'age' }, 403);
-  return say({ pid: row.pid, name: shown(row), band: row.band, named: !!row.name });
+  return say({ pid: row.pid, code: row.code, name: shown(row), band: row.band, named: !!row.name });
 }
 
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
