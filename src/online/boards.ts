@@ -30,7 +30,8 @@ export async function report(api: Api, id: string, score: Score): Promise<'ok' |
 }
 
 // The clears still to send (boards.json on the device, never synced): the last one of each table, by keyOf. again = the
-// server's save did not own the cue (a save is pushed some seconds after it changes, from a menu): it is tried once more.
+// server's save did not own the cue (a save is pushed some seconds after it changes, from a menu): it is tried once more,
+// once the save has been pushed (sendAll).
 export type Clear = Exclude<Score, { cups: number }>;
 export interface Pending { score: Clear; again?: true }
 export const keyOf = (s: Clear) => ('daily' in s ? `daily:${s.daily}` : `scen:${s.scen}`);
@@ -44,9 +45,11 @@ export async function resend(api: Api, id: string, p: Pending, today: string): P
 }
 // Sends every pending clear, one call at a time (device.ts gives the file). A clear made while one is out is in the file
 // already, so an entry is changed only if it is still the one that was sent. No answer (resend keeps it as it was) ends
-// the pass: the rest wait for the next one, so a launch with no connection costs one call.
-export async function sendAll(api: Api, id: string, today: string, load: () => Record<string, Pending>, save: (p: Record<string, Pending>) => void) {
+// the pass: the rest wait for the next one, so a launch with no connection costs one call. owed = this device has saves
+// the server does not have yet (a push is to come): a clear waiting on its cue is not tried again until it has them.
+export async function sendAll(api: Api, id: string, today: string, owed: boolean, load: () => Record<string, Pending>, save: (p: Record<string, Pending>) => void) {
   for (const [k, p] of Object.entries(load())) {
+    if (p.again && owed) continue;
     const next = await resend(api, id, p, today), now = load();
     if (next === p) return;
     if (JSON.stringify(now[k]) !== JSON.stringify(p)) continue;

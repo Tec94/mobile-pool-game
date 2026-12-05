@@ -34,8 +34,9 @@ const online = () => loadLocal().terms === TERMS;
 const loadPending = () => readPending(JSON.parse(loadJson('boards') ?? 'null'));
 let line = Promise.resolve();
 // Sends the pending clears (boards.ts sendAll): at launch (App.tsx), after a clear, and when the Boards screen opens.
+// A push is owed while the save syncs and has changed since the last one (src/account/sync.ts).
 export const sendClears = () => {
-  line = line.then(() => sendAll(api, cloud.account().id, dayKey(new Date()), loadPending, p => { saveJson('boards', p, false); })).catch(() => {});
+  line = line.then(() => { const a = cloud.account(); return sendAll(api, a.id, dayKey(new Date()), a.sync && a.dirty, loadPending, p => { saveJson('boards', p, false); }); }).catch(() => {});
 };
 // A Daily or scenario clear (App.tsx): kept until the server answers it, so no connection only puts it off.
 export const scoreCall = (s: Clear) => {

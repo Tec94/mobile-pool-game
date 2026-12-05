@@ -55,13 +55,29 @@ test('a pass over the pending clears stops at the first one with no answer: a la
   let saved = JSON.parse(JSON.stringify(file));
   const load = () => JSON.parse(JSON.stringify(saved)), save = p => { saved = p; };
   const { api, sent } = server([503, { error: 'off' }]);
-  await sendAll(api, ID, '2026-12-05', load, save);
+  await sendAll(api, ID, '2026-12-05', false, load, save);
   assert.equal(sent.length, 1);
   assert.deepEqual(saved, file, 'all kept');
   const up = server([200, { ok: true }], [400, { error: 'replay' }], Error('down'));
-  await sendAll(up.api, ID, '2026-12-05', load, save);
+  await sendAll(up.api, ID, '2026-12-05', false, load, save);
   assert.deepEqual(up.sent.map(([, b]) => b.scen), ['a', 'b', 'c'], 'taken, refused, then no answer: d waits');
   assert.deepEqual(Object.keys(saved), ['scen:c', 'scen:d']);
+});
+
+test('the one more try for a cue the server has not seen waits for the save push: the next clear does not use it up', async () => {
+  const shot = { ang: 1, speed: 2, a: 0, b: 0, elev: 0 }, a = { score: { scen: 'a', cue: 'ironwood', shot } }, b = { score: { scen: 'b', cue: 'ironwood', shot } };
+  let saved = { 'scen:a': a };
+  const load = () => JSON.parse(JSON.stringify(saved)), save = p => { saved = p; };
+  const { api, sent } = server([403, { error: 'cue' }], [403, { error: 'cue' }], [200, { ok: true }], [200, { ok: true }]);
+  await sendAll(api, ID, '2026-12-05', true, load, save);
+  assert.deepEqual(saved, { 'scen:a': { ...a, again: true } });
+  saved = { ...saved, 'scen:b': b }; // the next clear, its save not pushed yet either
+  await sendAll(api, ID, '2026-12-05', true, load, save);
+  assert.deepEqual(sent.map(([, x]) => x.scen), ['a', 'b'], 'a waits for the push');
+  assert.deepEqual(saved, { 'scen:a': { ...a, again: true }, 'scen:b': { ...b, again: true } });
+  await sendAll(api, ID, '2026-12-05', false, load, save); // pushed
+  assert.deepEqual(sent.map(([, x]) => x.scen), ['a', 'b', 'a', 'b']);
+  assert.deepEqual(saved, {});
 });
 
 test('the rows that fit: a window of n that keeps the player in it, else the first n', () => {
