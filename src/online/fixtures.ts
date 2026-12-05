@@ -46,7 +46,8 @@ export const STANDING: Standing = { board: 'cups', self: true, rows: [{ pid: 'P0
 export const badStandings: unknown[] = [null, { self: true, rows: [] }, { board: 'toString', self: true, rows: [] }, { board: 'scen', rows: [] },
   { board: 'scen', self: false, rows: [{ pid: 'P', name: 'N', score: '1' }] }, { board: 'scen', self: false, rows: [null] }];
 export const badBoards: object[] = [{ board: 'rating', view: 'top', n: 10 }, { board: 'scen', view: 'all', n: 10 }, { board: 'toString', view: 'top', n: 10 }, { board: ['scen'], view: 'top', n: 10 }, { board: 'scen', n: 10 }, {},
-  { board: 'scen', view: 'top' }, { board: 'scen', view: 'top', n: 0 }, { board: 'scen', view: 'top', n: 21 }, { board: 'scen', view: 'top', n: 2.5 }, { board: 'scen', view: 'top', n: '6' }];
+  { board: 'scen', view: 'top' }, { board: 'scen', view: 'top', n: 0 }, { board: 'scen', view: 'top', n: 21 }, { board: 'scen', view: 'top', n: 2.5 }, { board: 'scen', view: 'top', n: '6' },
+  { board: 'week', view: 'top', n: 10, last: 1 }, { board: 'week', view: 'top', n: 10, last: 'yes' }, { board: 'scen', view: 'top', n: 10, last: true }];
 const shotted = { ang: 0, speed: 1, a: 0, b: 0 };
 export const badScores: object[] = [{}, { scen: 'pots-1', daily: '2026-12-05' }, { scen: 'nope' }, { scen: 7 }, { daily: '2026-13-01', tz: 0 }, { daily: '2026-12-00', tz: 0 }, { daily: '05-12-2026', tz: 0 },
   { daily: '2026-12-05' }, { daily: '2026-12-05', tz: '0' }, { daily: '2026-12-05', tz: 0.5 }, { daily: '2026-12-05', tz: -721 }, { daily: '2026-12-05', tz: 841 }, { scen: 'pots-1', cue: 7 },
@@ -59,3 +60,8 @@ export const WEEK = { week: '2026-11-30', plays: [
   { call: 4, shot: { ang: -3.067, speed: 2.5, a: 0, b: 0 } },
   { call: 0, shot: { ang: -1, speed: 1.5, a: 0, b: 0 } },
 ] as Play[] };
+const play = WEEK.plays[0];
+// Weekly scores the Worker refuses before any query: each play is checked as the match protocol's shot message.
+export const badWeeks: object[] = [{ week: 5, plays: WEEK.plays }, { plays: WEEK.plays }, { week: WEEK.week }, { week: WEEK.week, plays: 'x' }, { week: WEEK.week, plays: {} },
+  ...[null, [], 5, { ...play, extra: 1 }, { ...play, call: 6 }, { ...play, at: [9, 0.5] }, { shot: { ...play.shot, speed: NaN } }, { shot: { ...play.shot, speed: 12.5 } }, { shot: { ...play.shot, a: '0' } }]
+    .map(p => ({ week: WEEK.week, plays: [p, ...WEEK.plays.slice(1)] }))];
