@@ -21,6 +21,9 @@ test('a forged log is refused: aimed off, another table\'s shot, a shot the cue 
   const house = stick('house');
   for (const bad of [{ ...r, speed: house.maxSpeed + 0.01 }, { ...r, a: 0.3, b: 0.3 }, { ...r, elev: -0.01 }, { ...r, elev: 1.41 }, { ...r, speed: NaN }, { ...r, ang: NaN }, { ...r, speed: 0 }])
     assert.ok(!clears(s, bad, house), JSON.stringify(bad));
+  // Backwards past the cap: a negative speed aimed the other way is the same stroke, as hard as it likes.
+  assert.ok(!clears(s, { ...r, ang: r.ang + Math.PI, speed: -r.speed }, CUE), 'a negative speed');
+  assert.ok(!clears(s, { ...r, ang: r.ang + Math.PI, speed: -2 * house.maxSpeed }, house), 'a negative speed past the cap');
   const jump = SCENARIOS.find(t => t.ref.tip.elev === 40), up = ref(jump); // a jump: the cue raised 40 degrees
   assert.ok(clears(jump, up, CUE));
   assert.ok(!clears(jump, up, { ...CUE, maxElev: up.elev - 1e-9 }), 'a cue that cannot be raised that far');

@@ -12,10 +12,11 @@ import type { Scenario } from '../scenarios/scenarios.ts';
 
 const MAX_STEPS = 30000; // as replay.ts: 30 s of table time, so one forged log cannot burn the Worker's CPU
 
-// The cue the player struck with: speed up to its maxSpeed (a scenario has no break and no Ram past 100%), the tip
-// inside its miscue ring (1e-9 for the rounding of the tip control), raised 0 to maxElev. Written so NaN fails every test.
+// The cue the player struck with: speed above 0 (a negative one aimed the other way is the same stroke, past the cap) up
+// to its maxSpeed (a scenario has no break and no Ram past 100%), the tip inside its miscue ring (1e-9 for the rounding of
+// the tip control), raised 0 to maxElev. Written so NaN fails every test.
 const fits = ({ speed, a, b, elev = 0 }: Shot, cue: Cue) =>
-  speed <= cue.maxSpeed && a * a + b * b <= cue.tipLimit * cue.tipLimit * (1 + 1e-9) && elev >= 0 && elev <= cue.maxElev;
+  speed > 0 && speed <= cue.maxSpeed && a * a + b * b <= cue.tipLimit * cue.tipLimit * (1 + 1e-9) && elev >= 0 && elev <= cue.maxElev;
 
 export function clears(s: Scenario, shot: Shot, cue: Cue) {
   if (!fits(shot, cue)) return false;
