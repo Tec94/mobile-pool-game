@@ -337,6 +337,8 @@ async function boards(path, body, env, say) {
     if (!table || !shot || typeof body.cue !== 'string') return say({ error: 'body' }, 400);
     if (kind === 'daily' && (key < lo || key > hi)) return say({ error: 'day' }, 409);
   }
+  // shortcut: as /api/profile, the server does not ask RevenueCat whether this player has the unlock; the queue and match
+  // servers check it when they take a player (#249, #255), and the boards should check it then too.
   const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
   if (kind === 'cups') {
