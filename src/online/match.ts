@@ -19,14 +19,15 @@ export interface Net {
   shown: number;             // the steps the screen has played
   reset: number;             // raised when the screen must lay the official table
   say: string;               // the server's last error, for the player
+  up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
-// number `turn`; or a message from the server.
-export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | Msg;
+// number `turn`; the socket closed; or a message from the server.
+export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'closed' } | Msg;
 export interface Out { net: Net; send: Msg[] }
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '' });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false });
 
 // The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
 export const next = (n: Net): Step | undefined => n.steps[n.shown];
@@ -44,11 +45,13 @@ export function step(n: Net, m: In): Out {
     let official = begin(setup);
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.' }); }
-    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '' }));
+    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
   }
+  if (m.t === 'closed') return keep({ ...n, up: false }); // a step now would not reach the server, and the sync would undo it
   if (m.t === 'error') return keep({ ...n, say: m.message });
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync
   if (m.t === 'mine') {
+    if (!n.up) return keep(n); // the screen is locked: GameScreen bot()
     const s = { ...m.step, turn: n.steps.length };
     return keep({ ...n, steps: [...n.steps, s] }, [s]);
   }

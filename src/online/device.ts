@@ -41,7 +41,7 @@ export function useNet(code: string) {
       const s = new WebSocket(url); ws.current = s;
       s.onopen = () => s.send(JSON.stringify(ref.current!.hello));
       s.onmessage = e => { let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
-      s.onclose = e => { if (live && ws.current === s && e.code !== 4400) again = setTimeout(open, 3000); };
+      s.onclose = e => { if (live && ws.current === s) { feed({ t: 'closed' }); if (e.code !== 4400) again = setTimeout(open, 3000); } };
     };
     open();
     const sub = AppState.addEventListener('change', a => { if (a === 'active' && ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); } });

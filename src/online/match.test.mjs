@@ -35,6 +35,14 @@ test('the player\'s own step goes out numbered, and the server\'s matching rulin
   assert.deepStrictEqual([net.shown, net.reset, net.official.n], [4, 1, 4]);
 });
 
+test('while the socket is down the player\'s own step is not taken; the sync on reconnect takes steps again', () => {
+  const { turn: _, ...mine } = LIVE.log[3];
+  let { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 3)), { t: 'closed' }, { t: 'mine', step: mine });
+  assert.deepStrictEqual([net.up, net.steps.length, send], [false, 3, []]);
+  ({ net, send } = feed(net, sync(LIVE, 0, LIVE.log.slice(0, 3)), { t: 'mine', step: mine }));
+  assert.deepStrictEqual([net.up, send], [true, [LIVE.log[3]]]);
+});
+
 test('the opponent\'s forwarded step is played next; a stale one is dropped and one past a gap asks for the match again', () => {
   const { net } = feed(start(hello), sync(LIVE, 1, LIVE.log.slice(0, 2)), LIVE.log[2]);
   assert.deepStrictEqual(next(net), LIVE.log[2]);
