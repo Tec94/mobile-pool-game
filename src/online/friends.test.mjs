@@ -12,8 +12,13 @@ test('a code is read from the code typed in any case with spaces or dashes, or f
     'https://runout.win/play/?ref=x&f=ab12cd34', 'Add me on Runout: https://runout.win/f/AB12CD34'])
     eq(codeOf(text), 'AB12CD34', text);
 });
-test('anything else is no code: wrong length, letters outside the code alphabet, other links', () => {
-  for (const text of ['', 'AB12CD3', 'AB12CD345', 'AB12CDI4', 'AB12CDO4', 'ÀB12CD34', 'https://runout.win/play/', 'https://runout.win/AB12CD34', 'https://runout.win/f/AB12CD3',
+test('letters read as digits are taken as those digits (Crockford): O as 0, I and L as 1, in any case', () => {
+  for (const [text, code] of [['AB12CDO4', 'AB12CD04'], ['ab12cdo4', 'AB12CD04'], ['AB12CDI4', 'AB12CD14'], ['ab12cdi4', 'AB12CD14'], ['AB12CDL4', 'AB12CD14'],
+    ['ab12-cdl4', 'AB12CD14'], ['https://runout.win/f/AB12CDO4', 'AB12CD04']])
+    eq(codeOf(text), code, text);
+});
+test('anything else is no code: wrong length, U and letters outside the alphabet, other links', () => {
+  for (const text of ['', 'AB12CD3', 'AB12CD345', 'AB12CDU4', 'ÀB12CD34', 'https://runout.win/play/', 'https://runout.win/AB12CD34', 'https://runout.win/f/AB12CD3',
     'https://runout.win/f/AB12CD345', 'call me AB12CD34'])
     eq(codeOf(text), null, text);
 });

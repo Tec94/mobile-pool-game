@@ -5,11 +5,11 @@ import { type Api, OFFLINE, SAY } from './profile.ts';
 
 const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/; // Crockford base32, as the Worker makes it
 // A code typed in any case with spaces or dashes, or the one in a runout.win/f/<code> or /play/?f=<code> link anywhere in
-// the text (a whole pasted message).
+// the text (a whole pasted message). O is read as 0, I and L as 1 (Crockford): the letters a code never has.
 export function codeOf(text: string): string | null {
   const link = /runout\.win\/(?:f\/([0-9a-z]+)|play\/?\?(?:[^#\s]*&)?f=([0-9a-z]+))/i.exec(text);
-  const c = link ? link[1] ?? link[2] : text.replace(/[\s-]/g, ''); // any other link has a / or : left in it: no code
-  return CODE.test(c.toUpperCase()) ? c.toUpperCase() : null;
+  const c = (link ? link[1] ?? link[2] : text.replace(/[\s-]/g, '')).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1'); // any other link has a / or : left in it: no code
+  return CODE.test(c) ? c : null;
 }
 export const linkOf = (code: string) => `https://runout.win/f/${code}`;
 
