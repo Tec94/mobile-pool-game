@@ -22,6 +22,19 @@ test('profanity and slurs are refused through case, digits for letters, spacing 
     refused(n);
   assert.match(checkName('fuck').reason, /another name/i);
 });
+test('more roots, and look-alike spellings of the worst ones', () => {
+  for (const n of ['dickhead', 'Dick Head', 'cocksucker', 'pedo', 'Pedo Bear', 'rapist', 'raper', 'fuk', 'phuck', 'fvck', 'KKK', 'kkk 88', 'nlgger', 'Wanker'])
+    refused(n);
+});
+test('a short root split across words (mis hit) is a name; one spelled out a letter at a time (f u c k) is not', () => {
+  for (const n of ['Mis hit', 'Push it', 'Cum Laude', 'Wankel', 'Torpedo', 'Draper', 'Scraper']) eq(checkName(n), { name: n });
+  for (const n of ['f u c k', 's h i t', 'sh i t', 'f u ck', 'b i t c h', 'Cum', 'Big Cum', 'xx cunt xx', 'Bad Bitch', 'dick head']) refused(n);
+});
+test('names that pass for the game\'s own people are refused', () => {
+  for (const n of ['Runout', 'Support', 'Runout Support', 'Staff', 'Pool Staff', 'Official', 'Official Jack', 'Admin', 'Moderator', 'Mod', 'Mod Jack', 'M0D'])
+    refused(n);
+  for (const n of ['Supporter', 'Staffy', 'Unofficially', 'Modern', 'Model Ball']) eq(checkName(n), { name: n });
+});
 test('words that only contain a short blocked word stay allowed', () => {
   for (const n of ['Bass Player', 'Classic', 'Hancock', 'Dickens', 'Grape Drape', 'Cocktail', 'Assassin', 'Therapist', 'Scrapes', 'Spice Rack'])
     eq(checkName(n), { name: n });

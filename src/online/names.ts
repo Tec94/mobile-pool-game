@@ -3,23 +3,30 @@
 
 export type Named = { name: string } | { reason: string };
 
-// Blocked roots, each matched with every letter repeatable (fuuuck). ANY: anywhere in the name with the separators taken
-// out (f u c k). WORD: short roots that sit inside harmless words (bass, Hancock, grape), so only a whole word, or the
-// whole name with its separators taken out (a s s).
-// shortcut: a compact list, English only, no look-alike letters outside the digits (ph for f, l for i); grow it from reports.
-const ANY = ['fuck', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'nigg', 'niga', 'niger', 'fagg', 'faggot', 'pussy', 'penis', 'vagina', 'porn', 'nazi',
-  'hitler', 'retard', 'tranny', 'wank', 'twat', 'bastard', 'asshole', 'jizz', 'wetback', 'beaner', 'admin', 'moderator', 'runout'];
-const WORD = ['ass', 'fag', 'dick', 'cock', 'cum', 'tit', 'tits', 'rape', 'rapist', 'kike', 'spic', 'chink', 'gook', 'coon', 'dyke', 'paki', 'kys', 'sex', 'mod'];
+// Blocked roots, each matched with every letter repeatable (fuuuck). ANY: anywhere in a word, and across words when the
+// root has 5+ letters or the name is spelled out a letter at a time (f u c k), so "Mis hit" and "Push it" stay names.
+// WORD: short roots that sit inside harmless words (bass, Hancock, grape, torpedo), and the names of the game's own people,
+// so only a whole word, or the whole name with its separators taken out (a s s).
+// shortcut: a compact list, English only, look-alikes only for digits and the worst slur (l for i); grow it from reports.
+const ANY = ['fuck', 'fuk', 'phuck', 'fvck', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'nigg', 'nlgg', 'niga', 'niger', 'fagg', 'faggot', 'pussy',
+  'penis', 'vagina', 'porn', 'nazi', 'hitler', 'retard', 'tranny', 'wanker', 'wanking', 'twat', 'bastard', 'asshole', 'jizz', 'wetback', 'beaner',
+  'dickhead', 'cocksuck', 'kkk', 'admin', 'moderator', 'runout'];
+const WORD = ['ass', 'fag', 'dick', 'cock', 'cum', 'tit', 'tits', 'wank', 'rape', 'raper', 'rapist', 'pedo', 'kike', 'spic', 'chink', 'gook', 'coon',
+  'dyke', 'paki', 'kys', 'sex', 'mod', 'support', 'staff', 'official'];
+// Harmless phrases a WORD root stands in, taken out first.
+const SAFE = /\bcum[ _-]+laude\b/g;
 const LEET: Record<string, string> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
 const loose = (root: string) => new RegExp(root.split('').map(c => `${c}+`).join(''));
-const anyRe = ANY.map(loose), wordRe = WORD.map(w => new RegExp(`^${loose(w).source}$`));
+const anyRe = ANY.map(loose), longRe = ANY.filter(r => r.length >= 5).map(loose), wordRe = WORD.map(w => new RegExp(`^${loose(w).source}$`));
 
 export function checkName(raw: unknown): Named {
   const name = typeof raw === 'string' ? raw.trim().replace(/ +/g, ' ') : '';
   if (name.length < 3 || name.length > 16) return { reason: 'Use 3 to 16 characters.' };
   if (!/^[A-Za-z0-9 _-]+$/.test(name)) return { reason: 'Use letters, numbers, spaces, _ and - only.' };
-  const plain = name.toLowerCase().replace(/[0-9]/g, d => LEET[d] ?? d), words = plain.split(/[ _-]+/), joined = words.join('');
-  if (anyRe.some(r => r.test(joined)) || [...words, joined].some(w => wordRe.some(r => r.test(w)))) return { reason: 'Pick another name.' };
+  const plain = name.toLowerCase().replace(/[0-9]/g, d => LEET[d] ?? d).replace(SAFE, 'laude'), words = plain.split(/[ _-]+/), joined = words.join('');
+  const spelled = words.filter(w => w.length === 1).length * 2 >= words.length; // half the words or more are single letters
+  if (words.some(w => anyRe.some(r => r.test(w))) || (spelled ? anyRe : longRe).some(r => r.test(joined))
+    || [...words, joined].some(w => wordRe.some(r => r.test(w)))) return { reason: 'Pick another name.' };
   return { name };
 }
 
