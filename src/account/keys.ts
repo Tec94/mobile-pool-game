@@ -2,4 +2,4 @@
 // An empty key = purchases off on that platform and, in the iOS and Android apps, the whole game open, as before the unlock:
 // dev and main ship as they are until the keys are set. On the web an empty key keeps the free slice locked (unlock.ts). Set the iOS key only with FIRST_FREE_BUILD (src/account/unlock.ts), or no buyer of the
 // paid app keeps it (unlock.test.mjs fails then).
-export const KEYS = { ios: 'appl_socBUuiVrOzVduOedZXRUJSjxXc', android: '', web: 'rcb_aVHrdUdaIYQjKuiQLvejALLBEjQQ' };
+export const KEYS = { ios: 'appl_socBUuiVrOzVduOedZXRUJSjxXc', android: 'goog_mqMtSqJpQDVUwNjwlJYPlkkkIfp', web: 'rcb_aVHrdUdaIYQjKuiQLvejALLBEjQQ' };
