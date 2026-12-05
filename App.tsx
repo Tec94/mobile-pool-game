@@ -30,6 +30,7 @@ import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { codeOf } from './src/online/friends';
 import { scoreCall, sendClears } from './src/online/device';
+import type { Week } from './src/online/protocol';
 import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
@@ -50,7 +51,7 @@ export default function App() {
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
-const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch'] as const; // the screens that are a table, not a menu
+const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'week'] as const; // the screens that are a table, not a menu
 const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientation.OrientationLock.PORTRAIT_UP];
 
 // The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
@@ -164,6 +165,9 @@ function Root({ full }: { full: boolean }) {
   const payOut = (r: Run, cue?: CueId) => payRun({ seed: r.seed, earned: r.earned, medal: medalOf(r) ? [r.opts.cup, medalOf(r)] : null }, cue);
   useEffect(() => { if (run) payOut(run); }, []); // at launch: anything a crash left unpaid, as XP with no cue mastery (the cue played is not known)
   const tourMatch = () => tm({ get: () => runRef.current, put: putRun, pay: payOut, keep: (x) => { runRef.current = x; saveRun(x); } });
+  // The weekly table (src/online/week.ts), opened from the Boards screen with the week the server gave.
+  const [week, setWeek] = useState<Week | null>(null);
+  const playWeek = (w: Week) => open('week', () => { setWeek(w); show('week'); });
   const match = useRef<TourMatch | undefined>(undefined); // fixed while the match screen is up: the run changes under it
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
   const playing = (PLAY as readonly string[]).includes(screen);
@@ -208,7 +212,8 @@ function Root({ full }: { full: boolean }) {
       : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
+      : screen === 'week' && week ? <Game key="week" set={set} change={change} week={{ seed: week.seed, done: (plays, pts) => scoreCall({ week: week.week, plays }, pts) }} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} playWeek={playWeek} />}
   </>;
 }

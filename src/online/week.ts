@@ -22,6 +22,8 @@ export const ended = (s: State) => s.turn !== 0 || s.phase === 'over' || !!s.cho
 // The score of a visit that ended in s after `shots` plays, one integer, higher first: the object balls off the table,
 // then the fewer shots; a lost rack (the 8 down early or on a foul) is 0. Ties go to the earlier score (the boards' t).
 export const points = (s: State, shots: number) => (s.winner === 1 ? 0 : (15 - s.balls.length) * 100 + 100 - shots);
+// A score as [balls, shots] for the boards, or null for a lost rack.
+export const split = (score: number): [number, number] | null => (score ? [Math.floor(score / 100), 100 - (score % 100)] : null);
 // A visit played again on the week's rack: its score, or null when it is not one whole visit the stock cue can play
 // (replay.ts play), with no play after it ended. A visit is 17 plays at most (each one after the break pots a ball), so
 // a forged log is played no further than that.

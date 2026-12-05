@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { newGame } from '../rules/rules.ts';
-import { ended, points, run, weekKey, weekSeed } from './week.ts';
+import { ended, points, run, split, weekKey, weekSeed } from './week.ts';
 import { WEEK } from './fixtures.ts';
 
 test('a week is the Monday (UTC) it starts on', () => {
@@ -40,4 +40,11 @@ test('the visit ends when the turn passes, the rack is over or the rules hand a 
   assert.equal(points({ ...s, balls: [1, 2, 8], phase: 'over', winner: 1 }, 5), 0, 'the 8 down early');
   assert.equal(points({ ...s, turn: 1 }, 1), 99, 'nothing down on the break still beats a lost rack');
   assert.ok(points({ ...s, balls: [1] }, 3) > points({ ...s, balls: [1] }, 4), 'fewer shots first');
+});
+
+test('a board score reads back as its balls and shots; 0 is a lost rack', () => {
+  assert.deepEqual(split(297), [2, 3]);
+  assert.deepEqual(split(1491), [14, 9]);
+  assert.deepEqual(split(99), [0, 1]);
+  assert.equal(split(0), null);
 });
