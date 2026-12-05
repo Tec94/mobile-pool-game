@@ -144,10 +144,10 @@ test('the friends view ranks the player among their friends; strangers and playe
 });
 
 test('self-reported boards: AI cup wins and the Unbeaten streak, friends only and marked so', async () => {
-  const { env } = setup();
+  const { env, db } = setup();
   const a = await player(env, A, { name: 'Alice' }), b = await player(env, B, { name: 'Bob' }), c = await player(env, C);
   await call(env, '/api/friend', { id: a.id, add: b.code });
-  assert.deepEqual(await score(env, a, { cups: 2, unbeaten: 6 }), [200, { ok: true }]);
+  assert.deepEqual(await score(env, a, { cups: 2, unbeaten: 5 }), [200, { ok: true }]);
   assert.deepEqual(await score(env, b, { cups: 3, unbeaten: 1 }), [200, { ok: true }]);
   assert.deepEqual(await score(env, a, { cups: 2, unbeaten: 0 }), [200, { ok: true }], 'a lost streak goes down, as the save says');
   for (const v of ['top', 'me']) for (const k of ['cups', 'unbeaten']) assert.deepEqual(await board(env, a, k, v), [403, { error: 'friends' }], `${k} ${v}`);
@@ -155,7 +155,8 @@ test('self-reported boards: AI cup wins and the Unbeaten streak, friends only an
     { pid: b.pid, name: 'Bob', score: 3, rank: 1 }, { pid: a.pid, name: 'Alice', score: 2, rank: 2, me: true }] }]);
   assert.deepEqual((await board(env, b, 'unbeaten', 'friends'))[1].rows.map(r => [r.name, r.score]), [['Bob', 1], ['Alice', 0]]);
   assert.deepEqual((await board(env, c, 'cups', 'friends'))[1].rows, [], 'no friends: nobody else\'s');
-  for (const bad of [{ cups: 5, unbeaten: 0 }, { cups: -1, unbeaten: 0 }, { cups: 1.5, unbeaten: 0 }, { cups: 1 }, { cups: 1, unbeaten: '2' }, { cups: 1, unbeaten: 1e7 }])
+  assert.deepEqual(db.prepare("SELECT * FROM buckets WHERE board IN ('cups', 'unbeaten')").all(), [], 'no ranks kept: only friends views read these');
+  for (const bad of [{ cups: 5, unbeaten: 0 }, { cups: -1, unbeaten: 0 }, { cups: 1.5, unbeaten: 0 }, { cups: 1 }, { cups: 1, unbeaten: '2' }, { cups: 1, unbeaten: 6 }])
     assert.deepEqual(await score(env, a, bad), [400, { error: 'body' }], JSON.stringify(bad));
 });
 

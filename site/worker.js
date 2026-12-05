@@ -5,6 +5,7 @@ import { clears, cueOf } from '../src/online/clear.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
 import { dailyPick, isDay } from '../src/daily/daily.ts';
 import { CUPS } from '../src/tournament/bracket.ts';
+import { FEATS } from '../src/progress/profile.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -329,7 +330,7 @@ async function boards(path, body, env, say) {
   } else if (kinds.length !== 1) return say({ error: 'body' }, 400);
   else if (kind === 'cups') {
     const ok = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
-    if (!ok(body.cups, CUPS.length) || !ok(body.unbeaten, 1e6)) return say({ error: 'body' }, 400);
+    if (!ok(body.cups, CUPS.length) || !ok(body.unbeaten, FEATS.unbeaten.count)) return say({ error: 'body' }, 400);
   } else {
     const key = body[kind], [lo, hi] = days(now);
     table = typeof key !== 'string' ? null : kind === 'scen' ? SCENARIOS.find(s => s.id === key) : isDay(key) ? SCENARIOS[dailyPick(key, SCENARIOS)] : null;
