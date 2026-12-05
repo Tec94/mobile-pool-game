@@ -47,3 +47,34 @@ CREATE TABLE IF NOT EXISTS blocks (pid TEXT NOT NULL, blocked TEXT NOT NULL, PRI
 -- players, friends and blocks are not on the live DB yet. Run before the app uses them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/profile, /api/player, /api/friends and /api/friend answer 503.
+
+-- Boards (#257). scores: one row a player a board (worker.js BOARDS), pid the public id. score only goes up; t = minus the
+-- ms it was reached, so an earlier score ranks first and the rank order (score, t, pid), all descending, is one index
+-- range both ways (around me is two row-value seeks). Global boards hold only what the server replayed (daily: Daily
+-- Table days cleared, streak: the longest run of Daily days each cleared on its own day, scen: scenarios cleared); cups
+-- and unbeaten are self-reported and shown to friends only.
+CREATE TABLE IF NOT EXISTS scores (board TEXT NOT NULL, pid TEXT NOT NULL, score INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (board, pid)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS scores_rank ON scores (board, score, t);
+-- Players a board a score, kept by the triggers below in the same transaction as the score: a rank is 1 + the players
+-- on higher scores, read from at most one row a score value instead of counting the board. Not for the self-reported
+-- boards, whose friends view ranks the friends itself.
+CREATE TABLE IF NOT EXISTS buckets (board TEXT NOT NULL, score INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (board, score)) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS scores_in AFTER INSERT ON scores WHEN NEW.board NOT IN ('cups', 'unbeaten') BEGIN
+  INSERT INTO buckets (board, score, n) VALUES (NEW.board, NEW.score, 1) ON CONFLICT DO UPDATE SET n = n + 1;
+END;
+CREATE TRIGGER IF NOT EXISTS scores_up AFTER UPDATE OF score ON scores WHEN NEW.board NOT IN ('cups', 'unbeaten') BEGIN
+  UPDATE buckets SET n = n - 1 WHERE board = OLD.board AND score = OLD.score;
+  INSERT INTO buckets (board, score, n) VALUES (NEW.board, NEW.score, 1) ON CONFLICT DO UPDATE SET n = n + 1;
+END;
+CREATE TRIGGER IF NOT EXISTS scores_out AFTER DELETE ON scores WHEN OLD.board NOT IN ('cups', 'unbeaten') BEGIN
+  UPDATE buckets SET n = n - 1 WHERE board = OLD.board AND score = OLD.score;
+END;
+-- The replayed clears behind the global boards: kind 'daily' (key = the day, only taken on its own day) or 'scen' (key =
+-- the scenario id). The counts and the streak are worked out from these.
+CREATE TABLE IF NOT EXISTS clears (pid TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (pid, kind, key)) WITHOUT ROWID;
+-- A player's UTC offset in minutes, the one a Daily clear's day is checked in, and the ms it was set: it changes at most
+-- once a week (worker.js today).
+CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t INTEGER NOT NULL) WITHOUT ROWID;
+-- scores, buckets, clears and zones are not on the live DB yet. Run before the app uses them (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then /api/score and /api/board answer 503.
