@@ -21,6 +21,9 @@ const BUY: Partial<Record<Bought, string>> = {
   owned: 'Already bought on this store account: tap Restore purchase.', fail: 'The purchase failed. Try again.',
   pending: 'Waiting for approval. The game unlocks when the payment completes.', charged: 'Bought. Tap Restore purchase if the game does not unlock.',
 };
+// runout.win's Buy (site/public/index.html) opens /play/?checkout: the game starts on the paywall (App.tsx) and the
+// paywall opens the checkout as soon as it has the price, once a page load.
+export const checkoutLink = { state: Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('checkout') ? 'open' as const : null as 'open' | 'buy' | null };
 type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
 
 export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
@@ -47,6 +50,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
     // A restore moves the purchase to this device's id, so devices still on the old one lose it.
     setSay({ at: 'restore', ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? 'No purchase found on this account' : 'No connection. Try again.' });
   };
+  useEffect(() => { if (offer && offer !== 'offline' && checkoutLink.state === 'buy' && !full) { checkoutLink.state = null; buy(offer); } }, [offer]);
   const restored = say?.ok && unlock.full();
   const line = (at: 'buy' | 'restore') => say?.at === at && <Txt accessibilityRole="alert" style={[styles.say, (say.ok || say.calm) && { color: C.chalk }]}>{say.text}</Txt>;
   // The web with no key: nothing sells yet, so the button leads to the waitlist (ref=play counts it, as the old demo did).

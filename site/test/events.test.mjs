@@ -26,9 +26,9 @@ test('page events are stored, at most 5 a request, and the day counter adds each
   assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref, r.pid]), [['section_view', 'hero', null, 'bio', PID], ['section_view', 'demo', null, 'bio', PID],
     ['scroll_depth', '50', null, 'bio', PID], ['cta', 'play', null, 'bio', PID], ['demo', 'shoot', 2, 'bio', PID]]);
   assert.deepEqual(all(env, 'SELECT day, rows FROM event_days'), [{ day: today(), rows: 6 }]);
-  await beacon(env, { e: [['cta', 'join'], ['cta', 'ios']] });
-  assert.deepEqual(all(env, 'SELECT rows FROM event_days'), [{ rows: 9 }]);
-  assert.deepEqual(events(env).slice(-2).map(r => r.k), ['join', 'ios']);
+  await beacon(env, { e: [['cta', 'join'], ['cta', 'ios'], ['cta', 'buy']] });
+  assert.deepEqual(all(env, 'SELECT rows FROM event_days'), [{ rows: 10 }]);
+  assert.deepEqual(events(env).slice(-3).map(r => r.k), ['join', 'ios', 'buy']);
 });
 test('an event outside the allowlists is dropped, and a v that is not a short number is stored as none', async () => {
   const env = fresh();
