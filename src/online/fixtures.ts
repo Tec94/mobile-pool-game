@@ -8,12 +8,12 @@ export const valid: Msg[] = [
   { t: 'shot', turn: 4, shot: { ang: 1, speed: 2, a: 0, b: 0 }, push: true },
   { t: 'pick', turn: 1, i: 2 },
   { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 1, fouls: [0, 2] },
-  { t: 'sync', seat: 1, names: ['Alice', 'Bob'], game: 9, race: 3, callAll: false, seed: -5, log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }] },
+  { t: 'sync', seat: 1, names: ['Alice', 'Bob'], game: 9, race: 3, callAll: false, seed: -5, log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }], hash: '0123456789abcdef' },
   { t: 'error', error: 'version', message: 'This copy of Runout is out of date. Update it to play online.' },
   { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'A'.repeat(26) },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
-const sync = { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [] };
+const sync = { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
 // Untrusted parsed JSON the validator must refuse. JSON.parse gives Infinity for 1e999.
 export const invalid: unknown[] = [
   null, 5, 'hello', [], {}, { t: 'nope' }, { t: '__proto__' }, { t: 'toString' }, { t: ['hello'], v: PROTOCOL, golden: GOLDEN },
@@ -28,7 +28,7 @@ export const invalid: unknown[] = [
   { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0] }, { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 4] },
   { ...shot, push: false }, { ...shot, push: 1 }, { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'a'.repeat(26) }, { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'I'.repeat(26) },
   { t: 'pick', turn: 1, i: 4 }, { t: 'pick', turn: 1 }, { t: 'pick', turn: 1, i: 0, shot: shot.shot },
-  { ...sync, seat: 2 }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, names: ['a'] },
+  { ...sync, seat: 2 }, { ...sync, hash: undefined }, { ...sync, hash: 'XYZ' }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, names: ['a'] },
   { ...sync, log: [{ ...shot, turn: 1 }] }, { ...sync, log: [{ ...shot, turn: 0 }, { ...shot, turn: 0 }] }, { ...sync, log: [{ t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }] },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];

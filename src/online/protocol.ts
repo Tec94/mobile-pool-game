@@ -21,8 +21,9 @@ export interface Hello { t: 'hello'; v: number; golden: string[]; id?: string }
 export type Msg = Hello | Step
   | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // the server's ruling of step turn; fouls = the rules' fouls in a row
   // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
-  // far. Sent once both players are in, on every join after, and when a client's table is not the server's.
-  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; log: Step[] } & Required<Setup>)
+  // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
+  // and when a client's table is not the server's.
+  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; log: Step[]; hash: string } & Required<Setup>)
   | { t: 'error'; error: string; message: string };
 
 export const current = (h: Hello) => h.v === PROTOCOL && h.golden.join() === GOLDEN.join();
@@ -51,7 +52,7 @@ const KINDS: Record<string, Record<string, Check>> = {
   shot: { turn: TURN, shot: SHOT, at: opt(tuple(num(0, P.L), num(0, P.W))), call: opt(int(0, 5)), push: opt(v => v === true) },
   pick: { turn: TURN, i: int(0, 3) },
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
-  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647) },
+  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647) },
   error: { error: text(40), message: text(300) },
 };
 // A logged step is a shot or a pick that parses, numbered in order: the n-th entry is step n.

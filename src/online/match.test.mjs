@@ -8,7 +8,8 @@ import { begin, play, stateHash } from './replay.ts';
 const hello = valid.find(m => m.id);
 // The server's hash after every step of a match, worked out as the server works it out.
 const hashes = ({ setup, log }) => { let t = begin(setup); return log.map(s => (t = play(setup, t, s), stateHash(t.B, t.s))); };
-const sync = (match, seat = 0, log = match.log) => ({ t: 'sync', seat, names: ['Host', 'Guest'], ...match.setup, log });
+const after = (setup, log) => { let t = begin(setup); for (const s of log) t = play(setup, t, s); return stateHash(t.B, t.s); };
+const sync = (match, seat = 0, log = match.log, hash = after(match.setup, log)) => ({ t: 'sync', seat, names: ['Host', 'Guest'], ...match.setup, log, hash });
 const turn = (k, stateHash) => ({ t: 'turn', turn: k, stateHash, nextPlayer: 0, fouls: [0, 0] });
 // Feed messages in order: the last state and every message sent.
 const feed = (n, ...msgs) => msgs.reduce((o, m) => { const r = step(o.net, m); return { net: r.net, send: [...o.send, ...r.send] }; }, { net: n, send: [] });
@@ -85,6 +86,15 @@ test('an error from the server is said; a sync that cannot be played says to upd
   const { net } = feed(start(hello), valid.find(m => m.t === 'error'));
   assert.match(net.say, /out of date/);
   assert.strictEqual(feed(net, sync(LIVE)).net.say, '', 'the sync clears it');
-  const bad = feed(start(hello), sync(LIVE, 0, [...LIVE.log, { t: 'pick', turn: 4, i: 0 }])).net; // no choice to pick there
+  const bad = feed(start(hello), sync(LIVE, 0, [...LIVE.log, { t: 'pick', turn: 4, i: 0 }], '0'.repeat(16))).net; // no choice to pick there
   assert.deepStrictEqual([bad.seat, bad.say.includes('Update')], [-1, true]);
+});
+
+test('a sync whose table this client cannot reach says to update, and takes no more steps', () => {
+  const other = sync(LIVE, 0, LIVE.log, '0'.repeat(16)); // what a client whose engine moves the balls otherwise sees
+  const first = feed(start(hello), other).net;
+  assert.deepStrictEqual([first.seat, first.say.includes('Update')], [-1, true]);
+  const { turn: _, ...mine } = LIVE.log[3];
+  const { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 3)), other, { t: 'mine', step: mine });
+  assert.deepStrictEqual([net.say.includes('Update'), net.up, send], [true, false, []]);
 });

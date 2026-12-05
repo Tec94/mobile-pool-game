@@ -47,7 +47,7 @@ test('the host waits for the guest; once both are in, each gets the match with i
   assert.deepEqual(got(a), [], 'the guest is not in yet');
   const b = await s.connect();
   await say(b, hello(B));
-  const sync = seat => ({ t: 'sync', seat, names: ['Alice', 'Bob'], ...LIVE.setup, log: [] });
+  const t0 = begin(LIVE.setup), sync = seat => ({ t: 'sync', seat, names: ['Alice', 'Bob'], ...LIVE.setup, log: [], hash: stateHash(t0.B, t0.s) });
   assert.deepEqual([got(a), got(b)], [[sync(0)], [sync(1)]]);
 });
 
@@ -71,7 +71,7 @@ test('a step out of turn, stale or forged is refused and not forwarded; the send
   await say(b, LIVE.log[0]); // Alice breaks, not Bob
   await say(a, { ...LIVE.log[0], turn: 1 }); // not step 1 yet
   await say(a, { t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }); // a server kind
-  await say(a, { t: 'sync', seat: 0, names: ['a', 'b'], ...LIVE.setup, log: [] });
+  await say(a, { t: 'sync', seat: 0, names: ['a', 'b'], ...LIVE.setup, log: [], hash: '0123456789abcdef' });
   await say(a, '{"t":"shot"'); await say(a, { t: 'shot' });
   const errors = ws => got(ws).filter(m => m.t === 'error').map(m => m.error);
   assert.deepEqual([errors(b), got(b).filter(m => m.t === 'sync').length], [['turn'], 1]);
@@ -100,7 +100,7 @@ test('a reconnect, after the server slept, gets every step so far; a hello from 
   b.drop();
   const again = await s.connect();
   await say(again, hello(B));
-  assert.deepEqual(got(again), [{ t: 'sync', seat: 1, names: ['Alice', 'Bob'], ...LIVE.setup, log: [LIVE.log[0]] }]);
+  assert.deepEqual(got(again), [{ t: 'sync', seat: 1, names: ['Alice', 'Bob'], ...LIVE.setup, log: [LIVE.log[0]], hash: hashes({ ...LIVE, log: [LIVE.log[0]] })[0] }]);
   await say(again, LIVE.log[1]);
   assert.deepEqual(take(a).map(m => m.t), ['turn', 'pick', 'turn']);
   for (const [h, error] of [[stale[0], 'version'], [stale[1], 'later'], [hello(C), 'seat'], [hello(undefined), 'seat']]) {

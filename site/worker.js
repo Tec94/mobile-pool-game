@@ -410,7 +410,7 @@ export class Match {
     if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
     const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => (w.deserializeAttachment()?.seat ?? -1) >= 0);
     const st = Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused']));
-    const sync = (w, seat) => send(w, { t: 'sync', seat, names: st.names, ...st.setup, log: st.log });
+    const sync = (w, seat) => send(w, { t: 'sync', seat, names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
     let seat = ws.deserializeAttachment()?.seat ?? -1;
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect

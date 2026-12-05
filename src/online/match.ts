@@ -43,8 +43,10 @@ export function step(n: Net, m: In): Out {
   if (m.t === 'sync') {
     const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed }, ruled: string[] = [];
     let official = begin(setup);
+    const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', up: false }); // and no more steps from it
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
-    catch { return keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.' }); }
+    catch { return update; }
+    if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
     return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
   }
   if (m.t === 'closed') return keep({ ...n, up: false }); // a step now would not reach the server, and the sync would undo it
