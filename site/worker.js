@@ -384,6 +384,8 @@ const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello f
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many of your shots could not be played. Leave the match.' };
+// Whose step: the player to shoot or to pick, and after a frame the next rack's breaker (WPA 1.3).
+const toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
 const REFUSALS = 3; // a player's refused steps, over the match, before each one closes the socket
 const OPEN = 1; // WebSocket.OPEN
 // Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
@@ -430,8 +432,7 @@ export class Match {
     if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
     const t = st.table, s = t.s;
     if (matchOver(st.setup, t)) return err(ws, 'over');
-    // Whose step: the player to shoot or to pick, and after a frame the next rack's breaker (WPA 1.3).
-    if (m.turn !== t.n || seat !== (s.phase === 'over' ? 1 - s.breaker : s.turn)) { err(ws, 'turn'); return sync(ws, seat); }
+    if (m.turn !== t.n || seat !== toPlay(s)) { err(ws, 'turn'); return sync(ws, seat); }
     for (const w of seated()) if (w !== ws && w.deserializeAttachment().seat !== seat) send(w, m); // the opponent's screen plays it now
     let next;
     try { next = play(st.setup, t, m); } catch {
@@ -444,7 +445,7 @@ export class Match {
     }
     st.log.push(m);
     await storage.put({ log: st.log, table: next });
-    const ruling = { t: 'turn', turn: m.turn, stateHash: stateHash(next.B, next.s), nextPlayer: next.s.turn, fouls: next.s.fouls };
+    const ruling = { t: 'turn', turn: m.turn, stateHash: stateHash(next.B, next.s), nextPlayer: toPlay(next.s), fouls: next.s.fouls };
     for (const w of seated()) send(w, ruling);
     if (matchOver(st.setup, next)) await this.finish();
   }

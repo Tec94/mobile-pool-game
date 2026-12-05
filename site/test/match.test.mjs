@@ -137,6 +137,7 @@ test('after a frame won the next rack is laid, and its break is the other player
   const s = await setup(t, NINE), { a, b } = await both(s), brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
   await say(a, NINE.log[0]); // the 9 on the break: 1-0 in a race to 2
   assert.equal(s.DB.db.prepare('SELECT ended FROM matches').get().ended, null, 'the match goes on');
+  assert.equal(got(b).at(-1).nextPlayer, 1, 'the ruling names the next rack\'s breaker');
   await say(a, brk);
   assert.deepEqual(got(a).slice(-2).map(m => m.error ?? m.t), ['turn', 'sync']);
   take(a); take(b);
