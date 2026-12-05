@@ -41,7 +41,8 @@
         ]
       },
       "associatedDomains": [
-        "appclips:runout.win"
+        "appclips:runout.win",
+        "applinks:runout.win"
       ],
       "appleTeamId": "T753GG3LAJ",
       "entitlements": {
@@ -57,7 +58,24 @@
         "foregroundImage": "./assets/icon-mark.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.tec94.pool"
+      "package": "com.tec94.pool",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "runout.win",
+              "pathPrefix": "/f/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

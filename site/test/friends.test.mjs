@@ -1,6 +1,7 @@
 // Friends (#247): POST /api/friends { id } lists, POST /api/friend { id, add | remove | block } changes, each answering the
 // list. Through the Worker's fetch over the real schema on node:sqlite (test/d1.mjs).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import worker, { blocked } from '../worker.js';
 import { d1 } from './d1.mjs';
@@ -160,4 +161,33 @@ test('friends are listed by name, whatever order their ids are in', async () => 
   them.sort((x, y) => (x.pid < y.pid ? 1 : -1)); // the last id gets the first name
   for (const [i, p] of them.entries()) { p.name = ['Ann', 'Ben', 'Cal'][i]; await call(env, '/api/profile', { id: p.id, name: p.name }); await friend(env, a, { add: p.code }); }
   assert.deepEqual((await list(env, a))[1].friends.map(f => f.name), ['Ann', 'Ben', 'Cal']);
+});
+
+const get = path => worker.fetch(new Request(`https://runout.win${path}`), { ASSETS: { fetch: async () => new Response('asset', { status: 404 }) } });
+test('runout.win/f/<code> is a page that sends the visitor to the web game with the code', async () => {
+  for (const [path, code] of [['/f/AB12CD34', 'AB12CD34'], ['/f/ab12cd34', 'AB12CD34']]) {
+    const r = await get(path), html = await r.text();
+    assert.equal(r.status, 200, path); assert.match(r.headers.get('content-type'), /^text\/html/);
+    assert.equal(r.headers.get('x-content-type-options'), 'nosniff'); assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
+    assert.match(html, new RegExp(`<meta http-equiv="refresh" content="0; url=/play/\\?f=${code}">`));
+    assert.match(html, new RegExp(`href="/play/\\?f=${code}"`));
+    assert.doesNotMatch(html, /ab12cd34/, 'only the upper-case code');
+  }
+  for (const path of ['/f/AB12CD3', '/f/AB12CD345', '/f/AB12CDI4', '/f/AB12CD34/x', '/f/', '/f/%3Cscript%3E', '/f/AB12CD34%00'])
+    assert.equal((await get(path)).status, 404, path);
+});
+
+test('the app opens runout.win/f/ links: the Apple association, the Android one and app.json agree', async () => {
+  const aasa = await (await get('/.well-known/apple-app-site-association')).json();
+  assert.deepEqual(aasa.appclips.apps, ['T753GG3LAJ.com.tec94.pool.Clip'], 'the App Clip is kept');
+  assert.deepEqual(aasa.applinks.details, [{ appIDs: ['T753GG3LAJ.com.tec94.pool'], components: [{ '/': '/f/*' }] }]);
+  const r = await get('/.well-known/assetlinks.json'), links = await r.json();
+  assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /^application\/json/);
+  assert.equal(links.length, 1);
+  assert.deepEqual(links[0].relation, ['delegate_permission/common.handle_all_urls']);
+  assert.deepEqual({ ...links[0].target, sha256_cert_fingerprints: [] }, { namespace: 'android_app', package_name: 'com.tec94.pool', sha256_cert_fingerprints: [] });
+  assert.ok(Array.isArray(links[0].target.sha256_cert_fingerprints));
+  const { expo } = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8'));
+  assert.deepEqual(expo.ios.associatedDomains.toSorted(), ['appclips:runout.win', 'applinks:runout.win']);
+  assert.deepEqual(expo.android.intentFilters, [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: 'runout.win', pathPrefix: '/f/' }], category: ['BROWSABLE', 'DEFAULT'] }]);
 });

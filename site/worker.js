@@ -317,8 +317,38 @@ async function human(token, req, env) {
 // Posts are let through so a page opened before the move can still join.
 const HOME = 'runout.win';
 const MOVED = /^www\.runout\.win$|\.workers\.dev$/;
-// Lets runout.win links open the App Clip (team id + clip bundle id). Apple wants JSON with no redirect.
-const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] } };
+// Lets runout.win links open the App Clip (team id + clip bundle id), and runout.win/f/ friend links the app. Apple wants
+// JSON with no redirect.
+const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] }, applinks: { details: [{ appIDs: ['T753GG3LAJ.com.tec94.pool'], components: [{ '/': '/f/*' }] }] } };
+// Android App Links: runout.win/f/ opens the app (app.json intentFilters) once Google checks this file against the signing key.
+// shortcut: fingerprint list empty until Jack copies the Play App Signing SHA-256 from Play Console > App integrity
+const FINGERPRINTS = [];
+const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.tec94.pool', sha256_cert_fingerprints: FINGERPRINTS } }];
+// runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
+// without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
+// run still come first). Only the code checked for its shape is in it: no database read, so it tells nothing.
+const friendPage = code => new Response(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add me on Runout</title>
+<meta property="og:title" content="Add me on Runout">
+<meta property="og:description" content="My friend code is ${code}. Play pool with me online.">
+<meta property="og:image" content="https://runout.win/og.png">
+<meta http-equiv="refresh" content="0; url=/play/?f=${code}">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="doc">
+<main>
+<h1>Add me on Runout</h1>
+<p>Friend code <strong>${code}</strong></p>
+<p><a href="/play/?f=${code}">Open Runout</a></p>
+</main>
+</body>
+</html>
+`, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
 const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'] };
 
 const PAGES = ['/', '/play/'];
@@ -328,7 +358,9 @@ export default {
     const url = new URL(req.url);
     const { pathname } = url;
     if (pathname === '/.well-known/apple-app-site-association') return Response.json(AASA, { headers: SAFE });
+    if (pathname === '/.well-known/assetlinks.json') return Response.json(ASSETLINKS, { headers: SAFE });
     if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
+    if (pathname.startsWith('/f/')) { const code = upper(pathname.slice(3), CODE); return code ? friendPage(code) : new Response('Not found', { status: 404, headers: SAFE }); }
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];
     if (methods) return methods.includes(req.method) ? saves(req, env) : new Response(`${methods.join(' or ')} only`, { status: 405, headers: { ...API, allow: methods.join(', ') } });
