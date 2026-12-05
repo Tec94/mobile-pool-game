@@ -224,6 +224,12 @@ test('below the exact ranks a player sees the share of the board ahead of them: 
   assert.deepEqual(rows.find(r => r.me), { pid: pidOf(1999), name: 'N00001999', score: 0, pct: 50, me: true });
 });
 
+test('last alone on a board of 2000 reads 99% ahead, never 100%: the player is on the board too', async () => {
+  const { env, db } = setup();
+  seed(db, 2000, i => (i < 1999 ? 1 : 0));
+  assert.equal((await board(env, { id: `Z${'0'.repeat(17)}00001999` }, 'scen', 'me'))[1].rows.find(r => r.me).pct, 99);
+});
+
 test('on a board of 120,000 players every read is an index seek: top, around me, friends, ranks and percentiles', async () => {
   const { env, db } = setup(), N = 120_000, scoreOf = i => Math.floor((N - 1 - i) ** 2 / 1.3e8); // a long tail of low scores
   seed(db, N, scoreOf);
@@ -247,8 +253,8 @@ test('on a board of 120,000 players every read is an index seek: top, around me,
     if (view !== 'me') continue;
     const mine = rows.find(r => r.me), rank = rankOf(i);
     assert.equal(mine.pid, pidOf(i));
-    // An exact rank down to 1000; below it the share of the board strictly above the player, rounded up to a whole percent.
-    assert.deepEqual([mine.rank, mine.pct], rank <= 1000 ? [rank, undefined] : [undefined, Math.ceil(100 * (rank - 1) / N)], `player ${i}: rank ${rank}`);
+    // An exact rank down to 1000; below it the share of the board strictly above the player, rounded up to a whole percent, at most 99.
+    assert.deepEqual([mine.rank, mine.pct], rank <= 1000 ? [rank, undefined] : [undefined, Math.min(99, Math.ceil(100 * (rank - 1) / N))], `player ${i}: rank ${rank}`);
   }
 });
 
