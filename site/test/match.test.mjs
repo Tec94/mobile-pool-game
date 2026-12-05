@@ -139,7 +139,7 @@ test('after a frame won the next rack is laid, and its break is the other player
   assert.equal(s.DB.db.prepare('SELECT ended FROM matches').get().ended, null, 'the match goes on');
   assert.equal(got(b).at(-1).nextPlayer, 1, 'the ruling names the next rack\'s breaker');
   await say(a, brk);
-  assert.deepEqual(got(a).slice(-2).map(m => m.error ?? m.t), ['turn', 'sync']);
+  assert.deepEqual(got(a).slice(-2).map(m => [m.t, m.error]), [['error', 'turn'], ['sync', undefined]], 'the error, not a ruling');
   take(a); take(b);
   await say(b, brk);
   assert.deepEqual(take(a).map(m => m.t), ['shot', 'turn']);
