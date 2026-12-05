@@ -16,8 +16,11 @@ export function Live({ code, set, change, onQuit }: { code: string; set: Setting
   return (
     <Shell title="Live match" back={leave}>
       <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
-        <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your friend…</Txt>
-        <Txt accessibilityRole={live.net.say ? 'alert' : undefined} style={live.net.say ? styles.say : styles.line}>{live.net.say || 'The match starts when you are both in.'}</Txt>
+        {/* An error (the invite gone, the server down) shows alone: the waiting line would contradict it. */}
+        {live.net.say ? <Txt accessibilityRole="alert" style={styles.say}>{live.net.say}</Txt> : <>
+          <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your friend…</Txt>
+          <Txt style={styles.line}>The match starts when you are both in.</Txt>
+        </>}
         <Cta label="Leave" name="Leave and take the invite back" onPress={leave} />
       </View>
     </Shell>
