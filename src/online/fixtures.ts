@@ -1,5 +1,5 @@
 // Protocol fixtures, shared by the app's tests and the site's: a contract change breaks both sides.
-import { GOLDEN, type Hello, type Msg, PROTOCOL } from './protocol.ts';
+import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL } from './protocol.ts';
 
 export const valid: Msg[] = [
   { t: 'hello', v: PROTOCOL, golden: GOLDEN },
@@ -29,4 +29,13 @@ export const stale: Hello[] = [
   { t: 'hello', v: PROTOCOL + 1, golden: GOLDEN },
   { t: 'hello', v: PROTOCOL, golden: [...GOLDEN.slice(1), '0000000000000000'] },
   { t: 'hello', v: PROTOCOL, golden: GOLDEN.slice(1) },
+];
+// A recorded 8-ball match from the unseeded rack: a break, a miss, a scratch, the cue ball in hand and a raised cue (jump
+// and swerve), a called pot.
+export const MATCH: Play[] = [
+  { shot: { ang: 0.013, speed: 12, a: 0.1, b: 0.2 } },
+  { shot: { ang: 2.795, speed: 2.5, a: 0, b: -0.2 } },
+  { shot: { ang: 1.55, speed: 3, a: 0, b: 0 } },
+  { at: [1.3, 0.4], shot: { ang: 1.07, speed: 3.1, a: 0.35, b: -0.3, elev: 0.6 } },
+  { call: 4, shot: { ang: -1.8, speed: 2.5, a: 0, b: 0 } },
 ];
