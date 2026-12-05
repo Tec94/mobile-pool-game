@@ -394,6 +394,8 @@ const REFUSALS = 3; // a player's refused steps, over the match, before each one
 const OPEN = 1; // WebSocket.OPEN
 // Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
 const SOCKETS = 8;
+// The seat a hello gave this socket (0 host, 1 guest), else -1.
+const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 export class Match {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
   async fetch(req) {
@@ -406,14 +408,14 @@ export class Match {
   async webSocketMessage(ws, text) {
     const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
     // A socket with no seat gets one refusal, then is closed (4400: the app does not reconnect): only a hello seats it.
-    const no = error => { err(ws, error); if ((ws.deserializeAttachment()?.seat ?? -1) < 0) ws.close(4400, error); };
+    const no = error => { err(ws, error); if (seatOf(ws) < 0) ws.close(4400, error); };
     // The size first: no client message is near SMALL, and a big one is not read (the runtime takes up to 32 MiB).
     let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
     if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
-    const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => (w.deserializeAttachment()?.seat ?? -1) >= 0);
+    const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => seatOf(w) >= 0);
     const st = Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused']));
-    const sync = (w, seat) => send(w, { t: 'sync', seat, names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
-    let seat = ws.deserializeAttachment()?.seat ?? -1;
+    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
+    let seat = seatOf(ws);
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
       const had = seat >= 0; // seated by an earlier hello on this socket
@@ -428,22 +430,22 @@ export class Match {
       const was = (await storage.get('joined')) ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
-      if (was[0] && was[1]) { if (matchOver(st.setup, st.table)) await this.finish(); return sync(ws, seat); } // a result the alarm gave up on
-      for (const w of seated()) sync(w, w.deserializeAttachment().seat); // the second player is in: the match starts
+      if (was[0] && was[1]) { if (matchOver(st.setup, st.table)) await this.finish(); return sync(ws); } // a result the alarm gave up on
+      for (const w of seated()) sync(w); // the second player is in: the match starts
       return;
     }
     if (seat < 0) return no('hello');
     if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
     const t = st.table, s = t.s;
     if (matchOver(st.setup, t)) return err(ws, 'over');
-    if (m.turn !== t.n || seat !== toPlay(s)) { err(ws, 'turn'); return sync(ws, seat); }
-    for (const w of seated()) if (w !== ws && w.deserializeAttachment().seat !== seat) send(w, m); // the opponent's screen plays it now
+    if (m.turn !== t.n || seat !== toPlay(s)) { err(ws, 'turn'); return sync(ws); }
+    for (const w of seated()) if (w !== ws && seatOf(w) !== seat) send(w, m); // the opponent's screen plays it now
     let next;
     try { next = play(st.setup, t, m); } catch {
       // Each refused step makes the opponent's phone play it, then the whole match again: a third one closes the sender.
       const refused = st.refused ?? [0, 0]; refused[seat]++;
       await storage.put('refused', refused);
-      err(ws, 'step'); for (const w of seated()) sync(w, w.deserializeAttachment().seat);
+      err(ws, 'step'); for (const w of seated()) sync(w);
       if (refused[seat] >= REFUSALS) { err(ws, 'refused'); ws.close(4400, 'refused'); }
       return;
     }
