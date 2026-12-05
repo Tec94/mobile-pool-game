@@ -32,29 +32,37 @@ const fits = ({ speed, a, b, elev = 0 }: Play['shot'], brk: boolean) =>
   speed <= (brk ? CUE.breakSpeed : CUE.maxSpeed) && a * a + b * b <= CUE.tipLimit * CUE.tipLimit * (1 + 1e-9) && elev >= 0 && elev <= CUE.maxElev;
 const MAX_STEPS = 30000; // as the rules' ahead(): 30 s of table time
 
-// The hash of the table after plays, from a new game of `game` on the unseeded rack, player 0 to break.
-// Throws on a shot after the game is over, on a stroke the stock cue cannot play (online is a matched game: both players
-// on the stock CUE, as the engine strikes when given no cue), on a ball in hand the rules do not give or that does not
-// fit there, on balls still moving after MAX_STEPS, and on a rules choice (illegal break, push out).
-// shortcut: no choice and no rack seed in the protocol yet; the match server ticket adds both to the messages.
-export function replay(game: Game, plays: Play[]) {
-  const [x, y] = breakSpot(), r = rack(game), ids = [0, ...r.map(([id]) => id)];
+// A new game of `game` at the break, player 0 to break: the unseeded rack, or the rack of a seed (the weekly table).
+export function start(game: Game, seed?: number) {
+  const [x, y] = breakSpot(), r = rack(game, undefined, undefined, seed), ids = [0, ...r.map(([id]) => id)];
   const mk = (bx: number, by: number): Ball => ({ x: bx, y: by, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
   const B = [mk(x - 1e-3, y), ...r.map(([, bx, by]) => mk(bx, by))]; // above the head string, not on it, as GameScreen racks
-  let s = newGame(game);
-  for (const p of plays) {
-    if (s.phase === 'over') throw Error('replay: the game is over');
-    if (s.choice) throw Error('replay: a rules choice is pending');
-    if (!fits(p.shot, s.phase === 'break')) throw Error('replay: the cue cannot play that shot');
-    if (p.at && !(s.hand && moveCue(B, p.at[0], p.at[1], s.hand))) throw Error('replay: no ball in hand there');
-    if (p.call !== undefined) s = setCall(s, p.call);
-    const rec = newRec(p.shot), ev: Ev[] = [];
-    strike(B[0], p.shot);
-    let n = 0;
-    while ((ev.length = 0, step(B, ev))) { record(rec, ev, B, ids); if (++n > MAX_STEPS) throw Error('replay: the balls did not stop'); }
-    s = judge(s, rec);
-    for (const id of s.spot) spotBall(B, ids.indexOf(id));
-    if (s.hand) handCue(B, s.hand);
-  }
+  return { B, ids, s: newGame(game) };
+}
+// One play on the table B (moved in place): the rules after it. Throws on a shot after the game is over, on a stroke the
+// stock cue cannot play (online is a matched game: both players on the stock CUE, as the engine strikes when given no
+// cue), on a ball in hand the rules do not give or that does not fit there, on balls still moving after MAX_STEPS, and on
+// a rules choice (illegal break, push out).
+export function play(B: Ball[], ids: number[], s: State, p: Play) {
+  if (s.phase === 'over') throw Error('replay: the game is over');
+  if (s.choice) throw Error('replay: a rules choice is pending');
+  if (!fits(p.shot, s.phase === 'break')) throw Error('replay: the cue cannot play that shot');
+  if (p.at && !(s.hand && moveCue(B, p.at[0], p.at[1], s.hand))) throw Error('replay: no ball in hand there');
+  if (p.call !== undefined) s = setCall(s, p.call);
+  const rec = newRec(p.shot), ev: Ev[] = [];
+  strike(B[0], p.shot);
+  let n = 0;
+  while ((ev.length = 0, step(B, ev))) { record(rec, ev, B, ids); if (++n > MAX_STEPS) throw Error('replay: the balls did not stop'); }
+  s = judge(s, rec);
+  for (const id of s.spot) spotBall(B, ids.indexOf(id));
+  if (s.hand) handCue(B, s.hand);
+  return s;
+}
+
+// The hash of the table after plays, from a new game of `game` on the unseeded rack (start), each play checked as play().
+// shortcut: no choice and no rack seed in the protocol yet; the match server ticket adds both to the messages.
+export function replay(game: Game, plays: Play[]) {
+  let { B, ids, s } = start(game);
+  for (const p of plays) s = play(B, ids, s, p);
   return stateHash(B, s);
 }

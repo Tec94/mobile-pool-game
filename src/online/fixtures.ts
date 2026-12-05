@@ -51,3 +51,11 @@ const shotted = { ang: 0, speed: 1, a: 0, b: 0 };
 export const badScores: object[] = [{}, { scen: 'pots-1', daily: '2026-12-05' }, { scen: 'nope' }, { scen: 7 }, { daily: '2026-13-01', tz: 0 }, { daily: '2026-12-00', tz: 0 }, { daily: '05-12-2026', tz: 0 },
   { daily: '2026-12-05' }, { daily: '2026-12-05', tz: '0' }, { daily: '2026-12-05', tz: 0.5 }, { daily: '2026-12-05', tz: -721 }, { daily: '2026-12-05', tz: 841 }, { scen: 'pots-1', cue: 7 },
   { scen: 'pots-1', shot: null }, { scen: 'pots-1', shot: { ang: 0, speed: 1, a: 0 } }, { scen: 'pots-1', shot: { ...shotted, elev: '1' } }, { scen: 'pots-1', shot: [0, 1, 0, 0] }];
+
+// The weekly table (#263): one visit recorded on the week of 2026-11-30's rack: a break that pots a ball, a called pot,
+// then a miss that passes the turn. 2 balls in 3 shots.
+export const WEEK = { week: '2026-11-30', plays: [
+  { shot: { ang: -0.06, speed: 12, a: -0.2, b: 0 } },
+  { call: 4, shot: { ang: -3.067, speed: 2.5, a: 0, b: 0 } },
+  { call: 0, shot: { ang: -1, speed: 1.5, a: 0, b: 0 } },
+] as Play[] };
