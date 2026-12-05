@@ -175,7 +175,8 @@ test('/api/match: a socket only, from this site or the app, under the per-addres
   assert.equal(await status(url(s.code), { ...ws, origin: 'https://evil.test' }), 403);
   assert.equal(await status(url(s.code), { ...ws, origin: 'https://runout.win' }), 101);
   assert.equal(await status(url('nope'), ws), 400);
-  assert.equal(await status(url('ZZZZZZZZ'), ws), 404, 'a code no match has: no Durable Object is made');
+  const none = await worker.fetch(new Request(url('ZZZZZZZZ'), { headers: ws }), s.env);
+  assert.deepEqual([none.status, got(none.webSocket).map(m => m.error), none.webSocket.closeCode], [101, ['gone'], 4400], 'a code no match has: told so, and no Durable Object is made');
   assert.equal(await status(url(s.code), ws, { ...s.env, SAVES: { limit: async () => ({ success: false }) } }), 429);
   assert.equal(await status(url(s.code), ws, s.env, 'POST'), 405);
 });
@@ -242,4 +243,14 @@ test('a player whose steps are refused three times is closed out: the opponent i
   await say(again, hello(A)); take(again);
   await say(again, offTable);
   assert.equal(again.closeCode, 4400, 'a reconnect does not clear the count');
+});
+
+const declined = s => post(s.env, '/api/invite', { id: B, decline: s.code }), expired = async s => { s.DB.db.prepare('UPDATE matches SET created = 0').run(); };
+for (const [how, end] of [['is turned down', declined], ['runs out', expired]]) test(`the waiting host is told when the invite ${how}, and does not wait on`, async t => {
+  const s = await setup(t, LIVE, false), a = await s.connect();
+  await say(a, hello(A));
+  assert.deepEqual(got(a), [], 'waiting');
+  await end(s);
+  await say(a, hello(A)); // the app says hello again while it waits
+  assert.deepEqual([got(a).map(m => m.error), a.closeCode], [['gone'], 4400]);
 });

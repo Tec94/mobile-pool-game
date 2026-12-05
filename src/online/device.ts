@@ -44,8 +44,10 @@ export function useNet(code: string) {
       s.onclose = e => { if (live && ws.current === s) { feed({ t: 'closed' }); if (e.code !== 4400) again = setTimeout(open, 3000); } };
     };
     open();
+    // While the friend is not in, hello again now and then: the answer says if the invite was turned down or ran out.
+    const ask = setInterval(() => { if (ref.current!.seat < 0 && ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(ref.current!.hello)); }, 15000);
     const sub = AppState.addEventListener('change', a => { if (a === 'active' && ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); } });
-    return () => { live = false; clearTimeout(again); sub.remove(); ws.current?.close(); };
+    return () => { live = false; clearTimeout(again); clearInterval(ask); sub.remove(); ws.current?.close(); };
   }, [code]);
   return { net, feed, now: () => ref.current! };
 }

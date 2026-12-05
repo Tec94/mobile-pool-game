@@ -363,9 +363,12 @@ async function match(req, env) {
   if (!(await env.SAVES.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return say('slow', 429);
   const code = upper(url.searchParams.get('m'), CODE);
   if (!code) return say('code', 400);
-  // Only a match that is in D1 gets a Durable Object: a made-up code makes none and stores nothing.
-  if (!(await env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ?').bind(code).first('k'))) return say('none', 404);
-  return env.MATCH.get(env.MATCH.idFromName(code)).fetch(req);
+  // Only a match that is in D1 gets a Durable Object: a made-up code makes none and stores nothing. An invite turned
+  // down is no longer in D1 either: the app is told so on the socket (it cannot read an upgrade's status), and stops.
+  if (await env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ?').bind(code).first('k')) return env.MATCH.get(env.MATCH.idFromName(code)).fetch(req);
+  const [client, server] = Object.values(new WebSocketPair());
+  server.accept(); server.send(JSON.stringify({ t: 'error', error: 'gone', message: ERR.gone })); server.close(4400, 'gone');
+  return new Response(null, { status: 101, webSocket: client });
 }
 
 // The match server (#249): one Durable Object a match, named by its code. It is the referee: it keeps the official table
@@ -380,7 +383,7 @@ async function match(req, env) {
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
-  down: 'The match server could not answer. Trying again…', refused: 'Too many of your shots could not be played. Leave the match.' };
+  down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many of your shots could not be played. Leave the match.' };
 const REFUSALS = 3; // a player's refused steps, over the match, before each one closes the socket
 const OPEN = 1; // WebSocket.OPEN
 // Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
@@ -407,11 +410,14 @@ export class Match {
     let seat = ws.deserializeAttachment()?.seat ?? -1;
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
-      if (seat < 0) {
-        try { seat = await this.seat(st, m.id); } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // not 4400: the app tries again in 3 s
-        if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
-        ws.serializeAttachment({ seat });
-      }
+      const had = seat >= 0; // seated by an earlier hello on this socket
+      try {
+        // Until both are in, the invite can be turned down or run out: the waiting host's app says hello again to ask.
+        if (!(st.joined?.[0] && st.joined?.[1]) && !(await this.open(st.code))) { err(ws, 'gone'); return ws.close(4400, 'gone'); }
+        if (!had) seat = await this.seat(st, m.id);
+      } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
+      if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
+      if (!had) ws.serializeAttachment({ seat });
       // Read again after seat(): another hello may have come in while it waited on D1.
       const was = (await storage.get('joined')) ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
@@ -444,6 +450,8 @@ export class Match {
   }
   // The match result into D1 now, else from the alarm.
   finish() { return this.alarm().catch(() => this.ctx.storage.setAlarm(Date.now() + 10_000)); }
+  // The match is under way, or its invite is still there to take.
+  async open(code) { return !!(await this.env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ? AND (accepted IS NOT NULL OR created > ?)').bind(code, Date.now() - OPEN_MS).first('k')); }
   // The seat of the player with this secret id in this match, read from D1, which this object then keeps; -1 = none.
   async seat(st, id) {
     const DB = this.env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(upper(id, ID) ?? '').first('pid');
