@@ -1,0 +1,70 @@
+// A live match on the client (#249): the match server's messages and the game screen's own steps in, the new state and
+// the messages to send out. Pure, so match.test.mjs feeds it the protocol fixtures. The screen plays every step on its
+// own table with the frame loop (its own shot at once, the opponent's as it is forwarded) and reports the table's hash
+// after each; this keeps the official table, built from the steps the server ruled and checked against its hashes. A
+// screen whose table is not the official one lays the official one (reset); a client whose official table is not the
+// server's asks the server for the whole match again (its hello, answered with a sync).
+import { type Hello, type Msg, type Setup, type Step } from './protocol.ts';
+import { begin, play, stateHash, type Table } from './replay.ts';
+
+export interface Net {
+  hello: Hello;              // sent on every (re)connect, and again to ask for a sync
+  seat: 0 | 1 | -1;          // -1 = no sync yet: the opponent has not joined
+  names: [string, string];   // by seat: 0 is the host
+  setup: Required<Setup> | null;
+  steps: Step[];             // every step known, in order: those the server ruled, then any it has not ruled yet
+  official: Table | null;    // the table after the steps the server ruled (official.n of them)
+  ruled: string[];           // the server's hash after each step
+  local: string[];           // the screen's hash after each step it played
+  shown: number;             // the steps the screen has played
+  reset: number;             // raised when the screen must lay the official table
+  say: string;               // the server's last error, for the player
+}
+// A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
+// number `turn`; or a message from the server.
+export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | Msg;
+export interface Out { net: Net; send: Msg[] }
+
+export const start = (hello: Hello): Net =>
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '' });
+
+// The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
+export const next = (n: Net): Step | undefined => n.steps[n.shown];
+
+// The screen lays the official table: the steps past it are played on top.
+const lay = (n: Net): Net => ({ ...n, shown: n.official!.n, local: n.local.slice(0, n.official!.n), reset: n.reset + 1 });
+// The screen's table after step k against the server's: a table that differs is laid again.
+const check = (n: Net, k: number): Net => (n.ruled[k] && n.local[k] && n.ruled[k] !== n.local[k] ? lay(n) : n);
+
+export function step(n: Net, m: In): Out {
+  const keep = (net: Net, send: Msg[] = []): Out => ({ net, send });
+  const resync = keep(n, [n.hello]); // ask for the whole match: the server answers a hello with a sync
+  if (m.t === 'sync') {
+    const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed }, ruled: string[] = [];
+    let official = begin(setup);
+    try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
+    catch { return keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.' }); }
+    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '' }));
+  }
+  if (m.t === 'error') return keep({ ...n, say: m.message });
+  if (!n.setup || !n.official) return keep(n); // nothing is played before the sync
+  if (m.t === 'mine') {
+    const s = { ...m.step, turn: n.steps.length };
+    return keep({ ...n, steps: [...n.steps, s] }, [s]);
+  }
+  if (m.t === 'shown') return m.turn !== n.shown ? keep(n) : keep(check({ ...n, shown: m.turn + 1, local: Object.assign([...n.local], { [m.turn]: m.hash }) }, m.turn));
+  if (m.t === 'shot' || m.t === 'pick') { // the opponent's, forwarded: the next step, or a sign this client missed one
+    if (m.turn === n.steps.length) return keep({ ...n, steps: [...n.steps, m] });
+    return m.turn > n.steps.length ? resync : keep(n);
+  }
+  if (m.t === 'turn') {
+    const k = m.turn, s = n.steps[k];
+    if (k < n.official.n) return keep(n); // ruled already
+    if (!s) return resync; // a ruling past a step it skips fails the hash below
+    let official: Table;
+    try { official = play(n.setup, n.official, s); } catch { return resync; }
+    if (stateHash(official.B, official.s) !== m.stateHash) return resync;
+    return keep(check({ ...n, official, ruled: Object.assign([...n.ruled], { [k]: m.stateHash }) }, k));
+  }
+  return keep(n); // a hello is the client's own kind
+}
