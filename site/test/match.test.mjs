@@ -200,6 +200,14 @@ test('/api/match: a socket only, from this site or the app, under the per-addres
   assert.equal(await status(url(s.code), ws, s.env, 'POST'), 405);
 });
 
+test('a hello that seats a player closes the other socket of that player, which may be half dead', async t => {
+  const s = await setup(t), { a, b } = await both(s), again = await s.connect();
+  await say(again, hello(B));
+  assert.deepEqual([got(b).map(m => m.error), b.closeCode], [['replaced'], 4400]);
+  await say(again, hello(B)); // a hello on the same socket asks for the match again
+  assert.deepEqual([again.closeCode, a.closeCode], [null, null]);
+});
+
 test('a match takes a handful of sockets at once, not the runtime\'s thousands', async t => {
   const s = await setup(t), open = [];
   for (let k = 0; k < 8; k++) open.push(await s.connect());

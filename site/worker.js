@@ -387,7 +387,8 @@ async function match(req, env) {
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
-  down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many of your shots could not be played. Leave the match.' };
+  down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many of your shots could not be played. Leave the match.',
+  replaced: 'This match is open on another screen.' };
 // Whose step: the player to shoot or to pick, and after a frame the next rack's breaker (WPA 1.3).
 const toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
 const CHECK_MS = 10_000; // a waiting host's app says hello every 15 s
@@ -436,6 +437,8 @@ export class Match {
       // Read again once seated: while this hello waited on D1, another hello or a step (not sent to this socket) came in.
       st = await read();
       if (st.refused?.[seat] >= REFUSALS) { err(ws, 'refused'); return ws.close(4400, 'refused'); } // closed out for the match
+      // The player's older socket, half dead after a network change or open on another screen, is closed for good.
+      if (!had) for (const w of seated()) if (w !== ws && seatOf(w) === seat && w.readyState === OPEN) { err(w, 'replaced'); w.close(4400, 'replaced'); }
       const was = st.joined ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
