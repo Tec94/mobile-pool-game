@@ -19,6 +19,7 @@ random id, in the tables `saves` and `codes`. They are not on the live D1 yet: u
 Online (groundwork): `GET /api/version` answers the protocol version and the physics golden hashes from `src/online/protocol.ts`;
 `POST /api/version` with a hello `{ t: 'hello', v, golden }` answers 200, or 409 and a sentence for the player (update, or
 try again later when the app is newer than the server); a hello of another protocol gets the 409 whatever its other fields.
+`test/do.mjs` runs a Durable Object in node (storage, alarms, hibernatable WebSockets) for the match server's tests;
 `npm test` needs this folder's packages (`npm ci` here) to bundle the Worker.
 
 The tables on the page run `src/physics/engine.ts` of the game. The three starting shots are in `src/presets.mjs`;
