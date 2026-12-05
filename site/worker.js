@@ -223,8 +223,9 @@ async function players(path, body, env, ip, say) {
   // shortcut: the server does not ask RevenueCat whether this player has the unlock; the queue and match servers check
   // it when they take a player (#249, #255), and nothing here is worth more than a name.
   const accept = body.terms === TERMS; // a call that accepts the terms makes the profile; any other needs them accepted already
-  if (!accept && (await DB.prepare('SELECT terms FROM players WHERE id = ?').bind(id).first())?.terms !== TERMS) return say({ error: 'terms' }, 403);
-  if (accept && !(await DB.prepare('SELECT 1 AS k FROM players WHERE id = ?').bind(id).first())) {
+  const had = await DB.prepare('SELECT terms FROM players WHERE id = ?').bind(id).first();
+  if (!accept && had?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  if (accept && !had) {
     if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
     const pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => B32[b & 31]).join(''); // 60 bits: a clash throws, a 503 the app tries again
     await run(DB.prepare("INSERT INTO players (id, pid, band, terms, created_at) VALUES (?, ?, 'unknown', ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, pid, TERMS, new Date().toISOString()));
