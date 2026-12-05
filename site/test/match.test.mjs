@@ -219,6 +219,31 @@ test('a first hello that waits on D1 while the other player joins still starts t
   assert.deepEqual(await s.h.storage.get('joined'), [true, true]);
 });
 
+// The next D1 read of this player's id waits until the returned function is called.
+function hold(s, id) {
+  const prepare = s.DB.prepare;
+  let go, once = true; const gate = new Promise(r => { go = r; });
+  s.DB.prepare = sql => { const q = prepare(sql); return sql.startsWith('SELECT pid FROM players') ? { bind: (...v) => (v[0] === id && once && !(once = false) ? { first: async c => { await gate; return q.bind(...v).first(c); } } : q.bind(...v)) } : q; };
+  return go;
+}
+test('a reconnect hello that waits on D1 while the opponent shoots gets that step in its sync', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  b.drop();
+  const again = await s.connect(), go = hold(s, B);
+  const bob = s.h.obj.webSocketMessage(again.peer, JSON.stringify(hello(B)));
+  await s.h.obj.webSocketMessage(a.peer, JSON.stringify(LIVE.log[0])); // Alice breaks meanwhile: the turn may go to Bob
+  go(); await bob;
+  assert.deepEqual(got(again).at(-1).log, [LIVE.log[0]], 'else both wait for ever');
+});
+
+test('a first hello that waits on D1 while the match starts and is played does not lay the table again', async t => {
+  const s = await setup(t), late = await s.connect(), go = hold(s, A), alice = s.h.obj.webSocketMessage(late.peer, JSON.stringify(hello(A)));
+  const { a } = await both(s);
+  await say(a, LIVE.log[0]);
+  go(); await alice;
+  assert.deepEqual([(await s.h.storage.get('log')).length, got(late).at(-1).log.length], [1, 1]);
+});
+
 test('a result D1 refused past every alarm retry is written at the next hello', async t => {
   const s = await setup(t, FOULS), { a, b } = await both(s), prepare = s.DB.prepare;
   for (let k = 0; k < 4; k++) await say(k % 2 ? b : a, foul(k));

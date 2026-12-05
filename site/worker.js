@@ -413,7 +413,8 @@ export class Match {
     let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
     if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
     const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => seatOf(w) >= 0);
-    const st = Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused']));
+    const read = async () => Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused']));
+    let st = await read();
     const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
     let seat = seatOf(ws);
     if (m.t === 'hello') {
@@ -426,8 +427,9 @@ export class Match {
       } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
       if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
       if (!had) ws.serializeAttachment({ seat });
-      // Read again after seat(): another hello may have come in while it waited on D1.
-      const was = (await storage.get('joined')) ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
+      // Read again once seated: while this hello waited on D1, another hello or a step (not sent to this socket) came in.
+      st = await read();
+      const was = st.joined ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
       if (was[0] && was[1]) { if (matchOver(st.setup, st.table)) await this.finish(); return sync(ws); } // a result the alarm gave up on
@@ -470,8 +472,9 @@ export class Match {
     if (seat >= 0 && !st.setup) {
       const setup = { game: row.game, race: row.race, callAll: !!row.call_all, seed: row.seed }, pids = [row.host, row.guest];
       const { results } = await DB.prepare('SELECT pid, name, band FROM players WHERE pid IN (?, ?)').bind(...pids).all();
-      Object.assign(st, { setup, pids, names: pids.map(p => { const r = results.find(x => x.pid === p); return r ? shown(r) : ''; }), log: [], table: begin(setup) });
-      await this.ctx.storage.put({ setup: st.setup, pids, names: st.names, log: [], table: st.table });
+      const names = pids.map(p => { const r = results.find(x => x.pid === p); return r ? shown(r) : ''; });
+      // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.
+      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, log: [], table: begin(setup) });
     }
     return seat;
   }
