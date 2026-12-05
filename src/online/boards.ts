@@ -42,6 +42,18 @@ export async function resend(api: Api, id: string, p: Pending, today: string): P
   const r = await report(api, id, p.score);
   return r === 'lost' ? p : r === 'cue' && !p.again ? { ...p, again: true } : null;
 }
+// Sends every pending clear, one call at a time (device.ts gives the file). A clear made while one is out is in the file
+// already, so an entry is changed only if it is still the one that was sent. No answer (resend keeps it as it was) ends
+// the pass: the rest wait for the next one, so a launch with no connection costs one call.
+export async function sendAll(api: Api, id: string, today: string, load: () => Record<string, Pending>, save: (p: Record<string, Pending>) => void) {
+  for (const [k, p] of Object.entries(load())) {
+    const next = await resend(api, id, p, today), now = load();
+    if (next === p) return;
+    if (JSON.stringify(now[k]) !== JSON.stringify(p)) continue;
+    if (next) now[k] = next; else delete now[k];
+    save(now);
+  }
+}
 
 // n rows that hold the player's row, as near the middle as the list allows; the first n when the player is not in it.
 export function fit(rows: Row[], n: number) {

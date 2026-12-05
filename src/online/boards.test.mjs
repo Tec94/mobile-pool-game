@@ -1,7 +1,7 @@
 // Run: npm test. The Boards screen's logic: the calls to /api/board and /api/score, and the rows that fit on screen.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { board, DOWN, fit, place, readPending, report, resend } from './boards.ts';
+import { board, DOWN, fit, place, readPending, report, resend, sendAll } from './boards.ts';
 import { OFFLINE, SAY } from './profile.ts';
 import { badStandings, STANDING } from './fixtures.ts';
 
@@ -47,6 +47,21 @@ test('a pending clear is sent again until the server answers it, while its day l
   assert.deepEqual(sent.map(([, b]) => b), [...Array(3).fill({ id: ID, ...scen.score }), { id: ID, ...day.score }, { id: ID, ...scen.score }, { id: ID, ...scen.score }]);
   assert.deepEqual(readPending(JSON.parse(JSON.stringify({ 'scen:pots-1': scen }))), { 'scen:pots-1': scen });
   for (const bad of [null, [], 'x', 5]) assert.deepEqual(readPending(bad), {}, 'a damaged file: nothing to send');
+});
+
+test('a pass over the pending clears stops at the first one with no answer: a launch offline costs one call, not one a clear', async () => {
+  const shot = { ang: 1, speed: 2, a: 0, b: 0, elev: 0 }, file = {};
+  for (const id of ['a', 'b', 'c', 'd']) file[`scen:${id}`] = { score: { scen: id, cue: 'house', shot } };
+  let saved = JSON.parse(JSON.stringify(file));
+  const load = () => JSON.parse(JSON.stringify(saved)), save = p => { saved = p; };
+  const { api, sent } = server([503, { error: 'off' }]);
+  await sendAll(api, ID, '2026-12-05', load, save);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(saved, file, 'all kept');
+  const up = server([200, { ok: true }], [400, { error: 'replay' }], Error('down'));
+  await sendAll(up.api, ID, '2026-12-05', load, save);
+  assert.deepEqual(up.sent.map(([, b]) => b.scen), ['a', 'b', 'c'], 'taken, refused, then no answer: d waits');
+  assert.deepEqual(Object.keys(saved), ['scen:c', 'scen:d']);
 });
 
 test('the rows that fit: a window of n that keeps the player in it, else the first n', () => {

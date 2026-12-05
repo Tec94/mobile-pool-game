@@ -4,7 +4,7 @@ import { BASE, cloud } from '../account/device';
 import { loadJson, saveJson } from '../progress/save';
 import { profile } from '../progress';
 import { featCount } from '../progress/profile';
-import { board, type Clear, keyOf, type Pending, readPending, report, resend } from './boards';
+import { board, type Clear, keyOf, type Pending, readPending, report, sendAll } from './boards';
 import { dayKey } from '../daily/daily';
 import { type Board, TERMS, type View } from './protocol';
 import { type Band, readBand } from './age';
@@ -33,17 +33,10 @@ const online = () => loadLocal().terms === TERMS;
 // be saved is sent once, as it is.
 const loadPending = () => readPending(JSON.parse(loadJson('boards') ?? 'null'));
 let line = Promise.resolve();
-// Sends every pending clear, one call at a time: at launch (App.tsx), after a clear, and when the Boards screen opens. A
-// clear made while one is out is in the file already, and an entry is changed only if it is still the one that was sent.
-export const sendClears = () => { line = line.then(async () => {
-  const today = dayKey(new Date());
-  for (const [k, p] of Object.entries(loadPending())) {
-    const next = await resend(api, cloud.account().id, p, today), now = loadPending();
-    if (JSON.stringify(now[k]) !== JSON.stringify(p)) continue;
-    if (next) now[k] = next; else delete now[k];
-    saveJson('boards', now, false);
-  }
-}).catch(() => {}); };
+// Sends the pending clears (boards.ts sendAll): at launch (App.tsx), after a clear, and when the Boards screen opens.
+export const sendClears = () => {
+  line = line.then(() => sendAll(api, cloud.account().id, dayKey(new Date()), loadPending, p => { saveJson('boards', p, false); })).catch(() => {});
+};
 // A Daily or scenario clear (App.tsx): kept until the server answers it, so no connection only puts it off.
 export const scoreCall = (s: Clear) => {
   if (!online()) return;
