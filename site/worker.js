@@ -1,3 +1,6 @@
+import { current, GOLDEN, parse, PROTOCOL } from '../src/online/protocol.ts';
+export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
+
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
 // It only stores the row: nothing is emailed until the game is on the App Store.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -194,6 +197,25 @@ async function saves(req, env) {
   } catch { return say({ error: 'db' }, 503); }
 }
 
+// GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
+// 200 when they match, else 409 with what this server plays and a sentence for the player (update, or wait when the
+// client is newer than this server). Constants only: no rate limit.
+async function version(req) {
+  const say = (body, status = 200) => Response.json(body, { status, headers: API }), here = { protocol: PROTOCOL, golden: GOLDEN };
+  if (req.method === 'GET') return say(here);
+  const origin = req.headers.get('origin');
+  if (origin && origin !== new URL(req.url).origin) return say({ error: 'origin' }, 403);
+  if (+req.headers.get('content-length') > SMALL) return say({ error: 'size' }, 413);
+  const bytes = await read(req.body, SMALL).catch(() => null);
+  if (bytes === false) return say({ error: 'size' }, 413);
+  const raw = bytes && await bytes.text().then(JSON.parse).catch(() => null), m = parse(raw);
+  const stale = v => say({ error: 'version', ...here, message: v > PROTOCOL ? 'Online play is being updated. Try again in a few minutes.' : 'This copy of Runout is out of date. Update it to play online.' }, 409);
+  if (typeof m !== 'string' && m.t === 'hello') return current(m) ? say({ ok: true }) : stale(m.v);
+  // Another protocol's hello may have another shape: tell it about the version all the same.
+  if (raw?.t === 'hello' && typeof raw.v === 'number' && raw.v !== PROTOCOL) return stale(raw.v);
+  return say({ error: 'body' }, 400);
+}
+
 async function human(token, req, env) {
   if (typeof token !== 'string' || !token || token.length > 2048) return false;
   const body = new FormData();
@@ -225,6 +247,7 @@ export default {
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];
     if (methods) return methods.includes(req.method) ? saves(req, env) : new Response(`${methods.join(' or ')} only`, { status: 405, headers: { ...API, allow: methods.join(', ') } });
+    if (pathname === '/api/version') return ['GET', 'POST'].includes(req.method) ? version(req) : new Response('GET or POST only', { status: 405, headers: { ...API, allow: 'GET, POST' } });
     if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
