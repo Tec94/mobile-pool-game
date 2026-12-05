@@ -133,6 +133,13 @@ test('the guest is not seated before accepting the invite', async t => {
   assert.deepEqual(got(a).map(m => m.error), ['wait']);
 });
 
+test('a hello from an id dropped at a sign-in is refused as merged, and the socket closed for good', async t => {
+  const s = await setup(t), b = await s.connect();
+  s.DB.db.prepare('INSERT INTO merged (id, at) VALUES (?, ?)').run(B, '2026-12-05T00:00:00.000Z');
+  await say(b, hello(B));
+  assert.deepEqual([got(b).map(m => m.error), b.closeCode], [['merged'], 4400]);
+});
+
 test('after a frame won the next rack is laid, and its break is the other player\'s', async t => {
   const s = await setup(t, NINE), { a, b } = await both(s), brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
   await say(a, NINE.log[0]); // the 9 on the break: 1-0 in a race to 2

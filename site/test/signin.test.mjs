@@ -211,7 +211,8 @@ test('a new device restores: the login\'s XP is shown, the code survives the que
   assert.equal(rows(db, 'email_codes').length, 0);
   saveOf(db, ID, 7);
   for (const [path, body] of [['/api/load', { id: ID }], ['/api/link', { id: ID }], ['/api/profile', { id: ID }], ['/api/friends', { id: ID }], ['/api/friend', { id: ID, remove: 'P0ZZZZZZZZZZ' }],
-    ['/api/board', { id: ID, board: 'scen', view: 'top', n: 5 }], ['/api/score', { id: ID, cups: 1, unbeaten: 1 }]])
+    ['/api/board', { id: ID, board: 'scen', view: 'top', n: 5 }], ['/api/score', { id: ID, cups: 1, unbeaten: 1 }],
+    ['/api/invites', { id: ID }], ['/api/invite', { id: ID, decline: 'ZZZZZZZZ' }]])
     assert.deepEqual(await call(env, path, body), [410, { error: 'merged' }], path);
   assert.deepEqual(await call(env, '/api/forget', { id: ID }), [200, { ok: true }], 'the player can still delete the dropped save');
   assert.deepEqual(db.prepare('SELECT id FROM saves').all().map(r => r.id), [ID2]);
