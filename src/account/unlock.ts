@@ -11,7 +11,7 @@ export const FREE_TIERS = 2, WEB_FREE_TIERS = 5, FREE_LESSONS = 5; // Rookie and
 // React Native has no document: only the web game has one.
 const freeTiers = () => (typeof document === 'undefined' ? FREE_TIERS : WEB_FREE_TIERS);
 // Screens the free slice does not open (Menus' Screen and App's tables). The quick match setup, Learn, Cues and Settings stay open.
-const PAID = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch'];
+const PAID = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch', 'online'];
 export type What = string | { tier?: number; game?: number; lesson?: number };
 
 // The gate: a screen, or a quick match's tier (the Rival is past the tiers) and game, or a lesson by index.
