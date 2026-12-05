@@ -23,6 +23,11 @@
     { "name": "CREATE", "namespace_id": "2605", "simple": { "limit": 5, "period": 60 } },
     { "name": "REDEEM", "namespace_id": "2606", "simple": { "limit": 10, "period": 60 } }
   ],
+  // The match server (worker.js Match, #249): one Durable Object a live match, on SQLite storage (the backend new classes
+  // must use). exports is the declarative form that replaced the migrations array (Cloudflare docs, 2026-07); a Worker
+  // uses one or the other.
+  "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }] },
+  "exports": { "Match": { "type": "durable-object", "storage": "sqlite" } },
   "build": { "command": "npm run build" },
   // TURNSTILE "off" skips the Turnstile check in worker.js (signups are stored either way; the check only sets signups.human).
   "vars": { "TURNSTILE": "on" },

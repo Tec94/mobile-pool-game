@@ -1,4 +1,5 @@
-import { current, GOLDEN, parse, PROTOCOL, TERMS } from '../src/online/protocol.ts';
+import { current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, TERMS } from '../src/online/protocol.ts';
+import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
@@ -353,6 +354,96 @@ async function version(req) {
   return say({ error: 'body' }, 400);
 }
 
+// GET /api/match?m=<code> with Upgrade: websocket: the socket to a live match's server (Match below). The code is the
+// match's name, not a secret: the player's secret id goes in the socket's first message.
+async function match(req, env) {
+  const url = new URL(req.url), origin = req.headers.get('origin'), say = (error, status) => Response.json({ error }, { status, headers: API });
+  if (req.headers.get('upgrade') !== 'websocket') return say('upgrade', 426);
+  if (origin && origin !== url.origin) return say('origin', 403); // the web app is same origin, the native apps send none
+  if (!(await env.SAVES.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return say('slow', 429);
+  const code = upper(url.searchParams.get('m'), CODE);
+  return code ? env.MATCH.get(env.MATCH.idFromName(code)).fetch(req) : say('code', 400);
+}
+
+// The match server (#249): one Durable Object a match, named by its code. It is the referee: it keeps the official table
+// (src/online/replay.ts) in its storage, forwards each step to the opponent before it plays it, then plays it with the
+// engine and the rules and sends both players its ruling (a 'turn' with the hash of the table); a step it refuses gets an
+// error and both players the official match again (a 'sync'). A player's first message is a hello with the secret id;
+// the hello seats the host (0) or the guest (1) of the matches row, and once both are in, every hello is answered with a
+// sync, so a reconnect picks the match up. The match result goes in the matches row.
+// Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
+// A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
+// shortcut: no shot clock, no reconnect grace or forfeit, no live aim, chat, concede or rematch (#249's later tickets).
+const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
+  turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
+  version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.' };
+const OPEN = 1; // WebSocket.OPEN
+export class Match {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+  async fetch(req) {
+    const code = upper(new URL(req.url).searchParams.get('m'), CODE), [client, server] = Object.values(new WebSocketPair());
+    if (code && !(await this.ctx.storage.get('code'))) await this.ctx.storage.put('code', code); // the name: a DO cannot read its own
+    this.ctx.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async webSocketMessage(ws, text) {
+    const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
+    let m; try { m = parse(JSON.parse(text)); } catch { m = 'not JSON'; }
+    if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return err(ws, 'bad');
+    const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => (w.deserializeAttachment()?.seat ?? -1) >= 0);
+    const st = Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table']));
+    const sync = (w, seat) => send(w, { t: 'sync', seat, names: st.names, ...st.setup, log: st.log });
+    let seat = ws.deserializeAttachment()?.seat ?? -1;
+    if (m.t === 'hello') {
+      if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
+      if (seat < 0) {
+        seat = await this.seat(st, m.id);
+        if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
+        ws.serializeAttachment({ seat });
+      }
+      const was = st.joined ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
+      if (!was[seat]) await storage.put('joined', joined);
+      if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
+      if (was[0] && was[1]) return sync(ws, seat);
+      for (const w of seated()) sync(w, w.deserializeAttachment().seat); // the second player is in: the match starts
+      return;
+    }
+    if (seat < 0) return err(ws, 'hello');
+    if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
+    const t = st.table, s = t.s;
+    if (matchOver(st.setup, t)) return err(ws, 'over');
+    // Whose step: the player to shoot or to pick, and after a frame the next rack's breaker (WPA 1.3).
+    if (m.turn !== t.n || seat !== (s.phase === 'over' ? 1 - s.breaker : s.turn)) { err(ws, 'turn'); return sync(ws, seat); }
+    for (const w of seated()) if (w !== ws && w.deserializeAttachment().seat !== seat) send(w, m); // the opponent's screen plays it now
+    let next;
+    try { next = play(st.setup, t, m); } catch { err(ws, 'step'); for (const w of seated()) sync(w, w.deserializeAttachment().seat); return; }
+    st.log.push(m);
+    await storage.put({ log: st.log, table: next });
+    const ruling = { t: 'turn', turn: m.turn, stateHash: stateHash(next.B, next.s), nextPlayer: next.s.turn, fouls: next.s.fouls };
+    for (const w of seated()) send(w, ruling);
+    if (matchOver(st.setup, next)) { await storage.put('result', next.score); await this.alarm().catch(() => storage.setAlarm(Date.now() + 10_000)); }
+  }
+  // The seat of the player with this secret id in this match, read from D1, which this object then keeps; -1 = none.
+  async seat(st, id) {
+    const DB = this.env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(upper(id, ID) ?? '').first('pid');
+    const row = st.code && pid && await DB.prepare('SELECT * FROM matches WHERE code = ?').bind(st.code).first();
+    const seat = !row ? -1 : pid === row.host ? 0 : pid === row.guest && row.accepted ? 1 : -1;
+    if (seat >= 0 && !st.setup) {
+      const setup = { game: row.game, race: row.race, callAll: !!row.call_all, seed: row.seed }, pids = [row.host, row.guest];
+      const { results } = await DB.prepare('SELECT pid, name, band FROM players WHERE pid IN (?, ?)').bind(...pids).all();
+      Object.assign(st, { setup, pids, names: pids.map(p => { const r = results.find(x => x.pid === p); return r ? shown(r) : ''; }), log: [], table: begin(setup) });
+      await this.ctx.storage.put({ setup: st.setup, pids, names: st.names, log: [], table: st.table });
+    }
+    return seat;
+  }
+  // The match result into D1; throws on failure, so the runtime tries the alarm again (up to 6 times, backing off).
+  async alarm() {
+    const { storage } = this.ctx, [code, score] = [await storage.get('code'), await storage.get('result')];
+    if (!score) return;
+    await run(this.env.DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ?').bind(score[0] > score[1] ? 0 : 1, score.join('-'), Date.now(), code));
+  }
+}
+
 async function human(token, req, env) {
   if (typeof token !== 'string' || !token || token.length > 2048) return false;
   const body = new FormData();
@@ -419,6 +510,7 @@ export default {
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];
     if (methods) return methods.includes(req.method) ? saves(req, env) : new Response(`${methods.join(' or ')} only`, { status: 405, headers: { ...API, allow: methods.join(', ') } });
+    if (pathname === '/api/match') return req.method === 'GET' ? match(req, env) : new Response('GET only', { status: 405, headers: { ...API, allow: 'GET' } });
     if (pathname === '/api/version') return ['GET', 'POST'].includes(req.method) ? version(req) : new Response('GET or POST only', { status: 405, headers: { ...API, allow: 'GET, POST' } });
     if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     // A Series short path (runout.win/spin) carries its Ref to the page.

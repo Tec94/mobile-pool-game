@@ -1,0 +1,170 @@
+// The match server (#249): the Worker's /api/match and the Match Durable Object driven by protocol messages, over the
+// real schema on node:sqlite (test/d1.mjs), with fake WebSocket pairs, DO storage and alarms (test/do.mjs). The client
+// side is src/online/match.ts, fed here the messages this server sends: both must agree on every table.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { durable } from './do.mjs';
+import worker, { Match } from '../worker.js';
+import { d1 } from './d1.mjs';
+import { GOLDEN, PROTOCOL, TERMS } from '../../src/online/protocol.ts';
+import { LIVE, NINE, stale } from '../../src/online/fixtures.ts';
+import { start, step } from '../../src/online/match.ts';
+import { begin, play, stateHash } from '../../src/online/replay.ts';
+
+const open = () => ({ limit: async () => ({ success: true }) });
+const A = 'A'.repeat(26), B = 'B'.repeat(26), C = 'C'.repeat(26);
+const post = async (env, path, body) => (await worker.fetch(new Request(`https://runout.win${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env)).json();
+const hello = id => ({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id });
+// Alice invites her friend Bob to `match` (its rules and seed set on the row) and Bob accepts; Carol is a stranger. h is
+// the match's Durable Object, reached through the Worker's /api/match as the app reaches it.
+async function setup(t, match = LIVE, accept = true) {
+  const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open() };
+  for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await post(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
+  const b = await post(env, '/api/profile', { id: B });
+  await post(env, '/api/friend', { id: A, add: b.code });
+  const { match: code } = await post(env, '/api/invite', { id: A, to: b.pid, game: match.setup.game, race: match.setup.race, callAll: match.setup.callAll });
+  DB.db.prepare('UPDATE matches SET seed = ?').run(match.setup.seed);
+  if (accept) await post(env, '/api/invite', { id: B, accept: code });
+  const h = durable(t, Match, env);
+  env.MATCH = { idFromName: n => n, get: () => ({ fetch: req => h.obj.fetch(req) }) };
+  const connect = async (headers = {}) => (await worker.fetch(new Request(`https://runout.win/api/match?m=${code}`, { headers: { upgrade: 'websocket', ...headers } }), env)).webSocket;
+  return { env, DB, h, code, connect };
+}
+const got = ws => ws.got.map(s => JSON.parse(s));
+const take = ws => ws.got.splice(0).map(m => JSON.parse(m)); // the messages so far, and the list emptied
+const say = (ws, m) => ws.send(JSON.stringify(m));
+// Both players in: their sockets and what each was sent on joining.
+async function both(s) {
+  const a = await s.connect(), b = await s.connect();
+  await say(a, hello(A)); await say(b, hello(B));
+  return { a, b, first: [take(a), take(b)] };
+}
+const hashes = ({ setup, log }) => { let t = begin(setup); return log.map(s => (t = play(setup, t, s), stateHash(t.B, t.s))); };
+
+test('the host waits for the guest; once both are in, each gets the match with its own seat', async t => {
+  const s = await setup(t), a = await s.connect();
+  await say(a, hello(A));
+  assert.deepEqual(got(a), [], 'the guest is not in yet');
+  const b = await s.connect();
+  await say(b, hello(B));
+  const sync = seat => ({ t: 'sync', seat, names: ['Alice', 'Bob'], ...LIVE.setup, log: [] });
+  assert.deepEqual([got(a), got(b)], [[sync(0)], [sync(1)]]);
+});
+
+test('a step goes to the opponent before the server plays it; both get the ruling, the same hashes the client works out', async t => {
+  const s = await setup(t), { a, b, first } = await both(s), H = hashes(LIVE);
+  let net = step(start(hello(A)), first[0][0]).net; // Alice's client, fed what the server sends her
+  for (const [k, st] of LIVE.log.entries()) {
+    const [me, them] = k === 0 || k === 3 ? [a, b] : [b, a]; // the soft break hands Bob the pick and the shot, his foul hands Alice the ball in hand
+    await say(me, st);
+    const sent = take(them), mine = take(me);
+    assert.deepEqual(sent.map(m => m.t), [st.t, 'turn'], `step ${k}: the step, then the ruling`);
+    assert.deepEqual([sent[0], sent[1].turn, sent[1].stateHash], [st, k, H[k]]);
+    assert.deepEqual(mine, [sent[1]], 'the shooter gets the ruling only');
+    for (const m of (me === a ? [{ t: 'mine', step: st }, sent[1]] : sent)) { const r = step(net, m); assert.deepEqual(r.send.filter(x => x.t !== st.t), [], `step ${k}: no resync`); net = r.net; }
+  }
+  assert.equal(stateHash(net.official.B, net.official.s), H[3], 'the client\'s official table is the server\'s');
+});
+
+test('a step out of turn, stale or forged is refused and not forwarded; the sender gets the match again', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(b, LIVE.log[0]); // Alice breaks, not Bob
+  await say(a, { ...LIVE.log[0], turn: 1 }); // not step 1 yet
+  await say(a, { t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }); // a server kind
+  await say(a, { t: 'sync', seat: 0, names: ['a', 'b'], ...LIVE.setup, log: [] });
+  await say(a, '{"t":"shot"'); await say(a, { t: 'shot' });
+  const errors = ws => got(ws).filter(m => m.t === 'error').map(m => m.error);
+  assert.deepEqual([errors(b), got(b).filter(m => m.t === 'sync').length], [['turn'], 1]);
+  assert.deepEqual([errors(a), got(a).filter(m => m.t === 'sync').length], [['turn', 'bad', 'bad', 'bad', 'bad'], 1]);
+  assert.equal(got(b).filter(m => m.t === 'shot').length, 0, 'nothing reached Bob');
+});
+
+test('a ball in hand the rules do not allow there is forwarded, refused after, and both tables are set back', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  for (const [k, st] of LIVE.log.slice(0, 3).entries()) await say(k ? b : a, st);
+  take(a); take(b);
+  const offTable = { ...LIVE.log[3], at: [0.02, 0.02] }; // off the playing surface
+  await say(a, offTable);
+  const [ta, tb] = [take(a), take(b)];
+  assert.deepEqual(tb.map(m => m.t), ['shot', 'sync']);
+  assert.deepEqual(ta.map(m => m.t === 'error' ? m.error : m.t), ['step', 'sync']);
+  assert.deepEqual([ta[1].log, tb[1].log], [LIVE.log.slice(0, 3), LIVE.log.slice(0, 3)]);
+  await say(a, LIVE.log[3]);
+  assert.deepEqual(take(b).map(m => m.t), ['shot', 'turn'], 'the right one plays');
+});
+
+test('a reconnect, after the server slept, gets every step so far; a hello from another build or another player is refused', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, LIVE.log[0]);
+  s.h.hibernate();
+  b.drop();
+  const again = await s.connect();
+  await say(again, hello(B));
+  assert.deepEqual(got(again), [{ t: 'sync', seat: 1, names: ['Alice', 'Bob'], ...LIVE.setup, log: [LIVE.log[0]] }]);
+  await say(again, LIVE.log[1]);
+  assert.deepEqual(take(a).map(m => m.t), ['turn', 'pick', 'turn']);
+  for (const [h, error] of [[stale[0], 'version'], [stale[1], 'later'], [hello(C), 'seat'], [hello(undefined), 'seat']]) {
+    const ws = await s.connect();
+    await say(ws, h);
+    assert.deepEqual([got(ws).map(m => m.error), ws.closeCode], [[error], 4400], JSON.stringify(h));
+  }
+  const quiet = await s.connect();
+  await say(quiet, LIVE.log[2]);
+  assert.deepEqual(got(quiet).map(m => m.error), ['hello']);
+});
+
+test('the guest is not seated before accepting the invite', async t => {
+  const s = await setup(t, LIVE, false), b = await s.connect();
+  await say(b, hello(B));
+  assert.deepEqual([got(b).map(m => m.error), b.closeCode], [['seat'], 4400]);
+  const a = await s.connect();
+  await say(a, hello(A));
+  await say(a, LIVE.log[0]);
+  assert.deepEqual(got(a).map(m => m.error), ['wait']);
+});
+
+test('after a frame won the next rack is laid, and its break is the other player\'s', async t => {
+  const s = await setup(t, NINE), { a, b } = await both(s), brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
+  await say(a, NINE.log[0]); // the 9 on the break: 1-0 in a race to 2
+  assert.equal(s.DB.db.prepare('SELECT ended FROM matches').get().ended, null, 'the match goes on');
+  await say(a, brk);
+  assert.deepEqual(got(a).slice(-2).map(m => m.error ?? m.t), ['turn', 'sync']);
+  take(a); take(b);
+  await say(b, brk);
+  assert.deepEqual(take(a).map(m => m.t), ['shot', 'turn']);
+});
+
+// A race to 1 the guest wins: each player in turn hits no ball, and the host's third foul in a row loses the rack.
+const FOULS = { ...NINE, setup: { ...NINE.setup, race: 1 } }, foul = turn => ({ t: 'shot', turn, shot: { ang: 3.14, speed: 0.5, a: 0, b: 0 } });
+test('the match result goes in the matches row, and nothing is played after it; a write D1 could not take, the alarm makes', async t => {
+  const s = await setup(t, FOULS), { a, b } = await both(s), prepare = s.DB.prepare, row = () => ({ ...s.DB.db.prepare('SELECT winner, score, ended > 0 AS ended FROM matches').get() });
+  for (let k = 0; k < 4; k++) await say(k % 2 ? b : a, foul(k));
+  assert.deepEqual(row(), { winner: null, score: null, ended: null });
+  s.DB.prepare = sql => { if (sql.startsWith('UPDATE matches')) throw Error('D1 down'); return prepare(sql); };
+  await say(a, foul(4));
+  assert.deepEqual(row(), { winner: null, score: null, ended: null });
+  s.DB.prepare = prepare;
+  await s.h.advance(10_000);
+  assert.deepEqual(row(), { winner: 1, score: '0-1', ended: 1 });
+  assert.equal(await s.h.storage.getAlarm(), null);
+  await say(b, foul(5));
+  assert.equal(got(b).at(-1).error, 'over');
+});
+
+test('a result D1 takes at once needs no alarm', async t => {
+  const s = await setup(t, FOULS), { a, b } = await both(s);
+  for (let k = 0; k < 5; k++) await say(k % 2 ? b : a, foul(k));
+  assert.deepEqual({ ...s.DB.db.prepare('SELECT winner, score FROM matches').get() }, { winner: 1, score: '0-1' });
+  assert.equal(await s.h.storage.getAlarm(), null);
+});
+
+test('/api/match: a socket only, from this site or the app, under the per-address limit, with a code', async t => {
+  const s = await setup(t), url = c => `https://runout.win/api/match?m=${c}`, ws = { upgrade: 'websocket' };
+  const status = async (u, headers, env = s.env, method = 'GET') => (await worker.fetch(new Request(u, { method, headers }), env)).status;
+  assert.equal(await status(url(s.code), {}), 426);
+  assert.equal(await status(url(s.code), { ...ws, origin: 'https://evil.test' }), 403);
+  assert.equal(await status(url(s.code), { ...ws, origin: 'https://runout.win' }), 101);
+  assert.equal(await status(url('nope'), ws), 400);
+  assert.equal(await status(url(s.code), ws, { ...s.env, SAVES: { limit: async () => ({ success: false }) } }), 429);
+  assert.equal(await status(url(s.code), ws, s.env, 'POST'), 405);
+});
