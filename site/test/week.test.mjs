@@ -1,7 +1,8 @@
 // The weekly table (#263): POST /api/week gives the week and its rack seed, POST /api/score { week, plays } replays one
-// visit before it counts, POST /api/board { board: 'week', last? } reads this week's board or last week's.
-// Through the Worker over the real schema on node:sqlite (test/d1.mjs).
+// visit before it counts, POST /api/board { board: 'week', last? } reads this week's board or last week's, and the
+// weekly cron (scheduled) drops older weeks. Through the Worker over the real schema on node:sqlite (test/d1.mjs).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { mock, test } from 'node:test';
 import worker from '../worker.js';
 import { d1 } from './d1.mjs';
@@ -80,4 +81,14 @@ test('a weekly score may be a few KB, a whole visit with full-precision numbers;
   assert.ok(JSON.stringify(long).length > 2048);
   assert.deepEqual(await score(env, a, long), [400, { error: 'replay' }]);
   assert.deepEqual(await score(env, a, { ...long, plays: Array(80).fill(miss) }), [413, { error: 'size' }]);
+});
+
+test('the Monday cron drops the weekly boards older than last week, their buckets too, and nothing else', async () => {
+  const conf = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  assert.deepEqual(conf.triggers.crons, ['0 0 * * MON'], 'Monday 00:00 UTC, when weekKey turns');
+  const { env, db } = setup(), put = db.prepare('INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?)');
+  for (const [board, pid] of [['week:2026-11-09', 'P1'], ['week:2026-11-16', 'P1'], ['week:2026-11-16', 'P2'], ['week:2026-11-23', 'P1'], ['week:2026-11-30', 'P2'], ['daily', 'P1'], ['scen', 'P1']]) put.run(board, pid, 297, -1);
+  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: Date.parse('2026-11-30T00:00:00Z') }, env, {});
+  assert.deepEqual(db.prepare('SELECT DISTINCT board FROM scores ORDER BY board').all().map(r => r.board), ['daily', 'scen', 'week:2026-11-23', 'week:2026-11-30']);
+  assert.deepEqual(db.prepare('SELECT DISTINCT board FROM buckets ORDER BY board').all().map(r => r.board), ['daily', 'scen', 'week:2026-11-23', 'week:2026-11-30']);
 });

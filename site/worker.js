@@ -670,6 +670,12 @@ const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget':
 const PAGES = ['/', '/play/'];
 
 export default {
+  // The weekly cron (wrangler.jsonc triggers, Monday 00:00 UTC): the weekly boards older than last week go, their scores
+  // first (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
+  async scheduled(controller, env) {
+    const last = `week:${weekKey(controller.scheduledTime - WEEK)}`;
+    await batch(env.DB, ['scores', 'buckets'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last)));
+  },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const { pathname } = url;

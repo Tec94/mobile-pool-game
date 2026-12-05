@@ -29,6 +29,8 @@
   ],
   // Cloudflare Email Service: the sign-in codes, from signin@runout.win (worker.js sendCode). Needs runout.win onboarded and Workers Paid.
   "send_email": [{ "name": "EMAIL" }],
+  // The weekly table (#263): Monday 00:00 UTC, when a new week starts, worker.js scheduled drops the boards of older weeks.
+  "triggers": { "crons": ["0 0 * * MON"] },
   "build": { "command": "npm run build" },
   // TURNSTILE "off" skips the Turnstile check in worker.js (signups are stored either way; the check only sets signups.human).
   // APPLE_AUD and GOOGLE_AUD: the client ids an ID token may be for, comma-separated (Apple: the bundle id; Google: the iOS,
