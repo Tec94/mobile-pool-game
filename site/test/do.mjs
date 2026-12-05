@@ -34,6 +34,7 @@ class Socket {
     client.closeCode = code; client.closeReason = reason;
     return this.peer.owner?.closed(this.peer, code, reason, clean);
   }
+  accept() {} // a Worker's own end, not a DO's (acceptWebSocket): it may send once accepted
   serializeAttachment(v) {
     if (serialize(v).length > 16384) throw Error('serializeAttachment: the value is past 16384 bytes');
     this.#attachment = structuredClone(v);

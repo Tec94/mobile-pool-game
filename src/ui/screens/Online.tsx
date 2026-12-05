@@ -30,7 +30,7 @@ const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none): the Friends screen opens with it once the
 // first run is done; took = it is in the add field, so a later visit does not open Friends again.
-export function Online({ go, link, took }: Pick<Props, 'go'> & { link: string; took: () => void }) {
+export function Online({ go, link, took, live }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string) => void }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
@@ -101,7 +101,7 @@ export function Online({ go, link, took }: Pick<Props, 'go'> & { link: string; t
       <Field value={typed} set={t => { setTyped(t); setSay(''); }} done={use} name="Your name" placeholder="Name" max={16} />);
   }
 
-  if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} />;
+  if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} play={live} />;
   if (boards && me) return <Boards back={() => setBoards(false)} />;
 
   // The hub: the name others see and the public id, each whole on its own line, then the modes.

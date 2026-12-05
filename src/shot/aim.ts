@@ -6,7 +6,8 @@
 import { P, POCKET, predict, STRAIGHT } from '../physics/engine.ts';
 import type { Ball, Cue, Shot } from '../physics/engine.ts';
 
-const TURN = 2 * Math.PI, DEG = Math.PI / 180, wrap = (a: number) => a - TURN * Math.round(a / TURN);
+const TURN = 2 * Math.PI, DEG = Math.PI / 180;
+export const wrap = (a: number) => a - TURN * Math.round(a / TURN); // to -pi..pi: the held aim turns without end
 export const DRAG = 6, TAP_MS = 300; // px of travel before a touch on the table is a drag; a tap is shorter than this
 // A drag on the table: the aim turns as the finger turns about the cue ball (`from` and `to` are the finger's angle
 // before and after). lever = px from the finger to the cue ball: inside 40 px a small move is a big angle, so it is

@@ -1,20 +1,29 @@
 // The online contract: every message between the app and the match server, and the version gate. The Worker in site/
 // imports this file, so the app repo owns the contract; fixtures.ts holds the cases both sides' tests run.
-import { CUE, P, type Shot } from '../physics/engine.ts';
+import { CUE, type Game, P, type Shot } from '../physics/engine.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
 
-// One shot as played: the stroke, where the cue ball in hand was put (m), and the called pocket (HOLES index).
-export interface Play { shot: Shot; at?: [number, number]; call?: number }
-export interface Hello { t: 'hello'; v: number; golden: string[] }
-export type Msg = Hello
-  | ({ t: 'shot'; turn: number } & Play)
-  | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // fouls = the rules' fouls in a row
+// One shot as played: the stroke, where the cue ball in hand was put (m), the called pocket (HOLES index), and a push out
+// declared (9-ball).
+export interface Play { shot: Shot; at?: [number, number]; call?: number; push?: true }
+// A step of a live match, numbered from 0: a shot, or the pick of a rules choice (an option of State.choice).
+export type Step = ({ t: 'shot'; turn: number } & Play) | { t: 'pick'; turn: number; i: number };
+// A match's rules: frames to win (race), every shot called or only the 8, and the seed its racks come from (replay.ts).
+export interface Setup { game: Game; race: number; callAll: boolean; seed?: number }
+// id = the player's secret id (the saves id): sent to the match server in the socket's first message, never in a URL.
+export interface Hello { t: 'hello'; v: number; golden: string[]; id?: string }
+export type Msg = Hello | Step
+  | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // the server's ruling of step turn; fouls = the rules' fouls in a row
+  // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
+  // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
+  // and when a client's table is not the server's.
+  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; log: Step[]; hash: string } & Required<Setup>)
   | { t: 'error'; error: string; message: string };
 
 export const current = (h: Hello) => h.v === PROTOCOL && h.golden.join() === GOLDEN.join();
@@ -26,7 +35,7 @@ const int = (lo: number, hi: number): Check => v => Number.isInteger(v) && num(l
 const opt = (f: Check): Check => v => v === undefined || f(v);
 const text = (max: number): Check => v => typeof v === 'string' && v.length <= max;
 const hash: Check = v => typeof v === 'string' && /^[0-9a-f]{16}$/.test(v);
-const list = (f: Check, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(f);
+const list = (f: (v: unknown, i: number) => boolean, max: number): Check => v => Array.isArray(v) && v.length <= max && v.every(f);
 const tuple = (...f: Check[]): Check => v => Array.isArray(v) && v.length === f.length && f.every((g, i) => g(v[i]));
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'; // an array fails on its keys
 // The first key that is not in the schema or fails its check, or null.
@@ -37,16 +46,21 @@ const obj = (schema: Record<string, Check>): Check => v => isObj(v) && !bad(v, s
 // The stock cue's limits; replay.ts also holds the tip to its ring and the speed to maxSpeed after the break.
 const SHOT = obj({ ang: num(-7, 7), speed: num(0, CUE.breakSpeed), a: num(-CUE.tipLimit, CUE.tipLimit), b: num(-CUE.tipLimit, CUE.tipLimit), elev: opt(num(0, CUE.maxElev)) });
 const TURN = int(0, 10000);
+const bool: Check = v => typeof v === 'boolean';
 const KINDS: Record<string, Record<string, Check>> = {
-  hello: { v: int(0, 1e6), golden: list(hash, 16) },
-  shot: { turn: TURN, shot: SHOT, at: opt(tuple(num(0, P.L), num(0, P.W))), call: opt(int(0, 5)) },
+  hello: { v: int(0, 1e6), golden: list(hash, 16), id: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(v)) },
+  shot: { turn: TURN, shot: SHOT, at: opt(tuple(num(0, P.L), num(0, P.W))), call: opt(int(0, 5)), push: opt(v => v === true) },
+  pick: { turn: TURN, i: int(0, 3) },
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
+  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647) },
   error: { error: text(40), message: text(300) },
 };
+// A logged step is a shot or a pick that parses, numbered in order: the n-th entry is step n.
+function isStep(v: unknown, n: number) { const m = parse(v); return typeof m !== 'string' && (m.t === 'shot' || m.t === 'pick') && m.turn === n; }
 
 // The kinds a client may send. parse() knows the server's too (the app reads them), so a server takes only these: a turn
 // or an error from a client would be a forgery.
-export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot']);
+export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick']);
 
 // Untrusted parsed JSON in, the message or the reason it was refused out.
 export function parse(v: unknown): Msg | string {
