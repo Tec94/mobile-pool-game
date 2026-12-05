@@ -5,7 +5,8 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { boardCall, reportSelf } from '../../online/device';
-import { type Board, fit, place, type Row as Entry, type View as Show } from '../../online/boards';
+import { fit, place } from '../../online/boards';
+import { type Board, BOARDS as SELF, type Row as Entry, type Standing, type View as Show } from '../../online/protocol';
 import { Btn } from '../Btn';
 import { C, FONT } from '../../theme';
 import { Row, Shell, useFrame } from '../shell';
@@ -15,7 +16,6 @@ const BOARDS: [Board, string, string][] = [
   ['daily', 'Daily', 'Daily Tables cleared on their day'], ['streak', 'Streak', 'Longest run of Daily Tables, each cleared on its day'],
   ['scen', 'Scenarios', 'Scenarios cleared'], ['cups', 'Cup wins', 'AI cups won'], ['unbeaten', 'Unbeaten', 'Wins in a row against Hustler or harder, as the Unbeaten feat counts them (to 5)'],
 ];
-const SELF: Board[] = ['cups', 'unbeaten']; // the server answers these to friends only
 const VIEWS: [Show, string][] = [['top', 'Top'], ['me', 'Around me'], ['friends', 'Friends']];
 const ROW_H = 44;
 const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
@@ -23,8 +23,8 @@ const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 export function Boards({ back }: { back: () => void }) {
   const { land, side, pad } = useFrame();
   const [b, setB] = useState<Board>('daily'), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
-  const [got, setGot] = useState<{ self: boolean; rows: Entry[] } | string | null>(null);
-  const view = SELF.includes(b) ? 'friends' : chosen;
+  const [got, setGot] = useState<Standing | string | null>(null);
+  const view = SELF[b] ? 'friends' : chosen;
   useEffect(() => { reportSelf(); }, []); // the cup wins and the Unbeaten streak as this device's save has them
   useEffect(() => {
     let live = true; setGot(null);
@@ -49,9 +49,9 @@ export function Boards({ back }: { back: () => void }) {
       <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 12, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
         <View style={[{ gap: 8 }, land && { width: 280 }]}>
           <Row gap={6}>{BOARDS.map(([id, label]) => <Btn key={id} label={label} on={b === id} onPress={() => setB(id)} />)}</Row>
-          <Row gap={6}>{(SELF.includes(b) ? VIEWS.slice(2) : VIEWS).map(([id, label]) => <Btn key={id} label={label} on={view === id} onPress={() => setView(id)} />)}</Row>
+          <Row gap={6}>{(SELF[b] ? VIEWS.slice(2) : VIEWS).map(([id, label]) => <Btn key={id} label={label} on={view === id} onPress={() => setView(id)} />)}</Row>
           <Txt style={styles.about}>{about}</Txt>
-          {SELF.includes(b) && <Txt style={styles.self}>Self-reported: not checked by the server, so only friends see it.</Txt>}
+          {SELF[b] && <Txt style={styles.self}>Self-reported: not checked by the server, so only friends see it.</Txt>}
         </View>
         <View style={{ flex: 1, gap: 4 }} onLayout={e => setH(e.nativeEvent.layout.height)}>
           {got === null ? <Txt style={styles.about}>Loading…</Txt>

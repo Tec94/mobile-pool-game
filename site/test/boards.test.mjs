@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 import worker from '../worker.js';
 import { d1 } from './d1.mjs';
-import { TERMS } from '../../src/online/protocol.ts';
+import { isStanding, TERMS } from '../../src/online/protocol.ts';
+import { badBoards, badScores } from '../../src/online/fixtures.ts';
 import { generated } from '../../src/online/names.ts';
 import { CUE } from '../../src/physics/engine.ts';
 import { shotTip } from '../../src/render/tip.ts';
@@ -22,7 +23,8 @@ const call = async (env, path, body) => {
 };
 const player = async (env, id, more = {}) => ({ id, ...(await call(env, '/api/profile', { id, terms: TERMS, band: 'adult', ...more }))[1] });
 const A = 'A'.repeat(26), B = 'B'.repeat(26), C = 'C'.repeat(26);
-const board = async (env, p, b, view = 'top') => call(env, '/api/board', { id: p.id, board: b, view });
+// Every board the Worker answers is one the app reads (protocol.ts isStanding).
+const board = async (env, p, b, view = 'top') => { const r = await call(env, '/api/board', { id: p.id, board: b, view }); if (r[0] === 200) assert.ok(isStanding(r[1]), JSON.stringify(r[1])); return r; };
 const score = async (env, p, body) => call(env, '/api/score', { id: p.id, ...body });
 // The server's clock: noon UTC on a day, or a time given.
 const at = when => mock.method(Date, 'now', () => (typeof when === 'number' ? when : Date.parse(`${when}T12:00:00Z`)));
@@ -193,10 +195,9 @@ test('bad input is refused before any query; a player without accepted terms has
   const shot = { ang: 0, speed: 1, a: 0, b: 0 }, body = async b => (await call(env, '/api/score', { id: A, cue: 'house', shot, ...b }))[1].error;
   for (const id of ['', A.slice(1), 7, null]) for (const [p, b] of [['/api/score', { scen: 'pots-1', cue: 'house', shot }], ['/api/board', { board: 'scen', view: 'top' }]])
     assert.deepEqual(await call(env, p, { id, ...b }), [400, { error: 'id' }], `${p} ${id}`);
-  for (const b of [{ board: 'rating', view: 'top' }, { board: 'scen', view: 'all' }, { board: 'toString', view: 'top' }, { board: 'scen' }, {}])
+  for (const b of badBoards)
     assert.deepEqual(await call(env, '/api/board', { id: A, ...b }), [400, { error: 'body' }], JSON.stringify(b));
-  for (const b of [{}, { scen: 'pots-1', daily: '2026-12-05' }, { scen: 'nope' }, { scen: 7 }, { daily: '2026-13-01' }, { daily: '2026-12-00' }, { daily: '05-12-2026' }, { scen: 'pots-1', cue: 7 },
-    { scen: 'pots-1', shot: null }, { scen: 'pots-1', shot: { ang: 0, speed: 1, a: 0 } }, { scen: 'pots-1', shot: { ...shot, elev: '1' } }, { scen: 'pots-1', shot: [0, 1, 0, 0] }])
+  for (const b of badScores)
     assert.equal(await body(b), 'body', JSON.stringify(b));
   const { env: live, db } = setup(), stranger = { id: C };
   for (const [p, b] of [['/api/score', { scen: 'pots-1', cue: 'house', shot }], ['/api/score', { cups: 1, unbeaten: 1 }], ['/api/board', { board: 'scen', view: 'top' }]])

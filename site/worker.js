@@ -1,4 +1,4 @@
-import { current, GOLDEN, parse, PROTOCOL, TERMS } from '../src/online/protocol.ts';
+import { BOARDS, current, GOLDEN, parse, PROTOCOL, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
 import { clears, cueOf } from '../src/online/clear.ts';
@@ -297,13 +297,12 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 
 // Boards (#257): POST /api/score { id, daily: day | scen: scenario id, cue, shot }, a clear with the one shot that made it,
 // replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
-// and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view: 'top' | 'me' | 'friends' } answers
-// { board, self, rows: [{ pid, name, score, rank | pct, me? }] }: an exact rank down to TOP, the share of the board at or
+// and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view } answers a Standing (the shapes are in
+// src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board at or
 // above the player below it (pct, a whole percent); in the friends view the rank among those friends. Called from saves(),
 // like players(), so the same origin, SAVES limit, 1 KB cap and 503 apply. Names go through shown(); the secret id never leaves.
 // shortcut: blocks do not hide players on the global boards (a block already ends the friendship, so friends views are
 // clean); filter them when the global top shows names that matter (#251 moderation).
-const BOARDS = { __proto__: null, daily: false, streak: false, scen: false, cups: true, unbeaten: true }; // true: self-reported, friends only
 const TOP = 1000, PAGE = 10, AROUND = 5;
 // The Daily days a player anywhere can be on now: local time runs UTC-12 to UTC+14 and a day starts at 04:00 (daily.ts
 // dayKey), so the day is the UTC date of now - 16 h to now + 10 h. A day is taken only then: the streak counts clears
@@ -325,7 +324,7 @@ async function boards(path, body, env, say) {
   const b = body.board, view = body.view, kinds = ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)), kind = kinds[0];
   let table = null, shot = null;
   if (path === '/api/board') {
-    if (!(b in BOARDS) || !['top', 'me', 'friends'].includes(view)) return say({ error: 'body' }, 400);
+    if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view)) return say({ error: 'body' }, 400);
     if (BOARDS[b] && view !== 'friends') return say({ error: 'friends' }, 403);
   } else if (kinds.length !== 1) return say({ error: 'body' }, 400);
   else if (kind === 'cups') {

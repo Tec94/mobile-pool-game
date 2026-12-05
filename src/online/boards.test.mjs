@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { board, fit, place, report } from './boards.ts';
 import { OFFLINE, SAY } from './profile.ts';
+import { badStandings, STANDING } from './fixtures.ts';
 
 // A fake server: answers in order, and keeps what was sent.
 const server = (...answers) => {
@@ -12,15 +13,14 @@ const server = (...answers) => {
 const ID = 'A'.repeat(26), row = (i, more) => ({ pid: `P${i}`, name: `N${i}`, score: 10 - i, rank: i + 1, ...more });
 
 test('a board answers its rows and whether it is self-reported; a failure is a sentence', async () => {
-  const rows = [row(0), row(1, { me: true })], { api, sent } = server([200, { board: 'cups', self: true, rows }], [403, { error: 'terms' }], [429, { error: 'slow' }], [500, {}], Error('down'), [200, { rows: [] }], [200, { self: false, rows: [{ pid: 'P', name: 'N', score: '1' }] }]);
-  assert.deepEqual(await board(api, ID, 'cups', 'friends'), { self: true, rows });
+  const { api, sent } = server([200, STANDING], [403, { error: 'terms' }], [429, { error: 'slow' }], [500, {}], Error('down'), ...badStandings.map(b => [200, b]));
+  assert.deepEqual(await board(api, ID, 'cups', 'friends'), STANDING);
   assert.deepEqual(sent, [['https://x/api/board', { id: ID, board: 'cups', view: 'friends' }]]);
   assert.equal(await board(api, ID, 'scen', 'top'), SAY.terms);
   assert.equal(await board(api, ID, 'scen', 'top'), SAY.slow);
   assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE);
   assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE);
-  assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE, 'a malformed answer: no self');
-  assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE, 'a malformed answer: a score that is not a number');
+  for (const b of badStandings) assert.equal(await board(api, ID, 'scen', 'top'), OFFLINE, `a malformed answer: ${JSON.stringify(b)}`);
 });
 
 test('a score is sent with the account id; the answer is whether it counted, never a throw', async () => {
