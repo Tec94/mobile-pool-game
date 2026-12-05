@@ -74,7 +74,7 @@ const newLesson = (l: Lesson) => {
 
 export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award> };
 // A match, a lesson (lesson), or a scenario (scen, any table: the daily table plays one too). fresh = the lesson has not
-// been passed before; onPass = it was just passed; onClear = the scenario was just cleared, with its tries and whether
+// been passed before; onPass = it was just passed; onClear = the scenario was just cleared, with its tries, the shot that cleared it (for the boards) and whether
 // the whole try was played with the guide off. back = the page onQuit returns to, named on the result card. onMore = the
 // match result offers the whole game (the web without the unlock).
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
@@ -82,7 +82,7 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // net = a live match against a friend (#249), once both are in: the player's seat plays its steps, the friend's come
 // from the match server (src/online/match.ts), both on the stock cue with the matched aim guide, and the server's table
 // is laid when this one is not it. No pay yet.
-export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean) => Clear; net?: Live }) {
+export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = live ? live.game : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : tour ? tour.race : vs ? set.aiRace : set.race;
@@ -131,6 +131,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     tour.save({ score: [...score.current], table: saved });
   };
   const [sure, setSure] = useState(false); // a tournament match is left by forfeit, a second tap
+  const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (tour && !snap0) snap(); }, []); // a new rack (the first, or one in place of a save that did not fit) is saved before its break, so a relaunch never re-racks it
   useEffect(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { setPaused(p => !p); return true; }); return () => sub.remove(); }, []); // Android back opens and closes the pause card
@@ -235,7 +236,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     shutEye();
     feel(() => Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light));
     if (vs) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
-    const sh = shotOf(power); snap(sh); opened();
+    const sh = shotOf(power); snap(sh); opened(); last.current = sh;
     if (net) { // a live match: the step goes to the server as the table plays it; a ball in hand lies exactly where it is sent
       const r = t.rules, c = t.B[0]; sh.ang = wrap(sh.ang);
       if (r.hand) placeCue(t.B, c.x, c.y, r.hand);
@@ -314,7 +315,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     if (S) { // a miss is one more try; a clear says its stars, its pay and the star still to get
       if (!v.ok) setTries(les.current.tries + 1);
       else {
-        const c = onClear!(les.current.tries, !peeked.current), k = starCount(c.bits);
+        const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the guide off.' : '';
         const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.mastery ? `\n${c.gained.mastery}` : '') : 'The stars could not be saved, so they pay nothing yet.';
         out = { title: `${'★'.repeat(k)}${'☆'.repeat(3 - k)}  Cleared`, say: [pay, left].filter(Boolean).join('\n'), ok: true };

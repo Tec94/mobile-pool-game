@@ -7,7 +7,8 @@ import { C, FONT, MODE, type Paint } from '../../theme';
 import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame, usePanel } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
-import { Act, KeyRow } from './Account';
+import { Act } from '../acts';
+import { KeyRow } from './Account';
 
 // The paywall (crossplatform spec, section 4): what the unlock gives, the store's own price, Buy and Restore. It fits the
 // screen in both orientations. No code field and no web price or link here (Apple 3.1.1, 3.1.3(b)): a purchase made on

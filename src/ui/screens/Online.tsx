@@ -3,8 +3,11 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
 import { bandOfYear } from '../../online/age';
+import { cloud } from '../../account/device';
+import { MOVED, MOVED_YOUNG } from '../../account/signin';
 import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
+import { Boards } from './Boards';
 import { Friends } from './Friends';
 import { step, type Local } from '../../online/profile';
 import { type Me, TERMS } from '../../online/protocol';
@@ -12,6 +15,7 @@ import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
 import { Cta, type Action, Field, Shell, useFrame } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
+import { SignIn } from './SignIn';
 
 const RULES = [
   'No hateful, sexual or abusive names or chat. Players who break the rules lose online play.',
@@ -36,13 +40,17 @@ export function Online({ go, link, took, live }: Pick<Props, 'go'> & { link: str
     const r = await join(local, name); setBusy(false);
     if (typeof r === 'string') setSay(r); else setMe(r);
   };
-  useEffect(() => { if (at === 'join') call(); }, [at]);
-  const [friends, setFriends] = useState(!!link);
+  // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
+  const moved = !!cloud.account().merged;
+  useEffect(() => { if (at === 'join' && !moved) call(); }, [at, moved]);
+  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(false);
   useEffect(() => { if (link) setFriends(true); }, [link]);
   useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
-  useEffect(() => { if (at === 'age') storeBand().then(band => keep({ ...local, band })); }, [at]);
+  useEffect(() => { if (at === 'age' && !moved) storeBand().then(band => keep({ ...local, band })); }, [at, moved]); // moved: SignIn asks
 
+  // Under 13 (no sign-in): the sentence alone, pointing to Account's code and key rows.
+  if (moved) return <SignIn back={() => go('home')} title="Online" lead={local.band === 'under13' ? MOVED_YOUNG : MOVED} done={() => setLocal(loadLocal())} />; // the band SignIn may have kept
   const body = { flex: 1, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) };
   // A question: its title and lines on the left (on top in portrait), the field and the one button on the right. Above
   // the keyboard (an iPhone in landscape has room for little else): padding on iOS, no behavior elsewhere, as RN advises.
@@ -94,15 +102,16 @@ export function Online({ go, link, took, live }: Pick<Props, 'go'> & { link: str
   }
 
   if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} play={live} />;
+  if (boards && me) return <Boards back={() => setBoards(false)} />;
 
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  // Friends opens; the rest are still to come.
+  // Friends and Boards open; the rest are still to come.
   const tile = ([t, p]: [string, Paint]) => {
-    const open = t === 'Friends';
+    const open = t === 'Friends' || t === 'Boards';
     return (
-      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => setFriends(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
+      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => (t === 'Friends' ? setFriends : setBoards)(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
         accessibilityLabel={open ? t : `${t}, coming soon`} style={{ flex: 1, opacity: open ? 1 : 0.9 }} face={styles.tile}>
         <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
         {!open && <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>}

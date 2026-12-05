@@ -1,5 +1,5 @@
 // Protocol fixtures, shared by the app's tests and the site's: a contract change breaks both sides.
-import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Step } from './protocol.ts';
+import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Standing, type Step } from './protocol.ts';
 
 export const valid: Msg[] = [
   { t: 'hello', v: PROTOCOL, golden: GOLDEN },
@@ -66,3 +66,14 @@ export const NINE: { setup: Required<Setup>; log: Step[] } = {
   setup: { game: 9, race: 2, callAll: true, seed: 8 },
   log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }],
 };
+// The boards (#257): an /api/board answer the app reads, answers it refuses, and bodies the Worker refuses before any
+// query (a score body is sent with a cue and a shot unless it names its own).
+export const STANDING: Standing = { board: 'cups', self: true, rows: [{ pid: 'P0', name: 'N0', score: 9, rank: 1 }, { pid: 'P1', name: 'N1', score: 8, pct: 3, me: true }] };
+export const badStandings: unknown[] = [null, { self: true, rows: [] }, { board: 'toString', self: true, rows: [] }, { board: 'scen', rows: [] },
+  { board: 'scen', self: false, rows: [{ pid: 'P', name: 'N', score: '1' }] }, { board: 'scen', self: false, rows: [null] }];
+export const badBoards: object[] = [{ board: 'rating', view: 'top', n: 10 }, { board: 'scen', view: 'all', n: 10 }, { board: 'toString', view: 'top', n: 10 }, { board: ['scen'], view: 'top', n: 10 }, { board: 'scen', n: 10 }, {},
+  { board: 'scen', view: 'top' }, { board: 'scen', view: 'top', n: 0 }, { board: 'scen', view: 'top', n: 21 }, { board: 'scen', view: 'top', n: 2.5 }, { board: 'scen', view: 'top', n: '6' }];
+const shotted = { ang: 0, speed: 1, a: 0, b: 0 };
+export const badScores: object[] = [{}, { scen: 'pots-1', daily: '2026-12-05' }, { scen: 'nope' }, { scen: 7 }, { daily: '2026-13-01', tz: 0 }, { daily: '2026-12-00', tz: 0 }, { daily: '05-12-2026', tz: 0 },
+  { daily: '2026-12-05' }, { daily: '2026-12-05', tz: '0' }, { daily: '2026-12-05', tz: 0.5 }, { daily: '2026-12-05', tz: -721 }, { daily: '2026-12-05', tz: 841 }, { scen: 'pots-1', cue: 7 },
+  { scen: 'pots-1', shot: null }, { scen: 'pots-1', shot: { ang: 0, speed: 1, a: 0 } }, { scen: 'pots-1', shot: { ...shotted, elev: '1' } }, { scen: 'pots-1', shot: [0, 1, 0, 0] }];

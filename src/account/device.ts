@@ -6,7 +6,7 @@ import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { dropJson, loadJson, onStale, saveJson } from '../progress/save';
 import { profile, reloadProfile } from '../progress';
 import { CLIP } from '../clip';
-import { KEYS } from './keys';
+import { GOOGLE, KEYS } from './keys';
 import { syncer } from './sync';
 import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker } from './unlock';
@@ -58,3 +58,15 @@ export const unlock = unlocker({
   sdk: fake && qa ? faked(fake === 'full', qa) : sdk, acc: cloud.account, keep: cloud.keep, push: cloud.stale,
   played: () => profile().xp > 0,
 });
+
+// Sign-in tokens (#258): an ID token for /api/signin, or null when the player closed the sheet. The native module is loaded
+// only at its button's press, so a build without it cannot crash at launch; a throw is a failed sign-in.
+export const APPLE = Platform.OS === 'ios' && !CLIP; // Sign in with Apple: iOS only (not Android or the web, #258), never the App Clip
+// Google: the web only (Google Identity Services, src/ui/screens/SignIn.tsx), once its client id is set. The apps need a
+// native Google module and a dev build that proves it (#258 follow-up); the server already checks their tokens.
+export const GOOGLE_ON = Platform.OS === 'web' && !!GOOGLE.web;
+export async function appleToken() {
+  const A = require('expo-apple-authentication') as typeof import('expo-apple-authentication');
+  try { return (await A.signInAsync({ requestedScopes: [] })).identityToken; } // no name or email: the token's sub is the login
+  catch (e) { if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return null; throw e; }
+}

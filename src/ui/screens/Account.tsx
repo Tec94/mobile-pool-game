@@ -3,19 +3,19 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { setStringAsync } from 'expo-clipboard';
 import type { Fail, Found } from '../../account/account';
 import { cloud } from '../../account/device';
-import { C, CREAM, DARK, FONT, type Paint } from '../../theme';
+import { C, CREAM, DARK, FONT } from '../../theme';
+import { Act, SAY, Versus, WARN } from '../acts';
 import type { Props } from '../Menus';
 import { Shell, useFrame } from '../shell';
-import { num, Slab, Txt, TYPE } from '../slab';
+import { num, Txt, TYPE } from '../slab';
+import { CLIP } from '../../clip';
+import { MOVED } from '../../account/signin';
+import { loadLocal } from '../../online/device';
+import { SignIn } from './SignIn';
 
 // Settings > Account: progress between devices with no login (crossplatform spec, section 1). Everything fits the screen,
 // two columns in landscape. The fields come first in each column, so the keyboard of a 667 x 375 phone leaves them in sight.
-const SAY: Record<Fail, string> = {
-  offline: 'No connection. Try again.', code: 'Wrong or expired code.', key: 'No cloud save for that key.', slow: 'Too many tries. Wait a minute.',
-  full: 'This device has the unlock: make the code here and enter it on the other device.', damaged: 'Your saves could not be read. Start again on Home first.',
-  size: 'Your save is too large to sync.', bad: 'The server did not take this save.',
-};
-const WARN: Paint = [C.warn, '#A33A30'];
+const NAMES = { apple: 'Apple', google: 'Google', email: 'email' } as const;
 type At = 'make' | 'enter' | 'key' | 'delete'; // the row a line belongs to
 // 4 by 4, easier to read out; typing takes the spaces back out (account.ts clean).
 const spaced = (s: string) => s.replace(/(.{4})(?=.)/g, '$1 ');
@@ -28,13 +28,6 @@ function Line({ label, say, ok, children }: { label: string; say?: string; ok?: 
       <View style={styles.row}>{children}</View>
       {!!say && <Txt accessibilityRole="alert" style={[styles.say, ok && { color: C.chalk }]}>{say}</Txt>}
     </View>
-  );
-}
-export function Act({ label, name, onPress, off, paint = DARK }: { label: string; name?: string; onPress: () => void; off?: boolean; paint?: Paint }) {
-  return (
-    <Slab paint={paint} lip={3} radius={3} onPress={onPress} disabled={off} accessibilityLabel={name ?? label} face={styles.act}>
-      <Txt style={[styles.actText, paint !== DARK && { color: C.ink }]}>{label}</Txt>
-    </Slab>
   );
 }
 // The recovery key and its Copy (also on the paywall once, after a web purchase).
@@ -81,24 +74,17 @@ export function Account({ go }: Pick<Props, 'go'>) {
     return cloud.load(id, 'code');
   }, take('enter'));
 
+  // The id was dropped at a sign-in on another device: sign in to get the progress back (re-rendered once signed in).
+  // Under 13 (no sign-in): the rows below, so a code or the recovery key adopts the kept id (adopt clears merged).
+  if (a.merged && loadLocal().band !== 'under13') return <SignIn back={() => go('settings')} title="Account" lead={MOVED} done={() => tick(n => n + 1)} />;
   if (found) {
     const { f, at } = found, more = f.mine > f.theirs;
     return (
-      <Shell title="Account" back={() => setFound(null)}>
-        <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16), justifyContent: 'center', alignItems: 'center' }]}>
-          <Txt accessibilityRole="header" style={[TYPE.title, { textAlign: 'center' }]}>Replace this device's progress?</Txt>
-          <View style={styles.vs}>
-            {([['This device', f.mine], ['Linked save', f.theirs]] as const).map(([who, xp]) => (
-              <View key={who} style={styles.side}><Txt style={styles.label}>{who}</Txt><Txt style={[styles.xp, TYPE.num]}>{`${num(xp)} XP`}</Txt></View>
-            ))}
-          </View>
-          {/* Keep mine is the cream choice when this device has more */}
-          <View style={[styles.row, { gap: 24, justifyContent: 'center' }]}>
-            <Act label="Keep mine" paint={more ? CREAM : DARK} onPress={() => setFound(null)} />
-            <Act label={`Replace ${num(f.mine)} XP with ${num(f.theirs)} XP`} paint={WARN} onPress={() => { if (!cloud.adopt(f)) { setFound(null); setSay({ at, text: SAY.offline }); } }} />
-          </View>
-        </View>
-      </Shell>
+      <Versus title="Replace this device's progress?" back={() => setFound(null)} sides={[['This device', f.mine], ['Linked save', f.theirs]]}>
+        {/* Keep mine is the cream choice when this device has more */}
+        <Act label="Keep mine" paint={more ? CREAM : DARK} onPress={() => setFound(null)} />
+        <Act label={`Replace ${num(f.mine)} XP with ${num(f.theirs)} XP`} paint={WARN} onPress={() => { if (!cloud.adopt(f)) { setFound(null); setSay({ at, text: SAY.offline }); } }} />
+      </Versus>
     );
   }
   const linkCol = <View style={[styles.col, land && { flex: 1 }]}>
@@ -112,6 +98,9 @@ export function Account({ go }: Pick<Props, 'go'>) {
         <Txt style={[styles.label, TYPE.num]}>{`${left} min left`}</Txt>
       </> : <Act label={busy ? 'Wait…' : 'Make a code'} off={busy} onPress={() => call('make', cloud.link, setCode)} />}
     </Line>
+    {/* Sign-in (#258): its own screen. Never for under 13 or in the App Clip. */}
+    {!CLIP && loadLocal().band !== 'under13' && (a.login ? <Line label="Signed in"><Txt style={styles.actText}>{`With ${NAMES[a.login]}`}</Txt></Line>
+      : <Line label="Sign in to keep your progress"><Act label="Sign in ›" name="Sign in" onPress={() => go('signin')} /></Line>)}
   </View>;
   // 344 pt: the key and Copy, or the field and Use, on one line, so a 667 pt landscape phone still fits the column.
   const keyCol = <View style={[styles.col, land && { width: 344 }]}>
@@ -141,13 +130,9 @@ const styles = StyleSheet.create({
   line: { gap: 6, alignItems: 'flex-start' },
   label: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  act: { height: 44, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   actText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk },
   input: { maxWidth: '100%', height: 44, paddingHorizontal: 10, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold, fontSize: 16, letterSpacing: 0.5 },
   code: { fontFamily: FONT.display, fontSize: 30, lineHeight: 36, color: CREAM[0], letterSpacing: 2, fontVariant: ['tabular-nums'] },
   key: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: C.chalk, letterSpacing: 0.3, fontVariant: ['tabular-nums'] },
   say: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.warn, maxWidth: 344 },
-  vs: { flexDirection: 'row', gap: 40, marginVertical: 18 },
-  side: { alignItems: 'center', gap: 4 },
-  xp: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.gold },
 });

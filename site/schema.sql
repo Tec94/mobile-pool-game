@@ -48,6 +48,54 @@ CREATE TABLE IF NOT EXISTS blocks (pid TEXT NOT NULL, blocked TEXT NOT NULL, PRI
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/profile, /api/player, /api/friends and /api/friend answer 503.
 
+-- Optional sign-in (#258). A login is a provider's account: 'apple' or 'google' with the ID token's sub, or 'email' with the
+-- address in lower case. id = the saves id it signs in to (the bearer secret). A login maps to one id; an id may have many.
+CREATE TABLE IF NOT EXISTS logins (provider TEXT NOT NULL, subject TEXT NOT NULL, id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (provider, subject));
+CREATE INDEX IF NOT EXISTS logins_id ON logins (id);
+-- The emailed 6-digit sign-in code, one per address: hash = SHA-256 hex of "email:code", expires_at = ms since 1970 (10 minutes),
+-- tries = wrong codes checked so far (five kill it). A new code replaces hash, expires_at and tries; a sign-in deletes the row.
+-- sent_at, sends = the hour the address's codes are counted from (ms) and how many were sent in it (five an hour);
+-- day_at, day_sends = the same for the day (ten a day). A send deletes the rows whose sent_at is a day old.
+CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL, sent_at INTEGER NOT NULL, sends INTEGER NOT NULL, day_at INTEGER NOT NULL, day_sends INTEGER NOT NULL);
+-- An id dropped when two accounts became one at sign-in. Its devices get 410 merged from save, load, link, profile and signin
+-- (forget still deletes its save),
+-- and are asked to sign in; they are never handed the kept id.
+CREATE TABLE IF NOT EXISTS merged (id TEXT PRIMARY KEY, at TEXT NOT NULL);
+-- logins, email_codes and merged are not on the live DB yet. Run before deploying the worker that reads them (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then /api/code and /api/signin answer 503, and so do save, load, link and profile (they look up merged first).
+
+-- Boards (#257). scores: one row a player a board (worker.js BOARDS), pid the public id. score only goes up; t = minus the
+-- ms it was reached, so an earlier score ranks first and the rank order (score, t, pid), all descending, is one index
+-- range both ways (around me is two row-value seeks). Global boards hold only what the server replayed (daily: Daily
+-- Table days cleared, streak: the longest run of Daily days each cleared on its own day, scen: scenarios cleared); cups
+-- and unbeaten are self-reported and shown to friends only.
+CREATE TABLE IF NOT EXISTS scores (board TEXT NOT NULL, pid TEXT NOT NULL, score INTEGER NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (board, pid)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS scores_rank ON scores (board, score, t);
+-- Players a board a score, kept by the triggers below in the same transaction as the score: a rank is 1 + the players
+-- on higher scores, read from at most one row a score value instead of counting the board. Not for the self-reported
+-- boards, whose friends view ranks the friends itself.
+CREATE TABLE IF NOT EXISTS buckets (board TEXT NOT NULL, score INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (board, score)) WITHOUT ROWID;
+CREATE TRIGGER IF NOT EXISTS scores_in AFTER INSERT ON scores WHEN NEW.board NOT IN ('cups', 'unbeaten') BEGIN
+  INSERT INTO buckets (board, score, n) VALUES (NEW.board, NEW.score, 1) ON CONFLICT DO UPDATE SET n = n + 1;
+END;
+CREATE TRIGGER IF NOT EXISTS scores_up AFTER UPDATE OF score ON scores WHEN NEW.board NOT IN ('cups', 'unbeaten') BEGIN
+  UPDATE buckets SET n = n - 1 WHERE board = OLD.board AND score = OLD.score;
+  INSERT INTO buckets (board, score, n) VALUES (NEW.board, NEW.score, 1) ON CONFLICT DO UPDATE SET n = n + 1;
+END;
+CREATE TRIGGER IF NOT EXISTS scores_out AFTER DELETE ON scores WHEN OLD.board NOT IN ('cups', 'unbeaten') BEGIN
+  UPDATE buckets SET n = n - 1 WHERE board = OLD.board AND score = OLD.score;
+END;
+-- The replayed clears behind the global boards: kind 'daily' (key = the day, only taken on its own day) or 'scen' (key =
+-- the scenario id). The counts and the streak are worked out from these.
+CREATE TABLE IF NOT EXISTS clears (pid TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (pid, kind, key)) WITHOUT ROWID;
+-- A player's UTC offset in minutes, the one a Daily clear's day is checked in, and the ms it was set: it changes at most
+-- once a week (worker.js today).
+CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t INTEGER NOT NULL) WITHOUT ROWID;
+-- scores, buckets, clears and zones are not on the live DB yet. Run before the app uses them (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then /api/score and /api/board answer 503.
+
 -- Live friend matches (#249). code = the match's id (8 chars, same alphabet as the ids): the match server's name and the
 -- only id in its socket's URL. host and guest = public ids (players.pid); game 8 or 9; race = frames to win; call_all 1 =
 -- call every shot, 0 = call the 8 only; seed = where the match's racks come from (src/online/replay.ts). An invite until

@@ -29,6 +29,8 @@ import { checkoutLink } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { codeOf } from './src/online/friends';
+import { scoreCall, sendClears } from './src/online/device';
+import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
 import { Live } from './src/ui/screens/Live';
@@ -39,7 +41,7 @@ export default function App() {
   // The unlock (src/account/unlock.ts) checks RevenueCat at launch and follows its updates (a purchase, a refund).
   const [pulls, setPulls] = useState(0), [full, setFull] = useState(unlock.full);
   useEffect(() => {
-    cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake();
+    cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake(); sendClears(); // the board clears a lost connection put off
     unlock.onChange(setFull); unlock.start();
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();
@@ -87,7 +89,8 @@ function Root({ full }: { full: boolean }) {
   const play = (i: number) => open('scenario', () => { setScen(i); show('scenario'); });
   // A scenario cleared: its new stars pay once, and only when saved; a first clear also counts toward the feats.
   // shortcut: tries start again when the scenario is left, so the par star can be retried from 1; keep them per table if that matters.
-  const cleared = (s: Scenario, tries: number, guideOff: boolean): Clear => {
+  const cleared = (s: Scenario, tries: number, guideOff: boolean, shot: Shot): Clear => {
+    scoreCall({ scen: s.id, cue: profile().cue, shot }); // every clear: the board counts each table once, and old clears get on it this way
     const had = stars[s.id] ?? 0, c = clear(s, had, tries, guideOff, profile().cue);
     if (!c.n) return { ...c, saved: true };
     const now = { ...stars, [s.id]: c.bits };
@@ -117,7 +120,8 @@ function Root({ full }: { full: boolean }) {
   const chalk = (won: boolean, m: Pay): Pay => { const r = chalkResult(daily, won, m); if (r.state === daily || profileDamaged() || !saveDaily(r.state)) return { xp: 0, coins: 0 }; spent.current = daily; setDaily(r.state); return r.extra; };
   const unchalk = () => { const d = spent.current; spent.current = null; if (d && saveDaily(d)) setDaily(d); };
   const dayScen = SCENARIOS[dailyPick(day, SCENARIOS)];
-  const dayCleared = (tries: number, guideOff: boolean): Clear => { // like cleared: pay only what was saved
+  const dayCleared = (tries: number, guideOff: boolean, shot: Shot): Clear => { // like cleared: pay only what was saved
+    scoreCall({ daily: day, tz: -new Date().getTimezoneOffset(), cue: profile().cue, shot });
     const c = dailyClear(daily.stars[day] ?? 0, starsFor(dayScen, tries, guideOff));
     if (!c.n) return { ...c, saved: true };
     const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };
@@ -204,7 +208,7 @@ function Root({ full }: { full: boolean }) {
     <StatusBar style="light" />
     {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} change={change} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onQuit={() => go('home')} />
       : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
-      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
+      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'live' ? <Live key={live} code={live} set={set} change={change} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />

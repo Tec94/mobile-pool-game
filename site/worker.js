@@ -1,7 +1,12 @@
-import { current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, TERMS } from '../src/online/protocol.ts';
+import { BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
+import { clears, cueOf } from '../src/online/clear.ts';
+import { SCENARIOS } from '../src/scenarios/scenarios.ts';
+import { dailyPick, isDay } from '../src/daily/daily.ts';
+import { CUPS } from '../src/tournament/bracket.ts';
+import { FEATS } from '../src/progress/profile.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -135,12 +140,18 @@ async function read(body, max = MAX) {
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
 const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // settings are per device: never synced
 // 256 KB: a maxed save is 27 KB at 3 years and the Daily history adds about 7 KB a year.
-const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000;
+const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000, HOUR = 3600000, DAY = 24 * HOUR;
 const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B32[b & 31]).join('');
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
+// A dropped id (merged at sign-in): save, load, link, profile, friends and boards answer 410 merged once the input is checked, so its
+// devices are asked to sign in (signin answers them only with a login's id) and are never handed the kept id otherwise.
+// forget still deletes its save: the player may remove progress nobody can reach any more.
+const gone = (DB, id) => DB.prepare('SELECT 1 AS k FROM merged WHERE id = ?').bind(id).first('k');
+const MERGED = { error: 'merged' };
+const LIMITS = { '/api/redeem': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
-const batch = async (DB, list) => { const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
+const batch = async (DB, list) => { if (!list.length) return []; const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
 // Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
 const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === FILES.length
   && FILES.every(k => d[k] === null || (typeof d[k] === 'string' && isJson(d[k])));
@@ -149,15 +160,16 @@ const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(da
 
 // PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code },
 // the online players: POST /api/profile, POST /api/player (players below), friends: POST /api/friends, POST /api/friend,
-// and invites: POST /api/invites, POST /api/invite.
+// invites: POST /api/invites, POST /api/invite, sign-in: POST /api/code, POST /api/signin (signin below), and boards:
+// POST /api/score, POST /api/board.
 // Every database trouble (a missing table before the migration too) is a 503: never an answer the app could take as stored.
 async function saves(req, env) {
   const url = new URL(req.url), path = url.pathname, say = (body, status = 200) => Response.json(body, { status, headers: API });
   const origin = req.headers.get('origin'); // the web app is same origin, the native apps send none
   if (origin && origin !== url.origin) return say({ error: 'origin' }, 403);
   const ip = { key: req.headers.get('cf-connecting-ip') || 'none' };
-  if (!(await (path === '/api/redeem' ? env.REDEEM : env.SAVES).limit(ip)).success) return say({ error: 'slow' }, 429);
-  const max = path === '/api/save' ? SAVE_MAX : SMALL;
+  if (!(await env[LIMITS[path] ?? 'SAVES'].limit(ip)).success) return say({ error: 'slow' }, 429);
+  const max = path === '/api/save' ? SAVE_MAX : path === '/api/signin' ? MAX : SMALL; // an ID token is 1 to 2 KB
   if (+req.headers.get('content-length') > max) return say({ error: 'size' }, 413);
   const bytes = await read(req.body, max).catch(() => null);
   if (bytes === false) return say({ error: 'size' }, 413);
@@ -167,8 +179,11 @@ async function saves(req, env) {
   const stored = async id => { const row = await DB.prepare('SELECT rev, data FROM saves WHERE id = ?').bind(id).first(); return row && { rev: row.rev, data: JSON.parse(row.data) }; };
   try {
     if (path === '/api/profile' || path === '/api/player') return await players(path, body, env, ip, say);
+    if (path === '/api/code') return await sendCode(body, env, say, now);
+    if (path === '/api/signin') return await signin(body, env, say, now);
     if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, ip, say);
     if (path === '/api/invites' || path === '/api/invite') return await invites(path, body, env, say);
+    if (path === '/api/score' || path === '/api/board') return await boards(path, body, env, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -179,12 +194,12 @@ async function saves(req, env) {
     }
     const id = upper(body.id, ID);
     if (!id) return say({ error: 'id' }, 400);
-    if (path === '/api/load') { const row = await stored(id); return row ? say(row) : say({ error: 'none' }, 404); }
     if (path === '/api/forget') { // a batch is one transaction: no code is left that hands out a deleted id
-      const done = await DB.batch([DB.prepare('DELETE FROM codes WHERE id = ?').bind(id), DB.prepare('DELETE FROM saves WHERE id = ?').bind(id)]);
-      if (done.some(r => r?.success === false)) throw Error('db');
+      await batch(DB, [DB.prepare('DELETE FROM codes WHERE id = ?').bind(id), DB.prepare('DELETE FROM saves WHERE id = ?').bind(id)]);
       return say({ ok: true });
     }
+    if (await gone(DB, id)) return say(MERGED, 410);
+    if (path === '/api/load') { const row = await stored(id); return row ? say(row) : say({ error: 'none' }, 404); }
     if (path === '/api/link') {
       const code = random(8), expires = now + CODE_MS;
       // One statement: no save row, no code. A clash with a live code (1 in 2^40) throws: a 503 the app tries again.
@@ -227,6 +242,7 @@ async function players(path, body, env, ip, say) {
   if (!id) return say({ error: 'id' }, 400);
   if (band !== null && !BANDS.includes(band)) return say({ error: 'body' }, 400);
   if (picked && 'reason' in picked) return say({ error: 'name', reason: picked.reason }, 400);
+  if (await gone(DB, id)) return say(MERGED, 410);
   // shortcut: the server does not ask RevenueCat whether this player has the unlock; the queue and match servers check
   // it when they take a player (#249, #255), and nothing here is worth more than a name.
   const accept = body.terms === TERMS; // a call that accepts the terms makes the profile; any other needs them accepted already
@@ -244,6 +260,177 @@ async function players(path, body, env, ip, say) {
   return say({ pid: row.pid, code: row.code, name: shown(row), band: row.band, named: !!row.name });
 }
 
+// Optional sign-in (#258): no passwords, no auth vendor. POST /api/code { email } emails a 6-digit code; POST /api/signin proves
+// a login (an Apple or Google ID token, or that code) and answers the id it belongs to. Called from saves(), so they share its
+// rules (origin, size, JSON, the 503 for every database trouble), each with its own limiter (SEND, SIGNIN).
+const hex = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), b => b.toString(16).padStart(2, '0')).join('');
+const emailOf = v => { const e = typeof v === 'string' ? v.trim().toLowerCase() : ''; return e.length <= 254 && EMAIL.test(e) ? e : null; };
+async function sendCode(body, env, say, now) {
+  const email = emailOf(body.email);
+  if (!email) return say({ error: 'email' }, 400);
+  // Rows whose hour began a day ago hold no live code and no count (no cron, as /api/link cleans codes): gone first.
+  await run(env.DB.prepare('DELETE FROM email_codes WHERE sent_at <= ?').bind(now - DAY));
+  // One code a minute to an address (expires_at is ten minutes after the send: slow, "wait a minute"), five an hour (sends
+  // since sent_at) and ten a day (day_sends since day_at: later, "try again later"), and SENDTOTAL codes a minute in all:
+  // each one emails someone, and the per-IP SEND limit counts per location.
+  const last = await env.DB.prepare('SELECT expires_at, sent_at, sends, day_at, day_sends FROM email_codes WHERE email = ?').bind(email).first();
+  if (last && last.expires_at > now + CODE_MS - 60000) return say({ error: 'slow' }, 429);
+  if (last && ((last.sent_at > now - HOUR && last.sends >= 5) || (last.day_at > now - DAY && last.day_sends >= 10))) return say({ error: 'later' }, 429);
+  if (!(await env.SENDTOTAL.limit({ key: 'all' })).success) return say({ error: 'slow' }, 429);
+  let n; do n = crypto.getRandomValues(new Uint32Array(1))[0]; while (n >= 4294000000); // a multiple of 10^6 below 2^32: every code as likely
+  const code = String(n % 1e6).padStart(6, '0');
+  // Sent first: a send that throws (no EMAIL binding too) keeps no row, and any earlier code still works.
+  try {
+    await env.EMAIL.send({ to: email, from: { email: 'signin@runout.win', name: 'Runout' }, subject: `${code} is your Runout code`,
+      text: `Your Runout sign-in code is ${code}. It works for 10 minutes.\n\nIf you did not ask for it, ignore this email.`,
+      html: `<p>Your Runout sign-in code is <b style="font-size:24px;letter-spacing:2px">${code}</b>. It works for 10 minutes.</p><p>If you did not ask for it, ignore this email.</p>` });
+  } catch { return say({ error: 'send' }, 503); }
+  // shortcut: two sends at once both pass the hour and day checks, so a burst may send a code or two past the caps; the
+  // SEND and SENDTOTAL limits bound it. Reserve the count before the send if that matters.
+  const counted = (at, n) => `${n} = CASE WHEN ${at} > ? THEN ${n} + 1 ELSE 1 END, ${at} = CASE WHEN ${at} > ? THEN ${at} ELSE excluded.${at} END`; // a window: counted on, or a new one
+  await run(env.DB.prepare(`INSERT INTO email_codes (email, hash, expires_at, tries, sent_at, sends, day_at, day_sends) VALUES (?, ?, ?, 0, ?, 1, ?, 1) ON CONFLICT(email) DO UPDATE SET hash = excluded.hash,
+    expires_at = excluded.expires_at, tries = 0, ${counted('sent_at', 'sends')}, ${counted('day_at', 'day_sends')}`)
+    .bind(email, await hex(`${email}:${code}`), now + CODE_MS, now, now, now - HOUR, now - HOUR, now - DAY, now - DAY));
+  return say({ ok: true });
+}
+
+// Apple's and Google's ID tokens: RS256 only, checked against the provider's published keys.
+// https://developer.apple.com/documentation/signinwithapple/verifying-a-user ; https://developers.google.com/identity/sign-in/web/backend-auth
+const PROVIDERS = {
+  apple: { keys: 'https://appleid.apple.com/auth/keys', iss: ['https://appleid.apple.com'] },
+  google: { keys: 'https://www.googleapis.com/oauth2/v3/certs', iss: ['accounts.google.com', 'https://accounts.google.com'] },
+};
+// shortcut: the key sets live in this isolate's memory, fetched again only for an unknown kid and at most once a minute
+// (a rotation shows up as one), never on a timer; use Cache-Control max-age if a provider starts dropping keys before new tokens stop using them.
+const jwks = { apple: { at: 0, keys: new Map() }, google: { at: 0, keys: new Map() } };
+const b64url = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const RSA = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+async function keyOf(provider, kid, now) {
+  const set = jwks[provider];
+  if (!set.keys.has(kid) && now - set.at > 60000) {
+    set.at = now; // before the fetch: a provider that is down is asked again in a minute, not on every sign-in
+    const r = await fetch(PROVIDERS[provider].keys, { signal: AbortSignal.timeout(4000) }); // down: throws, a 503
+    if (!r.ok) throw Error('keys');
+    const keys = new Map();
+    for (const k of (await r.json())?.keys ?? []) {
+      // A key this runtime cannot import is skipped: the others still verify.
+      if (k?.kty === 'RSA' && typeof k.kid === 'string') await crypto.subtle.importKey('jwk', { kty: 'RSA', n: k.n, e: k.e }, RSA, false, ['verify']).then(c => keys.set(k.kid, c), () => {});
+    }
+    set.keys = keys;
+  }
+  // No key set yet (the provider unreachable, asked again in a minute): a 503, not a token refused for a check never made.
+  if (!set.keys.size) throw Error('keys');
+  return set.keys.get(kid) ?? null;
+}
+// The token's sub, or null for any token that is not the provider's, for this app, and current.
+async function subOf(token, provider, auds, now) {
+  if (typeof token !== 'string') return null; // its length is bounded by the 4 KB body
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  let head, claims, sig;
+  try { [head, claims] = parts.slice(0, 2).map(p => JSON.parse(new TextDecoder().decode(b64url(p)))); sig = b64url(parts[2]); } catch { return null; }
+  if (head?.alg !== 'RS256' || typeof head.kid !== 'string' || !claims || typeof claims !== 'object') return null;
+  const key = await keyOf(provider, head.kid, now);
+  if (!key || !(await crypto.subtle.verify(RSA, key, sig, new TextEncoder().encode(`${parts[0]}.${parts[1]}`)))) return null;
+  const { iss, aud, sub, exp, iat } = claims;
+  return PROVIDERS[provider].iss.includes(iss) && typeof aud === 'string' && auds.includes(aud) && exp * 1000 > now && iat * 1000 <= now + 60000
+    && typeof sub === 'string' && sub.length > 0 && sub.length <= 255 ? sub : null;
+}
+const list = v => (v ?? '').split(',').map(a => a.trim()).filter(Boolean);
+
+// The unlock follows the kept id when only the dropped one has it (custom app user ids never merge purchases on logIn).
+// RevenueCat API v2 (https://www.revenuecat.com/docs/api-v2/customer): GET .../customers/{id} lists active_entitlements by
+// entitlement id (404: never seen, so none); POST .../customers { id } creates a customer (201; 409 = it exists), since the
+// transfer's target may be an id RevenueCat never saw (an app that never configured with it); and
+// POST .../customers/{id}/actions/transfer { target_customer_id } moves its purchases. The key needs
+// customer_information:customers:read_write, :subscriptions:read_write and :purchases:read_write. Throws on any other
+// answer: a 503, and nothing merged. true = moved.
+async function moveUnlock(env, from, to) {
+  // Fails closed: a deploy without the key must not merge an unlock away. 'off' skips RevenueCat: tests and local dev
+  // (wrangler dev --var RC_SECRET:off) only, never in production.
+  if (from === to || env.RC_SECRET === 'off') return false;
+  if (!env.RC_SECRET) throw Error('RC_SECRET unset');
+  const rc = (path, init = {}) => fetch(`https://api.revenuecat.com/v2/projects/${env.RC_PROJECT || 'projd82ae39b'}/customers${path}`,
+    { ...init, headers: { authorization: `Bearer ${env.RC_SECRET}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000) });
+  // The project's only entitlement is full (entla34ce55f09), so the first page of the list holds it. null = never seen.
+  const owns = async id => { const r = await rc(`/${id}`); if (r.status === 404) return null; if (!r.ok) throw Error('store'); return !!(await r.json())?.active_entitlements?.items?.some(e => e?.entitlement_id === 'entla34ce55f09'); };
+  const [has, had] = await Promise.all([owns(from), owns(to)]);
+  if (!has || had) return false;
+  if (had === null) { const r = await rc('', { method: 'POST', body: JSON.stringify({ id: to }) }); if (!r.ok && r.status !== 409) throw Error('store'); }
+  if (!(await rc(`/${from}/actions/transfer`, { method: 'POST', body: JSON.stringify({ target_customer_id: to }) })).ok) throw Error('store');
+  return true;
+}
+
+const live = 'AND NOT EXISTS (SELECT 1 FROM merged WHERE id = ?)'; // a statement's guard: that id is not dropped
+// POST /api/signin { id, provider, token?, email?, code?, keep?, band? } (#258). The login's id is answered; a login another id
+// holds asks which progress to keep (409 choose, with that id's XP), then keep 'login' or 'device' makes the two ids one.
+async function signin(body, env, say, now) {
+  const DB = env.DB, id = upper(body.id, ID), { provider } = body, keep = body.keep ?? null, sent = body.band ?? null;
+  if (!id || !['apple', 'google', 'email'].includes(provider) || ![null, 'login', 'device'].includes(keep) || (sent !== null && !BANDS.includes(sent))) return say({ error: 'body' }, 400);
+  const dead = await gone(DB, id); // a dropped id's device signs in to get the kept id: only a login some id holds answers it
+  // 13 and over only. Sign-in is how a lost device gets its progress back, so it needs no Online profile: the band is the
+  // id's Online one when that is known (a known row always wins, so nobody gets older by saying so), else the one the
+  // device sends (its store's or its birth year's, as Online asks). Neither known: 403 online, and the app asks the age.
+  const row = await DB.prepare('SELECT band FROM players WHERE id = ?').bind(id).first('band');
+  const band = BANDS.includes(row) && row !== 'unknown' ? row : sent;
+  if (band === null || band === 'unknown' || band === 'under13') return say({ error: band === 'under13' ? 'age' : 'online' }, 403);
+  // spend: the email code goes with the answer that uses it (single use); guard = a condition (and its ids) it holds under.
+  let subject, spend = () => [];
+  if (provider === 'email') {
+    const email = emailOf(body.email), code = typeof body.code === 'string' && /^\d{6}$/.test(body.code) ? body.code : null;
+    // A wrong code takes a try in the same statement that reads the hash, so guesses sent at once never see a count before
+    // the others' (five wrong ones kill it). The right one takes none: the 409 choose round and its retries cost nothing.
+    const want = email && code && await hex(`${email}:${code}`);
+    const hash = want && await DB.prepare('UPDATE email_codes SET tries = tries + (hash != ?) WHERE email = ? AND expires_at > ? AND tries < 5 RETURNING hash').bind(want, email, now).first('hash');
+    if (!hash || hash !== want) return say({ error: 'code' }, 401);
+    subject = email; spend = (guard = '', ...ids) => [DB.prepare(`DELETE FROM email_codes WHERE email = ? ${guard}`).bind(email, ...ids)];
+  } else {
+    const auds = provider === 'apple' ? list(env.APPLE_AUD ?? 'com.tec94.pool') : list(env.GOOGLE_AUD);
+    if (!auds.length) return say({ error: 'provider' }, 400); // Google is off until its client ids are set
+    subject = await subOf(body.token, provider, auds, now);
+    if (!subject) return say({ error: 'token' }, 401);
+  }
+  const loginId = () => DB.prepare('SELECT id FROM logins WHERE provider = ? AND subject = ?').bind(provider, subject).first('id');
+  const held = await loginId();
+  // The login's id is under 13 (its Online band, known after the login was made): no sign-in to it, keep login or device.
+  if (held && held !== id && await DB.prepare('SELECT band FROM players WHERE id = ?').bind(held).first('band') === 'under13') return say({ error: 'age' }, 403);
+  // Another id holds the login and the device has not answered yet: which progress to keep. The code is not spent: the
+  // answer comes back with it.
+  if (held && held !== id && !keep) {
+    let xp = 0; try { xp = JSON.parse(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(held).first('p'))?.xp; } catch {}
+    return say({ error: 'choose', theirs: Number.isFinite(xp) && xp > 0 ? xp : 0 }, 409);
+  }
+  // A dropped id: asked like any device (above), then answered the login's id whatever it keeps (keep device puts this
+  // device's files on that id, src/account/signin.ts), merging nothing. Its unlock, bought after the merge, follows first.
+  if (dead) {
+    if (!held) return say(MERGED, 410);
+    const moved = await moveUnlock(env, id, held);
+    await batch(DB, spend());
+    return say({ id: held, moved });
+  }
+  if (held && held !== id) {
+    const [kept, dropped] = keep === 'login' ? [held, id] : [id, held];
+    // First: a store that fails changes nothing here. A transfer whose batch then fails is healed by the retry: the kept id
+    // has the unlock by then, so nothing moves again and the merge goes through.
+    // shortcut: two opposite merges at once may both transfer before one batch is refused; RevenueCat then holds the unlock
+    // on the id that was dropped first. Rare (one player, two devices, the same second); a transfer back if it shows up.
+    const moved = await moveUnlock(env, dropped, kept);
+    // One batch: every login of the dropped id (this one too, on keep device) now signs in to the kept id. Each statement
+    // holds only while the kept id is not itself dropped, so two opposite merges at once never drop both ids.
+    await batch(DB, [DB.prepare(`UPDATE logins SET id = ? WHERE id = ? ${live}`).bind(kept, dropped, kept),
+      DB.prepare(`INSERT INTO merged (id, at) SELECT ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(dropped, new Date(now).toISOString(), kept),
+      DB.prepare(`DELETE FROM codes WHERE id = ? ${live}`).bind(dropped, kept), ...spend(live, kept)]);
+    // The test d1 answers no meta.changes: read back that the dropped id is merged now and the login is the kept id's. Not:
+    // another sign-in got there first (the other merge, or the login moved on), and the retry asks again from what is
+    // there now (the code is kept for it when the batch did not run).
+    if (!(await gone(DB, dropped)) || (await loginId()) !== kept) return say({ error: 'retry' }, 409);
+    return say({ id: kept, moved });
+  }
+  if (held) { await batch(DB, spend()); return say({ id }); }
+  // A first login, only while this id is not dropped (a merge elsewhere in the meantime): then 410, as for a dropped id.
+  await batch(DB, [DB.prepare(`INSERT INTO logins (provider, subject, id, created_at) SELECT ?, ?, ?, ? WHERE 1 ${live}`).bind(provider, subject, id, new Date(now).toISOString(), id), ...spend(live, id)]);
+  return (await gone(DB, id)) ? say(MERGED, 410) : say({ id });
+}
 // Friends (#247): POST /api/friends { id } lists; POST /api/friend { id, add: code } | { id, remove: pid } | { id, block: pid }
 // changes, then lists. The answer is { friends: [{ pid, name, online }] }. Called from saves(), like players(). A friendship is
 // mutual (one row each way); a block ends it and stops the blocked player adding the blocker, and a blocked player gets the
@@ -261,6 +448,7 @@ async function friends(path, body, env, ip, say) {
   const them = act === 'add' ? upper(body.add, CODE) : act ? upper(body[act], PID) : null;
   if (act && !them) return say({ error: act === 'add' ? 'code' : 'pid' }, 400);
   if (act === 'add' && !(await env.REDEEM.limit(ip)).success) return say({ error: 'slow' }, 429); // a code is guessed like a link code
+  if (await gone(DB, id)) return say(MERGED, 410); // a dropped id has no friends: its devices are asked to sign in
   const me = await DB.prepare('SELECT pid, code, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403); // no profile yet, or terms that changed since
   const now = Date.now(); // the screen polls every 30 s: write seen only when it is older than that
@@ -335,6 +523,111 @@ async function invites(path, body, env, say) {
   const { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, p.pid, p.name, p.band FROM matches m JOIN players p ON p.pid = m.host
     WHERE m.guest = ? AND m.accepted IS NULL AND m.created > ? ORDER BY m.created DESC LIMIT 20`).bind(me.pid, now - OPEN_MS).all();
   return say({ invites: results.map(r => ({ match: r.code, from: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all })) });
+}
+
+// Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
+// replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
+// and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view, n } answers a Standing (the shapes are in
+// src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board
+// strictly ahead of the player below it (pct, a whole percent, rounded up to at most 99: the player is on the board too); in the friends view the rank among those friends. Called from saves(),
+// like players(), so the same origin, SAVES limit, 1 KB cap and 503 apply. Names go through shown(); the secret id never leaves.
+// shortcut: blocks do not hide players on the global boards (a block already ends the friendship, so friends views are
+// clean); filter them when the global top shows names that matter (#251 moderation).
+const TOP = 1000;
+// The Daily day open to a player now: today where they are. tz = the device's offset, minutes east of UTC (UTC-12 to
+// UTC+14), and a day starts at 04:00 (daily.ts dayKey). So the streak counts clears sent on their own day, never a missed
+// day cleared later (which the game's own streak allows). The offset is kept (zones): for a WEEK after it was set, the day
+// is judged in it whatever the device says (a traveller's clear sent while the two zones' days differ is refused), then a
+// new offset replaces it. The zone is written in the clear's own batch and the clear only lands if its zone is the one
+// kept, so requests in several zones at once take one day, not one each.
+// shortcut: a player who moves their offset on purpose still gains at most one day a week; a server clock per player would close it.
+const today = (now, tz) => new Date(now + tz * 6e4 - 4 * 36e5).toISOString().slice(0, 10), WEEK = 7 * 864e5;
+const shotOf = s => s && typeof s === 'object' && ['ang', 'speed', 'a', 'b'].every(k => typeof s[k] === 'number') && ['number', 'undefined'].includes(typeof s.elev)
+  ? { ang: s.ang, speed: s.speed, a: s.a, b: s.b, elev: s.elev ?? 0 } : null;
+// A score only goes up; t = minus the ms it was reached (schema.sql scores).
+const UP = 'ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t WHERE excluded.score > score';
+const COUNT = `INSERT INTO scores (board, pid, score, t) SELECT ?1, ?2, COUNT(*), ?3 FROM clears WHERE pid = ?2 AND kind = ?1 ${UP}`;
+// The run of Daily days around the one just taken: back from it and on from it, one primary-key seek a day.
+const runOf = dir => `SELECT ?2 UNION ALL SELECT date(d, '${dir} day') FROM r${dir[0] === '-' ? 'b' : 'f'} WHERE EXISTS (SELECT 1 FROM clears WHERE pid = ?1 AND kind = 'daily' AND key = date(d, '${dir} day'))`;
+const STREAK = `WITH RECURSIVE rb(d) AS (${runOf('-1')}), rf(d) AS (${runOf('+1')})
+  INSERT INTO scores (board, pid, score, t) SELECT 'streak', ?1, (SELECT COUNT(*) FROM rb) + (SELECT COUNT(*) FROM rf) - 1, ?3
+  WHERE EXISTS (SELECT 1 FROM clears WHERE pid = ?1 AND kind = 'daily' AND key = ?2) ${UP}`;
+// The zone a Daily day was judged in (?2, at ms ?3): a new one only replaces a kept one a week old. The clear (day ?3)
+// lands only if its zone is the one kept.
+const ZONE = `INSERT INTO zones (pid, tz, t) VALUES (?1, ?2, ?3) ON CONFLICT (pid) DO UPDATE SET tz = excluded.tz, t = excluded.t WHERE excluded.tz != tz AND excluded.t - t >= ${WEEK}`;
+const DAY_CLEAR = "INSERT OR IGNORE INTO clears (pid, kind, key) SELECT ?1, 'daily', ?3 WHERE EXISTS (SELECT 1 FROM zones WHERE pid = ?1 AND tz = ?2)";
+const ROW = 'SELECT s.pid, s.score, s.t, p.name, p.band FROM scores s CROSS JOIN players p ON p.pid = s.pid';
+async function boards(path, body, env, say) {
+  const DB = env.DB, id = upper(body.id, ID), now = Date.now();
+  if (!id) return say({ error: 'id' }, 400);
+  const b = body.board, view = body.view, n = body.n, kinds = path === '/api/score' ? ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)) : [], kind = kinds[0];
+  let table = null, shot = null;
+  if (path === '/api/board') {
+    if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view) || !(Number.isInteger(n) && n >= 1 && n <= ROWS)) return say({ error: 'body' }, 400);
+    if (BOARDS[b] && view !== 'friends') return say({ error: 'friends' }, 403);
+  } else if (kinds.length !== 1) return say({ error: 'body' }, 400);
+  else if (kind === 'cups') {
+    const ok = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
+    if (!ok(body.cups, CUPS.length) || !ok(body.unbeaten, FEATS.unbeaten.count)) return say({ error: 'body' }, 400);
+  } else {
+    const key = body[kind];
+    table = typeof key !== 'string' ? null : kind === 'scen' ? SCENARIOS.find(s => s.id === key) : isDay(key) ? SCENARIOS[dailyPick(key, SCENARIOS)] : null;
+    shot = shotOf(body.shot);
+    if (!table || !shot || typeof body.cue !== 'string' || (kind === 'daily' && !(Number.isInteger(body.tz) && body.tz >= -720 && body.tz <= 840))) return say({ error: 'body' }, 400);
+  }
+  // shortcut: as /api/profile, the server does not ask RevenueCat whether this player has the unlock; the queue and match
+  // servers check it when they take a player (#249, #255), and the boards should check it then too.
+  if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no boards, its devices are asked to sign in
+  const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
+  if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  if (kind === 'cups') {
+    const set = 'INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t WHERE excluded.score != score';
+    await batch(DB, [DB.prepare(set).bind('cups', me.pid, body.cups, -now), DB.prepare(set).bind('unbeaten', me.pid, body.unbeaten, -now)]); // as the player's save says: a lost streak goes down
+    return say({ ok: true });
+  }
+  let tz = body.tz;
+  if (kind === 'daily') {
+    const zone = await DB.prepare('SELECT tz, t FROM zones WHERE pid = ?').bind(me.pid).first();
+    if (zone && now - zone.t < WEEK) tz = zone.tz;
+    if (body.daily !== today(now, tz)) return say({ error: 'day' }, 409);
+  }
+  if (table) {
+    // The cue must be one the player's saved profile owns, with its tuning there: the shot is replayed on that cue. The save
+    // is written by the client, so this keeps honest players on their own cue and is not a security boundary.
+    const cue = cueOf(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(id).first('p'), body.cue);
+    if (!cue) return say({ error: 'cue' }, 403);
+    if (!clears(table, shot, cue)) return say({ error: 'replay' }, 400);
+    const add = kind === 'daily' ? [DB.prepare(ZONE).bind(me.pid, tz, now), DB.prepare(DAY_CLEAR).bind(me.pid, tz, body.daily)]
+      : [DB.prepare('INSERT OR IGNORE INTO clears (pid, kind, key) VALUES (?, ?, ?)').bind(me.pid, kind, body.scen)];
+    const done = await batch(DB, [...add, DB.prepare(COUNT).bind(kind, me.pid, -now), ...(kind === 'daily' ? [DB.prepare(STREAK).bind(me.pid, body.daily, -now)] : [])]);
+    // No clear written: the day was taken already, or another request set another zone first (its day may not be this one).
+    if (kind === 'daily' && !done[1].meta.changes && !(await DB.prepare("SELECT 1 AS k FROM clears WHERE pid = ? AND kind = 'daily' AND key = ?").bind(me.pid, body.daily).first('k')))
+      return say({ error: 'day' }, 409);
+    return say({ ok: true });
+  }
+  const out = (rows, place = () => ({})) => say({ board: b, self: BOARDS[b], rows: rows.map(r => ({ pid: r.pid, name: shown(r), score: r.score, ...place(r), ...(r.pid === me.pid && { me: true }) })) });
+  const desc = 'ORDER BY s.score DESC, s.t DESC, s.pid DESC';
+  let results;
+  if (view === 'friends') { // the player and their friends (at most 200): one primary-key seek each, in the friends' order (CROSS JOIN)
+    ({ results } = await DB.prepare(`SELECT s.pid, s.score, s.t, p.name, p.band FROM friends f CROSS JOIN scores s ON s.board = ?1 AND s.pid = f.b CROSS JOIN players p ON p.pid = s.pid WHERE f.a = ?2
+      UNION ALL ${ROW} WHERE s.board = ?1 AND s.pid = ?2`).bind(b, me.pid).all());
+    results.sort((x, y) => y.score - x.score || y.t - x.t || (x.pid < y.pid ? 1 : -1));
+    return out(results, r => ({ rank: 1 + results.findIndex(x => x.score === r.score) })); // equal scores share a rank
+  }
+  if (view === 'top') ({ results } = await DB.prepare(`${ROW} WHERE s.board = ? ${desc} LIMIT ?`).bind(b, n).all());
+  else { // the player's row, then up to n - 1 above and below it (the app shows the n around it): two row-value seeks on the rank index
+    const mine = await DB.prepare(`${ROW} WHERE s.board = ? AND s.pid = ?`).bind(b, me.pid).first();
+    if (!mine) return out([]);
+    const k = [b, mine.score, mine.t, mine.pid, n - 1], key = '(s.score, s.t, s.pid)';
+    const [up, down] = await Promise.all([DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} > (?2, ?3, ?4) ORDER BY s.score, s.t, s.pid LIMIT ?5`).bind(...k).all(),
+      DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} < (?2, ?3, ?4) ${desc} LIMIT ?5`).bind(...k).all()]);
+    results = [...up.results.reverse(), mine, ...down.results];
+  }
+  // The rank of a score: 1 + the players on higher scores, from the buckets (one row a score value). Summed over the higher
+  // scores, so a score whose own bucket moved between the two reads still has a rank.
+  const counts = (await DB.prepare('SELECT score, n FROM buckets WHERE board = ? ORDER BY score DESC').bind(b).all()).results;
+  const total = counts.reduce((n, c) => n + c.n, 0), above = s => counts.reduce((n, c) => (c.score > s ? n + c.n : n), 0);
+  return out(results, r => { const rank = above(r.score) + 1; return rank <= TOP ? { rank } : { pct: Math.min(99, Math.ceil(100 * (rank - 1) / total)) }; });
 }
 
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
@@ -521,8 +814,8 @@ const MOVED = /^www\.runout\.win$|\.workers\.dev$/;
 // JSON with no redirect.
 const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] }, applinks: { details: [{ appIDs: ['T753GG3LAJ.com.tec94.pool'], components: [{ '/': '/f/*' }] }] } };
 // Android App Links: runout.win/f/ opens the app (app.json intentFilters) once Google checks this file against the signing key.
-// shortcut: fingerprint list empty until Jack copies the Play App Signing SHA-256 from Play Console > App integrity
-const FINGERPRINTS = [];
+// The Play App Signing key's SHA-256 (Play Console > App integrity > App signing): Play signs every install with it.
+const FINGERPRINTS = ['0D:6C:E7:6A:0F:BD:BC:4A:05:DA:78:DD:A8:14:11:41:A4:9F:1E:47:4F:76:89:F5:A6:20:07:F2:BC:3B:C8:17'];
 const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.tec94.pool', sha256_cert_fingerprints: FINGERPRINTS } }];
 // runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
@@ -549,7 +842,7 @@ const friendPage = code => new Response(`<!doctype html>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 

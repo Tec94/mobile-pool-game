@@ -22,6 +22,16 @@ public id and the shown name (`src/online/names.ts`, never an under-13 player's 
 and answer 503 until the `players` table is on the live D1 (the same `schema.sql` command; needs Jack's approval). Their
 tests use `test/d1.mjs`, whose `run()` answers no `meta.changes`: worker code it tests must not read them.
 
+Sign-in (#258, optional): `POST /api/code { email }` emails a 6-digit code (Cloudflare Email Service, the `EMAIL` binding)
+and `POST /api/signin { id, provider, token? | email + code, keep? }` checks an Apple or Google ID token (RS256 against the
+provider's keys) or that code and answers the id the login belongs to; a login another id holds answers 409 `choose` first,
+then `keep: 'login' | 'device'` merges the two ids (the dropped one goes in `merged`, and save, load, link and profile
+answer it 410; RevenueCat's transfer moves the unlock, creating the kept customer first when RevenueCat never saw it).
+A merge needs `RC_SECRET`: unset, it answers 503. `RC_SECRET=off` skips RevenueCat, for tests and local dev only
+(`npx wrangler dev --var RC_SECRET:off`), never in production. 13 and over only: the id's Online band, else
+the `band` the app sends (sign-in needs no Online profile). Same saves rules; the tables `logins`,
+`email_codes` and `merged` come with the same `schema.sql` command (needs Jack's approval), and until then these answer 503.
+
 Online (groundwork): `GET /api/version` answers the protocol version and the physics golden hashes from `src/online/protocol.ts`;
 `POST /api/version` with a hello `{ t: 'hello', v, golden }` answers 200, or 409 and a sentence for the player (update, or
 try again later when the app is newer than the server); a hello of another protocol gets the 409 whatever its other fields.

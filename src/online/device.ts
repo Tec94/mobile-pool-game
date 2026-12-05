@@ -2,11 +2,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { BASE, cloud } from '../account/device';
+import { MOVED } from '../account/signin';
 import { loadJson, saveJson } from '../progress/save';
+import { profile } from '../progress';
+import { featCount } from '../progress/profile';
+import { board, type Clear, keyOf, type Pending, readPending, report, sendAll } from './boards';
+import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
 import { type Act, friends, invite, invites, type Rules } from './friends';
 import { asking, type In, type Net, start, step } from './match';
-import { GOLDEN, parse, PROTOCOL } from './protocol';
+import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
 import { type Api, join as call, type Local, readLocal } from './profile';
 
 export const loadLocal = () => readLocal(JSON.parse(loadJson('online') ?? 'null'));
@@ -22,7 +27,11 @@ export async function storeBand(): Promise<Band> {
 }
 // called through a wrapper: the browser's fetch throws "Illegal invocation" with another this
 const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
-export const join = (local: Local, name?: string) => call(api, cloud.account().id, local, name);
+export const join = async (local: Local, name?: string) => {
+  const r = await call(api, cloud.account().id, local, name);
+  if (r === MOVED) cloud.merged(); // the id was dropped at a sign-in: Online and Account then ask to sign in
+  return r;
+};
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
 export const invitesCall = (decline?: string) => invites(api, cloud.account().id, decline);
 export const inviteCall = (act: ({ to: string } & Rules) | { accept: string }) => invite(api, cloud.account().id, act);
@@ -52,3 +61,23 @@ export function useNet(code: string) {
   return { net, feed, now: () => ref.current! };
 }
 export type Live = ReturnType<typeof useNet>;
+export const boardCall = (b: Board, view: View, n: number) => board(api, cloud.account().id, b, view, n);
+// Sent only once the player has set up online on this device, and never awaited.
+const online = () => loadLocal().terms === TERMS;
+// The clears not yet answered (boards.ts Pending), kept like online.json: per device, never synced. A clear that cannot
+// be saved is sent once, as it is.
+const loadPending = () => readPending(JSON.parse(loadJson('boards') ?? 'null'));
+let line = Promise.resolve();
+// Sends the pending clears (boards.ts sendAll): at launch (App.tsx), after a clear, and when the Boards screen opens.
+// A push is owed while the save syncs and has changed since the last one (src/account/sync.ts).
+export const sendClears = () => {
+  line = line.then(() => { const a = cloud.account(); return sendAll(api, a.id, dayKey(new Date()), a.sync && a.dirty, loadPending, p => { saveJson('boards', p, false); }); }).catch(() => {});
+};
+// A Daily or scenario clear (App.tsx): kept until the server answers it, so no connection only puts it off.
+export const scoreCall = (s: Clear) => {
+  if (!online()) return;
+  if (saveJson('boards', { ...loadPending(), [keyOf(s)]: { score: s } satisfies Pending }, false)) sendClears(); else report(api, cloud.account().id, s);
+};
+// The AI cups won (a gold is the title, src/tournament/bracket.ts medalOf) and the Unbeaten streak, as this save has them:
+// the feat's count, since the game keeps no streak past the feat's 5. Sent each time the Boards screen opens, so a lost one is not kept.
+export const reportSelf = () => { const p = profile(); if (online()) report(api, cloud.account().id, { cups: p.trophies.filter(m => m === 3).length, unbeaten: featCount(p, 'unbeaten') }); };
