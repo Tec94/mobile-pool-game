@@ -62,5 +62,4 @@ export const TERMS = 1;
 // POST /api/profile { id, terms?, band?, name? }: the owner's own profile, made on the first call that accepts the terms.
 // name = the name shown to others (src/online/names.ts shown); named = a typed name is stored.
 export interface Me { pid: string; name: string; band: string; named: boolean }
-// POST /api/player { pid }: what anyone may read of a player.
-export interface Player { pid: string; name: string }
+// POST /api/player { pid } answers { pid, name }: what anyone may read of a player. Nothing in the app reads it yet.

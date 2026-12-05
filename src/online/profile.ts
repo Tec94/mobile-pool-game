@@ -9,7 +9,7 @@ import { BANDS, type Band } from './age.ts';
 export interface Local { terms: number; band: Band | null }
 // terms: asked on the device; age: the store asked (a phone); year: the birth year asked (the web, or the store could not
 // say); join: the server makes or reads the profile; name: the name pick; hub: done.
-export type Step = 'terms' | 'age' | 'year' | 'join' | 'name' | 'hub';
+type Step = 'terms' | 'age' | 'year' | 'join' | 'name' | 'hub';
 // The server's band wins (another device may have read a younger one): under 13 never picks a name. web = no store.
 export const step = (local: Local, me: Me | null, web = false): Step =>
   local.terms !== TERMS ? 'terms' : !local.band ? (web ? 'year' : 'age') : local.band === 'unknown' ? 'year' : !me ? 'join'
