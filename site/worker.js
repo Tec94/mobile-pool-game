@@ -382,6 +382,8 @@ async function match(req, env) {
 // Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
 // A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
 // shortcut: no shot clock, no reconnect grace or forfeit, no live aim, chat, concede or rematch (#249's later tickets).
+// shortcut: a match's DO storage is never deleted and its matches row never expires, a few KB each; add a cost-guard
+// cron that deletes ended and stale ones when the match count or the storage bill grows.
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
