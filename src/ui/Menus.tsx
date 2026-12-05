@@ -1,5 +1,5 @@
 // The screens around a match, one file each in src/ui/screens: home, the setup of quick match and pass and play,
-// settings and the account, cues, learn, scenarios, the Daily Table, the tournament, online and the paywall. This file only routes.
+// settings, the account and sign-in, cues, learn, scenarios, the Daily Table, the tournament, online and the paywall. This file only routes.
 import type { What } from '../account/unlock';
 import type { Daily } from '../daily/daily';
 import type { Stars } from '../scenarios/scenarios';
@@ -13,11 +13,12 @@ import { Online } from './screens/Online';
 import { Paywall } from './screens/Paywall';
 import { Scenarios } from './screens/Scenarios';
 import { SettingsPage } from './screens/SettingsPage';
+import { SignIn } from './screens/SignIn';
 import { Setup } from './screens/Setup';
 import { Tournament, type TourProps } from './screens/Tournament';
 import { ChalkCount } from './shell';
 
-export type Screen = 'home' | 'settings' | 'account' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online'; // setup = quick match, pass = pass and play
+export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online'; // setup = quick match, pass = pass and play
 // match = pass and play, ai = quick match against the AI
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
@@ -40,6 +41,7 @@ function page(p: All) {
   if (screen === 'tour') return <Tournament {...p} />;
   if (screen === 'settings') return <SettingsPage set={set} change={change} go={go} />;
   if (screen === 'account') return <Account go={go} />;
+  if (screen === 'signin') return <SignIn back={() => go('account')} />;
   if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
   if (screen === 'setup' || screen === 'pass') return <Setup mode={screen === 'setup' ? 'quick' : 'pass'} set={set} change={change} go={go} daily={daily} arm={arm} full={full} wall={wall} />;
   if (screen === 'online') return <Online go={go} link={p.link} took={p.took} />;
