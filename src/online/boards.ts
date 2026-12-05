@@ -11,11 +11,13 @@ async function post(api: Api, path: string, body: object) {
     return { status: r.status, body: await r.json() };
   } finally { clearTimeout(late); }
 }
+// The server answered with an error of its own: the connection is fine.
+export const DOWN = 'The boards are not answering. Try again soon.';
 export async function board(api: Api, id: string, b: Board, view: View, n: number): Promise<Standing | string> {
   try {
     const r = await post(api, '/api/board', { id, board: b, view, n });
     if (r.status === 200) return isStanding(r.body) ? r.body : OFFLINE;
-    return r.status === 429 ? SAY.slow : r.body?.error === 'terms' ? SAY.terms : OFFLINE;
+    return r.status === 429 ? SAY.slow : r.body?.error === 'terms' ? SAY.terms : r.status >= 500 ? DOWN : OFFLINE;
   } catch { return OFFLINE; }
 }
 // What the server made of a score: ok = taken; cue = its copy of the save does not own the cue yet; lost = no answer, or a

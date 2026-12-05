@@ -1,7 +1,7 @@
 // Run: npm test. The Boards screen's logic: the calls to /api/board and /api/score, and the rows that fit on screen.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { board, fit, place, readPending, report, resend } from './boards.ts';
+import { board, DOWN, fit, place, readPending, report, resend } from './boards.ts';
 import { OFFLINE, SAY } from './profile.ts';
 import { badStandings, STANDING } from './fixtures.ts';
 
@@ -13,12 +13,13 @@ const server = (...answers) => {
 const ID = 'A'.repeat(26), row = (i, more) => ({ pid: `P${i}`, name: `N${i}`, score: 10 - i, rank: i + 1, ...more });
 
 test('a board answers its rows and whether it is self-reported; a failure is a sentence', async () => {
-  const { api, sent } = server([200, STANDING], [403, { error: 'terms' }], [429, { error: 'slow' }], [500, {}], Error('down'), ...badStandings.map(b => [200, b]));
+  const { api, sent } = server([200, STANDING], [403, { error: 'terms' }], [429, { error: 'slow' }], [500, {}], [503, { error: 'off' }], Error('down'), ...badStandings.map(b => [200, b]));
   assert.deepEqual(await board(api, ID, 'cups', 'friends', 6), STANDING);
   assert.deepEqual(sent, [['https://x/api/board', { id: ID, board: 'cups', view: 'friends', n: 6 }]]);
   assert.equal(await board(api, ID, 'scen', 'top', 10), SAY.terms);
   assert.equal(await board(api, ID, 'scen', 'top', 10), SAY.slow);
-  assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE);
+  assert.equal(await board(api, ID, 'scen', 'top', 10), DOWN, 'a server error is not the connection');
+  assert.equal(await board(api, ID, 'scen', 'top', 10), DOWN);
   assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE);
   for (const b of badStandings) assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE, `a malformed answer: ${JSON.stringify(b)}`);
 });
