@@ -246,6 +246,9 @@ async function players(path, body, env, ip, say) {
 // mutual (one row each way); a block ends it and stops either player adding the other, and a blocked player gets the answer
 // a wrong code gets, so it cannot tell it was blocked.
 const FRIENDS = 200; // a list's cap, so a read stays one bounded query
+const ADD = `INSERT OR IGNORE INTO friends (a, b) SELECT x, y FROM (SELECT ?1 AS x, ?2 AS y UNION ALL SELECT ?2, ?1)
+  WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE (pid = ?1 AND blocked = ?2) OR (pid = ?2 AND blocked = ?1))
+  AND (SELECT COUNT(*) FROM friends WHERE a = ?1 AND b != ?2) < ?3 AND (SELECT COUNT(*) FROM friends WHERE a = ?2 AND b != ?1) < ?3`;
 async function friends(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID);
   if (!id) return say({ error: 'id' }, 400);
@@ -259,15 +262,15 @@ async function friends(path, body, env, say) {
   const now = Date.now(); // the screen polls every 30 s: write seen only when it is older than that
   await run(DB.prepare('UPDATE players SET seen = ? WHERE id = ? AND COALESCE(seen, 0) < ?').bind(now, id, now - 30_000));
   if (them === me.code || them === me.pid) return say({ error: 'self' }, 400);
-  const pair = (sql, b) => [DB.prepare(sql).bind(me.pid, b), DB.prepare(sql).bind(b, me.pid)];
   const unfriend = b => DB.prepare('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)').bind(me.pid, b, b, me.pid);
   if (act === 'remove') await run(unfriend(them));
   if (act === 'add') {
     const b = await DB.prepare('SELECT pid FROM players WHERE code = ?').bind(them).first('pid');
-    if (!b || await blocked(DB, me.pid, b)) return say({ error: 'none' }, 404);
-    // Either at the cap, not counting each other (a second add of a friend is not a new one).
-    if (await DB.prepare('SELECT 1 AS k FROM friends WHERE a IN (?1, ?2) AND b NOT IN (?1, ?2) GROUP BY a HAVING COUNT(*) >= ?3').bind(me.pid, b, FRIENDS).first('k')) return say({ error: 'full' }, 409);
-    await batch(DB, pair('INSERT OR IGNORE INTO friends (a, b) VALUES (?, ?)', b));
+    if (!b) return say({ error: 'none' }, 404);
+    // One statement writes both rows, refusing a block either way or either player at the cap (not counting each other: a
+    // second add of a friend is not a new one), so a block or another add between a check and the insert cannot slip through.
+    if (!(await run(DB.prepare(ADD).bind(me.pid, b, FRIENDS))).meta.changes && !(await DB.prepare('SELECT 1 AS k FROM friends WHERE a = ? AND b = ?').bind(me.pid, b).first('k')))
+      return await blocked(DB, me.pid, b) ? say({ error: 'none' }, 404) : say({ error: 'full' }, 409);
   }
   if (act === 'block') {
     if (!(await DB.prepare('SELECT 1 AS k FROM players WHERE pid = ?').bind(them).first('k'))) return say({ error: 'none' }, 404);
@@ -275,7 +278,7 @@ async function friends(path, body, env, say) {
   }
   // Every friend's name in one query; shown() is the only name others see.
   // shortcut: presence = last API call within 2 min; upgrade when the live match/presence server (#249) exists
-  const { results } = await DB.prepare('SELECT p.pid, p.name, p.band, p.seen FROM friends f JOIN players p ON p.pid = f.b WHERE f.a = ? LIMIT ?').bind(me.pid, FRIENDS).all();
+  const { results } = await DB.prepare('SELECT p.pid, p.name, p.band, p.seen FROM friends f JOIN players p ON p.pid = f.b WHERE f.a = ? ORDER BY f.b LIMIT ?').bind(me.pid, FRIENDS).all();
   const list = results.map(r => ({ pid: r.pid, name: shown(r), online: r.seen > now - 120_000 }));
   return say({ friends: list.sort((x, y) => +y.online - +x.online || x.name.localeCompare(y.name)) }); // the online first, then by name
 }

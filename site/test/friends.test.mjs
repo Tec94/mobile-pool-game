@@ -93,6 +93,15 @@ test('a block ends the friendship and stops both adding each other, with the ans
   assert.deepEqual(await friend(env, c, { add: a.code }), [200, { friends: [row(a)] }], 'others are untouched');
 });
 
+test('a block that lands between the add\'s lookup and its insert still leaves no friendship', async () => {
+  const { env, db } = setup();
+  const a = await player(env, A), b = await player(env, B);
+  // b blocks a just as a's insert is prepared: the insert itself must refuse
+  const racing = { ...env.DB, prepare: sql => { if (/^INSERT[^;]* INTO friends/.test(sql)) db.prepare('INSERT OR IGNORE INTO blocks (pid, blocked) VALUES (?, ?)').run(b.pid, a.pid); return env.DB.prepare(sql); } };
+  assert.deepEqual(await call({ ...env, DB: racing }, '/api/friend', { id: a.id, add: b.code }), [404, { error: 'none' }]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM friends').get().n, 0);
+});
+
 test('a player has at most 200 friends: past that, adding them or by them is refused', async () => {
   const { env, db } = setup();
   const a = await player(env, A), b = await player(env, B), c = await player(env, C);

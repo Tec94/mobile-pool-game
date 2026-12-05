@@ -8,7 +8,7 @@ export const d1 = () => {
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     go: () => db.prepare(sql).run(...args),
-    run: async () => (db.prepare(sql).run(...args), { success: true }),
+    run: async () => ({ success: true, meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
     all: async () => ({ success: true, results: db.prepare(sql).all(...args) }),
     first: async col => { const r = db.prepare(sql).get(...args); return r ? (col ? r[col] : r) : null; },
   });
