@@ -147,7 +147,8 @@ const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.k
 const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(data, '$.${k}'))`).join(', ')})`;
 
 // PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code },
-// the online players: POST /api/profile, POST /api/player (players below), and friends: POST /api/friends, POST /api/friend.
+// the online players: POST /api/profile, POST /api/player (players below), friends: POST /api/friends, POST /api/friend,
+// and invites: POST /api/invites, POST /api/invite.
 // Every database trouble (a missing table before the migration too) is a 503: never an answer the app could take as stored.
 async function saves(req, env) {
   const url = new URL(req.url), path = url.pathname, say = (body, status = 200) => Response.json(body, { status, headers: API });
@@ -166,6 +167,7 @@ async function saves(req, env) {
   try {
     if (path === '/api/profile' || path === '/api/player') return await players(path, body, env, ip, say);
     if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, ip, say);
+    if (path === '/api/invites' || path === '/api/invite') return await invites(path, body, env, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -289,6 +291,49 @@ async function friends(path, body, env, ip, say) {
 // Either player blocked the other (public ids): no friendship, and no invite (#249).
 export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
 
+// Invites (#249): POST /api/invites { id } lists the open invites to the player; POST /api/invite { id, to: pid, game, race,
+// callAll } invites a friend to a live match (answers { match: code }, the match to join), { id, accept: code } takes an
+// invite (answers { match: code }), { id, decline: code } turns one down or takes back the player's own (answers the list).
+// Called from saves(), like friends(). An invite is a matches row (schema.sql) that is not accepted yet; a blocked player
+// gets the answer a stranger gets.
+// shortcut: no server check of the unlock (players() says why); the app opens Online only with it. Upgrade with a
+// RevenueCat check at the invite when the queue servers (#255) need one too.
+const OPEN_MS = 60 * 60 * 1000; // an invite left open longer is not shown and cannot be taken
+async function invites(path, body, env, say) {
+  const DB = env.DB, id = upper(body.id, ID);
+  if (!id) return say({ error: 'id' }, 400);
+  const acts = path === '/api/invite' ? ['to', 'accept', 'decline'].filter(k => Object.hasOwn(body, k)) : [], [act] = acts;
+  if (path === '/api/invite' && acts.length !== 1) return say({ error: 'body' }, 400);
+  const them = act === 'to' ? upper(body.to, PID) : act ? upper(body[act], CODE) : null;
+  if (act && !them) return say({ error: act === 'to' ? 'pid' : 'code' }, 400);
+  if (act === 'to' && !([8, 9].includes(body.game) && [1, 2, 3].includes(body.race) && typeof body.callAll === 'boolean')) return say({ error: 'body' }, 400);
+  const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
+  if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  const now = Date.now();
+  if (act === 'to') {
+    if (them === me.pid) return say({ error: 'self' }, 400);
+    // One batch: the host's open invite goes, and the new one is written only to a friend (a block ends a friendship, so
+    // no blocked pair is one). The 40-bit code clashing with another match's throws: a 503 the app tries again.
+    const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0];
+    const [, made] = await batch(DB, [DB.prepare('DELETE FROM matches WHERE host = ? AND accepted IS NULL').bind(me.pid),
+      DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends WHERE a = ? AND b = ?)')
+        .bind(code, me.pid, them, body.game, body.race, +body.callAll, seed, now, me.pid, them)]);
+    return made.meta.changes ? say({ match: code }) : say({ error: 'none' }, 404);
+  }
+  if (act === 'accept') {
+    const host = await DB.prepare('SELECT host FROM matches WHERE code = ? AND guest = ? AND accepted IS NULL AND created > ?').bind(them, me.pid, now - OPEN_MS).first('host');
+    if (!host || await blocked(DB, me.pid, host)) return say({ error: 'none' }, 404);
+    // accepted IS NULL in the same statement: an accept from another device between the two finds no row.
+    const took = await run(DB.prepare('UPDATE matches SET accepted = ? WHERE code = ? AND accepted IS NULL').bind(now, them));
+    return took.meta.changes ? say({ match: them }) : say({ error: 'none' }, 404);
+  }
+  if (act === 'decline') await run(DB.prepare('DELETE FROM matches WHERE code = ?1 AND accepted IS NULL AND (guest = ?2 OR host = ?2)').bind(them, me.pid));
+  // The newest first; shown() is the only name others see.
+  const { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, p.pid, p.name, p.band FROM matches m JOIN players p ON p.pid = m.host
+    WHERE m.guest = ? AND m.accepted IS NULL AND m.created > ? ORDER BY m.created DESC LIMIT 20`).bind(me.pid, now - OPEN_MS).all();
+  return say({ invites: results.map(r => ({ match: r.code, from: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all })) });
+}
+
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
 // 200 when they match, else 409 with what this server plays and a sentence for the player (update, or wait when the
 // client is newer than this server). Constants only: no rate limit.
@@ -356,7 +401,7 @@ const friendPage = code => new Response(`<!doctype html>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 
