@@ -25,6 +25,7 @@ import * as sound from './src/sound/play';
 import { type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
+import { checkoutLink } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { freeMatch, locked, type What } from './src/account/unlock';
@@ -54,7 +55,7 @@ function Root({ full }: { full: boolean }) {
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
-  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(CLIP ? 'ai' : 'home');
+  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(() => CLIP ? 'ai' : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', 'paywall') : 'home'); // runout.win's Buy starts on the paywall
   // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
   // leave the paywall to. Nothing here stops pay already owed (the tournament's below, at launch).
   const gate = useRef({ back: 'home' as Screen, then: () => {} });

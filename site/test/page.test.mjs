@@ -35,3 +35,14 @@ test('the page marks the three contract sections, each once', () => {
   const contract = JSON.parse(readFileSync(new URL('./site-contract.json', import.meta.url), 'utf8'));
   assert.deepEqual([...page.matchAll(/data-section="([^"]*)"/g)].map(m => m[1]), contract.sections);
 });
+
+// Buy opens the game on the paywall with the checkout up (src/ui/screens/Paywall.tsx checkoutLink); the App Store badge
+// is Apple's own file, linked to the listing.
+test('every Buy goes to /play/?checkout, and every App Store badge is the official art linking the listing', () => {
+  const buys = [...page.matchAll(/<a class="slab[^"]*\bbuy\b[^"]*" href="([^"]*)"/g)].map(m => m[1]);
+  assert.ok(buys.length >= 2); for (const h of buys) assert.equal(h, '/play/?checkout');
+  const stores = [...page.matchAll(/<a class="store" href="([^"]*)"><img src="([^"]*)"/g)];
+  assert.ok(stores.length >= 3);
+  for (const [, href, src] of stores) { assert.match(href, /^https:\/\/apps\.apple\.com\/.*id6833853680$/); assert.equal(src, '/badges/app-store.svg'); }
+  assert.match(readFileSync(new URL('../public/badges/app-store.svg', import.meta.url), 'utf8'), /^<svg[^>]*viewBox="0 0 119\.66407 40"/);
+});

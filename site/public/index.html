@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Runout: All about Pool</title>
-<meta name="description" content="Runout is a pool game with real physics, jump shots, massé, tournaments and 26 wild cues. Pay once, no ads. Out on iPhone, free to try in your browser, Android coming soon.">
+<meta name="description" content="Runout is a pool game with real physics, jump shots, massé, tournaments and 26 wild cues. Free to try on iPhone and in your browser, then one unlock for the full game. No ads. Android coming soon.">
 <meta name="theme-color" content="#0E1B19">
 <meta property="og:title" content="Runout: All about Pool">
-<meta property="og:description" content="Real physics. Jump shots. Massé. 26 wild cues. Pay once, no ads. Out on iPhone, free to try in your browser.">
+<meta property="og:description" content="Real physics. Jump shots. Massé. 26 wild cues. Free to try on iPhone and in your browser. Pay once, no ads.">
 <meta property="og:image" content="https://runout.win/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="A pool table after the break, with the words Get the first rack, a Get it on iPhone button and a form to join the Android waitlist.">
+<meta property="og:image:alt" content="A pool table after the break, with the words Get the first rack, a Buy the full game button, the App Store badge and a form to join the Android waitlist.">
 <meta property="og:url" content="https://runout.win/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,10 +26,11 @@
 <body>
 <header class="hero" data-section="hero">
   <div class="rig"><canvas id="hero-felt" aria-hidden="true"></canvas><canvas id="hero" role="img" aria-label="A pool table: the cue ball breaks a rack of fifteen balls."></canvas></div>
-  <p class="brand"><img src="/icon.png" alt="" width="36" height="36"> Runout <span class="chip">Out on iPhone</span></p>
+  <p class="brand"><img src="/icon.png" alt="" width="36" height="36"> Runout <span class="chip">Free on iPhone</span></p>
   <h1><span>Get the</span> <span>first rack.</span></h1>
   <div class="card">
-    <a class="slab go store" href="https://apps.apple.com/app/id6833853680"><b>Get it on iPhone</b></a>
+    <a class="slab go buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
+    <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live (add Google's official badge as /badges/google-play.png) --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
     <form class="join" id="join" method="post" action="/api/join" novalidate>
       <label><span>First name <i>optional</i></span><input name="name" autocomplete="given-name" maxlength="60" enterkeyhint="next"></label>
       <label><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required maxlength="254" placeholder="you@example.com" enterkeyhint="send"></label>
@@ -46,7 +47,7 @@
       </div>
     </form>
   </div>
-  <div class="ctas"><a class="slab store" href="https://apps.apple.com/app/id6833853680"><b>Get it on iPhone</b></a><a class="slab play" href="/play/"><b>Play a free match</b></a></div>
+  <div class="ctas"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="126" height="42"></a><a class="slab play" href="/play/"><b>Play a free match</b></a><a class="slab buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a></div>
 </header>
 
 <main>
@@ -97,7 +98,8 @@
 <section class="last" data-section="join">
   <h2><span>Pay once.</span> <span>No ads.</span></h2>
   <div class="card">
-    <a class="slab go store" href="https://apps.apple.com/app/id6833853680"><b>Get it on iPhone</b></a>
+    <a class="slab go buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
+    <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live (add Google's official badge as /badges/google-play.png) --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
     <form class="join" method="post" action="/api/join" novalidate>
       <label><span>First name <i>optional</i></span><input name="name" autocomplete="given-name" maxlength="60" enterkeyhint="next"></label>
       <label><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required maxlength="254" placeholder="you@example.com" enterkeyhint="send"></label>
@@ -117,7 +119,7 @@
 </section>
 </main>
 
-<footer><p>Runout: All about Pool. Out on iPhone and in your browser. Android is coming: your name, email and country are kept only to tell you when it is out. <a href="/support">Support</a> · <a href="/privacy">Privacy</a></p></footer>
+<footer><p>Runout: All about Pool. Free to try on iPhone and in your browser. Android is coming: your name, email and country are kept only to tell you when it is out. <a href="/support">Support</a> · <a href="/privacy">Privacy</a></p></footer>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script type="module" src="/app.js"></script>
 </body>
