@@ -281,7 +281,9 @@ async function friends(path, body, env, ip, say) {
   }
   if (act === 'block') {
     if (!(await DB.prepare('SELECT 1 AS k FROM players WHERE pid = ?').bind(them).first('k'))) return say({ error: 'none' }, 404);
-    await batch(DB, [DB.prepare('INSERT OR IGNORE INTO blocks (pid, blocked) VALUES (?, ?)').bind(me.pid, them), unfriend(them)]);
+    // An open invite either way goes too: it could not be taken, and the waiting host is told it is gone (#249).
+    await batch(DB, [DB.prepare('INSERT OR IGNORE INTO blocks (pid, blocked) VALUES (?, ?)').bind(me.pid, them), unfriend(them),
+      DB.prepare('DELETE FROM matches WHERE accepted IS NULL AND ((host = ?1 AND guest = ?2) OR (host = ?2 AND guest = ?1))').bind(me.pid, them)]);
   }
   // Every friend's name in one query; shown() is the only name others see.
   // shortcut: presence = last API call within 2 min; upgrade when the live match/presence server (#249) exists

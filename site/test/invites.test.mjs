@@ -50,6 +50,15 @@ test('only a friend nobody blocked can be invited, and only the guest can accept
   assert.deepEqual(await invite(env, b, a), [404, { error: 'none' }], 'nor sent back');
 });
 
+test('a block takes an open invite off the guest\'s list, whoever blocked', async () => {
+  for (const [who, them] of [['b', 'a'], ['a', 'b']]) {
+    const p = await three();
+    await invite(p.env, p.a, p.b);
+    await call(p.env, '/api/friend', { id: p[who].id, block: p[them].pid });
+    assert.deepEqual(await list(p.env, p.b), [200, { invites: [] }], `${who} blocked`);
+  }
+});
+
 test('a new invite replaces the open one; the guest declines, the host takes it back; an old one is gone', async () => {
   const { env, db, a, b } = await three();
   const [, { match: first }] = await invite(env, a, b), [, { match }] = await invite(env, a, b, { game: 8, race: 1, callAll: true });
