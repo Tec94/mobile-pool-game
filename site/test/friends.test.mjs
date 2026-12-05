@@ -213,8 +213,7 @@ test('the app opens runout.win/f/ links: the Apple association, the Android one 
   assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /^application\/json/);
   assert.equal(links.length, 1);
   assert.deepEqual(links[0].relation, ['delegate_permission/common.handle_all_urls']);
-  assert.deepEqual({ ...links[0].target, sha256_cert_fingerprints: [] }, { namespace: 'android_app', package_name: 'com.tec94.pool', sha256_cert_fingerprints: [] });
-  assert.ok(Array.isArray(links[0].target.sha256_cert_fingerprints));
+  assert.deepEqual(links[0].target, { namespace: 'android_app', package_name: 'com.tec94.pool', sha256_cert_fingerprints: ['0D:6C:E7:6A:0F:BD:BC:4A:05:DA:78:DD:A8:14:11:41:A4:9F:1E:47:4F:76:89:F5:A6:20:07:F2:BC:3B:C8:17'] });
   const { expo } = JSON.parse(readFileSync(new URL('../../app.json', import.meta.url), 'utf8'));
   assert.deepEqual(expo.ios.associatedDomains.toSorted(), ['appclips:runout.win', 'applinks:runout.win']);
   assert.deepEqual(expo.android.intentFilters, [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: 'runout.win', pathPrefix: '/f/' }], category: ['BROWSABLE', 'DEFAULT'] }]);

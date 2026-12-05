@@ -510,8 +510,8 @@ const MOVED = /^www\.runout\.win$|\.workers\.dev$/;
 // JSON with no redirect.
 const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] }, applinks: { details: [{ appIDs: ['T753GG3LAJ.com.tec94.pool'], components: [{ '/': '/f/*' }] }] } };
 // Android App Links: runout.win/f/ opens the app (app.json intentFilters) once Google checks this file against the signing key.
-// shortcut: fingerprint list empty until Jack copies the Play App Signing SHA-256 from Play Console > App integrity
-const FINGERPRINTS = [];
+// The Play App Signing key's SHA-256 (Play Console > App integrity > App signing): Play signs every install with it.
+const FINGERPRINTS = ['0D:6C:E7:6A:0F:BD:BC:4A:05:DA:78:DD:A8:14:11:41:A4:9F:1E:47:4F:76:89:F5:A6:20:07:F2:BC:3B:C8:17'];
 const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.tec94.pool', sha256_cert_fingerprints: FINGERPRINTS } }];
 // runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
