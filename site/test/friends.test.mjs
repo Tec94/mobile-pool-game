@@ -77,20 +77,31 @@ test('removing a friend takes the friendship off both lists, and they can add ea
   assert.deepEqual(await friend(env, b, { add: a.code }), [200, { friends: [row(a)] }]);
 });
 
-test('a block ends the friendship and stops both adding each other, with the answer an unknown code gets', async () => {
+test('a block ends the friendship and stops the blocked player adding the blocker, with the answer an unknown code gets', async () => {
   const { env } = setup();
   const a = await player(env, A), b = await player(env, B), c = await player(env, C);
   await friend(env, a, { add: b.code }); await friend(env, a, { add: c.code });
   assert.deepEqual(await friend(env, b, { block: a.pid }), [200, { friends: [] }]);
   assert.deepEqual(await list(env, a), [200, { friends: [row(c)] }]);
   assert.deepEqual(await friend(env, a, { add: b.code }), [404, { error: 'none' }], 'the blocked player cannot tell a block from a wrong code');
-  assert.deepEqual(await friend(env, b, { add: a.code }), [404, { error: 'none' }]);
   assert.deepEqual(await friend(env, b, { block: a.pid }), [200, { friends: [] }], 'blocked twice: the same answer');
   assert.equal(await blocked(env.DB, a.pid, b.pid), true); assert.equal(await blocked(env.DB, b.pid, a.pid), true, 'either way: the invite check (#249)');
   assert.equal(await blocked(env.DB, a.pid, c.pid), false);
   assert.deepEqual(await friend(env, b, { block: b.pid }), [400, { error: 'self' }]);
   assert.deepEqual(await friend(env, b, { block: '0123456789AB' }), [404, { error: 'none' }], 'only a real player is blocked');
   assert.deepEqual(await friend(env, c, { add: a.code }), [200, { friends: [row(a)] }], 'others are untouched');
+});
+
+test('the blocker adding the blocked player\'s code takes its own block back, unless the other blocked it too', async () => {
+  const { env } = setup();
+  const a = await player(env, A), b = await player(env, B);
+  await friend(env, b, { block: a.pid });
+  assert.deepEqual(await friend(env, b, { add: a.code }), [200, { friends: [row(a)] }]);
+  assert.equal(await blocked(env.DB, a.pid, b.pid), false);
+  assert.deepEqual(await list(env, a), [200, { friends: [row(b)] }]);
+  await friend(env, b, { block: a.pid }); await friend(env, a, { block: b.pid });
+  assert.deepEqual(await friend(env, b, { add: a.code }), [404, { error: 'none' }], 'a\'s block still stands');
+  assert.deepEqual(await friend(env, a, { add: b.code }), [404, { error: 'none' }], 'and b\'s was kept: the add failed');
 });
 
 test('a block that lands between the add\'s lookup and its insert still leaves no friendship', async () => {

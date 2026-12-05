@@ -139,7 +139,7 @@ const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
-const batch = async (DB, list) => { if ((await DB.batch(list)).some(r => r?.success === false)) throw Error('db'); }; // one transaction
+const batch = async (DB, list) => { const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
 // Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
 const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === FILES.length
   && FILES.every(k => d[k] === null || (typeof d[k] === 'string' && isJson(d[k])));
@@ -243,11 +243,11 @@ async function players(path, body, env, ip, say) {
 
 // Friends (#247): POST /api/friends { id } lists; POST /api/friend { id, add: code } | { id, remove: pid } | { id, block: pid }
 // changes, then lists. The answer is { friends: [{ pid, name, online }] }. Called from saves(), like players(). A friendship is
-// mutual (one row each way); a block ends it and stops either player adding the other, and a blocked player gets the answer
-// a wrong code gets, so it cannot tell it was blocked.
+// mutual (one row each way); a block ends it and stops the blocked player adding the blocker, and a blocked player gets the
+// answer a wrong code gets, so it cannot tell it was blocked. The blocker adding the blocked player's code takes its block back.
 const FRIENDS = 200; // a list's cap, so a read stays one bounded query
 const ADD = `INSERT OR IGNORE INTO friends (a, b) SELECT x, y FROM (SELECT ?1 AS x, ?2 AS y UNION ALL SELECT ?2, ?1)
-  WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE (pid = ?1 AND blocked = ?2) OR (pid = ?2 AND blocked = ?1))
+  WHERE NOT EXISTS (SELECT 1 FROM blocks WHERE pid = ?2 AND blocked = ?1)
   AND (SELECT COUNT(*) FROM friends WHERE a = ?1 AND b != ?2) < ?3 AND (SELECT COUNT(*) FROM friends WHERE a = ?2 AND b != ?1) < ?3`;
 async function friends(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID);
@@ -267,10 +267,13 @@ async function friends(path, body, env, say) {
   if (act === 'add') {
     const b = await DB.prepare('SELECT pid FROM players WHERE code = ?').bind(them).first('pid');
     if (!b) return say({ error: 'none' }, 404);
-    // One statement writes both rows, refusing a block either way or either player at the cap (not counting each other: a
-    // second add of a friend is not a new one), so a block or another add between a check and the insert cannot slip through.
-    if (!(await run(DB.prepare(ADD).bind(me.pid, b, FRIENDS))).meta.changes && !(await DB.prepare('SELECT 1 AS k FROM friends WHERE a = ? AND b = ?').bind(me.pid, b).first('k')))
-      return await blocked(DB, me.pid, b) ? say({ error: 'none' }, 404) : say({ error: 'full' }, 409);
+    // One statement writes both rows, refusing when they blocked this player or either is at the cap (not counting each
+    // other: a second add of a friend is not a new one), so a block or another add between a check and the insert cannot
+    // slip through. Adding a player this one blocked is the unblock: the same batch drops that block once they are friends.
+    const [added] = await batch(DB, [DB.prepare(ADD).bind(me.pid, b, FRIENDS),
+      DB.prepare('DELETE FROM blocks WHERE pid = ?1 AND blocked = ?2 AND EXISTS (SELECT 1 FROM friends WHERE a = ?1 AND b = ?2)').bind(me.pid, b)]);
+    if (!added.meta.changes && !(await DB.prepare('SELECT 1 AS k FROM friends WHERE a = ? AND b = ?').bind(me.pid, b).first('k')))
+      return await DB.prepare('SELECT 1 AS k FROM blocks WHERE pid = ? AND blocked = ?').bind(b, me.pid).first('k') ? say({ error: 'none' }, 404) : say({ error: 'full' }, 409);
   }
   if (act === 'block') {
     if (!(await DB.prepare('SELECT 1 AS k FROM players WHERE pid = ?').bind(them).first('k'))) return say({ error: 'none' }, 404);

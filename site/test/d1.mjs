@@ -16,8 +16,9 @@ export const d1 = () => {
     db, prepare: sql => stmt(sql),
     batch: async list => {
       db.exec('BEGIN');
-      try { list.forEach(s => s.go()); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
-      return list.map(() => ({ success: true }));
+      let out;
+      try { out = list.map(s => ({ success: true, meta: { changes: Number(s.go().changes) } })); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+      return out;
     },
   };
 };
