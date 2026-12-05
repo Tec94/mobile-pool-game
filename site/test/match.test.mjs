@@ -175,6 +175,17 @@ test('/api/match: a socket only, from this site or the app, under the per-addres
   assert.equal(await status(url(s.code), { ...ws, origin: 'https://evil.test' }), 403);
   assert.equal(await status(url(s.code), { ...ws, origin: 'https://runout.win' }), 101);
   assert.equal(await status(url('nope'), ws), 400);
+  assert.equal(await status(url('ZZZZZZZZ'), ws), 404, 'a code no match has: no Durable Object is made');
   assert.equal(await status(url(s.code), ws, { ...s.env, SAVES: { limit: async () => ({ success: false }) } }), 429);
   assert.equal(await status(url(s.code), ws, s.env, 'POST'), 405);
+});
+
+test('a match takes a handful of sockets at once, not the runtime\'s thousands', async t => {
+  const s = await setup(t), open = [];
+  for (let k = 0; k < 8; k++) open.push(await s.connect());
+  assert.equal(open.every(Boolean), true);
+  const ninth = await worker.fetch(new Request(`https://runout.win/api/match?m=${s.code}`, { headers: { upgrade: 'websocket' } }), s.env);
+  assert.deepEqual([ninth.status, ninth.webSocket ?? null], [429, null], 'the ninth is refused');
+  open[0].close(1000);
+  assert.ok(await s.connect(), 'a closed one makes room');
 });

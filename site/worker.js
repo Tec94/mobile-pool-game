@@ -362,7 +362,10 @@ async function match(req, env) {
   if (origin && origin !== url.origin) return say('origin', 403); // the web app is same origin, the native apps send none
   if (!(await env.SAVES.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return say('slow', 429);
   const code = upper(url.searchParams.get('m'), CODE);
-  return code ? env.MATCH.get(env.MATCH.idFromName(code)).fetch(req) : say('code', 400);
+  if (!code) return say('code', 400);
+  // Only a match that is in D1 gets a Durable Object: a made-up code makes none and stores nothing.
+  if (!(await env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ?').bind(code).first('k'))) return say('none', 404);
+  return env.MATCH.get(env.MATCH.idFromName(code)).fetch(req);
 }
 
 // The match server (#249): one Durable Object a match, named by its code. It is the referee: it keeps the official table
@@ -378,9 +381,12 @@ const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello f
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.' };
 const OPEN = 1; // WebSocket.OPEN
+// Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
+const SOCKETS = 8;
 export class Match {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
   async fetch(req) {
+    if (this.ctx.getWebSockets().length >= SOCKETS) return Response.json({ error: 'full' }, { status: 429, headers: API });
     const code = upper(new URL(req.url).searchParams.get('m'), CODE), [client, server] = Object.values(new WebSocketPair());
     if (code && !(await this.ctx.storage.get('code'))) await this.ctx.storage.put('code', code); // the name: a DO cannot read its own
     this.ctx.acceptWebSocket(server);
