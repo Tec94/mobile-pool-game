@@ -216,3 +216,16 @@ test('a first hello that waits on D1 while the other player joins still starts t
   assert.deepEqual([got(a).map(m => m.t), got(b).map(m => m.t)], [['sync'], ['sync']]);
   assert.deepEqual(await s.h.storage.get('joined'), [true, true]);
 });
+
+test('a result D1 refused past every alarm retry is written at the next hello', async t => {
+  const s = await setup(t, FOULS), { a, b } = await both(s), prepare = s.DB.prepare;
+  for (let k = 0; k < 4; k++) await say(k % 2 ? b : a, foul(k));
+  s.DB.prepare = sql => { if (sql.startsWith('UPDATE matches')) throw Error('D1 down'); return prepare(sql); };
+  await say(a, foul(4));
+  await s.h.advance(60 * 60 * 1000);
+  assert.deepEqual([s.h.alarmErrors.length > 1, await s.h.storage.getAlarm()], [true, null], 'the alarm gave up');
+  s.DB.prepare = prepare;
+  s.h.hibernate();
+  await say(await s.connect(), hello(B));
+  assert.deepEqual({ ...s.DB.db.prepare('SELECT winner, score FROM matches').get() }, { winner: 1, score: '0-1' });
+});

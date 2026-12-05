@@ -415,7 +415,7 @@ export class Match {
       const was = (await storage.get('joined')) ?? [false, false], joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
-      if (was[0] && was[1]) return sync(ws, seat);
+      if (was[0] && was[1]) { if (matchOver(st.setup, st.table)) await this.finish(); return sync(ws, seat); } // a result the alarm gave up on
       for (const w of seated()) sync(w, w.deserializeAttachment().seat); // the second player is in: the match starts
       return;
     }
@@ -432,8 +432,10 @@ export class Match {
     await storage.put({ log: st.log, table: next });
     const ruling = { t: 'turn', turn: m.turn, stateHash: stateHash(next.B, next.s), nextPlayer: next.s.turn, fouls: next.s.fouls };
     for (const w of seated()) send(w, ruling);
-    if (matchOver(st.setup, next)) { await storage.put('result', next.score); await this.alarm().catch(() => storage.setAlarm(Date.now() + 10_000)); }
+    if (matchOver(st.setup, next)) await this.finish();
   }
+  // The match result into D1 now, else from the alarm.
+  finish() { return this.alarm().catch(() => this.ctx.storage.setAlarm(Date.now() + 10_000)); }
   // The seat of the player with this secret id in this match, read from D1, which this object then keeps; -1 = none.
   async seat(st, id) {
     const DB = this.env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(upper(id, ID) ?? '').first('pid');
@@ -447,11 +449,13 @@ export class Match {
     }
     return seat;
   }
-  // The match result into D1; throws on failure, so the runtime tries the alarm again (up to 6 times, backing off).
+  // The match result into D1, from the official table (no second write that an eviction could lose), once; throws on
+  // failure, so the runtime tries the alarm again (up to 6 times, backing off), and a later hello tries again after that.
   async alarm() {
-    const { storage } = this.ctx, [code, score] = [await storage.get('code'), await storage.get('result')];
-    if (!score) return;
-    await run(this.env.DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ?').bind(score[0] > score[1] ? 0 : 1, score.join('-'), Date.now(), code));
+    const { code, setup, table } = Object.fromEntries(await this.ctx.storage.get(['code', 'setup', 'table']));
+    if (!table || !matchOver(setup, table)) return;
+    const [x, y] = table.score;
+    await run(this.env.DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ? AND ended IS NULL').bind(x > y ? 0 : 1, `${x}-${y}`, Date.now(), code));
   }
 }
 
