@@ -11,18 +11,18 @@ const open = () => ({ limit: async () => ({ success: true }) });
 const setup = (more = {}) => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open(), ...more } }; };
 const call = (env, path, body, headers = {}, method = 'POST') => worker.fetch(new Request(`https://runout.win${path}`,
   { method, headers: { 'content-type': 'application/json', ...headers }, body: body === undefined || typeof body === 'string' ? body : JSON.stringify(body) }), env);
-const ID = '0123456789ABCDEFGHJKMNPQRS', PID = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+const ID = '0123456789ABCDEFGHJKMNPQRS', PID = /^[0-9A-HJKMNP-TV-Z]{12}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
 const profile = async (env, body) => { const r = await call(env, '/api/profile', { id: ID, ...body }); return [r.status, await r.json()]; };
 const player = async (env, pid) => { const r = await call(env, '/api/player', { pid }); return [r.status, await r.json()]; };
 
 test('a player accepts the terms with a band, gets a public id and a generated name, then picks a name others see', async () => {
   const { env } = setup();
   const [s, me] = await profile(env, { terms: TERMS, band: 'adult' });
-  assert.equal(s, 200); assert.match(me.pid, PID);
-  assert.deepEqual(me, { pid: me.pid, name: generated(me.pid), band: 'adult', named: false });
-  assert.deepEqual(await profile(env, { name: '  Jack   Pool ' }), [200, { pid: me.pid, name: 'Jack Pool', band: 'adult', named: true }]);
+  assert.equal(s, 200); assert.match(me.pid, PID); assert.match(me.code, CODE);
+  assert.deepEqual(me, { pid: me.pid, code: me.code, name: generated(me.pid), band: 'adult', named: false });
+  assert.deepEqual(await profile(env, { name: '  Jack   Pool ' }), [200, { pid: me.pid, code: me.code, name: 'Jack Pool', band: 'adult', named: true }]);
   assert.deepEqual(await player(env, me.pid.toLowerCase()), [200, { pid: me.pid, name: 'Jack Pool' }]);
-  assert.deepEqual(await profile(env, {}), [200, { pid: me.pid, name: 'Jack Pool', band: 'adult', named: true }], 'a read: the same id, no new row');
+  assert.deepEqual(await profile(env, {}), [200, { pid: me.pid, code: me.code, name: 'Jack Pool', band: 'adult', named: true }], 'a read: the same id and code, no new row');
 });
 
 const count = db => db.prepare('SELECT COUNT(*) n FROM players').get().n;
@@ -56,7 +56,7 @@ test('a filtered name is refused with the filter\'s reason and changes nothing',
 test('an under-13 player has no typed name: none is stored, others and the player see the generated one', async () => {
   const { env, db } = setup();
   const [, me] = await profile(env, { terms: TERMS, band: 'under13' });
-  assert.deepEqual(me, { pid: me.pid, name: generated(me.pid), band: 'under13', named: false });
+  assert.deepEqual(me, { pid: me.pid, code: me.code, name: generated(me.pid), band: 'under13', named: false });
   assert.deepEqual(await profile(env, { name: 'Jack' }), [403, { error: 'age' }]);
   assert.deepEqual(await profile(env, { terms: TERMS, band: 'under13', name: 'Jack' }), [403, { error: 'age' }]);
   assert.deepEqual(await player(env, me.pid), [200, { pid: me.pid, name: generated(me.pid) }]);
@@ -69,7 +69,7 @@ test('a known band is kept; an unknown one learns under 13 and loses its typed n
   const { env, db } = setup();
   const [, me] = await profile(env, { terms: TERMS, name: 'Jack' });
   assert.equal(me.band, 'unknown');
-  assert.deepEqual(await profile(env, { band: 'under13' }), [200, { pid: me.pid, name: generated(me.pid), band: 'under13', named: false }]);
+  assert.deepEqual(await profile(env, { band: 'under13' }), [200, { pid: me.pid, code: me.code, name: generated(me.pid), band: 'under13', named: false }]);
   assert.equal(db.prepare('SELECT name FROM players').get().name, null);
   assert.equal((await profile(env, { band: 'adult' }))[1].band, 'under13', 'no older band later');
   const other = setup().env;
@@ -82,9 +82,9 @@ test('the secret id is in no answer: the public id is another random id, and rea
   const r = await call(env, '/api/profile', { id: ID, terms: TERMS, band: 'adult', name: 'Jack' }), text = await r.text(), { pid } = JSON.parse(text);
   assert.ok(!text.includes(ID), 'not even to its owner, who sent it');
   assert.notEqual(pid, ID); assert.doesNotMatch(pid, /^[0-9A-HJKMNP-TV-Z]{26}$/);
-  const pids = new Set([pid]);
-  for (const id of ['Z'.repeat(26), 'Y'.repeat(26)]) pids.add((await (await call(env, '/api/profile', { id, terms: TERMS })).json()).pid);
-  assert.equal(pids.size, 3, 'each player their own');
+  const pids = new Set([pid]), codes = new Set([JSON.parse(text).code]);
+  for (const id of ['Z'.repeat(26), 'Y'.repeat(26)]) { const b = await (await call(env, '/api/profile', { id, terms: TERMS })).json(); pids.add(b.pid); codes.add(b.code); }
+  assert.equal(pids.size, 3, 'each player their own'); assert.equal(codes.size, 3, 'and their own friend code');
   for (const body of [{ pid }, { pid: pid.toLowerCase() }, { pid: ID }, { pid: ID.slice(0, 12) }, { id: ID }]) {
     const t = await (await call(env, '/api/player', body)).text();
     assert.ok(!t.includes(ID) && !t.includes(ID.toLowerCase()), `${JSON.stringify(body)}: ${t}`);

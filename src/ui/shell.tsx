@@ -3,7 +3,7 @@
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile } from '../progress';
 import { levelOf } from '../progress/profile';
@@ -161,6 +161,13 @@ const Sliders = () => (
   </View>
 );
 
+// A text field. 16 px text: iOS Safari zooms the page into a smaller field. done = the screen's button, on the keyboard's
+// Done or Enter; caps = upper case letters as typed (a code).
+export function Field({ value, set, done, name, placeholder, max, numeric, caps }: { value: string; set: (v: string) => void; done: () => void; name: string; placeholder: string; max: number; numeric?: boolean; caps?: boolean }) {
+  return <TextInput value={value} onChangeText={set} onSubmitEditing={done} maxLength={max} autoCorrect={false} autoComplete="off" spellCheck={false} keyboardType={numeric ? 'number-pad' : 'default'}
+    autoCapitalize={caps ? 'characters' : undefined} returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={placeholder} placeholderTextColor={C.chalk + '40'} style={styles.input} />;
+}
+
 export interface Action { label: string; name?: string; onPress: () => void; off?: boolean; quiet?: boolean; slim?: boolean; sub?: string } // off = cannot be pressed now; quiet = the press gives its own haptic; slim = a state, not a call to act; sub = a small line under the label
 // A row of keys, chips or fields side by side, wrapping when the screen is narrow.
 export const Row = ({ children, gap = 16 }: { children: ReactNode; gap?: number }) => <View style={[styles.row, styles.wrap, { columnGap: gap, rowGap: 8 }]}>{children}</View>;
@@ -192,4 +199,5 @@ const styles = StyleSheet.create({
   moreText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
   tileTitle: { fontFamily: FONT.display, fontSize: 19, lineHeight: 21 },
   lock: { position: 'absolute', top: 6, right: 6 },
+  input: { height: 44, paddingHorizontal: 10, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold, fontSize: 16 },
 });
