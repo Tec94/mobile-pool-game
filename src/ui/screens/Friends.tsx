@@ -37,7 +37,7 @@ export function Friends({ me, code, back, play }: { me: Me; code: string; back: 
     if (busy) return;
     setBusy(true); setSay('');
     const r = await job; setBusy(false);
-    if (Array.isArray(r)) setInv(r); else if (/^[0-9A-HJKMNP-TV-Z]{8}$/.test(r)) play(r); else setSay(r);
+    if (Array.isArray(r)) setInv(r); else if (/^[0-9A-HJKMNP-TV-Z]{8}$/.test(r)) play(r); else { setSay(r); look(); } // a gone invite leaves the list now
   };
   // Polls only while the app is in front (on the web AppState follows the tab's visibility): a hidden one is not online.
   useEffect(() => {
