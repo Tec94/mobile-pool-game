@@ -148,6 +148,9 @@ test('around me: the five above and the five below, ties ranked by who got there
   assert.deepEqual((await board(env, { id: `Z${'0'.repeat(17)}00000000` }, 'scen', 'me'))[1].rows.map(r => r.pid), [0, 1, 2, 3, 4, 5].map(pidOf), 'the first has none above');
   const off = await player(env, A);
   assert.deepEqual(await board(env, off, 'scen', 'me'), [200, { board: 'scen', self: false, rows: [] }], 'not on the board: no rows');
+  // A score that moved between reading the rows and reading the buckets: its bucket is gone, and it still has a rank.
+  db.exec("DELETE FROM buckets WHERE board = 'scen' AND score = 26");
+  assert.equal((await board(env, me, 'scen', 'me'))[1].rows.find(r => r.me).rank, 13);
 });
 
 test('the friends view ranks the player among their friends; strangers and players off the board are left out', async () => {

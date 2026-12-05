@@ -380,11 +380,11 @@ async function boards(path, body, env, say) {
       DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} < (?2, ?3, ?4) ${desc} LIMIT ?5`).bind(...k).all()]);
     results = [...up.results.reverse(), mine, ...down.results];
   }
-  // The rank of a score: 1 + the players on higher scores, from the buckets (one row a score value).
+  // The rank of a score: 1 + the players on higher scores, from the buckets (one row a score value). Summed over the higher
+  // scores, so a score whose own bucket moved between the two reads still has a rank.
   const counts = (await DB.prepare('SELECT score, n FROM buckets WHERE board = ? ORDER BY score DESC').bind(b).all()).results;
-  const above = new Map(); let total = 0;
-  for (const c of counts) { above.set(c.score, total); total += c.n; }
-  return out(results, r => { const rank = above.get(r.score) + 1; return rank <= TOP ? { rank } : { pct: Math.ceil(100 * rank / total) }; });
+  const total = counts.reduce((n, c) => n + c.n, 0), above = s => counts.reduce((n, c) => (c.score > s ? n + c.n : n), 0);
+  return out(results, r => { const rank = above(r.score) + 1; return rank <= TOP ? { rank } : { pct: Math.ceil(100 * rank / total) }; });
 }
 
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
