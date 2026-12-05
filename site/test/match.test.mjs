@@ -110,7 +110,17 @@ test('a reconnect, after the server slept, gets every step so far; a hello from 
   }
   const quiet = await s.connect();
   await say(quiet, LIVE.log[2]);
-  assert.deepEqual(got(quiet).map(m => m.error), ['hello']);
+  assert.deepEqual([got(quiet).map(m => m.error), quiet.closeCode], [['hello'], 4400], 'a socket that skips the hello is closed');
+});
+
+test('a message past the size cap is refused unread; an unseated socket that sends one is closed', async t => {
+  const s = await setup(t), { a, b } = await both(s), big = JSON.stringify(hello(A)).replace('{', '{' + ' '.repeat(1100)); // valid JSON, padded
+  await a.send(big);
+  assert.deepEqual([got(a).map(m => m.error), a.closeCode], [['bad'], null], 'a seated player stays');
+  const c = await s.connect();
+  await c.send(big);
+  assert.deepEqual([got(c).map(m => m.error), c.closeCode], [['bad'], 4400]);
+  assert.deepEqual(take(b), [], 'nothing reached the opponent');
 });
 
 test('the guest is not seated before accepting the invite', async t => {

@@ -388,8 +388,11 @@ export class Match {
   }
   async webSocketMessage(ws, text) {
     const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
-    let m; try { m = parse(JSON.parse(text)); } catch { m = 'not JSON'; }
-    if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return err(ws, 'bad');
+    // A socket with no seat gets one refusal, then is closed (4400: the app does not reconnect): only a hello seats it.
+    const no = error => { err(ws, error); if ((ws.deserializeAttachment()?.seat ?? -1) < 0) ws.close(4400, error); };
+    // The size first: no client message is near SMALL, and a big one is not read (the runtime takes up to 32 MiB).
+    let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
+    if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
     const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => (w.deserializeAttachment()?.seat ?? -1) >= 0);
     const st = Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table']));
     const sync = (w, seat) => send(w, { t: 'sync', seat, names: st.names, ...st.setup, log: st.log });
@@ -408,7 +411,7 @@ export class Match {
       for (const w of seated()) sync(w, w.deserializeAttachment().seat); // the second player is in: the match starts
       return;
     }
-    if (seat < 0) return err(ws, 'hello');
+    if (seat < 0) return no('hello');
     if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
     const t = st.table, s = t.s;
     if (matchOver(st.setup, t)) return err(ws, 'over');
