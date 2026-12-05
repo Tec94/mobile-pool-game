@@ -1,0 +1,16 @@
+// Run: npm test. The online protocol's validator, fed the shared fixtures (the site's tests feed it the same ones).
+import assert from 'node:assert';
+import test from 'node:test';
+import { invalid, stale, valid } from './fixtures.ts';
+import { current, parse } from './protocol.ts';
+
+test('every valid message comes back as itself', () => {
+  for (const m of valid) assert.deepStrictEqual(parse(JSON.parse(JSON.stringify(m))), m, JSON.stringify(m));
+});
+test('every invalid message gets a reason, not a message', () => {
+  for (const m of invalid) assert.strictEqual(typeof parse(m), 'string', JSON.stringify(m));
+});
+test('a hello is current only with this protocol and this physics', () => {
+  assert.strictEqual(current(valid.find(m => m.t === 'hello')), true);
+  for (const h of stale) { assert.strictEqual(typeof parse(h), 'object', 'a stale hello is well formed'); assert.strictEqual(current(h), false, JSON.stringify(h)); }
+});

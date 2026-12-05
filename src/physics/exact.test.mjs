@@ -4,7 +4,7 @@ import assert from 'node:assert';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { acos, asin, atan2, breakSpot, cos, CUE, exp, rack, simulate, sin, tan } from './engine.ts';
-const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
+import { GOLDEN } from '../online/protocol.ts'; // the online version gate sends the same list
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 // 1. The exact functions agree with Math's to the last few bits.

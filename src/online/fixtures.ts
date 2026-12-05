@@ -1,0 +1,32 @@
+// Protocol fixtures, shared by the app's tests and the site's: a contract change breaks both sides.
+import { GOLDEN, type Hello, type Msg, PROTOCOL } from './protocol.ts';
+
+export const valid: Msg[] = [
+  { t: 'hello', v: PROTOCOL, golden: GOLDEN },
+  { t: 'shot', turn: 0, shot: { ang: 0.013, speed: 12, a: 0.1, b: 0.2 } },
+  { t: 'shot', turn: 3, shot: { ang: -2.9, speed: 4.2, a: -0.4, b: 0.1, elev: 1.2 }, at: [0.5, 0.6], call: 5 },
+  { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 1, fouls: [0, 2] },
+  { t: 'error', error: 'version', message: 'This copy of Runout is out of date. Update it to play online.' },
+];
+const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
+// Untrusted parsed JSON the validator must refuse. JSON.parse gives Infinity for 1e999.
+export const invalid: unknown[] = [
+  null, 5, 'hello', [], {}, { t: 'nope' }, { t: '__proto__' }, { t: 'toString' }, { t: ['hello'], v: PROTOCOL, golden: GOLDEN },
+  { t: 'hello', v: '1', golden: GOLDEN }, { t: 'hello', v: PROTOCOL }, { t: 'hello', v: 1.5, golden: GOLDEN },
+  { t: 'hello', v: PROTOCOL, golden: ['xyz'] }, { t: 'hello', v: PROTOCOL, golden: Array(100).fill(GOLDEN[0]) },
+  { t: 'hello', v: PROTOCOL, golden: GOLDEN, extra: 1 },
+  { ...shot, shot: { ...shot.shot, speed: NaN } }, { ...shot, shot: { ...shot.shot, ang: Infinity } }, { ...shot, shot: { ...shot.shot, speed: 1e9 } },
+  { ...shot, shot: { ...shot.shot, speed: 12.5 } }, { ...shot, shot: { ...shot.shot, a: 0.6 } }, { ...shot, shot: { ...shot.shot, b: -0.6 } }, { ...shot, shot: { ...shot.shot, elev: 1.5 } },
+  { ...shot, shot: { ...shot.shot, a: '0' } }, { ...shot, shot: { ...shot.shot, a: 1.5 } }, { ...shot, shot: { ...shot.shot, elev: 2 } }, { ...shot, shot: { ...shot.shot, spin: 1 } }, { ...shot, shot: null }, { ...shot, turn: -1 }, { ...shot, turn: 1e12 },
+  { ...shot, at: [0.5] }, { ...shot, at: [0.5, 0.5, 0.5] }, { ...shot, at: [9, 0.5] }, { ...shot, at: { x: 0.5, y: 0.5 } }, { ...shot, call: 6 }, { ...shot, call: 1.5 },
+  { t: 'turn', turn: 3, stateHash: 'XYZ', nextPlayer: 1, fouls: [0, 0] }, { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 2, fouls: [0, 0] },
+  { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0] }, { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 4] },
+  { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
+];
+// Hellos from a build that plays a different table: another protocol, or other physics.
+export const stale: Hello[] = [
+  { t: 'hello', v: PROTOCOL - 1, golden: GOLDEN },
+  { t: 'hello', v: PROTOCOL + 1, golden: GOLDEN },
+  { t: 'hello', v: PROTOCOL, golden: [...GOLDEN.slice(1), '0000000000000000'] },
+  { t: 'hello', v: PROTOCOL, golden: GOLDEN.slice(1) },
+];
