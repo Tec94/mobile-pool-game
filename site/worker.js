@@ -22,7 +22,7 @@ const GRAMMAR = new RegExp(`^(?:${REFS.join('|')}|r-(?:${WORDS.join('|')})|comme
 export const refOf = v => typeof v !== 'string' || !v ? null : v.length <= 40 && GRAMMAR.test(v) ? v : 'other';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // The k each page event may carry (no prototype: the name is anyone's text). v is only a short number.
-const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join', 'play', 'share', 'ios'], demo: ['shoot'] };
+const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'] };
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
 const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups
 const EMAX = 2048;
