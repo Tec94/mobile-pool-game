@@ -7,7 +7,7 @@ import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Share, StyleSheet, View } from 'react-native';
 import { friendsCall, inviteCall, invitesCall } from '../../online/device';
-import { type Act, codeOf, type Friend, type Invite, type Rules } from '../../online/friends';
+import { type Act, CODE, codeOf, type Friend, type Invite, type Rules } from '../../online/friends';
 import type { Me } from '../../online/protocol';
 import { Btn } from '../Btn';
 import { C, FONT, MODE } from '../../theme';
@@ -37,7 +37,7 @@ export function Friends({ me, code, back, play }: { me: Me; code: string; back: 
     if (busy) return;
     setBusy(true); setSay('');
     const r = await job; setBusy(false);
-    if (Array.isArray(r)) setInv(r); else if (/^[0-9A-HJKMNP-TV-Z]{8}$/.test(r)) play(r); else { setSay(r); look(); } // a gone invite leaves the list now
+    if (Array.isArray(r)) setInv(r); else if (CODE.test(r)) play(r); else { setSay(r); look(); } // a gone invite leaves the list now
   };
   // Polls only while the app is in front (on the web AppState follows the tab's visibility): a hidden one is not online.
   useEffect(() => {

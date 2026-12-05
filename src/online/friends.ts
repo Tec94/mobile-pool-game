@@ -3,7 +3,7 @@
 // passed in (device.ts gives the real one). Every failure is a sentence for the player, never a throw.
 import { type Api, OFFLINE, SAY } from './profile.ts';
 
-const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/; // Crockford base32, as the Worker makes it
+export const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/; // Crockford base32, as the Worker makes it
 // A code typed in any case with spaces or dashes, or the one in a runout.win/f/<code> or /play/?f=<code> link anywhere in
 // the text (a whole pasted message). O is read as 0, I and L as 1 (Crockford): the letters a code never has.
 export function codeOf(text: string): string | null {
@@ -41,5 +41,5 @@ const GONE: Record<string, string> = { none: 'That invite is gone.' };
 export const invites = (api: Api, id: string, decline?: string) => post(api, decline ? '/api/invite' : '/api/invites', decline ? { id, decline } : { id }, b => (isInvites(b) ? b.invites : null), GONE);
 // Invite a friend (pid) with these rules, or accept an invite (its code): the code of the match to join.
 export const invite = (api: Api, id: string, act: ({ to: string } & Rules) | { accept: string }) =>
-  post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && /^[0-9A-HJKMNP-TV-Z]{8}$/.test(b.match) ? b.match as string : null),
+  post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && CODE.test(b.match) ? b.match as string : null),
     'to' in act ? { none: 'Only a friend can be invited.' } : GONE);
