@@ -180,7 +180,11 @@ function Root({ full }: { full: boolean }) {
   useEffect(() => { ScreenOrientation.lockAsync(playing ? LOCKS[set.orient] : MENU_LOCKS[set.menus]).catch(() => {}); }, [playing, set.orient, set.menus]);
   // A friend link opens Online, which shows Friends with the code once the unlock and the first run are done. Never in a
   // match: the code waits for the next visit to Online.
-  const [friend, setFriend] = useState(link.code), took = () => { link.code = ''; setFriend(''); };
+  const [friend, setFriend] = useState(link.code), took = () => {
+    link.code = ''; setFriend('');
+    if (Platform.OS !== 'web') return; // the web's ?f=<code> leaves the address, so a reload does not open Friends with it again
+    const u = new URL(location.href); u.searchParams.delete('f'); history.replaceState(history.state, '', u.href);
+  };
   const latest = useRef({ go, playing }); latest.current = { go, playing };
   useEffect(() => {
     if (CLIP) return;
