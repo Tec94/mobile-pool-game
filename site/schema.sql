@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT NOT NULL, expir
 -- name (word-filtered in src/online/names.ts), NULL until picked, and never stored for an under-13 player. band = the age
 -- band only (src/online/age.ts BANDS); a known band is kept. terms = the version of the terms accepted (src/online/protocol.ts TERMS).
 CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL);
--- players is not on the live DB yet. Run before the app uses it (needs Jack's approval):
+-- Friends (#247): a friendship is mutual, one row each way (a's list is WHERE a = ?), both written and deleted together.
+-- a and b are public ids (players.pid). At most 200 a player (worker.js FRIENDS).
+CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b));
+-- Blocks (#247): pid blocked the player blocked (public ids). Either way round, the two cannot be friends or invite each other.
+CREATE TABLE IF NOT EXISTS blocks (pid TEXT NOT NULL, blocked TEXT NOT NULL, PRIMARY KEY (pid, blocked));
+-- players, friends and blocks are not on the live DB yet. Run before the app uses them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
--- Until then /api/profile and /api/player answer 503.
+-- Until then /api/profile, /api/player, /api/friends and /api/friend answer 503.

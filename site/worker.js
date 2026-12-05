@@ -139,6 +139,7 @@ const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
+const batch = async (DB, list) => { if ((await DB.batch(list)).some(r => r?.success === false)) throw Error('db'); }; // one transaction
 // Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
 const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === FILES.length
   && FILES.every(k => d[k] === null || (typeof d[k] === 'string' && isJson(d[k])));
@@ -146,7 +147,7 @@ const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.k
 const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(data, '$.${k}'))`).join(', ')})`;
 
 // PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code },
-// and the online players: POST /api/profile, POST /api/player (players below).
+// the online players: POST /api/profile, POST /api/player (players below), and friends: POST /api/friends, POST /api/friend.
 // Every database trouble (a missing table before the migration too) is a 503: never an answer the app could take as stored.
 async function saves(req, env) {
   const url = new URL(req.url), path = url.pathname, say = (body, status = 200) => Response.json(body, { status, headers: API });
@@ -164,6 +165,7 @@ async function saves(req, env) {
   const stored = async id => { const row = await DB.prepare('SELECT rev, data FROM saves WHERE id = ?').bind(id).first(); return row && { rev: row.rev, data: JSON.parse(row.data) }; };
   try {
     if (path === '/api/profile' || path === '/api/player') return await players(path, body, env, ip, say);
+    if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -239,6 +241,43 @@ async function players(path, body, env, ip, say) {
   return say({ pid: row.pid, code: row.code, name: shown(row), band: row.band, named: !!row.name });
 }
 
+// Friends (#247): POST /api/friends { id } lists; POST /api/friend { id, add: code } | { id, remove: pid } | { id, block: pid }
+// changes, then lists. The answer is { friends: [{ pid, name }] }. Called from saves(), like players(). A friendship is
+// mutual (one row each way); a block ends it and stops either player adding the other, and a blocked player gets the answer
+// a wrong code gets, so it cannot tell it was blocked.
+const FRIENDS = 200; // a list's cap, so a read stays one bounded query
+async function friends(path, body, env, say) {
+  const DB = env.DB, id = upper(body.id, ID);
+  if (!id) return say({ error: 'id' }, 400);
+  // /api/friend: exactly one action, its code or public id checked before any query.
+  const acts = path === '/api/friend' ? ['add', 'remove', 'block'].filter(k => Object.hasOwn(body, k)) : [], [act] = acts;
+  if (path === '/api/friend' && acts.length !== 1) return say({ error: 'body' }, 400);
+  const them = act === 'add' ? upper(body.add, CODE) : act ? upper(body[act], PID) : null;
+  if (act && !them) return say({ error: act === 'add' ? 'code' : 'pid' }, 400);
+  const me = await DB.prepare('SELECT pid, code, terms FROM players WHERE id = ?').bind(id).first();
+  if (me?.terms !== TERMS) return say({ error: 'terms' }, 403); // no profile yet, or terms that changed since
+  if (them === me.code || them === me.pid) return say({ error: 'self' }, 400);
+  const pair = (sql, b) => [DB.prepare(sql).bind(me.pid, b), DB.prepare(sql).bind(b, me.pid)];
+  const unfriend = b => DB.prepare('DELETE FROM friends WHERE (a = ? AND b = ?) OR (a = ? AND b = ?)').bind(me.pid, b, b, me.pid);
+  if (act === 'remove') await run(unfriend(them));
+  if (act === 'add') {
+    const b = await DB.prepare('SELECT pid FROM players WHERE code = ?').bind(them).first('pid');
+    if (!b || await blocked(DB, me.pid, b)) return say({ error: 'none' }, 404);
+    // Either at the cap, not counting each other (a second add of a friend is not a new one).
+    if (await DB.prepare('SELECT 1 AS k FROM friends WHERE a IN (?1, ?2) AND b NOT IN (?1, ?2) GROUP BY a HAVING COUNT(*) >= ?3').bind(me.pid, b, FRIENDS).first('k')) return say({ error: 'full' }, 409);
+    await batch(DB, pair('INSERT OR IGNORE INTO friends (a, b) VALUES (?, ?)', b));
+  }
+  if (act === 'block') {
+    if (!(await DB.prepare('SELECT 1 AS k FROM players WHERE pid = ?').bind(them).first('k'))) return say({ error: 'none' }, 404);
+    await batch(DB, [DB.prepare('INSERT OR IGNORE INTO blocks (pid, blocked) VALUES (?, ?)').bind(me.pid, them), unfriend(them)]);
+  }
+  // Every friend's name in one query; shown() is the only name others see.
+  const { results } = await DB.prepare('SELECT p.pid, p.name, p.band FROM friends f JOIN players p ON p.pid = f.b WHERE f.a = ? LIMIT ?').bind(me.pid, FRIENDS).all();
+  return say({ friends: results.map(r => ({ pid: r.pid, name: shown(r) })) });
+}
+// Either player blocked the other (public ids): no friendship, and no invite (#249).
+export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
+
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
 // 200 when they match, else 409 with what this server plays and a sentence for the player (update, or wait when the
 // client is newer than this server). Constants only: no rate limit.
@@ -276,7 +315,7 @@ const HOME = 'runout.win';
 const MOVED = /^www\.runout\.win$|\.workers\.dev$/;
 // Lets runout.win links open the App Clip (team id + clip bundle id). Apple wants JSON with no redirect.
 const AASA = { appclips: { apps: ['T753GG3LAJ.com.tec94.pool.Clip'] } };
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 

@@ -1,4 +1,4 @@
-// A D1 binding over node:sqlite with schema.sql loaded: prepare/bind/run/first and batch (one transaction), as the worker uses them.
+// A D1 binding over node:sqlite with schema.sql loaded: prepare/bind/run/first/all and batch (one transaction), as the worker uses them.
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -9,6 +9,7 @@ export const d1 = () => {
     bind: (...a) => stmt(sql, a),
     go: () => db.prepare(sql).run(...args),
     run: async () => (db.prepare(sql).run(...args), { success: true }),
+    all: async () => ({ success: true, results: db.prepare(sql).all(...args) }),
     first: async col => { const r = db.prepare(sql).get(...args); return r ? (col ? r[col] : r) : null; },
   });
   return {
