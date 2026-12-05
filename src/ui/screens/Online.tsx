@@ -1,7 +1,7 @@
 // Online (v2 spec): the first run asks the terms, then the age band (the store's, else a birth year), then a name
 // (never for under 13), and lands on the hub. The steps are src/online/profile.ts; every screen fits without scrolling.
 import { type ReactNode, useEffect, useState } from 'react';
-import { Linking, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { bandOfYear } from '../../online/age';
 import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
@@ -35,20 +35,23 @@ export function Online({ go }: Pick<Props, 'go'>) {
   useEffect(() => { if (at === 'age') storeBand().then(band => keep({ ...local, band })); }, [at]);
 
   const body = { flex: 1, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) };
-  // A question: its title and lines on the left (on top in portrait), the field and the one button on the right.
+  // A question: its title and lines on the left (on top in portrait), the field and the one button on the right. Above
+  // the keyboard (an iPhone in landscape has room for little else): padding on iOS, no behavior elsewhere, as RN advises.
   const ask = (title: string, lines: ReactNode, cta: Action, field?: ReactNode) => (
     <Shell title="Online" back={() => go('home')}>
-      <View style={[body, styles.ask, land && { flexDirection: 'row', alignItems: 'center' }]}>
-        <View style={[styles.lines, land && { flex: 1 }]}>
-          <Txt accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={TYPE.title}>{title}</Txt>
-          {lines}
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <View style={[body, styles.ask, land && { flexDirection: 'row', alignItems: 'center' }]}>
+          <View style={[styles.lines, land && { flex: 1 }]}>
+            <Txt accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={TYPE.title}>{title}</Txt>
+            {lines}
+          </View>
+          <View style={[styles.side, land && { width: 300 }]}>
+            {field}
+            {!!say && <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt>}
+            <Cta {...cta} />
+          </View>
         </View>
-        <View style={[styles.side, land && { width: 300 }]}>
-          {field}
-          {!!say && <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt>}
-          <Cta {...cta} />
-        </View>
-      </View>
+      </KeyboardAvoidingView>
     </Shell>
   );
 
@@ -61,10 +64,11 @@ export function Online({ go }: Pick<Props, 'go'>) {
 
   if (at === 'year') {
     const band = /^\d{4}$/.test(typed) ? bandOfYear(+typed, new Date().getFullYear()) : null;
+    const next = () => { if (band) { setTyped(''); keep({ ...local, band }); } };
     return ask('Your birth year', <Txt style={styles.line}>Only an age group is kept, never the year.</Txt>,
-      { label: 'Continue', off: !band, onPress: () => { if (band) { setTyped(''); keep({ ...local, band }); } } },
+      { label: 'Continue', off: !band, onPress: next },
       <>
-        <Field value={typed} set={t => setTyped(t.replace(/\D/g, ''))} name="Year you were born" placeholder="YYYY" max={4} numeric />
+        <Field value={typed} set={t => setTyped(t.replace(/\D/g, ''))} done={next} name="Year you were born" placeholder="YYYY" max={4} numeric />
         {typed.length === 4 && !band && <Txt accessibilityRole="alert" style={styles.say}>Enter the year you were born.</Txt>}
       </>);
   }
@@ -74,9 +78,10 @@ export function Online({ go }: Pick<Props, 'go'>) {
 
   if (at === 'name' && me) {
     const named = checkName(typed), why = typed.trim() && 'reason' in named ? named.reason : '';
+    const use = () => { if (!busy && 'name' in named) call(named.name); };
     return ask('Pick your name', <><Txt style={styles.line}>Other players see it. Until you pick one they see {me.name}.</Txt>{!!why && <Txt accessibilityRole="alert" style={styles.say}>{why}</Txt>}</>,
-      { label: busy ? 'Saving…' : 'Use this name', off: busy || !('name' in named), onPress: () => { if ('name' in named) call(named.name); } },
-      <Field value={typed} set={t => { setTyped(t); setSay(''); }} name="Your name" placeholder="Name" max={16} />);
+      { label: busy ? 'Saving…' : 'Use this name', off: busy || !('name' in named), onPress: use },
+      <Field value={typed} set={t => { setTyped(t); setSay(''); }} done={use} name="Your name" placeholder="Name" max={16} />);
   }
 
   // The hub: the name others see and the public id, then the modes, each still to come.
@@ -100,9 +105,9 @@ export function Online({ go }: Pick<Props, 'go'>) {
   );
 }
 
-// 16 px text: iOS Safari zooms the page into a smaller field.
-function Field({ value, set, name, placeholder, max, numeric }: { value: string; set: (v: string) => void; name: string; placeholder: string; max: number; numeric?: boolean }) {
-  return <TextInput value={value} onChangeText={set} maxLength={max} autoCorrect={false} autoComplete="off" spellCheck={false} keyboardType={numeric ? 'number-pad' : 'default'}
+// 16 px text: iOS Safari zooms the page into a smaller field. done = the step's button, on the keyboard's Done or Enter.
+function Field({ value, set, done, name, placeholder, max, numeric }: { value: string; set: (v: string) => void; done: () => void; name: string; placeholder: string; max: number; numeric?: boolean }) {
+  return <TextInput value={value} onChangeText={set} onSubmitEditing={done} maxLength={max} autoCorrect={false} autoComplete="off" spellCheck={false} keyboardType={numeric ? 'number-pad' : 'default'}
     returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={placeholder} placeholderTextColor={C.chalk + '40'} style={styles.input} />;
 }
 
