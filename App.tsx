@@ -29,7 +29,7 @@ import { checkoutLink } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { codeOf } from './src/online/friends';
-import { scoreCall } from './src/online/device';
+import { scoreCall, sendClears } from './src/online/device';
 import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
@@ -40,7 +40,7 @@ export default function App() {
   // The unlock (src/account/unlock.ts) checks RevenueCat at launch and follows its updates (a purchase, a refund).
   const [pulls, setPulls] = useState(0), [full, setFull] = useState(unlock.full);
   useEffect(() => {
-    cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake();
+    cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake(); sendClears(); // the board clears a lost connection put off
     unlock.onChange(setFull); unlock.start();
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();

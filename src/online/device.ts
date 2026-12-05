@@ -4,8 +4,9 @@ import { BASE, cloud } from '../account/device';
 import { loadJson, saveJson } from '../progress/save';
 import { profile } from '../progress';
 import { featCount } from '../progress/profile';
-import { board, report } from './boards';
-import { type Board, type Score, TERMS, type View } from './protocol';
+import { board, type Clear, keyOf, type Pending, readPending, report, resend } from './boards';
+import { dayKey } from '../daily/daily';
+import { type Board, TERMS, type View } from './protocol';
 import { type Band, readBand } from './age';
 import { type Act, friends } from './friends';
 import { type Api, join as call, type Local, readLocal } from './profile';
@@ -26,9 +27,28 @@ const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
 export const join = (local: Local, name?: string) => call(api, cloud.account().id, local, name);
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
 export const boardCall = (b: Board, view: View) => board(api, cloud.account().id, b, view);
-// A clear (App.tsx) or the self-reported counts (the Boards screen), sent only once the player has set up online on
-// this device; never awaited, and a lost one is not tried again: the player can clear the table again.
-export const scoreCall = (s: Score) => { if (loadLocal().terms === TERMS) report(api, cloud.account().id, s); };
+// Sent only once the player has set up online on this device, and never awaited.
+const online = () => loadLocal().terms === TERMS;
+// The clears not yet answered (boards.ts Pending), kept like online.json: per device, never synced. A clear that cannot
+// be saved is sent once, as it is.
+const loadPending = () => readPending(JSON.parse(loadJson('boards') ?? 'null'));
+let line = Promise.resolve();
+// Sends every pending clear, one call at a time: at launch (App.tsx), after a clear, and when the Boards screen opens. A
+// clear made while one is out is in the file already, and an entry is changed only if it is still the one that was sent.
+export const sendClears = () => { line = line.then(async () => {
+  const today = dayKey(new Date());
+  for (const [k, p] of Object.entries(loadPending())) {
+    const next = await resend(api, cloud.account().id, p, today), now = loadPending();
+    if (JSON.stringify(now[k]) !== JSON.stringify(p)) continue;
+    if (next) now[k] = next; else delete now[k];
+    saveJson('boards', now, false);
+  }
+}).catch(() => {}); };
+// A Daily or scenario clear (App.tsx): kept until the server answers it, so no connection only puts it off.
+export const scoreCall = (s: Clear) => {
+  if (!online()) return;
+  if (saveJson('boards', { ...loadPending(), [keyOf(s)]: { score: s } satisfies Pending }, false)) sendClears(); else report(api, cloud.account().id, s);
+};
 // The AI cups won (a gold is the title, src/tournament/bracket.ts medalOf) and the Unbeaten streak, as this save has them:
-// the feat's count, since the game keeps no streak past the feat's 5.
-export const reportSelf = () => { const p = profile(); scoreCall({ cups: p.trophies.filter(m => m === 3).length, unbeaten: featCount(p, 'unbeaten') }); };
+// the feat's count, since the game keeps no streak past the feat's 5. Sent each time the Boards screen opens, so a lost one is not kept.
+export const reportSelf = () => { const p = profile(); if (online()) report(api, cloud.account().id, { cups: p.trophies.filter(m => m === 3).length, unbeaten: featCount(p, 'unbeaten') }); };

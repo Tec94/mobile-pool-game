@@ -4,7 +4,7 @@
 // own (src/online/boards.ts fit). A row shows the name others see and the public id, never the secret id.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { boardCall, reportSelf } from '../../online/device';
+import { boardCall, reportSelf, sendClears } from '../../online/device';
 import { fit, place } from '../../online/boards';
 import { type Board, BOARDS as SELF, type Row as Entry, type Standing, type View as Show } from '../../online/protocol';
 import { Btn } from '../Btn';
@@ -25,7 +25,7 @@ export function Boards({ back }: { back: () => void }) {
   const [b, setB] = useState<Board>('daily'), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
   const [got, setGot] = useState<Standing | string | null>(null);
   const view = SELF[b] ? 'friends' : chosen;
-  useEffect(() => { reportSelf(); }, []); // the cup wins and the Unbeaten streak as this device's save has them
+  useEffect(() => { reportSelf(); sendClears(); }, []); // the cup wins and the Unbeaten streak as this device's save has them, and the clears not yet taken
   useEffect(() => {
     let live = true; setGot(null);
     boardCall(b, view).then(r => { if (live) setGot(r); });

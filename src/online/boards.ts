@@ -1,6 +1,6 @@
 // The Boards screen's logic (src/ui/screens/Boards.tsx): the calls to /api/board and /api/score (site/worker.js) and the
 // rows that fit on screen. Pure, with fetch passed in (device.ts gives the real one). A failure is a sentence for the
-// player or false, never a throw.
+// player or a verdict, never a throw.
 import { type Board, isStanding, type Row, type Score, type Standing, type View } from './protocol.ts';
 import { type Api, OFFLINE, SAY } from './profile.ts';
 
@@ -18,9 +18,27 @@ export async function board(api: Api, id: string, b: Board, view: View): Promise
     return r.status === 429 ? SAY.slow : r.body?.error === 'terms' ? SAY.terms : OFFLINE;
   } catch { return OFFLINE; }
 }
-// Whether the server took it. A clear it refused (a replay that failed, a day that is over) is not tried again.
-export async function report(api: Api, id: string, score: Score) {
-  try { return (await post(api, '/api/score', { id, ...score })).status === 200; } catch { return false; }
+// What the server made of a score: ok = taken; cue = its copy of the save does not own the cue yet; lost = no answer, or a
+// server error (send it again); no = refused (a replay that failed, a day that is over).
+export async function report(api: Api, id: string, score: Score): Promise<'ok' | 'cue' | 'lost' | 'no'> {
+  try {
+    const r = await post(api, '/api/score', { id, ...score });
+    return r.status === 200 ? 'ok' : r.status === 403 && r.body?.error === 'cue' ? 'cue' : r.status === 429 || r.status >= 500 ? 'lost' : 'no';
+  } catch { return 'lost'; }
+}
+
+// The clears still to send (boards.json on the device, never synced): the last one of each table, by keyOf. again = the
+// server's save did not own the cue (a save is pushed some seconds after it changes, from a menu): it is tried once more.
+export type Clear = Exclude<Score, { cups: number }>;
+export interface Pending { score: Clear; again?: true }
+export const keyOf = (s: Clear) => ('daily' in s ? `daily:${s.daily}` : `scen:${s.scen}`);
+export const readPending = (o: any): Record<string, Pending> => (o && typeof o === 'object' && !Array.isArray(o)
+  ? Object.fromEntries(Object.entries(o).filter(([, e]: [string, any]) => e?.score && typeof e.score === 'object')) as Record<string, Pending> : {});
+// Sends a pending clear while its day lasts (today = daily.ts dayKey); answers it to keep, or null when it is done with.
+export async function resend(api: Api, id: string, p: Pending, today: string): Promise<Pending | null> {
+  if ('daily' in p.score && p.score.daily !== today) return null;
+  const r = await report(api, id, p.score);
+  return r === 'lost' ? p : r === 'cue' && !p.again ? { ...p, again: true } : null;
 }
 
 // n rows that hold the player's row, as near the middle as the list allows; the first n when the player is not in it.
