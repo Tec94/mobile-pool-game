@@ -16,9 +16,13 @@ export function Friends({ me, code, back }: { me: Me; code: string; back: () => 
   const { land, side, pad } = useFrame();
   const [list, setList] = useState<Friend[] | null>(null), [say, setSay] = useState(''), [typed, setTyped] = useState(code), [busy, setBusy] = useState(false), [sure, setSure] = useState('');
   const had = useRef(false); // a list came: a failed poll keeps it and says nothing
+  const acts = useRef(0), acting = useRef(false); // actions started, one in flight: a poll that overlaps one is dropped
   const call = async (act?: Act) => {
-    if (act) { setBusy(true); setSay(''); }
-    const r = await friendsCall(act); setBusy(false);
+    const n = act ? ++acts.current : acts.current;
+    if (act) { acting.current = true; setBusy(true); setSay(''); }
+    const r = await friendsCall(act);
+    if (!act && (acting.current || n !== acts.current)) return; // the action's answer is the newer list
+    if (act) { acting.current = false; setBusy(false); }
     if (typeof r !== 'string') { had.current = true; setList(r); if (act && 'add' in act) setTyped(''); } else if (act || !had.current) setSay(r);
   };
   useEffect(() => { call(); const t = setInterval(() => call(), 30000); return () => clearInterval(t); }, []);
