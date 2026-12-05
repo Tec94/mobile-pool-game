@@ -6,7 +6,7 @@ import { join, OFFLINE, readLocal, step } from './profile.ts';
 import { TERMS } from './protocol.ts';
 
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
-const me = (o = {}) => ({ pid: 'K7D2M9QX4T0P', name: 'SteadyBank42', band: 'adult', named: false, ...o });
+const me = (o = {}) => ({ pid: 'K7D2M9QX4T0P', code: 'AB12CD34', name: 'SteadyBank42', band: 'adult', named: false, ...o });
 
 test('first run: the terms, then the age band, then the server, then a name (never for under 13), then the hub', () => {
   eq(step({ terms: 0, band: null }, null), 'terms');
@@ -57,7 +57,7 @@ test('a refused name says the server\'s reason; no answer or a bad one says to t
   assert.match(await join(server({ status: 403, body: { error: 'terms' } }).api, ID, local), /update/i);
   assert.match(await join(server({ status: 403, body: { error: 'age' } }).api, ID, local, 'Jack'), /under 13/);
   const offline = [() => { throw new TypeError('Network request failed'); }, { status: 503, body: { error: 'db' } }, { status: 500, body: null }, { status: 200, body: new SyntaxError('html') },
-    { status: 200, body: null }, { status: 200, body: me({ pid: 5 }) }, { status: 200, body: me({ name: null }) }, { status: 200, body: me({ band: 'teen' }) }, { status: 200, body: me({ named: 'yes' }) }, { status: 400, body: { error: 'body' } }, { status: 400, body: { error: 'name', reason: 5 } }, { status: 404, body: 'Not found' }];
+    { status: 200, body: null }, { status: 200, body: me({ pid: 5 }) }, { status: 200, body: me({ code: undefined }) }, { status: 200, body: me({ name: null }) }, { status: 200, body: me({ band: 'teen' }) }, { status: 200, body: me({ named: 'yes' }) }, { status: 400, body: { error: 'body' } }, { status: 400, body: { error: 'name', reason: 5 } }, { status: 404, body: 'Not found' }];
   for (const a of offline) eq(await join(server(a).api, ID, local), OFFLINE, JSON.stringify(a));
   assert.match(OFFLINE, /try again/i);
 });
