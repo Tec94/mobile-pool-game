@@ -1,7 +1,7 @@
 // Run: npm test. The client's side of a live match (match.ts), fed the shared protocol fixtures as the server sends them.
 import assert from 'node:assert';
 import test from 'node:test';
-import { next, start, step } from './match.ts';
+import { asking, next, start, step } from './match.ts';
 import { LIVE, NINE, valid } from './fixtures.ts';
 import { begin, play, stateHash } from './replay.ts';
 
@@ -109,4 +109,10 @@ test('a socket that opens again clears the last error: the waiting card does not
   const down = { t: 'error', error: 'down', message: 'The match server could not answer. Trying again…' };
   const { net } = feed(start(hello), down, { t: 'closed', code: 1011 }, { t: 'open' });
   assert.deepStrictEqual([net.say, net.seat], ['', -1]);
+});
+
+test('the waiting host asks again for the match; a client told to update does not, so it does not replay it every 15 s', () => {
+  assert.strictEqual(asking(start(hello)), true);
+  assert.strictEqual(asking(feed(start(hello), sync(LIVE)).net), false, 'in the match');
+  assert.strictEqual(asking(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net), false, 'told to update');
 });

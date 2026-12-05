@@ -5,7 +5,7 @@ import { BASE, cloud } from '../account/device';
 import { loadJson, saveJson } from '../progress/save';
 import { type Band, readBand } from './age';
 import { type Act, friends, invite, invites, type Rules } from './friends';
-import { type In, type Net, start, step } from './match';
+import { asking, type In, type Net, start, step } from './match';
 import { GOLDEN, parse, PROTOCOL } from './protocol';
 import { type Api, join as call, type Local, readLocal } from './profile';
 
@@ -45,8 +45,7 @@ export function useNet(code: string) {
       s.onclose = e => { if (live && ws.current === s) { feed({ t: 'closed', code: e.code }); if (!ref.current!.stop) again = setTimeout(open, 3000); } };
     };
     open();
-    // While the friend is not in, hello again now and then: the answer says if the invite was turned down or ran out.
-    const ask = setInterval(() => { if (ref.current!.seat < 0 && ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(ref.current!.hello)); }, 15000);
+    const ask = setInterval(() => { if (asking(ref.current!) && ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(ref.current!.hello)); }, 15000);
     const sub = AppState.addEventListener('change', a => { if (a === 'active' && !ref.current!.stop && ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); } });
     return () => { live = false; clearTimeout(again); clearInterval(ask); sub.remove(); ws.current?.close(); };
   }, [code]);

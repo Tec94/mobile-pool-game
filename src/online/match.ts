@@ -30,6 +30,10 @@ export interface Out { net: Net; send: Msg[] }
 export const start = (hello: Hello): Net =>
   ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false });
 
+// Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
+// out. Not after an error: a client told to update would get, and replay, the whole match each time.
+export const asking = (n: Net): boolean => n.seat < 0 && !n.say;
+
 // The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
 export const next = (n: Net): Step | undefined => n.steps[n.shown];
 
