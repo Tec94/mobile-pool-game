@@ -189,3 +189,14 @@ test('a match takes a handful of sockets at once, not the runtime\'s thousands',
   open[0].close(1000);
   assert.ok(await s.connect(), 'a closed one makes room');
 });
+
+test('a hello D1 cannot answer is told to come back: the socket closes, so the app reconnects', async t => {
+  const s = await setup(t), prepare = s.DB.prepare, a = await s.connect();
+  s.DB.prepare = sql => { if (sql.startsWith('SELECT pid FROM players')) throw Error('D1 down'); return prepare(sql); };
+  await say(a, hello(A));
+  assert.deepEqual([got(a).map(m => m.error), a.closeCode], [['down'], 1011]);
+  s.DB.prepare = prepare;
+  const again = await s.connect(), b = await s.connect();
+  await say(again, hello(A)); await say(b, hello(B));
+  assert.deepEqual(got(again).map(m => m.t), ['sync']);
+});

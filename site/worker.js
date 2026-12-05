@@ -379,7 +379,8 @@ async function match(req, env) {
 // shortcut: no shot clock, no reconnect grace or forfeit, no live aim, chat, concede or rematch (#249's later tickets).
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
-  version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.' };
+  version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
+  down: 'The match server could not answer. Trying again…' };
 const OPEN = 1; // WebSocket.OPEN
 // Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
 const SOCKETS = 8;
@@ -406,7 +407,7 @@ export class Match {
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
       if (seat < 0) {
-        seat = await this.seat(st, m.id);
+        try { seat = await this.seat(st, m.id); } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // not 4400: the app tries again in 3 s
         if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
         ws.serializeAttachment({ seat });
       }
