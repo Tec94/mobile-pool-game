@@ -16,6 +16,12 @@ Saves (no login): `PUT /api/save`, `POST /api/load`, `/api/forget`, `/api/link` 
 random id, in the tables `saves` and `codes`. They are not on the live D1 yet: until `npx wrangler d1 execute runout-waitlist
 --remote --file schema.sql` is run (it only makes missing tables; needs Jack's approval), these answer 503 and `/api/join` works as before.
 
+Online profile: `POST /api/profile { id, terms?, band?, name? }` is the owner's profile (made by the first call that
+accepts the terms version, `TERMS` in `src/online/protocol.ts`), and `POST /api/player { pid }` what anyone may read: the
+public id and the shown name (`src/online/names.ts`, never an under-13 player's typed name). Both follow the saves rules
+and answer 503 until the `players` table is on the live D1 (the same `schema.sql` command; needs Jack's approval). Their
+tests use `test/d1.mjs`, whose `run()` answers no `meta.changes`: worker code it tests must not read them.
+
 Online (groundwork): `GET /api/version` answers the protocol version and the physics golden hashes from `src/online/protocol.ts`;
 `POST /api/version` with a hello `{ t: 'hello', v, golden }` answers 200, or 409 and a sentence for the player (update, or
 try again later when the app is newer than the server); a hello of another protocol gets the 409 whatever its other fields.

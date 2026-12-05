@@ -47,7 +47,8 @@
       "entitlements": {
         "com.apple.developer.associated-appclip-app-identifiers": [
           "$(AppIdentifierPrefix)com.tec94.pool.Clip"
-        ]
+        ],
+        "com.apple.developer.declared-age-range": true
       }
     },
     "android": {

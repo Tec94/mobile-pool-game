@@ -1,5 +1,5 @@
-// Home only picks a mode: quick match as the big cream slab with the one Play, every other mode a tile that opens its
-// screen in one tap and shows its state as a picture.
+// Home only picks a mode: quick match as the big cream slab with the one Play (and Online beside it), every other mode a
+// tile that opens its screen in one tap and shows its state as a picture.
 import { useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { cloud } from '../../account/device';
@@ -16,7 +16,7 @@ import { RIVAL } from '../../settings/settings';
 import { CUPS, cupOpen, nextMatch, roundName, type Run } from '../../tournament/bracket';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { CueArt } from '../CuePicture';
-import { Trophy } from '../Glyph';
+import { Glyph, Trophy } from '../Glyph';
 import { DAYS, dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot, tableOf } from '../MiniTable';
@@ -52,9 +52,16 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
         <Txt style={[styles.tagText, { opacity: 0.6 }]}>Change ›</Txt>
       </Pressable>
       <View style={{ flex: 1 }} />
-      <Slab paint={[C.ink, '#000']} lip={4} radius={4} onPress={() => go('ai')} accessibilityLabel="Play quick match" style={{ height: 60 }} face={styles.center}>
-        <Txt style={styles.play}>Play</Txt>
-      </Slab>
+      {/* Online beside Play: the other way to play a match, in the hero's own row so Home still fits without scrolling */}
+      <View style={styles.pair}>
+        <Slab paint={[C.ink, '#000']} lip={4} radius={4} onPress={() => go('ai')} accessibilityLabel="Play quick match" style={{ height: 60, flex: 1 }} face={styles.center}>
+          <Txt style={styles.play}>Play</Txt>
+        </Slab>
+        <Slab paint={MODE.online} lip={4} radius={4} onPress={() => go('online')} accessibilityLabel={`Online, play other people${locked('online', full) ? ', locked' : ''}`} style={{ height: 60, width: 110 }} face={styles.center}>
+          <Txt style={styles.online}>Online</Txt>
+          {locked('online', full) && <View style={styles.lock}><Glyph id="lock" size={12} color={C.ink} /></View>}
+        </Slab>
+      </View>
     </Slab>
   );
   const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
@@ -160,6 +167,8 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.ink },
   center: { alignItems: 'center', justifyContent: 'center' },
   play: { fontFamily: FONT.display, fontSize: 30, lineHeight: 34, color: CREAM[0] },
+  online: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, color: C.ink },
+  lock: { position: 'absolute', top: 5, right: 5 },
   line: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.ink, marginTop: 3 },
   week: { flexDirection: 'row', gap: 3 },
   day: { flex: 1, maxWidth: 17, height: 22, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
