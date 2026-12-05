@@ -295,7 +295,7 @@ async function friends(path, body, env, ip, say) {
 // Either player blocked the other (public ids): no friendship, and no invite (#249).
 export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
 
-// Boards (#257): POST /api/score { id, daily: day | scen: scenario id, cue, shot }, a clear with the one shot that made it,
+// Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
 // replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
 // and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view } answers a Standing (the shapes are in
 // src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board at or
@@ -304,10 +304,11 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 // shortcut: blocks do not hide players on the global boards (a block already ends the friendship, so friends views are
 // clean); filter them when the global top shows names that matter (#251 moderation).
 const TOP = 1000, PAGE = 10, AROUND = 5;
-// The Daily days a player anywhere can be on now: local time runs UTC-12 to UTC+14 and a day starts at 04:00 (daily.ts
-// dayKey), so the day is the UTC date of now - 16 h to now + 10 h. A day is taken only then: the streak counts clears
-// sent on their own day, never a missed day cleared later (which the game's own streak allows).
-const days = now => [new Date(now - 16 * 36e5).toISOString().slice(0, 10), new Date(now + 10 * 36e5).toISOString().slice(0, 10)];
+// The Daily day open to a player now: today where they are. tz = the device's offset, minutes east of UTC (UTC-12 to
+// UTC+14), and a day starts at 04:00 (daily.ts dayKey). So the streak counts clears sent on their own day, never a missed
+// day cleared later (which the game's own streak allows). The offset is kept (zones) and may change once a WEEK, for travel.
+// shortcut: a player who moves their offset on purpose still gains at most one day a week; a server clock per player would close it.
+const today = (now, tz) => new Date(now + tz * 6e4 - 4 * 36e5).toISOString().slice(0, 10), WEEK = 7 * 864e5;
 const shotOf = s => s && typeof s === 'object' && ['ang', 'speed', 'a', 'b'].every(k => typeof s[k] === 'number') && ['number', 'undefined'].includes(typeof s.elev)
   ? { ang: s.ang, speed: s.speed, a: s.a, b: s.b, elev: s.elev ?? 0 } : null;
 // A score only goes up; t = minus the ms it was reached (schema.sql scores).
@@ -331,11 +332,11 @@ async function boards(path, body, env, say) {
     const ok = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
     if (!ok(body.cups, CUPS.length) || !ok(body.unbeaten, FEATS.unbeaten.count)) return say({ error: 'body' }, 400);
   } else {
-    const key = body[kind], [lo, hi] = days(now);
+    const key = body[kind], tz = body.tz;
     table = typeof key !== 'string' ? null : kind === 'scen' ? SCENARIOS.find(s => s.id === key) : isDay(key) ? SCENARIOS[dailyPick(key, SCENARIOS)] : null;
     shot = shotOf(body.shot);
-    if (!table || !shot || typeof body.cue !== 'string') return say({ error: 'body' }, 400);
-    if (kind === 'daily' && (key < lo || key > hi)) return say({ error: 'day' }, 409);
+    if (!table || !shot || typeof body.cue !== 'string' || (kind === 'daily' && !(Number.isInteger(tz) && tz >= -720 && tz <= 840))) return say({ error: 'body' }, 400);
+    if (kind === 'daily' && key !== today(now, tz)) return say({ error: 'day' }, 409);
   }
   // shortcut: as /api/profile, the server does not ask RevenueCat whether this player has the unlock; the queue and match
   // servers check it when they take a player (#249, #255), and the boards should check it then too.
@@ -346,13 +347,18 @@ async function boards(path, body, env, say) {
     await batch(DB, [DB.prepare(set).bind('cups', me.pid, body.cups, -now), DB.prepare(set).bind('unbeaten', me.pid, body.unbeaten, -now)]); // as the player's save says: a lost streak goes down
     return say({ ok: true });
   }
+  if (kind === 'daily') {
+    const zone = await DB.prepare('SELECT tz, t FROM zones WHERE pid = ?').bind(me.pid).first();
+    if (zone && zone.tz !== body.tz && now - zone.t < WEEK) return say({ error: 'tz' }, 409);
+  }
   if (table) {
     // The cue must be one the player's saved profile owns, with its tuning there: the shot is replayed on that cue.
     const cue = cueOf(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(id).first('p'), body.cue);
     if (!cue) return say({ error: 'cue' }, 403);
     if (!clears(table, shot, cue)) return say({ error: 'replay' }, 400);
     await batch(DB, [DB.prepare('INSERT OR IGNORE INTO clears (pid, kind, key) VALUES (?, ?, ?)').bind(me.pid, kind, body[kind]),
-      DB.prepare(COUNT).bind(kind, me.pid, -now), ...(kind === 'daily' ? [DB.prepare(STREAK).bind(me.pid, body.daily, -now)] : [])]);
+      DB.prepare(COUNT).bind(kind, me.pid, -now), ...(kind === 'daily' ? [DB.prepare(STREAK).bind(me.pid, body.daily, -now),
+        DB.prepare('INSERT INTO zones (pid, tz, t) VALUES (?, ?, ?) ON CONFLICT (pid) DO UPDATE SET tz = excluded.tz, t = excluded.t WHERE excluded.tz != tz').bind(me.pid, body.tz, now)] : [])]);
     return say({ ok: true });
   }
   const out = (rows, place = () => ({})) => say({ board: b, self: BOARDS[b], rows: rows.map(r => ({ pid: r.pid, name: shown(r), score: r.score, ...place(r), ...(r.pid === me.pid && { me: true }) })) });

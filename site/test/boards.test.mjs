@@ -11,7 +11,7 @@ import { generated } from '../../src/online/names.ts';
 import { CUE } from '../../src/physics/engine.ts';
 import { shotTip } from '../../src/render/tip.ts';
 import { stick } from '../../src/progress/cues.ts';
-import { dailyPick } from '../../src/daily/daily.ts';
+import { addDays, dailyPick } from '../../src/daily/daily.ts';
 import { SCENARIOS } from '../../src/scenarios/scenarios.ts';
 import { clears } from '../../src/online/clear.ts';
 
@@ -39,18 +39,18 @@ const shotFor = s => {
   }
   throw Error(`${s.id}: no clear with the House Cue`);
 };
-const dayShot = day => shotFor(SCENARIOS[dailyPick(day, SCENARIOS)]);
+const shots = new Map(), dayShot = day => shots.get(day) ?? shots.set(day, shotFor(SCENARIOS[dailyPick(day, SCENARIOS)])).get(day);
 const forged = shot => ({ ...shot, ang: shot.ang + 0.2 });
 
 test('a real Daily Table clear goes on the board; a forged shot log is refused and changes nothing', async t => {
   const { env } = setup(); t.after(() => mock.restoreAll());
   at('2026-12-05');
   const a = await player(env, A, { name: 'Alice' }), shot = dayShot('2026-12-05');
-  assert.deepEqual(await score(env, a, { daily: '2026-12-05', cue: 'house', shot: forged(shot) }), [400, { error: 'replay' }]);
+  assert.deepEqual(await score(env, a, { daily: '2026-12-05', tz: 0, cue: 'house', shot: forged(shot) }), [400, { error: 'replay' }]);
   assert.deepEqual(await board(env, a, 'daily'), [200, { board: 'daily', self: false, rows: [] }]);
-  assert.deepEqual(await score(env, a, { daily: '2026-12-05', cue: 'house', shot }), [200, { ok: true }]);
+  assert.deepEqual(await score(env, a, { daily: '2026-12-05', tz: 0, cue: 'house', shot }), [200, { ok: true }]);
   assert.deepEqual(await board(env, a, 'daily'), [200, { board: 'daily', self: false, rows: [{ pid: a.pid, name: 'Alice', score: 1, rank: 1, me: true }] }]);
-  assert.deepEqual(await score(env, a, { daily: '2026-12-05', cue: 'house', shot }), [200, { ok: true }], 'the same day again: counted once');
+  assert.deepEqual(await score(env, a, { daily: '2026-12-05', tz: 0, cue: 'house', shot }), [200, { ok: true }], 'the same day again: counted once');
   assert.equal((await board(env, a, 'daily'))[1].rows[0].score, 1);
 });
 
@@ -79,29 +79,50 @@ test('a scenario clear counts once per table, replayed on a cue the saved profil
   assert.equal((await board(env, a, 'scen'))[1].rows[0].score, 3);
 });
 
-test('the Daily streak counts only clears sent on their own day: a missed day cleared later is refused', async t => {
+test('the Daily streak counts only clears sent on their own day where the player is: a missed day cleared later is refused', async t => {
   const { env } = setup(); t.after(() => mock.restoreAll());
-  const a = await player(env, A), day = async (d, now = d) => { at(now); return score(env, a, { daily: d, cue: 'house', shot: dayShot(d) }); };
+  const a = await player(env, A), day = async (d, now = d, tz = 0) => { at(now); return score(env, a, { daily: d, tz, cue: 'house', shot: dayShot(d) }); };
   const streak = async () => (await board(env, a, 'streak'))[1].rows[0]?.score, cleared = async () => (await board(env, a, 'daily'))[1].rows[0]?.score;
   assert.deepEqual(await day('2026-12-01'), [200, { ok: true }]);
   assert.deepEqual(await day('2026-12-02'), [200, { ok: true }]);
   assert.equal(await streak(), 2);
-  // 12-03 missed: sent on 12-05 it is refused, so 12-04 and 12-05 start a new run and the best stays 2.
-  assert.deepEqual(await day('2026-12-03', '2026-12-05'), [409, { error: 'day' }]);
-  assert.deepEqual(await day('2026-12-04', Date.parse('2026-12-05T16:00:00Z')), [409, { error: 'day' }], 'yesterday after 16:00 UTC is over everywhere');
-  assert.deepEqual(await day('2026-12-07', '2026-12-05'), [409, { error: 'day' }], 'a day not begun anywhere');
-  assert.deepEqual(await day('2026-12-05'), [200, { ok: true }]);
-  assert.equal(await streak(), 2); assert.equal(await cleared(), 3);
-  // The edges of the day: at 15:59 UTC it is still 03:59 the day before at UTC-12; at 14:00 UTC it is 04:00 the next day at UTC+14.
-  assert.deepEqual(await day('2026-12-05', Date.parse('2026-12-06T15:59:59Z')), [200, { ok: true }], 'no change: already taken');
-  assert.deepEqual(await day('2026-12-06', Date.parse('2026-12-05T14:00:00Z')), [200, { ok: true }]);
-  assert.deepEqual(await day('2026-12-05', Date.parse('2026-12-06T16:00:00Z')), [409, { error: 'day' }]);
-  assert.deepEqual(await day('2026-12-07', Date.parse('2026-12-06T13:59:59Z')), [409, { error: 'day' }]);
-  assert.equal(await streak(), 2, '12-05 and 12-06');
+  // 12-03 missed: sent next morning it is refused, in the player's zone or in one where it is still 12-03 (a zone the player
+  // set this week cannot change), so 12-04 and 12-05 start a new run and the best stays 2.
+  const morning = Date.parse('2026-12-04T08:00:00Z');
+  assert.deepEqual(await day('2026-12-03', morning), [409, { error: 'day' }]);
+  assert.deepEqual(await day('2026-12-03', morning, -600), [409, { error: 'tz' }], 'UTC-10: 22:00 on 12-03');
+  assert.deepEqual(await day('2026-12-05', Date.parse('2026-12-04T15:00:00Z'), 840), [409, { error: 'tz' }], 'UTC+14: 05:00 on 12-05');
+  assert.deepEqual(await day('2026-12-05', morning), [409, { error: 'day' }], 'a day not begun');
+  // The day starts at 04:00 local: at 03:59 it is still the day before.
+  assert.deepEqual(await day('2026-12-04', Date.parse('2026-12-05T03:59:59Z')), [200, { ok: true }]);
+  assert.deepEqual(await day('2026-12-04', Date.parse('2026-12-05T04:00:00Z')), [409, { error: 'day' }]);
+  assert.deepEqual(await day('2026-12-05', Date.parse('2026-12-05T04:00:00Z')), [200, { ok: true }]);
+  assert.equal(await streak(), 2); assert.equal(await cleared(), 4);
   // A run joined from both sides: 12-08 then 12-10, then 12-09 (sent on its day) makes 12-08 to 12-10 one run of 3.
   for (const d of ['2026-12-08', '2026-12-10']) await day(d, Date.parse(`${d}T12:00:00Z`));
   assert.deepEqual(await day('2026-12-09', Date.parse('2026-12-09T23:00:00Z')), [200, { ok: true }]);
   assert.equal(await streak(), 3); assert.equal(await cleared(), 7);
+});
+
+test('only today is open: a player who tries every zone at 15:00 UTC every other day gets runs of one day', async t => {
+  const { env } = setup(); t.after(() => mock.restoreAll());
+  const a = await player(env, A);
+  for (const d of ['2026-12-02', '2026-12-04', '2026-12-06', '2026-12-08']) for (const tz of [0, -720, 840]) for (const k of [addDays(d, -1), d, addDays(d, 1)]) {
+    at(Date.parse(`${d}T15:00:00Z`)); await score(env, a, { daily: k, tz, cue: 'house', shot: dayShot(k) });
+  }
+  assert.equal((await board(env, a, 'daily'))[1].rows[0].score, 4);
+  assert.equal((await board(env, a, 'streak'))[1].rows[0].score, 1);
+});
+
+test('a player who travels may change zone once a week', async t => {
+  const { env } = setup(); t.after(() => mock.restoreAll());
+  const a = await player(env, A), day = async (d, now, tz) => { at(Date.parse(now)); return score(env, a, { daily: d, tz, cue: 'house', shot: dayShot(d) }); };
+  assert.deepEqual(await day('2026-12-01', '2026-12-01T12:00:00Z', 0), [200, { ok: true }]);
+  assert.deepEqual(await day('2026-12-08', '2026-12-08T11:59:59Z', 540), [409, { error: 'tz' }], 'a minute short of a week');
+  assert.deepEqual(await day('2026-12-08', '2026-12-08T12:00:00Z', 540), [200, { ok: true }], 'UTC+9: 21:00 on 12-08');
+  assert.deepEqual(await day('2026-12-09', '2026-12-09T12:00:00Z', 0), [409, { error: 'tz' }], 'back a day later: not yet');
+  assert.deepEqual(await day('2026-12-09', '2026-12-09T12:00:00Z', 540), [200, { ok: true }]);
+  assert.deepEqual(await day('2026-12-10', '2026-12-10T12:00:00Z', 540), [200, { ok: true }], 'a refused change keeps the zone');
 });
 
 // Players straight into the tables (players and scores; the triggers keep the buckets): pid P00..., name N00..., a

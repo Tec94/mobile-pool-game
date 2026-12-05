@@ -120,7 +120,7 @@ function Root({ full }: { full: boolean }) {
   const unchalk = () => { const d = spent.current; spent.current = null; if (d && saveDaily(d)) setDaily(d); };
   const dayScen = SCENARIOS[dailyPick(day, SCENARIOS)];
   const dayCleared = (tries: number, guideOff: boolean, shot: Shot): Clear => { // like cleared: pay only what was saved
-    scoreCall({ daily: day, cue: profile().cue, shot });
+    scoreCall({ daily: day, tz: -new Date().getTimezoneOffset(), cue: profile().cue, shot });
     const c = dailyClear(daily.stars[day] ?? 0, starsFor(dayScen, tries, guideOff));
     if (!c.n) return { ...c, saved: true };
     const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };

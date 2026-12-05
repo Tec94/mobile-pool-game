@@ -72,7 +72,8 @@ export type Board = keyof typeof BOARDS;
 export type View = 'top' | 'me' | 'friends';
 export const VIEWS: readonly View[] = ['top', 'me', 'friends'];
 // POST /api/score { id, ...Score } answers { ok: true }: a clear with the one shot that made it, or the self-reported counts.
-export type Score = { daily: string; cue: string; shot: Shot } | { scen: string; cue: string; shot: Shot } | { cups: number; unbeaten: number };
+// tz = the device's UTC offset in minutes east (-Date.getTimezoneOffset()): the Daily day must be today there.
+export type Score = { daily: string; tz: number; cue: string; shot: Shot } | { scen: string; cue: string; shot: Shot } | { cups: number; unbeaten: number };
 // POST /api/board { id, board, view } answers a Standing. rank = exact, near the top; pct = the share of the board at or
 // above the player, below it; me = the player's own row.
 export interface Row { pid: string; name: string; score: number; rank?: number; pct?: number; me?: true }

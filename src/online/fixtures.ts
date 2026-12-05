@@ -47,5 +47,6 @@ export const badStandings: unknown[] = [null, { self: true, rows: [] }, { board:
   { board: 'scen', self: false, rows: [{ pid: 'P', name: 'N', score: '1' }] }, { board: 'scen', self: false, rows: [null] }];
 export const badBoards: object[] = [{ board: 'rating', view: 'top' }, { board: 'scen', view: 'all' }, { board: 'toString', view: 'top' }, { board: 'scen' }, {}];
 const shotted = { ang: 0, speed: 1, a: 0, b: 0 };
-export const badScores: object[] = [{}, { scen: 'pots-1', daily: '2026-12-05' }, { scen: 'nope' }, { scen: 7 }, { daily: '2026-13-01' }, { daily: '2026-12-00' }, { daily: '05-12-2026' }, { scen: 'pots-1', cue: 7 },
+export const badScores: object[] = [{}, { scen: 'pots-1', daily: '2026-12-05' }, { scen: 'nope' }, { scen: 7 }, { daily: '2026-13-01', tz: 0 }, { daily: '2026-12-00', tz: 0 }, { daily: '05-12-2026', tz: 0 },
+  { daily: '2026-12-05' }, { daily: '2026-12-05', tz: '0' }, { daily: '2026-12-05', tz: 0.5 }, { daily: '2026-12-05', tz: -721 }, { daily: '2026-12-05', tz: 841 }, { scen: 'pots-1', cue: 7 },
   { scen: 'pots-1', shot: null }, { scen: 'pots-1', shot: { ang: 0, speed: 1, a: 0 } }, { scen: 'pots-1', shot: { ...shotted, elev: '1' } }, { scen: 'pots-1', shot: [0, 1, 0, 0] }];
