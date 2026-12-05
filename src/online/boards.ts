@@ -1,7 +1,7 @@
 // The Boards screen's logic (src/ui/screens/Boards.tsx): the calls to /api/board and /api/score (site/worker.js) and the
 // rows that fit on screen. Pure, with fetch passed in (device.ts gives the real one). A failure is a sentence for the
 // player or a verdict, never a throw.
-import { type Board, isStanding, type Row, type Score, type Standing, type View } from './protocol.ts';
+import { type Board, isStanding, isWeek, type Row, type Score, type Standing, type View, type Week } from './protocol.ts';
 import { type Api, OFFLINE, SAY } from './profile.ts';
 
 async function post(api: Api, path: string, body: object) {
@@ -13,13 +13,18 @@ async function post(api: Api, path: string, body: object) {
 }
 // The server answered with an error of its own: the connection is fine.
 export const DOWN = 'The boards are not answering. Try again soon.';
-export async function board(api: Api, id: string, b: Board, view: View, n: number): Promise<Standing | string> {
+// An answer is T when it passes is; else a sentence.
+async function ask<T>(api: Api, path: string, body: object, is: (b: unknown) => b is T): Promise<T | string> {
   try {
-    const r = await post(api, '/api/board', { id, board: b, view, n });
-    if (r.status === 200) return isStanding(r.body) ? r.body : OFFLINE;
+    const r = await post(api, path, body);
+    if (r.status === 200) return is(r.body) ? r.body : OFFLINE;
     return r.status === 429 ? SAY.slow : r.body?.error === 'terms' ? SAY.terms : r.status >= 500 ? DOWN : OFFLINE;
   } catch { return OFFLINE; }
 }
+// last = last week's weekly board.
+export const board = (api: Api, id: string, b: Board, view: View, n: number, last?: true) => ask(api, '/api/board', { id, board: b, view, n, ...(last && { last }) }, isStanding);
+// The weekly table (#263): this week, its rack seed, and last week.
+export const week = (api: Api, id: string) => ask(api, '/api/week', { id }, isWeek);
 // What the server made of a score: ok = taken; cue = its copy of the save does not own the cue yet; lost = no answer, or a
 // server error (send it again); no = refused (a replay that failed, a day that is over).
 export async function report(api: Api, id: string, score: Score): Promise<'ok' | 'cue' | 'lost' | 'no'> {
@@ -29,12 +34,18 @@ export async function report(api: Api, id: string, score: Score): Promise<'ok' |
   } catch { return 'lost'; }
 }
 
-// The clears still to send (boards.json on the device, never synced): the last one of each table, by keyOf. again = the
+// The clears still to send (boards.json on the device, never synced): the last one of each table, by keyOf, and the best
+// weekly visit of each week (pts = its score, week.ts points). again = the
 // server's save did not own the cue (a save is pushed some seconds after it changes, from a menu): it is tried once more,
 // once the save has been pushed (sendAll).
 export type Clear = Exclude<Score, { cups: number }>;
-export interface Pending { score: Clear; again?: true }
-export const keyOf = (s: Clear) => ('daily' in s ? `daily:${s.daily}` : `scen:${s.scen}`);
+export interface Pending { score: Clear; again?: true; pts?: number }
+export const keyOf = (s: Clear) => ('daily' in s ? `daily:${s.daily}` : 'week' in s ? `week:${s.week}` : `scen:${s.scen}`);
+// The file with a clear put in to wait: in place of the one of its table, or of its week when it scores more.
+export function pend(file: Record<string, Pending>, score: Clear, pts?: number): Record<string, Pending> {
+  const k = keyOf(score);
+  return (file[k]?.pts ?? -1) >= (pts ?? 0) ? file : { ...file, [k]: { score, ...(pts !== undefined && { pts }) } };
+}
 export const readPending = (o: any): Record<string, Pending> => (o && typeof o === 'object' && !Array.isArray(o)
   ? Object.fromEntries(Object.entries(o).filter(([, e]: [string, any]) => e?.score && typeof e.score === 'object')) as Record<string, Pending> : {});
 // Sends a pending clear while its day lasts (today = daily.ts dayKey); answers it to keep, or null when it is done with.

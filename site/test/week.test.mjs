@@ -7,7 +7,7 @@ import { mock, test } from 'node:test';
 import worker from '../worker.js';
 import { d1 } from './d1.mjs';
 import { isStanding, isWeek, TERMS } from '../../src/online/protocol.ts';
-import { badWeeks, WEEK } from '../../src/online/fixtures.ts';
+import { badWeeks, THIS_WEEK, WEEK } from '../../src/online/fixtures.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open(), REDEEM: open() } }; };
@@ -25,7 +25,7 @@ test('the week and its seed come from the server: the same all week, new on Mond
   const a = await player(env, A), [status, w] = await call(env, '/api/week', { id: a.id });
   assert.equal(status, 200);
   assert.ok(isWeek(w), JSON.stringify(w));
-  assert.deepEqual(w, { week: '2026-11-30', seed: 85029263, last: '2026-11-23' });
+  assert.deepEqual(w, THIS_WEEK);
   at('2026-12-06T23:59:59Z'); assert.deepEqual((await call(env, '/api/week', { id: a.id }))[1], w);
   at('2026-12-07T00:00:00Z'); assert.deepEqual((await call(env, '/api/week', { id: a.id }))[1], { week: '2026-12-07', seed: 4013342574, last: '2026-11-30' });
 });

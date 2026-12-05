@@ -1,5 +1,5 @@
 // Protocol fixtures, shared by the app's tests and the site's: a contract change breaks both sides.
-import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Standing } from './protocol.ts';
+import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Standing, type Week } from './protocol.ts';
 
 export const valid: Msg[] = [
   { t: 'hello', v: PROTOCOL, golden: GOLDEN },
@@ -61,6 +61,9 @@ export const WEEK = { week: '2026-11-30', plays: [
   { call: 0, shot: { ang: -1, speed: 1.5, a: 0, b: 0 } },
 ] as Play[] };
 const play = WEEK.plays[0];
+// The /api/week answer on 2026-12-03, and answers the app refuses.
+export const THIS_WEEK: Week = { week: '2026-11-30', seed: 85029263, last: '2026-11-23' };
+export const badWeekAnswers: unknown[] = [null, {}, { week: '2026-11-30', last: '2026-11-23' }, { ...THIS_WEEK, seed: '85029263' }, { ...THIS_WEEK, seed: 1.5 }, { ...THIS_WEEK, week: 5 }, { ...THIS_WEEK, last: null }];
 // Weekly scores the Worker refuses before any query: each play is checked as the match protocol's shot message.
 export const badWeeks: object[] = [{ week: 5, plays: WEEK.plays }, { plays: WEEK.plays }, { week: WEEK.week }, { week: WEEK.week, plays: 'x' }, { week: WEEK.week, plays: {} },
   ...[null, [], 5, { ...play, extra: 1 }, { ...play, call: 6 }, { ...play, at: [9, 0.5] }, { shot: { ...play.shot, speed: NaN } }, { shot: { ...play.shot, speed: 12.5 } }, { shot: { ...play.shot, a: '0' } }]
