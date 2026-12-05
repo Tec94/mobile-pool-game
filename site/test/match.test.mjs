@@ -198,6 +198,8 @@ test('/api/match: a socket only, from this site or the app, under the per-addres
   assert.deepEqual([none.status, got(none.webSocket).map(m => m.error), none.webSocket.closeCode], [101, ['gone'], 4400], 'a code no match has: told so, and no Durable Object is made');
   assert.equal(await status(url(s.code), ws, { ...s.env, SAVES: { limit: async () => ({ success: false }) } }), 429);
   assert.equal(await status(url(s.code), ws, s.env, 'POST'), 405);
+  const down = await worker.fetch(new Request(url(s.code), { headers: ws }), { ...s.env, DB: { prepare: () => { throw Error('D1 down'); } } });
+  assert.deepEqual([down.status, got(down.webSocket).map(m => m.error), down.webSocket.closeCode], [101, ['down'], 1011], 'D1 down: told so, and the app tries again');
 });
 
 test('a hello that seats a player closes the other socket of that player, which may be half dead', async t => {

@@ -367,9 +367,11 @@ async function match(req, env) {
   if (!code) return say('code', 400);
   // Only a match that is in D1 gets a Durable Object: a made-up code makes none and stores nothing. An invite turned
   // down is no longer in D1 either: the app is told so on the socket (it cannot read an upgrade's status), and stops.
-  if (await env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ?').bind(code).first('k')) return env.MATCH.get(env.MATCH.idFromName(code)).fetch(req);
-  const [client, server] = Object.values(new WebSocketPair());
-  server.accept(); server.send(JSON.stringify({ t: 'error', error: 'gone', message: ERR.gone })); server.close(4400, 'gone');
+  // D1 down: told so as a hello is, and the app tries again in 3 s.
+  let k; try { k = await env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ?').bind(code).first('k'); } catch { k = 'down'; }
+  if (k === 1) return env.MATCH.get(env.MATCH.idFromName(code)).fetch(req);
+  const [client, server] = Object.values(new WebSocketPair()), error = k ? 'down' : 'gone';
+  server.accept(); server.send(JSON.stringify({ t: 'error', error, message: ERR[error] })); server.close(k ? 1011 : 4400, error);
   return new Response(null, { status: 101, webSocket: client });
 }
 
