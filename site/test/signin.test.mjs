@@ -10,7 +10,7 @@ import { d1 } from './d1.mjs';
 const open = () => ({ limit: async () => ({ success: true }) });
 const ID = '0123456789ABCDEFGHJKMNPQRS', ID2 = 'ZZZZZZZZZZZZZZZZZZZZZZZZZZ';
 // This device's id has opened Online (an adult): its row makes the band known, so a sign-in need not send one.
-const player = (db, id, band = 'adult') => db.prepare("INSERT INTO players VALUES (?, ?, NULL, ?, 1, 'then') ON CONFLICT(id) DO UPDATE SET band = excluded.band").run(id, `PID${id.slice(0, 9)}`, band);
+const player = (db, id, band = 'adult') => db.prepare("INSERT INTO players (id, pid, code, band, terms, created_at) VALUES (?, ?, ?, ?, 1, 'then') ON CONFLICT(id) DO UPDATE SET band = excluded.band").run(id, `PID${id.slice(0, 9)}`, `C${id.slice(0, 7)}`, band);
 function setup(more = {}) {
   const DB = d1(), mail = [];
   player(DB.db, ID);

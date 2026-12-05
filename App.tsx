@@ -1,7 +1,7 @@
 // The root: the menus (src/ui/Menus.tsx), or a table (src/game/GameScreen.tsx): a match, a lesson or a scenario.
 // Root routes by state (screen) and keeps what outlives a table: the settings, the saves and their pay.
 import { useEffect, useRef, useState } from 'react';
-import { AppState, BackHandler, Platform } from 'react-native';
+import { AppState, BackHandler, Linking, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
@@ -28,6 +28,7 @@ import { Menus, type Screen } from './src/ui/Menus';
 import { checkoutLink } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
+import { codeOf } from './src/online/friends';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
 
@@ -49,6 +50,10 @@ export default function App() {
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
 const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch'] as const; // the screens that are a table, not a menu
 const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientation.OrientationLock.PORTRAIT_UP];
+
+// The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
+// Outside Root, which a cloud pull mounts again: the launch link is read once, and a code not yet taken survives.
+const link = { code: '', read: false };
 
 // The screen on show and the settings. A match reads its setup when it starts.
 function Root({ full }: { full: boolean }) {
@@ -173,6 +178,22 @@ function Root({ full }: { full: boolean }) {
   // The lock follows the place: the menus are one way up (settings.menus), a match, lesson or table its own (settings.orient).
   useEffect(() => atMenu(!playing), [playing]); // the cloud save pushes and pulls only from a menu: a pushed open match would be scored as left
   useEffect(() => { ScreenOrientation.lockAsync(playing ? LOCKS[set.orient] : MENU_LOCKS[set.menus]).catch(() => {}); }, [playing, set.orient, set.menus]);
+  // A friend link opens Online, which shows Friends with the code once the unlock and the first run are done. Never in a
+  // match: the code waits for the next visit to Online.
+  const [friend, setFriend] = useState(link.code), took = () => {
+    link.code = ''; setFriend('');
+    if (Platform.OS !== 'web') return; // the web's ?f=<code> leaves the address, so a reload does not open Friends with it again
+    const u = new URL(location.href); u.searchParams.delete('f'); history.replaceState(history.state, '', u.href);
+  };
+  const latest = useRef({ go, playing }); latest.current = { go, playing };
+  useEffect(() => {
+    if (CLIP) return;
+    const open = () => { if (link.code && !latest.current.playing) latest.current.go('online'); };
+    const take = (url?: string | null) => { const c = url && codeOf(url); if (c) { link.code = c; setFriend(c); open(); } };
+    if (link.read) open(); else { link.read = true; Linking.getInitialURL().then(take, () => {}); }
+    const sub = Linking.addEventListener('url', e => take(e.url));
+    return () => sub.remove();
+  }, []);
   useEffect(() => { // Android back: from a menu page to home
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go('home'); return true; } return false; });
     return () => sub.remove();
@@ -184,6 +205,6 @@ function Root({ full }: { full: boolean }) {
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} />}
   </>;
 }

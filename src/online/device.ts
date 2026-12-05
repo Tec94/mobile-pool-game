@@ -4,7 +4,8 @@ import { BASE, cloud } from '../account/device';
 import { MOVED } from '../account/signin';
 import { loadJson, saveJson } from '../progress/save';
 import { type Band, readBand } from './age';
-import { join as call, type Local, readLocal } from './profile';
+import { type Act, friends } from './friends';
+import { type Api, join as call, type Local, readLocal } from './profile';
 
 export const loadLocal = () => readLocal(JSON.parse(loadJson('online') ?? 'null'));
 // Per device and not progress (mark false: never synced): a failed save only asks the terms or the age again next time.
@@ -18,8 +19,10 @@ export async function storeBand(): Promise<Band> {
   } catch { return 'unknown'; }
 }
 // called through a wrapper: the browser's fetch throws "Illegal invocation" with another this
+const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
 export const join = async (local: Local, name?: string) => {
-  const r = await call({ fetch: (url, init) => fetch(url, init), base: BASE }, cloud.account().id, local, name);
+  const r = await call(api, cloud.account().id, local, name);
   if (r === MOVED) cloud.merged(); // the id was dropped at a sign-in: Online and Account then ask to sign in
   return r;
 };
+export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);

@@ -12,10 +12,10 @@
   // Site events (POST /api/e and page views): ELIMIT 6 a minute from one address, ETOTAL 600 a minute from all (key "all", a burst
   // guard well above a busy minute; limiters count per Cloudflare location, so the real bound is the 40,000 event rows a day in worker.js).
   // SAVES: every /api/save, /api/load, /api/forget and /api/link call (a session pushes a handful of times), and the online
-  // /api/profile and /api/player. CREATE: a new save row or a new player, so one address cannot fill the tables. REDEEM: guesses at
-  // a link code (40 bits: hopeless at 10 a minute). Sign-in (#258): SIGNIN every /api/signin (a 6-digit code gets 5 tries anyway),
-  // SEND every /api/code (each one emails someone; the worker also allows one a minute, five an hour and ten a day per address),
-  // SENDTOTAL the codes emailed in all, key 'all' like ETOTAL.
+  // /api/profile, /api/player, /api/friends (the Friends screen polls every 30 s) and /api/friend. CREATE: a new save row or
+  // a new player, so one address cannot fill the tables. REDEEM: guesses at a link code or a friend code (/api/friend add, on top of SAVES; 40 bits: hopeless at 10 a minute).
+  // Sign-in (#258): SIGNIN every /api/signin (a 6-digit code gets 5 tries anyway), SEND every /api/code (each one emails someone;
+  // the worker also allows one a minute, five an hour and ten a day per address), SENDTOTAL the codes emailed in all, key 'all' like ETOTAL.
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 20, "period": 60 } },
     { "name": "ELIMIT", "namespace_id": "2602", "simple": { "limit": 6, "period": 60 } },

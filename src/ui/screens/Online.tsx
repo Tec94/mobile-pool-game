@@ -1,17 +1,18 @@
 // Online (v2 spec): the first run asks the terms, then the age band (the store's, else a birth year), then a name
 // (never for under 13), and lands on the hub. The steps are src/online/profile.ts; every screen fits without scrolling.
 import { type ReactNode, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
 import { bandOfYear } from '../../online/age';
 import { cloud } from '../../account/device';
 import { MOVED, MOVED_YOUNG } from '../../account/signin';
 import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
+import { Friends } from './Friends';
 import { step, type Local } from '../../online/profile';
 import { type Me, TERMS } from '../../online/protocol';
 import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
-import { Cta, type Action, Shell, useFrame } from '../shell';
+import { Cta, type Action, Field, Shell, useFrame } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
 import { SignIn } from './SignIn';
 
@@ -26,7 +27,9 @@ const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 // line is worked out, since adjustsFontSizeToFit does nothing on the web.
 const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /[A-Z0-9]/.test(c) ? 0.8 : 0.65), 0);
 
-export function Online({ go }: Pick<Props, 'go'>) {
+// link = the friend code a runout.win/f/ link opened the app with ('' = none): the Friends screen opens with it once the
+// first run is done; took = it is in the add field, so a later visit does not open Friends again.
+export function Online({ go, link, took }: Pick<Props, 'go'> & { link: string; took: () => void }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
@@ -39,6 +42,9 @@ export function Online({ go }: Pick<Props, 'go'>) {
   // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
   const moved = !!cloud.account().merged;
   useEffect(() => { if (at === 'join' && !moved) call(); }, [at, moved]);
+  const [friends, setFriends] = useState(!!link);
+  useEffect(() => { if (link) setFriends(true); }, [link]);
+  useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
   useEffect(() => { if (at === 'age' && !moved) storeBand().then(band => keep({ ...local, band })); }, [at, moved]); // moved: SignIn asks
 
@@ -94,15 +100,22 @@ export function Online({ go }: Pick<Props, 'go'>) {
       <Field value={typed} set={t => { setTyped(t); setSay(''); }} done={use} name="Your name" placeholder="Name" max={16} />);
   }
 
-  // The hub: the name others see and the public id, each whole on its own line, then the modes, each still to come.
+  if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} />;
+
+  // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  const tile = ([t, p]: [string, Paint]) => (
-    <Slab key={t} paint={p} disabled accessible accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${t}, coming soon`} style={{ flex: 1, opacity: 0.9 }} face={styles.tile}>
-      <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
-      <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>
-    </Slab>
-  );
+  // Friends opens; the rest are still to come.
+  const tile = ([t, p]: [string, Paint]) => {
+    const open = t === 'Friends';
+    return (
+      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => setFriends(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
+        accessibilityLabel={open ? t : `${t}, coming soon`} style={{ flex: 1, opacity: open ? 1 : 0.9 }} face={styles.tile}>
+        <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
+        {!open && <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>}
+      </Slab>
+    );
+  };
   return (
     <Shell title="Online" back={() => go('home')}>
       <View style={[body, { gap: 10 }]}>
@@ -117,19 +130,12 @@ export function Online({ go }: Pick<Props, 'go'>) {
   );
 }
 
-// 16 px text: iOS Safari zooms the page into a smaller field. done = the step's button, on the keyboard's Done or Enter.
-function Field({ value, set, done, name, placeholder, max, numeric }: { value: string; set: (v: string) => void; done: () => void; name: string; placeholder: string; max: number; numeric?: boolean }) {
-  return <TextInput value={value} onChangeText={set} onSubmitEditing={done} maxLength={max} autoCorrect={false} autoComplete="off" spellCheck={false} keyboardType={numeric ? 'number-pad' : 'default'}
-    returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={placeholder} placeholderTextColor={C.chalk + '40'} style={styles.input} />;
-}
-
 const styles = StyleSheet.create({
   ask: { gap: 18, justifyContent: 'center' },
   lines: { gap: 10 },
   side: { gap: 10, alignItems: 'stretch' },
   line: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, color: C.chalk, maxWidth: 520 },
   say: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.warn },
-  input: { height: 44, paddingHorizontal: 10, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold, fontSize: 16 },
   who: { gap: 2 },
   pid: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.chalk, opacity: 0.7, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', gap: 8 },
