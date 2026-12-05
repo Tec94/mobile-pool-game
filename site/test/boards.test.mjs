@@ -86,12 +86,12 @@ test('the Daily streak counts only clears sent on their own day where the player
   assert.deepEqual(await day('2026-12-01'), [200, { ok: true }]);
   assert.deepEqual(await day('2026-12-02'), [200, { ok: true }]);
   assert.equal(await streak(), 2);
-  // 12-03 missed: sent next morning it is refused, in the player's zone or in one where it is still 12-03 (a zone the player
-  // set this week cannot change), so 12-04 and 12-05 start a new run and the best stays 2.
+  // 12-03 missed: sent next morning it is refused, in the player's zone or in one where it is still 12-03 (inside the week
+  // the zone the player had judges the day), so 12-04 and 12-05 start a new run and the best stays 2.
   const morning = Date.parse('2026-12-04T08:00:00Z');
   assert.deepEqual(await day('2026-12-03', morning), [409, { error: 'day' }]);
-  assert.deepEqual(await day('2026-12-03', morning, -600), [409, { error: 'tz' }], 'UTC-10: 22:00 on 12-03');
-  assert.deepEqual(await day('2026-12-05', Date.parse('2026-12-04T15:00:00Z'), 840), [409, { error: 'tz' }], 'UTC+14: 05:00 on 12-05');
+  assert.deepEqual(await day('2026-12-03', morning, -600), [409, { error: 'day' }], 'UTC-10: 22:00 on 12-03');
+  assert.deepEqual(await day('2026-12-05', Date.parse('2026-12-04T15:00:00Z'), 840), [409, { error: 'day' }], 'UTC+14: 05:00 on 12-05');
   assert.deepEqual(await day('2026-12-05', morning), [409, { error: 'day' }], 'a day not begun');
   // The day starts at 04:00 local: at 03:59 it is still the day before.
   assert.deepEqual(await day('2026-12-04', Date.parse('2026-12-05T03:59:59Z')), [200, { ok: true }]);
@@ -114,15 +114,40 @@ test('only today is open: a player who tries every zone at 15:00 UTC every other
   assert.equal((await board(env, a, 'streak'))[1].rows[0].score, 1);
 });
 
-test('a player who travels may change zone once a week', async t => {
-  const { env } = setup(); t.after(() => mock.restoreAll());
+test('a player who travels: inside the week their day is judged in the zone they had, after it the new zone takes over', async t => {
+  const { env, db } = setup(); t.after(() => mock.restoreAll());
   const a = await player(env, A), day = async (d, now, tz) => { at(Date.parse(now)); return score(env, a, { daily: d, tz, cue: 'house', shot: dayShot(d) }); };
+  const zone = () => db.prepare('SELECT tz FROM zones').get().tz;
   assert.deepEqual(await day('2026-12-01', '2026-12-01T12:00:00Z', 0), [200, { ok: true }]);
-  assert.deepEqual(await day('2026-12-08', '2026-12-08T11:59:59Z', 540), [409, { error: 'tz' }], 'a minute short of a week');
-  assert.deepEqual(await day('2026-12-08', '2026-12-08T12:00:00Z', 540), [200, { ok: true }], 'UTC+9: 21:00 on 12-08');
-  assert.deepEqual(await day('2026-12-09', '2026-12-09T12:00:00Z', 0), [409, { error: 'tz' }], 'back a day later: not yet');
-  assert.deepEqual(await day('2026-12-09', '2026-12-09T12:00:00Z', 540), [200, { ok: true }]);
-  assert.deepEqual(await day('2026-12-10', '2026-12-10T12:00:00Z', 540), [200, { ok: true }], 'a refused change keeps the zone');
+  assert.deepEqual(await day('2026-12-03', '2026-12-03T12:00:00Z', 540), [200, { ok: true }], 'flown to UTC+9: 12-03 in both zones, judged in UTC');
+  assert.deepEqual(await day('2026-12-05', '2026-12-04T20:00:00Z', 540), [409, { error: 'day' }], 'UTC+9 says 12-05, the zone of the week says 12-04');
+  assert.deepEqual(await day('2026-12-04', '2026-12-04T20:00:00Z', 540), [200, { ok: true }]);
+  assert.equal(zone(), 0, 'inside the week the zone stays');
+  assert.deepEqual(await day('2026-12-09', '2026-12-08T20:00:00Z', 540), [200, { ok: true }], 'a week on: UTC+9 takes over, 05:00 on 12-09');
+  assert.equal(zone(), 540);
+  assert.deepEqual(await day('2026-12-10', '2026-12-10T12:00:00Z', 0), [200, { ok: true }], 'home a day later: judged in UTC+9, 21:00 on 12-10');
+  assert.equal(zone(), 540);
+  assert.equal((await board(env, a, 'streak'))[1].rows[0].score, 2, '12-03 and 12-04, then 12-09 and 12-10');
+});
+
+test('a player who clears every Daily in one zone can still change it a week after it was set (a clock change)', async t => {
+  const { env, db } = setup(); t.after(() => mock.restoreAll());
+  const a = await player(env, A);
+  for (let d = '2026-12-01'; d <= '2026-12-08'; d = addDays(d, 1)) { at(d); assert.deepEqual(await score(env, a, { daily: d, tz: 0, cue: 'house', shot: dayShot(d) }), [200, { ok: true }], d); }
+  // 03:30 UTC: still 12-08 in UTC (a day starts at 04:00), already 12-09 an hour east.
+  at(Date.parse('2026-12-09T03:30:00Z'));
+  assert.deepEqual(await score(env, a, { daily: '2026-12-09', tz: 60, cue: 'house', shot: dayShot('2026-12-09') }), [200, { ok: true }]);
+  assert.equal(db.prepare('SELECT tz FROM zones').get().tz, 60);
+  assert.equal((await board(env, a, 'streak'))[1].rows[0].score, 9);
+});
+
+test('a new player sending one clear in each of three zones at once gets only one: the zone is set in the same write', async t => {
+  const { env } = setup(); t.after(() => mock.restoreAll());
+  const a = await player(env, A); at(Date.parse('2026-12-05T15:00:00Z')); // 12-04 at UTC-12, 12-05 in UTC, 12-06 at UTC+14
+  const r = await Promise.all([[-720, '2026-12-04'], [0, '2026-12-05'], [840, '2026-12-06']].map(([tz, d]) => score(env, a, { daily: d, tz, cue: 'house', shot: dayShot(d) })));
+  assert.deepEqual(r.map(([s]) => s).sort(), [200, 409, 409]);
+  assert.equal((await board(env, a, 'daily'))[1].rows[0].score, 1);
+  assert.equal((await board(env, a, 'streak'))[1].rows[0].score, 1);
 });
 
 // Players straight into the tables (players and scores; the triggers keep the buckets): pid P00..., name N00..., a

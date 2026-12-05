@@ -306,7 +306,10 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 const TOP = 1000;
 // The Daily day open to a player now: today where they are. tz = the device's offset, minutes east of UTC (UTC-12 to
 // UTC+14), and a day starts at 04:00 (daily.ts dayKey). So the streak counts clears sent on their own day, never a missed
-// day cleared later (which the game's own streak allows). The offset is kept (zones) and may change once a WEEK, for travel.
+// day cleared later (which the game's own streak allows). The offset is kept (zones): for a WEEK after it was set, the day
+// is judged in it whatever the device says (a traveller's clear sent while the two zones' days differ is refused), then a
+// new offset replaces it. The zone is written in the clear's own batch and the clear only lands if its zone is the one
+// kept, so requests in several zones at once take one day, not one each.
 // shortcut: a player who moves their offset on purpose still gains at most one day a week; a server clock per player would close it.
 const today = (now, tz) => new Date(now + tz * 6e4 - 4 * 36e5).toISOString().slice(0, 10), WEEK = 7 * 864e5;
 const shotOf = s => s && typeof s === 'object' && ['ang', 'speed', 'a', 'b'].every(k => typeof s[k] === 'number') && ['number', 'undefined'].includes(typeof s.elev)
@@ -317,7 +320,12 @@ const COUNT = `INSERT INTO scores (board, pid, score, t) SELECT ?1, ?2, COUNT(*)
 // The run of Daily days around the one just taken: back from it and on from it, one primary-key seek a day.
 const runOf = dir => `SELECT ?2 UNION ALL SELECT date(d, '${dir} day') FROM r${dir[0] === '-' ? 'b' : 'f'} WHERE EXISTS (SELECT 1 FROM clears WHERE pid = ?1 AND kind = 'daily' AND key = date(d, '${dir} day'))`;
 const STREAK = `WITH RECURSIVE rb(d) AS (${runOf('-1')}), rf(d) AS (${runOf('+1')})
-  INSERT INTO scores (board, pid, score, t) SELECT 'streak', ?1, (SELECT COUNT(*) FROM rb) + (SELECT COUNT(*) FROM rf) - 1, ?3 WHERE true ${UP}`;
+  INSERT INTO scores (board, pid, score, t) SELECT 'streak', ?1, (SELECT COUNT(*) FROM rb) + (SELECT COUNT(*) FROM rf) - 1, ?3
+  WHERE EXISTS (SELECT 1 FROM clears WHERE pid = ?1 AND kind = 'daily' AND key = ?2) ${UP}`;
+// The zone a Daily day was judged in (?2, at ms ?3): a new one only replaces a kept one a week old. The clear (day ?3)
+// lands only if its zone is the one kept.
+const ZONE = `INSERT INTO zones (pid, tz, t) VALUES (?1, ?2, ?3) ON CONFLICT (pid) DO UPDATE SET tz = excluded.tz, t = excluded.t WHERE excluded.tz != tz AND excluded.t - t >= ${WEEK}`;
+const DAY = "INSERT OR IGNORE INTO clears (pid, kind, key) SELECT ?1, 'daily', ?3 WHERE EXISTS (SELECT 1 FROM zones WHERE pid = ?1 AND tz = ?2)";
 const ROW = 'SELECT s.pid, s.score, s.t, p.name, p.band FROM scores s CROSS JOIN players p ON p.pid = s.pid';
 async function boards(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID), now = Date.now();
@@ -332,11 +340,10 @@ async function boards(path, body, env, say) {
     const ok = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
     if (!ok(body.cups, CUPS.length) || !ok(body.unbeaten, FEATS.unbeaten.count)) return say({ error: 'body' }, 400);
   } else {
-    const key = body[kind], tz = body.tz;
+    const key = body[kind];
     table = typeof key !== 'string' ? null : kind === 'scen' ? SCENARIOS.find(s => s.id === key) : isDay(key) ? SCENARIOS[dailyPick(key, SCENARIOS)] : null;
     shot = shotOf(body.shot);
-    if (!table || !shot || typeof body.cue !== 'string' || (kind === 'daily' && !(Number.isInteger(tz) && tz >= -720 && tz <= 840))) return say({ error: 'body' }, 400);
-    if (kind === 'daily' && key !== today(now, tz)) return say({ error: 'day' }, 409);
+    if (!table || !shot || typeof body.cue !== 'string' || (kind === 'daily' && !(Number.isInteger(body.tz) && body.tz >= -720 && body.tz <= 840))) return say({ error: 'body' }, 400);
   }
   // shortcut: as /api/profile, the server does not ask RevenueCat whether this player has the unlock; the queue and match
   // servers check it when they take a player (#249, #255), and the boards should check it then too.
@@ -347,9 +354,11 @@ async function boards(path, body, env, say) {
     await batch(DB, [DB.prepare(set).bind('cups', me.pid, body.cups, -now), DB.prepare(set).bind('unbeaten', me.pid, body.unbeaten, -now)]); // as the player's save says: a lost streak goes down
     return say({ ok: true });
   }
+  let tz = body.tz;
   if (kind === 'daily') {
     const zone = await DB.prepare('SELECT tz, t FROM zones WHERE pid = ?').bind(me.pid).first();
-    if (zone && zone.tz !== body.tz && now - zone.t < WEEK) return say({ error: 'tz' }, 409);
+    if (zone && now - zone.t < WEEK) tz = zone.tz;
+    if (body.daily !== today(now, tz)) return say({ error: 'day' }, 409);
   }
   if (table) {
     // The cue must be one the player's saved profile owns, with its tuning there: the shot is replayed on that cue. The save
@@ -357,9 +366,12 @@ async function boards(path, body, env, say) {
     const cue = cueOf(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(id).first('p'), body.cue);
     if (!cue) return say({ error: 'cue' }, 403);
     if (!clears(table, shot, cue)) return say({ error: 'replay' }, 400);
-    await batch(DB, [DB.prepare('INSERT OR IGNORE INTO clears (pid, kind, key) VALUES (?, ?, ?)').bind(me.pid, kind, body[kind]),
-      DB.prepare(COUNT).bind(kind, me.pid, -now), ...(kind === 'daily' ? [DB.prepare(STREAK).bind(me.pid, body.daily, -now),
-        DB.prepare('INSERT INTO zones (pid, tz, t) VALUES (?, ?, ?) ON CONFLICT (pid) DO UPDATE SET tz = excluded.tz, t = excluded.t WHERE excluded.tz != tz').bind(me.pid, body.tz, now)] : [])]);
+    const add = kind === 'daily' ? [DB.prepare(ZONE).bind(me.pid, tz, now), DB.prepare(DAY).bind(me.pid, tz, body.daily)]
+      : [DB.prepare('INSERT OR IGNORE INTO clears (pid, kind, key) VALUES (?, ?, ?)').bind(me.pid, kind, body.scen)];
+    const done = await batch(DB, [...add, DB.prepare(COUNT).bind(kind, me.pid, -now), ...(kind === 'daily' ? [DB.prepare(STREAK).bind(me.pid, body.daily, -now)] : [])]);
+    // No clear written: the day was taken already, or another request set another zone first (its day may not be this one).
+    if (kind === 'daily' && !done[1].meta.changes && !(await DB.prepare("SELECT 1 AS k FROM clears WHERE pid = ? AND kind = 'daily' AND key = ?").bind(me.pid, body.daily).first('k')))
+      return say({ error: 'day' }, 409);
     return say({ ok: true });
   }
   const out = (rows, place = () => ({})) => say({ board: b, self: BOARDS[b], rows: rows.map(r => ({ pid: r.pid, name: shown(r), score: r.score, ...place(r), ...(r.pid === me.pid && { me: true }) })) });
