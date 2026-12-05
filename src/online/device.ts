@@ -2,6 +2,8 @@
 import { Platform } from 'react-native';
 import { BASE, cloud } from '../account/device';
 import { loadJson, saveJson } from '../progress/save';
+import { report, type Score } from './boards';
+import { TERMS } from './protocol';
 import { type Band, readBand } from './age';
 import { type Act, friends } from './friends';
 import { type Api, join as call, type Local, readLocal } from './profile';
@@ -21,3 +23,6 @@ export async function storeBand(): Promise<Band> {
 const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
 export const join = (local: Local, name?: string) => call(api, cloud.account().id, local, name);
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
+// A clear (App.tsx), sent only once the player has set up online on this device; never awaited, and a lost one is not
+// tried again: the player can clear the table again.
+export const scoreCall = (s: Score) => { if (loadLocal().terms === TERMS) report(api, cloud.account().id, s); };
