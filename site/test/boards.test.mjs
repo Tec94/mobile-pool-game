@@ -186,6 +186,10 @@ test('self-reported boards: AI cup wins and the Unbeaten streak, friends only an
   assert.deepEqual(db.prepare("SELECT * FROM buckets WHERE board IN ('cups', 'unbeaten')").all(), [], 'no ranks kept: only friends views read these');
   for (const bad of [{ cups: 5, unbeaten: 0 }, { cups: -1, unbeaten: 0 }, { cups: 1.5, unbeaten: 0 }, { cups: 1 }, { cups: 1, unbeaten: '2' }, { cups: 1, unbeaten: 6 }])
     assert.deepEqual(await score(env, a, bad), [400, { error: 'body' }], JSON.stringify(bad));
+  const read = await call(env, '/api/board', { id: a.id, board: 'cups', view: 'friends', n: 5, cups: 999999, unbeaten: 99999 });
+  assert.equal(read[0], 200);
+  assert.ok(isStanding(read[1]), 'a board read with score fields is still only a read');
+  assert.equal(db.prepare("SELECT score FROM scores WHERE board = 'cups' AND pid = ?").get(a.pid).score, 2);
 });
 
 test('below the exact ranks a player sees the share of the board ahead of them: a last-place tie with half the board reads 50%', async () => {

@@ -322,7 +322,7 @@ const ROW = 'SELECT s.pid, s.score, s.t, p.name, p.band FROM scores s CROSS JOIN
 async function boards(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID), now = Date.now();
   if (!id) return say({ error: 'id' }, 400);
-  const b = body.board, view = body.view, n = body.n, kinds = ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)), kind = kinds[0];
+  const b = body.board, view = body.view, n = body.n, kinds = path === '/api/score' ? ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)) : [], kind = kinds[0];
   let table = null, shot = null;
   if (path === '/api/board') {
     if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view) || !(Number.isInteger(n) && n >= 1 && n <= ROWS)) return say({ error: 'body' }, 400);
