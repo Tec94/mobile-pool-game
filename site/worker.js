@@ -450,6 +450,9 @@ export class Match {
   }
   // The match result into D1 now, else from the alarm.
   finish() { return this.alarm().catch(() => this.ctx.storage.setAlarm(Date.now() + 10_000)); }
+  // The close handshake. The runtime answers a close itself from compatibility date 2026-04-07 (ours is later, and then
+  // this close() is ignored), but local workerd did not, so the app saw 1006 only 10 s on. 1005 and 1006 are not sendable.
+  webSocketClose(ws, code, reason) { if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close(); }
   // The match is under way, or its invite is still there to take.
   async open(code) { return !!(await this.env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ? AND (accepted IS NOT NULL OR created > ?)').bind(code, Date.now() - OPEN_MS).first('k')); }
   // The seat of the player with this secret id in this match, read from D1, which this object then keeps; -1 = none.
