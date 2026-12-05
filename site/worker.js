@@ -1,6 +1,11 @@
-import { current, GOLDEN, parse, PROTOCOL, TERMS } from '../src/online/protocol.ts';
+import { BOARDS, current, GOLDEN, parse, PROTOCOL, ROWS, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
+import { clears, cueOf } from '../src/online/clear.ts';
+import { SCENARIOS } from '../src/scenarios/scenarios.ts';
+import { dailyPick, isDay } from '../src/daily/daily.ts';
+import { CUPS } from '../src/tournament/bracket.ts';
+import { FEATS } from '../src/progress/profile.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -138,7 +143,7 @@ const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000, HOUR = 3600
 const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B32[b & 31]).join('');
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
-// A dropped id (merged at sign-in): save, load, link, profile and friends answer 410 merged once the input is checked, so its
+// A dropped id (merged at sign-in): save, load, link, profile, friends and boards answer 410 merged once the input is checked, so its
 // devices are asked to sign in (signin answers them only with a login's id) and are never handed the kept id otherwise.
 // forget still deletes its save: the player may remove progress nobody can reach any more.
 const gone = (DB, id) => DB.prepare('SELECT 1 AS k FROM merged WHERE id = ?').bind(id).first('k');
@@ -175,6 +180,7 @@ async function saves(req, env) {
     if (path === '/api/code') return await sendCode(body, env, say, now);
     if (path === '/api/signin') return await signin(body, env, say, now);
     if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, ip, say);
+    if (path === '/api/score' || path === '/api/board') return await boards(path, body, env, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -471,6 +477,111 @@ async function friends(path, body, env, ip, say) {
 // Either player blocked the other (public ids): no friendship, and no invite (#249).
 export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
 
+// Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
+// replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
+// and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view, n } answers a Standing (the shapes are in
+// src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board
+// strictly ahead of the player below it (pct, a whole percent, rounded up to at most 99: the player is on the board too); in the friends view the rank among those friends. Called from saves(),
+// like players(), so the same origin, SAVES limit, 1 KB cap and 503 apply. Names go through shown(); the secret id never leaves.
+// shortcut: blocks do not hide players on the global boards (a block already ends the friendship, so friends views are
+// clean); filter them when the global top shows names that matter (#251 moderation).
+const TOP = 1000;
+// The Daily day open to a player now: today where they are. tz = the device's offset, minutes east of UTC (UTC-12 to
+// UTC+14), and a day starts at 04:00 (daily.ts dayKey). So the streak counts clears sent on their own day, never a missed
+// day cleared later (which the game's own streak allows). The offset is kept (zones): for a WEEK after it was set, the day
+// is judged in it whatever the device says (a traveller's clear sent while the two zones' days differ is refused), then a
+// new offset replaces it. The zone is written in the clear's own batch and the clear only lands if its zone is the one
+// kept, so requests in several zones at once take one day, not one each.
+// shortcut: a player who moves their offset on purpose still gains at most one day a week; a server clock per player would close it.
+const today = (now, tz) => new Date(now + tz * 6e4 - 4 * 36e5).toISOString().slice(0, 10), WEEK = 7 * 864e5;
+const shotOf = s => s && typeof s === 'object' && ['ang', 'speed', 'a', 'b'].every(k => typeof s[k] === 'number') && ['number', 'undefined'].includes(typeof s.elev)
+  ? { ang: s.ang, speed: s.speed, a: s.a, b: s.b, elev: s.elev ?? 0 } : null;
+// A score only goes up; t = minus the ms it was reached (schema.sql scores).
+const UP = 'ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t WHERE excluded.score > score';
+const COUNT = `INSERT INTO scores (board, pid, score, t) SELECT ?1, ?2, COUNT(*), ?3 FROM clears WHERE pid = ?2 AND kind = ?1 ${UP}`;
+// The run of Daily days around the one just taken: back from it and on from it, one primary-key seek a day.
+const runOf = dir => `SELECT ?2 UNION ALL SELECT date(d, '${dir} day') FROM r${dir[0] === '-' ? 'b' : 'f'} WHERE EXISTS (SELECT 1 FROM clears WHERE pid = ?1 AND kind = 'daily' AND key = date(d, '${dir} day'))`;
+const STREAK = `WITH RECURSIVE rb(d) AS (${runOf('-1')}), rf(d) AS (${runOf('+1')})
+  INSERT INTO scores (board, pid, score, t) SELECT 'streak', ?1, (SELECT COUNT(*) FROM rb) + (SELECT COUNT(*) FROM rf) - 1, ?3
+  WHERE EXISTS (SELECT 1 FROM clears WHERE pid = ?1 AND kind = 'daily' AND key = ?2) ${UP}`;
+// The zone a Daily day was judged in (?2, at ms ?3): a new one only replaces a kept one a week old. The clear (day ?3)
+// lands only if its zone is the one kept.
+const ZONE = `INSERT INTO zones (pid, tz, t) VALUES (?1, ?2, ?3) ON CONFLICT (pid) DO UPDATE SET tz = excluded.tz, t = excluded.t WHERE excluded.tz != tz AND excluded.t - t >= ${WEEK}`;
+const DAY_CLEAR = "INSERT OR IGNORE INTO clears (pid, kind, key) SELECT ?1, 'daily', ?3 WHERE EXISTS (SELECT 1 FROM zones WHERE pid = ?1 AND tz = ?2)";
+const ROW = 'SELECT s.pid, s.score, s.t, p.name, p.band FROM scores s CROSS JOIN players p ON p.pid = s.pid';
+async function boards(path, body, env, say) {
+  const DB = env.DB, id = upper(body.id, ID), now = Date.now();
+  if (!id) return say({ error: 'id' }, 400);
+  const b = body.board, view = body.view, n = body.n, kinds = path === '/api/score' ? ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)) : [], kind = kinds[0];
+  let table = null, shot = null;
+  if (path === '/api/board') {
+    if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view) || !(Number.isInteger(n) && n >= 1 && n <= ROWS)) return say({ error: 'body' }, 400);
+    if (BOARDS[b] && view !== 'friends') return say({ error: 'friends' }, 403);
+  } else if (kinds.length !== 1) return say({ error: 'body' }, 400);
+  else if (kind === 'cups') {
+    const ok = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
+    if (!ok(body.cups, CUPS.length) || !ok(body.unbeaten, FEATS.unbeaten.count)) return say({ error: 'body' }, 400);
+  } else {
+    const key = body[kind];
+    table = typeof key !== 'string' ? null : kind === 'scen' ? SCENARIOS.find(s => s.id === key) : isDay(key) ? SCENARIOS[dailyPick(key, SCENARIOS)] : null;
+    shot = shotOf(body.shot);
+    if (!table || !shot || typeof body.cue !== 'string' || (kind === 'daily' && !(Number.isInteger(body.tz) && body.tz >= -720 && body.tz <= 840))) return say({ error: 'body' }, 400);
+  }
+  // shortcut: as /api/profile, the server does not ask RevenueCat whether this player has the unlock; the queue and match
+  // servers check it when they take a player (#249, #255), and the boards should check it then too.
+  if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no boards, its devices are asked to sign in
+  const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
+  if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  if (kind === 'cups') {
+    const set = 'INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t WHERE excluded.score != score';
+    await batch(DB, [DB.prepare(set).bind('cups', me.pid, body.cups, -now), DB.prepare(set).bind('unbeaten', me.pid, body.unbeaten, -now)]); // as the player's save says: a lost streak goes down
+    return say({ ok: true });
+  }
+  let tz = body.tz;
+  if (kind === 'daily') {
+    const zone = await DB.prepare('SELECT tz, t FROM zones WHERE pid = ?').bind(me.pid).first();
+    if (zone && now - zone.t < WEEK) tz = zone.tz;
+    if (body.daily !== today(now, tz)) return say({ error: 'day' }, 409);
+  }
+  if (table) {
+    // The cue must be one the player's saved profile owns, with its tuning there: the shot is replayed on that cue. The save
+    // is written by the client, so this keeps honest players on their own cue and is not a security boundary.
+    const cue = cueOf(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(id).first('p'), body.cue);
+    if (!cue) return say({ error: 'cue' }, 403);
+    if (!clears(table, shot, cue)) return say({ error: 'replay' }, 400);
+    const add = kind === 'daily' ? [DB.prepare(ZONE).bind(me.pid, tz, now), DB.prepare(DAY_CLEAR).bind(me.pid, tz, body.daily)]
+      : [DB.prepare('INSERT OR IGNORE INTO clears (pid, kind, key) VALUES (?, ?, ?)').bind(me.pid, kind, body.scen)];
+    const done = await batch(DB, [...add, DB.prepare(COUNT).bind(kind, me.pid, -now), ...(kind === 'daily' ? [DB.prepare(STREAK).bind(me.pid, body.daily, -now)] : [])]);
+    // No clear written: the day was taken already, or another request set another zone first (its day may not be this one).
+    if (kind === 'daily' && !done[1].meta.changes && !(await DB.prepare("SELECT 1 AS k FROM clears WHERE pid = ? AND kind = 'daily' AND key = ?").bind(me.pid, body.daily).first('k')))
+      return say({ error: 'day' }, 409);
+    return say({ ok: true });
+  }
+  const out = (rows, place = () => ({})) => say({ board: b, self: BOARDS[b], rows: rows.map(r => ({ pid: r.pid, name: shown(r), score: r.score, ...place(r), ...(r.pid === me.pid && { me: true }) })) });
+  const desc = 'ORDER BY s.score DESC, s.t DESC, s.pid DESC';
+  let results;
+  if (view === 'friends') { // the player and their friends (at most 200): one primary-key seek each, in the friends' order (CROSS JOIN)
+    ({ results } = await DB.prepare(`SELECT s.pid, s.score, s.t, p.name, p.band FROM friends f CROSS JOIN scores s ON s.board = ?1 AND s.pid = f.b CROSS JOIN players p ON p.pid = s.pid WHERE f.a = ?2
+      UNION ALL ${ROW} WHERE s.board = ?1 AND s.pid = ?2`).bind(b, me.pid).all());
+    results.sort((x, y) => y.score - x.score || y.t - x.t || (x.pid < y.pid ? 1 : -1));
+    return out(results, r => ({ rank: 1 + results.findIndex(x => x.score === r.score) })); // equal scores share a rank
+  }
+  if (view === 'top') ({ results } = await DB.prepare(`${ROW} WHERE s.board = ? ${desc} LIMIT ?`).bind(b, n).all());
+  else { // the player's row, then up to n - 1 above and below it (the app shows the n around it): two row-value seeks on the rank index
+    const mine = await DB.prepare(`${ROW} WHERE s.board = ? AND s.pid = ?`).bind(b, me.pid).first();
+    if (!mine) return out([]);
+    const k = [b, mine.score, mine.t, mine.pid, n - 1], key = '(s.score, s.t, s.pid)';
+    const [up, down] = await Promise.all([DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} > (?2, ?3, ?4) ORDER BY s.score, s.t, s.pid LIMIT ?5`).bind(...k).all(),
+      DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} < (?2, ?3, ?4) ${desc} LIMIT ?5`).bind(...k).all()]);
+    results = [...up.results.reverse(), mine, ...down.results];
+  }
+  // The rank of a score: 1 + the players on higher scores, from the buckets (one row a score value). Summed over the higher
+  // scores, so a score whose own bucket moved between the two reads still has a rank.
+  const counts = (await DB.prepare('SELECT score, n FROM buckets WHERE board = ? ORDER BY score DESC').bind(b).all()).results;
+  const total = counts.reduce((n, c) => n + c.n, 0), above = s => counts.reduce((n, c) => (c.score > s ? n + c.n : n), 0);
+  return out(results, r => { const rank = above(r.score) + 1; return rank <= TOP ? { rank } : { pct: Math.min(99, Math.ceil(100 * (rank - 1) / total)) }; });
+}
+
 // GET /api/version: the protocol and physics a client must match to play online. POST /api/version { t: 'hello', v, golden }:
 // 200 when they match, else 409 with what this server plays and a sentence for the player (update, or wait when the
 // client is newer than this server). Constants only: no rate limit.
@@ -538,7 +649,7 @@ const friendPage = code => new Response(`<!doctype html>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 

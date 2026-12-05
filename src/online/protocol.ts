@@ -64,3 +64,21 @@ export const TERMS = 1;
 // named = a typed name is stored.
 export interface Me { pid: string; code: string; name: string; band: string; named: boolean }
 // POST /api/player { pid } answers { pid, name }: what anyone may read of a player. Nothing in the app reads it yet.
+
+// The boards (#257, site/worker.js boards()), JSON over POST like the profile. true = self-reported (the AI cup wins and
+// the Unbeaten streak): shown to friends only. The others hold only clears the server replayed (src/online/clear.ts).
+export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true } as const;
+export type Board = keyof typeof BOARDS;
+export type View = 'top' | 'me' | 'friends';
+export const VIEWS: readonly View[] = ['top', 'me', 'friends'];
+export const ROWS = 20;
+// POST /api/score { id, ...Score } answers { ok: true }: a clear with the one shot that made it, or the self-reported counts.
+// tz = the device's UTC offset in minutes east (-Date.getTimezoneOffset()): the Daily day must be today there, or in the zone the server kept for the player this week.
+export type Score = { daily: string; tz: number; cue: string; shot: Shot } | { scen: string; cue: string; shot: Shot } | { cups: number; unbeaten: number };
+// POST /api/board { id, board, view, n } answers a Standing: n = the rows that fit on the screen, 1 to ROWS (the top n, or
+// up to n - 1 each side of the player's own row; the friends view is all of them). rank = exact, near the top; pct = the share of the board ahead
+// of the player (on a higher score), below it; me = the player's own row.
+export interface Row { pid: string; name: string; score: number; rank?: number; pct?: number; me?: true }
+export interface Standing { board: Board; self: boolean; rows: Row[] }
+export const isStanding = (b: any): b is Standing => typeof b?.board === 'string' && Object.hasOwn(BOARDS, b.board) && typeof b.self === 'boolean'
+  && Array.isArray(b.rows) && b.rows.every((r: any) => typeof r?.pid === 'string' && typeof r.name === 'string' && typeof r.score === 'number');
