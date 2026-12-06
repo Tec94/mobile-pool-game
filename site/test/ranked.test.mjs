@@ -166,6 +166,17 @@ test('a result written again (D1 took it, the object lost that it had) is not ra
   assert.deepEqual(msgs(back).at(-1), told);
 });
 
+test('a result written again after midnight UTC is rated on the day the match ended: once', async t => {
+  const s = await setup(t), { x, h, sock } = await s.made(A, B, Date.parse('2023-11-14T23:59:55Z') - 1_700_000_000_000);
+  await say(x, { t: 'concede' });
+  const was = [s.rating(A), s.rating(B)];
+  await h.storage.delete(['ended', 'rated']); // lost with the put that would have kept them
+  await h.advance(10_000); // into 2023-11-15
+  await sock(A);
+  assert.deepEqual([s.rating(A), s.rating(B)], was);
+  assert.deepEqual(s.DB.db.prepare('SELECT day FROM rated').all().map(r => r.day), ['2023-11-14']);
+});
+
 test('a first rated game is in the season it was played: that season\'s cron leaves it be', async t => {
   const s = await setup(t), turn = Date.parse('2027-02-15T00:00:00Z'), m = await s.made(A, B, turn + DAY - 1_700_000_000_000);
   await say(m.y, { t: 'concede' });

@@ -851,7 +851,8 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // a conceded or forfeit match is not over on the table. idle = each seat's steps in a row the server played for it (a
 // shot clock run out). offers = the seats that asked for a rematch; next = the rematch's code. async = a turn-by-turn game.
 // ranked = a ranked match (#256): both players' season points when the table was laid; rated = the result's 'rated' message.
-const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'ranked', 'rated'];
+// over = when the match ended (ms), kept with end: the result is written, and rated, as of then, however late the write.
+const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'ranked', 'rated', 'over'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 // A sign of life from the socket in the last STALE_MS: a ping the runtime answered, or its last hello (attachment at). A
 // phone off its network keeps its socket open here, with no close, for minutes. ctx = the Durable Object's (Match, Queue).
@@ -864,8 +865,9 @@ const ratingsOf = async (DB, pids, game) => {
   return pids.map(p => results.find(x => x.pid === p) ?? { ...START, pts: START.r });
 };
 // A ranked result's rating: Glicko-2 for both (rating.ts, a period a game) and season points that follow it, the ranked
-// board's score with them, and the pair's day taken. Answers the statements, to go in the result's own batch, and the
-// season points after it by seat; none = not counted, as the pair was rated already this UTC day (a later match that
+// board's score with them, and the pair's day taken, all as of now = when the match ended (so a write retried after
+// midnight UTC rates it once, on its own day). Answers the statements, to go in the result's own batch, and the season
+// points after it by seat; none = not counted, as the pair was rated already this UTC day (a later match that
 // day is played and kept, unrated). A pair taken by this match already (an earlier write that D1 took, whose 'ended'
 // the object then lost) answers the points as they are. Any end counts: played out, conceded, or forfeit (a player gone
 // past the grace, or closed out by refused steps); a match never ended is never rated.
@@ -1039,7 +1041,7 @@ export class Match {
   // or the alarm).
   async end(st, winner, why) {
     st.end = { winner, why }; st.shot = 0; st.left = 0; st.away = [0, 0];
-    await this.ctx.storage.put({ end: st.end, shot: 0, left: 0, away: st.away });
+    await this.ctx.storage.put({ end: st.end, over: Date.now(), shot: 0, left: 0, away: st.away });
     for (const w of this.seated()) send(w, { t: 'end', ...st.end });
     await this.arm(st);
     if (st.async) for (const k of [0, 1]) if (!this.here(k)) await notify(this.env, st.pids[k], st.pids[1 - k], `You ${k === winner ? 'won' : 'lost'} against ${st.names[1 - k]}.`, st.code);
@@ -1164,9 +1166,9 @@ export class Match {
   // only); add one when match history shows how matches ended.
   // A ranked match (#256) is rated in the same transaction, and both players are told their season points ('rated').
   async write() {
-    const { code, table, end, ranked, pids, setup } = await this.read();
+    const { code, table, end, ranked, pids, setup, over } = await this.read();
     if (!end) return;
-    const [x, y] = table.score, DB = this.env.DB, now = Date.now();
+    const [x, y] = table.score, DB = this.env.DB, now = over ?? Date.now(); // none: a match that ended before 'over' was kept
     const rate = ranked ? await rated(DB, code, pids, setup.game, end.winner, now) : { list: [] };
     await batch(DB, [DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ? AND ended IS NULL').bind(end.winner, `${x}-${y}`, now, code), ...rate.list]);
     const said = ranked && { t: 'rated', ...(rate.pts && { pts: rate.pts }) };
