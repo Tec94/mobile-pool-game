@@ -44,7 +44,8 @@ import { useCueTricks } from './useCueTricks';
 import { useGameLoop } from './useGameLoop';
 import { useAiTurn } from './useAiTurn';
 import type { Live } from '../online/device';
-import { next } from '../online/match';
+import { glide, next } from '../online/match';
+import { AIM_SEND } from '../online/protocol';
 import { placeCue, rackAt, stateHash, type Table as Official } from '../online/replay';
 import { STICK } from './stick';
 
@@ -157,7 +158,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
   const setStats = (st: typeof mine) => { const was = inPlay.current.stats; if (st.power === was.power && st.spin === was.spin && st.aim === was.aim) return; inPlay.current = { stats: st, cue: stick(own, false, st, vs) }; dirty(); };
   const { maxxed, pick, tr, canPick, repick, marble, seer, hold, canSee, shutEye, hind, stay, takeBack, letStand, air, canBrake, free, mustCall, ram, powerOf, dark } =
     useCueTricks({ vs, own, table, moving, shot, tip, won, snooker, apply, redraw, snap, bot, shut: () => shut(), struck, shotOf: p => shotOf(p), setStats, dirty: () => dirty(), paint: () => paint() });
-  const shotOf = (power: number): Shot => { const c = lining.current ? STICK : inPlay.current.cue; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (table.current.rules.phase === 'break' ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue
+  const shotOf = (power: number): Shot => { const c = lining.current && !net ? STICK : inPlay.current.cue; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (table.current.rules.phase === 'break' ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue; a live friend's aim is on the match cue, as sent
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
   const shut = () => { const t = table.current; return moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
@@ -208,24 +209,76 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     if (net && stepping.current >= 0) { const k = stepping.current; stepping.current = -1; net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play
     shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); // the cue points at the nearest ball and the controls unlock
   };
+  // A live match: the friend's cue as they aim (#251), shown as the AI lines up (useAiTurn.ts lineUp): the stick and its
+  // guide, the rail and the tip, locked, and the cue ball in hand where they hold it. Each aim heard glides on from where
+  // the cue is drawn (match.ts glide).
+  // shortcut: the cue ball in hand jumps between spots; glide it if that shows.
+  const gliding = useRef({ shot: null as Shot | null, raf: 0 }); // the friend's cue as drawn last, and the frame asked for
+  const follow = () => {
+    const g = gliding.current, from = g.shot, t0 = performance.now(); cancelAnimationFrame(g.raf);
+    const go = (now: number) => {
+      const a = net!.now().aim, to = a?.shot, t = table.current, c = t.B[0];
+      if (!to || t.rules.turn === seat || t.rules.phase === 'over' || moving.current || t.rec || stepping.current >= 0) return; // the friend shot, the turn went, or the rack is not laid yet
+      if (a.at && (c.x !== a.at[0] || c.y !== a.at[1]) && placeCue(t.B, a.at[0], a.at[1], t.rules.hand)) paint(); // pull() places it exactly again for the shot
+      const s = g.shot = from ? glide(from, to, now - t0) : to, top = t.rules.phase === 'break' ? CUE.breakSpeed : CUE.maxSpeed;
+      lining.current = true; shot.set({ aim: s.ang, power: Math.min(1, s.speed / top), shown: true });
+      tip.set({ x: s.a / CUE.tipLimit, y: s.b / CUE.tipLimit, elev: Math.round((s.elev ?? 0) * 180 / Math.PI) });
+      if (s !== to) g.raf = requestAnimationFrame(go);
+    };
+    g.raf = requestAnimationFrame(go);
+  };
+  if (net) net.aimed.current = follow;
+  useEffect(() => () => { cancelAnimationFrame(gliding.current.raf); if (net) net.aimed.current = () => {}; }, []); // the screen is gone: no glide on its table
+  // The friend's step plays, or the table is laid again: their aim is put away, and the real shot is drawn from here.
+  const unline = () => {
+    cancelAnimationFrame(gliding.current.raf); gliding.current.shot = null;
+    if (lining.current) { lining.current = false; tip.set(LEVEL); shot.set({ power: 0, shown: false }); }
+  };
+  // A live match: the player's aim goes to the friend as it changes, from the store and not React state (no render per
+  // touch), AIM_SEND apart, so the server's cap drops none, and once more when it rests, so the friend's last view is this
+  // one. With the cue ball in hand, its spot goes too, also as it is dragged.
+  // shortcut: an aim delayed on the network past the server's cap is dropped, the last one too; the friend then sees the
+  // one before until the shot, as does a friend who joins or is synced mid-turn until the next move. Send the last one
+  // again after a pause if that shows.
+  const aimMoved = useRef(() => {}); // the cue ball in hand was dragged: no store tells of it
+  useEffect(() => {
+    if (!net) return;
+    let sent = '', at = 0, later: ReturnType<typeof setTimeout> | undefined;
+    const send = () => {
+      clearTimeout(later);
+      if (shut()) { sent = ''; return; } // not the player's turn, or the table moving: the next turn's first aim goes, even the same one
+      const sh = shotOf(shot.get().power), r = table.current.rules, c = table.current.B[0]; sh.ang = wrap(sh.ang);
+      const spot = r.hand ? [c.x, c.y] as [number, number] : undefined, key = JSON.stringify([sh, spot]);
+      if (key === sent) return;
+      const wait = at + AIM_SEND - Date.now();
+      if (wait > 0) { later = setTimeout(send, wait); return; }
+      sent = key; at = Date.now(); net.feed({ t: 'aiming', shot: sh, ...(spot && { at: spot }) });
+    };
+    aimMoved.current = send;
+    const off = [shot.sub(send), tip.sub(send)];
+    send(); // the match's first aim: no ruling sets the cue before the break
+    return () => { off.forEach(f => f()); clearTimeout(later); };
+  }, []);
   // A live match: the friend's next step goes on the table once this one rests. A frame that is over racks first.
   const pull = () => {
     const t = table.current, st = net && next(net.now());
     if (!st || !live || moving.current || t.rec || stepping.current >= 0) return;
+    unline();
     if (t.rules.phase === 'over') { apply.current(newGame(game, (1 - t.rules.breaker) as 0 | 1, callAll)); return pull(); }
     if (st.t === 'pick') { if (t.rules.choice?.[st.i]) { stepping.current = st.turn; apply.current(choose(t.rules, st.i)); } return; } // a pick the rules do not offer: the server sets the table back
     if (st.at && !placeCue(t.B, st.at[0], st.at[1], t.rules.hand)) return;
     if (st.call !== undefined) t.rules = setCall(t.rules, st.call);
     stepping.current = st.turn; t.push = !!st.push; t.rec = newRec(st.shot); strike(t.B[0], st.shot, CUE);
-    moving.current = true; shot.set({ power: 0, locked: true }); paint(); redraw(); wake.current();
+    moving.current = true; shot.set({ aim: st.shot.ang, power: 0, locked: true }); paint(); redraw(); wake.current();
   };
   // The server's table is laid when this one is not it (the reducer raised reset), then the steps after it play.
   const resets = useRef(net?.net.reset);
   useEffect(() => {
-    if (!net || resets.current === net.net.reset) return pull();
-    resets.current = net.net.reset; stepping.current = -1; moving.current = false;
+    if (!net) return;
+    if (resets.current === net.net.reset) { pull(); follow(); return; } // an aim heard while this table moved shows once it rests
+    resets.current = net.net.reset; stepping.current = -1; moving.current = false; unline();
     const o = net.now().official!; table.current = laid(o); score.current = [...o.score];
-    paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); pull();
+    paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); pull(); follow();
   }, [net?.net.reset, net?.net.steps.length, net?.net.shown]); // shown: a step that came in while this table moved plays once it rests
   // The rail calls this on release: the strike. The cue goes back to level and centre ball after every shot.
   // shortcut: no follow-through of the stick; the cue is off the table from the frame of the strike.
@@ -277,7 +330,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     onPanResponderMove: (_, g) => {
       if (g.numberActiveTouches > 1) { touch.current = null; return; } // a second finger moves the centre of the touches: no aim and no ball follows that
       const h = grab.current, t = table.current;
-      if (h) { if (h !== 'call') { const p = toTable(map.current, g.moveX, g.moveY); if (moveCue(t.B, p.x + h.x, p.y + h.y, t.rules.hand)) paint(); } return; }
+      if (h) { if (h !== 'call') { const p = toTable(map.current, g.moveX, g.moveY); if (moveCue(t.B, p.x + h.x, p.y + h.y, t.rules.hand)) { paint(); aimMoved.current(); } } return; }
       const d = touch.current; if (!d || (!d.moved && Math.hypot(g.dx, g.dy) < DRAG)) return; // a drag swings the aim by the turn of the finger about the cue ball
       const f = finger(g.moveX, g.moveY);
       if (d.moved) shot.set({ aim: swing(shot.get().aim, d.ang, f.ang, f.lever) }); // the turn is counted from where the drag began: a touch on the cue ball itself would turn a slip of 6 px into a whip
@@ -340,6 +393,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
   const rerack = (breaker = over ? 1 - rules.breaker : rules.breaker) => {
     if (done) { score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
     apply.current(live ? newGame(game, breaker as 0 | 1, callAll) : newGame(game, breaker as 0 | 1, callAll, bankRule, Math.floor(Math.random() * 2 ** 31))); // a live rack: as the server lays it
+    if (net) follow(); // the friend's aim at the break, heard before this rack was laid
   };
 
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
