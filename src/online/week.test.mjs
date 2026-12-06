@@ -39,7 +39,7 @@ test('the visit ends when the turn passes, the rack is over or the rules hand a 
   assert.equal(ended({ ...s, turn: 1 }), true);
   assert.equal(ended({ ...s, phase: 'over', winner: 0 }), true);
   assert.equal(ended({ ...s, choice: [{ label: 'Break again', rack: true }] }), true);
-  assert.equal(points({ ...s, balls: [8], phase: 'over', winner: 0 }, 9), 1491, 'a run out: 14 balls in 9 shots');
+  assert.equal(points({ ...s, balls: [], phase: 'over', winner: 0 }, 9), 1591, 'a run out: 15 balls in 9 shots');
   assert.equal(points({ ...s, balls: [1, 2, 8], phase: 'over', winner: 1 }, 5), 0, 'the 8 down early');
   assert.equal(points({ ...s, turn: 1 }, 1), 99, 'nothing down on the break still beats a lost rack');
   assert.ok(points({ ...s, balls: [1] }, 3) > points({ ...s, balls: [1] }, 4), 'fewer shots first');
