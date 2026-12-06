@@ -216,7 +216,12 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .last .card { margin: clamp(20px, 3vw, 48px) var(--gut) 0 auto; translate: 0 34%; rotate: -2deg; position: relative; box-shadow: 0 6px 0 var(--cream-lip), 10px 16px 0 #16191A40; }
 @media (max-width: 520px) { .last .card { margin-inline: var(--gut); width: auto; rotate: -1deg; } }
 footer a { color: inherit; text-underline-offset: 3px; }
-footer { padding: clamp(150px, 18vw, 230px) var(--gut) max(40px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; opacity: .6; }
+footer { padding: clamp(56px, 8vw, 100px) var(--gut) max(40px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; opacity: .6; }
+/* The closing card hangs a third of its height below the blue band: the questions start below it. */
+.last + .faq { padding-top: clamp(150px, 18vw, 230px); }
+.faq dl { padding-inline: var(--gut); margin-top: clamp(20px, 3vw, 44px); max-width: calc(760px + 2 * var(--gut)); }
+.faq dt { font: 800 clamp(22px, 3vw, 30px)/1.1 var(--display); letter-spacing: -.03em; margin-top: 28px; }
+.faq dd { font: 500 17px/1.5 var(--ui); opacity: .85; margin-top: 8px; } .faq a { color: inherit; text-underline-offset: 3px; }
 
 
 @media (prefers-reduced-motion: reduce) { .rack button, .rack canvas, .steps .ball, .steps .in .ball, .steps .tray .ball.in, .steps .fold span::after, .join.sent .done, .join input, .buy { transition: none !important; animation: none; } .road .keys { min-height: 0; } }
