@@ -727,8 +727,8 @@ async function boards(path, body, env, say) {
       return say({ error: 'day' }, 409);
     return say({ ok: true });
   }
-  // The ranked board (#256) adds the player's season badge: the points they ended last season on.
-  const badge = b === 'ranked8' ? await DB.prepare('SELECT pts FROM badges WHERE pid = ? AND game = 8 AND season = ?').bind(me.pid, seasonOf(now) - 1).first('pts') : null;
+  // A ranked board (ranked8 #256, ranked9 #264) adds the player's season badge of its game: the points they ended last season on.
+  const badge = b.startsWith('ranked') ? await DB.prepare('SELECT pts FROM badges WHERE pid = ? AND game = ? AND season = ?').bind(me.pid, +b.slice(6), seasonOf(now) - 1).first('pts') : null;
   const out = (rows, place = () => ({})) => say({ board: b, self: BOARDS[b], rows: rows.map(r => ({ pid: r.pid, name: shown(r), score: r.score, ...place(r), ...(r.pid === me.pid && { me: true }) })), ...(badge !== null && { badge: Math.round(badge) }) });
   const bk = b === 'week' ? `week:${weekKey(body.last ? now - WEEK : now)}` : b; // the weekly board's rows are kept by week: this one, or last (scheduled drops older ones)
   const desc = 'ORDER BY s.score DESC, s.t DESC, s.pid DESC';

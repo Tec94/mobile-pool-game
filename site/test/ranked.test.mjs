@@ -245,3 +245,21 @@ test('a first ranked 9-ball game starts from the 8-ball rating and season points
   const next = await s.made(A, C, 0, 1, 9);
   assert.equal(msgs(next.x).find(m => m.t === 'sync').ranked[0], Math.round(s.rating(A, 9).pts), 'from then on, the 9-ball row');
 });
+
+test('the ranked 9-ball board: its own rows, rolled by the Monday cron, and its own badge', async t => {
+  const s = await setup(t);
+  s.rate(A, 1600, 100); // an 8-ball row: not on the 9-ball board until a 9-ball game
+  const m = await s.made(A, B, 0, 1, 9);
+  await say(m.y, { t: 'concede' });
+  const [st, top] = await call(s.env, '/api/board', { id: C, board: 'ranked9', view: 'top', n: 10 });
+  assert.equal(st, 200); assert.ok(isStanding(top));
+  assert.deepEqual(top.rows.map(r => [r.name, r.score]), [['Alice', Math.round(s.rating(A, 9).pts)], ['Bob', Math.round(s.rating(B, 9).pts)]]);
+  s.DB.db.prepare('UPDATE ratings SET season = 1').run();
+  const was = s.rating(A, 9), turn = Date.parse('2027-02-15T00:00:00Z');
+  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {});
+  t.mock.timers.setTime(turn + 1000);
+  const [, me] = await call(s.env, '/api/board', { id: A, board: 'ranked9', view: 'me', n: 1 });
+  assert.deepEqual([me.badge, me.rows[0].score], [Math.round(was.pts), Math.round(1500 + (was.pts - 1500) / 2)]);
+  const [, eight] = await call(s.env, '/api/board', { id: A, board: 'ranked8', view: 'me', n: 1 });
+  assert.equal(eight.badge, 1600, 'the 8-ball badge is the 8-ball row\'s');
+});

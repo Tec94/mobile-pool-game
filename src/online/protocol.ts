@@ -155,8 +155,8 @@ export interface Me { pid: string; code: string; name: string; band: string; nam
 
 // The boards (#257, site/worker.js boards()), JSON over POST like the profile. true = self-reported (the AI cup wins and
 // the Unbeaten streak): shown to friends only. The others hold only clears the server replayed (src/online/clear.ts).
-// ranked8 = the season points of ranked 8-ball (#256), written by the match server.
-export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true, week: false, ranked8: false } as const;
+// ranked8, ranked9 = the season points of ranked 8-ball (#256) and 9-ball (#264), written by the match server.
+export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true, week: false, ranked8: false, ranked9: false } as const;
 export type Board = keyof typeof BOARDS;
 export type View = 'top' | 'me' | 'friends';
 export const VIEWS: readonly View[] = ['top', 'me', 'friends'];
