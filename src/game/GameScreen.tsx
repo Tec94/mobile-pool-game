@@ -439,7 +439,7 @@ export function Game({ net, friend = true, again, set, change, ai = -1, unrated,
   useEffect(() => { if (noTalk) setTalk(false); }, [noTalk]);
   const wait = net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : thinking ? `${names[1]} is thinking…` : '') : undefined;
   // A ranked match that will not count, or a ranked match's rematch (#256): said on the banner until the first shot.
-  const tag = net && (net.net.rated === false ? 'Unrated: you two already had a rated match today.' : again ? 'Rematch: unrated.' : ''), opening = tag && !over && !net!.net.steps.length ? tag : '';
+  const tag = net && (net.net.rated === false ? 'Unrated today.' : again ? 'Unrated rematch.' : ''), opening = tag && !over && !net!.net.steps.length ? tag : '';
   return (
     <View style={styles.root} {...pan.panHandlers}>
       {/* The table has its own canvas: it is most of the drawing work and it does not change during play. */}
