@@ -29,7 +29,6 @@ export function glicko(me: Rating, games: [Rating, number][]): Rating {
   return { r: 1500 + K * (mu + phi2 ** 2 * sum), rd: K * phi2, vol };
 }
 
-
 // The visible tier: the band of the season points (from 1500, as the rating). A new player is Silver.
 const TIERS: [string, number][] = [['Bronze', -Infinity], ['Silver', 1400], ['Gold', 1550], ['Platinum', 1700], ['Diamond', 1850], ['Master', 2000]];
 export const tierOf = (pts: number) => TIERS.findLast(([, from]) => pts >= from)![0];
