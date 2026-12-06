@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import worker from '../worker.js';
 import { invalid, MATCH, stale, valid } from '../../src/online/fixtures.ts';
@@ -55,7 +55,7 @@ test('the saves API rules: foreign origin 403, a big body 413, other methods 405
 test('the bundled Worker replays a recorded match to the app\'s hash', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'worker-')), out = join(dir, 'worker.mjs');
   try {
-    await build({ entryPoints: [new URL('../worker.js', import.meta.url).pathname], bundle: true, format: 'esm', minify: true, target: 'es2022', outfile: out, logLevel: 'silent' });
+    await build({ entryPoints: [fileURLToPath(new URL('../worker.js', import.meta.url))], bundle: true, format: 'esm', minify: true, target: 'es2022', outfile: out, logLevel: 'silent' });
     const bundled = await import(pathToFileURL(out).href);
     for (const plays of [MATCH, MATCH.slice(0, 3)]) assert.equal(bundled.replay(8, plays), replay(8, plays));
     assert.equal(bundled.replay(8, MATCH), '7e1f9ab5c8493369');
