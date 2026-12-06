@@ -22,14 +22,20 @@ export interface Net {
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
   clock: { left: number; away: [number, number] } | null; // the server's last clocks (protocol.ts), none while the socket is down: a new object each time, for the screen to count from
+  pinged: number;             // when the ping not answered yet went out (0 = none)
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
-// number `turn`; the socket opened, or closed with its close code; or a message from the server.
-export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | Msg;
-export interface Out { net: Net; send: Msg[] }
+// number `turn`; the socket opened, or closed with its close code; a beat (now: every 15 s, at the socket's open, and
+// back in front) or the runtime's 'pong' to a ping; or a message from the server.
+export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | { t: 'beat'; at: number; fresh?: true } | { t: 'pong' } | Msg;
+// beat: send the server's runtime a 'ping' (its pong says the socket works, and the server sees it live: worker.js
+// STALE_MS), or the socket is lost: dead with no close, as on a network change, and a close can take minutes. fresh = the
+// app back in front: a ping out when it was suspended had no time to be answered, so it pings again rather than give up.
+export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
+export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false, clock: null });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false, clock: null, pinged: 0 });
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
 // out. Not after an error: a client told to update would get, and replay, the whole match each time.
@@ -55,8 +61,10 @@ export function step(n: Net, m: In): Out {
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
     return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
   }
-  if (m.t === 'open') return keep({ ...n, say: '' }); // the error was about the socket before: a waiting host gets no message to clear it
+  if (m.t === 'open') return keep({ ...n, say: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
   if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
+  if (m.t === 'pong') return keep({ ...n, pinged: 0 });
+  if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
   if (m.t === 'error') return keep({ ...n, say: m.message });
   if (m.t === 'clock') return keep({ ...n, clock: { left: m.left, away: m.away } });
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync

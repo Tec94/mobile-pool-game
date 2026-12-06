@@ -4,11 +4,11 @@
 // Write a DO as a plain class with constructor(ctx, env) that keeps ctx itself: `extends DurableObject` imports
 // 'cloudflare:workers', which node cannot load, and every site test imports worker.js, which exports the DOs.
 // shortcut: not modelled: SQL storage, transactions, deleteAll, get/put options (allowConcurrency, noCache), list's
-// start-with-startAfter error, auto-responses, webSocketError, a webSocketClose for the server's own close() (none comes
-// here: a server must not count on one), ctx.abort, RPC, output gates (a write is kept even when the handler then
-// throws), and close reasons past 123 bytes. Events run one at a time per object, which is stricter than input gates
-// (they open on an await that is not storage, such as a fetch): add what a server comes to use, and test interleavings
-// on Cloudflare (wrangler dev) when they matter.
+// start-with-startAfter error, webSocketError, a webSocketClose for the server's own
+// close() (none comes here: a server must not count on one), ctx.abort, RPC, output gates (a write is kept even when the
+// handler then throws), and close reasons past 123 bytes. Events run one at a time per object, which is stricter than
+// input gates (they open on an await that is not storage, such as a fetch): add what a server comes to use, and test
+// interleavings on Cloudflare (wrangler dev) when they matter.
 import { serialize } from 'node:v8';
 
 const OPEN = 1, CLOSED = 3, RESERVED = [1004, 1005, 1006, 1015];
@@ -42,6 +42,8 @@ class Socket {
   }
   deserializeAttachment() { return structuredClone(this.#attachment); }
 }
+// An auto-response: a message that is exactly request is answered with response by the runtime, and the DO never wakes.
+globalThis.WebSocketRequestResponsePair = class { constructor(request, response) { this.request = request; this.response = response; } };
 globalThis.WebSocketPair = class { constructor() { const c = new Socket(), s = new Socket(); c.peer = s; s.peer = c; this[0] = c; this[1] = s; } };
 globalThis.Response = class extends Response {
   constructor(body, init) {
@@ -94,8 +96,9 @@ export function durable(t, Class, env = {}) {
   const serial = f => { const p = queue.then(f); queue = p.catch(() => {}); return p; };
   const { storage, due, take, ran, failed } = kv(() => typeof Class.prototype.alarm === 'function');
   const sockets = [], tagsOf = new WeakMap(), closing = new WeakSet(), ID = 'd0'.repeat(32);
+  let auto = null; const answered = new WeakMap(); // each socket's last auto-response
   const owner = {
-    message: (ws, m) => serial(() => h.obj.webSocketMessage(ws, m)),
+    message: (ws, m) => (auto && m === auto.request ? void (answered.set(ws, new Date()), ws.peer.got.push(auto.response)) : serial(() => h.obj.webSocketMessage(ws, m))),
     // The closing socket stays listed, closed, until its own webSocketClose returns.
     closed: (ws, code, reason, clean) => { closing.add(ws); return serial(() => h.obj.webSocketClose?.(ws, code, reason, clean)).finally(() => closing.delete(ws)); },
   };
@@ -111,6 +114,8 @@ export function durable(t, Class, env = {}) {
     // f starts now, and every later event waits for it.
     blockConcurrencyWhile: f => { const p = (async () => f())(); queue = queue.then(() => p).catch(() => {}); return p; },
     waitUntil: () => {}, // no effect in a DO, as on Cloudflare
+    setWebSocketAutoResponse: pair => { auto = pair ?? null; },
+    getWebSocketAutoResponseTimestamp: ws => answered.get(ws) ?? null,
   };
   const h = {
     obj: new Class(ctx, env), storage, alarmErrors: [],

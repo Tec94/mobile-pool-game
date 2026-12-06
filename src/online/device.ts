@@ -10,7 +10,7 @@ import { board, type Clear, keyOf, type Pending, readPending, report, sendAll } 
 import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
 import { type Act, friends, invite, invites, type Rules } from './friends';
-import { asking, type In, type Net, start, step } from './match';
+import { asking, type In, type Net, PONG_MS, start, step } from './match';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
 import { type Api, join as call, type Local, readLocal } from './profile';
 
@@ -39,24 +39,38 @@ export const inviteCall = (act: ({ to: string } & Rules) | { accept: string }) =
 // A live match's socket (#249) and its state (src/online/match.ts): net for the screen, feed for its own steps, now for
 // the state between renders. The socket is opened again 3 s after it drops and when the app comes back to the front;
 // the hello it opens with gets the whole match again. A close with 4400 is a refusal for good, also back in front: the
-// error says why.
+// error says why. A 'ping' when the socket opens, every 15 s and back in front (the server's runtime answers 'pong') finds a
+// socket that died with no close, as on a network change or while in the background: no pong in 3 s, it counts as dropped
+// (match.ts beat).
 export function useNet(code: string) {
   const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id })));
   const ws = useRef<WebSocket | null>(null);
-  const feed = useRef((m: In) => { const r = step(ref.current!, m); ref.current = r.net; setNet(r.net); for (const x of r.send) if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(x)); }).current;
+  const feed = useRef((m: In) => { const r = step(ref.current!, m); ref.current = r.net; setNet(r.net); for (const x of r.send) if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(x)); return r; }).current;
   useEffect(() => {
-    let live = true, again: ReturnType<typeof setTimeout> | undefined;
+    let live = true, again: ReturnType<typeof setTimeout> | undefined, check: ReturnType<typeof setTimeout> | undefined;
     const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/match?m=${code}`; // the web app: its own host
+    const lost = (s: WebSocket, code: number) => { if (live && ws.current === s) { feed({ t: 'closed', code }); if (!ref.current!.stop) again = setTimeout(open, 3000); } };
     const open = () => {
       const s = new WebSocket(url); ws.current = s;
-      s.onopen = () => { feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); };
-      s.onmessage = e => { let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
-      s.onclose = e => { if (live && ws.current === s) { feed({ t: 'closed', code: e.code }); if (!ref.current!.stop) again = setTimeout(open, 3000); } };
+      s.onopen = () => { feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); beat(); };
+      s.onmessage = e => { if (e.data === 'pong') return void feed({ t: 'pong' }); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
+      s.onclose = e => lost(s, e.code);
     };
     open();
     const ask = setInterval(() => { if (asking(ref.current!) && ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(ref.current!.hello)); }, 15000);
-    const sub = AppState.addEventListener('change', a => { if (a === 'active' && !ref.current!.stop && ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); } });
-    return () => { live = false; clearTimeout(again); clearInterval(ask); sub.remove(); ws.current?.close(); };
+    function beat(fresh?: true) { // a dead socket's close can take minutes: it is let go now, and a new one opened
+      const s = ws.current;
+      if (s?.readyState !== WebSocket.OPEN) return;
+      const r = feed({ t: 'beat', at: Date.now(), fresh });
+      if (r.beat === 'ping') s.send('ping'); else if (r.beat === 'lost') { lost(s, 1006); ws.current = null; s.close(); }
+    }
+    const beats = setInterval(beat, 15000);
+    const sub = AppState.addEventListener('change', a => {
+      if (a !== 'active' || ref.current!.stop) return;
+      if (ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); }
+      else { beat(true); clearTimeout(check); check = setTimeout(beat, PONG_MS); } // a socket that died in the background: no pong by then
+    });
+    return () => { live = false; clearTimeout(again); clearTimeout(check); clearInterval(ask); clearInterval(beats); sub.remove(); ws.current?.close(); };
   }, [code]);
   return { net, feed, now: () => ref.current! };
 }

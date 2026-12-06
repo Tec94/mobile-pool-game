@@ -111,6 +111,19 @@ test('a socket that opens again clears the last error: the waiting card does not
   assert.deepStrictEqual([net.say, net.seat], ['', -1]);
 });
 
+test('a beat pings the server, from a socket\'s open on; a ping not answered in 3 s is a socket dead with no close', () => {
+  const beat = at => ({ t: 'beat', at });
+  let { net } = feed(start(hello), { t: 'open' });
+  assert.strictEqual(step(net, beat(1000)).beat, 'ping', 'at once: the server sees the socket live');
+  net = step(net, beat(1000)).net;
+  assert.strictEqual(step(net, beat(3999)).beat, undefined, 'a pong may still come (a beat from the app back in front)');
+  assert.strictEqual(step(net, beat(4000)).beat, 'lost');
+  assert.strictEqual(step(feed(net, { t: 'pong' }).net, beat(16_000)).beat, 'ping', 'answered: the next beat pings again');
+  assert.strictEqual(step(feed(net, { t: 'closed', code: 1006 }, { t: 'open' }).net, beat(16_000)).beat, 'ping', 'a new socket owes no pong');
+  const back = step(net, { t: 'beat', at: 600_000, fresh: true });
+  assert.deepStrictEqual([back.beat, back.net.pinged], ['ping', 600_000], 'back in front: a ping out over the suspension is not lost, a new one goes');
+});
+
 test('the waiting host asks again for the match; a client told to update does not, so it does not replay it every 15 s', () => {
   assert.strictEqual(asking(start(hello)), true);
   assert.strictEqual(asking(feed(start(hello), sync(LIVE)).net), false, 'in the match');
