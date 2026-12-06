@@ -1,0 +1,80 @@
+// Boards (#257), from the Online hub: one board at a time, as its top, the players around me, or my friends. Daily,
+// Streak and Scenarios hold only clears the server replayed; Cup wins and Unbeaten are self-reported, so only friends
+// see them, and the screen says so. Fits without scrolling: as many rows as the space holds, kept around the player's
+// own (src/online/boards.ts fit). A row shows the name others see and the public id, never the secret id.
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { boardCall, reportSelf, sendClears } from '../../online/device';
+import { fit, place } from '../../online/boards';
+import { type Board, BOARDS as SELF, ROWS, type Row as Entry, type Standing, type View as Show } from '../../online/protocol';
+import { Btn } from '../Btn';
+import { C, FONT } from '../../theme';
+import { Row, Shell, useFrame } from '../shell';
+import { num, Txt } from '../slab';
+
+const BOARDS: [Board, string, string][] = [
+  ['daily', 'Daily', 'Daily Tables cleared on their day'], ['streak', 'Streak', 'Longest run of Daily Tables, each cleared on its day'],
+  ['scen', 'Scenarios', 'Scenarios cleared'], ['cups', 'Cup wins', 'AI cups won'], ['unbeaten', 'Unbeaten', 'Wins in a row against Hustler or harder, as the Unbeaten feat counts them (to 5)'],
+];
+const VIEWS: [Show, string][] = [['top', 'Top'], ['me', 'Around me'], ['friends', 'Friends']];
+const ROW_H = 44;
+const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
+
+export function Boards({ back }: { back: () => void }) {
+  const { land, side, pad } = useFrame();
+  const [b, setB] = useState<Board>('daily'), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
+  const [got, setGot] = useState<Standing | string | null>(null), [tries, retry] = useState(0);
+  const view = SELF[b] ? 'friends' : chosen, n = Math.min(ROWS, Math.floor((h + 4) / (ROW_H + 4))); // the rows that fit, asked for once laid out
+  useEffect(() => { reportSelf(); sendClears(); }, []); // the cup wins and the Unbeaten streak as this device's save has them, and the clears not yet taken
+  useEffect(() => {
+    if (n < 1) return;
+    let live = true; setGot(null);
+    boardCall(b, view, n).then(r => { if (live) setGot(r); });
+    return () => { live = false; };
+  }, [b, view, n, tries]);
+
+  const [, , about] = BOARDS.find(x => x[0] === b)!;
+  const empty = view === 'me' ? 'Clear a table online to get on this board.' : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
+  const line = (r: Entry) => (
+    <View key={r.pid} accessible accessibilityLabel={`${place(r)}, ${r.name}${r.me ? ', you' : ''}, player id ${r.pid.split('').join(' ')}, ${r.score}`} style={[styles.row, r.me && styles.me]}>
+      <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.place, r.me && styles.ink]}>{place(r)}</Txt>
+      <View style={styles.who}>
+        <Txt numberOfLines={1} style={[styles.name, r.me && styles.ink]}>{r.name}</Txt>
+        <Txt numberOfLines={1} style={[styles.pid, r.me && styles.ink]}>{`#${spaced(r.pid)}`}</Txt>
+      </View>
+      <Txt style={[styles.score, r.me && styles.ink]}>{num(r.score)}</Txt>
+    </View>
+  );
+  return (
+    <Shell title="Boards" back={back}>
+      <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 12, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
+        <View style={[{ gap: 8 }, land && { width: 280 }]}>
+          <Row gap={6}>{BOARDS.map(([id, label]) => <Btn key={id} label={label} on={b === id} onPress={() => setB(id)} />)}</Row>
+          <Row gap={6}>{(SELF[b] ? VIEWS.slice(2) : VIEWS).map(([id, label]) => <Btn key={id} label={label} on={view === id} onPress={() => setView(id)} />)}</Row>
+          <Txt style={styles.about}>{about}</Txt>
+          {SELF[b] && <Txt style={styles.self}>Self-reported: not checked by the server, so only friends see it.</Txt>}
+        </View>
+        <View style={{ flex: 1, gap: 4 }} onLayout={e => setH(e.nativeEvent.layout.height)}>
+          {got === null ? <Txt style={styles.about}>Loading…</Txt>
+            : typeof got === 'string' ? <><Txt accessibilityRole="alert" style={styles.say}>{got}</Txt><Row><Btn label="Try again" onPress={() => retry(t => t + 1)} /></Row></>
+            : !got.rows.length ? <Txt style={styles.about}>{empty}</Txt>
+            : fit(got.rows, n).map(line)}
+        </View>
+      </View>
+    </Shell>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { height: ROW_H, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderRadius: 4 },
+  me: { backgroundColor: C.chalk },
+  ink: { color: C.ink },
+  place: { width: 88, fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, fontVariant: ['tabular-nums'] },
+  who: { flex: 1, minWidth: 0 },
+  name: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 19, color: C.chalk },
+  pid: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, color: C.chalk, opacity: 0.7, fontVariant: ['tabular-nums'] },
+  score: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, color: C.chalk, fontVariant: ['tabular-nums'] },
+  about: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk },
+  self: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.gold },
+  say: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.warn },
+});

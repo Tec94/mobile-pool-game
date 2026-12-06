@@ -29,8 +29,11 @@ import { checkoutLink } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { codeOf } from './src/online/friends';
+import { scoreCall, sendClears } from './src/online/device';
+import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
+import { Live } from './src/ui/screens/Live';
 
 export default function App() {
   // The cloud save (src/account/sync.ts) pulls at launch and when the app comes back. Files it wrote remount Root, so
@@ -38,7 +41,7 @@ export default function App() {
   // The unlock (src/account/unlock.ts) checks RevenueCat at launch and follows its updates (a purchase, a refund).
   const [pulls, setPulls] = useState(0), [full, setFull] = useState(unlock.full);
   useEffect(() => {
-    cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake();
+    cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake(); sendClears(); // the board clears a lost connection put off
     unlock.onChange(setFull); unlock.start();
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();
@@ -48,7 +51,7 @@ export default function App() {
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
-const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch'] as const; // the screens that are a table, not a menu
+const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'live'] as const; // the screens that are a table, not a menu
 const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientation.OrientationLock.PORTRAIT_UP];
 
 // The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
@@ -86,7 +89,8 @@ function Root({ full }: { full: boolean }) {
   const play = (i: number) => open('scenario', () => { setScen(i); show('scenario'); });
   // A scenario cleared: its new stars pay once, and only when saved; a first clear also counts toward the feats.
   // shortcut: tries start again when the scenario is left, so the par star can be retried from 1; keep them per table if that matters.
-  const cleared = (s: Scenario, tries: number, guideOff: boolean): Clear => {
+  const cleared = (s: Scenario, tries: number, guideOff: boolean, shot: Shot): Clear => {
+    scoreCall({ scen: s.id, cue: profile().cue, shot }); // every clear: the board counts each table once, and old clears get on it this way
     const had = stars[s.id] ?? 0, c = clear(s, had, tries, guideOff, profile().cue);
     if (!c.n) return { ...c, saved: true };
     const now = { ...stars, [s.id]: c.bits };
@@ -116,7 +120,8 @@ function Root({ full }: { full: boolean }) {
   const chalk = (won: boolean, m: Pay): Pay => { const r = chalkResult(daily, won, m); if (r.state === daily || profileDamaged() || !saveDaily(r.state)) return { xp: 0, coins: 0 }; spent.current = daily; setDaily(r.state); return r.extra; };
   const unchalk = () => { const d = spent.current; spent.current = null; if (d && saveDaily(d)) setDaily(d); };
   const dayScen = SCENARIOS[dailyPick(day, SCENARIOS)];
-  const dayCleared = (tries: number, guideOff: boolean): Clear => { // like cleared: pay only what was saved
+  const dayCleared = (tries: number, guideOff: boolean, shot: Shot): Clear => { // like cleared: pay only what was saved
+    scoreCall({ daily: day, tz: -new Date().getTimezoneOffset(), cue: profile().cue, shot });
     const c = dailyClear(daily.stars[day] ?? 0, starsFor(dayScen, tries, guideOff));
     if (!c.n) return { ...c, saved: true };
     const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };
@@ -185,6 +190,7 @@ function Root({ full }: { full: boolean }) {
     if (Platform.OS !== 'web') return; // the web's ?f=<code> leaves the address, so a reload does not open Friends with it again
     const u = new URL(location.href); u.searchParams.delete('f'); history.replaceState(history.state, '', u.href);
   };
+  const [live, setLive] = useState(''), playLive = (code: string) => open('online', () => { setLive(code); show('live'); }); // a live match against a friend, by its code (#249)
   const latest = useRef({ go, playing }); latest.current = { go, playing };
   useEffect(() => {
     if (CLIP) return;
@@ -202,9 +208,10 @@ function Root({ full }: { full: boolean }) {
     <StatusBar style="light" />
     {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} change={change} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onQuit={() => go('home')} />
       : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
-      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
+      : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
+      : screen === 'live' ? <Live key={live} code={live} set={set} change={change} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} />}
   </>;
 }

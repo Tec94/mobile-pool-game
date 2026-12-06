@@ -3,7 +3,7 @@
 // passed in (device.ts gives the real one). Every failure is a sentence for the player, never a throw.
 import { type Api, OFFLINE, SAY } from './profile.ts';
 
-const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/; // Crockford base32, as the Worker makes it
+export const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/; // Crockford base32, as the Worker makes it
 // A code typed in any case with spaces or dashes, or the one in a runout.win/f/<code> or /play/?f=<code> link anywhere in
 // the text (a whole pasted message). O is read as 0, I and L as 1 (Crockford): the letters a code never has.
 export function codeOf(text: string): string | null {
@@ -18,14 +18,28 @@ export type Act = { add: string } | { remove: string } | { block: string };
 const WHY: Record<string, string> = { none: 'No player has that code.', self: 'That is your own code.', full: 'A list holds 200 friends.' };
 const isList = (b: any): b is { friends: Friend[] } => Array.isArray(b?.friends)
   && b.friends.every((f: any) => typeof f?.pid === 'string' && typeof f.name === 'string' && typeof f.online === 'boolean');
-// The list, after the change when act is given. A string = what to tell the player.
-export async function friends(api: Api, id: string, act?: Act): Promise<Friend[] | string> {
+// POST body to path: the answer as `ok` reads it when it is a 200, else what to tell the player (why, by the error).
+async function post<T>(api: Api, path: string, body: object, ok: (b: any) => T | null, why: Record<string, string>): Promise<T | string> {
   const stop = new AbortController(), late = setTimeout(() => stop.abort(), 15000); // a hung call must not hold the screen
   try {
-    const r = await api.fetch(`${api.base}/api/${act ? 'friend' : 'friends'}`, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal,
-      body: JSON.stringify({ id, ...act }) });
+    const r = await api.fetch(`${api.base}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal, body: JSON.stringify(body) });
     const b = await r.json();
-    if (r.status === 200) return isList(b) ? b.friends : OFFLINE;
-    return Object.hasOwn(WHY, b?.error) ? WHY[b.error] : r.status === 429 ? SAY.slow : b?.error === 'terms' ? SAY.terms : OFFLINE;
+    if (r.status === 200) return ok(b) ?? OFFLINE;
+    return Object.hasOwn(why, b?.error) ? why[b.error] : r.status === 429 ? SAY.slow : b?.error === 'terms' ? SAY.terms : OFFLINE;
   } catch { return OFFLINE; } finally { clearTimeout(late); }
 }
+// The list, after the change when act is given. A string = what to tell the player.
+export const friends = (api: Api, id: string, act?: Act) => post(api, act ? '/api/friend' : '/api/friends', { id, ...act }, b => (isList(b) ? b.friends : null), WHY);
+
+// Invites to a live match (#249). race = frames to win (best of 2 x race - 1); callAll = call every shot, not only the 8.
+export interface Rules { game: 8 | 9; race: 1 | 2 | 3; callAll: boolean }
+export interface Invite extends Rules { match: string; from: { pid: string; name: string } }
+const isInvites = (b: any): b is { invites: Invite[] } => Array.isArray(b?.invites) && b.invites.every((i: any) => typeof i?.match === 'string' && typeof i.from?.pid === 'string'
+  && typeof i.from.name === 'string' && [8, 9].includes(i.game) && [1, 2, 3].includes(i.race) && typeof i.callAll === 'boolean');
+const GONE: Record<string, string> = { none: 'That invite is gone.' };
+// The open invites to the player, after turning down (or taking back) the one with code `decline`.
+export const invites = (api: Api, id: string, decline?: string) => post(api, decline ? '/api/invite' : '/api/invites', decline ? { id, decline } : { id }, b => (isInvites(b) ? b.invites : null), GONE);
+// Invite a friend (pid) with these rules, or accept an invite (its code): the code of the match to join.
+export const invite = (api: Api, id: string, act: ({ to: string } & Rules) | { accept: string }) =>
+  post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && CODE.test(b.match) ? b.match as string : null),
+    'to' in act ? { none: 'Only a friend can be invited.' } : GONE);

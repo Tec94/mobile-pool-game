@@ -132,10 +132,12 @@ export function verdict(l: Lesson, r: LessonRec, cue: Ball): { ok: boolean; say:
   if (g.safe && r.pots.length) return no('A ball went in. A safety leaves the balls on the table.');
   if (g.safe && !r.railAfter) return no('No ball reached a cushion after the hit: that is a foul. A touch more power.');
   if (g.zone) {
-    // short or long is measured along the line from the hit to the ring: a draw comes back toward the shooter
-    const [zx, zy, zr] = g.zone, [hx, hy] = r.hit ?? l.cue, ux = zx - hx, uy = zy - hy, along = ((cue.x - hx) * ux + (cue.y - hy) * uy) / Math.hypot(ux, uy);
-    if (Math.hypot(cue.x - zx, cue.y - zy) > zr) return no(along < 0 ? `The cue ball went the wrong way. ${l.how}`
-      : along < Math.hypot(ux, uy) ? `The cue ball stopped short of the ring. ${l.short ?? ''}`.trim() : `The cue ball ran past the ring. ${l.long ?? ''}`.trim());
+    // short or long is measured along the line from the hit to the ring: a draw comes back toward the shooter. Squared
+    // lengths, no square root: the board replay (src/online/clear.ts) judges with this, and uses only exact maths.
+    const [zx, zy, zr] = g.zone, [hx, hy] = r.hit ?? l.cue, ux = zx - hx, uy = zy - hy, dx = cue.x - zx, dy = cue.y - zy;
+    const along = (cue.x - hx) * ux + (cue.y - hy) * uy; // the distance along times the line's length
+    if (dx * dx + dy * dy > zr * zr) return no(along < 0 ? `The cue ball went the wrong way. ${l.how}`
+      : along < ux * ux + uy * uy ? `The cue ball stopped short of the ring. ${l.short ?? ''}`.trim() : `The cue ball ran past the ring. ${l.long ?? ''}`.trim());
   }
   return { ok: true, say: 'That is the shot.' };
 }

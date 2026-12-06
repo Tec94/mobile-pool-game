@@ -1,5 +1,5 @@
 {
-  // The waitlist site: static page in public/, one endpoint (worker.js) that stores signups in D1. No email is sent.
+  // The waitlist site: static page in public/, the saves and online endpoints and sign-in (worker.js) over D1. Sign-in codes are emailed.
   "name": "runout-waitlist",
   "main": "worker.js",
   "compatibility_date": "2026-10-01",
@@ -12,18 +12,36 @@
   // Site events (POST /api/e and page views): ELIMIT 6 a minute from one address, ETOTAL 600 a minute from all (key "all", a burst
   // guard well above a busy minute; limiters count per Cloudflare location, so the real bound is the 40,000 event rows a day in worker.js).
   // SAVES: every /api/save, /api/load, /api/forget and /api/link call (a session pushes a handful of times), and the online
-  // /api/profile, /api/player, /api/friends (the Friends screen polls every 30 s) and /api/friend. CREATE: a new save row or
+  // /api/profile, /api/player, /api/friends (the Friends screen polls every 30 s), /api/friend, /api/invites (polled with the
+  // friends) and /api/invite. CREATE: a new save row or
   // a new player, so one address cannot fill the tables. REDEEM: guesses at a link code or a friend code (/api/friend add, on top of SAVES; 40 bits: hopeless at 10 a minute).
+  // Sign-in (#258): SIGNIN every /api/signin (a 6-digit code gets 5 tries anyway), SEND every /api/code (each one emails someone;
+  // the worker also allows one a minute, five an hour and ten a day per address), SENDTOTAL the codes emailed in all, key 'all' like ETOTAL.
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 20, "period": 60 } },
     { "name": "ELIMIT", "namespace_id": "2602", "simple": { "limit": 6, "period": 60 } },
     { "name": "ETOTAL", "namespace_id": "2603", "simple": { "limit": 600, "period": 60 } },
     { "name": "SAVES", "namespace_id": "2604", "simple": { "limit": 60, "period": 60 } },
     { "name": "CREATE", "namespace_id": "2605", "simple": { "limit": 5, "period": 60 } },
-    { "name": "REDEEM", "namespace_id": "2606", "simple": { "limit": 10, "period": 60 } }
+    { "name": "REDEEM", "namespace_id": "2606", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SIGNIN", "namespace_id": "2607", "simple": { "limit": 10, "period": 60 } },
+    { "name": "SEND", "namespace_id": "2608", "simple": { "limit": 3, "period": 60 } },
+    { "name": "SENDTOTAL", "namespace_id": "2609", "simple": { "limit": 100, "period": 60 } }
   ],
+  // Cloudflare Email Service: the sign-in codes, from signin@runout.win (worker.js sendCode). Needs runout.win onboarded and Workers Paid.
+  "send_email": [{ "name": "EMAIL" }],
+  // The match server (worker.js Match, #249): one Durable Object a live match, on SQLite storage (the backend new classes
+  // must use). exports is the declarative form that replaced the migrations array (Cloudflare docs, 2026-07); a Worker
+  // uses one or the other.
+  "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }] },
+  "exports": { "Match": { "type": "durable-object", "storage": "sqlite" } },
   "build": { "command": "npm run build" },
   // TURNSTILE "off" skips the Turnstile check in worker.js (signups are stored either way; the check only sets signups.human).
-  "vars": { "TURNSTILE": "on" },
+  // APPLE_AUD and GOOGLE_AUD: the client ids an ID token may be for, comma-separated (Apple: the bundle id; Google: the iOS,
+  // Android and web client ids). An empty GOOGLE_AUD turns Google sign-in off. RC_SECRET (a secret, not here): RevenueCat's v2 key.
+  // Unset, a sign-in that merges two ids answers 503 (fails closed: no unlock is merged away). "off" skips RevenueCat, for
+  // tests and local dev only (npx wrangler dev --var RC_SECRET:off), never in production.
+  // RC_PROJECT (unset: projd82ae39b) is the RevenueCat project; the unlock's entitlement id is fixed in worker.js (moveUnlock).
+  "vars": { "TURNSTILE": "on", "APPLE_AUD": "com.tec94.pool", "GOOGLE_AUD": "" },
   "observability": { "logs": { "enabled": true, "invocation_logs": true } }
 }

@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { acos, asin, atan2, breakSpot, cos, CUE, exp, rack, simulate, sin, tan } from './engine.ts';
 import { GOLDEN } from '../online/protocol.ts'; // the online version gate sends the same list
+import { lessonTable, litCushions, newLessonRec, noteLesson, verdict } from '../learn/lessons.ts';
+import { shotTip } from '../render/tip.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 // 1. The exact functions agree with Math's to the last few bits.
@@ -22,11 +24,16 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 // 2. No engine-dependent maths in the files that decide where balls go and what the rules say.
 { const banned = /Math\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log2|log10|log1p|pow|cbrt|hypot|random)\b|\*\*/;
-  for (const f of ['engine.ts', '../rules/rules.ts', '../online/replay.ts']) {
+  for (const f of ['engine.ts', '../rules/rules.ts', '../online/replay.ts', '../online/clear.ts']) {
     const code = readFileSync(new URL(f, import.meta.url), 'utf8').split('\n').map(l => l.replace(/\/\/.*$/, ''));
     code.forEach((l, i) => assert(!banned.test(l), `${f}:${i + 1} uses ${l.match(banned)?.[0]}: use the exact maths in engine.ts`));
   }
-  ok('engine, rules and the online replay use only exact maths'); }
+  // The lessons' code the board replay judges with: by function, as lessons.ts also picks a solo table with Math.random.
+  for (const fn of [lessonTable, newLessonRec, noteLesson, litCushions, verdict, shotTip]) {
+    const code = fn.toString().split('\n').map(l => l.replace(/\/\/.*$/, ''));
+    code.forEach(l => assert(!banned.test(l), `${fn.name} uses ${l.match(banned)?.[0]}: use the exact maths in engine.ts`));
+  }
+  ok('engine, rules, the online replay, the board check and the lesson verdict use only exact maths'); }
 
 // 3. Golden shots: every ball's final state, bit for bit. A new hash here means every device must update together,
 // so change it only on purpose (a physics change), never to make a test pass on one machine.
