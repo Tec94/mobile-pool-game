@@ -3,6 +3,7 @@
 import { Platform } from 'react-native';
 import { getRandomBytes } from 'expo-crypto';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
+import { PurchasesCommon } from '@revenuecat/purchases-js-hybrid-mappings';
 import { dropJson, loadJson, onStale, saveJson } from '../progress/save';
 import { profile, reloadProfile } from '../progress';
 import { CLIP } from '../clip';
@@ -28,8 +29,13 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 }
 export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); };
 
+// shortcut: the web checkout shows Apple Pay only in Safari unless the SDK's internal flag forceEnableWalletMethods is on
+// (then Stripe's wallets are "always": Apple Pay's QR code in Chrome, Jack 2026-12-06); react-native-purchases can't pass
+// it, so it is set on the instance. An SDK update that drops it only loses the button again (wallets.test.mjs fails first).
+const wallets = () => { const f = (PurchasesCommon.getInstance() as unknown as { purchases?: { _flags?: Record<string, unknown> } }).purchases?._flags; if (f) f.forceEnableWalletMethods = true; };
+
 const sdk: Sdk = {
-  configure: (apiKey, appUserID) => Purchases.configure({ apiKey, appUserID }), listen: f => Purchases.addCustomerInfoUpdateListener(f),
+  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') wallets(); }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
   info: () => Purchases.getCustomerInfo(), sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
   // The offering marked current in the dashboard ("default"), its lifetime package.
