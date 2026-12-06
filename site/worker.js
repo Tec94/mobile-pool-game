@@ -1,4 +1,4 @@
-import { BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, TERMS, VIEWS } from '../src/online/protocol.ts';
+import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
@@ -678,7 +678,7 @@ async function match(req, env) {
 // sync, so a reconnect picks the match up. The match result goes in the matches row.
 // Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
 // A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
-// shortcut: no shot clock, no reconnect grace or forfeit, no live aim, chat, concede or rematch (#249's later tickets).
+// shortcut: no shot clock, no reconnect grace or forfeit, no chat, concede or rematch (#249's later tickets).
 // shortcut: a match's DO storage is never deleted and its matches row never expires, a few KB each; add a cost-guard
 // cron that deletes ended and stale ones when the match count or the storage bill grows.
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
@@ -711,6 +711,16 @@ export class Match {
     // The size first: no client message is near SMALL, and a big one is not read (the runtime takes up to 32 MiB).
     let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
     if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
+    // Live aim (#251): before any storage read, and never stored, so the object still sleeps between messages. Relayed as
+    // it comes to the opponent at most every AIM_MS a socket; the opponent's app drops one that is not for the step now.
+    if (m.t === 'aim') {
+      const at = ws.deserializeAttachment(), seat = at?.seat ?? -1;
+      if (seat < 0) return no('hello');
+      if (Date.now() - (at.aimed ?? 0) < AIM_MS) return;
+      ws.serializeAttachment({ ...at, aimed: Date.now() });
+      for (const w of this.ctx.getWebSockets()) if (seatOf(w) === 1 - seat) send(w, m);
+      return;
+    }
     const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => seatOf(w) >= 0);
     const read = async () => Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended']));
     let st = await read();
@@ -731,7 +741,7 @@ export class Match {
         if (!had) seat = await this.seat(st, m.id);
       } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
       if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
-      ws.serializeAttachment({ seat, checked });
+      ws.serializeAttachment({ ...ws.deserializeAttachment(), seat, checked }); // keeps the last aim's time: a hello does not lift the cap
       // Read again once seated: while this hello waited on D1, another hello or a step (not sent to this socket) came in.
       st = await read();
       if (st.refused?.[seat] >= REFUSALS) { err(ws, 'refused'); return ws.close(4400, 'refused'); } // closed out for the match

@@ -11,6 +11,8 @@ export const valid: Msg[] = [
   { t: 'sync', seat: 1, names: ['Alice', 'Bob'], game: 9, race: 3, callAll: false, seed: -5, log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }], hash: '0123456789abcdef' },
   { t: 'error', error: 'version', message: 'This copy of Runout is out of date. Update it to play online.' },
   { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'A'.repeat(26) },
+  { t: 'aim', turn: 2, shot: { ang: -1.2, speed: 3, a: 0.1, b: -0.2, elev: 0.3 } },
+  { t: 'aim', turn: 0, shot: { ang: 0, speed: 3, a: 0, b: 0 }, at: [0.5, 0.6] },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
 const sync = { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
@@ -30,6 +32,7 @@ export const invalid: unknown[] = [
   { t: 'pick', turn: 1, i: 4 }, { t: 'pick', turn: 1 }, { t: 'pick', turn: 1, i: 0, shot: shot.shot },
   { ...sync, seat: 2 }, { ...sync, hash: undefined }, { ...sync, hash: 'XYZ' }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, names: ['a'] },
   { ...sync, log: [{ ...shot, turn: 1 }] }, { ...sync, log: [{ ...shot, turn: 0 }, { ...shot, turn: 0 }] }, { ...sync, log: [{ t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }] },
+  { t: 'aim', shot: shot.shot }, { t: 'aim', turn: 1 }, { t: 'aim', turn: 1, shot: { ...shot.shot, speed: NaN } }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5, -0.1] }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5] },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];
 // Hellos from a build that plays a different table: another protocol, or other physics.

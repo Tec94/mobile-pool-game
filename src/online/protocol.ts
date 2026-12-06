@@ -4,7 +4,7 @@ import { CUE, type Game, P, type Shot } from '../physics/engine.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -19,6 +19,9 @@ export interface Setup { game: Game; race: number; callAll: boolean; seed?: numb
 // id = the player's secret id (the saves id): sent to the match server in the socket's first message, never in a URL.
 export interface Hello { t: 'hello'; v: number; golden: string[]; id?: string }
 export type Msg = Hello | Step
+  // The shooter's cue as they aim, for step turn (#251), and the cue ball's spot while it is in hand: relayed to the
+  // opponent at most every AIM_MS, never stored.
+  | { t: 'aim'; turn: number; shot: Shot; at?: [number, number] }
   | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // the server's ruling of step turn; fouls = the rules' fouls in a row
   // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
   // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
@@ -26,6 +29,8 @@ export type Msg = Hello | Step
   | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; log: Step[]; hash: string } & Required<Setup>)
   | { t: 'error'; error: string; message: string };
 
+export const AIM_MS = 100; // ms: the match server relays a socket's aims at most this often (10 Hz)
+export const AIM_SEND = AIM_MS * 1.25; // ms: the app sends its aims this far apart, over the cap so none is dropped; the opponent's cue glides as long
 export const current = (h: Hello) => h.v === PROTOCOL && h.golden.join() === GOLDEN.join();
 
 // Field checks. A comparison is false for NaN, so a range check also refuses NaN and the infinities.
@@ -47,10 +52,12 @@ const obj = (schema: Record<string, Check>): Check => v => isObj(v) && !bad(v, s
 const SHOT = obj({ ang: num(-7, 7), speed: num(0, CUE.breakSpeed), a: num(-CUE.tipLimit, CUE.tipLimit), b: num(-CUE.tipLimit, CUE.tipLimit), elev: opt(num(0, CUE.maxElev)) });
 const TURN = int(0, 10000);
 const bool: Check = v => typeof v === 'boolean';
+const SPOT = opt(tuple(num(0, P.L), num(0, P.W)));
 const KINDS: Record<string, Record<string, Check>> = {
   hello: { v: int(0, 1e6), golden: list(hash, 16), id: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(v)) },
-  shot: { turn: TURN, shot: SHOT, at: opt(tuple(num(0, P.L), num(0, P.W))), call: opt(int(0, 5)), push: opt(v => v === true) },
+  shot: { turn: TURN, shot: SHOT, at: SPOT, call: opt(int(0, 5)), push: opt(v => v === true) },
   pick: { turn: TURN, i: int(0, 3) },
+  aim: { turn: TURN, shot: SHOT, at: SPOT },
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
   sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647) },
   error: { error: text(40), message: text(300) },
@@ -60,7 +67,7 @@ function isStep(v: unknown, n: number) { const m = parse(v); return typeof m !==
 
 // The kinds a client may send. parse() knows the server's too (the app reads them), so a server takes only these: a turn
 // or an error from a client would be a forgery.
-export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick']);
+export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick', 'aim']);
 
 // Untrusted parsed JSON in, the message or the reason it was refused out.
 export function parse(v: unknown): Msg | string {
