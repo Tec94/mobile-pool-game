@@ -5,7 +5,7 @@ import { type CueId, CUES } from '../progress/cues.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 6;
+export const PROTOCOL = 7;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
