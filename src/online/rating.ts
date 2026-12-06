@@ -62,6 +62,7 @@ export function ratedLine(from: number, rated: [number, number] | false | null, 
   const to = rated[seat], tier = tierOf(to);
   if (tier !== tierOf(from)) return `${to > from ? 'Promoted to' : 'Down to'} ${shownPts(to)}`;
   const was = inTier(from), now = inTier(to);
-  if (was === null || now === null) return `${tier} (${to < from ? 'down' : 'up'})`;
-  return `${shownPts(to)} (${now < was ? '−' : '+'}${Math.abs(now - was)}%)`;
+  const sign = to < from ? '−' : '+'; // from the points: a loss under 1% still reads as a loss
+  if (was === null || now === null) return `${tier} (${sign === '−' ? 'down' : 'up'})`;
+  return `${shownPts(to)} (${sign}${Math.abs(now - was)}%)`;
 }
