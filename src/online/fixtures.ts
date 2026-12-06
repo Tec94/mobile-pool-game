@@ -8,12 +8,14 @@ export const valid: Msg[] = [
   { t: 'shot', turn: 4, shot: { ang: 1, speed: 2, a: 0, b: 0 }, push: true },
   { t: 'pick', turn: 1, i: 2 },
   { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 1, fouls: [0, 2] },
-  { t: 'sync', seat: 1, names: ['Alice', 'Bob'], game: 9, race: 3, callAll: false, seed: -5, log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }], hash: '0123456789abcdef' },
+  { t: 'sync', seat: 1, names: ['Alice', 'Bob'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 9, race: 3, callAll: false, seed: -5, log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }], hash: '0123456789abcdef' },
   { t: 'error', error: 'version', message: 'This copy of Runout is out of date. Update it to play online.' },
   { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'A'.repeat(26) },
+  { t: 'say', preset: 0 }, { t: 'say', text: 'Nice one!' }, { t: 'said', seat: 1, preset: 7 }, { t: 'said', seat: 0, text: 'gg' },
+  { t: 'sync', seat: 0, names: ['Alice', 'Bob'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'muted', game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
-const sync = { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
+const sync = { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
 // Untrusted parsed JSON the validator must refuse. JSON.parse gives Infinity for 1e999.
 export const invalid: unknown[] = [
   null, 5, 'hello', [], {}, { t: 'nope' }, { t: '__proto__' }, { t: 'toString' }, { t: ['hello'], v: PROTOCOL, golden: GOLDEN },
@@ -30,6 +32,9 @@ export const invalid: unknown[] = [
   { t: 'pick', turn: 1, i: 4 }, { t: 'pick', turn: 1 }, { t: 'pick', turn: 1, i: 0, shot: shot.shot },
   { ...sync, seat: 2 }, { ...sync, hash: undefined }, { ...sync, hash: 'XYZ' }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, names: ['a'] },
   { ...sync, log: [{ ...shot, turn: 1 }] }, { ...sync, log: [{ ...shot, turn: 0 }, { ...shot, turn: 0 }] }, { ...sync, log: [{ t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }] },
+  { ...sync, chat: 'all' }, { ...sync, chat: undefined }, { ...sync, pids: ['A', 'B'] }, { ...sync, pids: undefined },
+  { t: 'say' }, { t: 'say', preset: 0, text: 'hi' }, { t: 'say', preset: 8 }, { t: 'say', preset: 1.5 }, { t: 'say', text: 'x'.repeat(81) }, { t: 'say', text: 5 },
+  { t: 'said', seat: 0 }, { t: 'said', seat: 2, preset: 0 }, { t: 'said', preset: 0 }, { t: 'said', seat: 1, preset: 0, text: 'hi' },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];
 // Hellos from a build that plays a different table: another protocol, or other physics.

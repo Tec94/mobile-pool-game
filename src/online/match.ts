@@ -3,14 +3,24 @@
 // own table with the frame loop (its own shot at once, the opponent's as it is forwarded) and reports the table's hash
 // after each; this keeps the official table, built from the steps the server ruled and checked against its hashes. A
 // screen whose table is not the official one lays the official one (reset); a client whose official table is not the
-// server's asks the server for the whole match again (its hello, answered with a sync).
-import { type Hello, type Msg, type Setup, type Step } from './protocol.ts';
+// server's asks the server for the whole match again (its hello, answered with a sync). Chat (#252): the player's lines
+// out, the opponent's in, and a mute that is this device's only.
+import { type Chat, type Hello, type Line, type Msg, SAY_MS, type Setup, type Step } from './protocol.ts';
+import { checkChat } from './names.ts';
 import { begin, play, stateHash, type Table } from './replay.ts';
+
+type Said = Extract<Msg, { t: 'said' }>;
 
 export interface Net {
   hello: Hello;              // sent on every (re)connect, and again to ask for a sync
   seat: 0 | 1 | -1;          // -1 = no sync yet: the opponent has not joined
   names: [string, string];   // by seat: 0 is the host
+  pids: [string, string];    // the public ids by seat: to report or block the opponent
+  chat: Chat;                // what the player may send: typed text only when free
+  heard: Said | null;        // the opponent's last line
+  muted: boolean;            // the player muted the opponent: their lines are dropped here
+  note: string;              // why the player's last line was not sent, for the chat sheet
+  sent: number;              // when the player's last line went out (ms): the next waits SAY_MS
   setup: Required<Setup> | null;
   steps: Step[];             // every step known, in order: those the server ruled, then any it has not ruled yet
   official: Table | null;    // the table after the steps the server ruled (official.n of them)
@@ -22,13 +32,18 @@ export interface Net {
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
 }
-// A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
+// A step of the player's own, played on the screen now (turn is numbered here); the opponent muted or unmuted; the chat
+// card closed (its note goes); the player's own chat line, said at `at` ms; the screen's hash after it played step
 // number `turn`; the socket opened, or closed with its close code; or a message from the server.
-export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | Msg;
+export type In = { t: 'mine'; step: Step } | { t: 'mute' } | { t: 'hush' } | ({ t: 'say'; at: number } & Line) | { t: 'shown'; turn: number; hash: string }
+  | { t: 'open' } | { t: 'closed'; code: number } | Exclude<Msg, { t: 'say' }>;
 export interface Out { net: Net; send: Msg[] }
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false });
+  ({ hello, seat: -1, names: ['', ''], pids: ['', ''], chat: 'preset', heard: null, muted: false, note: '', sent: 0, setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false });
+
+// The server's errors about a chat line (site/worker.js ERR): the match goes on.
+const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
 // out. Not after an error: a client told to update would get, and replay, the whole match each time.
@@ -52,11 +67,20 @@ export function step(n: Net, m: In): Out {
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
+    return keep(lay({ ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, local: [], say: '', note: '', up: true }));
   }
   if (m.t === 'open') return keep({ ...n, say: '' }); // the error was about the socket before: a waiting host gets no message to clear it
   if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400 }); // a step now would not reach the server, and the sync would undo it
-  if (m.t === 'error') return keep({ ...n, say: m.message });
+  if (m.t === 'error') return keep(LINE_ERRORS.includes(m.error) ? { ...n, note: m.message } : { ...n, say: m.message }); // a refused line leaves the match as it was
+  if (m.t === 'said') return keep(n.muted || (m.text !== undefined && n.chat === 'preset') ? n : { ...n, heard: m }); // typed text only in a free match (muted is one: only the player's own typing is off)
+  if (m.t === 'mute') return keep({ ...n, muted: !n.muted, heard: null });
+  if (m.t === 'hush') return keep({ ...n, note: '' });
+  if (m.t === 'say') { // refused here as the server would, so a line is never dropped without a word; no typing in a preset match
+    if (!n.up) return keep({ ...n, note: 'Reconnecting. Not sent.' });
+    if (m.at - n.sent < SAY_MS) return keep({ ...n, note: 'Wait a moment before the next message.' });
+    const line = m.text === undefined ? { preset: m.preset } : n.chat === 'free' ? checkChat(m.text) : { reason: '' };
+    return 'reason' in line ? keep({ ...n, note: line.reason }) : keep({ ...n, note: '', sent: m.at }, [{ t: 'say', ...line } as Msg]);
+  }
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync
   if (m.t === 'mine') {
     if (!n.up) return keep(n); // the screen is locked: GameScreen bot()
