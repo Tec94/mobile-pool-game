@@ -179,10 +179,10 @@ export function PayTotal({ xp, coins }: { xp: number; coins: number }) {
 }
 
 // A button of a card or the results: cream = the one that goes on (Resume, Rematch, Next rack), dark on the ground, or by
-// default a key-off face, which reads on a dark card.
+// default a key-off face, which reads on a dark card. Its lip's room is padding, so the flat one is a 44 pt touch too.
 export function Act({ label, paint, onPress }: { label: string; paint?: Paint; onPress: () => void }) {
   return (
-    <Slab paint={paint ?? [C.keyOff, 'transparent']} lip={paint ? LIP : 0} radius={3} onPress={onPress} accessibilityLabel={label} style={!paint && { marginTop: LIP }} face={styles.act}>
+    <Slab paint={paint ?? [C.keyOff, 'transparent']} lip={paint ? LIP : 0} radius={3} onPress={onPress} accessibilityLabel={label} style={!paint && { paddingTop: LIP }} face={styles.act}>
       <Txt style={[styles.actText, paint === CREAM && { color: C.ink }]}>{label}</Txt>
     </Slab>
   );
