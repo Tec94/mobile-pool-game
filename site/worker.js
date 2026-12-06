@@ -1,4 +1,4 @@
-import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SHOT_MS, GRACE_MS, TERMS, VIEWS } from '../src/online/protocol.ts';
+import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SHOT_MS, GRACE_MS, TERMS, TURN_MS, VIEWS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
@@ -472,9 +472,13 @@ async function friends(path, body, env, ip, say) {
   }
   if (act === 'block') {
     if (!(await DB.prepare('SELECT 1 AS k FROM players WHERE pid = ?').bind(them).first('k'))) return say({ error: 'none' }, 404);
-    // An open invite either way goes too: it could not be taken, and the waiting host is told it is gone (#249).
+    // An open invite either way goes too: it could not be taken, and the waiting host is told it is gone (#249). A running
+    // turn-by-turn game ends (#254), the blocker conceding: they chose to leave, so the player blocked wins. The match server
+    // reads that from D1 at the next turn (Match.turned) and ends the game there too.
+    const pair = '((host = ?1 AND guest = ?2) OR (host = ?2 AND guest = ?1))';
     await batch(DB, [DB.prepare('INSERT OR IGNORE INTO blocks (pid, blocked) VALUES (?, ?)').bind(me.pid, them), unfriend(them),
-      DB.prepare('DELETE FROM matches WHERE accepted IS NULL AND ((host = ?1 AND guest = ?2) OR (host = ?2 AND guest = ?1))').bind(me.pid, them)]);
+      DB.prepare(`DELETE FROM matches WHERE accepted IS NULL AND ${pair}`).bind(me.pid, them),
+      DB.prepare(`UPDATE matches SET winner = (host = ?1), ended = ?3 WHERE async = 1 AND accepted IS NOT NULL AND ended IS NULL AND ${pair}`).bind(me.pid, them, now)]);
   }
   // Every friend's name in one query; shown() is the only name others see.
   // shortcut: presence = last API call within 2 min; upgrade when the live match/presence server (#249) exists
@@ -492,7 +496,8 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 // gets the answer a stranger gets.
 // shortcut: no server check of the unlock (players() says why); the app opens Online only with it. Upgrade with a
 // RevenueCat check at the invite when the queue servers (#255) need one too.
-const OPEN_MS = 60 * 60 * 1000; // an invite left open longer is not shown and cannot be taken
+const OPEN_MS = 60 * 60 * 1000; // an invite left open longer is not shown and cannot be taken; a turn-by-turn one, TURN_MS
+const OPENED = '(created > ? OR (async = 1 AND created > ?))', opened = now => [now - OPEN_MS, now - TURN_MS];
 async function invites(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID);
   if (!id) return say({ error: 'id' }, 400);
@@ -500,33 +505,35 @@ async function invites(path, body, env, say) {
   if (path === '/api/invite' && acts.length !== 1) return say({ error: 'body' }, 400);
   const them = act === 'to' ? upper(body.to, PID) : act ? upper(body[act], CODE) : null;
   if (act && !them) return say({ error: act === 'to' ? 'pid' : 'code' }, 400);
-  if (act === 'to' && !([8, 9].includes(body.game) && [1, 2, 3].includes(body.race) && typeof body.callAll === 'boolean')) return say({ error: 'body' }, 400);
+  if (act === 'to' && !([8, 9].includes(body.game) && [1, 2, 3].includes(body.race) && typeof body.callAll === 'boolean' && [undefined, true, false].includes(body.async))) return say({ error: 'body' }, 400);
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no invites, its devices are asked to sign in
   const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
   const now = Date.now();
   if (act === 'to') {
     if (them === me.pid) return say({ error: 'self' }, 400);
-    // One batch: the host's open invite goes, and the new one is written only to a friend (a block ends a friendship, so
-    // no blocked pair is one). The 40-bit code clashing with another match's throws: a 503 the app tries again.
+    // One batch: the host's open live invite goes (and its open turn-by-turn one to this friend: a host waits on one live
+    // match, and plays turn by turn with many friends), and the new one is written only to a friend (a block ends a
+    // friendship, so no blocked pair is one). The 40-bit code clashing with another match's throws: a 503 the app tries again.
     const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0];
-    const [, made] = await batch(DB, [DB.prepare('DELETE FROM matches WHERE host = ? AND accepted IS NULL').bind(me.pid),
-      DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends WHERE a = ? AND b = ?)')
-        .bind(code, me.pid, them, body.game, body.race, +body.callAll, seed, now, me.pid, them)]);
+    const [, made] = await batch(DB, [DB.prepare('DELETE FROM matches WHERE host = ? AND accepted IS NULL AND (async = 0 OR guest = ?)').bind(me.pid, them),
+      DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, async) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends WHERE a = ? AND b = ?)')
+        .bind(code, me.pid, them, body.game, body.race, +body.callAll, seed, now, +!!body.async, me.pid, them)]);
     return made.meta.changes ? say({ match: code }) : say({ error: 'none' }, 404);
   }
   if (act === 'accept') {
-    const host = await DB.prepare('SELECT host FROM matches WHERE code = ? AND guest = ? AND accepted IS NULL AND created > ?').bind(them, me.pid, now - OPEN_MS).first('host');
+    const host = await DB.prepare(`SELECT host FROM matches WHERE code = ? AND guest = ? AND accepted IS NULL AND ${OPENED}`).bind(them, me.pid, ...opened(now)).first('host');
     if (!host || await blocked(DB, me.pid, host)) return say({ error: 'none' }, 404);
-    // accepted IS NULL in the same statement: an accept from another device between the two finds no row.
-    const took = await run(DB.prepare('UPDATE matches SET accepted = ? WHERE code = ? AND accepted IS NULL').bind(now, them));
+    // accepted IS NULL in the same statement: an accept from another device between the two finds no row. Turn by turn
+    // (#254) the host's break clock starts now, in D1 (the match server starts its own at the first hello).
+    const took = await run(DB.prepare('UPDATE matches SET accepted = ?1, turn = CASE async WHEN 1 THEN 0 END, due = CASE async WHEN 1 THEN ?1 + ?2 END WHERE code = ?3 AND accepted IS NULL').bind(now, TURN_MS, them));
     return took.meta.changes ? say({ match: them }) : say({ error: 'none' }, 404);
   }
   if (act === 'decline') await run(DB.prepare('DELETE FROM matches WHERE code = ?1 AND accepted IS NULL AND (guest = ?2 OR host = ?2)').bind(them, me.pid));
   // The newest first; shown() is the only name others see.
-  const { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, p.pid, p.name, p.band FROM matches m JOIN players p ON p.pid = m.host
-    WHERE m.guest = ? AND m.accepted IS NULL AND m.created > ? ORDER BY m.created DESC LIMIT 20`).bind(me.pid, now - OPEN_MS).all();
-  return say({ invites: results.map(r => ({ match: r.code, from: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all })) });
+  const { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, m.async, p.pid, p.name, p.band FROM matches m JOIN players p ON p.pid = m.host
+    WHERE m.guest = ? AND m.accepted IS NULL AND ${OPENED.replace(/(created|async)/g, 'm.$1')} ORDER BY m.created DESC LIMIT 20`).bind(me.pid, ...opened(now)).all();
+  return say({ invites: results.map(r => ({ match: r.code, from: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all, async: !!r.async })) });
 }
 
 // Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
@@ -724,8 +731,8 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // to step is away (0 = none); away = when each seat's player, gone, loses the match (0 = here, or both gone); grace = the
 // time each seat has left to be away, over the match; end = the result ({ winner, why }), kept here as well as in D1, as
 // a conceded or forfeit match is not over on the table. idle = each seat's steps in a row the server played for it (a
-// shot clock run out). offers = the seats that asked for a rematch; next = the rematch's code.
-const KEYS = ['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next'];
+// shot clock run out). offers = the seats that asked for a rematch; next = the rematch's code. async = a turn-by-turn game.
+const KEYS = ['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 export class Match {
   // The runtime answers the app's 'ping' itself (no wake, no bill): the app knows its socket still works (device.ts).
@@ -762,12 +769,12 @@ export class Match {
     }
     const { storage } = this.ctx;
     let st = await this.read();
-    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
+    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s), ...(st.async && { async: true }) });
     let seat = seatOf(ws);
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
       const had = seat >= 0; // seated by an earlier hello on this socket
-      let checked = ws.deserializeAttachment()?.checked ?? 0;
+      let checked = ws.deserializeAttachment()?.checked ?? 0, took = false;
       try {
         // Until both are in, the invite can be turned down or run out: the waiting host's app says hello again to ask.
         // D1 is asked for a socket at most every CHECK_MS, however often it says hello.
@@ -776,7 +783,7 @@ export class Match {
           checked = Date.now();
         }
         if (!had && await gone(this.env.DB, upper(m.id, ID) ?? '')) { err(ws, 'merged'); return ws.close(4400, 'merged'); } // as /api/invite
-        if (!had) seat = await this.seat(st, m.id);
+        if (!had) [seat, took] = await this.seat(st, m.id);
       } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
       if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
       ws.serializeAttachment({ ...ws.deserializeAttachment(), seat, checked, at: Date.now() }); // keeps the last aim's time: a hello does not lift the cap
@@ -790,9 +797,10 @@ export class Match {
       // sign of life they are out again, as webSocketClose makes one who left, and closed, not for good (4000: an app
       // still there is back 3 s on), so the match starts only with both there.
       const first = this.seated().filter(w => seatOf(w) === 1 - seat);
-      if (was[1 - seat] && !was[seat] && !first.some(w => this.live(w))) { for (const w of first) w.close(4000, 'quiet'); was = [false, false]; }
-      const joined = [was[0] || seat === 0, was[1] || seat === 1];
-      if (!was[seat]) await storage.put('joined', joined);
+      if (!st.async && was[1 - seat] && !was[seat] && !first.some(w => this.live(w))) { for (const w of first) w.close(4000, 'quiet'); was = [false, false]; }
+      // Turn by turn (#254), the match is on once the invite is taken: each player comes for their turns, alone.
+      const joined = st.async && took ? [true, true] : [was[0] || seat === 0, was[1] || seat === 1];
+      if (`${joined}` !== `${was}`) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
       if (!(was[0] && was[1])) { for (const w of this.seated()) sync(w); return this.clock(st); } // the second player is in: the match starts
       sync(ws);
@@ -835,8 +843,22 @@ export class Match {
     return true;
   }
   // A fresh shot clock for the step owed now, from when the last shot's balls rest (WPA), stopped while its player is
-  // away (present). A table kept before roll was counted has none: 0.
-  clock(st) { st.shot = 0; st.left = SHOT_MS + (st.table.roll ?? 0); return this.tick(this.present(st)); }
+  // away (present). A table kept before roll was counted has none: 0. Turn by turn, TURN_MS.
+  async clock(st) {
+    st.shot = 0; st.left = (st.async ? TURN_MS : SHOT_MS) + (st.table.roll ?? 0);
+    await this.tick(this.present(st));
+    if (st.async) await this.turned(st);
+  }
+  // A turn-by-turn game's turn into D1.
+  // A row ended in D1 meanwhile (a block, friends()) ends the game here as D1 has it, and is not written over.
+  async turned(st) {
+    const who = toPlay(st.table.s), DB = this.env.DB;
+    try {
+      const on = await DB.prepare('UPDATE matches SET turn = ?, due = ? WHERE code = ? AND ended IS NULL RETURNING 1 AS k').bind(who, st.shot, st.code).first('k');
+      const over = !on && await DB.prepare('SELECT winner FROM matches WHERE code = ? AND ended IS NOT NULL').bind(st.code).first();
+      if (over) { await this.end(st, over.winner, 'concede'); st.ended = true; return await this.ctx.storage.put('ended', true); }
+    } catch {} // the clock here is what counts
+  }
   // The clocks as a message: the time left, not the deadline (the devices' clocks differ).
   clocks(st) { const left = at => (at ? Math.max(0, at - Date.now()) : 0); return { t: 'clock', left: left(st.shot), away: (st.away ?? [0, 0]).map(left) }; }
   // The clocks kept, sent to both players, and the alarm set to the first deadline.
@@ -852,9 +874,9 @@ export class Match {
     for (const w of this.seated()) send(w, { t: 'end', ...st.end });
     await this.arm(st);
   }
-  // A rematch asked for by seat. Once both have asked: a new match in D1 (a new code and seed, the same rules, the
+  // A rematch asked for by seat. Once both have asked: a new match in D1 (a new code and seed, the same rules and mode, the
   // old guest as host, so the other player breaks), its code to both. An ask again does nothing, unless the new match
-  // could not be made: then it tries again.
+  // could not be made: then it tries again. Turn by turn, its day starts now, as an accept's does.
   // shortcut: a rematch D1 could not make waits for a player to ask again (both are told, and the button reads Rematch
   // again); try it again from the alarm if players give up on it.
   // shortcut: after the end a player leaving is not told to the other (webSocketClose sends nothing then), so "Rematch
@@ -866,8 +888,8 @@ export class Match {
     const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0], now = Date.now(), { game, race, callAll } = st.setup;
     await storage.put('next', code); // first: an ask that comes in while D1 answers makes no second match
     try {
-      await run(this.env.DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(code, st.pids[1], st.pids[0], game, race, +callAll, seed, now, now));
+      await run(this.env.DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, async, turn, due) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(code, st.pids[1], st.pids[0], game, race, +callAll, seed, now, now, +!!st.async, st.async ? 0 : null, st.async ? now + TURN_MS : null));
     } catch { await storage.delete('next'); for (const w of this.seated()) err(w, 'down'); return; } // either may ask again
     for (const w of this.seated()) send(w, { t: 'rematch', code });
   }
@@ -898,21 +920,23 @@ export class Match {
   // reason. A stopped clock with no time kept (left 0) stays stopped: the alarm's own step was refused.
   // shortcut: both gone, the match waits for ever (no clock runs; its DO and row stay, as the cost-guard shortcut says);
   // end it as abandoned after a day when stale live matches pile up.
+  // Turn by turn: no grace, and the clock runs whoever is there.
   present(st) {
     const now = Date.now(), owner = toPlay(st.table.s), away = st.away ?? [0, 0], grace = st.grace ?? [GRACE_MS, GRACE_MS];
     for (const k of [0, 1]) {
-      const runs = !this.here(k) && this.here(1 - k);
+      const runs = !st.async && !this.here(k) && this.here(1 - k);
       if (away[k] && !runs) { grace[k] = Math.max(0, away[k] - now); away[k] = 0; }
       else if (!away[k] && runs) away[k] = now + grace[k];
     }
-    if (st.shot && !this.here(owner)) { st.left = Math.max(1, st.shot - now); st.shot = 0; } // 1: due, the alarm not run yet
-    else if (!st.shot && st.left && this.here(owner)) { st.shot = now + st.left; st.left = 0; }
+    if (st.shot && !st.async && !this.here(owner)) { st.left = Math.max(1, st.shot - now); st.shot = 0; } // 1: due, the alarm not run yet
+    else if (!st.shot && st.left && (st.async || this.here(owner))) { st.shot = now + st.left; st.left = 0; }
     Object.assign(st, { away, grace, left: st.left ?? 0 });
     return st;
   }
   // The match is under way, or its invite is still there to take.
-  async open(code) { return !!(await this.env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ? AND (accepted IS NOT NULL OR created > ?)').bind(code, Date.now() - OPEN_MS).first('k')); }
-  // The seat of the player with this secret id in this match, read from D1, which this object then keeps; -1 = none.
+  async open(code) { return !!(await this.env.DB.prepare(`SELECT 1 AS k FROM matches WHERE code = ? AND (accepted IS NOT NULL OR ${OPENED})`).bind(code, ...opened(Date.now())).first('k')); }
+  // The seat of the player with this secret id in this match, read from D1, which this object then keeps (-1 = none), and
+  // whether the invite is taken.
   async seat(st, id) {
     const DB = this.env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(upper(id, ID) ?? '').first('pid');
     const row = st.code && pid && await DB.prepare('SELECT * FROM matches WHERE code = ?').bind(st.code).first();
@@ -922,9 +946,9 @@ export class Match {
       const { results } = await DB.prepare('SELECT pid, name, band FROM players WHERE pid IN (?, ?)').bind(...pids).all();
       const names = pids.map(p => { const r = results.find(x => x.pid === p); return r ? shown(r) : ''; });
       // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.
-      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, log: [], table: begin(setup) });
+      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, log: [], table: begin(setup), async: !!row.async });
     }
-    return seat;
+    return [seat, !!row?.accepted];
   }
   // The deadlines due: a shot clock run out is the server's own step, a foul (rules.ts timeUp), or the first option of a
   // pick owed (play it as it lies, shoot after a push out). Then a result not in D1 yet goes there, once, by finish(): a
@@ -933,7 +957,8 @@ export class Match {
   async alarm() {
     const st = await this.read(), now = Date.now();
     let out = -1; // the seat whose shot clock ran out, its step played here
-    if (!st.end && st.shot && st.shot <= now) {
+    if (!st.end && st.shot && st.shot <= now && st.async) await this.end(st, 1 - toPlay(st.table.s), 'forfeit'); // a turn missed: the game is lost
+    else if (!st.end && st.shot && st.shot <= now) {
       const { s, n } = st.table;
       st.shot = 0; await this.ctx.storage.put('shot', 0); // a step the table refuses must not run out again and again
       if (await this.step(st, s.choice ? { t: 'pick', turn: n, i: 0 } : { t: 'timeout', turn: n }, -1)) out = toPlay(s);

@@ -29,7 +29,7 @@ test('a host invites a friend, the friend sees the invite with its rules and acc
   const { env, db, a, b } = await three();
   const [s, { match }] = await invite(env, a, b);
   assert.equal(s, 200); assert.match(match, /^[0-9A-HJKMNP-TV-Z]{8}$/);
-  assert.deepEqual(await list(env, b), [200, { invites: [{ match, from: { pid: a.pid, name: 'Alice' }, game: 9, race: 2, callAll: false }] }]);
+  assert.deepEqual(await list(env, b), [200, { invites: [{ match, from: { pid: a.pid, name: 'Alice' }, game: 9, race: 2, callAll: false, async: false }] }]);
   assert.deepEqual(await list(env, a), [200, { invites: [] }], 'the host is not invited');
   assert.deepEqual(await call(env, '/api/invite', { id: B, accept: match.toLowerCase() }), [200, { match }]);
   assert.deepEqual(await list(env, b), [200, { invites: [] }], 'taken');
