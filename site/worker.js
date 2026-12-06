@@ -1216,7 +1216,7 @@ const gap = ms => (ms >= WIDE_MS ? Infinity : 3 + ms / 2000);
 // from WIDE_MS (research r3: a window from both players' RD that widens to anyone over 30-45 s).
 const near = (x, y, ms) => Math.abs(x.r - y.r) <= (ms >= WIDE_MS ? Infinity : 1 + ms / 10_000) * Math.hypot(x.rd, y.rd);
 const taken = a => Date.now() - (a?.taken || -Infinity) < TAKEN_MS;
-const QERR = { ...ERR, replaced: 'Quick match is open on another screen.', down: 'The queue could not answer. Trying again…' };
+const QERR = { ...ERR, replaced: 'Your search is open on another screen.', down: 'The queue could not answer. Trying again…' };
 export class Queue {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async fetch(req) {

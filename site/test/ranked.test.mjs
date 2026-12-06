@@ -76,6 +76,17 @@ test('the ranked queue takes 400 apart only from WIDE_MS', async t => {
   assert.equal(msgs(a)[0]?.t, 'match');
 });
 
+test('a second ranked search by one player replaces the first, with no word of the quick match', async t => {
+  const s = await setup(t), h = durable(t, Queue, s.env);
+  s.env.QUEUE = { idFromName: n => n, get: () => ({ fetch: req => h.obj.fetch(req) }) };
+  const join = async id => { const w = (await worker.fetch(new Request('https://runout.win/api/queue?q=ranked', { headers: { upgrade: 'websocket' } }), s.env)).webSocket; await say(w, hello(id)); return w; };
+  const a = await join(A);
+  await join(A);
+  const [m] = msgs(a);
+  assert.equal(m.error, 'replaced');
+  assert.doesNotMatch(m.message, /quick/i);
+});
+
 test('a ranked result moves both ratings (Glicko-2) and season points; both see the tiers at the start and the change at the end', async t => {
   const s = await setup(t), { x, y, h, sock } = await s.made(A, B);
   assert.deepEqual(msgs(y).find(m => m.t === 'sync').ranked, [1500, 1500], 'a new player is on 1500');
