@@ -19,7 +19,7 @@ import { Row, Shell, useFrame } from '../shell';
 import { num, Txt } from '../slab';
 
 const BOARDS: [Board, string, string][] = [
-  ['ranked8', 'Ranked', 'Ranked 8-ball this season: each tier, and how far through it'], ['daily', 'Daily', 'Daily Tables cleared on their day'], ['streak', 'Streak', 'Longest run of Daily Tables, each cleared on its day'],
+  ['daily', 'Daily', 'Daily Tables cleared on their day'], ['ranked8', 'Ranked', 'Ranked 8-ball this season: each tier, and how far through it'], ['streak', 'Streak', 'Longest run of Daily Tables, each cleared on its day'],
   ['week', 'Weekly', 'One rack a week for all, on the House Cue: most balls in one visit, then fewest shots'],
   ['scen', 'Scenarios', 'Scenarios cleared'], ['cups', 'Cup wins', 'AI cups won'], ['unbeaten', 'Unbeaten', 'Wins in a row against Hustler or harder, as the Unbeaten feat counts them (to 5)'],
 ];
@@ -27,7 +27,7 @@ const VIEWS: [Show, string][] = [['top', 'Top'], ['me', 'Around me'], ['friends'
 const ROW_H = 44;
 const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 
-// play = open the weekly table; start = the board shown first.
+// play = open the weekly table; start = the board shown first (Daily, the first tab, unless the weekly table opened it).
 export function Boards({ back, play, start }: { back: () => void; play: (w: Week) => void; start: Board }) {
   const { land, side, pad } = useFrame();
   const [b, setB] = useState(start), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
