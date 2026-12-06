@@ -74,7 +74,7 @@ export function step(n: Net, m: In): Out {
   const keep = (net: Net, send: Msg[] = []): Out => ({ net, send });
   const resync = keep(n, [n.hello]); // ask for the whole match: the server answers a hello with a sync
   if (m.t === 'sync') {
-    const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed }, ruled: string[] = [];
+    const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed, cues: m.cues }, ruled: string[] = [];
     let official = begin(setup);
     const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', error: 'version', up: false }); // and no more steps from it
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }

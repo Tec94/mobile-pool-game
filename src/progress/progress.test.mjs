@@ -5,7 +5,7 @@ import { afterSoft, auraLine, brakeAt, brakeLine, flukeLine, gold, maxLine, newB
 import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
 import { CUE_IDS, CUES, cueRack, specLine, specs, stick } from './cues.ts';
 import { readdirSync, readFileSync } from 'node:fs';
-import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
+import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, online, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { cueGain, cueStats, masteryLevel, masteryNote, masteryOf, maxStats, nextPick, readMastery, statsOf, tuneDown, tuneUp, upCost } from './mastery.ts';
 import { buy, feat, featCount, featName, FEATS, gain, levelNote, levelOf, matchEnd, MAX_LEVEL, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -76,6 +76,14 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   for (const tier of [0, 8, NaN]) assert.throws(() => matchPay({ tier, won: true, fouls: 0 }), /tier/, `match tier ${tier} is a bug, as vs() has it`);
   eq(matchPay({ tier: 7, won: false, ownPotted: 7, fouls: 0, early: true }).xp, 0, 'and a concede nothing');
   ok('match pay vs AI');
+}
+{ // online (#253): 1.5 times a match against Hustler (216 XP and 144 coins for a win with no fouls), a friend game half that
+  eq(settle(newLedger(), { ...online(false), won: true, early: false }).match, { xp: 324, coins: 216 }, 'an online win');
+  eq(settle(newLedger(), { ...online(true), won: true, early: false }).match, { xp: 162, coins: 108 }, 'a friend game win');
+  eq(matchPay({ ...online(false), won: false, ownPotted: 7, fouls: 0 }), { xp: 90, coins: 45 }, 'an online loss: 1.5 times 60 and 30');
+  eq(matchPay({ ...online(true), won: false, ownPotted: 7, fouls: 0 }), { xp: 45, coins: 23 }, 'a friend game loss: half that');
+  eq([shotPay({ pRef: 0.9, ...online(false) }), shotPay({ pRef: 0.9, ...online(true) })], [{ xp: 15, coins: 6 }, { xp: 8, coins: 3 }], 'a routine pot: 10 and 4 times 1.5, and 0.75');
+  ok('online pay: 1.5 times a mid-tier AI match, friend games half');
 }
 
 { eq(NEW, { xp: 0, coins: 0, owned: ['house'], cue: 'house', feats: {}, mastery: {}, rival: { 8: { rating: 1, matches: 0 }, 9: { rating: 1, matches: 0 } }, trophies: [0, 0, 0, 0] }, 'a new profile: House Cue, nothing else');
@@ -507,4 +515,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const r = a.rivalDone(8, true, 7, 'even');
   eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { got: ['Aura'], saved: true }], 'a saved rating moves, a saved feat shows its cue');
   ok('a failed profile save is reported, and nothing is kept as if saved');
+  // a live match's pay (#253): the mastery XP goes to the cue the player holds, whatever stats the match played
+  a.keep(select(unlock(a.profile(), 'ironwood'), 'ironwood'));
+  const live = a.awardLive({ xp: 300, coins: 10 });
+  eq([live.saved, masteryOf(a.profile(), 'ironwood').xp, masteryOf(a.profile(), 'house').xp], [true, 300, 0], 'the held cue gets the XP');
+  ok('a live match\'s mastery XP goes to the held cue');
 }

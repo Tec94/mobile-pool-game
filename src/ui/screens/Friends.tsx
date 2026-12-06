@@ -1,8 +1,9 @@
 // Friends (#247), from the Online hub: the player's code and a Share button, the add field (a code typed or pasted, or the
 // one a runout.win/f/ link opened the app with), and the list with who is online, each with Remove and Block. The list is
 // asked again every 30 s while the screen is up and the app in front. src/online/friends.ts holds the logic.
-// Live matches (#249): Invite on a friend's row swaps the add panel for the match's rules and Send; the invites to the
-// player come with the list, on top of it, each with Play and No. play = go to the match by its code.
+// Live matches (#249): Invite on a friend's row swaps the add panel for the match's rules, the cues (#253) and Send (back
+// cancels; in landscape the strip's title names the friend, so every row fits a 640 x 360 window); the
+// invites to the player come with the list, on top of it, each with Play and No. play = go to the match by its code.
 import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Platform, Share, StyleSheet, View } from 'react-native';
@@ -14,13 +15,13 @@ import { C, FONT, MODE } from '../../theme';
 import { Cta, Field, Scroll, Shell, useFrame } from '../shell';
 import { Txt } from '../slab';
 
-// The rules of an invite in words: "9-ball · best of 3 · call the 8".
-const told = (r: Rules) => [`${r.game}-ball`, `best of ${2 * r.race - 1}`, ...(r.game === 8 ? [r.callAll ? 'call every shot' : 'call the 8'] : [])].join(' · ');
+// The rules of an invite in words: "9-ball · best of 3 · call the 8 · own cue stats".
+const told = (r: Rules) => [`${r.game}-ball`, `best of ${2 * r.race - 1}`, ...(r.game === 8 ? [r.callAll ? 'call every shot' : 'call the 8'] : []), ...(r.stats === 'own' ? ['own cue stats'] : [])].join(' · ');
 
 export function Friends({ me, code, back, play }: { me: Me; code: string; back: () => void; play: (match: string) => void }) {
   const { land, side, pad } = useFrame();
   const [list, setList] = useState<Friend[] | null>(null), [say, setSay] = useState(''), [typed, setTyped] = useState(code), [busy, setBusy] = useState(false), [sure, setSure] = useState('');
-  const [inv, setInv] = useState<Invite[]>([]), [to, setTo] = useState<Friend | null>(null), [rules, setRules] = useState<Rules>({ game: 8, race: 2, callAll: false });
+  const [inv, setInv] = useState<Invite[]>([]), [to, setTo] = useState<Friend | null>(null), [rules, setRules] = useState<Rules>({ game: 8, race: 2, callAll: false, stats: 'equal' });
   const had = useRef(false); // a list came: a failed poll keeps it and says nothing
   const acts = useRef(0), acting = useRef(false); // actions started, one in flight: a poll that overlaps one is dropped
   const call = async (act?: Act) => {
@@ -76,14 +77,16 @@ export function Friends({ me, code, back, play }: { me: Me; code: string; back: 
   );
   const spaced = me.code.replace(/(.{4})(?=.)/, '$1 ');
   return (
-    <Shell title="Friends" back={back}>
+    <Shell title={to && land ? `Invite ${to.name}` : 'Friends'} back={to ? () => { setTo(null); setSay(''); } : back}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
-          {to ? <View style={[{ gap: 8 }, land && { width: 300 }]}>
-            <Txt accessibilityRole="header" numberOfLines={1} style={styles.code}>{`Invite ${to.name}`}</Txt>
+          {to ? <View style={[{ gap: 6 }, land && { width: 300 }]}>
+            {!land && <Txt accessibilityRole="header" numberOfLines={1} style={styles.code}>{`Invite ${to.name}`}</Txt>}
             {pick([['8-ball', { game: 8 }], ['9-ball', { game: 9 }]])}
             {pick([['Best of 1', { race: 1 }], ['3', { race: 2 }], ['5', { race: 3 }]])}
             {rules.game === 8 && pick([['Call every shot', { callAll: true }], ['The 8', { callAll: false }]])}
+            {/* #253: equal = both on the House Cue; own = each player's cue and its stats. Every cue trick is off online */}
+            {pick([['Equal cues', { stats: 'equal' }], ['Own cue stats', { stats: 'own' }]])}
             {!!say && <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt>}
             <View style={styles.row}>
               <View style={{ flex: 1 }}><Cta label={busy ? 'Sending…' : 'Send invite'} name={`Send the invite to ${to.name}: ${told(rules)}`} off={busy} onPress={() => answer(inviteCall({ to: to.pid, ...rules }))} /></View>
