@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, fresh, plates, strip } from './hud.ts';
+import { banner, clockText, fresh, plates, strip } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -65,4 +65,14 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(fresh(last, 'Push out.', balls), false, 'the same note back after a decision card closes does not pop again');
   eq([fresh(last, 'Solids.', balls), fresh(last, 'Push out.', [1, 2])], [true, true], 'a new ruling or a new shot pops');
   ok('banner pop');
+}
+{ // the clock chip
+  const at = s => { const c = clockText(s); return [c.text, c.red]; };
+  eq([at(86400), at(3601), at(3600), at(76), at(75), at(60), at(45), at(10), at(1)],
+    [['24h', false], ['2h', false], ['60m', false], ['2m', false], ['45', false], ['45', false], ['45', false], ['10', true], ['1', true]],
+    'a day in hours, then minutes, then seconds; a live shot clock holds at 45 while the balls roll (up to 30 s more)');
+  eq([clockText(7200).label, clockText(600).label, clockText(30).label], ['Turn clock: 2 hours', 'Turn clock: 10 minutes', 'Shot clock: 30 seconds'], 'read aloud');
+  eq([clockText(75, true), clockText(60, true).text], [{ text: '75', label: 'Turn clock: 75 seconds', red: false }, '60'], 'a turn-by-turn turn\'s last 75 s count down from 75, not a shot clock');
+  eq(clockText(10, true).red, true, 'red for its last 10 too');
+  ok('clock chip');
 }
