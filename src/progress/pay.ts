@@ -59,6 +59,10 @@ export function matchPay(m: Match): Pay {
   return { xp: Math.round(xp * f * k * t), coins: Math.round(coins * f * k * t) }; // this order, or a cup's pay moves by 1
 }
 
+// An online match (#253) pays as one against Hustler (3, the mid tier) x1.5, on shots and match pay alike (tour); a
+// friend game half that. Ranked's bonus by the opponent's rating comes with ranked.
+export const online = (friend: boolean) => ({ tier: 3, tour: friend ? 0.75 : 1.5 });
+
 // A quick match's pay so far: what the human's shots earned, the run of pots this visit, and the fouls and own balls
 // potted that matchPay reads at the end. noteShot adds a shot the rules have judged (potPay in src/ai/turn.ts).
 // brk = the racks won on the player's own break shot (not in a ledger saved before it was counted).

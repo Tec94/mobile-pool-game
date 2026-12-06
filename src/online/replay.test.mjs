@@ -2,8 +2,10 @@
 // gives the same hash).
 import assert from 'node:assert';
 import test from 'node:test';
-import { begin, matchOver, nextRack, play, replay, stateHash } from './replay.ts';
+import { begin, cueAt, endsAt, matchOver, nextRack, play, replay, stateHash } from './replay.ts';
+import { stick } from '../progress/cues.ts';
 import { LIVE, MATCH, NINE } from './fixtures.ts';
+import { EQUAL } from './protocol.ts';
 
 test('a recorded match replays to the same hash every time', () => {
   // A new hash here means bump PROTOCOL (protocol.ts): a physics, rules or hash-input change, and every device must
@@ -57,7 +59,7 @@ test('a frame won counts, the next rack is laid for the other player to break, a
   const next = nextRack(setup, t);
   assert.deepStrictEqual([next.s.phase, next.s.turn, next.n], ['break', 1, 1]);
   assert.notDeepStrictEqual(next.B, begin(setup).B, 'its own rack');
-  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
+  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 10, a: 0, b: 0 } };
   assert.deepStrictEqual(play(setup, t, brk), play(setup, next, brk), 'the next step racks first');
   assert.ok(matchOver({ ...setup, race: 1 }, t));
   assert.throws(() => play({ ...setup, race: 1 }, t, brk), /over/);
@@ -71,7 +73,7 @@ test('a ball in hand lies exactly where it was put; a push out only when the rul
   assert.ok(Math.hypot(placed.B[0].x - 1.3, placed.B[0].y - 0.4) < 0.05);
   assert.throws(() => play(setup, t, { ...log[3], at: [t.B[1].x, t.B[1].y] }), /hand/); // on a ball
   assert.throws(() => play(setup, t, { ...log[3], push: true }), /push/); // 8-ball has no push out
-  const nine = NINE.setup, broke = play(nine, begin(nine), { t: 'shot', turn: 0, shot: { ang: 0.01, speed: 12, a: 0, b: 0 } }); // no 9: the next shot may push out
+  const nine = NINE.setup, broke = play(nine, begin(nine), { t: 'shot', turn: 0, shot: { ang: 0.01, speed: 10, a: 0, b: 0 } }); // no 9: the next shot may push out
   const pushed = play(nine, broke, { t: 'shot', turn: 1, push: true, shot: { ang: 1, speed: 1, a: 0, b: 0 } });
   assert.deepStrictEqual(pushed.s.choice.map(o => o.label), ['Shoot', 'Pass it back']); // the other player picks
 });
@@ -107,4 +109,36 @@ test('the shot clock run out is a standard foul: the other player has the cue ba
   // 9-ball: each one counts in the fouls in a row (5.8), so the host's third loses the rack.
   const nine = { ...NINE.setup, race: 1 }, five = [0, 1, 2, 3, 4].reduce((t, turn) => play(nine, t, { t: 'timeout', turn }), begin(nine));
   assert.deepStrictEqual([five.s.phase, five.s.winner, five.s.note, five.score], ['over', 1, 'Three fouls in a row.', [0, 1]]);
+});
+
+// #253: each seat strikes with its cue from the setup: both the House Cue (equal stats), or each player's own (own stats).
+const brk = (speed, a = 0) => ({ t: 'shot', turn: 0, shot: { ang: 0.02, speed, a, b: 0 } });
+test('equal stats: both players on the House Cue, which breaks at 10.34 m/s where the stock cue breaks at 12', () => {
+  const m = { ...LIVE.setup, cues: [EQUAL, EQUAL] };
+  assert.throws(() => play(m, begin(m), brk(10.5)), /cue/);
+  assert.doesNotThrow(() => play(m, begin(m), brk(10.3)));
+  assert.throws(() => play(m, begin(m), brk(3, 0.4)), /cue/, 'the tip past the House Cue\'s ring (0.37 R)');
+});
+test('own stats: each seat plays its own cue, held to its stats, and the cue strikes as that cue', () => {
+  const ram = { cue: 'ram', power: 10, spin: 5, aim: 5 }, twig = { cue: 'twig', power: 1, spin: 1, aim: 1 }, m = { ...LIVE.setup, cues: [ram, twig] };
+  const t = play(m, begin(m), brk(12)); // Power 10 breaks as hard as the stock cue, and pots none: the Twig to shoot
+  assert.strictEqual(t.s.turn, 1);
+  assert.throws(() => play({ ...m, cues: [twig, ram] }, begin(m), brk(12)), /cue/, 'not the Twig');
+  assert.throws(() => play(m, t, { t: 'shot', turn: 1, shot: { ang: 1, speed: 3.8, a: 0, b: 0 } }), /cue/, 'the Twig\'s 3.7 m/s top speed');
+  assert.doesNotThrow(() => play(m, t, { t: 'shot', turn: 1, shot: { ang: 1, speed: 3.7, a: 0, b: 0 } }));
+  // The Marquise strikes with no squirt: the same side spin sends the cue ball elsewhere than the House Cue does.
+  const marq = { ...m, cues: [{ cue: 'marquise', power: 3, spin: 10, aim: 5 }, twig] }, eq = { ...m, cues: [EQUAL, twig] }, side = brk(3, 0.3);
+  const h = (setup) => { const r = play(setup, begin(setup), side); return stateHash(r.B, r.s); };
+  assert.notStrictEqual(h(marq), h(eq));
+});
+test('no cue trick online: the Ironwood breaks at its stats\' speed, not the Hammer\'s 20% more', () => {
+  const h = { cue: 'ironwood', power: 8, spin: 3, aim: 4 }, k = cueAt({ ...LIVE.setup, cues: [h, EQUAL] }, 0);
+  assert.strictEqual(k.breakSpeed, stick('ironwood', false, h).breakSpeed);
+  assert.ok(k.breakSpeed < stick('ironwood', false, h, true).breakSpeed);
+});
+test('a sync that lays the last frame ends the match once', () => {
+  const m = { ...LIVE.setup, race: 2 }, over = { ...begin(m), score: [2, 1] };
+  assert.ok(endsAt(m, [1, 1], over), 'the screen had not seen the end');
+  assert.ok(!endsAt(m, [2, 1], over), 'the screen saw the end: a later sync pays nothing');
+  assert.ok(!endsAt(m, [1, 1], { ...over, score: [1, 1] }), 'not over yet');
 });

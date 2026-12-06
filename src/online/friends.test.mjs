@@ -53,21 +53,21 @@ test('a refused add says why; no answer or a bad one says to try again; nothing 
   for (const a of offline) eq(await friends(server(a).api, ID), OFFLINE, JSON.stringify(a));
 });
 
-const inv = { match: 'AB12CD34', from: { pid: bob.pid, name: 'Bob' }, game: 9, race: 2, callAll: false };
+const inv = { match: 'AB12CD34', from: { pid: bob.pid, name: 'Bob' }, game: 9, race: 2, callAll: false, stats: 'own' };
 test('invites: the list and a decline send the secret id in the body; an invite or an accept answers the match to join', async () => {
   const s = server(() => ({ status: 200, body: s.calls.at(-1)[0].endsWith('invites') || s.calls.at(-1)[2].decline ? { invites: [inv] } : { match: 'XY12CD34' } }));
   eq(await invites(s.api, ID), [inv]);
   eq(await invites(s.api, ID, 'AB12CD34'), [inv]);
-  eq(await invite(s.api, ID, { to: bob.pid, game: 9, race: 2, callAll: false }), 'XY12CD34');
+  eq(await invite(s.api, ID, { to: bob.pid, game: 9, race: 2, callAll: false, stats: 'own' }), 'XY12CD34');
   eq(await invite(s.api, ID, { accept: 'AB12CD34' }), 'XY12CD34');
   eq(s.calls, [['https://runout.win/api/invites', 'POST', { id: ID }], ['https://runout.win/api/invite', 'POST', { id: ID, decline: 'AB12CD34' }],
-    ['https://runout.win/api/invite', 'POST', { id: ID, to: bob.pid, game: 9, race: 2, callAll: false }], ['https://runout.win/api/invite', 'POST', { id: ID, accept: 'AB12CD34' }]]);
+    ['https://runout.win/api/invite', 'POST', { id: ID, to: bob.pid, game: 9, race: 2, callAll: false, stats: 'own' }], ['https://runout.win/api/invite', 'POST', { id: ID, accept: 'AB12CD34' }]]);
 });
 test('invites: a refusal says why, a bad answer says to try again, nothing throws', async () => {
-  assert.match(await invite(server({ status: 404, body: { error: 'none' } }).api, ID, { to: bob.pid, game: 8, race: 1, callAll: true }), /friend/);
+  assert.match(await invite(server({ status: 404, body: { error: 'none' } }).api, ID, { to: bob.pid, game: 8, race: 1, callAll: true, stats: 'equal' }), /friend/);
   assert.match(await invite(server({ status: 404, body: { error: 'none' } }).api, ID, { accept: 'AB12CD34' }), /gone/);
   assert.match(await invites(server({ status: 429, body: { error: 'slow' } }).api, ID), /wait/i);
   for (const a of [{ status: 200, body: { match: '../x' } }, { status: 200, body: {} }, { status: 503, body: { error: 'db' } }]) eq(await invite(server(a).api, ID, { accept: 'AB12CD34' }), OFFLINE, JSON.stringify(a));
-  for (const a of [{ status: 200, body: { invites: [{ ...inv, race: 4 }] } }, { status: 200, body: { invites: [{ ...inv, from: null }] } }, { status: 200, body: { invites: 'x' } }])
+  for (const a of [{ status: 200, body: { invites: [{ ...inv, race: 4 }] } }, { status: 200, body: { invites: [{ ...inv, from: null }] } }, { status: 200, body: { invites: [{ ...inv, stats: 'mine' }] } }, { status: 200, body: { invites: 'x' } }])
     eq(await invites(server(a).api, ID), OFFLINE, JSON.stringify(a));
 });

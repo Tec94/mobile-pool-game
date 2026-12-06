@@ -79,9 +79,17 @@ test('an official table that is not the server\'s asks for the whole match, and 
 });
 
 test('a frame won and the next rack: the ruling of the next break matches', () => {
-  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
+  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 10, a: 0, b: 0 } };
   const { net, send } = feed(start(hello), sync(NINE, 1), brk, turn(1, hashes({ ...NINE, log: [...NINE.log, brk] })[1]));
   assert.deepStrictEqual([send, net.official.n, net.official.s.breaker], [[], 2, 1]);
+});
+
+test('own stats (#253): each seat\'s shots play on the cue the sync gives that seat', () => {
+  const ram = { cue: 'ram', power: 10, spin: 5, aim: 5 }, own = { setup: { ...LIVE.setup, cues: [ram, ram] }, log: [{ t: 'shot', turn: 0, shot: { ang: 0.02, speed: 12, a: 0, b: 0 } }] };
+  const { net } = feed(start(hello), sync(own, 1)); // a 12 m/s break: past the House Cue's 10.34
+  assert.deepStrictEqual([net.say, net.setup.cues, net.official.n], ['', [ram, ram], 1]);
+  const brk = { t: 'shot', turn: 1, shot: { ang: 1, speed: 4.5, a: 0, b: 0 } };
+  assert.deepStrictEqual(feed(net, brk, turn(1, hashes({ ...own, log: [...own.log, brk] })[1])).send, [], 'the Ram\'s 4.5 m/s ruling matches');
 });
 
 test('an error from the server is said; a sync that cannot be played says to update', () => {

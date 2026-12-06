@@ -1,10 +1,11 @@
 // The online contract: every message between the app and the match server, and the version gate. The Worker in site/
 // imports this file, so the app repo owns the contract; fixtures.ts holds the cases both sides' tests run.
 import { CUE, type Game, P, type Shot } from '../physics/engine.ts';
+import { type CueId, CUES } from '../progress/cues.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 5;
+export const PROTOCOL = 6;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -15,8 +16,19 @@ export interface Play { shot: Shot; at?: [number, number]; call?: number; push?:
 // A step of a live match, numbered from 0: a shot, the pick of a rules choice (an option of State.choice), or the shot
 // clock run out (the server's own step: rules.ts timeUp).
 export type Step = ({ t: 'shot'; turn: number } & Play) | { t: 'pick'; turn: number; i: number } | { t: 'timeout'; turn: number };
-// A match's rules: frames to win (race), every shot called or only the 8, and the seed its racks come from (replay.ts).
-export interface Setup { game: Game; race: number; callAll: boolean; seed?: number }
+// A seat's cue (#253): its id and its stats after tuning, as the match server read them from the player's save.
+export interface Held { cue: CueId; power: number; spin: number; aim: number }
+const { power, spin, aim } = CUES.house;
+export const EQUAL: Held = { cue: 'house', power, spin, aim }; // equal stats: both players on the House Cue
+// A match's rules: frames to win (race), every shot called or only the 8, the seed its racks come from (replay.ts), and
+// each seat's cue (no cues = the stock cue: replay(), and the weekly table, which holds its plays to the House Cue itself).
+export interface Setup { game: Game; race: number; callAll: boolean; seed?: number; cues?: [Held, Held] }
+// A match's kind, and the stats its cues play with (#253): equal = both players on the House Cue; own = each on their own
+// cue with its stats and no trick (the server cannot replay a trick that acts during or after a shot). Only a friend
+// game's host may pick own: quick, ranked, cups and the weekly table are always equal.
+export type Kind = 'friend' | 'quick' | 'ranked' | 'cup' | 'week';
+export type Stats = 'equal' | 'own';
+export const statsFor = (kind: Kind, host: Stats = 'equal'): Stats => (kind === 'friend' ? host : 'equal');
 // id = the player's secret id (the saves id): sent to the match server in the socket's first message, never in a URL.
 export interface Hello { t: 'hello'; v: number; golden: string[]; id?: string }
 // Quick chat (#252): the lines every match may send, by index, so a change to the list is a change to a message's shape
@@ -73,13 +85,14 @@ const bad = (v: Record<string, unknown>, schema: Record<string, Check>, skip = '
   Object.keys(v).find(k => k !== skip && !Object.hasOwn(schema, k)) ?? Object.keys(schema).find(k => !schema[k](v[k])) ?? null;
 const obj = (schema: Record<string, Check>): Check => v => isObj(v) && !bad(v, schema);
 
-// The stock cue's limits; replay.ts also holds the tip to its ring and the speed to maxSpeed after the break.
+// The stock cue's limits, the widest of any cue; replay.ts holds each shot to the shooter's cue (cueAt).
 const SHOT = obj({ ang: num(-7, 7), speed: num(0, CUE.breakSpeed), a: num(-CUE.tipLimit, CUE.tipLimit), b: num(-CUE.tipLimit, CUE.tipLimit), elev: opt(num(0, CUE.maxElev)) });
 const TURN = int(0, 10000);
 const bool: Check = v => typeof v === 'boolean';
 const pid: Check = v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{12}$/.test(v);
 const LINE = { preset: opt(int(0, PRESETS.length - 1)), text: opt(text(CHAT)) };
 const SPOT = opt(tuple(num(0, P.L), num(0, P.W)));
+const HELD = obj({ cue: v => typeof v === 'string' && Object.hasOwn(CUES, v), power: int(1, 10), spin: int(1, 10), aim: int(0, 10) }); // the Nonchalant has 0 Aim
 const KINDS: Record<string, Record<string, Check>> = {
   hello: { v: int(0, 1e6), golden: list(hash, 16), id: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(v)) },
   shot: { turn: TURN, shot: SHOT, at: SPOT, call: opt(int(0, 5)), push: opt(v => v === true) },
@@ -88,7 +101,7 @@ const KINDS: Record<string, Record<string, Check>> = {
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
   say: LINE,
   said: { seat: int(0, 1), ...LINE },
-  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), pids: tuple(pid, pid), chat: v => v === 'free' || v === 'preset' || v === 'muted', log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647) },
+  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), pids: tuple(pid, pid), chat: v => v === 'free' || v === 'preset' || v === 'muted', log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), cues: tuple(HELD, HELD) },
   error: { error: text(40), message: text(300) },
   timeout: { turn: TURN },
   clock: { left: int(0, SHOT_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) },
