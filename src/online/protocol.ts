@@ -26,13 +26,13 @@ export type Msg = Hello | Step
   | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // the server's ruling of step turn; fouls = the rules' fouls in a row
   // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
   // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
-  // and when a client's table is not the server's.
-  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; log: Step[]; hash: string } & Required<Setup>)
+  // and when a client's table is not the server's. async = a turn-by-turn game (#254).
+  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; log: Step[]; hash: string; async?: true } & Required<Setup>)
   | { t: 'error'; error: string; message: string }
   // The clocks, sent on every change: left = ms on the shot clock of the player to play, from when the last shot's balls
   // rest (so up to 30 s more while they roll: replay.ts MAX_STEPS) (0 = stopped: that player is away, or the match is
   // over); away = ms until each seat's player, gone, loses the match (0 = here). Times, not moments: the
-  // two devices' clocks differ.
+  // two devices' clocks differ. Turn by turn (#254), left is the day the turn has (TURN_MS) and away is never set.
   | { t: 'clock'; left: number; away: [number, number] }
   // The match is over: played out, conceded, or forfeit by a player gone past the grace.
   | { t: 'end'; winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' }
@@ -41,6 +41,8 @@ export type Msg = Hello | Step
   | { t: 'rematch'; seat?: 0 | 1; code?: string };
 // The shot clock (WPA: a standard foul when it runs out) and the grace a dropped player has to come back.
 export const SHOT_MS = 45_000, GRACE_MS = 60_000;
+// A turn-by-turn friend game's (#254) clock: each player's turn, run out, loses the game.
+export const TURN_MS = 24 * 3600_000;
 
 export const AIM_MS = 100; // ms: the match server relays a socket's aims at most this often (10 Hz)
 export const AIM_SEND = AIM_MS * 1.25; // ms: the app sends its aims this far apart, over the cap so none is dropped; the opponent's cue glides as long
@@ -72,10 +74,10 @@ const KINDS: Record<string, Record<string, Check>> = {
   pick: { turn: TURN, i: int(0, 3) },
   aim: { turn: TURN, shot: SHOT, at: SPOT },
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
-  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647) },
+  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), async: opt(v => v === true) },
   error: { error: text(40), message: text(300) },
   timeout: { turn: TURN },
-  clock: { left: int(0, SHOT_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) },
+  clock: { left: int(0, TURN_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) }, // a turn-by-turn game's clock is a day
   end: { winner: int(0, 1), why: v => v === 'played' || v === 'concede' || v === 'forfeit' },
   concede: {},
   rematch: { seat: opt(int(0, 1)), code: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{8}$/.test(v)) },

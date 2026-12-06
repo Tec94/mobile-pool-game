@@ -4,6 +4,7 @@ import test from 'node:test';
 import { asking, glide, next, start, step } from './match.ts';
 import { LIVE, NINE, valid } from './fixtures.ts';
 import { begin, play, stateHash } from './replay.ts';
+import { TURN_MS } from './protocol.ts';
 
 const hello = valid.find(m => m.id);
 // The server's hash after every step of a match, worked out as the server works it out.
@@ -136,6 +137,12 @@ test('the shot clock run out comes as a step of the server\'s: played next on th
   assert.deepStrictEqual(next(net), out);
   const r = feed(net, { t: 'shown', turn: 2, hash: hashes({ ...LIVE, log })[2] }, turn(2, hashes({ ...LIVE, log })[2]));
   assert.deepStrictEqual([send, r.send, r.net.official.n, r.net.official.s.hand], [[], [], 3, 'any']);
+});
+
+test('a turn-by-turn game (#254) says so in its sync, and its clock is the day the turn has', () => {
+  const day = valid.find(m => m.t === 'clock' && m.left === TURN_MS), { net } = feed(start(hello), { ...sync(LIVE), async: true }, day);
+  assert.deepStrictEqual([net.async, net.clock], [true, { left: TURN_MS, away: [0, 0] }]);
+  assert.strictEqual(feed(start(hello), sync(LIVE)).net.async, false, 'a live match');
 });
 
 test('the clocks are kept as the server last sent them, for the screen to count down', () => {
