@@ -31,6 +31,8 @@ export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
   const saved = keep(then(m ? m.profile : g.profile));
   return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved };
 }
+// A live match's pay (#253): the mastery XP goes to the cue the player holds, whatever stats the match played.
+export const awardLive = (pay: Pay) => award(pay, profile().cue);
 // The player's own cue as it plays now, with its tuning.
 export const ownStats = (id: CueId) => cueStats(profile(), id);
 // The Maxxed's pick, saved when it is made: the next rack, the lessons and the cue's card show it. false = not saved.
