@@ -16,7 +16,7 @@ test('the seed is fixed for a week and new each week: FNV-1a 32 of "week#" and t
 });
 
 test('a real visit scores the balls it put down, then the fewest shots', () => {
-  assert.deepEqual(run(weekSeed(WEEK.week), WEEK.plays), { score: 2 * 100 + 100 - 3, balls: 2, shots: 3 });
+  assert.equal(run(weekSeed(WEEK.week), WEEK.plays), 2 * 100 + 100 - 3);
 });
 
 test('a forged log is refused: a play after the visit ended, a visit not over, a stroke the House Cue cannot play', () => {

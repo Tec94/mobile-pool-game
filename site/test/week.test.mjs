@@ -42,6 +42,8 @@ test('a real visit goes on the week\'s board with its replayed score; a forged o
   assert.deepEqual(await board(env, a), [200, { board: 'week', self: false, rows: [] }]);
   assert.deepEqual(await score(env, a, { week: WEEK.week, plays: WEEK.plays }), [200, { ok: true }]);
   assert.deepEqual(await board(env, a), [200, { board: 'week', self: false, rows: [{ pid: a.pid, name: 'Alice', score: 297, rank: 1, me: true }] }]);
+  const lost = [brk, { call: 0, shot: { ang: -2.265, speed: 3.5, a: 0, b: 0, elev: 0 } }]; // the 8 down early
+  assert.deepEqual(await score(env, await player(env, B), { week: WEEK.week, plays: lost }), [200, { ok: true }], 'a lost rack is a score: 0');
 });
 
 test('only this week takes scores; on Monday the board starts again and last week\'s stays to read', async t => {

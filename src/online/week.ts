@@ -27,7 +27,7 @@ export const points = (s: State, shots: number) => (s.winner === 1 ? 0 : (15 - s
 export const split = (score: number): [number, number] | null => (score ? [Math.floor(score / 100), 100 - (score % 100)] : null);
 // The cue the app plays the weekly table on (GameScreen's STICK): play() holds a stroke only to the stock CUE, which reaches further.
 const HOUSE = stick('house', true);
-// A visit played again on the week's rack: its score, or null when it is not one whole visit the House Cue can play
+// A visit played again on the week's rack: its score (points), or null when it is not one whole visit the House Cue can play
 // (replay.ts play, held to HOUSE), with no play after it ended. A visit is 17 plays at most (each one after the break pots a ball), so
 // a forged log is played no further than that.
 export function run(seed: number, plays: Play[]) {
@@ -36,6 +36,5 @@ export function run(seed: number, plays: Play[]) {
   try {
     for (const [turn, p] of plays.entries()) { if (ended(t.s) || !fits(p.shot, t.s.phase === 'break', HOUSE)) return null; t = play(m, t, { t: 'shot', turn, ...p }); }
   } catch { return null; }
-  const s = t.s;
-  return ended(s) ? { score: points(s, plays.length), balls: 15 - s.balls.length, shots: plays.length } : null;
+  return ended(t.s) ? points(t.s, plays.length) : null;
 }

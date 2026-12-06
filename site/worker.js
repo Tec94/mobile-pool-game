@@ -592,9 +592,9 @@ async function boards(path, body, env, say) {
   if (path === '/api/week') { const week = weekKey(now); return say({ week, seed: weekSeed(week) }); }
   if (kind === 'week') { // only this week takes scores; the best one stays (UP), its earliest time first
     if (body.week !== weekKey(now)) return say({ error: 'week' }, 409);
-    const r = visit(weekSeed(body.week), body.plays);
-    if (!r) return say({ error: 'replay' }, 400);
-    await run(DB.prepare(`INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ${UP}`).bind(`week:${body.week}`, me.pid, r.score, -now));
+    const score = visit(weekSeed(body.week), body.plays);
+    if (score === null) return say({ error: 'replay' }, 400); // 0 is a lost rack, a score
+    await run(DB.prepare(`INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ${UP}`).bind(`week:${body.week}`, me.pid, score, -now));
     return say({ ok: true });
   }
   if (kind === 'cups') {
