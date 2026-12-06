@@ -315,3 +315,33 @@ for (const [how, end] of [['is turned down', declined], ['runs out', expired]]) 
   await say(a, hello(A)); // the app says hello again while it waits
   assert.deepEqual([got(a).map(m => m.error), a.closeCode], [['gone'], 4400]);
 });
+
+// Live aim (#251): relayed to the opponent as it comes, at most 10 a second, and never stored, so the object still sleeps.
+test('an aim goes to the opponent only, at most every 100 ms, touching no storage and setting no alarm', async t => {
+  const s = await setup(t), { a, b } = await both(s), c = await s.connect(), aim = (ang, turn = 0) => ({ t: 'aim', turn, shot: { ang, speed: 3, a: 0, b: 0.1 } });
+  const touched = [];
+  for (const k of ['get', 'put', 'delete', 'list', 'setAlarm']) { const f = s.h.storage[k]; s.h.storage[k] = (...v) => { touched.push(k); return f(...v); }; }
+  await say(a, aim(0.1));
+  await say(a, aim(0.2)); // 0 ms on: dropped
+  await s.h.advance(99);
+  await say(a, aim(0.3)); // 99 ms on: dropped
+  await s.h.advance(1);
+  await say(a, aim(0.4));
+  assert.deepEqual([take(b), take(a), got(c)], [[aim(0.1), aim(0.4)], [], []], 'the opponent gets them; not the sender, not an unseated socket');
+  s.h.hibernate(); // the seat and the last aim's time live on the socket, not in the object
+  await s.h.advance(100);
+  await say(a, aim(0.5, 7)); // any turn: the opponent's app drops one that is not for the step now
+  await say(a, aim(0.6, 7));
+  assert.deepEqual(take(b), [aim(0.5, 7)]);
+  assert.deepEqual([touched, await s.h.storage.getAlarm()], [[], null]);
+  await say(c, aim(0.1));
+  assert.deepEqual([got(c).map(m => m.error), c.closeCode, take(b)], [['hello'], 4400, []], 'an unseated socket that aims is closed, as for a step');
+});
+
+test('an aim with the cue ball in hand goes on with its spot; a hello between aims does not lift the cap', async t => {
+  const s = await setup(t), { a, b } = await both(s), aim = at => ({ t: 'aim', turn: 0, shot: { ang: 0.1, speed: 3, a: 0, b: 0 }, at });
+  await say(a, aim([0.5, 0.6]));
+  await say(a, hello(A)); // the app says hello again (a reconnect race): the seat stays, and so does the last aim's time
+  await say(a, aim([0.4, 0.6]));
+  assert.deepEqual(take(b), [aim([0.5, 0.6])]);
+});
