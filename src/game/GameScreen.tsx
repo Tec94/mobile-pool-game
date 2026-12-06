@@ -469,7 +469,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
           <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
           <View style={styles.acts}>
             {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}
-            <Act paint={DARK} label="Online" onPress={onQuit} />
+            <Act paint={DARK} label="Boards" onPress={onQuit} />
           </View>
         </Results>
       )}

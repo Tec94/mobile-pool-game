@@ -23,10 +23,10 @@ const VIEWS: [Show, string][] = [['top', 'Top'], ['me', 'Around me'], ['friends'
 const ROW_H = 44;
 const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 
-// play = open the weekly table.
-export function Boards({ back, play }: { back: () => void; play: (w: Week) => void }) {
+// play = open the weekly table; start = the board shown first.
+export function Boards({ back, play, start }: { back: () => void; play: (w: Week) => void; start: Board }) {
   const { land, side, pad } = useFrame();
-  const [b, setB] = useState<Board>('daily'), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
+  const [b, setB] = useState(start), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
   const [got, setGot] = useState<Standing | string | null>(null), [tries, retry] = useState(0);
   const [last, setLast] = useState(false), [wk, setWk] = useState<Week | string | null>(null); // the weekly board: last week's or this; the week the server gave
   const view = SELF[b] ? 'friends' : chosen, n = Math.min(ROWS, Math.floor((h + 4) / (ROW_H + 4))); // the rows that fit, asked for once laid out
