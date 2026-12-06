@@ -6,7 +6,7 @@ const pub = new URL('../public/', import.meta.url);
 const read = f => readFileSync(new URL(f, pub), 'utf8');
 const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]);
 // Every page in public/ is served at its canonical (Cloudflare drops .html and index.html) and listed in the sitemap.
-const pages = readdirSync(pub, { recursive: true }).filter(f => f.endsWith('.html'));
+const pages = readdirSync(pub, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.html')); // Windows lists learn\8-ball-rules.html
 
 test('every page has one canonical, at the path it is served from, and the sitemap lists it', () => {
   for (const f of pages) {
