@@ -905,7 +905,8 @@ export class Match {
       st = await this.read();
       if (st.refused?.[seat] >= REFUSALS) { err(ws, 'refused'); return ws.close(4400, 'refused'); } // closed out for the match
       // The player's older socket, half dead after a network change or open on another screen, is closed for good.
-      if (!had) for (const w of this.seated()) if (w !== ws && seatOf(w) === seat && w.readyState === OPEN) { err(w, 'replaced'); w.close(4400, 'replaced'); }
+      // Unseated before the close: the app's answering close (webSocketClose) is not a player leaving, as the seat is still here.
+      if (!had) for (const w of this.seated()) if (w !== ws && seatOf(w) === seat && w.readyState === OPEN) { err(w, 'replaced'); w.serializeAttachment({ ...w.deserializeAttachment(), seat: -1 }); w.close(4400, 'replaced'); }
       let was = st.joined ?? [false, false];
       // The second player in, the first may have gone with no close (an app suspended on the waiting screen): with no
       // sign of life they are out again, as webSocketClose makes one who left, and closed, not for good (4000: an app
