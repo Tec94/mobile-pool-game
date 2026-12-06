@@ -1,6 +1,6 @@
-import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SHOT_MS, GRACE_MS, TERMS, VIEWS } from '../src/online/protocol.ts';
+import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SAY_MS, SHOT_MS, GRACE_MS, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
-import { checkName, shown } from '../src/online/names.ts';
+import { checkChat, checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
 import { clears, cueOf } from '../src/online/clear.ts';
 import { run as visit, weekKey, weekSeed } from '../src/online/week.ts';
@@ -163,7 +163,7 @@ const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(da
 
 // PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code },
 // the online players: POST /api/profile, POST /api/player (players below), friends: POST /api/friends, POST /api/friend,
-// invites: POST /api/invites, POST /api/invite, sign-in: POST /api/code, POST /api/signin (signin below), and boards:
+// invites: POST /api/invites, POST /api/invite, reports: POST /api/report, sign-in: POST /api/code, POST /api/signin (signin below), and boards:
 // POST /api/score, POST /api/board.
 // Every database trouble (a missing table before the migration too) is a 503: never an answer the app could take as stored.
 async function saves(req, env) {
@@ -185,6 +185,7 @@ async function saves(req, env) {
     if (path === '/api/code') return await sendCode(body, env, say, now);
     if (path === '/api/signin') return await signin(body, env, say, now);
     if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, ip, say);
+    if (path === '/api/report') return await report(body, env, say);
     if (path === '/api/invites' || path === '/api/invite') return await invites(path, body, env, say);
     if (path === '/api/score' || path === '/api/board' || path === '/api/week') return await boards(path, body, env, say);
     if (path === '/api/redeem') {
@@ -257,10 +258,12 @@ async function players(path, body, env, ip, say) {
     const pid = random(12), code = random(8);
     await run(DB.prepare("INSERT INTO players (id, pid, code, band, terms, created_at) VALUES (?, ?, ?, 'unknown', ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, pid, code, TERMS, new Date().toISOString()));
   }
-  const row = await DB.prepare(`UPDATE players SET terms = MAX(terms, ?), band = ${BAND}, name = CASE WHEN ${BAND} = 'under13' THEN NULL ELSE COALESCE(?, name) END, seen = ? WHERE id = ? RETURNING pid, code, name, band`)
+  // A player muted by reports (report below) keeps the generated name, a picked one too (the app asked before the
+  // reports landed): named says the app has no name to ask for, and moves it on.
+  const row = await DB.prepare(`UPDATE players SET terms = MAX(terms, ?), band = ${BAND}, name = CASE WHEN ${BAND} = 'under13' THEN NULL WHEN muted = 1 THEN name ELSE COALESCE(?, name) END, seen = ? WHERE id = ? RETURNING pid, code, name, band, muted`)
     .bind(accept ? TERMS : 0, band, band, picked?.name ?? null, Date.now(), id).first(); // no row (a lost insert): row.band throws, a 503
   if (picked && row.band === 'under13') return say({ error: 'age' }, 403);
-  return say({ pid: row.pid, code: row.code, name: shown(row), band: row.band, named: !!row.name });
+  return say({ pid: row.pid, code: row.code, name: shown(row), band: row.band, named: !!(row.name || row.muted) });
 }
 
 // Optional sign-in (#258): no passwords, no auth vendor. POST /api/code { email } emails a 6-digit code; POST /api/signin proves
@@ -482,6 +485,30 @@ async function friends(path, body, env, ip, say) {
   const list = results.map(r => ({ pid: r.pid, name: shown(r), online: r.seen > now - 120_000 }));
   return say({ friends: list.sort((x, y) => +y.online - +x.online || x.name.localeCompare(y.name)) }); // the online first, then by name
 }
+// Reports (#252): POST /api/report { id, pid } answers { ok: true }, a second report of the same player too, and one
+// from a player who never played them in an accepted match, which does not count: else a few fresh profiles could reset
+// anyone. Called from saves(), like friends(). No human reads them: at REPORTS players, in one batch, the name is cleared
+// (others see a generated one, and players() takes no other) and typed chat is muted, and their reports go.
+// shortcut: muted is for good; an appeal is an email to support@runout.win, and a person sets it back in D1.
+const REPORTS = 3;
+const OVER = 'WHERE pid = ?1 AND (SELECT COUNT(*) FROM reports WHERE pid = ?1) >= ?2';
+async function report(body, env, say) {
+  const DB = env.DB, id = upper(body.id, ID), them = upper(body.pid, PID);
+  if (!id) return say({ error: 'id' }, 400);
+  if (!them) return say({ error: 'pid' }, 400);
+  if (await gone(DB, id)) return say(MERGED, 410);
+  const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
+  if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  if (them === me.pid) return say({ error: 'self' }, 400);
+  if (!(await DB.prepare('SELECT 1 AS k FROM players WHERE pid = ?').bind(them).first('k'))) return say({ error: 'none' }, 404);
+  // One batch, one transaction: the report, then at REPORTS the name, muted and the rows.
+  await batch(DB, [DB.prepare(`INSERT OR IGNORE INTO reports (pid, by, t) SELECT ?1, ?2, ?3
+    WHERE EXISTS (SELECT 1 FROM matches WHERE accepted IS NOT NULL AND ((host = ?1 AND guest = ?2) OR (host = ?2 AND guest = ?1)))`).bind(them, me.pid, Date.now()),
+    DB.prepare(`UPDATE players SET name = NULL, muted = 1 ${OVER}`).bind(them, REPORTS), DB.prepare(`DELETE FROM reports ${OVER}`).bind(them, REPORTS)]);
+  return say({ ok: true });
+}
+// a and b are friends (public ids): one row each way, so either order.
+const friendly = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM friends WHERE a = ? AND b = ?').bind(a, b).first('k'));
 // Either player blocked the other (public ids): no friendship, and no invite (#249).
 export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
 
@@ -698,14 +725,19 @@ async function match(req, env) {
 // one alarm is set to the first of them (arm()).
 // Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
 // A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
-// shortcut: no chat (#249's later tickets).
 // shortcut: a match's DO storage is never deleted and its matches row never expires, a few KB each; add a cost-guard
 // cron that deletes ended and stale ones when the match count or the storage bill grows.
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', on: 'The match is still on.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
-  replaced: 'This match is open on another screen.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
+  replaced: 'This match is open on another screen.',
+  words: 'That message was not sent. Say it another way.', chat: 'Only quick chat is on in this match.', slow: 'Wait a moment before the next message.', muted: 'Your typed chat is off. Quick chat still works.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
+const TEENS = ['13to15', '16to17', 'adult']; // the bands typed chat is for
+// A socket's chat lines at most one in SAY_MS less SAY_SLACK: the app waits SAY_MS (protocol.ts) from the tap, so a first
+// line held up on the way does not get the next one refused, and the app's own check is the stricter.
+const SAY_SLACK = 500;
+// shortcut: per socket, so a new socket (a hello that reads D1) starts it again; keep it in storage by seat if lines flood.
 // Whose step: the player to shoot or to pick, and after a frame the next rack's breaker (WPA 1.3).
 const toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
 const CHECK_MS = 10_000; // a waiting host's app says hello every 15 s
@@ -725,7 +757,7 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // time each seat has left to be away, over the match; end = the result ({ winner, why }), kept here as well as in D1, as
 // a conceded or forfeit match is not over on the table. idle = each seat's steps in a row the server played for it (a
 // shot clock run out). offers = the seats that asked for a rematch; next = the rematch's code.
-const KEYS = ['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next'];
+const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 export class Match {
   // The runtime answers the app's 'ping' itself (no wake, no bill): the app knows its socket still works (device.ts).
@@ -762,7 +794,8 @@ export class Match {
     }
     const { storage } = this.ctx;
     let st = await this.read();
-    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
+    // chat muted to a player muted by reports: their app hides the text field the server would refuse.
+    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, pids: st.pids, chat: st.chat === 'free' && st.muted?.[seatOf(w)] ? 'muted' : st.chat ?? 'preset', ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
     let seat = seatOf(ws);
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
@@ -779,7 +812,7 @@ export class Match {
         if (!had) seat = await this.seat(st, m.id);
       } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
       if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
-      ws.serializeAttachment({ ...ws.deserializeAttachment(), seat, checked, at: Date.now() }); // keeps the last aim's time: a hello does not lift the cap
+      ws.serializeAttachment({ ...ws.deserializeAttachment(), seat, checked, at: Date.now() }); // keeps said and the last aim's time: a hello lifts neither limit
       // Read again once seated: while this hello waited on D1, another hello or a step (not sent to this socket) came in.
       st = await this.read();
       if (st.refused?.[seat] >= REFUSALS) { err(ws, 'refused'); return ws.close(4400, 'refused'); } // closed out for the match
@@ -806,6 +839,21 @@ export class Match {
     }
     if (seat < 0) return no('hello');
     if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
+    if (m.t === 'say') { // a line to the opponent (#252), never stored or logged; at any time, the match over too
+      const att = ws.deserializeAttachment(), now = Date.now(), typed = m.text !== undefined;
+      if (now - (att.said ?? 0) < SAY_MS - SAY_SLACK) return err(ws, 'slow');
+      ws.serializeAttachment({ ...att, said: now });
+      if (typed && st.chat !== 'free') return err(ws, 'chat');
+      if (typed && st.muted?.[seat]) return err(ws, 'muted');
+      const line = typed ? checkChat(m.text) : { preset: m.preset };
+      if ('reason' in line) return err(ws, 'words');
+      try {
+        if (await blocked(this.env.DB, ...st.pids)) return; // dropped without a word, as a block hides the two
+        if (typed && !(await friendly(this.env.DB, ...st.pids))) return err(ws, 'chat'); // unfriended since the match began
+      } catch { return; } // D1 down: dropped too
+      for (const w of this.seated()) if (seatOf(w) !== seat) send(w, { t: 'said', seat, ...line });
+      return;
+    }
     if (m.t === 'rematch') return st.end ? this.rematch(st, seat) : err(ws, 'on');
     if (st.end) return err(ws, 'over');
     if (m.t === 'concede') { await this.end(st, 1 - seat, 'concede'); return this.finish(); }
@@ -919,10 +967,13 @@ export class Match {
     const seat = !row ? -1 : pid === row.host ? 0 : pid === row.guest && row.accepted ? 1 : -1;
     if (seat >= 0 && !st.setup) {
       const setup = { game: row.game, race: row.race, callAll: !!row.call_all, seed: row.seed }, pids = [row.host, row.guest];
-      const { results } = await DB.prepare('SELECT pid, name, band FROM players WHERE pid IN (?, ?)').bind(...pids).all();
-      const names = pids.map(p => { const r = results.find(x => x.pid === p); return r ? shown(r) : ''; });
+      const { results } = await DB.prepare('SELECT pid, name, band, muted FROM players WHERE pid IN (?, ?)').bind(...pids).all();
+      const rows = pids.map(p => results.find(x => x.pid === p)), names = rows.map(r => (r ? shown(r) : ''));
+      // Typed chat (#252) only between friends who are both known to be 13 or over; anyone else gets the presets.
+      const chat = rows.every(r => TEENS.includes(r?.band)) && await friendly(DB, ...pids) ? 'free' : 'preset';
       // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.
-      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, log: [], table: begin(setup) });
+      // muted (by reports) is read here once: a player muted during the match types on until the next one.
+      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, chat, muted: rows.map(r => !!r?.muted), log: [], table: begin(setup) });
     }
     return seat;
   }
@@ -1011,7 +1062,7 @@ const friendPage = code => new Response(`<!doctype html>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 

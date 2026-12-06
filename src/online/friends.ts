@@ -43,3 +43,5 @@ export const invites = (api: Api, id: string, decline?: string) => post(api, dec
 export const invite = (api: Api, id: string, act: ({ to: string } & Rules) | { accept: string }) =>
   post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && CODE.test(b.match) ? b.match as string : null),
     'to' in act ? { none: 'Only a friend can be invited.' } : GONE);
+// Report a player (#252) by public id: true, a second report of the same player too, or what to tell the player.
+export const report = (api: Api, id: string, pid: string) => post(api, '/api/report', { id, pid }, b => (b?.ok === true ? true : null), {});

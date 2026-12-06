@@ -36,17 +36,24 @@ CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT NOT NULL, expir
 -- name (word-filtered in src/online/names.ts), NULL until picked, and never stored for an under-13 player. band = the age
 -- band only (src/online/age.ts BANDS); a known band is kept. terms = the version of the terms accepted (src/online/protocol.ts TERMS).
 -- seen = ms since 1970 of the player's last /api/profile or /api/friends call (written at most every 30 s by the list):
--- friends see the player online for 2 minutes after it.
-CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL, seen INTEGER);
+-- friends see the player online for 2 minutes after it. muted = 1: reported by REPORTS players (worker.js report), so typed
+-- chat is off for good (#252): presets only, and the name stays the generated one.
+CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL, seen INTEGER, muted INTEGER NOT NULL DEFAULT 0);
 -- Friends (#247): a friendship is mutual, one row each way (a's list is WHERE a = ?), both written and deleted together.
 -- a and b are public ids (players.pid). At most 200 a player (worker.js FRIENDS).
 CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b));
 -- Blocks (#247): pid blocked the player blocked (public ids). Either way round, the two cannot be friends or invite each other,
 -- until the blocker adds the blocked player's code: that drops its own block.
 CREATE TABLE IF NOT EXISTS blocks (pid TEXT NOT NULL, blocked TEXT NOT NULL, PRIMARY KEY (pid, blocked));
--- players, friends and blocks are not on the live DB yet. Run before the app uses them (needs Jack's approval):
+-- Reports (#252): by reported pid (public ids), one row a reporter who played them (an accepted matches row), t = ms since
+-- 1970. At REPORTS rows the player's name is
+-- cleared and muted set, and their rows go, so the count starts again.
+CREATE TABLE IF NOT EXISTS reports (pid TEXT NOT NULL, by TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (pid, by));
+-- If players is already on the live DB by then, run before deploying the worker that reads muted (needs Jack's approval):
+-- ALTER TABLE players ADD COLUMN muted INTEGER NOT NULL DEFAULT 0;
+-- players, friends, blocks and reports are not on the live DB yet. Run before the app uses them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
--- Until then /api/profile, /api/player, /api/friends and /api/friend answer 503.
+-- Until then /api/profile, /api/player, /api/friends, /api/friend and /api/report answer 503.
 
 -- Optional sign-in (#258). A login is a provider's account: 'apple' or 'google' with the ID token's sub, or 'email' with the
 -- address in lower case. id = the saves id it signs in to (the bearer secret). A login maps to one id; an id may have many.
