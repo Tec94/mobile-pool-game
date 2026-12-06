@@ -18,6 +18,8 @@ export type Step = ({ t: 'shot'; turn: number } & Play) | { t: 'pick'; turn: num
 export interface Setup { game: Game; race: number; callAll: boolean; seed?: number }
 // id = the player's secret id (the saves id): sent to the match server in the socket's first message, never in a URL.
 export interface Hello { t: 'hello'; v: number; golden: string[]; id?: string }
+// The longest chat line (#252, names.ts checkChat).
+export const CHAT = 80;
 export type Msg = Hello | Step
   | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // the server's ruling of step turn; fouls = the rules' fouls in a row
   // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
