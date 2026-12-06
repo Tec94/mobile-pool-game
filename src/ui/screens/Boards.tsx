@@ -40,7 +40,7 @@ export function Boards({ back, play }: { back: () => void; play: (w: Week) => vo
   useEffect(() => { if (b === 'week') { setWk(null); weekCall().then(setWk); } }, [b, tries]); // each time, so a new week after Monday 00:00 UTC is played
 
   const [, , about] = BOARDS.find(x => x[0] === b)!;
-  const empty = view === 'me' ? (b === 'week' ? 'Play the weekly table to get on this board.' : 'Clear a table online to get on this board.') : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
+  const empty = view === 'me' ? (b === 'week' ? (last ? 'You did not play last week\'s table.' : 'Play the weekly table to get on this board.') : 'Clear a table online to get on this board.') : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
   // A weekly score is balls and shots (week.ts split): "9 in 4".
   const said = (score: number) => { if (b !== 'week') return [num(score), `${score}`]; const v = split(score); return v ? [`${v[0]} in ${v[1]}`, `${v[0]} balls in ${v[1]} shots`] : ['Lost', 'rack lost']; };
   const line = (r: Entry) => (
@@ -64,9 +64,9 @@ export function Boards({ back, play }: { back: () => void; play: (w: Week) => vo
           {b === 'week' && <>
             <Row gap={6}>
               <Btn label="This week" on={!last} onPress={() => setLast(false)} /><Btn label="Last week" on={last} onPress={() => setLast(true)} />
-              {wk && typeof wk === 'object' && <Btn label="Play" name="Play this week's table" onPress={() => play(wk)} />}
+              {!last && wk && typeof wk === 'object' && <Btn label="Play" name="Play this week's table" onPress={() => play(wk)} />}
             </Row>
-            {typeof wk === 'string' && <Txt accessibilityRole="alert" style={styles.say}>{wk}</Txt>}
+            {typeof wk === 'string' && typeof got !== 'string' && <Txt accessibilityRole="alert" style={styles.say}>{wk}</Txt>}
           </>}
         </View>
         <View style={{ flex: 1, gap: 4 }} onLayout={e => setH(e.nativeEvent.layout.height)}>
