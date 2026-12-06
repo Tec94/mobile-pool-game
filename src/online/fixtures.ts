@@ -79,13 +79,16 @@ export const badScores: object[] = [{}, { scen: 'pots-1', daily: '2026-12-05' },
   { daily: '2026-12-05' }, { daily: '2026-12-05', tz: '0' }, { daily: '2026-12-05', tz: 0.5 }, { daily: '2026-12-05', tz: -721 }, { daily: '2026-12-05', tz: 841 }, { scen: 'pots-1', cue: 7 },
   { scen: 'pots-1', shot: null }, { scen: 'pots-1', shot: { ang: 0, speed: 1, a: 0 } }, { scen: 'pots-1', shot: { ...shotted, elev: '1' } }, { scen: 'pots-1', shot: [0, 1, 0, 0] }];
 
-// The weekly table (#263): one visit recorded on the week of 2026-11-30's rack: a break that pots a ball, a called pot,
+// The weekly table (#263): one visit on the week of 2026-11-30's rack, recorded as GameScreen records plays on the House
+// Cue (stick('house', true)): a full-power break from where the cue ball is racked (at), which pots a ball, a called pot,
 // then a miss that passes the turn. 2 balls in 3 shots.
 export const WEEK = { week: '2026-11-30', plays: [
-  { shot: { ang: -0.06, speed: 12, a: -0.2, b: 0 } },
-  { call: 4, shot: { ang: -3.067, speed: 2.5, a: 0, b: 0 } },
-  { call: 0, shot: { ang: -1, speed: 1.5, a: 0, b: 0 } },
+  { at: [0.5578, 0.5588], shot: { ang: -0.172, speed: 10.34074074074074, a: 0.1838888888888889, b: 0, elev: 0 } },
+  { call: 3, shot: { ang: -3.115, speed: 1.9388888888888889, a: 0, b: 0, elev: 0 } },
+  { call: 0, shot: { ang: -2.94, speed: 1.551111111111111, a: 0, b: 0, elev: 0 } },
 ] as Play[] };
+// A whole visit (1 ball in 2 shots) that only the stock CUE plays: a 10.5 m/s break, past the House Cue's 10.34. Refused.
+export const OVER_HOUSE = { week: WEEK.week, plays: [{ ...WEEK.plays[0], shot: { ...WEEK.plays[0].shot, ang: -0.186, speed: 10.5 } }, WEEK.plays[2]] };
 const play = WEEK.plays[0];
 // The /api/week answer on 2026-12-03, and answers the app refuses.
 export const THIS_WEEK: Week = { week: '2026-11-30', seed: 85029263, last: '2026-11-23' };

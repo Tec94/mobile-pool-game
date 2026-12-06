@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { newGame } from '../rules/rules.ts';
 import { ended, points, run, split, weekKey, weekSeed } from './week.ts';
-import { WEEK } from './fixtures.ts';
+import { OVER_HOUSE, WEEK } from './fixtures.ts';
 
 test('a week is the Monday (UTC) it starts on', () => {
   for (const [at, want] of [['2026-11-30T00:00:00Z', '2026-11-30'], ['2026-12-06T23:59:59.999Z', '2026-11-30'], ['2026-12-03T12:00:00Z', '2026-11-30'],
@@ -19,12 +19,15 @@ test('a real visit scores the balls it put down, then the fewest shots', () => {
   assert.deepEqual(run(weekSeed(WEEK.week), WEEK.plays), { score: 2 * 100 + 100 - 3, balls: 2, shots: 3 });
 });
 
-test('a forged log is refused: a play after the visit ended, a visit not over, a stroke the stock cue cannot play', () => {
+test('a forged log is refused: a play after the visit ended, a visit not over, a stroke the House Cue cannot play', () => {
   const seed = weekSeed(WEEK.week), [brk, pot, miss] = WEEK.plays;
   // The opponent's shot passes the turn back, then a foul passes it again: a visit's end, but a second visit.
   assert.equal(run(seed, [...WEEK.plays, { call: 0, shot: { ang: 3, speed: 2, a: 0, b: 0 } }, { call: 0, shot: { ang: 0, speed: 0.1, a: 0, b: 0 } }]), null, 'shots after the turn passed');
   assert.equal(run(seed, [brk, pot]), null, 'stopped at the table: not a whole visit');
-  assert.equal(run(seed, [{ shot: { ...brk.shot, speed: 12.5 } }, pot, miss]), null, 'past the stock break speed');
+  // Each a whole visit on the stock CUE, which reaches further than the House Cue the app plays on.
+  assert.equal(run(seed, OVER_HOUSE.plays), null, 'past the House Cue break speed');
+  assert.equal(run(seed, [brk, { ...pot, shot: { ...pot.shot, speed: 4 } }, miss]), null, 'past the House Cue shot speed');
+  assert.equal(run(seed, [brk, pot, { ...miss, shot: { ...miss.shot, a: 0.45 } }]), null, 'outside the House Cue tip ring');
   assert.equal(run(seed, [brk, { ...pot, at: [0.5, 0.5] }, miss]), null, 'a ball in hand the rules did not give');
   assert.equal(run(seed, []), null);
   assert.notDeepEqual(run(weekSeed('2026-12-07'), WEEK.plays), run(seed, WEEK.plays), 'another week\'s rack plays out otherwise');

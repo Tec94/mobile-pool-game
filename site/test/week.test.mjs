@@ -7,7 +7,7 @@ import { mock, test } from 'node:test';
 import worker from '../worker.js';
 import { d1 } from './d1.mjs';
 import { isStanding, isWeek, TERMS } from '../../src/online/protocol.ts';
-import { badWeeks, THIS_WEEK, WEEK } from '../../src/online/fixtures.ts';
+import { badWeeks, OVER_HOUSE, THIS_WEEK, WEEK } from '../../src/online/fixtures.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open(), REDEEM: open() } }; };
@@ -37,7 +37,7 @@ test('a real visit goes on the week\'s board with its replayed score; a forged o
   const { env } = setup(); t.after(() => mock.restoreAll());
   at('2026-12-03T12:00:00Z');
   const a = await player(env, A, { name: 'Alice' }), [brk, pot, miss] = WEEK.plays;
-  for (const plays of [[brk, pot], [...WEEK.plays, pot], [{ shot: { ...brk.shot, ang: 0.3 } }, pot, miss]])
+  for (const plays of [[brk, pot], [...WEEK.plays, pot], [{ ...brk, shot: { ...brk.shot, ang: 0.3 } }, pot, miss], OVER_HOUSE.plays])
     assert.deepEqual(await score(env, a, { week: WEEK.week, plays }), [400, { error: 'replay' }], JSON.stringify(plays));
   assert.deepEqual(await board(env, a), [200, { board: 'week', self: false, rows: [] }]);
   assert.deepEqual(await score(env, a, { week: WEEK.week, plays: WEEK.plays }), [200, { ok: true }]);
@@ -60,11 +60,11 @@ test('only this week takes scores; on Monday the board starts again and last wee
 test('the best visit of the week stays; the same balls in fewer shots ranks first, then the earlier', async t => {
   const { env } = setup(); t.after(() => mock.restoreAll());
   at('2026-12-03T12:00:00Z');
-  const a = await player(env, A), b = await player(env, B), [brk] = WEEK.plays, miss = { call: 0, shot: { ang: -1, speed: 1.5, a: 0, b: 0 } };
+  const a = await player(env, A), b = await player(env, B), [brk, , miss] = WEEK.plays;
   await score(env, a, { week: WEEK.week, plays: WEEK.plays }); // 2 balls in 3 shots
   assert.deepEqual(await score(env, a, { week: WEEK.week, plays: [brk, miss] }), [200, { ok: true }], '1 ball in 2: taken, not kept');
   at('2026-12-04T12:00:00Z');
-  await score(env, b, { week: WEEK.week, plays: [{ shot: { ...brk.shot, ang: -0.056 } }, miss] }); // 2 balls in 2 shots, a day later
+  await score(env, b, { week: WEEK.week, plays: [{ ...brk, shot: { ...brk.shot, ang: -0.126 } }, miss] }); // 2 balls in 2 shots, a day later
   assert.deepEqual((await board(env, a))[1].rows.map(r => [r.pid, r.score, r.rank]), [[b.pid, 298, 1], [a.pid, 297, 2]]);
 });
 
