@@ -20,17 +20,28 @@ export interface Net {
   shown: number;             // the steps the screen has played
   reset: number;             // raised when the screen must lay the official table
   say: string;               // the server's last error, for the player
+  error: string;             // and its code: 'version' = this app must be updated to play
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
+  clock: { left: number; away: [number, number] } | null; // the server's last clocks (protocol.ts), none while the socket is down: a new object each time, for the screen to count from
+  end: { winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' } | null; // the match is over: no step is taken after it
+  offers: [boolean, boolean]; // by seat: asked for a rematch
+  next: string;               // the rematch's match code, once both asked: the screen goes to it
+  pinged: number;             // when the ping not answered yet went out (0 = none)
   aim: Extract<Msg, { t: 'aim' }> | null; // the opponent's aim at the step now (#251): only the screen reads it, between renders
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the player's cue as they aim it; the
-// screen's hash after it played step number `turn`; the socket opened, or closed with its close code; or a message from the server.
-export type In = { t: 'mine'; step: Step } | { t: 'aiming'; shot: Shot; at?: [number, number] } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | Msg;
-export interface Out { net: Net; send: Msg[] }
+// screen's hash after it played step number `turn`; the socket opened, or closed with its close code; a beat (now: every
+// 15 s, at the socket's open, and back in front) or the runtime's 'pong' to a ping; or a message from the server.
+export type In = { t: 'mine'; step: Step } | { t: 'aiming'; shot: Shot; at?: [number, number] } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | { t: 'beat'; at: number; fresh?: true } | { t: 'pong' } | Msg;
+// beat: send the server's runtime a 'ping' (its pong says the socket works, and the server sees it live: worker.js
+// STALE_MS), or the socket is lost: dead with no close, as on a network change, and a close can take minutes. fresh = the
+// app back in front: a ping out when it was suspended had no time to be answered, so it pings again rather than give up.
+export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
+export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false, aim: null });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, aim: null });
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
 // out. Not after an error: a client told to update would get, and replay, the whole match each time.
@@ -50,24 +61,38 @@ export function step(n: Net, m: In): Out {
   if (m.t === 'sync') {
     const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed }, ruled: string[] = [];
     let official = begin(setup);
-    const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', up: false }); // and no more steps from it
+    const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', error: 'version', up: false }); // and no more steps from it
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true, aim: null }));
+    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', error: '', up: true, aim: null }));
   }
-  if (m.t === 'open') return keep({ ...n, say: '' }); // the error was about the socket before: a waiting host gets no message to clear it
-  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400 }); // a step now would not reach the server, and the sync would undo it
-  if (m.t === 'error') return keep({ ...n, say: m.message });
+  if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
+  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
+  if (m.t === 'pong') return keep({ ...n, pinged: 0 });
+  if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
+  if (m.t === 'error') { // a rematch D1 could not make: the player's ask is off, so the button asks again
+    const offers = n.end && m.error === 'down' && n.seat >= 0 ? Object.assign([...n.offers], { [n.seat]: false }) as [boolean, boolean] : n.offers;
+    return keep({ ...n, say: m.message, error: m.error, offers });
+  }
+  if (m.t === 'clock') return keep({ ...n, clock: { left: m.left, away: m.away } });
+  if (m.t === 'end') return keep({ ...n, end: { winner: m.winner, why: m.why }, clock: null });
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync
+  if (m.t === 'rematch') { // with no seat and no code: the player's own ask, sent again until the new match is made
+    if (m.code) return keep({ ...n, next: m.code });
+    const seat = m.seat ?? n.seat, own = m.seat === undefined;
+    if (own && (!n.end || n.next || !n.up)) return keep(n); // not up: it would be lost
+    return keep({ ...n, offers: Object.assign([...n.offers], { [seat]: true }) as [boolean, boolean] }, own ? [m] : []);
+  }
+  if (m.t === 'concede') return keep(n, n.up && !n.end ? [m] : []); // the player's own, from the pause card
   if (m.t === 'mine') {
-    if (!n.up) return keep(n); // the screen is locked: GameScreen bot()
+    if (!n.up || n.end) return keep(n); // the screen is locked: GameScreen bot()
     const s = { ...m.step, turn: n.steps.length };
     return keep({ ...n, steps: [...n.steps, s], aim: null }, [s]);
   }
   if (m.t === 'aiming') return keep(n, n.up ? [{ t: 'aim', turn: n.steps.length, shot: m.shot, ...(m.at && { at: m.at }) }] : []);
   if (m.t === 'shown') return m.turn !== n.shown ? keep(n) : keep(check({ ...n, shown: m.turn + 1, local: Object.assign([...n.local], { [m.turn]: m.hash }) }, m.turn));
-  if (m.t === 'shot' || m.t === 'pick') { // the opponent's, forwarded: the next step, or a sign this client missed one
+  if (m.t === 'shot' || m.t === 'pick' || m.t === 'timeout') { // the opponent's, forwarded, or the server's own: the next step, or a sign this client missed one
     if (m.turn === n.steps.length) return keep({ ...n, steps: [...n.steps, m], aim: null });
     return m.turn > n.steps.length ? resync : keep(n);
   }

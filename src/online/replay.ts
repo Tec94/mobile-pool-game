@@ -2,7 +2,7 @@
 // server's official table, the client's check of it, and the hash both sides compare after every step. In
 // exact.test.mjs's list of files that may use only the engine's exact maths.
 import { type Ball, breakSpot, CUE, type Cue, type Ev, type Game, rack, step, strike } from '../physics/engine.ts';
-import { choose, handCue, type Hand, judge, legalSpot, newGame, newRec, type Player, record, setCall, spotBall, type State } from '../rules/rules.ts';
+import { choose, handCue, type Hand, judge, legalSpot, newGame, newRec, type Player, record, setCall, spotBall, type State, timeUp } from '../rules/rules.ts';
 import type { Play, Setup, Step } from './protocol.ts';
 
 // The rules fields that decide the game, in a fixed order. note is the screen's text and a choice's labels are words: a
@@ -32,8 +32,9 @@ export const fits = ({ speed, a, b, elev = 0 }: Play['shot'], brk: boolean, cue:
   speed <= (brk ? cue.breakSpeed : cue.maxSpeed) && a * a + b * b <= cue.tipLimit * cue.tipLimit * (1 + 1e-9) && elev >= 0 && elev <= cue.maxElev;
 const MAX_STEPS = 30000; // as the rules' ahead(): 30 s of table time
 
-// A match's table: the balls, their numbers (ids[i] is ball i's), the rules' state, the frames won and the steps played.
-export interface Table { B: Ball[]; ids: number[]; s: State; score: [number, number]; n: number }
+// A match's table: the balls, their numbers (ids[i] is ball i's), the rules' state, the frames won, the steps played, and
+// how long the last step's balls rolled in ms of table time (an engine step is 1 ms): the next shot clock starts after.
+export interface Table { B: Ball[]; ids: number[]; s: State; score: [number, number]; n: number; roll: number }
 
 // The rack laid before step n: every rack of a match has its own seed (the app draws one offline), from the match's seed
 // and n, so both sides lay the same one. No seed = the engine's fixed rack.
@@ -43,7 +44,7 @@ export const rackAt = (m: Setup, s: State, n: number) => {
   return { B: [mk(x - 1e-3, y), ...r.map(([, bx, by]) => mk(bx, by))], ids: [0, ...r.map(([id]) => id)], s }; // above the head string, not on it, as GameScreen racks
 };
 // Player 0 (the host) breaks the first rack.
-export const begin = (m: Setup): Table => ({ ...rackAt(m, newGame(m.game, 0, m.callAll), 0), score: [0, 0], n: 0 });
+export const begin = (m: Setup): Table => ({ ...rackAt(m, newGame(m.game, 0, m.callAll), 0), score: [0, 0], n: 0, roll: 0 });
 export const matchOver = (m: Setup, t: Table) => Math.max(...t.score) >= m.race;
 // The frame is over and the match is not: the next rack, its break to the other player (WPA 1.3). Laid when the next
 // step comes, or when a player asks for it on the screen: both before step t.n, so both lay the same rack.
@@ -57,6 +58,8 @@ export function placeCue(B: Ball[], x: number, y: number, hand: Hand) {
   return true;
 }
 
+// The frames won, after a ruling.
+const won = (score: [number, number], s: State) => { const x: [number, number] = [...score]; if (s.phase === 'over' && s.winner !== -1) x[s.winner]++; return x; };
 // The table after one step. Throws on a step after the match is over, on a pick the rules do not offer, on a shot while
 // a pick is pending, on a stroke the stock cue cannot play (online is a matched game: both players on the stock CUE, as
 // the engine strikes when given no cue), on a ball in hand the rules do not give or that may not lie there, on a push out
@@ -67,10 +70,11 @@ export function play(m: Setup, t0: Table, p: Step): Table {
   if (p.t === 'pick') {
     if (!t.s.choice?.[p.i]) throw Error('replay: no such choice');
     const s = choose(t.s, p.i);
-    return s.phase === 'break' ? { ...t, ...rackAt(m, s, t.n), n } : { ...t, B, s, n };
+    return s.phase === 'break' ? { ...t, ...rackAt(m, s, t.n), n, roll: 0 } : { ...t, B, s, n, roll: 0 };
   }
   let s = t.s;
   if (s.choice) throw Error('replay: a rules choice is pending');
+  if (p.t === 'timeout') { const r = timeUp(s); return { ...t, B, s: r, n, score: won(t.score, r), roll: 0 }; } // the cue ball at rest where it lies is where the ball in hand starts
   if (!fits(p.shot, s.phase === 'break')) throw Error('replay: the cue cannot play that shot');
   if (p.push && !s.push) throw Error('replay: no push out here');
   if (p.at && !placeCue(B, p.at[0], p.at[1], s.hand)) throw Error('replay: no ball in hand there');
@@ -82,9 +86,7 @@ export function play(m: Setup, t0: Table, p: Step): Table {
   s = judge(s, rec, !!p.push);
   for (const id of s.spot) spotBall(B, t.ids.indexOf(id));
   if (s.hand) handCue(B, s.hand);
-  const score: [number, number] = [...t.score];
-  if (s.phase === 'over' && s.winner !== -1) score[s.winner]++;
-  return { B, ids: t.ids, s, score, n };
+  return { B, ids: t.ids, s, score: won(t.score, s), n, roll: k };
 }
 
 // The hash of the table after plays, from a new game of `game` on the fixed rack, player 0 to break, one frame.

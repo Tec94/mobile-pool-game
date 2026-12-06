@@ -30,8 +30,11 @@ async function setup(t, match = LIVE, accept = true) {
   const connect = async (headers = {}) => (await worker.fetch(new Request(`https://runout.win/api/match?m=${code}`, { headers: { upgrade: 'websocket', ...headers } }), env)).webSocket;
   return { env, DB, h, code, connect };
 }
-const got = ws => ws.got.map(s => JSON.parse(s));
-const take = ws => ws.got.splice(0).map(m => JSON.parse(m)); // the messages so far, and the list emptied
+// The messages so far; the clocks (sent on every change) apart, so a test of something else need not list them.
+// A 'pong' (the runtime's answer to a ping) is not JSON, and not the match server's: left out.
+const msgs = list => list.filter(s => s !== 'pong').map(s => JSON.parse(s));
+const got = ws => msgs(ws.got).filter(m => m.t !== 'clock'), clocks = ws => msgs(ws.got).filter(m => m.t === 'clock');
+const take = ws => msgs(ws.got.splice(0)).filter(m => m.t !== 'clock'); // the messages so far, and the list emptied
 const say = (ws, m) => ws.send(JSON.stringify(m));
 // Both players in: their sockets and what each was sent on joining.
 async function both(s) {
@@ -39,6 +42,10 @@ async function both(s) {
   await say(a, hello(A)); await say(b, hello(B));
   return { a, b, first: [take(a), take(b)] };
 }
+// A player the server closed (their shot clock ran out) back on a new socket, as a live app is 3 s on.
+const back = async (s, id) => { const w = await s.connect(); await say(w, hello(id)); return w; };
+// The shot clock runs out n times; each player it closes comes back at once.
+async function idle(s, w, n) { for (let k = 0; k < n; k++) { await s.h.advance(45_000); for (const i of [0, 1]) if (w[i].readyState === 3) w[i] = await back(s, [A, B][i]); } return w; }
 const hashes = ({ setup, log }) => { let t = begin(setup); return log.map(s => (t = play(setup, t, s), stateHash(t.B, t.s))); };
 
 test('the host waits for the guest; once both are in, each gets the match with its own seat', async t => {
@@ -223,7 +230,7 @@ test('a match takes a handful of sockets at once, not the runtime\'s thousands',
   assert.equal(open.every(Boolean), true);
   const ninth = await worker.fetch(new Request(`https://runout.win/api/match?m=${s.code}`, { headers: { upgrade: 'websocket' } }), s.env);
   assert.deepEqual([ninth.status, ninth.webSocket ?? null], [429, null], 'the ninth is refused');
-  open[0].close(1000);
+  await open[0].close(1000);
   assert.ok(await s.connect(), 'a closed one makes room');
 });
 
@@ -279,13 +286,13 @@ test('a first hello that waits on D1 while the match starts and is played does n
   assert.deepEqual([(await s.h.storage.get('log')).length, got(late).at(-1).log.length], [1, 1]);
 });
 
-test('a result D1 refused past every alarm retry is written at the next hello', async t => {
+test('a result D1 refuses is tried again every 10 s for as long as it is down, and at the next hello', async t => {
   const s = await setup(t, FOULS), { a, b } = await both(s), prepare = s.DB.prepare;
   for (let k = 0; k < 4; k++) await say(k % 2 ? b : a, foul(k));
   s.DB.prepare = sql => { if (sql.startsWith('UPDATE matches')) throw Error('D1 down'); return prepare(sql); };
   await say(a, foul(4));
   await s.h.advance(60 * 60 * 1000);
-  assert.deepEqual([s.h.alarmErrors.length > 1, await s.h.storage.getAlarm()], [true, null], 'the alarm gave up');
+  assert.deepEqual([s.h.alarmErrors, await s.h.storage.getAlarm()], [[], Date.now() + 10_000], 'the alarm does not give up');
   s.DB.prepare = prepare;
   s.h.hibernate();
   await say(await s.connect(), hello(B));
@@ -299,10 +306,12 @@ test('a player whose steps are refused three times is closed out: the opponent i
   const offTable = { ...LIVE.log[3], at: [0.02, 0.02] };
   for (let k = 0; k < 3; k++) { await say(a, offTable); assert.equal(a.closeCode, k < 2 ? null : 4400, `refusal ${k + 1}`); }
   assert.deepEqual(got(a).at(-1).error, 'refused');
-  assert.equal(take(b).filter(m => m.t === 'shot').length, 3, 'forwarded before the ruling, as every step is');
+  const toBob = take(b);
+  assert.equal(toBob.filter(m => m.t === 'shot').length, 3, 'forwarded before the ruling, as every step is');
   const again = await s.connect();
   await say(again, hello(A));
   assert.deepEqual([got(again).map(m => m.error), again.closeCode], [['refused'], 4400], 'a reconnect is closed at its hello: no step of it is forwarded');
+  assert.deepEqual([toBob.filter(m => m.t === 'end'), row(s), await s.h.storage.getAlarm()], [[{ t: 'end', winner: 1, why: 'forfeit' }], { winner: 1, score: '0-0', ended: 1 }, null], 'closed out, Alice loses: Bob is not left waiting');
 });
 
 const declined = s => post(s.env, '/api/invite', { id: B, decline: s.code }), expired = async s => { s.DB.db.prepare('UPDATE matches SET created = 0').run(); };
@@ -316,10 +325,291 @@ for (const [how, end] of [['is turned down', declined], ['runs out', expired]]) 
   assert.deepEqual([got(a).map(m => m.error), a.closeCode], [['gone'], 4400]);
 });
 
+const clock = (left, away = [0, 0]) => ({ t: 'clock', left, away }), row = s => ({ ...s.DB.db.prepare('SELECT winner, score, ended > 0 AS ended FROM matches').get() });
+test('the shot clock: 45 s for each step; run out, the server plays the foul (or the first option of a pick) and both get it and its ruling', async t => {
+  const s = await setup(t), a = await s.connect(), b = await s.connect();
+  await say(a, hello(A)); await say(b, hello(B));
+  assert.deepEqual([clocks(a), clocks(b)], [[clock(45_000)], [clock(45_000)]], 'it starts with the match');
+  await s.h.advance(44_000);
+  await say(a, LIVE.log[0]); // in time: Bob owes the pick, and his clock starts once the break's balls rest
+  const roll = play(LIVE.setup, begin(LIVE.setup), LIVE.log[0]).roll;
+  assert.deepEqual([roll > 0, clocks(b).at(-1)], [true, clock(45_000 + roll)]);
+  take(a); take(b); s.h.hibernate(); // the deadline is in storage
+  await s.h.advance(roll + 44_999);
+  assert.deepEqual(take(a), []);
+  await s.h.advance(1);
+  const H = hashes({ ...LIVE, log: [...LIVE.log.slice(0, 2), { t: 'timeout', turn: 2 }] });
+  const picked = [LIVE.log[1], { t: 'turn', turn: 1, stateHash: H[1], nextPlayer: 1, fouls: [0, 0] }];
+  assert.deepEqual([take(a), take(b), b.closeCode], [picked, picked, 4000], 'the pick, to both: play it as it lies');
+  await back(s, B);
+  await s.h.advance(45_000);
+  assert.deepEqual(take(a), [{ t: 'timeout', turn: 2 }, { t: 'turn', turn: 2, stateHash: H[2], nextPlayer: 0, fouls: [0, 0] }], 'the shot: a foul');
+  assert.deepEqual(await s.h.storage.get('log'), [...LIVE.log.slice(0, 2), { t: 'timeout', turn: 2 }]);
+  const late = await back(s, B);
+  await say(late, LIVE.log[2]); // too late
+  assert.deepEqual(got(late).filter(m => m.t === 'error').map(m => m.error), ['turn']);
+});
+
+test('a match the shot clock ends is over for both, and its result goes in the matches row', async t => {
+  const s = await setup(t, FOULS), { a: a0, b: b0 } = await both(s), [a, b] = await idle(s, [a0, b0], 5); // the host's third foul in a row loses the race to 1
+  assert.deepEqual(take(b).slice(-2), [{ t: 'turn', turn: 4, stateHash: hashes({ ...FOULS, log: [0, 1, 2, 3, 4].map(turn => ({ t: 'timeout', turn })) })[4], nextPlayer: 1, fouls: [3, 2] }, { t: 'end', winner: 1, why: 'played' }]);
+  assert.deepEqual(row(s), { winner: 1, score: '0-1', ended: 1 });
+  assert.equal(await s.h.storage.getAlarm(), null, 'no clock runs after the end');
+  await say(a, foul(5));
+  assert.equal(got(a).at(-1).error, 'over');
+});
+
+test('a result D1 refuses when the alarm ends the match goes in at the alarm 10 s on: no retry is lost to the alarm deleted', async t => {
+  const s = await setup(t, FOULS), { a: a0, b: b0 } = await both(s), prepare = s.DB.prepare;
+  s.DB.prepare = sql => { if (sql.startsWith('UPDATE matches')) throw Error('D1 down'); return prepare(sql); };
+  const [a] = await idle(s, [a0, b0], 5); // the shot clock ends the match, and the write fails
+  assert.equal(got(a).at(-1).t, 'end');
+  s.DB.prepare = prepare;
+  await s.h.advance(10_000);
+  assert.deepEqual(row(s), { winner: 1, score: '0-1', ended: 1 });
+  assert.equal(await s.h.storage.getAlarm(), null);
+});
+
+const ends = ws => got(ws).filter(m => m.t === 'end');
+test('a player gone mid-match has 60 s: the friend is told, the clock of the step they owe stops, and a hello in time picks the match up with the time it had', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await s.h.advance(10_000);
+  await a.drop(); // Alice owes the break
+  assert.deepEqual(clocks(b).at(-1), clock(0, [60_000, 0]));
+  await s.h.advance(59_999);
+  assert.deepEqual([take(b), await s.h.storage.get('end')], [[], undefined], 'no foul and no forfeit');
+  const again = await s.connect();
+  await say(again, hello(A));
+  assert.deepEqual(got(again).map(m => m.t), ['sync']);
+  assert.deepEqual([clocks(again).at(-1), clocks(b).at(-1)], [clock(35_000), clock(35_000)]);
+  await s.h.advance(34_999);
+  assert.deepEqual(take(b), []);
+  await s.h.advance(1);
+  assert.deepEqual(take(b)[0], { t: 'timeout', turn: 0 });
+});
+
+test('dropping and coming back buys no time: the shot clock goes on from where it stopped, and the grace is one budget for the match', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  let alice = a;
+  for (let k = 0; k < 2; k++) { // Alice's break: 44 s used, then gone 20 s each time
+    await s.h.advance(k ? 0 : 44_000);
+    await alice.drop(); await s.h.advance(20_000);
+    alice = await s.connect(); await say(alice, hello(A));
+  }
+  assert.deepEqual(clocks(b).at(-1), clock(1000), 'the second after 44 s, not a fresh 45');
+  await s.h.advance(1000); // the foul
+  await alice.drop(); // and gone again
+  assert.deepEqual(clocks(b).at(-1).away, [20_000, 0], '40 s of her 60 used');
+  assert.deepEqual(take(b).map(m => m.t).slice(-2), ['timeout', 'turn']);
+  await s.h.advance(19_999);
+  assert.deepEqual(ends(b), []);
+  await s.h.advance(1);
+  assert.deepEqual(ends(b), [{ t: 'end', winner: 1, why: 'forfeit' }]);
+});
+
+test('an alarm run with nothing due (the runtime may run one twice) sets the alarm again to the next deadline', async t => {
+  const s = await setup(t), { a } = await both(s), at = Date.now() + 45_000;
+  await s.h.storage.setAlarm(Date.now() + 1000);
+  await s.h.advance(1000);
+  assert.equal(await s.h.storage.getAlarm(), at);
+  await s.h.advance(44_000);
+  assert.deepEqual(got(a).at(-1).t, 'turn', 'the foul at 45 s');
+});
+
+test('a player who lets the shot clock run out three times in a row loses by forfeit: two idle players do not play on for ever', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  const w = await idle(s, [a, b], 4); // Alice's break, Bob's pick and shot, Alice's ball in hand
+  assert.deepEqual(ends(w[0]), []);
+  await idle(s, w, 1); // Bob's third
+  assert.deepEqual([ends(w[0]), (await s.h.storage.get('log')).length], [[{ t: 'end', winner: 0, why: 'forfeit' }], 5]);
+});
+
+test('a step of the player\'s own starts their count of clocks run out again', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, LIVE.log[0]);
+  const w = await idle(s, [a, b], 1); // Bob's pick, played for him: his first
+  await say(w[1], LIVE.log[2]); await say(w[0], LIVE.log[3]); // Bob's own shot: back to none
+  await idle(s, w, 3); // Bob, Alice, Bob
+  assert.deepEqual(ends(w[0]), [], 'Bob\'s second since his own shot');
+  await idle(s, w, 2); // Alice, Bob
+  assert.deepEqual(ends(w[0]), [{ t: 'end', winner: 0, why: 'forfeit' }]);
+});
+
+test('a ping is answered pong by the runtime: the app\'s check that its socket still works wakes no match server', async t => {
+  const s = await setup(t), { a } = await both(s);
+  a.got.length = 0;
+  await a.send('ping');
+  assert.deepEqual(a.got, ['pong']);
+});
+
+test('a shot clock run out leaves a live player\'s socket open: its pings answered, they lose no grace and the friend sees no one leave', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  for (let k = 0; k < 2; k++) { await s.h.advance(15_000); await a.send('ping'); } // the app's beat
+  await s.h.advance(15_000); // Alice's break runs out
+  assert.deepEqual([a.readyState, clocks(b).at(-1).away, await s.h.storage.get('grace')], [1, [0, 0], [60_000, 60_000]]);
+  assert.deepEqual(got(b).filter(m => m.t === 'turn').length, 1, 'the timeout was played');
+});
+
+test('a shot clock run out closes a silent player\'s socket, not for good: a live app is back 3 s on, a gone one\'s grace runs', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await s.h.advance(45_000); // Alice's break runs out
+  assert.deepEqual([a.readyState, a.closeCode === 4400, clocks(b).at(-1).away], [3, false, [60_000, 0]]);
+  await s.h.advance(3000);
+  const again = await s.connect(); await say(again, hello(A));
+  assert.deepEqual(clocks(b).at(-1).away, [0, 0], 'back: no forfeit');
+});
+
+test('a host gone before the guest joins is not in: the guest waits with no clock, and the match starts once both are there', async t => {
+  const s = await setup(t), a = await s.connect();
+  await say(a, hello(A)); await a.drop();
+  const b = await s.connect(); await say(b, hello(B));
+  assert.deepEqual([b.got, await s.h.storage.getAlarm()], [[], null], 'no match yet, so no grace to lose it by');
+  const again = await s.connect(); await say(again, hello(A));
+  assert.deepEqual([got(b).map(m => m.t), clocks(b)], [['sync'], [clock(45_000)]]);
+});
+
+test('a host whose app went quiet with its socket open (suspended, no close) is not in either: closed, not for good, and the guest waits', async t => {
+  const s = await setup(t), a = await s.connect();
+  await say(a, hello(A)); await s.h.advance(35_000); // no ping, no hello since
+  const b = await s.connect(); await say(b, hello(B));
+  assert.deepEqual([b.got, await s.h.storage.getAlarm(), a.readyState, a.closeCode], [[], null, 3, 4000]);
+  const again = await s.connect(); await say(again, hello(A));
+  assert.deepEqual([got(b).map(m => m.t), clocks(b)], [['sync'], [clock(45_000)]]);
+});
+
+test('a host still pinging on the waiting screen is in: the match starts when the guest joins', async t => {
+  const s = await setup(t), a = await s.connect();
+  await say(a, hello(A)); await s.h.advance(30_000); await a.send('ping'); await s.h.advance(30_000);
+  const b = await s.connect(); await say(b, hello(B));
+  assert.deepEqual([a.readyState, got(b).map(m => m.t), clocks(b)], [1, ['sync'], [clock(45_000)]]);
+});
+
+test('past 60 s the friend wins by forfeit: both told, the matches row has it, and the player back late gets the result', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await s.h.advance(1000);
+  await b.drop(); // not Bob's step: Alice's clock runs on
+  assert.deepEqual(clocks(a).at(-1), clock(44_000, [0, 60_000]));
+  await s.h.advance(1000);
+  await say(a, hello(A)); // a hello again changes no clock
+  await say(a, LIVE.log[0]); // now Bob owes the pick, and is away: no clock, and his grace runs on
+  assert.deepEqual(clocks(a).slice(-2), [clock(43_000, [0, 59_000]), clock(0, [0, 59_000])]);
+  await s.h.advance(58_999);
+  assert.deepEqual(ends(a), []);
+  await s.h.advance(1);
+  assert.deepEqual([ends(a), row(s)], [[{ t: 'end', winner: 0, why: 'forfeit' }], { winner: 0, score: '0-0', ended: 1 }]);
+  assert.equal(await s.h.storage.getAlarm(), null);
+  const late = await s.connect();
+  await say(late, hello(B));
+  assert.deepEqual(got(late).map(m => m.t), ['sync', 'end']);
+  await say(late, LIVE.log[1]);
+  assert.equal(got(late).at(-1).error, 'over');
+});
+
+test('a forfeit D1 refuses goes in at the alarm 10 s on', async t => {
+  const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+  s.DB.prepare = sql => { if (sql.startsWith('UPDATE matches')) throw Error('D1 down'); return prepare(sql); };
+  await a.drop(); await s.h.advance(60_000); // Alice owes the break: her clock stops, her grace runs
+  assert.deepEqual([ends(b), row(s).ended], [[{ t: 'end', winner: 1, why: 'forfeit' }], null]);
+  s.DB.prepare = prepare;
+  await s.h.advance(10_000);
+  assert.deepEqual([row(s), await s.h.storage.getAlarm()], [{ winner: 1, score: '0-0', ended: 1 }, null]);
+});
+
+test('both gone: no forfeit runs while neither is there; the first one back starts the other\'s 60 s', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await a.drop(); await b.drop();
+  await s.h.advance(10 * 60_000);
+  assert.equal(await s.h.storage.get('end'), undefined);
+  const again = await s.connect();
+  await say(again, hello(A));
+  assert.deepEqual(clocks(again).at(-1), clock(45_000, [0, 60_000]));
+  await say(again, LIVE.log[0]); // Bob owes the pick now, and is away: no clock runs out on Alice
+  await s.h.advance(60_000);
+  assert.deepEqual(ends(again), [{ t: 'end', winner: 0, why: 'forfeit' }]);
+});
+
+test('a player who concedes loses: both told, the matches row has it, and nothing is played after', async t => {
+  const s = await setup(t, LIVE, false), early = await s.connect();
+  await say(early, hello(A)); await say(early, { t: 'concede' });
+  assert.deepEqual(got(early).map(m => m.error), ['wait'], 'not before the match starts');
+  await post(s.env, '/api/invite', { id: B, accept: s.code });
+  const b = await s.connect();
+  await say(b, hello(B));
+  await say(early, LIVE.log[0]);
+  take(early); take(b);
+  await say(b, { t: 'concede' });
+  assert.deepEqual([take(early), take(b)], [[{ t: 'end', winner: 0, why: 'concede' }], [{ t: 'end', winner: 0, why: 'concede' }]]);
+  assert.deepEqual(row(s), { winner: 0, score: '0-0', ended: 1 });
+  assert.equal(await s.h.storage.getAlarm(), null, 'no clock runs after the end');
+  await say(b, LIVE.log[1]); await say(early, { t: 'concede' });
+  await b.drop();
+  assert.deepEqual([await s.h.storage.getAlarm(), clocks(early).length], [null, 0], 'nor a grace');
+  assert.deepEqual([got(b).at(-1).error, got(early).at(-1).error], ['over', 'over']);
+});
+
+test('the shot clock and a grace each run out at their own time; a concede while the friend is away ends the match there', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await b.drop(); // Bob has till 60 s, Alice's break till 45 s
+  await s.h.advance(45_000);
+  assert.deepEqual([take(a).map(m => m.t), ends(a)], [['timeout', 'turn'], []], 'the foul at 45 s, no forfeit yet');
+  const again = await back(s, A); // the foul closed her socket
+  await say(again, { t: 'concede' });
+  await s.h.advance(120_000);
+  assert.deepEqual([ends(again).map(m => m.why), await s.h.storage.getAlarm()], [['concede'], null]);
+});
+
+test('a rematch: asked by one, seen by the other; once both ask, a new match in the matches row, the old guest to break', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, { t: 'rematch' });
+  assert.equal(got(a).at(-1).error, 'on', 'not while the match is on');
+  await say(a, { t: 'concede' });
+  take(a); take(b);
+  await say(b, { t: 'rematch' }); await say(b, { t: 'rematch' }); // a second ask changes nothing
+  assert.deepEqual([take(a), take(b)], [[{ t: 'rematch', seat: 1 }], [{ t: 'rematch', seat: 1 }]]);
+  await say(a, { t: 'rematch' });
+  const made = take(a).at(-1), next = s.DB.db.prepare('SELECT * FROM matches WHERE code != ?').get(s.code), old = s.DB.db.prepare('SELECT * FROM matches WHERE code = ?').get(s.code);
+  assert.deepEqual([made, take(b).at(-1)], [{ t: 'rematch', code: next.code }, { t: 'rematch', code: next.code }]);
+  assert.deepEqual([next.host, next.guest, next.game, next.race, next.call_all, next.accepted > 0, next.winner], [old.guest, old.host, old.game, old.race, old.call_all, true, null]);
+  const late = await s.connect();
+  await say(late, hello(B));
+  assert.deepEqual(got(late).slice(1), [{ t: 'end', winner: 1, why: 'concede' }, { t: 'rematch', seat: 0 }, { t: 'rematch', seat: 1 }, { t: 'rematch', code: next.code }], 'a player back gets it all');
+  await say(late, { t: 'rematch' });
+  assert.equal(s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n, 2, 'one new match');
+});
+
+test('a rematch D1 could not make is made at the next ask', async t => {
+  const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+  await say(a, { t: 'concede' }); await say(a, { t: 'rematch' });
+  s.DB.prepare = sql => { if (sql.startsWith('INSERT INTO matches')) throw Error('D1 down'); return prepare(sql); };
+  await say(b, { t: 'rematch' });
+  assert.deepEqual([got(a).at(-1).error, got(b).at(-1).error, await s.h.storage.get('next')], ['down', 'down', undefined], 'both told: either may ask again');
+  s.DB.prepare = prepare;
+  await say(b, { t: 'rematch' });
+  assert.equal(got(a).at(-1).code, s.DB.db.prepare('SELECT code FROM matches WHERE code != ?').get(s.code).code);
+});
+
+test('a rematch asked again while D1 makes the new match makes no second one', async t => {
+  const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+  await say(a, { t: 'concede' }); await say(a, { t: 'rematch' });
+  let go, there, once = true; const gate = new Promise(r => { go = r; }), waiting = new Promise(r => { there = r; });
+  s.DB.prepare = sql => { const q = prepare(sql); return sql.startsWith('INSERT INTO matches') && once && !(once = false) ? { bind: (...v) => ({ run: async () => { there(); await gate; return q.bind(...v).run(); } }) } : q; };
+  const bob = s.h.obj.webSocketMessage(b.peer, JSON.stringify({ t: 'rematch' }));
+  await waiting;
+  await s.h.obj.webSocketMessage(a.peer, JSON.stringify({ t: 'rematch' })); // in while the insert waits
+  go(); await bob;
+  assert.equal(s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n, 2);
+});
+
+test('a player on another build is refused at the hello and never seated: the friend waits, no match starts out of step', async t => {
+  const s = await setup(t), a = await s.connect(), b = await s.connect();
+  await say(a, hello(A)); await say(b, { ...stale[0], id: B });
+  assert.deepEqual([got(b).map(m => m.error), b.closeCode, got(a), await s.h.storage.get('joined')], [['version'], 4400, [], [true, false]]);
+});
+
 // Live aim (#251): relayed to the opponent as it comes, at most 10 a second, and never stored, so the object still sleeps.
 test('an aim goes to the opponent only, at most every 100 ms, touching no storage and setting no alarm', async t => {
   const s = await setup(t), { a, b } = await both(s), c = await s.connect(), aim = (ang, turn = 0) => ({ t: 'aim', turn, shot: { ang, speed: 3, a: 0, b: 0.1 } });
-  const touched = [];
+  const touched = [], alarm = await s.h.storage.getAlarm(); // the break's shot clock
   for (const k of ['get', 'put', 'delete', 'list', 'setAlarm']) { const f = s.h.storage[k]; s.h.storage[k] = (...v) => { touched.push(k); return f(...v); }; }
   await say(a, aim(0.1));
   await say(a, aim(0.2)); // 0 ms on: dropped
@@ -333,7 +623,7 @@ test('an aim goes to the opponent only, at most every 100 ms, touching no storag
   await say(a, aim(0.5, 7)); // any turn: the opponent's app drops one that is not for the step now
   await say(a, aim(0.6, 7));
   assert.deepEqual(take(b), [aim(0.5, 7)]);
-  assert.deepEqual([touched, await s.h.storage.getAlarm()], [[], null]);
+  assert.deepEqual([touched, await s.h.storage.getAlarm()], [[], alarm]);
   await say(c, aim(0.1));
   assert.deepEqual([got(c).map(m => m.error), c.closeCode, take(b)], [['hello'], 4400, []], 'an unseated socket that aims is closed, as for a step');
 });
