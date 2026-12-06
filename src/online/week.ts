@@ -4,7 +4,7 @@
 // engine's exact maths.
 import type { State } from '../rules/rules.ts';
 import type { Play } from './protocol.ts';
-import { play, start } from './replay.ts';
+import { begin, play } from './replay.ts';
 
 // The week of a time (ms): the date of its Monday, UTC, 'YYYY-MM-DD'.
 export const weekKey = (ms: number) => new Date(ms - ((new Date(ms).getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
@@ -28,10 +28,11 @@ export const split = (score: number): [number, number] | null => (score ? [Math.
 // (replay.ts play), with no play after it ended. A visit is 17 plays at most (each one after the break pots a ball), so
 // a forged log is played no further than that.
 export function run(seed: number, plays: Play[]) {
-  const { B, ids, s: s0 } = start(8, seed);
-  let s = s0;
+  const m = { game: 8 as const, race: 1, callAll: true, seed };
+  let t = begin(m);
   try {
-    for (const p of plays) { if (ended(s)) return null; s = play(B, ids, s, p); }
+    for (const [turn, p] of plays.entries()) { if (ended(t.s)) return null; t = play(m, t, { t: 'shot', turn, ...p }); }
   } catch { return null; }
+  const s = t.s;
   return ended(s) ? { score: points(s, plays.length), balls: 15 - s.balls.length, shots: plays.length } : null;
 }

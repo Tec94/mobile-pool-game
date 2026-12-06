@@ -95,3 +95,17 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- scores, buckets, clears and zones are not on the live DB yet. Run before the app uses them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/score and /api/board answer 503.
+
+-- Live friend matches (#249). code = the match's id (8 chars, same alphabet as the ids): the match server's name and the
+-- only id in its socket's URL. host and guest = public ids (players.pid); game 8 or 9; race = frames to win; call_all 1 =
+-- call every shot, 0 = call the 8 only; seed = where the match's racks come from (src/online/replay.ts). An invite until
+-- the guest accepts it (accepted = ms since 1970, NULL before): a host has one open invite, a newer one replaces it, and a
+-- declined or taken back one is deleted. created = ms since 1970: an open invite older than an hour is no longer shown.
+-- winner = the seat that won the match (0 the host, 1 the guest), score = the frames as "host-guest", ended = ms since
+-- 1970: written by the match server when the match ends.
+CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER);
+CREATE INDEX IF NOT EXISTS matches_guest ON matches (guest, accepted);
+CREATE INDEX IF NOT EXISTS matches_host ON matches (host, accepted);
+-- matches is not on the live DB yet. Run before the app uses it (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then /api/invite and /api/invites answer 503, and the match server refuses every player.
