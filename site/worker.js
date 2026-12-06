@@ -1,4 +1,4 @@
-import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SAY_MS, SHOT_MS, GRACE_MS, TERMS, VIEWS } from '../src/online/protocol.ts';
+import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SAY_MS, SHOT_MS, GRACE_MS, TERMS, TO_QUEUE, VIEWS, WIDE_MS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkChat, checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
@@ -7,7 +7,7 @@ import { run as visit, weekKey, weekSeed } from '../src/online/week.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
 import { dailyPick, isDay } from '../src/daily/daily.ts';
 import { CUPS } from '../src/tournament/bracket.ts';
-import { FEATS } from '../src/progress/profile.ts';
+import { FEATS, levelOf } from '../src/progress/profile.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -247,8 +247,8 @@ async function players(path, body, env, ip, say) {
   if (band !== null && !BANDS.includes(band)) return say({ error: 'body' }, 400);
   if (picked && 'reason' in picked) return say({ error: 'name', reason: picked.reason }, 400);
   if (await gone(DB, id)) return say(MERGED, 410);
-  // shortcut: the server does not ask RevenueCat whether this player has the unlock; the queue and match servers check
-  // it when they take a player (#249, #255), and nothing here is worth more than a name.
+  // shortcut: the server does not ask RevenueCat whether this player has the unlock; the queue server checks it when it
+  // takes a player (#255, unlocked()), the match server does not yet, and nothing here is worth more than a name.
   const accept = body.terms === TERMS; // a call that accepts the terms makes the profile; any other needs them accepted already
   const had = await DB.prepare('SELECT terms FROM players WHERE id = ?').bind(id).first();
   if (!accept && had?.terms !== TERMS) return say({ error: 'terms' }, 403);
@@ -366,6 +366,8 @@ const rc = (env, path, init = {}) => fetch(`https://api.revenuecat.com/v2/projec
   { ...init, headers: { authorization: `Bearer ${env.RC_SECRET}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000) });
 // The project's only entitlement is full (entla34ce55f09), so the first page of the list holds it. null = never seen.
 const owns = async (env, id) => { const r = await rc(env, `/${id}`); if (r.status === 404) return null; if (!r.ok) throw Error('store'); return !!(await r.json())?.active_entitlements?.items?.some(e => e?.entitlement_id === 'entla34ce55f09'); };
+// The player (secret id, RevenueCat's app user id) has the unlock. Fails closed as moveUnlock: no key throws; 'off', everyone has it.
+const unlocked = async (env, id) => { if (env.RC_SECRET === 'off') return true; if (!env.RC_SECRET) throw Error('RC_SECRET unset'); return !!(await owns(env, id)); };
 
 const live = 'AND NOT EXISTS (SELECT 1 FROM merged WHERE id = ?)'; // a statement's guard: that id is not dropped
 // POST /api/signin { id, provider, token?, email?, code?, keep?, band? } (#258). The login's id is answered; a login another id
@@ -517,8 +519,8 @@ export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FR
 // invite (answers { match: code }), { id, decline: code } turns one down or takes back the player's own (answers the list).
 // Called from saves(), like friends(). An invite is a matches row (schema.sql) that is not accepted yet; a blocked player
 // gets the answer a stranger gets.
-// shortcut: no server check of the unlock (players() says why); the app opens Online only with it. Upgrade with a
-// RevenueCat check at the invite when the queue servers (#255) need one too.
+// shortcut: no server check of the unlock (players() says why); the app opens Online only with it. Upgrade with
+// unlocked() (the queue server's check, #255) at the invite if invites without the unlock show up.
 const OPEN_MS = 60 * 60 * 1000; // an invite left open longer is not shown and cannot be taken
 async function invites(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID);
@@ -721,6 +723,8 @@ async function match(req, env) {
   server.accept(); server.send(JSON.stringify({ t: 'error', error, message: ERR[error] })); server.close(k ? 1011 : 4400, error);
   return new Response(null, { status: 101, webSocket: client });
 }
+// GET /api/queue with Upgrade: websocket: the socket to the quick queue (Queue below).
+async function queue(req, env) { return (await upgrade(req, env)) ?? env.QUEUE.get(env.QUEUE.idFromName(QUEUE)).fetch(req); }
 
 // The match server (#249): one Durable Object a match, named by its code. It is the referee: it keeps the official table
 // (src/online/replay.ts) in its storage, forwards each step to the opponent before it plays it, then plays it with the
@@ -739,7 +743,7 @@ const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello f
   turn: 'It is not your turn.', on: 'The match is still on.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
-  replaced: 'This match is open on another screen.',
+  replaced: 'This match is open on another screen.', locked: 'Online play needs the full game.', terms: 'Accept the online terms to play online.',
   words: 'That message was not sent. Say it another way.', chat: 'Only quick chat is on in this match.', slow: 'Wait a moment before the next message.', muted: 'Your typed chat is off. Quick chat still works.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
 const TEENS = ['13to15', '16to17', 'adult']; // the bands typed chat is for
 // A socket's chat lines at most one in SAY_MS less SAY_SLACK: the app waits SAY_MS (protocol.ts) from the tap, so a first
@@ -1024,6 +1028,150 @@ export class Match {
   }
 }
 
+// The quick queue (#255): one Durable Object (named QUEUE) for casual 8-ball, a socket a player. A player's first message
+// is a hello: this version only (an older app gets the version close, as at the match server, so only one version meets
+// here; a newer one tries again until this server is updated), the secret id of a player who took the terms and is not
+// merged, whose RevenueCat customer has the unlock (checked here: the app's word is not taken), and whose level is the
+// saved profile's (the server's, not a claim; no save: level 1, as most new players are). Two waiting players are paired
+// when their levels are within gap() of the longer wait of the two, which is anyone from WIDE_MS; never a blocked pair,
+// and only live apps (a ping in the last STALE_MS: a quiet one is let go). A wait counts from the player's first join:
+// one back within KEEP_MS of their socket going waits on from it. A pair is an accepted matches row, as an invite taken,
+// and both get its code ({ t: 'match' }); the match server (Match) then plays it, with quick chat only, as for any two
+// who are not friends. leave takes a player out ({ t: 'left' }); one being paired gets the match, or left if the pair
+// fails. A player is their socket's attachment ({ at: their hello, or the socket's start before it; hello: one is being
+// checked; pid, level, since: their first join; taken: when a pair with them began; leaving: they asked to leave
+// meanwhile }); storage keeps each player's first join (key p:<pid>, { since, gone: when their last socket went }).
+// Hibernation API only, no timers: while two or more wait, the alarm makes a pass every TICK, as the gap grows.
+// shortcut: one object for every player, and a pass asks D1 about each pair it tries; shard the queue by region or
+// level band when it holds more than a few hundred players at once.
+// shortcut: a player who goes after the match is sent (the app leaves the queue in the background, so only in the
+// moment between) leaves the other on "Waiting for your opponent" until they leave it; end a queue match whose player
+// never came when players report it.
+const QUEUE = 'quick8', TICK = 2000;
+// A socket with no hello by HELLO_MS is let go, and one whose hello is still being checked by STUCK_MS (D1 has no timeout).
+const HELLO_MS = 10_000, STUCK_MS = 30_000;
+const TAKEN_MS = 15_000; // a pair being made longer (D1 hung) no longer holds its players: a leave is answered
+const KEEP_MS = 60_000; // a player's first join, kept this long after their socket went
+// The sockets the queue holds: past a few hundred players a pass's D1 calls make it slow (the shortcut above), so 500 is
+// near where it should be sharded, and a flood of sockets that never say hello cannot grow it. A refused app tries again 3 s on.
+const CAP = 500;
+// The level gap allowed after waiting ms: 3 at once, a level more every 2 s, anyone from WIDE_MS.
+const gap = ms => (ms >= WIDE_MS ? Infinity : 3 + ms / 2000);
+const taken = a => Date.now() - (a?.taken || -Infinity) < TAKEN_MS;
+const QERR = { ...ERR, replaced: 'Quick match is open on another screen.', down: 'The queue could not answer. Trying again…' };
+export class Queue {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
+  async fetch() {
+    this.sweep();
+    // Open ones only: a closed one is listed until the app answers.
+    if (this.ctx.getWebSockets().filter(w => w.readyState === OPEN).length >= CAP) return Response.json({ error: 'full' }, { status: 429, headers: API });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ at: Date.now() });
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  // Sockets with no hello in HELLO_MS, or with their hello checked longer than STUCK_MS, are let go: the app tries again.
+  sweep() {
+    for (const w of this.ctx.getWebSockets()) { const a = w.deserializeAttachment(); if (w.readyState === OPEN && !a?.pid && (a?.hello ? Date.now() - a.hello > STUCK_MS : Date.now() - a?.at > HELLO_MS)) w.close(4000, 'hello'); }
+  }
+  // The players in the queue: past their hello, open, and not being paired.
+  waiting() { return this.ctx.getWebSockets().filter(w => w.readyState === OPEN && w.deserializeAttachment()?.pid && !taken(w.deserializeAttachment())); }
+  // The player of w, out: their first join is kept KEEP_MS, unless another socket of theirs is still open.
+  async bye(w, a = w.deserializeAttachment()) {
+    if (a?.pid && !this.ctx.getWebSockets().some(x => x !== w && x.readyState === OPEN && x.deserializeAttachment()?.pid === a.pid)) await this.ctx.storage.put(`p:${a.pid}`, { since: a.since, gone: Date.now() });
+  }
+  // w closed by the queue, out of it at once: the close the app answers with may come after the player's next match, and
+  // then must not keep this search's first join (bye). keep = it is kept now, as for a close the app made.
+  async out(w, code, reason, keep) {
+    const a = w.deserializeAttachment();
+    if (w.readyState === OPEN) { w.serializeAttachment({}); w.close(code, reason); }
+    if (keep) await this.bye(w, a);
+  }
+  async webSocketMessage(ws, text) {
+    const no = (error, code = 4400) => { send(ws, { t: 'error', error, message: QERR[error] }); return this.out(ws, code, error, true); }; // 4400: the app does not reconnect; 1011: it does
+    let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
+    if (typeof m === 'string' || !TO_QUEUE.has(m.t)) return no('bad');
+    const at = ws.deserializeAttachment();
+    if (m.t === 'leave') {
+      if (taken(at)) return ws.serializeAttachment({ ...at, leaving: true }); // the match is on its way; make() says left if it fails
+      send(ws, { t: 'left' }); return this.out(ws, 1000, 'left', true);
+    }
+    if (at?.pid || at?.hello) return; // in already, or its hello is being checked
+    ws.serializeAttachment({ ...at, hello: Date.now() }); // before the first wait: another hello meanwhile changes nothing
+    if (!current(m)) return m.v > PROTOCOL ? no('later', 1011) : no('version');
+    const id = upper(m.id, ID);
+    if (!id) return no('bad');
+    let me, mine, since;
+    try {
+      if (await gone(this.env.DB, id)) return no('merged');
+      me = await this.env.DB.prepare("SELECT p.pid, p.terms, json_extract(s.data, '$.profile') AS profile FROM players p LEFT JOIN saves s ON s.id = p.id WHERE p.id = ?").bind(id).first();
+      if (me?.terms !== TERMS) return no('terms');
+      if (!(await unlocked(this.env, id))) return no('locked');
+      const was = await this.ctx.storage.get(`p:${me.pid}`);
+      if (ws.readyState !== OPEN) return; // gone while D1 and RevenueCat answered
+      mine = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === OPEN && w.deserializeAttachment()?.pid === me.pid);
+      // The older socket is being paired (one player, one pair): this one tries again in 3 s, by when that pair is made or failed.
+      if (mine.some(w => taken(w.deserializeAttachment()))) return no('down', 1011);
+      const now = Date.now(); since = was && !(now - was.gone > KEEP_MS) ? was.since : now;
+      await this.ctx.storage.put(`p:${me.pid}`, { since });
+    } catch { return no('down', 1011); }
+    let xp; try { xp = JSON.parse(me.profile)?.xp; } catch {}
+    ws.serializeAttachment({ at: Date.now(), pid: me.pid, level: levelOf(Number.isFinite(xp) ? xp : 0).level, since });
+    // The player's older socket (half dead after a network change, or another screen) is closed for good.
+    for (const w of mine) { send(w, { t: 'error', error: 'replaced', message: QERR.replaced }); await this.out(w, 4400, 'replaced'); }
+    return this.pair();
+  }
+  // A pairing pass, one at a time: a pass waits on D1, and messages come in meanwhile.
+  pair() { const p = (this.line ?? Promise.resolve()).then(() => this.pass()); this.line = p.catch(() => {}); return p; }
+  // Every pair it may, the longest waiting first; then the alarm, while two or more still wait.
+  async pass() {
+    this.sweep();
+    for (const w of this.waiting()) if (!alive(this.ctx, w)) await this.out(w, 4000, 'quiet', true); // gone with no close; not for good: an app still there is back 3 s on
+    // First joins past KEEP_MS, and any whose player has no socket and no close was heard (128: storage's limit a call).
+    const now = Date.now(), pids = new Set(this.ctx.getWebSockets().map(w => w.deserializeAttachment()?.pid));
+    const old = [...(await this.ctx.storage.list({ prefix: 'p:' }))].filter(([k, v]) => (v.gone ? now - v.gone > KEEP_MS : !pids.has(k.slice(2)))).map(([k]) => k);
+    if (old.length) await this.ctx.storage.delete(old.slice(0, 128));
+    const list = this.waiting().sort((x, y) => x.deserializeAttachment().since - y.deserializeAttachment().since), used = new Set();
+    pairs: for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length && !used.has(list[i]) && list[i].readyState === OPEN; j++) {
+      const a = list[i], b = list[j], x = a.deserializeAttachment(), y = b.deserializeAttachment();
+      if (used.has(b) || b.readyState !== OPEN || Math.abs(x.level - y.level) > gap(Date.now() - x.since)) continue; // x waited the longer
+      try { if (await blocked(this.env.DB, x.pid, y.pid)) continue; if (await this.make(a, b)) used.add(a).add(b); } catch { break pairs; } // D1 down: the alarm tries again
+    }
+    if (this.waiting().length >= 2) await this.ctx.storage.setAlarm(Date.now() + TICK); else await this.ctx.storage.deleteAlarm();
+  }
+  // An accepted match for the two, its code to both, and both let go. false = none, one left meanwhile; D1 failed throws.
+  // Either way one who asked to leave meanwhile is told left.
+  async make(a, b) {
+    const set = (w, k, v) => { if (w.readyState === OPEN) w.serializeAttachment({ ...w.deserializeAttachment(), [k]: v }); };
+    if (![a, b].every(w => w.readyState === OPEN && w.deserializeAttachment()?.pid && !taken(w.deserializeAttachment()))) return false;
+    const DB = this.env.DB, code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0], now = Date.now();
+    set(a, 'taken', now); set(b, 'taken', now); // a leave now waits for the match
+    try {
+      await run(DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted) VALUES (?, ?, ?, 8, 1, 1, ?, ?, ?)')
+        .bind(code, a.deserializeAttachment().pid, b.deserializeAttachment().pid, seed, now, now));
+      if (a.readyState !== OPEN || b.readyState !== OPEN) { // the other waits on
+        // Not kept: an accepted match lets each report the other (friends()). Logged if the delete fails, as no one plays it.
+        await run(DB.prepare('DELETE FROM matches WHERE code = ?').bind(code)).catch(e => console.error('queue: match', code, 'not taken back:', e?.message));
+        throw Error('gone');
+      }
+    } catch (e) {
+      for (const w of [a, b]) {
+        set(w, 'taken', 0);
+        if (w.readyState === OPEN && w.deserializeAttachment().leaving) { send(w, { t: 'left' }); await this.out(w, 1000, 'left', true); }
+      }
+      if (e?.message !== 'gone') throw e;
+      return false;
+    }
+    await this.ctx.storage.delete([a, b].map(w => `p:${w.deserializeAttachment().pid}`)); // the search is over: a new one waits from its start
+    for (const w of [a, b]) { send(w, { t: 'match', match: code }); await this.out(w, 1000, 'match'); }
+    return true;
+  }
+  alarm() { return this.pair(); }
+  webSocketClose(ws, code, reason) { closed(ws, code, reason); return this.bye(ws); }
+  // A failed socket's close may throw: the player's first join is kept all the same.
+  webSocketError(ws) { try { closed(ws, 1011, ''); } catch {} return this.bye(ws); }
+}
+
 async function human(token, req, env) {
   if (typeof token !== 'string' || !token || token.length > 2048) return false;
   const body = new FormData();
@@ -1097,6 +1245,7 @@ export default {
     const methods = SAVE_PATHS[pathname];
     if (methods) return methods.includes(req.method) ? saves(req, env) : new Response(`${methods.join(' or ')} only`, { status: 405, headers: { ...API, allow: methods.join(', ') } });
     if (pathname === '/api/match') return req.method === 'GET' ? match(req, env) : new Response('GET only', { status: 405, headers: { ...API, allow: 'GET' } });
+    if (pathname === '/api/queue') return req.method === 'GET' ? queue(req, env) : new Response('GET only', { status: 405, headers: { ...API, allow: 'GET' } });
     if (pathname === '/api/version') return ['GET', 'POST'].includes(req.method) ? version(req) : new Response('GET or POST only', { status: 405, headers: { ...API, allow: 'GET, POST' } });
     if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     // A Series short path (runout.win/spin) carries its Ref to the page.

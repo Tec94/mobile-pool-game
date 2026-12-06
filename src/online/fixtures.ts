@@ -23,6 +23,7 @@ export const valid: Msg[] = [
   { t: 'rematch', code: 'ABCD2345' },
   { t: 'aim', turn: 2, shot: { ang: -1.2, speed: 3, a: 0.1, b: -0.2, elev: 0.3 } },
   { t: 'aim', turn: 0, shot: { ang: 0, speed: 3, a: 0, b: 0 }, at: [0.5, 0.6] },
+  { t: 'leave' }, { t: 'left' }, { t: 'match', match: 'ABCD2345' },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
 const sync = { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
@@ -49,6 +50,7 @@ export const invalid: unknown[] = [
   { t: 'clock', left: 0, away: [0, 60001] }, { t: 'end', winner: 2, why: 'played' }, { t: 'end', winner: 0, why: 'quit' }, { t: 'concede', seat: 0 },
   { t: 'rematch', seat: 2 }, { t: 'rematch', code: 'abc' }, { t: 'rematch', code: 'ILOU2345' },
   { t: 'aim', shot: shot.shot }, { t: 'aim', turn: 1 }, { t: 'aim', turn: 1, shot: { ...shot.shot, speed: NaN } }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5, -0.1] }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5] },
+  { t: 'leave', now: true }, { t: 'left', seat: 0 }, { t: 'match' }, { t: 'match', match: 'abcd2345' }, { t: 'match', match: 'ILOU2345' }, { t: 'match', match: 5 },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];
 // Hellos from a build that plays a different table: another protocol, or other physics.
