@@ -532,8 +532,8 @@ async function invites(path, body, env, say) {
 // Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
 // replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
 // and Unbeaten streak, or { id, week, plays }, one visit on the weekly table (#263), replayed before it counts
-// (src/online/week.ts run, this week only); answers { ok: true }. POST /api/week { id } answers this week, its rack seed
-// and last week. POST /api/board { id, board, view, n, last? } answers a Standing (the shapes are in
+// (src/online/week.ts run, this week only); answers { ok: true }. POST /api/week { id } answers this week and its rack
+// seed. POST /api/board { id, board, view, n, last? } answers a Standing (the shapes are in
 // src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board
 // strictly ahead of the player below it (pct, a whole percent, rounded up to at most 99: the player is on the board too); in the friends view the rank among those friends. Called from saves(),
 // like players(), so the same origin, SAVES limit, 1 KB cap (8 KB for a score) and 503 apply. Names go through shown(); the secret id never leaves.
@@ -589,7 +589,7 @@ async function boards(path, body, env, say) {
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no boards, its devices are asked to sign in
   const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
-  if (path === '/api/week') { const week = weekKey(now); return say({ week, seed: weekSeed(week), last: weekKey(now - WEEK) }); }
+  if (path === '/api/week') { const week = weekKey(now); return say({ week, seed: weekSeed(week) }); }
   if (kind === 'week') { // only this week takes scores; the best one stays (UP), its earliest time first
     if (body.week !== weekKey(now)) return say({ error: 'week' }, 409);
     const r = visit(weekSeed(body.week), body.plays);

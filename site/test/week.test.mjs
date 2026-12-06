@@ -27,7 +27,7 @@ test('the week and its seed come from the server: the same all week, new on Mond
   assert.ok(isWeek(w), JSON.stringify(w));
   assert.deepEqual(w, THIS_WEEK);
   at('2026-12-06T23:59:59Z'); assert.deepEqual((await call(env, '/api/week', { id: a.id }))[1], w);
-  at('2026-12-07T00:00:00Z'); assert.deepEqual((await call(env, '/api/week', { id: a.id }))[1], { week: '2026-12-07', seed: 4013342574, last: '2026-11-30' });
+  at('2026-12-07T00:00:00Z'); assert.deepEqual((await call(env, '/api/week', { id: a.id }))[1], { week: '2026-12-07', seed: 4013342574 });
 });
 
 const board = async (env, p, more = {}) => { const r = await call(env, '/api/board', { id: p.id, board: 'week', view: 'top', n: 10, ...more }); if (r[0] === 200) assert.ok(isStanding(r[1]), JSON.stringify(r[1])); return r; };

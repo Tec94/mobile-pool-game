@@ -23,7 +23,7 @@ async function ask<T>(api: Api, path: string, body: object, is: (b: unknown) => 
 }
 // last = last week's weekly board.
 export const board = (api: Api, id: string, b: Board, view: View, n: number, last?: true) => ask(api, '/api/board', { id, board: b, view, n, ...(last && { last }) }, isStanding);
-// The weekly table (#263): this week, its rack seed, and last week.
+// The weekly table (#263): this week and its rack seed.
 export const week = (api: Api, id: string) => ask(api, '/api/week', { id }, isWeek);
 // What the server made of a score: ok = taken; cue = its copy of the save does not own the cue yet; lost = no answer, or a
 // server error (send it again); no = refused (a replay that failed, a day that is over).

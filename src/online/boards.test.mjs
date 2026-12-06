@@ -25,7 +25,7 @@ test('a board answers its rows and whether it is self-reported; a failure is a s
   for (const b of badStandings) assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE, `a malformed answer: ${JSON.stringify(b)}`);
 });
 
-test('the week answers its rack seed and last week; a failure is a sentence', async () => {
+test('the week answers its rack seed; a failure is a sentence', async () => {
   const { api, sent } = server([200, THIS_WEEK], [403, { error: 'terms' }], [429, { error: 'slow' }], [503, {}], Error('down'), ...badWeekAnswers.map(b => [200, b]));
   assert.deepEqual(await week(api, ID), THIS_WEEK);
   assert.deepEqual(sent, [['https://x/api/week', { id: ID }]]);

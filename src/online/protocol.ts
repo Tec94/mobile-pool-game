@@ -97,6 +97,6 @@ export interface Row { pid: string; name: string; score: number; rank?: number; 
 export interface Standing { board: Board; self: boolean; rows: Row[] }
 export const isStanding = (b: any): b is Standing => typeof b?.board === 'string' && Object.hasOwn(BOARDS, b.board) && typeof b.self === 'boolean'
   && Array.isArray(b.rows) && b.rows.every((r: any) => typeof r?.pid === 'string' && typeof r.name === 'string' && typeof r.score === 'number');
-// POST /api/week { id } answers a Week: this week (its Monday, UTC), its rack seed (week.ts weekSeed), and last week.
-export interface Week { week: string; seed: number; last: string }
-export const isWeek = (w: any): w is Week => typeof w?.week === 'string' && Number.isInteger(w.seed) && typeof w.last === 'string';
+// POST /api/week { id } answers a Week: this week (its Monday, UTC) and its rack seed (week.ts weekSeed).
+export interface Week { week: string; seed: number }
+export const isWeek = (w: any): w is Week => typeof w?.week === 'string' && Number.isInteger(w.seed);
