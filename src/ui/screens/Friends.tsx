@@ -95,12 +95,15 @@ export function Friends({ me, code, back, play }: { me: Me; code: string; back: 
         <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
           {to ? <View style={[{ gap: 6 }, land && { width: 300 }]}>
             {!land && <Txt accessibilityRole="header" numberOfLines={1} style={styles.code}>{`Invite ${to.name}`}</Txt>}
-            {pick([['8-ball', { game: 8 }], ['9-ball', { game: 9 }]])}
+            {/* landscape: game and mode share a row so the panel fits 360 px high without scrolling */}
+            <View style={land ? styles.row : { gap: 6 }}>
+              {pick([['8-ball', { game: 8 }], ['9-ball', { game: 9 }]])}
+              {pick([['Live', { async: false }], ['Turn by turn', { async: true }]])}
+            </View>
             {pick([['Best of 1', { race: 1 }], ['3', { race: 2 }], ['5', { race: 3 }]])}
             {rules.game === 8 && pick([['Call every shot', { callAll: true }], ['The 8', { callAll: false }]])}
             {/* #253: equal = both on the House Cue; own = each player's cue and its stats. Every cue trick is off online */}
             {pick([['Equal cues', { stats: 'equal' }], ['Own cue stats', { stats: 'own' }]])}
-            {pick([['Live', { async: false }], ['Turn by turn', { async: true }]])}
             {rules.async && <Txt style={styles.label}>{WEB || 'A day for each turn. We tell you when it is yours.'}</Txt>}
             {!!say && <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt>}
             <View style={styles.row}>
