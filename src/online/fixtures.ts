@@ -13,6 +13,16 @@ export const valid: Msg[] = [
   { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'A'.repeat(26) },
   { t: 'say', preset: 0 }, { t: 'say', text: 'Nice one!' }, { t: 'said', seat: 1, preset: 7 }, { t: 'said', seat: 0, text: 'gg' },
   { t: 'sync', seat: 0, names: ['Alice', 'Bob'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'muted', game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' },
+  { t: 'timeout', turn: 2 },
+  { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 8, race: 1, callAll: true, seed: 1, log: [{ t: 'timeout', turn: 0 }], hash: '0123456789abcdef' },
+  { t: 'clock', left: 45000, away: [0, 60000] },
+  { t: 'end', winner: 1, why: 'forfeit' },
+  { t: 'concede' },
+  { t: 'rematch' },
+  { t: 'rematch', seat: 1 },
+  { t: 'rematch', code: 'ABCD2345' },
+  { t: 'aim', turn: 2, shot: { ang: -1.2, speed: 3, a: 0.1, b: -0.2, elev: 0.3 } },
+  { t: 'aim', turn: 0, shot: { ang: 0, speed: 3, a: 0, b: 0 }, at: [0.5, 0.6] },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
 const sync = { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
@@ -35,6 +45,10 @@ export const invalid: unknown[] = [
   { ...sync, chat: 'all' }, { ...sync, chat: undefined }, { ...sync, pids: ['A', 'B'] }, { ...sync, pids: undefined },
   { t: 'say' }, { t: 'say', preset: 0, text: 'hi' }, { t: 'say', preset: 8 }, { t: 'say', preset: 1.5 }, { t: 'say', text: 'x'.repeat(81) }, { t: 'say', text: 5 },
   { t: 'said', seat: 0 }, { t: 'said', seat: 2, preset: 0 }, { t: 'said', preset: 0 }, { t: 'said', seat: 1, preset: 0, text: 'hi' },
+  { t: 'timeout', turn: -1 }, { t: 'timeout' }, { t: 'clock', left: -1, away: [0, 0] }, { t: 'clock', left: 75001, away: [0, 0] }, { t: 'clock', left: 0, away: [0] },
+  { t: 'clock', left: 0, away: [0, 60001] }, { t: 'end', winner: 2, why: 'played' }, { t: 'end', winner: 0, why: 'quit' }, { t: 'concede', seat: 0 },
+  { t: 'rematch', seat: 2 }, { t: 'rematch', code: 'abc' }, { t: 'rematch', code: 'ILOU2345' },
+  { t: 'aim', shot: shot.shot }, { t: 'aim', turn: 1 }, { t: 'aim', turn: 1, shot: { ...shot.shot, speed: NaN } }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5, -0.1] }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5] },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];
 // Hellos from a build that plays a different table: another protocol, or other physics.

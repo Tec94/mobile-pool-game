@@ -17,7 +17,7 @@ const post = async (env, path, body) => (await status(env, body, path))[1];
 const reports = env => env.DB.db.prepare('SELECT COUNT(*) AS n FROM reports').get().n;
 const hello = id => ({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id });
 const say = (ws, m) => ws.send(JSON.stringify(m));
-const take = ws => ws.got.splice(0).map(m => JSON.parse(m));
+const take = ws => ws.got.splice(0).map(m => JSON.parse(m)).filter(m => m.t !== 'clock'); // the shot clocks (#250): match.test.mjs
 // Alice invites her friend Bob to setup and he accepts, each in the age band given; friends false = they are no longer
 // friends by the time they meet; before(env, pids) runs before they join. a and b are their sockets (b undefined while
 // guest is false: only Alice is in), sync what each was sent.

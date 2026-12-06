@@ -210,6 +210,9 @@ function light(n: State): State {
   return { ...n, seed, lit: [k, (k + 1) % 6] };
 }
 export function judge(s: State, r: Rec, push = false): State { return light(rule(s, r, push)); }
+// The shot clock ran out (a live match): WPA makes it a standard foul, ruled as a stroke that touched nothing, so the
+// foul's own rules follow: the break's (4.3), the cue ball in hand, the fouls in a row (5.8).
+export const timeUp = (s: State): State => { const n = judge(s, newRec()); return { ...n, note: n.note.replace('no ball hit', 'the shot clock ran out') }; };
 // A whole shot played ahead on a copy of the table, with its ruling (the Seer's Omen). The engine has no randomness, so
 // this is what the shot does. null = the balls did not come to rest within maxSteps.
 export function ahead(B: Ball[], ids: number[], s: State, shot: Shot, stick: Cue, maxSteps = 30000) {
