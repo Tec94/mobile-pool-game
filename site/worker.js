@@ -3,6 +3,7 @@ import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
 import { clears, cueOf } from '../src/online/clear.ts';
+import { run as visit, weekKey, weekSeed } from '../src/online/week.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
 import { dailyPick, isDay } from '../src/daily/daily.ts';
 import { CUPS } from '../src/tournament/bracket.ts';
@@ -140,7 +141,8 @@ async function read(body, max = MAX) {
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
 const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // settings are per device: never synced
 // 256 KB: a maxed save is 27 KB at 3 years and the Daily history adds about 7 KB a year.
-const SAVE_MAX = 256 * 1024, SMALL = 1024, CODE_MS = 10 * 60 * 1000, HOUR = 3600000, DAY = 24 * HOUR;
+// A weekly score is up to 17 plays (src/online/week.ts run) of about 200 bytes each at full precision.
+const SAVE_MAX = 256 * 1024, SMALL = 1024, SCORE_MAX = 8 * 1024, CODE_MS = 10 * 60 * 1000, HOUR = 3600000, DAY = 24 * HOUR;
 const random = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => B32[b & 31]).join('');
 const upper = (v, re) => (typeof v === 'string' && re.test(v.toUpperCase()) ? v.toUpperCase() : null);
 const isJson = s => { try { JSON.parse(s); return true; } catch { return false; } };
@@ -170,7 +172,7 @@ async function saves(req, env) {
   if (origin && origin !== url.origin) return say({ error: 'origin' }, 403);
   const ip = { key: req.headers.get('cf-connecting-ip') || 'none' };
   if (!(await env[LIMITS[path] ?? 'SAVES'].limit(ip)).success) return say({ error: 'slow' }, 429);
-  const max = path === '/api/save' ? SAVE_MAX : path === '/api/signin' ? MAX : SMALL; // an ID token is 1 to 2 KB
+  const max = path === '/api/save' ? SAVE_MAX : path === '/api/signin' ? MAX : path === '/api/score' ? SCORE_MAX : SMALL; // an ID token is 1 to 2 KB
   if (+req.headers.get('content-length') > max) return say({ error: 'size' }, 413);
   const bytes = await read(req.body, max).catch(() => null);
   if (bytes === false) return say({ error: 'size' }, 413);
@@ -184,7 +186,7 @@ async function saves(req, env) {
     if (path === '/api/signin') return await signin(body, env, say, now);
     if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, ip, say);
     if (path === '/api/invites' || path === '/api/invite') return await invites(path, body, env, say);
-    if (path === '/api/score' || path === '/api/board') return await boards(path, body, env, say);
+    if (path === '/api/score' || path === '/api/board' || path === '/api/week') return await boards(path, body, env, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -529,10 +531,12 @@ async function invites(path, body, env, say) {
 
 // Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
 // replayed on the engine before it counts (src/online/clear.ts), or { id, cups, unbeaten }, the self-reported AI cup wins
-// and Unbeaten streak; answers { ok: true }. POST /api/board { id, board, view, n } answers a Standing (the shapes are in
+// and Unbeaten streak, or { id, week, plays }, one visit on the weekly table (#263), replayed before it counts
+// (src/online/week.ts run, this week only); answers { ok: true }. POST /api/week { id } answers this week and its rack
+// seed. POST /api/board { id, board, view, n, last? } answers a Standing (the shapes are in
 // src/online/protocol.ts, the cases both sides test in fixtures.ts): an exact rank down to TOP, the share of the board
 // strictly ahead of the player below it (pct, a whole percent, rounded up to at most 99: the player is on the board too); in the friends view the rank among those friends. Called from saves(),
-// like players(), so the same origin, SAVES limit, 1 KB cap and 503 apply. Names go through shown(); the secret id never leaves.
+// like players(), so the same origin, SAVES limit, 1 KB cap (8 KB for a score) and 503 apply. Names go through shown(); the secret id never leaves.
 // shortcut: blocks do not hide players on the global boards (a block already ends the friendship, so friends views are
 // clean); filter them when the global top shows names that matter (#251 moderation).
 const TOP = 1000;
@@ -562,16 +566,19 @@ const ROW = 'SELECT s.pid, s.score, s.t, p.name, p.band FROM scores s CROSS JOIN
 async function boards(path, body, env, say) {
   const DB = env.DB, id = upper(body.id, ID), now = Date.now();
   if (!id) return say({ error: 'id' }, 400);
-  const b = body.board, view = body.view, n = body.n, kinds = path === '/api/score' ? ['daily', 'scen', 'cups'].filter(k => Object.hasOwn(body, k)) : [], kind = kinds[0];
+  const b = body.board, view = body.view, n = body.n, kinds = path === '/api/score' ? ['daily', 'scen', 'cups', 'week'].filter(k => Object.hasOwn(body, k)) : [], kind = kinds[0];
   let table = null, shot = null;
   if (path === '/api/board') {
-    if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view) || !(Number.isInteger(n) && n >= 1 && n <= ROWS)) return say({ error: 'body' }, 400);
+    if (typeof b !== 'string' || !Object.hasOwn(BOARDS, b) || !VIEWS.includes(view) || !(Number.isInteger(n) && n >= 1 && n <= ROWS)
+      || !(body.last === undefined || (body.last === true && b === 'week'))) return say({ error: 'body' }, 400);
     if (BOARDS[b] && view !== 'friends') return say({ error: 'friends' }, 403);
-  } else if (kinds.length !== 1) return say({ error: 'body' }, 400);
+  } else if (path === '/api/score' && kinds.length !== 1) return say({ error: 'body' }, 400);
   else if (kind === 'cups') {
     const ok = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= max;
     if (!ok(body.cups, CUPS.length) || !ok(body.unbeaten, FEATS.unbeaten.count)) return say({ error: 'body' }, 400);
-  } else {
+  } else if (kind === 'week') { // each play as the match protocol's shot message checks it: the stock cue's limits, a pocket, a place on the table
+    if (typeof body.week !== 'string' || !Array.isArray(body.plays) || !body.plays.every(p => typeof parse({ ...p, t: 'shot', turn: 0 }) !== 'string')) return say({ error: 'body' }, 400);
+  } else if (kind) {
     const key = body[kind];
     table = typeof key !== 'string' ? null : kind === 'scen' ? SCENARIOS.find(s => s.id === key) : isDay(key) ? SCENARIOS[dailyPick(key, SCENARIOS)] : null;
     shot = shotOf(body.shot);
@@ -582,6 +589,15 @@ async function boards(path, body, env, say) {
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no boards, its devices are asked to sign in
   const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  if (path === '/api/week') { const week = weekKey(now); return say({ week, seed: weekSeed(week) }); }
+  if (kind === 'week') { // only this week takes scores; the best one stays (UP), its earliest time first
+    if (body.week !== weekKey(now)) return say({ error: 'week' }, 409);
+    // shortcut: a score replays up to 17 shots (17 table runs) a request, held only by the SAVES limit; cap weekly scores per player if CPU time grows.
+    const score = visit(weekSeed(body.week), body.plays);
+    if (score === null) return say({ error: 'replay' }, 400); // 0 is a lost rack, a score
+    await run(DB.prepare(`INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ${UP}`).bind(`week:${body.week}`, me.pid, score, -now));
+    return say({ ok: true });
+  }
   if (kind === 'cups') {
     const set = 'INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t WHERE excluded.score != score';
     await batch(DB, [DB.prepare(set).bind('cups', me.pid, body.cups, -now), DB.prepare(set).bind('unbeaten', me.pid, body.unbeaten, -now)]); // as the player's save says: a lost streak goes down
@@ -608,26 +624,27 @@ async function boards(path, body, env, say) {
     return say({ ok: true });
   }
   const out = (rows, place = () => ({})) => say({ board: b, self: BOARDS[b], rows: rows.map(r => ({ pid: r.pid, name: shown(r), score: r.score, ...place(r), ...(r.pid === me.pid && { me: true }) })) });
+  const bk = b === 'week' ? `week:${weekKey(body.last ? now - WEEK : now)}` : b; // the weekly board's rows are kept by week: this one, or last (scheduled drops older ones)
   const desc = 'ORDER BY s.score DESC, s.t DESC, s.pid DESC';
   let results;
   if (view === 'friends') { // the player and their friends (at most 200): one primary-key seek each, in the friends' order (CROSS JOIN)
     ({ results } = await DB.prepare(`SELECT s.pid, s.score, s.t, p.name, p.band FROM friends f CROSS JOIN scores s ON s.board = ?1 AND s.pid = f.b CROSS JOIN players p ON p.pid = s.pid WHERE f.a = ?2
-      UNION ALL ${ROW} WHERE s.board = ?1 AND s.pid = ?2`).bind(b, me.pid).all());
+      UNION ALL ${ROW} WHERE s.board = ?1 AND s.pid = ?2`).bind(bk, me.pid).all());
     results.sort((x, y) => y.score - x.score || y.t - x.t || (x.pid < y.pid ? 1 : -1));
     return out(results, r => ({ rank: 1 + results.findIndex(x => x.score === r.score) })); // equal scores share a rank
   }
-  if (view === 'top') ({ results } = await DB.prepare(`${ROW} WHERE s.board = ? ${desc} LIMIT ?`).bind(b, n).all());
+  if (view === 'top') ({ results } = await DB.prepare(`${ROW} WHERE s.board = ? ${desc} LIMIT ?`).bind(bk, n).all());
   else { // the player's row, then up to n - 1 above and below it (the app shows the n around it): two row-value seeks on the rank index
-    const mine = await DB.prepare(`${ROW} WHERE s.board = ? AND s.pid = ?`).bind(b, me.pid).first();
+    const mine = await DB.prepare(`${ROW} WHERE s.board = ? AND s.pid = ?`).bind(bk, me.pid).first();
     if (!mine) return out([]);
-    const k = [b, mine.score, mine.t, mine.pid, n - 1], key = '(s.score, s.t, s.pid)';
+    const k = [bk, mine.score, mine.t, mine.pid, n - 1], key = '(s.score, s.t, s.pid)';
     const [up, down] = await Promise.all([DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} > (?2, ?3, ?4) ORDER BY s.score, s.t, s.pid LIMIT ?5`).bind(...k).all(),
       DB.prepare(`${ROW} WHERE s.board = ?1 AND ${key} < (?2, ?3, ?4) ${desc} LIMIT ?5`).bind(...k).all()]);
     results = [...up.results.reverse(), mine, ...down.results];
   }
   // The rank of a score: 1 + the players on higher scores, from the buckets (one row a score value). Summed over the higher
   // scores, so a score whose own bucket moved between the two reads still has a rank.
-  const counts = (await DB.prepare('SELECT score, n FROM buckets WHERE board = ? ORDER BY score DESC').bind(b).all()).results;
+  const counts = (await DB.prepare('SELECT score, n FROM buckets WHERE board = ? ORDER BY score DESC').bind(bk).all()).results;
   const total = counts.reduce((n, c) => n + c.n, 0), above = s => counts.reduce((n, c) => (c.score > s ? n + c.n : n), 0);
   return out(results, r => { const rank = above(r.score) + 1; return rank <= TOP ? { rank } : { pct: Math.min(99, Math.ceil(100 * (rank - 1) / total)) }; });
 }
@@ -855,11 +872,17 @@ const friendPage = code => new Response(`<!doctype html>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 
 export default {
+  // The weekly cron (wrangler.jsonc triggers, Monday 00:00 UTC): the weekly boards older than last week go, their scores
+  // first (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
+  async scheduled(controller, env) {
+    const last = `week:${weekKey(controller.scheduledTime - WEEK)}`;
+    await batch(env.DB, ['scores', 'buckets'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last)));
+  },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const { pathname } = url;

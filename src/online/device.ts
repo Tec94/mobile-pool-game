@@ -6,7 +6,7 @@ import { MOVED } from '../account/signin';
 import { loadJson, saveJson } from '../progress/save';
 import { profile } from '../progress';
 import { featCount } from '../progress/profile';
-import { board, type Clear, keyOf, type Pending, readPending, report, sendAll } from './boards';
+import { board, type Clear, pend, readPending, report, sendAll, week } from './boards';
 import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
 import { type Act, friends, invite, invites, type Rules } from './friends';
@@ -65,7 +65,8 @@ export function useNet(code: string) {
   return { net, feed, now: () => ref.current!, aimed };
 }
 export type Live = ReturnType<typeof useNet>;
-export const boardCall = (b: Board, view: View, n: number) => board(api, cloud.account().id, b, view, n);
+export const boardCall = (b: Board, view: View, n: number, last?: true) => board(api, cloud.account().id, b, view, n, last);
+export const weekCall = () => week(api, cloud.account().id);
 // Sent only once the player has set up online on this device, and never awaited.
 const online = () => loadLocal().terms === TERMS;
 // The clears not yet answered (boards.ts Pending), kept like online.json: per device, never synced. A clear that cannot
@@ -77,10 +78,11 @@ let line = Promise.resolve();
 export const sendClears = () => {
   line = line.then(() => { const a = cloud.account(); return sendAll(api, a.id, dayKey(new Date()), a.sync && a.dirty, loadPending, p => { saveJson('boards', p, false); }); }).catch(() => {});
 };
-// A Daily or scenario clear (App.tsx): kept until the server answers it, so no connection only puts it off.
-export const scoreCall = (s: Clear) => {
+// A Daily or scenario clear, or a weekly visit with its score (App.tsx): kept until the server answers it, so no
+// connection only puts it off.
+export const scoreCall = (s: Clear, pts?: number) => {
   if (!online()) return;
-  if (saveJson('boards', { ...loadPending(), [keyOf(s)]: { score: s } satisfies Pending }, false)) sendClears(); else report(api, cloud.account().id, s);
+  if (saveJson('boards', pend(loadPending(), s, pts), false)) sendClears(); else report(api, cloud.account().id, s);
 };
 // The AI cups won (a gold is the title, src/tournament/bracket.ts medalOf) and the Unbeaten streak, as this save has them:
 // the feat's count, since the game keeps no streak past the feat's 5. Sent each time the Boards screen opens, so a lost one is not kept.
