@@ -1,6 +1,6 @@
-// Ranked 8-ball (#256): the ranked queue (the Queue Durable Object named RANKED, paired by rating), the match server's
-// rating of a ranked result (Glicko-2, src/online/rating.ts), once a pair a UTC day, the ranked board, and the season
-// rollover the weekly cron runs. Over the real schema on node:sqlite (test/d1.mjs), with fake sockets, storage and alarms
+// Ranked 8-ball (#256) and 9-ball (#264): the ranked queues (the Queue Durable Objects ranked8 and ranked9, paired by
+// rating), the match server's rating of a ranked result (Glicko-2, src/online/rating.ts), once a pair a UTC day, the
+// ranked boards, and the season rollover the weekly cron runs. Over the real schema on node:sqlite (test/d1.mjs), with fake sockets, storage and alarms
 // (test/do.mjs).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -24,15 +24,15 @@ async function setup(t) {
   const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off' };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   const pid = id => DB.db.prepare('SELECT pid FROM players WHERE id = ?').get(id).pid;
-  const rate = (id, r, rd, pts = r) => DB.db.prepare('INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, 8, ?, ?, 0.06, ?, 1)').run(pid(id), r, rd, pts);
-  const rating = id => ({ ...DB.db.prepare('SELECT r, rd, vol, pts, season FROM ratings WHERE pid = ? AND game = 8').get(pid(id)) });
+  const rate = (id, r, rd, pts = r, game = 8) => DB.db.prepare('INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, ?, ?, ?, 0.06, ?, 1)').run(pid(id), game, r, rd, pts);
+  const rating = (id, game = 8) => ({ ...DB.db.prepare('SELECT r, rd, vol, pts, season FROM ratings WHERE pid = ? AND game = ?').get(pid(id), game) });
   const objs = {};
   env.MATCH = { idFromName: n => n, get: n => ({ fetch: req => objs[n].obj.fetch(req) }) };
-  // A ranked match row between host and guest, as the ranked queue makes it (ranked 0: as the quick queue does), and its
-  // object (its clock at `later` ms on); both players in.
-  const made = async (host, guest, later = 0, ranked = 1) => {
+  // A ranked match row of game between host and guest, as the ranked queue makes it (ranked 0: as the quick queue does),
+  // and its object (its clock at `later` ms on); both players in.
+  const made = async (host, guest, later = 0, ranked = 1, game = 8) => {
     const code = `R${Object.keys(objs).length}`.padEnd(8, '2');
-    DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, 8, 1, 1, 1, 1, 1, ?)').run(code, pid(host), pid(guest), ranked);
+    DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, ?, 1, 1, 1, 1, 1, ?)').run(code, pid(host), pid(guest), game, ranked);
     t.mock.timers.reset(); objs[code] = durable(t, Match, env); await objs[code].advance(later);
     const sock = async id => { const w = (await worker.fetch(new Request(`https://runout.win/api/match?m=${code}`, { headers: { upgrade: 'websocket' } }), env)).webSocket; await say(w, hello(id)); return w; };
     return { code, h: objs[code], x: await sock(host), y: await sock(guest), sock };
@@ -209,6 +209,19 @@ test('a first rated game is in the season it was played: that season\'s cron lea
 test('a queue that is not there is refused', async t => {
   const s = await setup(t);
   s.env.QUEUE = { idFromName: n => n, get: () => assert.fail('no queue object') };
-  const r = await worker.fetch(new Request('https://runout.win/api/queue?q=ranked9', { headers: { upgrade: 'websocket' } }), s.env);
+  const r = await worker.fetch(new Request('https://runout.win/api/queue?q=ranked10', { headers: { upgrade: 'websocket' } }), s.env);
   assert.deepEqual([r.status, await r.json()], [400, { error: 'queue' }]);
+});
+
+test('the ranked 9-ball queue is its own object: a ranked, equal-stats 9-ball match, race to 1', async t => {
+  const s = await setup(t), h = durable(t, Queue, s.env), named = [];
+  s.env.QUEUE = { idFromName: n => (named.push(n), n), get: () => ({ fetch: req => h.obj.fetch(req) }) };
+  const join = async id => { const w = (await worker.fetch(new Request('https://runout.win/api/queue?q=ranked9', { headers: { upgrade: 'websocket' } }), s.env)).webSocket; await say(w, hello(id)); return w; };
+  const a = await join(A), b = await join(B);
+  const [m] = msgs(a);
+  assert.equal(m?.t, 'match', 'two new players: near at once');
+  assert.deepEqual(msgs(b), [m]);
+  const row = s.DB.db.prepare('SELECT game, race, call_all, stats, ranked FROM matches WHERE code = ?').get(m.match);
+  assert.deepEqual({ ...row }, { game: 9, race: 1, call_all: 1, stats: 'equal', ranked: 1 });
+  assert.deepEqual([...new Set(named)], ['ranked9']);
 });

@@ -800,11 +800,12 @@ async function match(req, env) {
   server.accept(); server.send(JSON.stringify({ t: 'error', error, message: ERR[error] })); server.close(k ? 1011 : 4400, error);
   return new Response(null, { status: 101, webSocket: client });
 }
-// GET /api/queue with Upgrade: websocket: the socket to the quick queue (Queue below); ?q=ranked, the ranked queue's (#256).
+// GET /api/queue with Upgrade: websocket: the socket to the quick queue (Queue below); ?q=ranked, the ranked 8-ball
+// queue's (#256); ?q=ranked9, the ranked 9-ball queue's (#264).
 async function queue(req, env) {
   const q = new URL(req.url).searchParams.get('q');
-  if (q !== null && q !== 'ranked') return refuse('queue', 400);
-  return (await upgrade(req, env)) ?? env.QUEUE.get(env.QUEUE.idFromName(q ? RANKED : QUEUE)).fetch(req);
+  if (q !== null && !Object.hasOwn(RANKED, q)) return refuse('queue', 400);
+  return (await upgrade(req, env)) ?? env.QUEUE.get(env.QUEUE.idFromName(q ? `ranked${RANKED[q]}` : QUEUE)).fetch(req);
 }
 
 // The match server (#249): one Durable Object a match, named by its code. It is the referee: it keeps the official table
@@ -1202,7 +1203,8 @@ export class Match {
 // shortcut: a player who goes after the match is sent (the app leaves the queue in the background, so only in the
 // moment between) leaves the other on "Waiting for your opponent" until they leave it; end a queue match whose player
 // never came when players report it.
-const QUEUE = 'quick8', RANKED = 'ranked8', TICK = 2000;
+// RANKED = the ranked queues' game by their ?q (each its own object, ranked8 and ranked9).
+const QUEUE = 'quick8', RANKED = { ranked: 8, ranked9: 9 }, TICK = 2000;
 // A socket with no hello by HELLO_MS is let go, and one whose hello is still being checked by STUCK_MS (D1 has no timeout).
 const HELLO_MS = 10_000, STUCK_MS = 30_000;
 const TAKEN_MS = 15_000; // a pair being made longer (D1 hung) no longer holds its players: a leave is answered
@@ -1225,7 +1227,7 @@ export class Queue {
     if (this.ctx.getWebSockets().filter(w => w.readyState === OPEN).length >= CAP) return Response.json({ error: 'full' }, { status: 429, headers: API });
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ at: Date.now(), ranked: new URL(req.url).searchParams.get('q') === 'ranked' }); // the ranked queue's object has only ranked sockets
+    server.serializeAttachment({ at: Date.now(), ranked: RANKED[new URL(req.url).searchParams.get('q')] ?? 0 }); // the game: a ranked queue's object has only its ranked sockets
     return new Response(null, { status: 101, webSocket: client });
   }
   // Sockets with no hello in HELLO_MS, or with their hello checked longer than STUCK_MS, are let go: the app tries again.
@@ -1265,7 +1267,7 @@ export class Queue {
       me = await this.env.DB.prepare("SELECT p.pid, p.terms, json_extract(s.data, '$.profile') AS profile FROM players p LEFT JOIN saves s ON s.id = p.id WHERE p.id = ?").bind(id).first();
       if (me?.terms !== TERMS) return no('terms');
       if (!(await unlocked(this.env, id))) return no('locked');
-      if (at?.ranked) [me.rating] = await ratingsOf(this.env.DB, [me.pid], 8);
+      if (at?.ranked) [me.rating] = await ratingsOf(this.env.DB, [me.pid], at.ranked);
       const was = await this.ctx.storage.get(`p:${me.pid}`);
       if (ws.readyState !== OPEN) return; // gone while D1 and RevenueCat answered
       mine = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === OPEN && w.deserializeAttachment()?.pid === me.pid);
@@ -1275,7 +1277,7 @@ export class Queue {
       await this.ctx.storage.put(`p:${me.pid}`, { since });
     } catch { return no('down', 1011); }
     let xp; try { xp = JSON.parse(me.profile)?.xp; } catch {}
-    ws.serializeAttachment({ at: Date.now(), pid: me.pid, since, ...(me.rating ? { r: me.rating.r, rd: me.rating.rd } : { level: levelOf(Number.isFinite(xp) ? xp : 0).level }) });
+    ws.serializeAttachment({ at: Date.now(), pid: me.pid, since, ...(me.rating ? { r: me.rating.r, rd: me.rating.rd, game: at.ranked } : { level: levelOf(Number.isFinite(xp) ? xp : 0).level }) });
     // The player's older socket (half dead after a network change, or another screen) is closed for good.
     for (const w of mine) { send(w, { t: 'error', error: 'replaced', message: QERR.replaced }); await this.out(w, 4400, 'replaced'); }
     return this.pair();
@@ -1306,9 +1308,9 @@ export class Queue {
     const DB = this.env.DB, code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0], now = Date.now();
     set(a, 'taken', now); set(b, 'taken', now); // a leave now waits for the match
     try {
-      const ranked = a.deserializeAttachment().r !== undefined;
-      await run(DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, accepted, ranked) VALUES (?, ?, ?, 8, 1, 1, ?, ?, ?, ?, ?)')
-        .bind(code, a.deserializeAttachment().pid, b.deserializeAttachment().pid, statsFor(ranked ? 'ranked' : 'quick'), seed, now, now, +ranked));
+      const { game = 8 } = a.deserializeAttachment(), ranked = a.deserializeAttachment().r !== undefined;
+      await run(DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, accepted, ranked) VALUES (?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?)')
+        .bind(code, a.deserializeAttachment().pid, b.deserializeAttachment().pid, game, statsFor(ranked ? 'ranked' : 'quick'), seed, now, now, +ranked));
       if (a.readyState !== OPEN || b.readyState !== OPEN) { // the other waits on
         // Not kept: an accepted match lets each report the other (friends()). Logged if the delete fails, as no one plays it.
         await run(DB.prepare('DELETE FROM matches WHERE code = ?').bind(code)).catch(e => console.error('queue: match', code, 'not taken back:', e?.message));
