@@ -1,7 +1,7 @@
 // Run: npm test. Ranked (#256): Glicko-2, the visible tier and its points, and the seasons.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { follow, glicko, ratedLine, seasonOf, START, tierOf } from './rating.ts';
+import { follow, glicko, inTier, ratedLine, seasonOf, shownPts, START, tierOf } from './rating.ts';
 
 const near = (got, want, eps, what) => assert.ok(Math.abs(got - want) <= eps, `${what}: ${got}, want ${want}`);
 
@@ -38,9 +38,17 @@ test('seasons are 10 weeks from Monday 2026-12-07 UTC', () => { // the reset its
     assert.equal(seasonOf(Date.parse(at)), want, at);
 });
 
-test('a ranked result reads as the tier and season points, with the change; or as waiting, or not counted', () => {
-  assert.equal(ratedLine(1500, [1490, 1562], 1), 'Gold 1562 (+62)');
-  assert.equal(ratedLine(1500, [1490, 1562], 0), 'Silver 1490 (−10)');
+test('the points stay hidden: a tier shows as how far through it the player is; Master, which has no top, as itself', () => {
+  assert.deepEqual([1000, 1325, 1400, 1401, 1549, 1550, 1925, 2000, 2600].map(inTier), [0, 50, 0, 0, 99, 0, 50, null, null], 'floored: never 100% short of the next tier');
+  assert.deepEqual([1325, 1625, 2600].map(shownPts), ['Bronze · 50%', 'Gold · 50%', 'Master']);
+});
+
+test('a ranked result reads as the tier and the change through it, a promotion or a demotion called out; or as waiting, or not counted', () => {
+  assert.equal(ratedLine(1562, [1490, 1580], 1), 'Gold · 20% (+12%)');
+  assert.equal(ratedLine(1500, [1490, 1562], 1), 'Promoted to Gold · 8%');
+  assert.equal(ratedLine(1560, [1540, 1562], 0), 'Down to Silver · 93%');
+  assert.equal(ratedLine(1500, [1490, 1562], 0), 'Silver · 60% (−6%)');
+  assert.deepEqual([ratedLine(2100, [2112, 0], 0), ratedLine(2100, [2090, 0], 0)], ['Master (up)', 'Master (down)']);
   assert.equal(ratedLine(1500, null, 0), 'Rating the match…');
   assert.equal(ratedLine(1500, false, 0), 'Not rated: you two had a rated match today.');
 });

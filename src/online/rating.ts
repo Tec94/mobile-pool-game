@@ -43,12 +43,26 @@ export function follow(pts: number, was: number, now: number) {
 // before then is in season 1: there is no season 0 for the cron to roll over.
 const SEASON_WEEKS = 10;
 export const seasonOf = (ms: number) => Math.max(1, Math.floor((ms - Date.UTC(2026, 11, 7)) / (SEASON_WEEKS * 7 * 864e5)) + 1);
-// Season points as the app shows them: the tier, then the points.
-export const shownPts = (pts: number) => `${tierOf(pts)} ${pts}`;
-// A ranked result for the player in seat (from = their points as the match began; rated = match.ts Net rated).
+// The points stay hidden behind the tier (#256, story 43): a player sees how far through their tier they are, in whole
+// per cent (floored: 100% is the next tier), never the points. Master has no top, so none.
+// shortcut: Bronze counts from 1250 (one band of 150 below Silver), 0% under that; give it a floor of its own if Bronze
+// players ask what their 0% means.
+export function inTier(pts: number) {
+  const k = TIERS.findLastIndex(([, from]) => pts >= from), top = TIERS[k + 1]?.[1];
+  if (top === undefined) return null;
+  const from = k ? TIERS[k][1] : top - 150;
+  return Math.max(0, Math.floor((100 * (pts - from)) / (top - from)));
+}
+// Season points as the app shows them: the tier and how far through it ("Gold · 41%").
+export const shownPts = (pts: number) => { const p = inTier(pts); return p === null ? tierOf(pts) : `${tierOf(pts)} · ${p}%`; };
+// A ranked result for the player in seat (from = their points as the match began; rated = match.ts Net rated): the tier
+// and the change through it, or a promotion or a demotion.
 export function ratedLine(from: number, rated: [number, number] | false | null, seat: number) {
   if (rated === null) return 'Rating the match…';
   if (!rated) return 'Not rated: you two had a rated match today.';
-  const d = rated[seat] - from;
-  return `${shownPts(rated[seat])} (${d < 0 ? '−' : '+'}${Math.abs(d)})`;
+  const to = rated[seat], tier = tierOf(to);
+  if (tier !== tierOf(from)) return `${to > from ? 'Promoted to' : 'Down to'} ${shownPts(to)}`;
+  const was = inTier(from), now = inTier(to);
+  if (was === null || now === null) return `${tier} (${to < from ? 'down' : 'up'})`;
+  return `${shownPts(to)} (${now < was ? '−' : '+'}${Math.abs(now - was)}%)`;
 }
