@@ -1,6 +1,6 @@
 // The match HUD (screens spec: player plates, the 9-ball strip, the banner) and the results card. What they show comes
 // from src/ui/hud.ts; this file only draws it.
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { banner, fresh, type Plate, plates, strip } from './hud';
 import { num, Slab, Txt, TYPE } from './slab';
 import type { StyleId } from '../ai/styles';
 import { NICK } from '../tournament/bracket';
+import { SHOT_MS } from '../online/protocol';
 import { Glyph } from './Glyph';
 
 const RED = BALLS[2]; // fouls reuse the three-ball red (Quiet Slate)
@@ -28,11 +29,14 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // Every box of the row is as tall as the row (PLATE), by `alignItems: 'stretch'`, with its text at the centre of its
 // face. On a phone a slab in a row of a fixed height takes that height anyway (Yoga's legacy stretch), where a browser
 // keeps it small: the stretch makes the two agree.
+// clock = a live match's shot clock (ShotClock), after the pause button. The plates and frame chips are each a polite live
+// region, not the row: Android reads a region out whole on any change inside it, so a row with the clock in it would be
+// read every second.
 // style = the AI's tournament style (seat 1): its glyph after the name.
 // trick = the state of the player's cue trick, after the player's name: its uses left as pips, or a short word
 // (dim = it cannot act now; label = the same for a screen reader).
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, score, pause, style, trick, free, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; wait?: string; score?: readonly number[]; pause: ReactNode; style?: StyleId; trick?: Trick | null; free?: boolean; children?: ReactNode }) {
+export function MatchHud({ rules, names, push, view, pad, calm, wait, score, pause, clock, style, trick, free, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; wait?: string; score?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; free?: boolean; children?: ReactNode }) {
   const [a, b] = plates(rules, names), nine = strip(rules), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: over the
   // foot rail, between the corner pockets.
@@ -47,7 +51,7 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, score, pau
   const mid = !view.land && seam ? left + seam - (score ? 3 * 8 + 2 * FRAME : 8) / 2 : view.ox + (view.land ? P.L : P.W) * view.s / 2; // the middle of the gaps (8) and frame chips between the plates
   const frames = (i: number) => score && (
     <Slab paint={i ? DARK : CREAM} lip={LIP} radius={3} face={styles.frames}>
-      <Txt accessibilityLabel={`${names[i]}: ${score[i]} ${score[i] === 1 ? 'frame' : 'frames'}`} style={[styles.framesText, !i && { color: C.ink }]}>{score[i]}</Txt>
+      <Txt accessibilityLiveRegion="polite" accessibilityLabel={`${names[i]}: ${score[i]} ${score[i] === 1 ? 'frame' : 'frames'}`} style={[styles.framesText, !i && { color: C.ink }]}>{score[i]}</Txt>
     </Slab>
   );
   const say = <Banner rules={rules} push={push} calm={calm} wait={wait} free={free} fill={view.land ? room : 0} style={view.land ? styles.over : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
@@ -57,8 +61,8 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, score, pau
           sit at the two ends; the banner lies over the middle of the row, which is the middle of the table. A spacer
           the size of the pause button keeps the two sides alike when no push out button is there. */}
       <View style={[styles.hud, { top: pad.top + TOP, left, right }]}>
-        <View style={styles.row} accessibilityLiveRegion="polite">
-          {pause}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{frames(1)}<PlateView p={b} land={view.land} onX={setSeam} style={style} />{children || (view.land && <View style={styles.even} />)}
+        <View style={styles.row}>
+          {pause}{clock}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{frames(1)}<PlateView p={b} land={view.land} onX={setSeam} style={style} />{children || (view.land && <View style={styles.even} />)}
         </View>
         {view.land && say}
       </View>
@@ -76,12 +80,29 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, score, pau
   );
 }
 
+// A live match's shot clock: the whole seconds left, counted down from the server's last clock (a new object each time it
+// is sent), red for the last 10. Nothing while it is stopped. Not a live region: it would be read out every second.
+// left counts the last shot's roll too, so the chip holds at 45 while the balls move and counts once they rest.
+export function ShotClock({ clock }: { clock: { left: number } | null }) {
+  const from = useMemo(() => Date.now(), [clock]), [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => { const id = setInterval(tick, 250); return () => clearInterval(id); }, []);
+  if (!clock?.left) return null;
+  const s = Math.min(SHOT_MS / 1000, Math.max(0, Math.ceil((clock.left - (Date.now() - from)) / 1000)));
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      <Slab paint={DARK} lip={LIP} radius={3} face={styles.frames}>
+        <Txt accessibilityLabel={`Shot clock: ${s} seconds`} style={[styles.framesText, s <= 10 && { color: RED }]}>{s}</Txt>
+      </Slab>
+    </View>
+  );
+}
+
 // Line 1 the name; line 2 the group's pips (hollow once potted), or Open / Break / On the 8, or the 9-ball foul warning.
 // The player to shoot is a cream slab with ink text, the other a dark one.
 function PlateView({ p, land, onX, style, trick }: { p: Plate; land: boolean; onX?: (x: number) => void; style?: StyleId; trick?: Trick | null }) {
   const ink = p.on ? C.ink : C.chalk, edge = p.on ? C.ink + '66' : LINE;
   return (
-    <View onLayout={onX && (e => onX(e.nativeEvent.layout.x))} accessible accessibilityLabel={style ? `${p.label}, ${NICK[style]}` : trick ? `${p.label}, ${trick.label}` : p.label} style={land ? styles.plateLand : styles.plate}>
+    <View onLayout={onX && (e => onX(e.nativeEvent.layout.x))} accessible accessibilityLiveRegion="polite" accessibilityLabel={style ? `${p.label}, ${NICK[style]}` : trick ? `${p.label}, ${trick.label}` : p.label} style={land ? styles.plateLand : styles.plate}>
       <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={styles.plateFace}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
         {(p.pips.length > 0 || !!p.text) && <View style={styles.l2}>{/* 9-ball has no line 2 until the foul warning: the name sits at the centre */}
@@ -179,10 +200,11 @@ export function PayTotal({ xp, coins }: { xp: number; coins: number }) {
 }
 
 // A button of a card or the results: cream = the one that goes on (Resume, Rematch, Next rack), dark on the ground, or by
-// default a key-off face, which reads on a dark card.
-export function Act({ label, paint, onPress }: { label: string; paint?: Paint; onPress: () => void }) {
+// default a key-off face, which reads on a dark card. Its lip's room is padding, so the flat one is a 44 pt touch too.
+// disabled = dim, and takes no tap.
+export function Act({ label, paint, disabled, onPress }: { label: string; paint?: Paint; disabled?: boolean; onPress: () => void }) {
   return (
-    <Slab paint={paint ?? [C.keyOff, 'transparent']} lip={paint ? LIP : 0} radius={3} onPress={onPress} accessibilityLabel={label} style={!paint && { marginTop: LIP }} face={styles.act}>
+    <Slab paint={paint ?? [C.keyOff, 'transparent']} lip={paint ? LIP : 0} radius={3} onPress={onPress} disabled={disabled} accessibilityLabel={label} style={!paint && { paddingTop: LIP }} face={styles.act}>
       <Txt style={[styles.actText, paint === CREAM && { color: C.ink }]}>{label}</Txt>
     </Slab>
   );

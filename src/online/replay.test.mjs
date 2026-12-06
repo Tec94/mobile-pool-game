@@ -93,6 +93,23 @@ test('no shot after the game is over', () => {
   assert.doesNotThrow(() => replay(9, nineOnBreak));
   assert.throws(() => replay(9, [...nineOnBreak, MATCH[1]]), /over/);
 });
+test('a step keeps how long its balls rolled, in ms of table time: the shot clock starts once they rest', () => {
+  const { setup, log } = LIVE, brk = play(setup, begin(setup), log[0]), pick = play(setup, brk, log[1]);
+  assert.deepStrictEqual([begin(setup).roll, brk.roll > 1000 && brk.roll <= 30000, pick.roll, play(setup, pick, { t: 'timeout', turn: 2 }).roll], [0, true, 0, 0]);
+});
+test('the shot clock run out is a standard foul: the other player has the cue ball in hand, the balls stay put', () => {
+  const { setup, log } = LIVE, t = [log[0], log[1]].reduce((t, st) => play(setup, t, st), begin(setup)); // Bob to shoot, no ball in hand
+  const out = play(setup, t, { t: 'timeout', turn: 2 });
+  assert.deepStrictEqual([out.s.turn, out.s.hand, out.s.foul, out.s.note, out.n], [0, 'any', true, 'Foul: the shot clock ran out.', 3]);
+  assert.deepStrictEqual(out.B, t.B, 'nothing moves');
+  // On the break it is the break's foul (WPA 4.3): the other player takes the table as it lies or the ball behind the line.
+  const brk = play(setup, begin(setup), { t: 'timeout', turn: 0 });
+  assert.deepStrictEqual([brk.s.turn, brk.s.choice.map(o => o.label)], [1, ['Play it as it lies', 'Ball in hand behind the line']]);
+  assert.throws(() => play(setup, brk, { t: 'timeout', turn: 1 }), /choice/, 'a pick is owed, not a shot');
+  // 9-ball: each one counts in the fouls in a row (5.8), so the host's third loses the rack.
+  const nine = { ...NINE.setup, race: 1 }, five = [0, 1, 2, 3, 4].reduce((t, turn) => play(nine, t, { t: 'timeout', turn }), begin(nine));
+  assert.deepStrictEqual([five.s.phase, five.s.winner, five.s.note, five.score], ['over', 1, 'Three fouls in a row.', [0, 1]]);
+});
 
 // #253: each seat strikes with its cue from the setup: both the House Cue (equal stats), or each player's own (own stats).
 const brk = (speed, a = 0) => ({ t: 'shot', turn: 0, shot: { ang: 0.02, speed, a, b: 0 } });

@@ -1,7 +1,10 @@
 // A live match against a friend (#249), by its code: a card while the friend is not in yet, then the table. Leaving
-// before the friend comes takes the invite back (a taken one stays: the friend can still play it).
+// before the friend comes takes the invite back (a taken one stays: the friend can still play it). A rematch both
+// players asked for is a new match: its code takes this one's place.
 // shortcut: a match left once it began cannot be picked up again from the menus; a list of open matches would.
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { update } from '../../clip';
 import { Game } from '../../game/GameScreen';
 import { invitesCall, useNet } from '../../online/device';
 import type { Settings } from '../../settings/settings';
@@ -9,8 +12,14 @@ import { C, FONT } from '../../theme';
 import { Cta, Shell, useFrame } from '../shell';
 import { Txt, TYPE } from '../slab';
 
-export function Live({ code, set, change, onQuit }: { code: string; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void }) {
+type Props = { code: string; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void };
+export function Live(p: Props) {
+  const [code, setCode] = useState(p.code);
+  return <Match key={code} {...p} code={code} onNext={setCode} />;
+}
+function Match({ code, set, change, onQuit, onNext }: Props & { onNext: (code: string) => void }) {
   const live = useNet(code), { side, pad } = useFrame();
+  useEffect(() => { if (live.net.next) onNext(live.net.next); }, [live.net.next]);
   if (live.net.seat >= 0) return <Game net={live} set={set} change={change} onQuit={onQuit} />;
   const leave = () => { invitesCall(code).finally(onQuit); };
   return (
@@ -21,6 +30,7 @@ export function Live({ code, set, change, onQuit }: { code: string; set: Setting
           <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your friend…</Txt>
           <Txt style={styles.line}>The match starts when you are both in.</Txt>
         </>}
+        {live.net.error === 'version' && <Cta label="Update Runout" onPress={update} />}
         <Cta label="Leave" name="Leave and take the invite back" onPress={leave} />
       </View>
     </Shell>

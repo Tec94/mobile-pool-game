@@ -5,7 +5,7 @@ import { type CueId, CUES } from '../progress/cues.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 4;
+export const PROTOCOL = 6;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -13,8 +13,9 @@ export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec
 // One shot as played: the stroke, where the cue ball in hand was put (m), the called pocket (HOLES index), and a push out
 // declared (9-ball).
 export interface Play { shot: Shot; at?: [number, number]; call?: number; push?: true }
-// A step of a live match, numbered from 0: a shot, or the pick of a rules choice (an option of State.choice).
-export type Step = ({ t: 'shot'; turn: number } & Play) | { t: 'pick'; turn: number; i: number };
+// A step of a live match, numbered from 0: a shot, the pick of a rules choice (an option of State.choice), or the shot
+// clock run out (the server's own step: rules.ts timeUp).
+export type Step = ({ t: 'shot'; turn: number } & Play) | { t: 'pick'; turn: number; i: number } | { t: 'timeout'; turn: number };
 // A seat's cue (#253): its id and its stats after tuning, as the match server read them from the player's save.
 export interface Held { cue: CueId; power: number; spin: number; aim: number }
 const { power, spin, aim } = CUES.house;
@@ -30,16 +31,40 @@ export type Stats = 'equal' | 'own';
 export const statsFor = (kind: Kind, host: Stats = 'equal'): Stats => (kind === 'friend' ? host : 'equal');
 // id = the player's secret id (the saves id): sent to the match server in the socket's first message, never in a URL.
 export interface Hello { t: 'hello'; v: number; golden: string[]; id?: string }
+// Quick chat (#252): the lines every match may send, by index, so a change to the list is a change to a message's shape
+// (bump PROTOCOL). Typed text (at most CHAT characters, names.ts checkChat) only in a 'free' match: friends, both 13 or
+// over (site/worker.js Match decides). One line a player every SAY_MS: the server refuses a sooner one, the app waits.
+export const PRESETS = ['Nice shot!', 'Good game', 'Unlucky', 'Thanks', 'Oops', 'Good luck', 'Well played', 'Your turn'];
+export const CHAT = 80, SAY_MS = 1500;
+// muted = a free match whose player is muted by reports (site/worker.js report): presets out, the opponent's typed lines in.
+export type Chat = 'free' | 'preset' | 'muted';
+// One line: a preset or typed text, never both.
+export type Line = { preset: number; text?: never } | { text: string; preset?: never };
 export type Msg = Hello | Step
+  | ({ t: 'say' } & Line) // the player's line to the opponent
+  | ({ t: 'said'; seat: 0 | 1 } & Line) // the opponent's line, forwarded by the server
   // The shooter's cue as they aim, for step turn (#251), and the cue ball's spot while it is in hand: relayed to the
   // opponent at most every AIM_MS, never stored.
   | { t: 'aim'; turn: number; shot: Shot; at?: [number, number] }
   | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // the server's ruling of step turn; fouls = the rules' fouls in a row
   // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
   // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
-  // and when a client's table is not the server's.
-  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; log: Step[]; hash: string } & Required<Setup>)
-  | { t: 'error'; error: string; message: string };
+  // and when a client's table is not the server's. pids = both public ids by seat (to report or block); chat = what the
+  // match may send (Chat).
+  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; pids: [string, string]; chat: Chat; log: Step[]; hash: string } & Required<Setup>)
+  | { t: 'error'; error: string; message: string }
+  // The clocks, sent on every change: left = ms on the shot clock of the player to play, from when the last shot's balls
+  // rest (so up to 30 s more while they roll: replay.ts MAX_STEPS) (0 = stopped: that player is away, or the match is
+  // over); away = ms until each seat's player, gone, loses the match (0 = here). Times, not moments: the
+  // two devices' clocks differ.
+  | { t: 'clock'; left: number; away: [number, number] }
+  // The match is over: played out, conceded, or forfeit by a player gone past the grace.
+  | { t: 'end'; winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' }
+  | { t: 'concede' }
+  // From a client: a rematch asked for. From the server: the seat that asked, or the code of the new match once both have.
+  | { t: 'rematch'; seat?: 0 | 1; code?: string };
+// The shot clock (WPA: a standard foul when it runs out) and the grace a dropped player has to come back.
+export const SHOT_MS = 45_000, GRACE_MS = 60_000;
 
 export const AIM_MS = 100; // ms: the match server relays a socket's aims at most this often (10 Hz)
 export const AIM_SEND = AIM_MS * 1.25; // ms: the app sends its aims this far apart, over the cap so none is dropped; the opponent's cue glides as long
@@ -64,6 +89,8 @@ const obj = (schema: Record<string, Check>): Check => v => isObj(v) && !bad(v, s
 const SHOT = obj({ ang: num(-7, 7), speed: num(0, CUE.breakSpeed), a: num(-CUE.tipLimit, CUE.tipLimit), b: num(-CUE.tipLimit, CUE.tipLimit), elev: opt(num(0, CUE.maxElev)) });
 const TURN = int(0, 10000);
 const bool: Check = v => typeof v === 'boolean';
+const pid: Check = v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{12}$/.test(v);
+const LINE = { preset: opt(int(0, PRESETS.length - 1)), text: opt(text(CHAT)) };
 const SPOT = opt(tuple(num(0, P.L), num(0, P.W)));
 const HELD = obj({ cue: v => typeof v === 'string' && Object.hasOwn(CUES, v), power: int(1, 10), spin: int(1, 10), aim: int(0, 10) }); // the Nonchalant has 0 Aim
 const KINDS: Record<string, Record<string, Check>> = {
@@ -72,22 +99,30 @@ const KINDS: Record<string, Record<string, Check>> = {
   pick: { turn: TURN, i: int(0, 3) },
   aim: { turn: TURN, shot: SHOT, at: SPOT },
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
-  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), cues: tuple(HELD, HELD) },
+  say: LINE,
+  said: { seat: int(0, 1), ...LINE },
+  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), pids: tuple(pid, pid), chat: v => v === 'free' || v === 'preset' || v === 'muted', log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), cues: tuple(HELD, HELD) },
   error: { error: text(40), message: text(300) },
+  timeout: { turn: TURN },
+  clock: { left: int(0, SHOT_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) },
+  end: { winner: int(0, 1), why: v => v === 'played' || v === 'concede' || v === 'forfeit' },
+  concede: {},
+  rematch: { seat: opt(int(0, 1)), code: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{8}$/.test(v)) },
 };
-// A logged step is a shot or a pick that parses, numbered in order: the n-th entry is step n.
-function isStep(v: unknown, n: number) { const m = parse(v); return typeof m !== 'string' && (m.t === 'shot' || m.t === 'pick') && m.turn === n; }
+// A logged step is a shot, a pick or a timeout that parses, numbered in order: the n-th entry is step n.
+function isStep(v: unknown, n: number) { const m = parse(v); return typeof m !== 'string' && (m.t === 'shot' || m.t === 'pick' || m.t === 'timeout') && m.turn === n; }
 
 // The kinds a client may send. parse() knows the server's too (the app reads them), so a server takes only these: a turn
 // or an error from a client would be a forgery.
-export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick', 'aim']);
+export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick', 'aim', 'concede', 'rematch', 'say']);
 
 // Untrusted parsed JSON in, the message or the reason it was refused out.
 export function parse(v: unknown): Msg | string {
   if (!isObj(v)) return 'not an object';
   if (typeof v.t !== 'string' || !Object.hasOwn(KINDS, v.t)) return 'unknown t'; // hasOwn: t is anyone's text (__proto__)
   const k = bad(v, KINDS[v.t], 't');
-  return k ? `bad ${k}` : v as unknown as Msg;
+  if (k) return `bad ${k}`;
+  return (v.t === 'say' || v.t === 'said') && (v.preset === undefined) === (v.text === undefined) ? 'bad line' : v as unknown as Msg;
 }
 
 // The online profile endpoints (site/worker.js), JSON over POST like the saves API: the secret id only ever in a body.
@@ -95,7 +130,7 @@ export function parse(v: unknown): Msg | string {
 export const TERMS = 1;
 // POST /api/profile { id, terms?, band?, name? }: the owner's own profile, made on the first call that accepts the terms.
 // code = the friend code to share (runout.win/f/<code>); name = the name shown to others (src/online/names.ts shown);
-// named = a typed name is stored.
+// named = no name to ask for: a typed one is stored, or names are off (muted by reports, site/worker.js report).
 export interface Me { pid: string; code: string; name: string; band: string; named: boolean }
 // POST /api/player { pid } answers { pid, name }: what anyone may read of a player. Nothing in the app reads it yet.
 
