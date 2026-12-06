@@ -1380,14 +1380,14 @@ export default {
   // The weekly cron (wrangler.jsonc triggers, Monday 00:00 UTC): the weekly boards older than last week go, their scores
   // first (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
   // And the ranked season rolls over (#256; seasons turn on a Monday, rating.ts seasonOf): each rating row of an older
-  // season has its points kept as that season's badge, then soft-reset (rating.ts soft, here in SQL), the ranked board's
+  // season has its points kept as that season's badge, then soft-reset to half as far from 1500, the ranked board's
   // score first, while the row still has its old points. The rating itself is kept. A row missed (no cron that Monday)
-  // rolls at the next run, once.
+  // rolls at the next run, once. Its own transaction: the weekly drop does not wait on it.
   async scheduled(controller, env) {
     const DB = env.DB, last = `week:${weekKey(controller.scheduledTime - WEEK)}`, season = seasonOf(controller.scheduledTime);
     const old = "FROM ratings r WHERE r.pid = scores.pid AND scores.board = 'ranked' || r.game AND r.season < ?1";
-    await batch(DB, [...['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last)),
-      DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
+    await batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last)));
+    await batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
       DB.prepare(`UPDATE scores SET score = (SELECT round(1500 + (r.pts - 1500) / 2) ${old}) WHERE board LIKE 'ranked%' AND EXISTS (SELECT 1 ${old})`).bind(season),
       DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)]);
   },

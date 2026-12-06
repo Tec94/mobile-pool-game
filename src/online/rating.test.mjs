@@ -1,7 +1,7 @@
 // Run: npm test. Ranked (#256): Glicko-2, the visible tier and its points, and the seasons.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { follow, glicko, ratedLine, seasonOf, soft, START, tierOf } from './rating.ts';
+import { follow, glicko, ratedLine, seasonOf, START, tierOf } from './rating.ts';
 
 const near = (got, want, eps, what) => assert.ok(Math.abs(got - want) <= eps, `${what}: ${got}, want ${want}`);
 
@@ -33,8 +33,7 @@ test('season points move with the rating, and climb back to it twice as fast on 
   assert.equal(follow(1450, 1300, 1310), 1460, 'above it, a win: only the change');
 });
 
-test('a new season halves the distance from 1500; seasons are 10 weeks from Monday 2026-12-07 UTC', () => {
-  assert.deepEqual([2000, 1500, 1300].map(soft), [1750, 1500, 1400]);
+test('seasons are 10 weeks from Monday 2026-12-07 UTC', () => { // the reset itself is the weekly cron's (site/test/ranked.test.mjs)
   for (const [at, want] of [['2026-12-07T00:00:00Z', 1], ['2027-02-14T23:59:59Z', 1], ['2027-02-15T00:00:00Z', 2], ['2027-04-26T00:00:00Z', 3]])
     assert.equal(seasonOf(Date.parse(at)), want, at);
 });

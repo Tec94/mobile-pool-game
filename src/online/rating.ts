@@ -31,7 +31,7 @@ export function glicko(me: Rating, games: [Rating, number][]): Rating {
 
 
 // The visible tier: the band of the season points (from 1500, as the rating). A new player is Silver.
-export const TIERS: [string, number][] = [['Bronze', -Infinity], ['Silver', 1400], ['Gold', 1550], ['Platinum', 1700], ['Diamond', 1850], ['Master', 2000]];
+const TIERS: [string, number][] = [['Bronze', -Infinity], ['Silver', 1400], ['Gold', 1550], ['Platinum', 1700], ['Diamond', 1850], ['Master', 2000]];
 export const tierOf = (pts: number) => TIERS.findLast(([, from]) => pts >= from)![0];
 // Season points after a rated game whose rating went from was to now: the same change, and on a change toward the
 // rating, half the gap still left, so a player reset below it climbs back in a few wins (a loss never lifts them).
@@ -39,10 +39,8 @@ export function follow(pts: number, was: number, now: number) {
   const d = now - was, gap = now - (pts + d);
   return pts + d + (Math.sign(gap) === Math.sign(d) ? gap / 2 : 0);
 }
-// A new season's points: half as far from 1500. The rating is kept.
-export const soft = (pts: number) => 1500 + (pts - 1500) / 2;
 // Seasons are SEASON_WEEKS long from Monday 2026-12-07 00:00 UTC (season 1), so each turns at the weekly cron.
-export const SEASON_WEEKS = 10;
+const SEASON_WEEKS = 10;
 export const seasonOf = (ms: number) => Math.floor((ms - Date.UTC(2026, 11, 7)) / (SEASON_WEEKS * 7 * 864e5)) + 1;
 // Season points as the app shows them: the tier, then the points.
 export const shownPts = (pts: number) => `${tierOf(pts)} ${pts}`;
