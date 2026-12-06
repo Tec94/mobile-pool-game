@@ -37,7 +37,7 @@ export function Boards({ back, play }: { back: () => void; play: (w: Week) => vo
     boardCall(b, view, n, b === 'week' && last ? true : undefined).then(r => { if (live) setGot(r); });
     return () => { live = false; };
   }, [b, view, n, tries, last]);
-  useEffect(() => { if (b === 'week' && !(wk && typeof wk === 'object')) weekCall().then(setWk); }, [b, tries]); // again on Try again after a failure
+  useEffect(() => { if (b === 'week') { setWk(null); weekCall().then(setWk); } }, [b, tries]); // each time, so a new week after Monday 00:00 UTC is played
 
   const [, , about] = BOARDS.find(x => x[0] === b)!;
   const empty = view === 'me' ? (b === 'week' ? 'Play the weekly table to get on this board.' : 'Clear a table online to get on this board.') : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';

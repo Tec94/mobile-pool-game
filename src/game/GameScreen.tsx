@@ -41,7 +41,7 @@ import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
 import { CLIP, fullGame } from '../clip';
-import { ended as visited, points } from '../online/week';
+import { ended as visited, points, weekKey } from '../online/week';
 import type { Play } from '../online/protocol';
 import { useCueTricks } from './useCueTricks';
 import { useGameLoop } from './useGameLoop';
@@ -80,14 +80,14 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // A match, a lesson (lesson), or a scenario (scen, any table: the daily table plays one too). fresh = the lesson has not
 // been passed before; onPass = it was just passed; onClear = the scenario was just cleared, with its tries, the shot that cleared it (for the boards) and whether
 // the whole try was played with the guide off. back = the page onQuit returns to, named on the result card. onMore = the
-// match result offers the whole game (the web without the unlock). week = the weekly table: its rack seed, and done gets
-// each visit's plays and score (week.ts points) as it ends.
+// match result offers the whole game (the web without the unlock). week = the weekly table: its week and rack seed, and
+// done gets each visit's plays and score (week.ts points) as it ends, while that week is still this week.
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
 // net = a live match against a friend (#249), once both are in: the player's seat plays its steps, the friend's come
 // from the match server (src/online/match.ts), both on the stock cue with the matched aim guide, and the server's table
 // is laid when this one is not it. No pay yet.
-export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; week?: { seed: number; done: (plays: Play[], pts: number) => void } }) {
+export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = live ? live.game : wk ? 8 : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : wk ? 1 : tour ? tour.race : vs ? set.aiRace : set.race;
@@ -137,7 +137,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
   };
   const [sure, setSure] = useState(false); // a tournament match is left by forfeit, a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
-  const plays = useRef<Play[]>([]); // the weekly table: the visit's plays, for the server's replay
+  const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (tour && !snap0) snap(); }, []); // a new rack (the first, or one in place of a save that did not fit) is saved before its break, so a relaunch never re-racks it
   useEffect(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { setPaused(p => !p); return true; }); return () => sub.remove(); }, []); // Android back opens and closes the pause card
@@ -207,7 +207,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     if (s.phase === 'break') { table.current = live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
     if (came) tr.turn(pick);
-    if (wk && s.phase !== 'break' && visited(s)) wk.done(plays.current, points(s, plays.current.length));
+    if (wk && s.phase !== 'break' && visited(s)) { closed.current = weekKey(Date.now()) !== wk.week; if (!closed.current) wk.done(plays.current, points(s, plays.current.length)); } // the server takes this week only (409)
     if (marble) setStats(mog(mogLead(s, tr.k.sunk))); // it changes the moment a shot is ruled on
     snooker.current = vs && came && s.phase === 'play' && !s.hand && hooked(table.current.B, table.current.ids, s); // judged at the start of a turn, not after a pot of your own, and not with ball in hand
     paint(); redraw();
@@ -462,12 +462,13 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
           </View>
         </Results>
       )}
-      {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. */}
+      {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
+          week is over the table is closed: the Boards get the new week. */}
       {wk && visited(rules) && !paused && (
         <Results rules={rules} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
-          <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>Your best visit this week goes on the weekly board.</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
           <View style={styles.acts}>
-            <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />
+            {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}
             <Act paint={DARK} label="Online" onPress={onQuit} />
           </View>
         </Results>
