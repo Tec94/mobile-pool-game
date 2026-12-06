@@ -168,7 +168,9 @@ export type Score = { daily: string; tz: number; cue: string; shot: Shot } | { s
 // POST /api/board { id, board, view, n, last? } answers a Standing (last: true = last week's weekly board): n = the rows that fit on the screen, 1 to ROWS (the top n, or
 // up to n - 1 each side of the player's own row; the friends view is all of them). rank = exact, near the top; pct = the share of the board ahead
 // of the player (on a higher score), below it; me = the player's own row. badge = on a ranked board, the season points the
-// player ended last season on (their season badge's tier), when they played it.
+// player ended last season on (their season badge's tier), for any player rated before it ended: the cron rolls every
+// rating row, so a season not played gets a badge at the points the reset left.
+// shortcut: no badge says whether its season was played; keep a played flag in badges if players ask for only those.
 export interface Row { pid: string; name: string; score: number; rank?: number; pct?: number; me?: true }
 export interface Standing { board: Board; self: boolean; rows: Row[]; badge?: number }
 export const isStanding = (b: any): b is Standing => typeof b?.board === 'string' && Object.hasOwn(BOARDS, b.board) && typeof b.self === 'boolean'
