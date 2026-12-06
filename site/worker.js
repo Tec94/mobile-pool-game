@@ -5,6 +5,7 @@ import { BANDS } from '../src/online/age.ts';
 import { clears, cueOf, heldOf } from '../src/online/clear.ts';
 import { run as visit, weekKey, weekSeed } from '../src/online/week.ts';
 import { follow, glicko, seasonOf, START } from '../src/online/rating.ts';
+import { aimOf, NONE, ruleOf, suspect } from '../src/online/accuracy.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
 import { dailyPick, isDay } from '../src/daily/daily.ts';
 import { CUPS } from '../src/tournament/bracket.ts';
@@ -153,6 +154,10 @@ const isJson = s => { try { JSON.parse(s); return true; } catch { return false; 
 // forget still deletes its save: the player may remove progress nobody can reach any more.
 const gone = (DB, id) => DB.prepare('SELECT 1 AS k FROM merged WHERE id = ?').bind(id).first('k');
 const MERGED = { error: 'merged' };
+// Banned by Jack (#260, site/scripts/admin.mjs ban): the id, or a login that now signs in to it (a banned player who signs
+// in on a new install and keeps that install's progress moves the login to the new id, and stays banned). Online play
+// (the queues, invites, the match server) and the boards refuse it.
+const banned = (DB, id) => DB.prepare("SELECT 1 AS k FROM bans WHERE (kind, key) IN (SELECT 'id', ?1 UNION ALL SELECT provider, subject FROM logins WHERE id = ?1) LIMIT 1").bind(id).first('k');
 const LIMITS = { '/api/redeem': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
 const batch = async (DB, list) => { if (!list.length) return []; const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
@@ -543,6 +548,7 @@ async function invites(path, body, env, ip, say, ctx) {
     && [undefined, true, false].includes(body.async))) return say({ error: 'body' }, 400);
   if (act === 'to' && !(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429); // an invite makes a row (and a push), as a new player does
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no invites, its devices are asked to sign in
+  if (await banned(DB, id)) return say({ error: 'banned' }, 403);
   const me = await DB.prepare('SELECT pid, terms, name, band FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
   const now = Date.now();
@@ -691,6 +697,7 @@ async function boards(path, body, env, say) {
   // shortcut: as /api/profile, the server does not ask RevenueCat whether this player has the unlock; the queue and match
   // servers check it when they take a player (#249, #255), and the boards should check it then too.
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no boards, its devices are asked to sign in
+  if (path === '/api/score' && await banned(DB, id)) return say({ error: 'banned' }, 403); // the ban took their scores off: none go back
   const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
   if (path === '/api/week') { const week = weekKey(now); return say({ week, seed: weekSeed(week) }); }
@@ -824,7 +831,7 @@ const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello f
   turn: 'It is not your turn.', on: 'The match is still on.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
-  replaced: 'This match is open on another screen.', locked: 'Online play needs the full game.', terms: 'Accept the online terms to play online.',
+  replaced: 'This match is open on another screen.', banned: 'This account cannot play online. To appeal, write to support@runout.win.', locked: 'Online play needs the full game.', terms: 'Accept the online terms to play online.',
   words: 'That message was not sent. Say it another way.', chat: 'Only quick chat is on in this match.', slow: 'Wait a moment before the next message.', muted: 'Your typed chat is off. Quick chat still works.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
 const TEENS = ['13to15', '16to17', 'adult']; // the bands typed chat is for
 // A socket's chat lines at most one in SAY_MS less SAY_SLACK: the app waits SAY_MS (protocol.ts) from the tap, so a first
@@ -854,7 +861,9 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // already that UTC day when it was laid (the result says for sure: rated() reads the day the match ends); rated = the
 // result's 'rated' message.
 // over = when the match ended (ms), kept with end: the result is written, and rated, as of then, however late the write.
-const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'ranked', 'unrated', 'rated', 'over'];
+// Ranked only (#260): since = when the step owed now could first be played (its clock's start, once the last shot's balls
+// rest); times = each player's decision times, [seat, ms] a shot after the break, for their stats (tally).
+const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'ranked', 'unrated', 'rated', 'over', 'since', 'times'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 // A sign of life from the socket in the last STALE_MS: a ping the runtime answered, or its last hello (attachment at). A
 // phone off its network keeps its socket open here, with no close, for minutes. ctx = the Durable Object's (Match, Queue).
@@ -891,6 +900,20 @@ async function rated(DB, code, pids, game, winner, now) {
         .bind(pids[k], game, x.r, x.rd, x.vol, x.pts, seasonOf(now)),
       DB.prepare('INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t').bind(`ranked${game}`, pids[k], Math.round(x.pts), -now)])],
   };
+}
+// A ranked match's stats (src/online/accuracy.ts) added to each player's accuracy row, flagged the first time they look
+// too perfect by the rule from the FLAG_RULE secret. Statements for the result's batch, before its matches update: each
+// holds only while the match is not ended in D1, so a result written again counts nothing twice. Any end counts, rated
+// or not (the stats are of the shots).
+// shortcut: as rated(), two ranked matches of one player ending at once both add to the same row read, and the later wins.
+async function tally(env, code, pids, aims, now) {
+  const DB = env.DB, rule = ruleOf(env.FLAG_RULE), keys = Object.keys(NONE);
+  const { results } = await DB.prepare('SELECT * FROM accuracy WHERE pid IN (?, ?)').bind(...pids).all();
+  return pids.map((pid, k) => {
+    const was = results.find(r => r.pid === pid) ?? { ...NONE, flagged: null }, a = Object.fromEntries(keys.map(f => [f, was[f] + aims[k][f]]));
+    return DB.prepare(`INSERT INTO accuracy (pid, ${keys}, flagged) SELECT ?, ${keys.map(() => '?')}, ? WHERE EXISTS (SELECT 1 FROM matches WHERE code = ? AND ended IS NULL)
+      ON CONFLICT (pid) DO UPDATE SET ${keys.map(f => `${f} = excluded.${f}`)}, flagged = excluded.flagged`).bind(pid, ...keys.map(f => a[f]), was.flagged ?? (suspect(a, rule) ? now : null), code);
+  });
 }
 export class Match {
   // The runtime answers the app's 'ping' itself (no wake, no bill): the app knows its socket still works (device.ts).
@@ -939,6 +962,7 @@ export class Match {
           checked = Date.now();
         }
         if (!had && await gone(this.env.DB, upper(m.id, ID) ?? '')) { err(ws, 'merged'); return ws.close(4400, 'merged'); } // as /api/invite
+        if (!had && await banned(this.env.DB, upper(m.id, ID) ?? '')) { err(ws, 'banned'); return ws.close(4400, 'banned'); }
         if (!had) [seat, took] = await this.seat(st, m.id);
       } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
       if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
@@ -1007,9 +1031,11 @@ export class Match {
   // both) before it is played, then played and its ruling sent to both, and the next step's clock started. false = refused.
   async step(st, m, seat) {
     for (const w of this.seated()) if (seatOf(w) !== seat) send(w, m);
+    const timed = st.ranked && seat >= 0 && m.t === 'shot' && st.table.s.phase === 'play'; // a shot of the player's own after the break
     let next; try { next = play(st.setup, st.table, m); } catch { return false; }
     st.log.push(m); st.table = next;
-    await this.ctx.storage.put({ log: st.log, table: next });
+    if (timed) (st.times ??= []).push([seat, Date.now() - st.since]);
+    await this.ctx.storage.put({ log: st.log, table: next, ...(timed && { times: st.times }) });
     for (const w of this.seated()) send(w, { t: 'turn', turn: m.turn, stateHash: stateHash(next.B, next.s), nextPlayer: toPlay(next.s), fouls: next.s.fouls });
     if (!matchOver(st.setup, next)) await this.clock(st);
     else { const [x, y] = next.score; await this.end(st, x > y ? 0 : 1, 'played'); }
@@ -1019,6 +1045,7 @@ export class Match {
   // away (present). A table kept before roll was counted has none: 0. Turn by turn, TURN_MS.
   async clock(st) {
     st.shot = 0; st.left = (st.async ? TURN_MS : SHOT_MS) + (st.table.roll ?? 0);
+    if (st.ranked) await this.ctx.storage.put('since', st.since = Date.now() + (st.table.roll ?? 0));
     await this.tick(this.present(st));
     if (st.async) await this.turned(st);
   }
@@ -1172,11 +1199,12 @@ export class Match {
   // only); add one when match history shows how matches ended.
   // A ranked match (#256) is rated in the same transaction, and both players are told their season points ('rated').
   async write() {
-    const { code, table, end, ranked, pids, setup, over } = await this.read();
+    const { code, table, end, ranked, pids, setup, over, log, times } = await this.read();
     if (!end) return;
     const [x, y] = table.score, DB = this.env.DB, now = over ?? Date.now(); // none: a match that ended before 'over' was kept
     const rate = ranked ? await rated(DB, code, pids, setup.game, end.winner, now) : { list: [] };
-    await batch(DB, [DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ? AND ended IS NULL').bind(end.winner, `${x}-${y}`, now, code), ...rate.list]);
+    const stats = ranked ? await tally(this.env, code, pids, aimOf(setup, log, times), now) : []; // replays the match once more: ranked only
+    await batch(DB, [...stats, DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ? AND ended IS NULL').bind(end.winner, `${x}-${y}`, now, code), ...rate.list]);
     const said = ranked && { t: 'rated', ...(rate.pts && { pts: rate.pts }) };
     await this.ctx.storage.put({ ended: true, ...(said && { rated: said }) }); // in D1 now: a later hello writes nothing
     if (said) for (const w of this.seated()) send(w, said);
@@ -1216,10 +1244,13 @@ const gap = ms => (ms >= WIDE_MS ? Infinity : 3 + ms / 2000);
 // from WIDE_MS (research r3: a window from both players' RD that widens to anyone over 30-45 s).
 const near = (x, y, ms) => Math.abs(x.r - y.r) <= (ms >= WIDE_MS ? Infinity : 1 + ms / 10_000) * Math.hypot(x.rd, y.rd);
 const taken = a => Date.now() - (a?.taken || -Infinity) < TAKEN_MS;
-const QERR = { ...ERR, replaced: 'Your search is open on another screen.', down: 'The queue could not answer. Trying again…' };
+const QERR = { ...ERR, paused: 'Random and ranked matches are paused for now. Friend games still work.', replaced: 'Your search is open on another screen.', down: 'The queue could not answer. Trying again…' };
 export class Queue {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async fetch(req) {
+    // The cost guard's call (guard): no socket, as only the Worker reaches a Durable Object and its /api/queue route
+    // takes upgrades only. Searches already waiting are paired as before.
+    if (req.headers.get('upgrade') !== 'websocket') { await this.ctx.storage.put('paused', !!(await req.json()).pause); return new Response(null, { status: 204 }); }
     this.sweep();
     // Open ones only: a closed one is listed until the app answers.
     if (this.ctx.getWebSockets().filter(w => w.readyState === OPEN).length >= CAP) return Response.json({ error: 'full' }, { status: 429, headers: API });
@@ -1257,11 +1288,13 @@ export class Queue {
     if (at?.pid || at?.hello) return; // in already, or its hello is being checked
     ws.serializeAttachment({ ...at, hello: Date.now() }); // before the first wait: another hello meanwhile changes nothing
     if (!current(m)) return m.v > PROTOCOL ? no('later', 1011) : no('version');
+    if (await this.ctx.storage.get('paused')) return no('paused'); // 4400: the app shows the sentence and offers the AI match, with no retry every 3 s
     const id = upper(m.id, ID);
     if (!id) return no('bad');
     let me, mine, since;
     try {
       if (await gone(this.env.DB, id)) return no('merged');
+      if (await banned(this.env.DB, id)) return no('banned');
       me = await this.env.DB.prepare("SELECT p.pid, p.terms, json_extract(s.data, '$.profile') AS profile FROM players p LEFT JOIN saves s ON s.id = p.id WHERE p.id = ?").bind(id).first();
       if (me?.terms !== TERMS) return no('terms');
       if (!(await unlocked(this.env, id))) return no('locked');
@@ -1384,22 +1417,82 @@ const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget':
 
 const PAGES = ['/', '/play/'];
 
+// The cost guard (#260), run by the daily cron (scheduled). The month measured is the one the cron's day closes: at 00:00
+// UTC on the 1st, the whole month just ended. [start, end) in ms.
+const monthOf = now => { const d = new Date(now - 1), y = d.getUTCFullYear(), m = d.getUTCMonth(); return [Date.UTC(y, m, 1), Date.UTC(y, m + 1, 1)]; };
+// Workers Paid: [usage, included a month, dollars a million past it], https://developers.cloudflare.com/workers/platform/pricing/
+// (Workers, Durable Objects, D1 sections) and https://developers.cloudflare.com/durable-objects/platform/pricing/, read
+// 2026-12-06. Durable Object SQLite rows are priced as D1's, with their own inclusions.
+// shortcut: storage (D1 past 5 GB, Durable Object data) and Email Sending are not priced; they are cents at this size.
+// shortcut: the inclusions reset on the subscription's renewal day, not the 1st; the calendar month is close enough for a guard.
+const PRICES = [['requests', 10e6, 0.3], ['cpuMs', 30e6, 0.02], ['doRequests', 1e6, 0.15], ['doGbs', 400e3, 12.5],
+  ['rowsRead', 25e9, 0.001], ['rowsWritten', 50e6, 1], ['doRowsRead', 25e9, 0.001], ['doRowsWritten', 50e6, 1]];
+// The month's bill in dollars, from its usage so far scaled to the whole month: the $5 base and each overage, rounded up
+// to the next million units as Cloudflare bills it.
+export function project(usage, now) {
+  const [start, end] = monthOf(now), part = (now - start) / (end - start);
+  return 5 + PRICES.reduce((usd, [k, free, price]) => usd + Math.ceil(Math.max(0, (usage[k] ?? 0) / part - free) / 1e6) * price, 0);
+}
+// The month's usage so far, account-wide, from Cloudflare's GraphQL Analytics API (https://developers.cloudflare.com/analytics/graphql-api/,
+// the Workers, Durable Objects and D1 metrics pages). CF_API_TOKEN (a secret: an API token with Account Analytics Read) and
+// CF_ACCOUNT (the account id). Throws when either is unset or the API fails.
+// durableObjectsPeriodicGroups' duration is the billed GB-s. Durable Object requests are counted as Cloudflare's metrics
+// show them, one an incoming WebSocket message, and billed at 20:1: nearly every request here is one (hibernation).
+// shortcut: alarms and socket upgrades are priced at the WebSocket rate too, a few cents low; split by dimension if they grow.
+const USAGE = `query ($a: string!, $from: Time!, $to: Time!, $d0: Date!, $d1: Date!) { viewer { accounts(filter: { accountTag: $a }) {
+  w: workersInvocationsAdaptive(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }) { sum { requests cpuTimeUs } }
+  o: durableObjectsInvocationsAdaptiveGroups(limit: 10, filter: { date_geq: $d0, date_leq: $d1 }) { sum { requests } }
+  p: durableObjectsPeriodicGroups(limit: 10, filter: { date_geq: $d0, date_leq: $d1 }) { sum { duration rowsRead rowsWritten } }
+  d: d1AnalyticsAdaptiveGroups(limit: 10, filter: { date_geq: $d0, date_leq: $d1 }) { sum { rowsRead rowsWritten } } } } }`;
+async function usage(env, now) {
+  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT) throw Error('CF_API_TOKEN or CF_ACCOUNT unset');
+  const [start] = monthOf(now), iso = ms => new Date(ms).toISOString();
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', signal: AbortSignal.timeout(10_000),
+    headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ query: USAGE, variables: { a: env.CF_ACCOUNT, from: iso(start), to: iso(now), d0: iso(start).slice(0, 10), d1: iso(now - 1).slice(0, 10) } }) });
+  const body = await r.json().catch(() => null), acct = body?.data?.viewer?.accounts?.[0];
+  if (!r.ok || body?.errors?.length || !acct) throw Error(`graphql ${r.status} ${JSON.stringify(body?.errors ?? null).slice(0, 300)}`);
+  const sum = (set, k) => (acct[set] ?? []).reduce((n, g) => n + (Number(g?.sum?.[k]) || 0), 0);
+  return { requests: sum('w', 'requests'), cpuMs: sum('w', 'cpuTimeUs') / 1000, doRequests: sum('o', 'requests') / 20, doGbs: sum('p', 'duration'),
+    doRowsRead: sum('p', 'rowsRead'), doRowsWritten: sum('p', 'rowsWritten'), rowsRead: sum('d', 'rowsRead'), rowsWritten: sum('d', 'rowsWritten') };
+}
+export const ALERT = 15, PAUSE = 25; // dollars projected for the month
+// The guard: the projection kept in costs (a row a day), an email to ALERT_TO when it first passes ALERT and again when it
+// first passes PAUSE in a month, and both queues paused above PAUSE, unpaused at or below it (a new month too). No usage
+// (the token unset, the API down): logged, and nothing changes, so the queues keep their last state.
+async function guard(env, now) {
+  let usd;
+  try { usd = project(await usage(env, now), now); } catch (e) { console.error('cost guard: no usage, the queues are left as they are:', e?.message); return; }
+  const DB = env.DB, day = new Date(now - 1).toISOString().slice(0, 10), level = usd > PAUSE ? PAUSE : usd >= ALERT ? ALERT : 0;
+  // The alert, unless this month already sent one at this level. Its own failure is logged and not counted, so the next day tries again.
+  const told = await DB.prepare('SELECT MAX(alerted) AS k FROM costs WHERE day >= ?').bind(`${day.slice(0, 7)}-01`).first('k') ?? 0;
+  const money = `$${usd.toFixed(2)}`, alerted = level <= told ? 0 : await env.EMAIL.send({ to: env.ALERT_TO || 'support@runout.win', from: { email: 'alerts@runout.win', name: 'Runout' },
+    subject: `Runout: Cloudflare projected at ${money} this month`,
+    text: `The month's Cloudflare bill is projected at ${money}, from the usage up to ${day}. Alert at $${ALERT}; above $${PAUSE} random and ranked matches are paused (friend games keep running) until it is back under.${level === PAUSE ? '\n\nRandom and ranked matches are paused now.' : ''}\n\nEvery day's projection: npm run costs in site/.` })
+    .then(() => level, e => { console.error('cost guard: alert not sent:', e?.message); return 0; });
+  await run(DB.prepare('INSERT INTO costs (day, usd, alerted) VALUES (?, ?, ?) ON CONFLICT (day) DO UPDATE SET usd = excluded.usd, alerted = MAX(alerted, excluded.alerted)').bind(day, usd, alerted));
+  const pause = usd > PAUSE, said = await Promise.allSettled([QUEUE, RANKED].map(n => env.QUEUE.get(env.QUEUE.idFromName(n)).fetch(new Request('https://queue/pause', { method: 'POST', body: JSON.stringify({ pause }) }))));
+  for (const r of said) if (r.status === 'rejected') throw r.reason;
+}
+
 export default {
-  // The weekly cron (wrangler.jsonc triggers, Monday 00:00 UTC): the weekly boards older than last week go, their scores
-  // first (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
+  // The daily cron (wrangler.jsonc triggers, 00:00 UTC). The weekly boards older than last week go, their scores first
+  // (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
   // And the ranked season rolls over (#256; seasons turn on a Monday, rating.ts seasonOf): each rating row of an older
   // season has its points kept as that season's badge, then soft-reset to half as far from 1500, the ranked board's
-  // score first, while the row still has its old points. The rating itself is kept. A row missed (no cron that Monday)
-  // rolls at the next run, once. Its own transaction, run whether or not the weekly drop fails (and the other way round);
-  // a failure of either fails the run, so it is seen. A daily cron (pruning past days' rated rows, say) belongs to the
-  // cost-guard ticket (Match's shortcut above), not here.
+  // score first, while the row still has its old points. The rating itself is kept. Both only change anything on a
+  // Monday (on other days nothing is that old), so they run every day: a Monday missed heals the next day, once.
+  // The rated pairs of days before yesterday go: a pair is looked up for today, and for yesterday by a result written
+  // late (rated). And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
+  // a failure of any fails the run, so it is seen.
   async scheduled(controller, env) {
-    const DB = env.DB, last = `week:${weekKey(controller.scheduledTime - WEEK)}`, season = seasonOf(controller.scheduledTime);
+    const DB = env.DB, now = controller.scheduledTime, last = `week:${weekKey(now - WEEK)}`, season = seasonOf(now);
     const old = "FROM ratings r WHERE r.pid = scores.pid AND scores.board = 'ranked' || r.game AND r.season < ?1";
     const done = await Promise.allSettled([batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
       batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
       DB.prepare(`UPDATE scores SET score = (SELECT round(1500 + (r.pts - 1500) / 2) ${old}) WHERE board LIKE 'ranked%' AND EXISTS (SELECT 1 ${old})`).bind(season),
-      DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)])]);
+      DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)]),
+      run(DB.prepare('DELETE FROM rated WHERE day < ?').bind(new Date(now - DAY).toISOString().slice(0, 10))), guard(env, now)]);
     for (const r of done) if (r.status === 'rejected') throw r.reason;
   },
   async fetch(req, env, ctx) {

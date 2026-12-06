@@ -9,6 +9,7 @@ import worker, { Match, Queue } from '../worker.js';
 import { d1 } from './d1.mjs';
 import { GOLDEN, isStanding, PROTOCOL, TERMS, WIDE_MS } from '../../src/online/protocol.ts';
 import { follow, glicko, START } from '../../src/online/rating.ts';
+import { LIVE } from '../../src/online/fixtures.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 const A = 'A'.repeat(26), B = 'B'.repeat(26), C = 'C'.repeat(26), DAY = 864e5;
@@ -30,9 +31,9 @@ async function setup(t) {
   env.MATCH = { idFromName: n => n, get: n => ({ fetch: req => objs[n].obj.fetch(req) }) };
   // A ranked match row between host and guest, as the ranked queue makes it (ranked 0: as the quick queue does), and its
   // object (its clock at `later` ms on); both players in.
-  const made = async (host, guest, later = 0, ranked = 1) => {
+  const made = async (host, guest, later = 0, ranked = 1, seed = 1) => {
     const code = `R${Object.keys(objs).length}`.padEnd(8, '2');
-    DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, 8, 1, 1, 1, 1, 1, ?)').run(code, pid(host), pid(guest), ranked);
+    DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, 8, 1, 1, ?, 1, 1, ?)').run(code, pid(host), pid(guest), seed, ranked);
     t.mock.timers.reset(); objs[code] = durable(t, Match, env); await objs[code].advance(later);
     const sock = async id => { const w = (await worker.fetch(new Request(`https://runout.win/api/match?m=${code}`, { headers: { upgrade: 'websocket' } }), env)).webSocket; await say(w, hello(id)); return w; };
     return { code, h: objs[code], x: await sock(host), y: await sock(guest), sock };
@@ -211,4 +212,36 @@ test('a queue that is not there is refused', async t => {
   s.env.QUEUE = { idFromName: n => n, get: () => assert.fail('no queue object') };
   const r = await worker.fetch(new Request('https://runout.win/api/queue?q=ranked9', { headers: { upgrade: 'websocket' } }), s.env);
   assert.deepEqual([r.status, await r.json()], [400, { error: 'queue' }]);
+});
+
+// LIVE's steps in a ranked match on its seed: Alice breaks, Bob picks, then shoots after `bob` ms, then Alice after `alice` ms.
+async function played(s, bob = 4000, alice = 2000) {
+  const m = await s.made(A, B, 0, 1, LIVE.setup.seed), [brk, pick, shot, last] = LIVE.log;
+  await say(m.x, brk); await say(m.y, pick);
+  await m.h.advance(bob); await say(m.y, shot);
+  await m.h.advance(alice); await say(m.x, last);
+  return m;
+}
+const stats = (s, id) => ({ ...s.DB.db.prepare('SELECT shots, n, flagged FROM accuracy WHERE pid = ?').get(s.pid(id)) });
+
+test('a ranked match\'s end adds each player\'s shots, pots and decision times to their stats, once', async t => {
+  const s = await setup(t), m = await played(s);
+  await say(m.y, { t: 'concede' });
+  assert.deepEqual([stats(s, A), stats(s, B)], [{ shots: 1, n: 1, flagged: null }, { shots: 1, n: 1, flagged: null }], 'the break is no shot here');
+  const t2 = s.DB.db.prepare('SELECT t FROM accuracy WHERE pid = ?').get(s.pid(B)).t;
+  assert.ok(t2 >= 4 && t2 < 5, `Bob took ${t2} s from the end of the pick`);
+  await m.h.storage.delete(['ended', 'rated']); // the write again, as when the object lost that D1 took it
+  await m.sock(A);
+  assert.equal(stats(s, A).shots, 1, 'not counted twice');
+  const quick = await s.made(A, C, 0, 0);
+  await say(quick.y, { t: 'concede' });
+  assert.equal(stats(s, C).shots, undefined, 'a quick match keeps no stats');
+});
+
+test('the match server flags a player by the FLAG_RULE secret\'s thresholds', async t => {
+  const s = await setup(t);
+  s.env.FLAG_RULE = JSON.stringify({ times: 1, quick: 3, even: 0 }); // one decision is enough, under 3 s is too quick, and one alone is no spread
+  const m = await played(s);
+  await say(m.y, { t: 'concede' });
+  assert.deepEqual([stats(s, A).flagged > 0, stats(s, B).flagged], [true, null], 'Alice took 2 s, Bob 4');
 });
