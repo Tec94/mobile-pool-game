@@ -1,7 +1,7 @@
 // Run: npm test. Ranked (#256): Glicko-2, the visible tier and its points, and the seasons.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { follow, glicko, seasonOf, soft, START, tierOf } from './rating.ts';
+import { follow, glicko, ratedLine, seasonOf, soft, START, tierOf } from './rating.ts';
 
 const near = (got, want, eps, what) => assert.ok(Math.abs(got - want) <= eps, `${what}: ${got}, want ${want}`);
 
@@ -37,4 +37,11 @@ test('a new season halves the distance from 1500; seasons are 10 weeks from Mond
   assert.deepEqual([2000, 1500, 1300].map(soft), [1750, 1500, 1400]);
   for (const [at, want] of [['2026-12-07T00:00:00Z', 1], ['2027-02-14T23:59:59Z', 1], ['2027-02-15T00:00:00Z', 2], ['2027-04-26T00:00:00Z', 3]])
     assert.equal(seasonOf(Date.parse(at)), want, at);
+});
+
+test('a ranked result reads as the tier and season points, with the change; or as waiting, or not counted', () => {
+  assert.equal(ratedLine(1500, [1490, 1562], 1), 'Gold 1562 (+62)');
+  assert.equal(ratedLine(1500, [1490, 1562], 0), 'Silver 1490 (−10)');
+  assert.equal(ratedLine(1500, null, 0), 'Rating the match…');
+  assert.equal(ratedLine(1500, false, 0), 'Not rated: you two had a rated match today.');
 });

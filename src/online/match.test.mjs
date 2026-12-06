@@ -275,3 +275,12 @@ test('the opponent\'s cue glides from where it is drawn to the aim heard over 12
   assert.strictEqual(glide(from, to, 125), to, 'there: the aim heard itself');
   assert.strictEqual(glide(from, to, 250), to);
 });
+
+test('a ranked match (#256): both season points from the sync, then the result\'s points, or not counted', () => {
+  const ranked = { ...sync(LIVE, 1), ranked: [1500, 1712] };
+  let { net } = feed(start(hello), ranked);
+  assert.deepStrictEqual([net.ranked, net.rated], [[1500, 1712], null]);
+  assert.deepStrictEqual(feed(net, { t: 'rated', pts: [1490, 1730] }).net.rated, [1490, 1730]);
+  assert.deepStrictEqual(feed(net, { t: 'rated' }).net.rated, false, 'played each other today: unrated');
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE, 1)).net.ranked, null, 'not a ranked match');
+});

@@ -49,6 +49,7 @@ import { useGameLoop } from './useGameLoop';
 import { useAiTurn } from './useAiTurn';
 import type { Live } from '../online/device';
 import { glide, next } from '../online/match';
+import { ratedLine } from '../online/rating';
 import { AIM_SEND } from '../online/protocol';
 import { cueAt, endsAt, placeCue, rackAt, stateHash, type Table as Official } from '../online/replay';
 import { STICK } from './stick';
@@ -126,7 +127,7 @@ export function Game({ net, friend = true, set, change, ai = -1, unrated, tour, 
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
-  const foe = (): Vs => (net ? online(friend) : rival || tour ? { boss: level.current, tour: tour?.stakes, cue: own } : { tier: ai + 1, cue: own });
+  const ranked = net?.now().ranked, foe = (): Vs => (net ? online(friend, ranked?.[1 - seat]) : rival || tour ? { boss: level.current, tour: tour?.stakes, cue: own } : { tier: ai + 1, cue: own });
   // The Whisper's Soft hands (tricks.ts): its uses this rack, the pull of the last strike, and whether the player's last shot used it.
   const snooker = useRef(false); // the player came to the table with no straight line to a ball they may hit (Escape Artist)
   const opened = () => { if (vs && !tour && !unrated && hustler(foe())) matchOpen(); }; // at a strike: the first one of a match marks it as in play (progress.ts matchOpen)
@@ -191,7 +192,7 @@ export function Game({ net, friend = true, set, change, ai = -1, unrated, tour, 
   // A live match pays once, at its end, on the shots this screen noted and the result. No feats or streak online.
   // shortcut: pay lives on this screen and trusts its own ruling: re-entry drops earlier shots, a match that ends while away pays nothing, a win the server later refuses stays paid; pay from the server's result if players notice.
   const payLive = (s: State) => {
-    end.current = settle(won.current, { ...online(friend), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] });
+    end.current = settle(won.current, { ...online(friend, ranked?.[1 - seat]), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] });
     const g = awardLive(end.current.total); gained.current = g.saved ? g : null;
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
@@ -522,10 +523,11 @@ export function Game({ net, friend = true, set, change, ai = -1, unrated, tour, 
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? LOW_TIP : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && (
-        <Results rules={cut ? { ...rules, note: '' } : rules} kind={tour ? `Tournament · ${tour.round}` : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : 'Live match') : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
+        <Results rules={cut ? { ...rules, note: '' } : rules} kind={tour ? `Tournament · ${tour.round}` : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? 'Ranked match' : 'Live match') : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
           score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? moved.current : ''}>
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
           {net && !done && <ShotClock clock={net.net.clock} async={net.net.async} />}{/* the break's clock runs while this card is up */}
+          {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat)}</Text>}{/* the season points (#256) once the server has rated it */}
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {paid && <PayRow label={!vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match'} xp={paid.match.xp} coins={paid.match.coins} twice={!!paid.chalk} />}
           {paid && (vs || net) && <PayRow label="Shots" xp={paid.shots.xp} coins={paid.shots.coins} />}

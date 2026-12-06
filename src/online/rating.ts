@@ -44,3 +44,12 @@ export const soft = (pts: number) => 1500 + (pts - 1500) / 2;
 // Seasons are SEASON_WEEKS long from Monday 2026-12-07 00:00 UTC (season 1), so each turns at the weekly cron.
 export const SEASON_WEEKS = 10;
 export const seasonOf = (ms: number) => Math.floor((ms - Date.UTC(2026, 11, 7)) / (SEASON_WEEKS * 7 * 864e5)) + 1;
+// Season points as the app shows them: the tier, then the points.
+export const shownPts = (pts: number) => `${tierOf(pts)} ${pts}`;
+// A ranked result for the player in seat (from = their points as the match began; rated = match.ts Net rated).
+export function ratedLine(from: number, rated: [number, number] | false | null, seat: number) {
+  if (rated === null) return 'Rating the match…';
+  if (!rated) return 'Not rated: you two had a rated match today.';
+  const d = rated[seat] - from;
+  return `${shownPts(rated[seat])} (${d < 0 ? '−' : '+'}${Math.abs(d)})`;
+}

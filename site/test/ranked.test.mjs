@@ -155,3 +155,29 @@ test('the Monday cron rolls the season over once: season points soft-reset and t
   await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {});
   assert.deepEqual(s.rating(A), now, 'once a season');
 });
+
+test('a result written again (D1 took it, the object lost that it had) is not rated twice: both are told the points as they are', async t => {
+  const s = await setup(t), { x, h, sock } = await s.made(A, B);
+  await say(x, { t: 'concede' });
+  const was = [s.rating(A), s.rating(B)], told = msgs(x).at(-1);
+  await h.storage.delete(['ended', 'rated']); // lost with the put that would have kept them
+  const back = await sock(A);
+  assert.deepEqual([s.rating(A), s.rating(B)], was);
+  assert.deepEqual(msgs(back).at(-1), told);
+});
+
+test('a first rated game is in the season it was played: that season\'s cron leaves it be', async t => {
+  const s = await setup(t), turn = Date.parse('2027-02-15T00:00:00Z'), m = await s.made(A, B, turn + DAY - 1_700_000_000_000);
+  await say(m.y, { t: 'concede' });
+  const was = s.rating(A);
+  assert.equal(was.season, 2);
+  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {});
+  assert.deepEqual(s.rating(A), was);
+});
+
+test('a queue that is not there is refused', async t => {
+  const s = await setup(t);
+  s.env.QUEUE = { idFromName: n => n, get: () => assert.fail('no queue object') };
+  const r = await worker.fetch(new Request('https://runout.win/api/queue?q=ranked9', { headers: { upgrade: 'websocket' } }), s.env);
+  assert.deepEqual([r.status, await r.json()], [400, { error: 'queue' }]);
+});
