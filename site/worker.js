@@ -862,10 +862,11 @@ const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }
 const alive = (ctx, w) => Math.max(ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0, w.deserializeAttachment()?.at ?? 0) > Date.now() - STALE_MS;
 // The close handshake (Match webSocketClose says why). 1005 and 1006 are not sendable.
 const closed = (ws, code, reason) => { if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close(); };
-// Ranked (#256). Each player's rating row for a game, START (season points on 1500) for one with none.
+// Ranked (#256). Each player's rating row for a game, START (season points on 1500) for one with none. A player with no
+// 9-ball row starts from their 8-ball row, season points with it (#264): the first rated 9-ball game writes that row on.
 const ratingsOf = async (DB, pids, game) => {
-  const { results } = await DB.prepare(`SELECT pid, r, rd, vol, pts FROM ratings WHERE game = ? AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
-  return pids.map(p => results.find(x => x.pid === p) ?? { ...START, pts: START.r });
+  const { results } = await DB.prepare(`SELECT pid, game, r, rd, vol, pts FROM ratings WHERE game IN (8, ?) AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
+  return pids.map(p => results.find(x => x.pid === p && x.game === game) ?? results.find(x => x.pid === p) ?? { ...START, pts: START.r });
 };
 // The pair's UTC day of ms (a < b, as rated keeps them) and the code of the match rated for it that day, if any.
 const pairDay = async (DB, pids, ms) => {
