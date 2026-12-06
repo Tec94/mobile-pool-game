@@ -2,7 +2,7 @@
 // gives the same hash).
 import assert from 'node:assert';
 import test from 'node:test';
-import { begin, cueAt, matchOver, nextRack, play, replay, stateHash } from './replay.ts';
+import { begin, cueAt, endsAt, matchOver, nextRack, play, replay, stateHash } from './replay.ts';
 import { stick } from '../progress/cues.ts';
 import { LIVE, MATCH, NINE } from './fixtures.ts';
 import { EQUAL } from './protocol.ts';
@@ -118,4 +118,10 @@ test('no cue trick online: the Ironwood breaks at its stats\' speed, not the Ham
   const h = { cue: 'ironwood', power: 8, spin: 3, aim: 4 }, k = cueAt({ ...LIVE.setup, cues: [h, EQUAL] }, 0);
   assert.strictEqual(k.breakSpeed, stick('ironwood', false, h).breakSpeed);
   assert.ok(k.breakSpeed < stick('ironwood', false, h, true).breakSpeed);
+});
+test('a sync that lays the last frame ends the match once', () => {
+  const m = { ...LIVE.setup, race: 2 }, over = { ...begin(m), score: [2, 1] };
+  assert.ok(endsAt(m, [1, 1], over), 'the screen had not seen the end');
+  assert.ok(!endsAt(m, [2, 1], over), 'the screen saw the end: a later sync pays nothing');
+  assert.ok(!endsAt(m, [1, 1], { ...over, score: [1, 1] }), 'not over yet');
 });

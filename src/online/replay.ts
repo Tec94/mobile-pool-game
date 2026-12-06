@@ -49,6 +49,9 @@ export const rackAt = (m: Setup, s: State, n: number) => {
 // Player 0 (the host) breaks the first rack.
 export const begin = (m: Setup): Table => ({ ...rackAt(m, newGame(m.game, 0, m.callAll), 0), score: [0, 0], n: 0 });
 export const matchOver = (m: Setup, t: Table) => Math.max(...t.score) >= m.race;
+// The server's table, laid over the screen's, ends the match the screen had not seen end (was = the screen's frames
+// won): it pays then. A finished match entered again, or synced again after its end, pays nothing.
+export const endsAt = (m: Setup, was: readonly number[], t: Table) => matchOver(m, t) && Math.max(...was) < m.race;
 // The frame is over and the match is not: the next rack, its break to the other player (WPA 1.3). Laid when the next
 // step comes, or when a player asks for it on the screen: both before step t.n, so both lay the same rack.
 export const nextRack = (m: Setup, t: Table): Table => ({ ...t, ...rackAt(m, newGame(m.game, (1 - t.s.breaker) as Player, m.callAll), t.n) });
