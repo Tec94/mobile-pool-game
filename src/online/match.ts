@@ -22,6 +22,7 @@ export interface Net {
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
   clock: { left: number; away: [number, number] } | null; // the server's last clocks (protocol.ts), none while the socket is down: a new object each time, for the screen to count from
+  end: { winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' } | null; // the match is over: no step is taken after it
   pinged: number;             // when the ping not answered yet went out (0 = none)
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
@@ -35,7 +36,7 @@ export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
 export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false, clock: null, pinged: 0 });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false, clock: null, end: null, pinged: 0 });
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
 // out. Not after an error: a client told to update would get, and replay, the whole match each time.
@@ -67,9 +68,11 @@ export function step(n: Net, m: In): Out {
   if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
   if (m.t === 'error') return keep({ ...n, say: m.message });
   if (m.t === 'clock') return keep({ ...n, clock: { left: m.left, away: m.away } });
+  if (m.t === 'end') return keep({ ...n, end: { winner: m.winner, why: m.why }, clock: null });
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync
+  if (m.t === 'concede') return keep(n, n.up && !n.end ? [m] : []); // the player's own, from the pause card
   if (m.t === 'mine') {
-    if (!n.up) return keep(n); // the screen is locked: GameScreen bot()
+    if (!n.up || n.end) return keep(n); // the screen is locked: GameScreen bot()
     const s = { ...m.step, turn: n.steps.length };
     return keep({ ...n, steps: [...n.steps, s] }, [s]);
   }

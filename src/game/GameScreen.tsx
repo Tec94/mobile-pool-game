@@ -130,7 +130,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     const saved: Snap = { v: 1, B, ids: [...t.ids], rules: t.rules, push: t.push, ledger: won.current, safe: safe.current, seed: seed.current, cue: own, stats: mine, shot };
     tour.save({ score: [...score.current], table: saved });
   };
-  const [sure, setSure] = useState(false); // a tournament match is left by forfeit, a second tap
+  const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (tour && !snap0) snap(); }, []); // a new rack (the first, or one in place of a save that did not fit) is saved before its break, so a relaunch never re-racks it
@@ -142,8 +142,8 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
   const moving = useRef(false), grab = useRef<{ x: number; y: number } | 'call' | null>(null), called = useRef(0); // called = when the player called a pocket: its ring settles from then
   const apply = useRef((s: State) => {}); // a ruling goes on the table (apply.current, below)
   // On the AI's turn nothing can be touched, nor on the friend's in a live match, nor while the friend's steps are still to
-  // play, nor while the socket is down (a step then would be lost).
-  const bot = () => (net ? !net.now().up || table.current.rules.turn !== seat || net.now().shown < net.now().steps.length : vs && table.current.rules.turn === 1);
+  // play, nor while the socket is down (a step then would be lost), nor once the match is over.
+  const bot = () => (net ? !net.now().up || !!net.now().end || table.current.rules.turn !== seat || net.now().shown < net.now().steps.length : vs && table.current.rules.turn === 1);
   const stepping = useRef(-1); // a live match: the step on the table now, reported with the table's hash once ruled
   // A lesson plays with the engine's own cue, the one its reference shots are tuned on (src/learn/lessons.test.mjs).
   // A scenario and quick match play with the player's own cue and its aim guide (stick stats count in challenges).
@@ -335,7 +335,8 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
 
   // A new rack. The break alternates after a finished rack (WPA 1.3); a rack started over keeps its breaker.
   const over = rules.phase === 'over';
-  const win = rules.winner === -1 ? 0 : rules.winner, done = over && score.current[win] >= race; // the match is over
+  const cut = net?.net.end?.why === 'played' ? null : net?.net.end; // a live match conceded or forfeit: over off the table
+  const win = cut ? cut.winner : rules.winner === -1 ? 0 : rules.winner, done = !!cut || (over && score.current[win] >= race); // the match is over
   const paid = done ? end.current : null;
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const rerack = (breaker = over ? 1 - rules.breaker : rules.breaker) => {
@@ -350,7 +351,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
-  const card = !!(L && said) || !!rules.choice || !!stay.current || over || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
+  const card = !!(L && said) || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
   return (
     <View style={styles.root} {...pan.panHandlers}>
@@ -436,9 +437,9 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
       {/* The tip and cue angle sheet, at the centre of the window. A touch outside it closes it and does nothing else; the rail still shoots. */}
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? LOW_TIP : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
-      {over && !paused && (
-        <Results rules={rules} kind={tour ? `Tournament · ${tour.round}` : vs ? 'Quick match' : net ? 'Live match' : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
-          score={race > 1 ? score.current : undefined} names={names} foot={done ? moved.current : ''}>
+      {(over || cut) && !paused && (
+        <Results rules={cut ? { ...rules, note: '' } : rules} kind={tour ? `Tournament · ${tour.round}` : vs ? 'Quick match' : net ? 'Live match' : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
+          score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : 'left the match'}.` : done ? moved.current : ''}>
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
           {net && !done && <ShotClock clock={net.net.clock} />}{/* the break's clock runs while this card is up */}
           {paid && <PayRow label={!vs ? 'Pass and play' : win === 0 ? 'Match win' : 'Match'} xp={paid.match.xp} coins={paid.match.coins} twice={!!paid.chalk} />}
@@ -477,6 +478,10 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
             {tour && !done ? <>
               <Act label="Save and leave" onPress={onQuit} />{/* every strike and ruling is saved: Play on the bracket picks the match up */}
               <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={sure ? 'Forfeit: a loss, shots still pay. Tap again' : 'Forfeit match'} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
+            </>
+              : net && !done ? <>
+              <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? `Leave: back in time or ${names[1 - seat]} wins. Tap again` : 'Leave match'} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
+              <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? `Concede: ${names[1 - seat]} wins. Tap again` : 'Concede match'} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
             </>
               : CLIP ? <Act label="Get the full game" onPress={fullGame} />
               : <Act label={tour ? 'Bracket' : S ? 'Leave scenario' : L ? 'Leave lesson' : 'Leave match'} onPress={() => { if (vs && !tour) matchLeft(); onQuit(); }} />}

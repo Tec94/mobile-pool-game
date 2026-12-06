@@ -144,3 +144,14 @@ test('the clocks are kept as the server last sent them, for the screen to count 
   assert.deepStrictEqual(feed(net, { t: 'closed', code: 1006 }).net.clock, null, 'not counted down while the socket is down: the server may have stopped it');
   assert.deepStrictEqual(start(hello).clock, null);
 });
+
+test('a concede goes out once the match is on; the end, however it came, is kept and takes no more steps', () => {
+  assert.deepStrictEqual(feed(start(hello), { t: 'concede' }).send, [], 'not before the sync');
+  const on = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 3))).net;
+  assert.deepStrictEqual(feed(on, { t: 'concede' }).send, [{ t: 'concede' }]);
+  assert.deepStrictEqual(feed(on, { t: 'closed', code: 1006 }, { t: 'concede' }).send, [], 'not while the socket is down: it would be lost');
+  const { turn: _, ...mine } = LIVE.log[3], end = { t: 'end', winner: 1, why: 'concede' };
+  const { net, send } = feed(on, { t: 'clock', left: 9000, away: [0, 0] }, end, { t: 'mine', step: mine }, { t: 'concede' });
+  assert.deepStrictEqual([net.end, net.clock, send], [{ winner: 1, why: 'concede' }, null, []], 'the clocks stop');
+  assert.deepStrictEqual(start(hello).end, null);
+});

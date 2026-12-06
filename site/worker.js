@@ -681,7 +681,7 @@ async function match(req, env) {
 // one alarm is set to the first of them (arm()).
 // Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
 // A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
-// shortcut: no live aim, chat, concede or rematch (#249's later tickets).
+// shortcut: no live aim, chat or rematch (#249's later tickets).
 // shortcut: a match's DO storage is never deleted and its matches row never expires, a few KB each; add a cost-guard
 // cron that deletes ended and stale ones when the match count or the storage bill grows.
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
@@ -775,6 +775,7 @@ export class Match {
     if (seat < 0) return no('hello');
     if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
     if (st.end) return err(ws, 'over');
+    if (m.t === 'concede') { await this.end(st, 1 - seat, 'concede'); return this.finish(); }
     if (m.turn !== st.table.n || seat !== toPlay(st.table.s)) { err(ws, 'turn'); return sync(ws); }
     if (!(await this.step(st, m, seat))) {
       // Each refused step makes the opponent's phone play it, then the whole match again: a third one closes the sender.
