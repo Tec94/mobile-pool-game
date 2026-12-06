@@ -88,9 +88,9 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
 // net = a live match against a friend (#249), once both are in: the player's seat plays its steps, the friend's come
 // from the match server (src/online/match.ts), each seat on the cue the server gave it (#253: both the House Cue, or each
-// their own with no trick; replay.ts cueAt), and the server's table is laid when this one is not it. It pays as a
-// friend game (pay.ts online), the mastery XP to the held cue. unrated = a quick queue's AI match (#255): the AI tier named as an AI.
-export function Game({ net, set, change, ai = -1, unrated, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
+// their own with no trick; replay.ts cueAt), and the server's table is laid when this one is not it. friend = a
+// friend's match, paid as a friend game, else a quick queue's (#255) (pay.ts online), the mastery XP to the held cue. unrated = a quick queue's AI match (#255): the AI tier named as an AI.
+export function Game({ net, friend = true, set, change, ai = -1, unrated, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = live ? live.game : wk ? 8 : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : wk ? 1 : tour ? tour.race : vs ? set.aiRace : set.race;
@@ -126,8 +126,7 @@ export function Game({ net, set, change, ai = -1, unrated, tour, onQuit, onMore,
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
-  // shortcut: every live match is a friend game (invites only); the queue's matches (#255) pay online(false).
-  const foe = (): Vs => (net ? online(true) : rival || tour ? { boss: level.current, tour: tour?.stakes, cue: own } : { tier: ai + 1, cue: own });
+  const foe = (): Vs => (net ? online(friend) : rival || tour ? { boss: level.current, tour: tour?.stakes, cue: own } : { tier: ai + 1, cue: own });
   // The Whisper's Soft hands (tricks.ts): its uses this rack, the pull of the last strike, and whether the player's last shot used it.
   const snooker = useRef(false); // the player came to the table with no straight line to a ball they may hit (Escape Artist)
   const opened = () => { if (vs && !tour && !unrated && hustler(foe())) matchOpen(); }; // at a strike: the first one of a match marks it as in play (progress.ts matchOpen)
@@ -192,7 +191,7 @@ export function Game({ net, set, change, ai = -1, unrated, tour, onQuit, onMore,
   // A live match pays once, at its end, on the shots this screen noted and the result. No feats or streak online.
   // shortcut: pay lives on this screen and trusts its own ruling: re-entry drops earlier shots, a match that ends while away pays nothing, a win the server later refuses stays paid; pay from the server's result if players notice.
   const payLive = (s: State) => {
-    end.current = settle(won.current, { ...online(true), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] });
+    end.current = settle(won.current, { ...online(friend), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] });
     const g = awardLive(end.current.total); gained.current = g.saved ? g : null;
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.

@@ -196,7 +196,7 @@ function Root({ full }: { full: boolean }) {
     if (Platform.OS !== 'web') return; // the web's ?f=<code> leaves the address, so a reload does not open Friends with it again
     const u = new URL(location.href); u.searchParams.delete('f'); history.replaceState(history.state, '', u.href);
   };
-  const [live, setLive] = useState(''), playLive = (code: string) => open('online', () => { setLive(code); show('live'); }); // a live match against a friend, by its code (#249)
+  const [live, setLive] = useState(''), [mate, setMate] = useState(true), playLive = (code: string, friend = true) => open('online', () => { setLive(code); setMate(friend); show('live'); }); // a live match by its code: a friend's (#249), else the quick queue's (#255)
   const playQuickAi = () => open('online', () => show('quickAi')); // the quick queue's AI match (#255)
   const latest = useRef({ go, playing }); latest.current = { go, playing };
   useEffect(() => {
@@ -218,7 +218,7 @@ function Root({ full }: { full: boolean }) {
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'week' && week ? <Game key="week" set={set} change={change} week={{ week: week.week, seed: week.seed, done: (plays, pts) => scoreCall({ week: week.week, plays }, pts) }} onQuit={() => { setWeekly(true); go('online'); }} />
-      : screen === 'live' ? <Live key={live} code={live} set={set} change={change} onQuit={() => go('online')} />
+      : screen === 'live' ? <Live key={live} code={live} friend={mate} set={set} change={change} onQuit={() => go('online')} />
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
       : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: 8, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />

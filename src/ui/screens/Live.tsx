@@ -12,15 +12,15 @@ import { C, FONT } from '../../theme';
 import { Cta, Shell, useFrame } from '../shell';
 import { Txt, TYPE } from '../slab';
 
-type Props = { code: string; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void };
+type Props = { code: string; friend: boolean; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void };
 export function Live(p: Props) {
   const [code, setCode] = useState(p.code);
   return <Match key={code} {...p} code={code} onNext={setCode} />;
 }
-function Match({ code, set, change, onQuit, onNext }: Props & { onNext: (code: string) => void }) {
+function Match({ code, friend, set, change, onQuit, onNext }: Props & { onNext: (code: string) => void }) {
   const live = useNet(code), { side, pad } = useFrame();
   useEffect(() => { if (live.net.next) onNext(live.net.next); }, [live.net.next]);
-  if (live.net.seat >= 0) return <Game net={live} set={set} change={change} onQuit={onQuit} />;
+  if (live.net.seat >= 0) return <Game net={live} friend={friend} set={set} change={change} onQuit={onQuit} />;
   const leave = () => { invitesCall(code).finally(onQuit); };
   return (
     <Shell title="Live match" back={leave}>
