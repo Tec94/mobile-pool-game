@@ -28,7 +28,8 @@ async function setup(t, match = LIVE, accept = true) {
   const h = durable(t, Match, env);
   env.MATCH = { idFromName: n => n, get: () => ({ fetch: req => h.obj.fetch(req) }) };
   const connect = async (headers = {}) => (await worker.fetch(new Request(`https://runout.win/api/match?m=${code}`, { headers: { upgrade: 'websocket', ...headers } }), env)).webSocket;
-  return { env, DB, h, code, connect };
+  const pids = [A, B].map(id => DB.db.prepare('SELECT pid FROM players WHERE id = ?').get(id).pid);
+  return { env, DB, h, code, connect, pids };
 }
 const got = ws => ws.got.map(s => JSON.parse(s));
 const take = ws => ws.got.splice(0).map(m => JSON.parse(m)); // the messages so far, and the list emptied
@@ -47,7 +48,7 @@ test('the host waits for the guest; once both are in, each gets the match with i
   assert.deepEqual(got(a), [], 'the guest is not in yet');
   const b = await s.connect();
   await say(b, hello(B));
-  const t0 = begin(LIVE.setup), sync = seat => ({ t: 'sync', seat, names: ['Alice', 'Bob'], ...LIVE.setup, log: [], hash: stateHash(t0.B, t0.s) });
+  const t0 = begin(LIVE.setup), sync = seat => ({ t: 'sync', seat, names: ['Alice', 'Bob'], pids: s.pids, chat: 'free', ...LIVE.setup, log: [], hash: stateHash(t0.B, t0.s) });
   assert.deepEqual([got(a), got(b)], [[sync(0)], [sync(1)]]);
 });
 
@@ -100,7 +101,7 @@ test('a reconnect, after the server slept, gets every step so far; a hello from 
   b.drop();
   const again = await s.connect();
   await say(again, hello(B));
-  assert.deepEqual(got(again), [{ t: 'sync', seat: 1, names: ['Alice', 'Bob'], ...LIVE.setup, log: [LIVE.log[0]], hash: hashes({ ...LIVE, log: [LIVE.log[0]] })[0] }]);
+  assert.deepEqual(got(again), [{ t: 'sync', seat: 1, names: ['Alice', 'Bob'], pids: s.pids, chat: 'free', ...LIVE.setup, log: [LIVE.log[0]], hash: hashes({ ...LIVE, log: [LIVE.log[0]] })[0] }]);
   await say(again, LIVE.log[1]);
   assert.deepEqual(take(a).map(m => m.t), ['turn', 'pick', 'turn']);
   for (const [h, error] of [[stale[0], 'version'], [stale[1], 'later'], [hello(C), 'seat'], [hello(undefined), 'seat']]) {

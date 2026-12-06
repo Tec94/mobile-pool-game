@@ -1,6 +1,6 @@
-import { BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, TERMS, VIEWS } from '../src/online/protocol.ts';
+import { BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SAY_MS, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
-import { checkName, shown } from '../src/online/names.ts';
+import { checkChat, checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
 import { clears, cueOf } from '../src/online/clear.ts';
 import { run as visit, weekKey, weekSeed } from '../src/online/week.ts';
@@ -482,6 +482,8 @@ async function friends(path, body, env, ip, say) {
   const list = results.map(r => ({ pid: r.pid, name: shown(r), online: r.seen > now - 120_000 }));
   return say({ friends: list.sort((x, y) => +y.online - +x.online || x.name.localeCompare(y.name)) }); // the online first, then by name
 }
+// a and b are friends (public ids): one row each way, so either order.
+const friendly = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM friends WHERE a = ? AND b = ?').bind(a, b).first('k'));
 // Either player blocked the other (public ids): no friendship, and no invite (#249).
 export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
 
@@ -695,14 +697,20 @@ async function match(req, env) {
 // sync, so a reconnect picks the match up. The match result goes in the matches row.
 // Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
 // A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
-// shortcut: no shot clock, no reconnect grace or forfeit, no live aim, chat, concede or rematch (#249's later tickets).
+// shortcut: no shot clock, no reconnect grace or forfeit, no live aim, concede or rematch (#249's later tickets).
 // shortcut: a match's DO storage is never deleted and its matches row never expires, a few KB each; add a cost-guard
 // cron that deletes ended and stale ones when the match count or the storage bill grows.
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
   turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
-  replaced: 'This match is open on another screen.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
+  replaced: 'This match is open on another screen.',
+  words: 'That message was not sent. Say it another way.', chat: 'Only quick chat is on in this match.', slow: 'Wait a moment before the next message.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
+const TEENS = ['13to15', '16to17', 'adult']; // the bands typed chat is for
+// A socket's chat lines at most one in SAY_MS less SAY_SLACK: the app waits SAY_MS (protocol.ts) from the tap, so a first
+// line held up on the way does not get the next one refused, and the app's own check is the stricter.
+const SAY_SLACK = 500;
+// shortcut: per socket, so a new socket (a hello that reads D1) starts it again; keep it in storage by seat if lines flood.
 // Whose step: the player to shoot or to pick, and after a frame the next rack's breaker (WPA 1.3).
 const toPlay = s => (s.phase === 'over' ? 1 - s.breaker : s.turn);
 const CHECK_MS = 10_000; // a waiting host's app says hello every 15 s
@@ -729,9 +737,9 @@ export class Match {
     let m; try { m = typeof text === 'string' && text.length <= SMALL ? parse(JSON.parse(text)) : 'too big'; } catch { m = 'not JSON'; }
     if (typeof m === 'string' || !FROM_CLIENT.has(m.t)) return no('bad');
     const { storage } = this.ctx, seated = () => this.ctx.getWebSockets().filter(w => seatOf(w) >= 0);
-    const read = async () => Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended']));
+    const read = async () => Object.fromEntries(await storage.get(['code', 'setup', 'names', 'pids', 'chat', 'joined', 'log', 'table', 'refused', 'ended']));
     let st = await read();
-    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
+    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, pids: st.pids, chat: st.chat ?? 'preset', ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s) });
     let seat = seatOf(ws);
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
@@ -748,7 +756,7 @@ export class Match {
         if (!had) seat = await this.seat(st, m.id);
       } catch { err(ws, 'down'); return ws.close(1011, 'down'); } // D1 failed. Not 4400: the app tries again in 3 s
       if (seat < 0) { err(ws, 'seat'); return ws.close(4400, 'seat'); }
-      ws.serializeAttachment({ seat, checked });
+      ws.serializeAttachment({ ...ws.deserializeAttachment(), seat, checked }); // keeps said: a hello does not reset the chat limit
       // Read again once seated: while this hello waited on D1, another hello or a step (not sent to this socket) came in.
       st = await read();
       if (st.refused?.[seat] >= REFUSALS) { err(ws, 'refused'); return ws.close(4400, 'refused'); } // closed out for the match
@@ -763,6 +771,20 @@ export class Match {
     }
     if (seat < 0) return no('hello');
     if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
+    if (m.t === 'say') { // a line to the opponent (#252), never stored or logged; at any time, the match over too
+      const att = ws.deserializeAttachment(), now = Date.now(), typed = m.text !== undefined;
+      if (now - (att.said ?? 0) < SAY_MS - SAY_SLACK) return err(ws, 'slow');
+      ws.serializeAttachment({ ...att, said: now });
+      if (typed && st.chat !== 'free') return err(ws, 'chat');
+      const line = typed ? checkChat(m.text) : { preset: m.preset };
+      if ('reason' in line) return err(ws, 'words');
+      try {
+        if (await blocked(this.env.DB, ...st.pids)) return; // dropped without a word, as a block hides the two
+        if (typed && !(await friendly(this.env.DB, ...st.pids))) return err(ws, 'chat'); // unfriended since the match began
+      } catch { return; } // D1 down: dropped too
+      for (const w of seated()) if (seatOf(w) !== seat) send(w, { t: 'said', seat, ...line });
+      return;
+    }
     const t = st.table, s = t.s;
     if (matchOver(st.setup, t)) return err(ws, 'over');
     if (m.turn !== t.n || seat !== toPlay(s)) { err(ws, 'turn'); return sync(ws); }
@@ -797,9 +819,11 @@ export class Match {
     if (seat >= 0 && !st.setup) {
       const setup = { game: row.game, race: row.race, callAll: !!row.call_all, seed: row.seed }, pids = [row.host, row.guest];
       const { results } = await DB.prepare('SELECT pid, name, band FROM players WHERE pid IN (?, ?)').bind(...pids).all();
-      const names = pids.map(p => { const r = results.find(x => x.pid === p); return r ? shown(r) : ''; });
+      const rows = pids.map(p => results.find(x => x.pid === p)), names = rows.map(r => (r ? shown(r) : ''));
+      // Typed chat (#252) only between friends who are both known to be 13 or over; anyone else gets the presets.
+      const chat = rows.every(r => TEENS.includes(r?.band)) && await friendly(DB, ...pids) ? 'free' : 'preset';
       // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.
-      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, log: [], table: begin(setup) });
+      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, chat, log: [], table: begin(setup) });
     }
     return seat;
   }
