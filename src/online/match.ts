@@ -21,6 +21,7 @@ export interface Net {
   say: string;               // the server's last error, for the player
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
+  clock: { left: number; away: [number, number] } | null; // the server's last clocks (protocol.ts), none while the socket is down: a new object each time, for the screen to count from
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
 // number `turn`; the socket opened, or closed with its close code; or a message from the server.
@@ -28,7 +29,7 @@ export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: s
 export interface Out { net: Net; send: Msg[] }
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false, clock: null });
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
 // out. Not after an error: a client told to update would get, and replay, the whole match each time.
@@ -55,8 +56,9 @@ export function step(n: Net, m: In): Out {
     return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
   }
   if (m.t === 'open') return keep({ ...n, say: '' }); // the error was about the socket before: a waiting host gets no message to clear it
-  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400 }); // a step now would not reach the server, and the sync would undo it
+  if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
   if (m.t === 'error') return keep({ ...n, say: m.message });
+  if (m.t === 'clock') return keep({ ...n, clock: { left: m.left, away: m.away } });
   if (!n.setup || !n.official) return keep(n); // nothing is played before the sync
   if (m.t === 'mine') {
     if (!n.up) return keep(n); // the screen is locked: GameScreen bot()
@@ -64,7 +66,7 @@ export function step(n: Net, m: In): Out {
     return keep({ ...n, steps: [...n.steps, s] }, [s]);
   }
   if (m.t === 'shown') return m.turn !== n.shown ? keep(n) : keep(check({ ...n, shown: m.turn + 1, local: Object.assign([...n.local], { [m.turn]: m.hash }) }, m.turn));
-  if (m.t === 'shot' || m.t === 'pick') { // the opponent's, forwarded: the next step, or a sign this client missed one
+  if (m.t === 'shot' || m.t === 'pick' || m.t === 'timeout') { // the opponent's, forwarded, or the server's own: the next step, or a sign this client missed one
     if (m.turn === n.steps.length) return keep({ ...n, steps: [...n.steps, m] });
     return m.turn > n.steps.length ? resync : keep(n);
   }

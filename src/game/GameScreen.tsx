@@ -17,7 +17,7 @@ import { shotLayout } from '../render/cue';
 import { drawTable, onTable, toScreen, toTable } from '../render/table';
 import { LEVEL, shotTip } from '../render/tip';
 import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
-import { choose, handCue, hooked, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State } from '../rules/rules';
+import { choose, handCue, hooked, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
 import { type Safeties } from '../ai/turn';
 import { TIERS } from '../ai/shot-ai';
 import { hustler, matchFeats, newLedger, type Pay, rackOver, settle, type Settled, type Vs } from '../progress/pay';
@@ -35,7 +35,7 @@ import { RIVAL, type Settings } from '../settings/settings';
 import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
-import { Act, hudHeight, MatchHud, PayRow, PayTotal, Results } from '../ui/MatchHud';
+import { Act, hudHeight, MatchHud, PayRow, PayTotal, Results, ShotClock } from '../ui/MatchHud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
@@ -214,6 +214,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     if (!st || !live || moving.current || t.rec || stepping.current >= 0) return;
     if (t.rules.phase === 'over') { apply.current(newGame(game, (1 - t.rules.breaker) as 0 | 1, callAll)); return pull(); }
     if (st.t === 'pick') { if (t.rules.choice?.[st.i]) { stepping.current = st.turn; apply.current(choose(t.rules, st.i)); } return; } // a pick the rules do not offer: the server sets the table back
+    if (st.t === 'timeout') { if (!t.rules.choice) { stepping.current = st.turn; apply.current(timeUp(t.rules)); } return; } // the shooter's shot clock ran out
     if (st.at && !placeCue(t.B, st.at[0], st.at[1], t.rules.hand)) return;
     if (st.call !== undefined) t.rules = setCall(t.rules, st.call);
     stepping.current = st.turn; t.push = !!st.push; t.rec = newRec(st.shot); strike(t.B[0], st.shot, CUE);
@@ -342,6 +343,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
     apply.current(live ? newGame(game, breaker as 0 | 1, callAll) : newGame(game, breaker as 0 | 1, callAll, bankRule, Math.floor(Math.random() * 2 ** 31))); // a live rack: as the server lays it
   };
 
+  const gone = !!net?.net.clock?.away[1 - seat]; // a live match: the friend's socket is gone, and their grace runs
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
   const card = !!(L && said) || !!rules.choice || !!stay.current || over || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
@@ -362,8 +364,8 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
         {S && <Btn label={guideOff ? 'Guide off' : 'Guide on'} name="Aim guide" on={!guideOff} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
-      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : thinking ? `${names[1]} is thinking…` : '') : undefined} score={race > 1 ? score.current : undefined}
-        pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />}>
+      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={net && !over && gone ? `${names[1 - seat]} left. Back within a minute, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : thinking ? `${names[1]} is thinking…` : '') : undefined} score={race > 1 ? score.current : undefined}
+        pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} />}>
         {rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
       </MatchHud>}
       {/* A lesson's verdict on the last shot, and where to go from it. */}
@@ -433,6 +435,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
         <Results rules={rules} kind={tour ? `Tournament · ${tour.round}` : vs ? 'Quick match' : net ? 'Live match' : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
           score={race > 1 ? score.current : undefined} names={names} foot={done ? moved.current : ''}>
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
+          {net && !done && <ShotClock clock={net.net.clock} />}{/* the break's clock runs while this card is up */}
           {paid && <PayRow label={!vs ? 'Pass and play' : win === 0 ? 'Match win' : 'Match'} xp={paid.match.xp} coins={paid.match.coins} twice={!!paid.chalk} />}
           {paid && vs && <PayRow label="Shots" xp={paid.shots.xp} coins={paid.shots.coins} />}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}

@@ -116,3 +116,18 @@ test('the waiting host asks again for the match; a client told to update does no
   assert.strictEqual(asking(feed(start(hello), sync(LIVE)).net), false, 'in the match');
   assert.strictEqual(asking(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net), false, 'told to update');
 });
+
+test('the shot clock run out comes as a step of the server\'s: played next on the screen, and its ruling matches', () => {
+  const out = { t: 'timeout', turn: 2 }, log = [...LIVE.log.slice(0, 2), out];
+  const { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 2)), out);
+  assert.deepStrictEqual(next(net), out);
+  const r = feed(net, { t: 'shown', turn: 2, hash: hashes({ ...LIVE, log })[2] }, turn(2, hashes({ ...LIVE, log })[2]));
+  assert.deepStrictEqual([send, r.send, r.net.official.n, r.net.official.s.hand], [[], [], 3, 'any']);
+});
+
+test('the clocks are kept as the server last sent them, for the screen to count down', () => {
+  const c = { t: 'clock', left: 30000, away: [0, 52000] }, { net } = feed(start(hello), sync(LIVE), c);
+  assert.deepStrictEqual(net.clock, { left: 30000, away: [0, 52000] });
+  assert.deepStrictEqual(feed(net, { t: 'closed', code: 1006 }).net.clock, null, 'not counted down while the socket is down: the server may have stopped it');
+  assert.deepStrictEqual(start(hello).clock, null);
+});

@@ -11,6 +11,14 @@ export const valid: Msg[] = [
   { t: 'sync', seat: 1, names: ['Alice', 'Bob'], game: 9, race: 3, callAll: false, seed: -5, log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }], hash: '0123456789abcdef' },
   { t: 'error', error: 'version', message: 'This copy of Runout is out of date. Update it to play online.' },
   { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'A'.repeat(26) },
+  { t: 'timeout', turn: 2 },
+  { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [{ t: 'timeout', turn: 0 }], hash: '0123456789abcdef' },
+  { t: 'clock', left: 45000, away: [0, 60000] },
+  { t: 'end', winner: 1, why: 'forfeit' },
+  { t: 'concede' },
+  { t: 'rematch' },
+  { t: 'rematch', seat: 1 },
+  { t: 'rematch', code: 'ABCD2345' },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
 const sync = { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
@@ -30,6 +38,9 @@ export const invalid: unknown[] = [
   { t: 'pick', turn: 1, i: 4 }, { t: 'pick', turn: 1 }, { t: 'pick', turn: 1, i: 0, shot: shot.shot },
   { ...sync, seat: 2 }, { ...sync, hash: undefined }, { ...sync, hash: 'XYZ' }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, names: ['a'] },
   { ...sync, log: [{ ...shot, turn: 1 }] }, { ...sync, log: [{ ...shot, turn: 0 }, { ...shot, turn: 0 }] }, { ...sync, log: [{ t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }] },
+  { t: 'timeout', turn: -1 }, { t: 'timeout' }, { t: 'clock', left: -1, away: [0, 0] }, { t: 'clock', left: 75001, away: [0, 0] }, { t: 'clock', left: 0, away: [0] },
+  { t: 'clock', left: 0, away: [0, 60001] }, { t: 'end', winner: 2, why: 'played' }, { t: 'end', winner: 0, why: 'quit' }, { t: 'concede', seat: 0 },
+  { t: 'rematch', seat: 2 }, { t: 'rematch', code: 'abc' }, { t: 'rematch', code: 'ILOU2345' },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];
 // Hellos from a build that plays a different table: another protocol, or other physics.

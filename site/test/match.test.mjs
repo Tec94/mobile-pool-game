@@ -30,8 +30,9 @@ async function setup(t, match = LIVE, accept = true) {
   const connect = async (headers = {}) => (await worker.fetch(new Request(`https://runout.win/api/match?m=${code}`, { headers: { upgrade: 'websocket', ...headers } }), env)).webSocket;
   return { env, DB, h, code, connect };
 }
-const got = ws => ws.got.map(s => JSON.parse(s));
-const take = ws => ws.got.splice(0).map(m => JSON.parse(m)); // the messages so far, and the list emptied
+// The messages so far; the clocks (sent on every change) apart, so a test of something else need not list them.
+const got = ws => ws.got.map(s => JSON.parse(s)).filter(m => m.t !== 'clock'), clocks = ws => ws.got.map(s => JSON.parse(s)).filter(m => m.t === 'clock');
+const take = ws => ws.got.splice(0).map(m => JSON.parse(m)).filter(m => m.t !== 'clock'); // the messages so far, and the list emptied
 const say = (ws, m) => ws.send(JSON.stringify(m));
 // Both players in: their sockets and what each was sent on joining.
 async function both(s) {
@@ -279,13 +280,13 @@ test('a first hello that waits on D1 while the match starts and is played does n
   assert.deepEqual([(await s.h.storage.get('log')).length, got(late).at(-1).log.length], [1, 1]);
 });
 
-test('a result D1 refused past every alarm retry is written at the next hello', async t => {
+test('a result D1 refuses is tried again every 10 s for as long as it is down, and at the next hello', async t => {
   const s = await setup(t, FOULS), { a, b } = await both(s), prepare = s.DB.prepare;
   for (let k = 0; k < 4; k++) await say(k % 2 ? b : a, foul(k));
   s.DB.prepare = sql => { if (sql.startsWith('UPDATE matches')) throw Error('D1 down'); return prepare(sql); };
   await say(a, foul(4));
   await s.h.advance(60 * 60 * 1000);
-  assert.deepEqual([s.h.alarmErrors.length > 1, await s.h.storage.getAlarm()], [true, null], 'the alarm gave up');
+  assert.deepEqual([s.h.alarmErrors, await s.h.storage.getAlarm()], [[], Date.now() + 10_000], 'the alarm does not give up');
   s.DB.prepare = prepare;
   s.h.hibernate();
   await say(await s.connect(), hello(B));
@@ -314,4 +315,48 @@ for (const [how, end] of [['is turned down', declined], ['runs out', expired]]) 
   await s.h.advance(10_000); // the server reads D1 for it at most every 10 s
   await say(a, hello(A)); // the app says hello again while it waits
   assert.deepEqual([got(a).map(m => m.error), a.closeCode], [['gone'], 4400]);
+});
+
+const clock = (left, away = [0, 0]) => ({ t: 'clock', left, away }), row = s => ({ ...s.DB.db.prepare('SELECT winner, score, ended > 0 AS ended FROM matches').get() });
+test('the shot clock: 45 s for each step; run out, the server plays the foul (or the first option of a pick) and both get it and its ruling', async t => {
+  const s = await setup(t), a = await s.connect(), b = await s.connect();
+  await say(a, hello(A)); await say(b, hello(B));
+  assert.deepEqual([clocks(a), clocks(b)], [[clock(45_000)], [clock(45_000)]], 'it starts with the match');
+  await s.h.advance(44_000);
+  await say(a, LIVE.log[0]); // in time: Bob owes the pick, and his clock starts once the break's balls rest
+  const roll = play(LIVE.setup, begin(LIVE.setup), LIVE.log[0]).roll;
+  assert.deepEqual([roll > 0, clocks(b).at(-1)], [true, clock(45_000 + roll)]);
+  take(a); take(b); s.h.hibernate(); // the deadline is in storage
+  await s.h.advance(roll + 44_999);
+  assert.deepEqual(take(a), []);
+  await s.h.advance(1);
+  const H = hashes({ ...LIVE, log: [...LIVE.log.slice(0, 2), { t: 'timeout', turn: 2 }] });
+  const picked = [LIVE.log[1], { t: 'turn', turn: 1, stateHash: H[1], nextPlayer: 1, fouls: [0, 0] }];
+  assert.deepEqual([take(a), take(b)], [picked, picked], 'the pick, to both: play it as it lies');
+  await s.h.advance(45_000);
+  assert.deepEqual(take(a), [{ t: 'timeout', turn: 2 }, { t: 'turn', turn: 2, stateHash: H[2], nextPlayer: 0, fouls: [0, 0] }], 'the shot: a foul');
+  assert.deepEqual(await s.h.storage.get('log'), [...LIVE.log.slice(0, 2), { t: 'timeout', turn: 2 }]);
+  await say(b, LIVE.log[2]); // too late
+  assert.deepEqual(got(b).filter(m => m.t === 'error').map(m => m.error), ['turn']);
+});
+
+test('a match the shot clock ends is over for both, and its result goes in the matches row', async t => {
+  const s = await setup(t, FOULS), { a, b } = await both(s);
+  await s.h.advance(5 * 45_000); // the host's third foul in a row loses the race to 1
+  assert.deepEqual(take(b).slice(-2), [{ t: 'turn', turn: 4, stateHash: hashes({ ...FOULS, log: [0, 1, 2, 3, 4].map(turn => ({ t: 'timeout', turn })) })[4], nextPlayer: 1, fouls: [3, 2] }, { t: 'end', winner: 1, why: 'played' }]);
+  assert.deepEqual(row(s), { winner: 1, score: '0-1', ended: 1 });
+  assert.equal(await s.h.storage.getAlarm(), null, 'no clock runs after the end');
+  await say(a, foul(5));
+  assert.equal(got(a).at(-1).error, 'over');
+});
+
+test('a result D1 refuses when the alarm ends the match goes in at the alarm 10 s on: no retry is lost to the alarm deleted', async t => {
+  const s = await setup(t, FOULS), { a } = await both(s), prepare = s.DB.prepare;
+  s.DB.prepare = sql => { if (sql.startsWith('UPDATE matches')) throw Error('D1 down'); return prepare(sql); };
+  await s.h.advance(5 * 45_000); // the shot clock ends the match, and the write fails
+  assert.equal(got(a).at(-1).t, 'end');
+  s.DB.prepare = prepare;
+  await s.h.advance(10_000);
+  assert.deepEqual(row(s), { winner: 1, score: '0-1', ended: 1 });
+  assert.equal(await s.h.storage.getAlarm(), null);
 });

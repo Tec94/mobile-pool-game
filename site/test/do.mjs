@@ -4,10 +4,11 @@
 // Write a DO as a plain class with constructor(ctx, env) that keeps ctx itself: `extends DurableObject` imports
 // 'cloudflare:workers', which node cannot load, and every site test imports worker.js, which exports the DOs.
 // shortcut: not modelled: SQL storage, transactions, deleteAll, get/put options (allowConcurrency, noCache), list's
-// start-with-startAfter error, auto-responses, webSocketError, a webSocketClose for the server's own close(), ctx.abort,
-// RPC, output gates (a write is kept even when the handler then throws), and close reasons past 123 bytes. Events run
-// one at a time per object, which is stricter than input gates (they open on an await that is not storage, such as a
-// fetch): add what a server comes to use, and test interleavings on Cloudflare (wrangler dev) when they matter.
+// start-with-startAfter error, auto-responses, webSocketError, a webSocketClose for the server's own close() (none comes
+// here: a server must not count on one), ctx.abort, RPC, output gates (a write is kept even when the handler then
+// throws), and close reasons past 123 bytes. Events run one at a time per object, which is stricter than input gates
+// (they open on an await that is not storage, such as a fetch): add what a server comes to use, and test interleavings
+// on Cloudflare (wrangler dev) when they matter.
 import { serialize } from 'node:v8';
 
 const OPEN = 1, CLOSED = 3, RESERVED = [1004, 1005, 1006, 1015];
@@ -54,7 +55,7 @@ globalThis.Response = class extends Response {
 // runtime's UTF-8 byte order for any key without characters past U+FFFF.
 function kv(hasAlarm) {
   const data = new Map(), copy = k => structuredClone(data.get(k));
-  let alarm = null, retry = 0;
+  let alarm = null, retry = 0, run = null; // run = the alarm running: set = it called setAlarm or deleteAlarm
   const storage = {
     get: async k => (Array.isArray(k) ? new Map(k.filter(x => data.has(x)).map(x => [x, copy(x)])) : copy(k)),
     put: async (k, v) => { for (const [x, y] of typeof k === 'string' ? [[k, v]] : Object.entries(k)) data.set(x, structuredClone(y)); },
@@ -66,29 +67,32 @@ function kv(hasAlarm) {
     getAlarm: async () => alarm,
     setAlarm: async at => {
       if (!hasAlarm()) throw Error('Your Durable Object class must have an alarm() handler in order to call setAlarm()');
-      alarm = +at; retry = 0;
+      alarm = +at; retry = 0; if (run) run.set = true;
     },
-    deleteAlarm: async () => { alarm = null; },
+    deleteAlarm: async () => { alarm = null; if (run) run.set = true; },
   };
   return {
     storage,
     due: now => (alarm !== null && alarm <= now ? alarm : null),
-    take: () => { alarm = null; return { retryCount: retry, isRetry: retry > 0 }; }, // getAlarm() is null while it runs
-    failed: now => { if (retry < 6) alarm = now + 2000 * 2 ** retry++; else retry = 0; }, // retried 2 s on, doubling, 6 times
+    take: () => { alarm = null; run = { set: false }; return { retryCount: retry, isRetry: retry > 0 }; }, // getAlarm() is null while it runs
+    ran: () => { run = null; },
+    // Retried 2 s on, doubling, 6 times; not when the run set the alarm (only the latest setAlarm is retried, and that one
+    // stands) or deleted it (Cloudflare: it may stop the retries; here it always does).
+    failed: now => { const set = run.set; run = null; if (set) retry = 0; else if (retry < 6) alarm = now + 2000 * 2 ** retry++; else retry = 0; },
   };
 }
 
 // durable(t, Class, env): the DO built as the runtime builds it, new Class(ctx, env). t = the node:test context, whose
 // mock of Date (Date.now and new Date()) ends with the test. connect(path) upgrades through the DO's fetch and gives the
 // client end; advance(ms) moves the clock, firing the alarm at its time and retrying it when it throws (each error is
-// kept in alarmErrors); hibernate() drops the instance, as eviction does.
+// kept in alarmErrors) unless that run set or deleted the alarm; hibernate() drops the instance, as eviction does.
 export function durable(t, Class, env = {}) {
   let now = 1_700_000_000_000, queue = Promise.resolve();
   t.mock.timers.enable({ apis: ['Date'], now });
   const setNow = v => { now = v; t.mock.timers.setTime(v); };
   // One event at a time: a message, a close or an alarm waits for the one before to finish.
   const serial = f => { const p = queue.then(f); queue = p.catch(() => {}); return p; };
-  const { storage, due, take, failed } = kv(() => typeof Class.prototype.alarm === 'function');
+  const { storage, due, take, ran, failed } = kv(() => typeof Class.prototype.alarm === 'function');
   const sockets = [], tagsOf = new WeakMap(), closing = new WeakSet(), ID = 'd0'.repeat(32);
   const owner = {
     message: (ws, m) => serial(() => h.obj.webSocketMessage(ws, m)),
@@ -120,7 +124,7 @@ export function durable(t, Class, env = {}) {
       for (let at; (at = due(end)) !== null;) {
         setNow(Math.max(now, at));
         const info = take();
-        await serial(() => h.obj.alarm(info)).catch(e => { h.alarmErrors.push(e); failed(now); });
+        await serial(() => h.obj.alarm(info)).then(ran, e => { h.alarmErrors.push(e); failed(now); });
       }
       setNow(end);
     },
