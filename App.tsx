@@ -22,7 +22,7 @@ import { loadStars, saveStars } from './src/scenarios/save';
 import { type CueId } from './src/progress/cues';
 import { loadSettings, saveSettings } from './src/settings/save';
 import * as sound from './src/sound/play';
-import { type Settings } from './src/settings/settings';
+import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { checkoutLink } from './src/ui/screens/Paywall';
@@ -52,7 +52,7 @@ export default function App() {
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
-const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'live', 'week'] as const; // the screens that are a table, not a menu
+const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'live', 'week', 'quickAi'] as const; // the screens that are a table, not a menu
 const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientation.OrientationLock.PORTRAIT_UP];
 
 // The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
@@ -196,7 +196,8 @@ function Root({ full }: { full: boolean }) {
     if (Platform.OS !== 'web') return; // the web's ?f=<code> leaves the address, so a reload does not open Friends with it again
     const u = new URL(location.href); u.searchParams.delete('f'); history.replaceState(history.state, '', u.href);
   };
-  const [live, setLive] = useState(''), playLive = (code: string) => open('online', () => { setLive(code); show('live'); }); // a live match against a friend, by its code (#249)
+  const [live, setLive] = useState(''), [mate, setMate] = useState(true), playLive = (code: string, friend = true) => open('online', () => { setLive(code); setMate(friend); show('live'); }); // a live match by its code: a friend's (#249), else the quick queue's (#255)
+  const playQuickAi = () => open('online', () => show('quickAi')); // the quick queue's AI match (#255)
   const latest = useRef({ go, playing }); latest.current = { go, playing };
   useEffect(() => {
     if (CLIP) return;
@@ -217,8 +218,10 @@ function Root({ full }: { full: boolean }) {
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'week' && week ? <Game key="week" set={set} change={change} week={{ week: week.week, seed: week.seed, done: (plays, pts) => scoreCall({ week: week.week, plays }, pts) }} onQuit={() => { setWeekly(true); go('online'); }} />
-      : screen === 'live' ? <Live key={live} code={live} set={set} change={change} onQuit={() => go('online')} />
+      : screen === 'live' ? <Live key={live} code={live} friend={mate} set={set} change={change} onQuit={() => go('online')} />
+      // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
+      : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: 8, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} quickAi={playQuickAi} />}
   </>;
 }

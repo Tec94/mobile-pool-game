@@ -4,12 +4,14 @@ import test from 'node:test';
 import { asking, glide, next, start, step } from './match.ts';
 import { LIVE, NINE, valid } from './fixtures.ts';
 import { begin, play, stateHash } from './replay.ts';
+import { SAY_MS, TURN_MS } from './protocol.ts';
 
 const hello = valid.find(m => m.id);
 // The server's hash after every step of a match, worked out as the server works it out.
 const hashes = ({ setup, log }) => { let t = begin(setup); return log.map(s => (t = play(setup, t, s), stateHash(t.B, t.s))); };
 const after = (setup, log) => { let t = begin(setup); for (const s of log) t = play(setup, t, s); return stateHash(t.B, t.s); };
-const sync = (match, seat = 0, log = match.log, hash = after(match.setup, log)) => ({ t: 'sync', seat, names: ['Host', 'Guest'], ...match.setup, log, hash });
+const PIDS = ['HHHHHHHHHHHH', 'GGGGGGGGGGGG'];
+const sync = (match, seat = 0, log = match.log, hash = after(match.setup, log), chat = 'free') => ({ t: 'sync', seat, names: ['Host', 'Guest'], pids: PIDS, chat, ...match.setup, log, hash });
 const turn = (k, stateHash) => ({ t: 'turn', turn: k, stateHash, nextPlayer: 0, fouls: [0, 0] });
 // Feed messages in order: the last state and every message sent.
 const feed = (n, ...msgs) => msgs.reduce((o, m) => { const r = step(o.net, m); return { net: r.net, send: [...o.send, ...r.send] }; }, { net: n, send: [] });
@@ -77,9 +79,17 @@ test('an official table that is not the server\'s asks for the whole match, and 
 });
 
 test('a frame won and the next rack: the ruling of the next break matches', () => {
-  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
+  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 10, a: 0, b: 0 } };
   const { net, send } = feed(start(hello), sync(NINE, 1), brk, turn(1, hashes({ ...NINE, log: [...NINE.log, brk] })[1]));
   assert.deepStrictEqual([send, net.official.n, net.official.s.breaker], [[], 2, 1]);
+});
+
+test('own stats (#253): each seat\'s shots play on the cue the sync gives that seat', () => {
+  const ram = { cue: 'ram', power: 10, spin: 5, aim: 5 }, own = { setup: { ...LIVE.setup, cues: [ram, ram] }, log: [{ t: 'shot', turn: 0, shot: { ang: 0.02, speed: 12, a: 0, b: 0 } }] };
+  const { net } = feed(start(hello), sync(own, 1)); // a 12 m/s break: past the House Cue's 10.34
+  assert.deepStrictEqual([net.say, net.setup.cues, net.official.n], ['', [ram, ram], 1]);
+  const brk = { t: 'shot', turn: 1, shot: { ang: 1, speed: 4.5, a: 0, b: 0 } };
+  assert.deepStrictEqual(feed(net, brk, turn(1, hashes({ ...own, log: [...own.log, brk] })[1])).send, [], 'the Ram\'s 4.5 m/s ruling matches');
 });
 
 test('an error from the server is said; a sync that cannot be played says to update', () => {
@@ -111,10 +121,125 @@ test('a socket that opens again clears the last error: the waiting card does not
   assert.deepStrictEqual([net.say, net.seat], ['', -1]);
 });
 
+test('a beat pings the server, from a socket\'s open on; a ping not answered in 3 s is a socket dead with no close', () => {
+  const beat = at => ({ t: 'beat', at });
+  let { net } = feed(start(hello), { t: 'open' });
+  assert.strictEqual(step(net, beat(1000)).beat, 'ping', 'at once: the server sees the socket live');
+  net = step(net, beat(1000)).net;
+  assert.strictEqual(step(net, beat(3999)).beat, undefined, 'a pong may still come (a beat from the app back in front)');
+  assert.strictEqual(step(net, beat(4000)).beat, 'lost');
+  assert.strictEqual(step(feed(net, { t: 'pong' }).net, beat(16_000)).beat, 'ping', 'answered: the next beat pings again');
+  assert.strictEqual(step(feed(net, { t: 'closed', code: 1006 }, { t: 'open' }).net, beat(16_000)).beat, 'ping', 'a new socket owes no pong');
+  const back = step(net, { t: 'beat', at: 600_000, fresh: true });
+  assert.deepStrictEqual([back.beat, back.net.pinged], ['ping', 600_000], 'back in front: a ping out over the suspension is not lost, a new one goes');
+});
+
 test('the waiting host asks again for the match; a client told to update does not, so it does not replay it every 15 s', () => {
   assert.strictEqual(asking(start(hello)), true);
   assert.strictEqual(asking(feed(start(hello), sync(LIVE)).net), false, 'in the match');
   assert.strictEqual(asking(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net), false, 'told to update');
+});
+
+// Chat (#252): the opponent's lines, the player's own, and the local mute.
+test('a sync says who the players are and what the match may send', () => {
+  const { net } = feed(start(hello), sync(LIVE, 1, LIVE.log, undefined, 'preset'));
+  assert.deepStrictEqual([net.pids, net.chat], [PIDS, 'preset']);
+});
+test('the opponent\'s last line is kept; typed text in a preset match is dropped', () => {
+  const said = k => ({ t: 'said', seat: 1, preset: k }), { net } = feed(start(hello), sync(LIVE), said(0), said(1), { t: 'said', seat: 1, text: 'gg' });
+  assert.deepStrictEqual(net.heard, { t: 'said', seat: 1, text: 'gg' });
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE, 0, LIVE.log, undefined, 'preset'), said(1), { t: 'said', seat: 1, text: 'gg' }).net.heard, said(1));
+});
+test('a player muted by reports (chat muted) still hears typed lines, and types none', () => {
+  const { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log, undefined, 'muted'), { t: 'said', seat: 1, text: 'gg' }, { t: 'say', text: 'Nice one', at: T });
+  assert.deepStrictEqual([net.heard, send], [{ t: 'said', seat: 1, text: 'gg' }, []]);
+});
+test('muting the opponent clears and drops their lines until unmuted', () => {
+  const said = { t: 'said', seat: 1, preset: 0 }, { net } = feed(start(hello), sync(LIVE), said, { t: 'mute' }, said);
+  assert.deepStrictEqual([net.muted, net.heard], [true, null]);
+  assert.deepStrictEqual(feed(net, { t: 'mute' }, said).net.heard, said);
+});
+const T = 10_000; // a time a line is sent at, in ms
+test('the player\'s preset goes out while the socket is up; before the sync or while it is down it stays here, and says so', () => {
+  const line = { t: 'say', preset: 2, at: T }, sent = { t: 'say', preset: 2 };
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE), line).send, [sent]);
+  for (const r of [feed(start(hello), line), feed(start(hello), sync(LIVE), { t: 'closed', code: 1006 }, line)]) assert.deepStrictEqual([r.send, r.net.note], [[], 'Reconnecting. Not sent.']);
+  assert.strictEqual(feed(start(hello), line, sync(LIVE)).net.note, '', 'a sync clears it');
+});
+test('one line every SAY_MS: a sooner one stays here, says so, and does not push the next one back', () => {
+  const at = k => ({ t: 'say', preset: 0, at: T + k }), r = feed(start(hello), sync(LIVE), at(0), at(SAY_MS - 1));
+  assert.deepStrictEqual([r.send.length, r.net.note], [1, 'Wait a moment before the next message.']);
+  assert.deepStrictEqual(feed(r.net, at(SAY_MS)).send, [{ t: 'say', preset: 0 }]);
+  assert.deepStrictEqual(feed(r.net, { t: 'hush' }).net.note, '', 'the chat card closing clears it');
+});
+test('typed text goes out trimmed in a free match only; one the filter refuses stays here with its reason', () => {
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE), { t: 'say', text: ' Nice one ', at: T }).send, [{ t: 'say', text: 'Nice one' }]);
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE, 0, LIVE.log, undefined, 'preset'), { t: 'say', text: 'Nice one', at: T }).send, []);
+  const { net, send } = feed(start(hello), sync(LIVE), { t: 'say', text: 'fuck you', at: T });
+  assert.deepStrictEqual([send, net.note], [[], 'Say it another way.']);
+});
+test('the server refusing a line is a note for the chat sheet, not the match\'s error; the next line sent clears it', () => {
+  const slow = { t: 'error', error: 'slow', message: 'Wait a moment before the next message.' };
+  for (const error of ['slow', 'chat', 'muted', 'words']) {
+    const { net } = feed(start(hello), sync(LIVE), { ...slow, error });
+    assert.deepStrictEqual([net.note, net.say], [slow.message, ''], error);
+  }
+  assert.strictEqual(feed(start(hello), sync(LIVE), slow, { t: 'say', preset: 0, at: T }).net.note, '');
+});
+
+test('the shot clock run out comes as a step of the server\'s: played next on the screen, and its ruling matches', () => {
+  const out = { t: 'timeout', turn: 2 }, log = [...LIVE.log.slice(0, 2), out];
+  const { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 2)), out);
+  assert.deepStrictEqual(next(net), out);
+  const r = feed(net, { t: 'shown', turn: 2, hash: hashes({ ...LIVE, log })[2] }, turn(2, hashes({ ...LIVE, log })[2]));
+  assert.deepStrictEqual([send, r.send, r.net.official.n, r.net.official.s.hand], [[], [], 3, 'any']);
+});
+
+test('a turn-by-turn game (#254) says so in its sync, and its clock is the day the turn has', () => {
+  const day = valid.find(m => m.t === 'clock' && m.left === TURN_MS), { net } = feed(start(hello), { ...sync(LIVE), async: true }, day);
+  assert.deepStrictEqual([net.async, net.clock], [true, { left: TURN_MS, away: [0, 0] }]);
+  assert.strictEqual(feed(start(hello), sync(LIVE)).net.async, false, 'a live match');
+});
+
+test('the clocks are kept as the server last sent them, for the screen to count down', () => {
+  const c = { t: 'clock', left: 30000, away: [0, 52000] }, { net } = feed(start(hello), sync(LIVE), c);
+  assert.deepStrictEqual(net.clock, { left: 30000, away: [0, 52000] });
+  assert.deepStrictEqual(feed(net, { t: 'closed', code: 1006 }).net.clock, null, 'not counted down while the socket is down: the server may have stopped it');
+  assert.deepStrictEqual(start(hello).clock, null);
+});
+
+test('a concede goes out once the match is on; the end, however it came, is kept and takes no more steps', () => {
+  assert.deepStrictEqual(feed(start(hello), { t: 'concede' }).send, [], 'not before the sync');
+  const on = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 3))).net;
+  assert.deepStrictEqual(feed(on, { t: 'concede' }).send, [{ t: 'concede' }]);
+  assert.deepStrictEqual(feed(on, { t: 'closed', code: 1006 }, { t: 'concede' }).send, [], 'not while the socket is down: it would be lost');
+  const { turn: _, ...mine } = LIVE.log[3], end = { t: 'end', winner: 1, why: 'concede' };
+  const { net, send } = feed(on, { t: 'clock', left: 9000, away: [0, 0] }, end, { t: 'mine', step: mine }, { t: 'concede' });
+  assert.deepStrictEqual([net.end, net.clock, send], [{ winner: 1, why: 'concede' }, null, []], 'the clocks stop');
+  assert.deepStrictEqual(start(hello).end, null);
+});
+
+test('a rematch is asked once the match is over; the friend\'s ask is shown, and the new match\'s code kept for the screen to go to', () => {
+  const on = feed(start(hello), sync(LIVE, 1)).net;
+  assert.deepStrictEqual(feed(on, { t: 'rematch' }).send, [], 'not while it is on');
+  const over = feed(on, { t: 'end', winner: 0, why: 'concede' }).net;
+  const asked = feed(over, { t: 'rematch' });
+  assert.deepStrictEqual([asked.send, asked.net.offers], [[{ t: 'rematch' }], [false, true]]);
+  const { net, send } = feed(over, { t: 'rematch', seat: 0 }, { t: 'rematch', code: 'ABCD2345' });
+  assert.deepStrictEqual([net.offers, net.next, send], [[true, false], 'ABCD2345', []]);
+  assert.deepStrictEqual(feed(net, { t: 'rematch' }).send, [], 'made already');
+  const down = feed(asked.net, { t: 'error', error: 'down', message: 'x' }).net;
+  assert.deepStrictEqual([down.offers, feed(down, { t: 'rematch' }).send], [[false, false], [{ t: 'rematch' }]], 'D1 could not make it: the button asks again');
+  assert.deepStrictEqual(feed(over, { t: 'closed', code: 1006 }, { t: 'rematch' }).send, [], 'not while the socket is down: it would be lost');
+  assert.deepStrictEqual([start(hello).offers, start(hello).next], [[false, false], '']);
+});
+
+test('an app too old for the server, or for the match, is told to update: the error kept for the screen\'s update button', () => {
+  const told = feed(start(hello), valid.find(m => m.t === 'error' && m.error === 'version'), { t: 'closed', code: 4400 }).net;
+  assert.deepStrictEqual([told.error, told.stop], ['version', true]);
+  assert.strictEqual(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net.error, 'version', 'a match this engine cannot play');
+  assert.strictEqual(feed(start(hello), { t: 'error', error: 'later', message: 'x' }).net.error, 'later', 'the server is the older one: no update helps');
+  assert.deepStrictEqual([feed(told, { t: 'open' }).net.error, feed(told, sync(LIVE)).net.error], ['', '']);
 });
 
 const aim = (turn, ang = 1) => ({ t: 'aim', turn, shot: { ang, speed: 3, a: 0, b: 0.1 } });

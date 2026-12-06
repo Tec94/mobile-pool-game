@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { type GestureResponderEvent, StyleSheet, View } from 'react-native';
+import { type GestureResponderEvent, Linking, StyleSheet, View } from 'react-native';
 import { C, CLOTHS, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
@@ -72,6 +72,13 @@ export function SettingsPage({ set, change, go }: Props) {
         <Line label="Taps" note="Menu presses and the shot controls' ticks.">
           <Level label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
         </Line>
+        {/* #252: no one reads chat or reports; an appeal or a problem with a player is an email. */}
+        <Line label="Support" note="Questions, appeals and problems with a player.">
+          <View style={styles.links}>
+            <Txt accessibilityRole="link" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>support@runout.win</Txt>
+            <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>
+          </View>
+        </Line>
       </Scroll>
     </Shell>
   );
@@ -87,4 +94,6 @@ const styles = StyleSheet.create({
   level: { width: 212, paddingVertical: 12 }, // a 34 pt touch on a 10 pt bar
   levelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   levelNum: { width: 40 },
+  links: { width: 212 },
+  link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.gold }, // a 44 pt touch
 });

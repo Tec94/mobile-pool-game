@@ -9,6 +9,7 @@ import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
 import { Boards } from './Boards';
 import { Friends } from './Friends';
+import { Quick } from './Quick';
 import { step, type Local } from '../../online/profile';
 import { type Me, TERMS, type Week } from '../../online/protocol';
 import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
@@ -30,8 +31,9 @@ const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none): the Friends screen opens with it once the
 // first run is done; took = it is in the add field, so a later visit does not open Friends again. playWeek = the Boards
-// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns.
-export function Online({ go, link, took, live, playWeek, weekly }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string) => void; playWeek: (w: Week) => void; weekly: boolean }) {
+// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play the
+// quick queue's unrated AI match.
+export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean) => void; playWeek: (w: Week) => void; weekly: boolean; quickAi: () => void }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
@@ -44,7 +46,7 @@ export function Online({ go, link, took, live, playWeek, weekly }: Pick<Props, '
   // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
   const moved = !!cloud.account().merged;
   useEffect(() => { if (at === 'join' && !moved) call(); }, [at, moved]);
-  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly);
+  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly), [quick, setQuick] = useState(false);
   useEffect(() => { if (link) setFriends(true); }, [link]);
   useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
@@ -103,16 +105,18 @@ export function Online({ go, link, took, live, playWeek, weekly }: Pick<Props, '
   }
 
   if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} play={live} />;
+  if (quick && me) return <Quick back={() => setQuick(false)} live={c => live(c, false)} ai={quickAi} />;
   if (boards && me) return <Boards back={() => setBoards(false)} play={playWeek} start={weekly ? 'week' : 'daily'} />;
 
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  // Friends and Boards open; the rest are still to come.
+  // Quick, Friends, Games (the turn-by-turn games, listed on Friends, #254) and Boards open; the rest are still to come.
+  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Friends: setFriends, Games: setFriends, Boards: setBoards };
   const tile = ([t, p]: [string, Paint]) => {
-    const open = t === 'Friends' || t === 'Boards';
+    const open = Object.hasOwn(opens, t);
     return (
-      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => (t === 'Friends' ? setFriends : setBoards)(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
+      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => opens[t](true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
         accessibilityLabel={open ? t : `${t}, coming soon`} style={{ flex: 1, opacity: open ? 1 : 0.9 }} face={styles.tile}>
         <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
         {!open && <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>}

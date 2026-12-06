@@ -13,7 +13,7 @@
   // guard well above a busy minute; limiters count per Cloudflare location, so the real bound is the 40,000 event rows a day in worker.js).
   // SAVES: every /api/save, /api/load, /api/forget and /api/link call (a session pushes a handful of times), and the online
   // /api/profile, /api/player, /api/friends (the Friends screen polls every 30 s), /api/friend, /api/invites (polled with the
-  // friends) and /api/invite. CREATE: a new save row or
+  // friends), /api/invite and /api/report. CREATE: a new save row or
   // a new player, so one address cannot fill the tables. REDEEM: guesses at a link code or a friend code (/api/friend add, on top of SAVES; 40 bits: hopeless at 10 a minute).
   // Sign-in (#258): SIGNIN every /api/signin (a 6-digit code gets 5 tries anyway), SEND every /api/code (each one emails someone;
   // the worker also allows one a minute, five an hour and ten a day per address), SENDTOTAL the codes emailed in all, key 'all' like ETOTAL.
@@ -33,8 +33,9 @@
   // The match server (worker.js Match, #249): one Durable Object a live match, on SQLite storage (the backend new classes
   // must use). exports is the declarative form that replaced the migrations array (Cloudflare docs, 2026-07); a Worker
   // uses one or the other.
-  "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }] },
-  "exports": { "Match": { "type": "durable-object", "storage": "sqlite" } },
+  // The quick queue (worker.js Queue, #255): one Durable Object, named quick8.
+  "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }, { "name": "QUEUE", "class_name": "Queue" }] },
+  "exports": { "Match": { "type": "durable-object", "storage": "sqlite" }, "Queue": { "type": "durable-object", "storage": "sqlite" } },
   // The weekly table (#263): Monday 00:00 UTC, when a new week starts, worker.js scheduled drops the boards of older weeks.
   "triggers": { "crons": ["0 0 * * MON"] },
   "build": { "command": "npm run build" },

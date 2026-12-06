@@ -224,10 +224,12 @@ test('a new device restores: the login\'s XP is shown, the code survives the que
 test('keep device: this id stays, the login\'s id is merged and its logins move here; no save there is 0 XP', async t => {
   stub(t); const { env, db } = setup();
   db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then'), ('email', 'b@example.com', ?, 'then')").run(ID2, ID2);
+  db.prepare("INSERT INTO push VALUES ('ExponentPushToken[old]', ?, 'ios', 1), ('ExponentPushToken[mine]', ?, 'ios', 2)").run(ID2, ID);
   const token = await jwt(apple());
   assert.deepEqual(await signin(env, { provider: 'apple', token }), [409, { error: 'choose', theirs: 0 }]);
   assert.deepEqual(await signin(env, { provider: 'apple', token, keep: 'device' }), [200, { id: ID, moved: false }]);
   assert.deepEqual(owner(db), { 'apple:001234.apple': ID, 'email:b@example.com': ID });
+  assert.deepEqual(db.prepare('SELECT token, id FROM push ORDER BY t').all().map(r => [r.token, r.id]), [['ExponentPushToken[old]', ID], ['ExponentPushToken[mine]', ID]], 'the dropped id\'s phones are pushed as the kept id');
   assert.deepEqual(merged(db), [ID2]);
   assert.deepEqual(await signin(env, { provider: 'apple', token }), [200, { id: ID }], 'signed in from now on');
 });

@@ -200,11 +200,21 @@ test('a dropped connection: the object hears 1006, not clean', async t => {
   assert.deepEqual([closes, a.readyState], [[[1006, '', false]], WebSocket.CLOSED]);
 });
 
-test('the server closes: the client end sees its code and reason', async t => {
-  const h = durable(t, probe({ webSocketMessage(ws) { ws.close(4001, 'kicked'); } })), a = await h.connect();
+test('the server closes: the client end sees its code and reason; the app answers, and the object hears that close after', async t => {
+  const seen = [], closes = [];
+  const h = durable(t, probe({
+    webSocketMessage(ws) { ws.close(4001, 'kicked'); seen.push(ws.readyState, this.ctx.getWebSockets().length); },
+    webSocketClose(ws, ...c) { closes.push([...c, ws.readyState]); },
+  }));
+  const a = await h.connect();
   await a.send('x');
   assert.deepEqual([a.readyState, a.closeCode, a.closeReason], [WebSocket.CLOSED, 4001, 'kicked']);
+  assert.deepEqual(seen, [WebSocket.CLOSING, 1], 'closing, still listed, in the event that closed it');
+  assert.deepEqual(closes, [[4001, 'kicked', true, WebSocket.CLOSED]]);
   assert.equal(h.obj.ctx.getWebSockets().length, 0);
+  const b = await h.connect(); b.answers = false; // an app gone with no close
+  await b.send('x');
+  assert.deepEqual([closes.length, h.obj.ctx.getWebSockets().map(w => w.readyState)], [1, [WebSocket.CLOSING]], 'never answered: still listed');
 });
 
 test('the closing socket is listed, closed, in its own webSocketClose: an unguarded broadcast throws, as on Cloudflare', async t => {
