@@ -681,11 +681,11 @@ async function match(req, env) {
 // one alarm is set to the first of them (arm()).
 // Hibernation API only (acceptWebSocket, the handlers, storage, the alarm), and no timers, so it sleeps between messages.
 // A plain class, not `extends DurableObject`: node, which runs every site test, cannot import 'cloudflare:workers'.
-// shortcut: no live aim, chat or rematch (#249's later tickets).
+// shortcut: no live aim or chat (#249's later tickets).
 // shortcut: a match's DO storage is never deleted and its matches row never expires, a few KB each; add a cost-guard
 // cron that deletes ended and stale ones when the match count or the storage bill grows.
 const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello first.', seat: 'You are not in this match.', wait: 'Your opponent has not joined yet.',
-  turn: 'It is not your turn.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
+  turn: 'It is not your turn.', on: 'The match is still on.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
   replaced: 'This match is open on another screen.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
@@ -707,8 +707,8 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // to step is away (0 = none); away = when each seat's player, gone, loses the match (0 = here, or both gone); grace = the
 // time each seat has left to be away, over the match; end = the result ({ winner, why }), kept here as well as in D1, as
 // a conceded or forfeit match is not over on the table. idle = each seat's steps in a row the server played for it (a
-// shot clock run out).
-const KEYS = ['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end'];
+// shot clock run out). offers = the seats that asked for a rematch; next = the rematch's code.
+const KEYS = ['code', 'setup', 'names', 'pids', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 export class Match {
   // The runtime answers the app's 'ping' itself (no wake, no bill): the app knows its socket still works (device.ts).
@@ -769,11 +769,17 @@ export class Match {
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
       if (!(was[0] && was[1])) { for (const w of this.seated()) sync(w); return this.clock(st); } // the second player is in: the match starts
       sync(ws);
-      if (st.end) { send(ws, { t: 'end', ...st.end }); return st.ended || this.finish(); } // a result the alarm gave up on
+      if (st.end) { // the result, the rematch so far, and a result the alarm gave up on
+        send(ws, { t: 'end', ...st.end });
+        for (const k of [0, 1]) if (st.offers?.[k]) send(ws, { t: 'rematch', seat: k });
+        if (st.next) send(ws, { t: 'rematch', code: st.next });
+        return st.ended || this.finish();
+      }
       return this.tick(this.present(st)); // back in time: no forfeit
     }
     if (seat < 0) return no('hello');
     if (!st.joined?.[0] || !st.joined?.[1]) return err(ws, 'wait');
+    if (m.t === 'rematch') return st.end ? this.rematch(st, seat) : err(ws, 'on');
     if (st.end) return err(ws, 'over');
     if (m.t === 'concede') { await this.end(st, 1 - seat, 'concede'); return this.finish(); }
     if (m.turn !== st.table.n || seat !== toPlay(st.table.s)) { err(ws, 'turn'); return sync(ws); }
@@ -818,6 +824,25 @@ export class Match {
     await this.ctx.storage.put({ end: st.end, shot: 0, left: 0, away: st.away });
     for (const w of this.seated()) send(w, { t: 'end', ...st.end });
     await this.arm(st);
+  }
+  // A rematch asked for by seat. Once both have asked: a new match in D1 (a new code and seed, the same rules, the
+  // old guest as host, so the other player breaks), its code to both. An ask again does nothing, unless the new match
+  // could not be made: then it tries again.
+  // shortcut: a rematch D1 could not make waits for a player to ask again (both are told, and the button reads Rematch
+  // again); try it again from the alarm if players give up on it.
+  // shortcut: after the end a player leaving is not told to the other (webSocketClose sends nothing then), so "Rematch
+  // sent" waits on a friend who has gone; send presence after the end, shown on the results, if players wait on it.
+  async rematch(st, seat) {
+    const { storage } = this.ctx, offers = st.offers ?? [false, false];
+    if (!offers[seat]) { offers[seat] = true; await storage.put('offers', offers); for (const w of this.seated()) send(w, { t: 'rematch', seat }); }
+    if (!offers[0] || !offers[1] || st.next) return;
+    const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0], now = Date.now(), { game, race, callAll } = st.setup;
+    await storage.put('next', code); // first: an ask that comes in while D1 answers makes no second match
+    try {
+      await run(this.env.DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(code, st.pids[1], st.pids[0], game, race, +callAll, seed, now, now));
+    } catch { await storage.delete('next'); for (const w of this.seated()) err(w, 'down'); return; } // either may ask again
+    for (const w of this.seated()) send(w, { t: 'rematch', code });
   }
   // The alarm at the first deadline. None once the match is over: finish() sets its own for a result D1 did not take.
   async arm(st) {

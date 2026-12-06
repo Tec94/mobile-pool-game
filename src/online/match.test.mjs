@@ -155,3 +155,18 @@ test('a concede goes out once the match is on; the end, however it came, is kept
   assert.deepStrictEqual([net.end, net.clock, send], [{ winner: 1, why: 'concede' }, null, []], 'the clocks stop');
   assert.deepStrictEqual(start(hello).end, null);
 });
+
+test('a rematch is asked once the match is over; the friend\'s ask is shown, and the new match\'s code kept for the screen to go to', () => {
+  const on = feed(start(hello), sync(LIVE, 1)).net;
+  assert.deepStrictEqual(feed(on, { t: 'rematch' }).send, [], 'not while it is on');
+  const over = feed(on, { t: 'end', winner: 0, why: 'concede' }).net;
+  const asked = feed(over, { t: 'rematch' });
+  assert.deepStrictEqual([asked.send, asked.net.offers], [[{ t: 'rematch' }], [false, true]]);
+  const { net, send } = feed(over, { t: 'rematch', seat: 0 }, { t: 'rematch', code: 'ABCD2345' });
+  assert.deepStrictEqual([net.offers, net.next, send], [[true, false], 'ABCD2345', []]);
+  assert.deepStrictEqual(feed(net, { t: 'rematch' }).send, [], 'made already');
+  const down = feed(asked.net, { t: 'error', error: 'down', message: 'x' }).net;
+  assert.deepStrictEqual([down.offers, feed(down, { t: 'rematch' }).send], [[false, false], [{ t: 'rematch' }]], 'D1 could not make it: the button asks again');
+  assert.deepStrictEqual(feed(over, { t: 'closed', code: 1006 }, { t: 'rematch' }).send, [], 'not while the socket is down: it would be lost');
+  assert.deepStrictEqual([start(hello).offers, start(hello).next], [[false, false], '']);
+});

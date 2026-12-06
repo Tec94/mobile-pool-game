@@ -557,3 +557,45 @@ test('the shot clock and a grace each run out at their own time; a concede while
   await s.h.advance(120_000);
   assert.deepEqual([ends(again).map(m => m.why), await s.h.storage.getAlarm()], [['concede'], null]);
 });
+
+test('a rematch: asked by one, seen by the other; once both ask, a new match in the matches row, the old guest to break', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, { t: 'rematch' });
+  assert.equal(got(a).at(-1).error, 'on', 'not while the match is on');
+  await say(a, { t: 'concede' });
+  take(a); take(b);
+  await say(b, { t: 'rematch' }); await say(b, { t: 'rematch' }); // a second ask changes nothing
+  assert.deepEqual([take(a), take(b)], [[{ t: 'rematch', seat: 1 }], [{ t: 'rematch', seat: 1 }]]);
+  await say(a, { t: 'rematch' });
+  const made = take(a).at(-1), next = s.DB.db.prepare('SELECT * FROM matches WHERE code != ?').get(s.code), old = s.DB.db.prepare('SELECT * FROM matches WHERE code = ?').get(s.code);
+  assert.deepEqual([made, take(b).at(-1)], [{ t: 'rematch', code: next.code }, { t: 'rematch', code: next.code }]);
+  assert.deepEqual([next.host, next.guest, next.game, next.race, next.call_all, next.accepted > 0, next.winner], [old.guest, old.host, old.game, old.race, old.call_all, true, null]);
+  const late = await s.connect();
+  await say(late, hello(B));
+  assert.deepEqual(got(late).slice(1), [{ t: 'end', winner: 1, why: 'concede' }, { t: 'rematch', seat: 0 }, { t: 'rematch', seat: 1 }, { t: 'rematch', code: next.code }], 'a player back gets it all');
+  await say(late, { t: 'rematch' });
+  assert.equal(s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n, 2, 'one new match');
+});
+
+test('a rematch D1 could not make is made at the next ask', async t => {
+  const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+  await say(a, { t: 'concede' }); await say(a, { t: 'rematch' });
+  s.DB.prepare = sql => { if (sql.startsWith('INSERT INTO matches')) throw Error('D1 down'); return prepare(sql); };
+  await say(b, { t: 'rematch' });
+  assert.deepEqual([got(a).at(-1).error, got(b).at(-1).error, await s.h.storage.get('next')], ['down', 'down', undefined], 'both told: either may ask again');
+  s.DB.prepare = prepare;
+  await say(b, { t: 'rematch' });
+  assert.equal(got(a).at(-1).code, s.DB.db.prepare('SELECT code FROM matches WHERE code != ?').get(s.code).code);
+});
+
+test('a rematch asked again while D1 makes the new match makes no second one', async t => {
+  const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+  await say(a, { t: 'concede' }); await say(a, { t: 'rematch' });
+  let go, there, once = true; const gate = new Promise(r => { go = r; }), waiting = new Promise(r => { there = r; });
+  s.DB.prepare = sql => { const q = prepare(sql); return sql.startsWith('INSERT INTO matches') && once && !(once = false) ? { bind: (...v) => ({ run: async () => { there(); await gate; return q.bind(...v).run(); } }) } : q; };
+  const bob = s.h.obj.webSocketMessage(b.peer, JSON.stringify({ t: 'rematch' }));
+  await waiting;
+  await s.h.obj.webSocketMessage(a.peer, JSON.stringify({ t: 'rematch' })); // in while the insert waits
+  go(); await bob;
+  assert.equal(s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n, 2);
+});
