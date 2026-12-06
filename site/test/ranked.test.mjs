@@ -58,10 +58,10 @@ test('the ranked queue pairs by rating, near first and wider with the wait: a ra
   // Carol is new (1500, deviation 350): near anyone at once. Not in the quick queue's object, and Alice in the quick queue is not ranked.
   const c = await join(C), a2 = await join(A);
   assert.equal(msgs(c)[0]?.t, 'match');
+  assert.deepEqual(msgs(a2), msgs(c), 'Alice again, in the ranked queue: Carol\'s match');
   assert.equal(s.DB.db.prepare('SELECT ranked FROM matches WHERE code = ?').get(msgs(c)[0].match).ranked, 1);
   await join(A, ''); await join(B, '');
   assert.deepEqual([...new Set(named)], ['ranked8', 'quick8']);
-  assert.ok(a2);
 });
 
 test('the ranked queue takes 400 apart only from WIDE_MS', async t => {
@@ -88,7 +88,7 @@ test('a second ranked search by one player replaces the first, with no word of t
 });
 
 test('a ranked result moves both ratings (Glicko-2) and season points; both see the tiers at the start and the change at the end', async t => {
-  const s = await setup(t), { x, y, h, sock } = await s.made(A, B);
+  const s = await setup(t), { x, y, sock } = await s.made(A, B);
   assert.deepEqual(msgs(y).find(m => m.t === 'sync').ranked, [1500, 1500], 'a new player is on 1500');
   await say(x, { t: 'concede' });
   const w = glicko(START, [[START, 1]]), l = glicko(START, [[START, 0]]);
@@ -98,7 +98,6 @@ test('a ranked result moves both ratings (Glicko-2) and season points; both see 
   near(s.rating(B), { ...w, pts: w.r }); near(s.rating(A), { ...l, pts: l.r });
   const back = await sock(A);
   assert.deepEqual(msgs(back).slice(-1), [rated], 'told again on coming back');
-  assert.ok(h);
 });
 
 test('season points follow the rating from where the season reset put them', async t => {
