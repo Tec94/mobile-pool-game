@@ -6,4 +6,4 @@ export const KEYS = { ios: 'appl_socBUuiVrOzVduOedZXRUJSjxXc', android: 'goog_mq
 // Google sign-in's web OAuth client id (Google Cloud console > Credentials), public like the keys above. Empty hides the
 // Google button. The apps have no Google button yet (src/account/device.ts GOOGLE_ON). The worker's GOOGLE_AUD must list it
 // (site/wrangler.jsonc).
-export const GOOGLE = { web: '' };
+export const GOOGLE = { web: '78803368148-c6v9n0il9cq60633elcs3g827772jlrq.apps.googleusercontent.com' };
