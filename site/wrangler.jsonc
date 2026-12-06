@@ -35,6 +35,8 @@
   // uses one or the other.
   "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }] },
   "exports": { "Match": { "type": "durable-object", "storage": "sqlite" } },
+  // The weekly table (#263): Monday 00:00 UTC, when a new week starts, worker.js scheduled drops the boards of older weeks.
+  "triggers": { "crons": ["0 0 * * MON"] },
   "build": { "command": "npm run build" },
   // TURNSTILE "off" skips the Turnstile check in worker.js (signups are stored either way; the check only sets signups.human).
   // APPLE_AUD and GOOGLE_AUD: the client ids an ID token may be for, comma-separated (Apple: the bundle id; Google: the iOS,

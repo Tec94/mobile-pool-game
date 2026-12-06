@@ -3,6 +3,7 @@
 import type { What } from '../account/unlock';
 import type { Daily } from '../daily/daily';
 import type { Stars } from '../scenarios/scenarios';
+import type { Week } from '../online/protocol';
 import type { Settings } from '../settings/settings';
 import { Account } from './screens/Account';
 import { Cues } from './screens/Cues';
@@ -30,8 +31,9 @@ export interface UnlockProps { full: boolean; wall: (what: What, then: () => voi
 export interface DailyProps { daily: Daily; today: string; day: string; playDay: (day: string) => void; arm: (on: boolean) => void }
 
 
-// link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it; live = play a live match by its code
-type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string) => void; screen: Screen };
+// link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it; live = play a live match by its code;
+// playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left)
+type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string) => void; playWeek: (w: Week) => void; weekly: boolean; screen: Screen };
 export function Menus(p: All) {
   return <ChalkCount.Provider value={p.daily.chalk.charges}>{page(p)}</ChalkCount.Provider>;
 }
@@ -44,7 +46,7 @@ function page(p: All) {
   if (screen === 'signin') return <SignIn back={() => go('account')} />;
   if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
   if (screen === 'setup' || screen === 'pass') return <Setup mode={screen === 'setup' ? 'quick' : 'pass'} set={set} change={change} go={go} daily={daily} arm={arm} full={full} wall={wall} />;
-  if (screen === 'online') return <Online go={go} link={p.link} took={p.took} live={p.live} />;
+  if (screen === 'online') return <Online go={go} link={p.link} took={p.took} live={p.live} playWeek={p.playWeek} weekly={p.weekly} />;
   if (screen === 'cues') return <Cues go={go} done={done} />;
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} full={full} />;
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;
