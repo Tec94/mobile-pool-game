@@ -36,7 +36,7 @@ export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, 
 // added after the hint either way (a ranked match that is unrated).
 export function banner(s: State, push: boolean, wait?: string, free = false, tag = '') {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  if (wait !== undefined) return { note: s.choice ? '' : s.note, foul: !s.choice && s.foul, hint: [wait, tag].filter(Boolean).join(' ') };
+  if (wait !== undefined) return { note: s.choice ? '' : s.note, foul: !s.choice && s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' ') };
   const ask = !free && canCall(s) && s.call < 0, note = s.note;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
   const hint = [s.hand === 'kitchen' ? (said ? 'Drag the cue ball behind the line.' : 'Ball in hand behind the line: drag the cue ball.') : s.hand ? (said ? 'Drag the cue ball.' : 'Ball in hand: drag the cue ball.') : '',
