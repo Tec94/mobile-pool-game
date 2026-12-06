@@ -592,6 +592,7 @@ async function boards(path, body, env, say) {
   if (path === '/api/week') { const week = weekKey(now); return say({ week, seed: weekSeed(week) }); }
   if (kind === 'week') { // only this week takes scores; the best one stays (UP), its earliest time first
     if (body.week !== weekKey(now)) return say({ error: 'week' }, 409);
+    // shortcut: a score replays up to 17 shots (17 table runs) a request, held only by the SAVES limit; cap weekly scores per player if CPU time grows.
     const score = visit(weekSeed(body.week), body.plays);
     if (score === null) return say({ error: 'replay' }, 400); // 0 is a lost rack, a score
     await run(DB.prepare(`INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ${UP}`).bind(`week:${body.week}`, me.pid, score, -now));
