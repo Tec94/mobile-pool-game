@@ -156,6 +156,15 @@ test('the Monday cron rolls the season over once: season points soft-reset and t
   assert.deepEqual(s.rating(A), now, 'once a season');
 });
 
+test('a weekly drop that fails does not keep the season from rolling over; the cron still fails, to be seen', async t => {
+  const s = await setup(t), m = await s.made(A, B);
+  await say(m.y, { t: 'concede' });
+  const was = s.rating(A), DB = s.env.DB, down = { bind: () => ({ go: () => { throw Error('D1 down'); } }) };
+  const env = { ...s.env, DB: { ...DB, prepare: sql => (sql.includes("'week:'") ? down : DB.prepare(sql)) } };
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: Date.parse('2027-02-15T00:00:00Z') }, env, {}), /D1 down/);
+  assert.deepEqual([s.rating(A).season, s.rating(A).pts], [2, 1500 + (was.pts - 1500) / 2]);
+});
+
 test('a result written again (D1 took it, the object lost that it had) is not rated twice: both are told the points as they are', async t => {
   const s = await setup(t), { x, h, sock } = await s.made(A, B);
   await say(x, { t: 'concede' });
