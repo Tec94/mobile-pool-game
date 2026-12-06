@@ -4,6 +4,7 @@
 // shortcut: a match left once it began cannot be picked up again from the menus; a list of open matches would.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { update } from '../../clip';
 import { Game } from '../../game/GameScreen';
 import { invitesCall, useNet } from '../../online/device';
 import type { Settings } from '../../settings/settings';
@@ -29,6 +30,7 @@ function Match({ code, set, change, onQuit, onNext }: Props & { onNext: (code: s
           <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your friend…</Txt>
           <Txt style={styles.line}>The match starts when you are both in.</Txt>
         </>}
+        {live.net.error === 'version' && <Cta label="Update Runout" onPress={update} />}
         <Cta label="Leave" name="Leave and take the invite back" onPress={leave} />
       </View>
     </Shell>

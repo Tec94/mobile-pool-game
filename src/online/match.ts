@@ -19,6 +19,7 @@ export interface Net {
   shown: number;             // the steps the screen has played
   reset: number;             // raised when the screen must lay the official table
   say: string;               // the server's last error, for the player
+  error: string;             // and its code: 'version' = this app must be updated to play
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
   clock: { left: number; away: [number, number] } | null; // the server's last clocks (protocol.ts), none while the socket is down: a new object each time, for the screen to count from
@@ -38,7 +39,7 @@ export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
 export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0 });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0 });
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
 // out. Not after an error: a client told to update would get, and replay, the whole match each time.
@@ -58,19 +59,19 @@ export function step(n: Net, m: In): Out {
   if (m.t === 'sync') {
     const setup: Required<Setup> = { game: m.game, race: m.race, callAll: m.callAll, seed: m.seed }, ruled: string[] = [];
     let official = begin(setup);
-    const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', up: false }); // and no more steps from it
+    const update = keep({ ...n, say: 'This match cannot be played on this copy of Runout. Update it.', error: 'version', up: false }); // and no more steps from it
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', up: true }));
+    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', error: '', up: true }));
   }
-  if (m.t === 'open') return keep({ ...n, say: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
+  if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
   if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
   if (m.t === 'pong') return keep({ ...n, pinged: 0 });
   if (m.t === 'beat') return !n.pinged || m.fresh ? { net: { ...n, pinged: m.at }, send: [], beat: 'ping' } : m.at - n.pinged >= PONG_MS ? { net: n, send: [], beat: 'lost' } : keep(n);
   if (m.t === 'error') { // a rematch D1 could not make: the player's ask is off, so the button asks again
     const offers = n.end && m.error === 'down' && n.seat >= 0 ? Object.assign([...n.offers], { [n.seat]: false }) as [boolean, boolean] : n.offers;
-    return keep({ ...n, say: m.message, offers });
+    return keep({ ...n, say: m.message, error: m.error, offers });
   }
   if (m.t === 'clock') return keep({ ...n, clock: { left: m.left, away: m.away } });
   if (m.t === 'end') return keep({ ...n, end: { winner: m.winner, why: m.why }, clock: null });

@@ -599,3 +599,9 @@ test('a rematch asked again while D1 makes the new match makes no second one', a
   go(); await bob;
   assert.equal(s.DB.db.prepare('SELECT COUNT(*) AS n FROM matches').get().n, 2);
 });
+
+test('a player on another build is refused at the hello and never seated: the friend waits, no match starts out of step', async t => {
+  const s = await setup(t), a = await s.connect(), b = await s.connect();
+  await say(a, hello(A)); await say(b, { ...stale[0], id: B });
+  assert.deepEqual([got(b).map(m => m.error), b.closeCode, got(a), await s.h.storage.get('joined')], [['version'], 4400, [], [true, false]]);
+});

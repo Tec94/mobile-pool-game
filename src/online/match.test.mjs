@@ -170,3 +170,11 @@ test('a rematch is asked once the match is over; the friend\'s ask is shown, and
   assert.deepStrictEqual(feed(over, { t: 'closed', code: 1006 }, { t: 'rematch' }).send, [], 'not while the socket is down: it would be lost');
   assert.deepStrictEqual([start(hello).offers, start(hello).next], [[false, false], '']);
 });
+
+test('an app too old for the server, or for the match, is told to update: the error kept for the screen\'s update button', () => {
+  const told = feed(start(hello), valid.find(m => m.t === 'error' && m.error === 'version'), { t: 'closed', code: 4400 }).net;
+  assert.deepStrictEqual([told.error, told.stop], ['version', true]);
+  assert.strictEqual(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net.error, 'version', 'a match this engine cannot play');
+  assert.strictEqual(feed(start(hello), { t: 'error', error: 'later', message: 'x' }).net.error, 'later', 'the server is the older one: no update helps');
+  assert.deepStrictEqual([feed(told, { t: 'open' }).net.error, feed(told, sync(LIVE)).net.error], ['', '']);
+});
