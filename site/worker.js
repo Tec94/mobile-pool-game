@@ -356,16 +356,16 @@ async function moveUnlock(env, from, to) {
   // (wrangler dev --var RC_SECRET:off) only, never in production.
   if (from === to || env.RC_SECRET === 'off') return false;
   if (!env.RC_SECRET) throw Error('RC_SECRET unset');
-  const rc = (path, init = {}) => fetch(`https://api.revenuecat.com/v2/projects/${env.RC_PROJECT || 'projd82ae39b'}/customers${path}`,
-    { ...init, headers: { authorization: `Bearer ${env.RC_SECRET}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000) });
-  // The project's only entitlement is full (entla34ce55f09), so the first page of the list holds it. null = never seen.
-  const owns = async id => { const r = await rc(`/${id}`); if (r.status === 404) return null; if (!r.ok) throw Error('store'); return !!(await r.json())?.active_entitlements?.items?.some(e => e?.entitlement_id === 'entla34ce55f09'); };
-  const [has, had] = await Promise.all([owns(from), owns(to)]);
+  const [has, had] = await Promise.all([owns(env, from), owns(env, to)]);
   if (!has || had) return false;
-  if (had === null) { const r = await rc('', { method: 'POST', body: JSON.stringify({ id: to }) }); if (!r.ok && r.status !== 409) throw Error('store'); }
-  if (!(await rc(`/${from}/actions/transfer`, { method: 'POST', body: JSON.stringify({ target_customer_id: to }) })).ok) throw Error('store');
+  if (had === null) { const r = await rc(env, '', { method: 'POST', body: JSON.stringify({ id: to }) }); if (!r.ok && r.status !== 409) throw Error('store'); }
+  if (!(await rc(env, `/${from}/actions/transfer`, { method: 'POST', body: JSON.stringify({ target_customer_id: to }) })).ok) throw Error('store');
   return true;
 }
+const rc = (env, path, init = {}) => fetch(`https://api.revenuecat.com/v2/projects/${env.RC_PROJECT || 'projd82ae39b'}/customers${path}`,
+  { ...init, headers: { authorization: `Bearer ${env.RC_SECRET}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000) });
+// The project's only entitlement is full (entla34ce55f09), so the first page of the list holds it. null = never seen.
+const owns = async (env, id) => { const r = await rc(env, `/${id}`); if (r.status === 404) return null; if (!r.ok) throw Error('store'); return !!(await r.json())?.active_entitlements?.items?.some(e => e?.entitlement_id === 'entla34ce55f09'); };
 
 const live = 'AND NOT EXISTS (SELECT 1 FROM merged WHERE id = ?)'; // a statement's guard: that id is not dropped
 // POST /api/signin { id, provider, token?, email?, code?, keep?, band? } (#258). The login's id is answered; a login another id
@@ -695,15 +695,23 @@ async function version(req) {
   return say({ error: 'body' }, 400);
 }
 
+// A socket route's rules (the match's and the queue's): an upgrade, from the web app's own origin or a native app (none),
+// under the SAVES limit. The refusal, or null.
+const refuse = (error, status) => Response.json({ error }, { status, headers: API });
+async function upgrade(req, env) {
+  const origin = req.headers.get('origin');
+  if (req.headers.get('upgrade') !== 'websocket') return refuse('upgrade', 426);
+  if (origin && origin !== new URL(req.url).origin) return refuse('origin', 403);
+  if (!(await env.SAVES.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return refuse('slow', 429);
+  return null;
+}
 // GET /api/match?m=<code> with Upgrade: websocket: the socket to a live match's server (Match below). The code is the
 // match's name, not a secret: the player's secret id goes in the socket's first message.
 async function match(req, env) {
-  const url = new URL(req.url), origin = req.headers.get('origin'), say = (error, status) => Response.json({ error }, { status, headers: API });
-  if (req.headers.get('upgrade') !== 'websocket') return say('upgrade', 426);
-  if (origin && origin !== url.origin) return say('origin', 403); // the web app is same origin, the native apps send none
-  if (!(await env.SAVES.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success) return say('slow', 429);
-  const code = upper(url.searchParams.get('m'), CODE);
-  if (!code) return say('code', 400);
+  const no = await upgrade(req, env);
+  if (no) return no;
+  const code = upper(new URL(req.url).searchParams.get('m'), CODE);
+  if (!code) return refuse('code', 400);
   // Only a match that is in D1 gets a Durable Object: a made-up code makes none and stores nothing. An invite turned
   // down is no longer in D1 either: the app is told so on the socket (it cannot read an upgrade's status), and stops.
   // D1 down: told so as a hello is, and the app tries again in 3 s.
@@ -759,6 +767,11 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // shot clock run out). offers = the seats that asked for a rematch; next = the rematch's code.
 const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
+// A sign of life from the socket in the last STALE_MS: a ping the runtime answered, or its last hello (attachment at). A
+// phone off its network keeps its socket open here, with no close, for minutes. ctx = the Durable Object's (Match, Queue).
+const alive = (ctx, w) => Math.max(ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0, w.deserializeAttachment()?.at ?? 0) > Date.now() - STALE_MS;
+// The close handshake (Match webSocketClose says why). 1005 and 1006 are not sendable.
+const closed = (ws, code, reason) => { if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close(); };
 export class Match {
   // The runtime answers the app's 'ping' itself (no wake, no bill): the app knows its socket still works (device.ts).
   constructor(ctx, env) { this.ctx = ctx; this.env = env; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
@@ -773,9 +786,6 @@ export class Match {
   seated() { return this.ctx.getWebSockets().filter(w => seatOf(w) >= 0); }
   // The seat's player has a socket open (the one closing now is not).
   here(seat) { return this.seated().some(w => seatOf(w) === seat && w.readyState === OPEN); }
-  // A sign of life from the socket in the last STALE_MS: a ping the runtime answered, or its last hello. A phone off its
-  // network keeps its socket open here, with no close, for minutes.
-  live(w) { return Math.max(this.ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0, w.deserializeAttachment()?.at ?? 0) > Date.now() - STALE_MS; }
   async webSocketMessage(ws, text) {
     // A socket with no seat gets one refusal, then is closed (4400: the app does not reconnect): only a hello seats it.
     const no = error => { err(ws, error); if (seatOf(ws) < 0) ws.close(4400, error); };
@@ -823,7 +833,7 @@ export class Match {
       // sign of life they are out again, as webSocketClose makes one who left, and closed, not for good (4000: an app
       // still there is back 3 s on), so the match starts only with both there.
       const first = this.seated().filter(w => seatOf(w) === 1 - seat);
-      if (was[1 - seat] && !was[seat] && !first.some(w => this.live(w))) { for (const w of first) w.close(4000, 'quiet'); was = [false, false]; }
+      if (was[1 - seat] && !was[seat] && !first.some(w => alive(this.ctx, w))) { for (const w of first) w.close(4000, 'quiet'); was = [false, false]; }
       const joined = [was[0] || seat === 0, was[1] || seat === 1];
       if (!was[seat]) await storage.put('joined', joined);
       if (!joined[0] || !joined[1]) return; // the host waits: the guest has not joined
@@ -932,7 +942,7 @@ export class Match {
   // player with no socket left is out again, so the match starts only with both there: a host who left the waiting
   // screen loses no match they never saw.
   async webSocketClose(ws, code, reason) {
-    if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close();
+    closed(ws, code, reason);
     const seat = seatOf(ws), st = seat < 0 ? null : await this.read();
     if (!st?.joined?.[seat]) return;
     if (!st.joined[1 - seat]) { if (!this.here(seat)) await this.ctx.storage.put('joined', st.joined.map((j, k) => j && k !== seat)); }
@@ -999,7 +1009,7 @@ export class Match {
     if (st.end) { if (!st.ended) await this.finish(); return; }
     // A player whose clock ran out may be gone with no close: a socket of theirs with no sign of life is closed, not for
     // good (4000: an app still there opens a new one 3 s on), so a gone player's grace runs. A live one is left open.
-    for (const w of this.seated()) if (seatOf(w) === out && !this.live(w)) w.close(4000, 'timeout');
+    for (const w of this.seated()) if (seatOf(w) === out && !alive(this.ctx, w)) w.close(4000, 'timeout');
     await this.tick(this.present(st)); // also when nothing was due (a run twice) or the table refused the step: the alarm set again
   }
   // The match result into D1, from the result kept in storage (no second write that an eviction could lose), once.
