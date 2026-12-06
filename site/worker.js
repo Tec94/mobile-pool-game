@@ -186,6 +186,7 @@ async function saves(req, env) {
     if (path === '/api/signin') return await signin(body, env, say, now);
     if (path === '/api/friends' || path === '/api/friend') return await friends(path, body, env, ip, say);
     if (path === '/api/invites' || path === '/api/invite') return await invites(path, body, env, say);
+    if (path === '/api/games') return await games(body, env, say);
     if (path === '/api/score' || path === '/api/board' || path === '/api/week') return await boards(path, body, env, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
@@ -526,6 +527,8 @@ async function invites(path, body, env, say) {
     if (!host || await blocked(DB, me.pid, host)) return say({ error: 'none' }, 404);
     // accepted IS NULL in the same statement: an accept from another device between the two finds no row. Turn by turn
     // (#254) the host's break clock starts now, in D1 (the match server starts its own at the first hello).
+    // shortcut: a taken game nobody ever opens is not forfeit (no match server runs till a hello: it alone has a clock);
+    // games() just stops listing it 5 min past its due. Arm the match server's alarm from here if such games pile up.
     const took = await run(DB.prepare('UPDATE matches SET accepted = ?1, turn = CASE async WHEN 1 THEN 0 END, due = CASE async WHEN 1 THEN ?1 + ?2 END WHERE code = ?3 AND accepted IS NULL').bind(now, TURN_MS, them));
     return took.meta.changes ? say({ match: them }) : say({ error: 'none' }, 404);
   }
@@ -534,6 +537,25 @@ async function invites(path, body, env, say) {
   const { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, m.async, p.pid, p.name, p.band FROM matches m JOIN players p ON p.pid = m.host
     WHERE m.guest = ? AND m.accepted IS NULL AND ${OPENED.replace(/(created|async)/g, 'm.$1')} ORDER BY m.created DESC LIMIT 20`).bind(me.pid, ...opened(now)).all();
   return say({ invites: results.map(r => ({ match: r.code, from: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all, async: !!r.async })) });
+}
+
+// The Games list (#254): POST /api/games { id } answers { games: [{ match, with: { pid, name }, game, race, callAll, mine,
+// left }] }, the player's running turn-by-turn games, the newest taken first: mine = it is their turn, left = the ms that
+// turn has (null: not started, so the host breaks). From D1 only (the match server writes turn and due there), so a
+// list wakes no match server. Called from saves(), like invites().
+// A game whose turn ran out this long ago is not listed: the match server ends it at its alarm, a nobody-opened one never.
+const STALE_TURN_MS = 5 * 60_000;
+async function games(body, env, say) {
+  const DB = env.DB, id = upper(body.id, ID);
+  if (!id) return say({ error: 'id' }, 400);
+  if (await gone(DB, id)) return say(MERGED, 410);
+  const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
+  if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
+  const now = Date.now(), { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, m.turn, m.due, m.host = ?1 AS hosted, p.pid, p.name, p.band
+    FROM matches m JOIN players p ON p.pid = (CASE WHEN m.host = ?1 THEN m.guest ELSE m.host END)
+    WHERE (m.host = ?1 OR m.guest = ?1) AND m.async = 1 AND m.accepted IS NOT NULL AND m.ended IS NULL AND COALESCE(m.due, ?2) >= ?2 ORDER BY m.accepted DESC LIMIT 50`).bind(me.pid, now - STALE_TURN_MS).all();
+  return say({ games: results.map(r => ({ match: r.code, with: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all,
+    mine: (r.turn ?? 0) === (r.hosted ? 0 : 1), left: r.due === null ? null : Math.max(0, r.due - now) })) });
 }
 
 // Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
@@ -849,7 +871,7 @@ export class Match {
     await this.tick(this.present(st));
     if (st.async) await this.turned(st);
   }
-  // A turn-by-turn game's turn into D1.
+  // A turn-by-turn game's turn into D1, where the Games list reads it (no match server woken for a list).
   // A row ended in D1 meanwhile (a block, friends()) ends the game here as D1 has it, and is not written over.
   async turned(st) {
     const who = toPlay(st.table.s), DB = this.env.DB;
@@ -857,7 +879,7 @@ export class Match {
       const on = await DB.prepare('UPDATE matches SET turn = ?, due = ? WHERE code = ? AND ended IS NULL RETURNING 1 AS k').bind(who, st.shot, st.code).first('k');
       const over = !on && await DB.prepare('SELECT winner FROM matches WHERE code = ? AND ended IS NOT NULL').bind(st.code).first();
       if (over) { await this.end(st, over.winner, 'concede'); st.ended = true; return await this.ctx.storage.put('ended', true); }
-    } catch {} // the clock here is what counts
+    } catch {} // the list shows the turn before till the next one: the clock here is what counts
   }
   // The clocks as a message: the time left, not the deadline (the devices' clocks differ).
   clocks(st) { const left = at => (at ? Math.max(0, at - Date.now()) : 0); return { t: 'clock', left: left(st.shot), away: (st.away ?? [0, 0]).map(left) }; }
@@ -1036,7 +1058,7 @@ const friendPage = code => new Response(`<!doctype html>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/games': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 
