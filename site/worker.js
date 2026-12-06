@@ -860,7 +860,7 @@ const alive = (ctx, w) => Math.max(ctx.getWebSocketAutoResponseTimestamp(w)?.get
 const closed = (ws, code, reason) => { if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close(); };
 // Ranked (#256). Each player's rating row for a game, START (season points on 1500) for one with none.
 const ratingsOf = async (DB, pids, game) => {
-  const { results } = await DB.prepare('SELECT pid, r, rd, vol, pts FROM ratings WHERE game = ? AND pid IN (?, ?)').bind(game, ...pids).all();
+  const { results } = await DB.prepare(`SELECT pid, r, rd, vol, pts FROM ratings WHERE game = ? AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
   return pids.map(p => results.find(x => x.pid === p) ?? { ...START, pts: START.r });
 };
 // A ranked result's rating: Glicko-2 for both (rating.ts, a period a game) and season points that follow it, the ranked
