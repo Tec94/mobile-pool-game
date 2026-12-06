@@ -1,6 +1,7 @@
 // What the match HUD shows for a rules State: the two player plates, the 9-ball strip and the banner. Pure TS, so
 // src/ui/hud.test.mjs checks it; src/ui/MatchHud.tsx draws it.
 import { canCall, lowest, type State } from '../rules/rules.ts';
+import { SHOT_MS } from '../online/protocol.ts';
 
 export interface Pip { id: number; gone: boolean } // gone = potted: the pip is drawn hollow
 // text = line 2 when it is words; warn = draw it in the foul red; label = the plate read aloud.
@@ -45,3 +46,13 @@ export function banner(s: State, push: boolean, wait?: string, free = false) {
 // Should the banner pop this note? Only a new ruling or a new shot (judge makes a new balls array): the same note coming
 // back after a decision card closes was already read.
 export const fresh = (last: { note: string; balls: number[] } | null, note: string, balls: number[]) => !!note && (!last || last.note !== note || last.balls !== balls);
+
+// The clock chip for left whole seconds: a turn-by-turn (async) day (#254) in hours, then minutes, then seconds. A live
+// shot clock is at most 45 s plus the last shot's roll (up to 30 s, protocol.ts), so it is always under 76 and holds at
+// 45 while the balls roll; red for the last 10.
+export function clockText(left: number, async = false) {
+  if (left > 3600) { const h = Math.ceil(left / 3600); return { text: `${h}h`, label: `Turn clock: ${h} hours`, red: false }; }
+  if (left > 75) { const m = Math.ceil(left / 60); return { text: `${m}m`, label: `Turn clock: ${m} minutes`, red: false }; }
+  const s = async ? left : Math.min(SHOT_MS / 1000, left);
+  return { text: `${s}`, label: `${async ? 'Turn' : 'Shot'} clock: ${s} seconds`, red: s <= 10 };
+}

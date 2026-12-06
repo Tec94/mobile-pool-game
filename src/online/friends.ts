@@ -33,11 +33,13 @@ async function post<T>(api: Api, path: string, body: object, ok: (b: any) => T |
 export const friends = (api: Api, id: string, act?: Act) => post(api, act ? '/api/friend' : '/api/friends', { id, ...act }, b => (isList(b) ? b.friends : null), WHY);
 
 // Invites to a live match (#249). race = frames to win (best of 2 x race - 1); callAll = call every shot, not only the 8;
-// stats = both on the House Cue, or each on their own cue (#253, protocol.ts statsFor).
-export interface Rules { game: 8 | 9; race: 1 | 2 | 3; callAll: boolean; stats: Stats }
+// stats = both on the House Cue, or each on their own cue (#253, protocol.ts statsFor); async = turn by turn (#254): each
+// player has a day for each turn, and is pushed when it is theirs.
+export interface Rules { game: 8 | 9; race: 1 | 2 | 3; callAll: boolean; stats: Stats; async?: boolean }
 export interface Invite extends Rules { match: string; from: { pid: string; name: string } }
 const isInvites = (b: any): b is { invites: Invite[] } => Array.isArray(b?.invites) && b.invites.every((i: any) => typeof i?.match === 'string' && typeof i.from?.pid === 'string'
-  && typeof i.from.name === 'string' && [8, 9].includes(i.game) && [1, 2, 3].includes(i.race) && typeof i.callAll === 'boolean' && ['equal', 'own'].includes(i.stats));
+  && typeof i.from.name === 'string' && [8, 9].includes(i.game) && [1, 2, 3].includes(i.race) && typeof i.callAll === 'boolean' && ['equal', 'own'].includes(i.stats)
+  && [undefined, true, false].includes(i.async));
 const GONE: Record<string, string> = { none: 'That invite is gone.' };
 // The open invites to the player, after turning down (or taking back) the one with code `decline`.
 export const invites = (api: Api, id: string, decline?: string) => post(api, decline ? '/api/invite' : '/api/invites', decline ? { id, decline } : { id }, b => (isInvites(b) ? b.invites : null), GONE);
@@ -45,5 +47,15 @@ export const invites = (api: Api, id: string, decline?: string) => post(api, dec
 export const invite = (api: Api, id: string, act: ({ to: string } & Rules) | { accept: string }) =>
   post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && CODE.test(b.match) ? b.match as string : null),
     'to' in act ? { none: 'Only a friend can be invited.' } : GONE);
+
+// A running turn-by-turn game (#254, POST /api/games): the friend, the rules, mine = it is the player's turn, left = the ms
+// that turn has (null: not started yet, so the host breaks).
+export interface Game extends Rules { match: string; with: { pid: string; name: string }; mine: boolean; left: number | null }
+const isGames = (b: any): b is { games: Game[] } => Array.isArray(b?.games) && b.games.every((g: any) => typeof g?.match === 'string' && typeof g.with?.pid === 'string'
+  && typeof g.with.name === 'string' && [8, 9].includes(g.game) && [1, 2, 3].includes(g.race) && typeof g.callAll === 'boolean' && typeof g.mine === 'boolean'
+  && (g.left === null || Number.isFinite(g.left)));
+export const games = (api: Api, id: string) => post(api, '/api/games', { id }, b => (isGames(b) ? b.games : null), {});
+// This device's Expo push token for the player: true once kept.
+export const push = (api: Api, id: string, token: string, platform: 'ios' | 'android') => post(api, '/api/push', { id, token, platform }, b => (b?.ok === true ? true : null), {});
 // Report a player (#252) by public id: true, a second report of the same player too, or what to tell the player.
 export const report = (api: Api, id: string, pid: string) => post(api, '/api/report', { id, pid }, b => (b?.ok === true ? true : null), {});

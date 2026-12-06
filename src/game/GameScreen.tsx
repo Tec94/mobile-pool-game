@@ -453,7 +453,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={net && !over && gone ? `${names[1 - seat]} left. Back within ${graceS} s, or you win.` : bot() && !over ? (net ? (net.net.up ? `${names[rules.turn]} to play` : net.net.say || 'Reconnecting…') : thinking ? `${names[1]} is thinking…` : '') : undefined} score={race > 1 ? score.current : undefined}
-        pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} />}>
+        pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
         {net && <Btn label="Chat" name="Chat, mute, report or block" onPress={() => { if (!noTalk) { setTalk(!talk); setSheet(false); } }} />}
@@ -522,10 +522,10 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? LOW_TIP : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && (
-        <Results rules={cut ? { ...rules, note: '' } : rules} kind={tour ? `Tournament · ${tour.round}` : vs ? 'Quick match' : net ? 'Live match' : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
-          score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : 'left the match'}.` : done ? moved.current : ''}>
+        <Results rules={cut ? { ...rules, note: '' } : rules} kind={tour ? `Tournament · ${tour.round}` : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : 'Live match') : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
+          score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? moved.current : ''}>
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
-          {net && !done && <ShotClock clock={net.net.clock} />}{/* the break's clock runs while this card is up */}
+          {net && !done && <ShotClock clock={net.net.clock} async={net.net.async} />}{/* the break's clock runs while this card is up */}
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {paid && <PayRow label={!vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match'} xp={paid.match.xp} coins={paid.match.coins} twice={!!paid.chalk} />}
           {paid && (vs || net) && <PayRow label="Shots" xp={paid.shots.xp} coins={paid.shots.coins} />}
@@ -581,7 +581,7 @@ export function Game({ net, set, change, ai = -1, tour, onQuit, onMore, lesson: 
               <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={sure ? 'Forfeit: a loss, shots still pay. Tap again' : 'Forfeit match'} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
             </>
               : net && !done ? <>
-              <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? `Leave: back in time or ${names[1 - seat]} wins. Tap again` : 'Leave match'} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
+              <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? (net.net.async ? 'Leave: back within a day of your turn. Tap again' : `Leave: back in time or ${names[1 - seat]} wins. Tap again`) : 'Leave match'} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
               <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? `Concede: ${names[1 - seat]} wins. Tap again` : 'Concede match'} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
             </>
               : CLIP ? <Act label="Get the full game" onPress={fullGame} />

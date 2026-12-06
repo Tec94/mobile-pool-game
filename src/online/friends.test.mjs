@@ -2,7 +2,7 @@
 // and the calls to /api/friends and /api/friend with fetch faked.
 import assert from 'node:assert';
 import test from 'node:test';
-import { codeOf, friends, invite, invites } from './friends.ts';
+import { codeOf, friends, games, invite, invites, push } from './friends.ts';
 import { OFFLINE } from './profile.ts';
 
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -70,4 +70,19 @@ test('invites: a refusal says why, a bad answer says to try again, nothing throw
   for (const a of [{ status: 200, body: { match: '../x' } }, { status: 200, body: {} }, { status: 503, body: { error: 'db' } }]) eq(await invite(server(a).api, ID, { accept: 'AB12CD34' }), OFFLINE, JSON.stringify(a));
   for (const a of [{ status: 200, body: { invites: [{ ...inv, race: 4 }] } }, { status: 200, body: { invites: [{ ...inv, from: null }] } }, { status: 200, body: { invites: [{ ...inv, stats: 'mine' }] } }, { status: 200, body: { invites: 'x' } }])
     eq(await invites(server(a).api, ID), OFFLINE, JSON.stringify(a));
+});
+
+const run = { match: 'AB12CD34', with: { pid: bob.pid, name: 'Bob' }, game: 8, race: 2, callAll: true, mine: true, left: 3600000 };
+test('turn by turn (#254): an invite says so, the Games list and a push token send the secret id in the body', async () => {
+  const s = server(() => ({ status: 200, body: s.calls.at(-1)[0].endsWith('games') ? { games: [run, { ...run, mine: false, left: null }] } : s.calls.at(-1)[0].endsWith('push') ? { ok: true } : { match: 'XY12CD34' } }));
+  eq(await invite(s.api, ID, { to: bob.pid, game: 8, race: 2, callAll: true, async: true }), 'XY12CD34');
+  eq(await games(s.api, ID), [run, { ...run, mine: false, left: null }]);
+  eq(await push(s.api, ID, 'ExponentPushToken[x]', 'ios'), true);
+  eq(s.calls, [['https://runout.win/api/invite', 'POST', { id: ID, to: bob.pid, game: 8, race: 2, callAll: true, async: true }], ['https://runout.win/api/games', 'POST', { id: ID }],
+    ['https://runout.win/api/push', 'POST', { id: ID, token: 'ExponentPushToken[x]', platform: 'ios' }]]);
+  for (const a of [{ status: 200, body: { games: [{ ...run, mine: 1 }] } }, { status: 200, body: { games: [{ ...run, left: '1' }] } }, { status: 200, body: { games: [{ ...run, with: null }] } }, { status: 503, body: { error: 'db' } }])
+    eq(await games(server(a).api, ID), OFFLINE, JSON.stringify(a));
+  for (const a of [{ status: 503, body: { error: 'db' } }, { status: 200, body: {} }]) eq(await push(server(a).api, ID, 'ExponentPushToken[x]', 'ios'), OFFLINE, JSON.stringify(a));
+  eq(await invites(server({ status: 200, body: { invites: [{ ...inv, async: true }] } }).api, ID), [{ ...inv, async: true }]);
+  eq(await invites(server({ status: 200, body: { invites: [{ ...inv, async: 'yes' }] } }).api, ID), OFFLINE);
 });

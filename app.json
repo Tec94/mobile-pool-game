@@ -142,7 +142,8 @@
         }
       ],
       "@bacons/apple-targets",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-notifications"
     ],
     "extra": {
       "eas": {

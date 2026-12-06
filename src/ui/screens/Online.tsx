@@ -108,11 +108,11 @@ export function Online({ go, link, took, live, playWeek, weekly }: Pick<Props, '
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  // Friends and Boards open; the rest are still to come.
+  // Friends, Games (the turn-by-turn games, listed on Friends, #254) and Boards open; the rest are still to come.
   const tile = ([t, p]: [string, Paint]) => {
-    const open = t === 'Friends' || t === 'Boards';
+    const open = t === 'Friends' || t === 'Games' || t === 'Boards';
     return (
-      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => (t === 'Friends' ? setFriends : setBoards)(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
+      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => (t === 'Boards' ? setBoards : setFriends)(true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
         accessibilityLabel={open ? t : `${t}, coming soon`} style={{ flex: 1, opacity: open ? 1 : 0.9 }} face={styles.tile}>
         <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
         {!open && <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>}

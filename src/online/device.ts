@@ -9,7 +9,7 @@ import { featCount } from '../progress/profile';
 import { board, type Clear, pend, readPending, report, sendAll, week } from './boards';
 import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
-import { type Act, friends, invite, invites, report as reportPlayer, type Rules } from './friends';
+import { type Act, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
 import { asking, type In, type Net, PONG_MS, start, step } from './match';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
 import { type Api, join as call, type Local, readLocal } from './profile';
@@ -35,6 +35,27 @@ export const join = async (local: Local, name?: string) => {
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
 export const invitesCall = (decline?: string) => invites(api, cloud.account().id, decline);
 export const inviteCall = (act: ({ to: string } & Rules) | { accept: string }) => invite(api, cloud.account().id, act);
+export const gamesCall = () => games(api, cloud.account().id);
+// Push for invites and turn-by-turn games (#254), asked when Friends opens with a friend in the list, or when the player
+// sends or takes a turn-by-turn invite, never at launch. expo-notifications is loaded only here, as expo-age-range is: no
+// native module (the web, the App Clip, an old build) is no push, never a crash. Once a launch (asked: a player who said
+// no is not asked again each time Friends opens), again only after an error; the token is sent then, as it can change
+// between launches, and the server keeps a player's 5 newest. Android 13 shows the permission prompt only once the app
+// has a channel.
+let asked = false;
+export async function pushOn() {
+  if ((Platform.OS !== 'ios' && Platform.OS !== 'android') || asked) return;
+  asked = true;
+  try {
+    const N = require('expo-notifications') as typeof import('expo-notifications');
+    if (Platform.OS === 'android') await N.setNotificationChannelAsync('default', { name: 'Your turn', importance: N.AndroidImportance.DEFAULT });
+    if (!(await N.requestPermissionsAsync()).granted) return;
+    const projectId = require('expo-constants').default.expoConfig?.extra?.eas?.projectId;
+    if (await push(api, cloud.account().id, (await N.getExpoPushTokenAsync({ projectId })).data, Platform.OS) !== true) asked = false; // not kept: sent again next time
+  } catch { asked = false; } // no token (offline): asked again next time; the Games list still shows whose turn it is
+}
+// shortcut: tapping a push opens the app, not the game (its data has the match code); route it to the Live screen with
+// addNotificationResponseReceivedListener in App.tsx when players ask for it.
 export const reportCall = (pid: string) => reportPlayer(api, cloud.account().id, pid);
 export const blockCall = (pid: string) => friendsCall({ block: pid });
 
