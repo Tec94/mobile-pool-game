@@ -31,6 +31,8 @@ export const valid: Msg[] = [
   { t: 'sync', seat: 1, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef', ranked: [1500, 1712] },
   { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef', ranked: [1500, 1712], unrated: true },
   { t: 'rated', pts: [1662, 1698] }, { t: 'rated' },
+  // Ranked 9-ball (#264): the same messages, on a 9-ball table.
+  { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 9, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef', ranked: [1650, 1500] },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
 const sync = { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef' };
