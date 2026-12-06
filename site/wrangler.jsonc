@@ -33,8 +33,9 @@
   // The match server (worker.js Match, #249): one Durable Object a live match, on SQLite storage (the backend new classes
   // must use). exports is the declarative form that replaced the migrations array (Cloudflare docs, 2026-07); a Worker
   // uses one or the other.
-  "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }] },
-  "exports": { "Match": { "type": "durable-object", "storage": "sqlite" } },
+  // The quick queue (worker.js Queue, #255): one Durable Object, named quick8.
+  "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }, { "name": "QUEUE", "class_name": "Queue" }] },
+  "exports": { "Match": { "type": "durable-object", "storage": "sqlite" }, "Queue": { "type": "durable-object", "storage": "sqlite" } },
   // The weekly table (#263): Monday 00:00 UTC, when a new week starts, worker.js scheduled drops the boards of older weeks.
   "triggers": { "crons": ["0 0 * * MON"] },
   "build": { "command": "npm run build" },

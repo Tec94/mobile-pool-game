@@ -5,7 +5,7 @@ import { type CueId, CUES } from '../progress/cues.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 7;
+export const PROTOCOL = 8;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -62,7 +62,10 @@ export type Msg = Hello | Step
   | { t: 'end'; winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' }
   | { t: 'concede' }
   // From a client: a rematch asked for. From the server: the seat that asked, or the code of the new match once both have.
-  | { t: 'rematch'; seat?: 0 | 1; code?: string };
+  | { t: 'rematch'; seat?: 0 | 1; code?: string }
+  // The quick queue (#255, site/worker.js Queue): after its hello a client waits; leave takes it out (left answers), and
+  // match hands it the code of a new live match (as an invite's), which the Match server then plays.
+  | { t: 'leave' } | { t: 'left' } | { t: 'match'; match: string };
 // The shot clock (WPA: a standard foul when it runs out) and the grace a dropped player has to come back.
 export const SHOT_MS = 45_000, GRACE_MS = 60_000;
 // A turn-by-turn friend game's (#254) clock: each player's turn, run out, loses the game.
@@ -70,6 +73,9 @@ export const TURN_MS = 24 * 3600_000;
 
 export const AIM_MS = 100; // ms: the match server relays a socket's aims at most this often (10 Hz)
 export const AIM_SEND = AIM_MS * 1.25; // ms: the app sends its aims this far apart, over the cap so none is dropped; the opponent's cue glides as long
+// The quick queue: the AI match is offered this long into a search (the search goes on), and from this long a player is
+// matched with anyone (before it, the level gap allowed grows with the wait: site/worker.js Queue).
+export const AI_OFFER_MS = 20_000, WIDE_MS = 40_000;
 export const current = (h: Hello) => h.v === PROTOCOL && h.golden.join() === GOLDEN.join();
 
 // Field checks. A comparison is false for NaN, so a range check also refuses NaN and the infinities.
@@ -91,6 +97,7 @@ const obj = (schema: Record<string, Check>): Check => v => isObj(v) && !bad(v, s
 const SHOT = obj({ ang: num(-7, 7), speed: num(0, CUE.breakSpeed), a: num(-CUE.tipLimit, CUE.tipLimit), b: num(-CUE.tipLimit, CUE.tipLimit), elev: opt(num(0, CUE.maxElev)) });
 const TURN = int(0, 10000);
 const bool: Check = v => typeof v === 'boolean';
+const code: Check = v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{8}$/.test(v);
 const pid: Check = v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{12}$/.test(v);
 const LINE = { preset: opt(int(0, PRESETS.length - 1)), text: opt(text(CHAT)) };
 const SPOT = opt(tuple(num(0, P.L), num(0, P.W)));
@@ -109,7 +116,8 @@ const KINDS: Record<string, Record<string, Check>> = {
   clock: { left: int(0, TURN_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) }, // a turn-by-turn game's clock is a day
   end: { winner: int(0, 1), why: v => v === 'played' || v === 'concede' || v === 'forfeit' },
   concede: {},
-  rematch: { seat: opt(int(0, 1)), code: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{8}$/.test(v)) },
+  rematch: { seat: opt(int(0, 1)), code: opt(code) },
+  leave: {}, left: {}, match: { match: code },
 };
 // A logged step is a shot, a pick or a timeout that parses, numbered in order: the n-th entry is step n.
 function isStep(v: unknown, n: number) { const m = parse(v); return typeof m !== 'string' && (m.t === 'shot' || m.t === 'pick' || m.t === 'timeout') && m.turn === n; }
@@ -117,6 +125,8 @@ function isStep(v: unknown, n: number) { const m = parse(v); return typeof m !==
 // The kinds a client may send. parse() knows the server's too (the app reads them), so a server takes only these: a turn
 // or an error from a client would be a forgery.
 export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick', 'aim', 'concede', 'rematch', 'say']);
+// And the kinds the queue server takes.
+export const TO_QUEUE: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'leave']);
 
 // Untrusted parsed JSON in, the message or the reason it was refused out.
 export function parse(v: unknown): Msg | string {

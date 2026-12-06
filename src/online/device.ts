@@ -11,6 +11,7 @@ import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
 import { type Act, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
 import { asking, type In, type Net, PONG_MS, start, step } from './match';
+import { type In as QueueIn, type Search, start as search, step as searchStep } from './queue';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
 import { type Api, join as call, type Local, readLocal } from './profile';
 
@@ -103,6 +104,54 @@ export function useNet(code: string) {
   return { net, feed, now: () => ref.current!, aimed };
 }
 export type Live = ReturnType<typeof useNet>;
+
+// The quick queue's socket (#255) and its search (src/online/queue.ts): q for the screen, ai for the player's tap on the
+// AI match. The socket is opened again 3 s after it drops, while the search is on and not refused for good (4400), and
+// closed once the AI match starts. In the background the app leaves the queue (a match found then would wait on a player
+// not there) and searches again back in front; the server keeps the wait. A 'ping' every 15 s keeps the queue server
+// counting the app as live (worker.js Queue), and finds a socket that died with no close (a network change): no pong by
+// the next ping, it counts as dropped. A tick every second moves the search's clock.
+export function useQueue() {
+  const ref = useRef<Search | null>(null), [q, setQ] = useState(() => (ref.current = search({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id }, Date.now())));
+  const ws = useRef<WebSocket | null>(null);
+  const feed = useRef((m: QueueIn) => {
+    const r = searchStep(ref.current!, m); ref.current = r.q; setQ(r.q);
+    for (const x of r.send) if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(x));
+    if (r.q.phase === 'ai') ws.current?.close(); // no answer to the leave: out of the queue all the same
+  }).current;
+  useEffect(() => {
+    let live = true, away = false, owed = false, again: ReturnType<typeof setTimeout> | undefined; // owed: a ping not answered yet
+    const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/queue`; // the web app: its own host
+    const lost = (s: WebSocket, code: number) => {
+      if (!live || ws.current !== s) return;
+      feed({ t: 'closed', code });
+      if (!ref.current!.stop && ref.current!.phase === 'search' && !away) again = setTimeout(open, 3000);
+    };
+    const open = () => {
+      const s = new WebSocket(url); ws.current = s; owed = false;
+      s.onopen = () => feed({ t: 'open' });
+      s.onmessage = e => { if (ws.current !== s) return; if (e.data === 'pong') return void (owed = false); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
+      s.onclose = e => lost(s, e.code);
+    };
+    open();
+    const sub = AppState.addEventListener('change', a => {
+      if (ref.current!.phase !== 'search' || ref.current!.stop) return;
+      if (a === 'active' && away) { away = false; clearTimeout(again); open(); }
+      else if (a === 'background' && !away) {
+        away = true; clearTimeout(again);
+        if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify({ t: 'leave' })); else ws.current?.close(); // left: the server closes it
+      }
+    });
+    const tick = setInterval(() => feed({ t: 'tick', at: Date.now() }), 1000);
+    const ping = setInterval(() => {
+      const s = ws.current;
+      if (s?.readyState !== WebSocket.OPEN) return;
+      if (owed) { lost(s, 1006); ws.current = null; s.close(); } else { owed = true; s.send('ping'); } // a dead socket's close can take minutes
+    }, 15000);
+    return () => { live = false; clearTimeout(again); clearInterval(tick); clearInterval(ping); sub.remove(); ws.current?.close(); };
+  }, []);
+  return { q, ai: () => feed({ t: 'ai', at: Date.now() }) };
+}
 export const boardCall = (b: Board, view: View, n: number, last?: true) => board(api, cloud.account().id, b, view, n, last);
 export const weekCall = () => week(api, cloud.account().id);
 // Sent only once the player has set up online on this device, and never awaited.
