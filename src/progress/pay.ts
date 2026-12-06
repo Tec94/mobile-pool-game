@@ -60,8 +60,9 @@ export function matchPay(m: Match): Pay {
 }
 
 // An online match (#253) pays as one against Hustler (3, the mid tier) x1.5, on shots and match pay alike (tour); a
-// friend game half that. Ranked's bonus by the opponent's rating comes with ranked.
-export const online = (friend: boolean) => ({ tier: 3, tour: friend ? 0.75 : 1.5 });
+// friend game half that. Ranked (#256): foe = the opponent's season points (rating.ts), which add from none at Silver's
+// 1400 to half again from 2000.
+export const online = (friend: boolean, foe = 0) => ({ tier: 3, tour: friend ? 0.75 : 1.5 * (1 + Math.min(0.5, Math.max(0, (foe - 1400) / 1200))) });
 
 // A quick match's pay so far: what the human's shots earned, the run of pots this visit, and the fouls and own balls
 // potted that matchPay reads at the end. noteShot adds a shot the rules have judged (potPay in src/ai/turn.ts).

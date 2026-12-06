@@ -27,6 +27,9 @@ export const valid: Msg[] = [
   { t: 'aim', turn: 2, shot: { ang: -1.2, speed: 3, a: 0.1, b: -0.2, elev: 0.3 } },
   { t: 'aim', turn: 0, shot: { ang: 0, speed: 3, a: 0, b: 0 }, at: [0.5, 0.6] },
   { t: 'leave' }, { t: 'left' }, { t: 'match', match: 'ABCD2345' },
+  // Ranked (#256): the season points at the start, then after the result, or not counted.
+  { t: 'sync', seat: 1, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef', ranked: [1500, 1712] },
+  { t: 'rated', pts: [1662, 1698] }, { t: 'rated' },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
 const sync = { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef' };
@@ -56,6 +59,7 @@ export const invalid: unknown[] = [
   { t: 'rematch', seat: 2 }, { t: 'rematch', code: 'abc' }, { t: 'rematch', code: 'ILOU2345' },
   { t: 'aim', shot: shot.shot }, { t: 'aim', turn: 1 }, { t: 'aim', turn: 1, shot: { ...shot.shot, speed: NaN } }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5, -0.1] }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5] },
   { t: 'leave', now: true }, { t: 'left', seat: 0 }, { t: 'match' }, { t: 'match', match: 'abcd2345' }, { t: 'match', match: 'ILOU2345' }, { t: 'match', match: 5 },
+  { ...sync, ranked: [1500] }, { ...sync, ranked: [1500, 1500.5] }, { ...sync, ranked: null }, { t: 'rated', pts: [1500, '1500'] }, { t: 'rated', pts: [1500, 1e6] }, { t: 'rated', seat: 0 },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];
 // Hellos from a build that plays a different table: another protocol, or other physics.

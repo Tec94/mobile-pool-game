@@ -83,7 +83,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(matchPay({ ...online(false), won: false, ownPotted: 7, fouls: 0 }), { xp: 90, coins: 45 }, 'an online loss: 1.5 times 60 and 30');
   eq(matchPay({ ...online(true), won: false, ownPotted: 7, fouls: 0 }), { xp: 45, coins: 23 }, 'a friend game loss: half that');
   eq([shotPay({ pRef: 0.9, ...online(false) }), shotPay({ pRef: 0.9, ...online(true) })], [{ xp: 15, coins: 6 }, { xp: 8, coins: 3 }], 'a routine pot: 10 and 4 times 1.5, and 0.75');
-  ok('online pay: 1.5 times a mid-tier AI match, friend games half');
+  // ranked (#256): on top, a bonus by the opponent's season points, from none at Silver's 1400 to half at 2000 and over
+  eq([online(false, 1300), online(false, 1400)], [online(false), online(false)], 'ranked against Bronze or the foot of Silver: as online');
+  eq([online(false, 1700).tour, online(false, 2000).tour, online(false, 2600).tour], [1.875, 2.25, 2.25], 'a quarter more against 1700, half from 2000');
+  ok('online pay: 1.5 times a mid-tier AI match, friend games half, ranked more by the opponent');
 }
 
 { eq(NEW, { xp: 0, coins: 0, owned: ['house'], cue: 'house', feats: {}, mastery: {}, rival: { 8: { rating: 1, matches: 0 }, 9: { rating: 1, matches: 0 } }, trophies: [0, 0, 0, 0] }, 'a new profile: House Cue, nothing else');
