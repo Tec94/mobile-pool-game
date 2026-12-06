@@ -42,6 +42,6 @@
   // Unset, a sign-in that merges two ids answers 503 (fails closed: no unlock is merged away). "off" skips RevenueCat, for
   // tests and local dev only (npx wrangler dev --var RC_SECRET:off), never in production.
   // RC_PROJECT (unset: projd82ae39b) is the RevenueCat project; the unlock's entitlement id is fixed in worker.js (moveUnlock).
-  "vars": { "TURNSTILE": "on", "APPLE_AUD": "com.tec94.pool", "GOOGLE_AUD": "" },
+  "vars": { "TURNSTILE": "on", "APPLE_AUD": "com.tec94.pool", "GOOGLE_AUD": "78803368148-c6v9n0il9cq60633elcs3g827772jlrq.apps.googleusercontent.com" },
   "observability": { "logs": { "enabled": true, "invocation_logs": true } }
 }
