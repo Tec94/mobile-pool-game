@@ -2,6 +2,7 @@
 // from the link that opened the app, and the calls to /api/friends and /api/friend (site/worker.js). Pure, with fetch
 // passed in (device.ts gives the real one). Every failure is a sentence for the player, never a throw.
 import { type Api, OFFLINE, SAY } from './profile.ts';
+import type { Stats } from './protocol.ts';
 
 export const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/; // Crockford base32, as the Worker makes it
 // A code typed in any case with spaces or dashes, or the one in a runout.win/f/<code> or /play/?f=<code> link anywhere in
@@ -32,11 +33,13 @@ async function post<T>(api: Api, path: string, body: object, ok: (b: any) => T |
 export const friends = (api: Api, id: string, act?: Act) => post(api, act ? '/api/friend' : '/api/friends', { id, ...act }, b => (isList(b) ? b.friends : null), WHY);
 
 // Invites to a live match (#249). race = frames to win (best of 2 x race - 1); callAll = call every shot, not only the 8;
-// async = turn by turn (#254): each player has a day for each turn, and is pushed when it is theirs.
-export interface Rules { game: 8 | 9; race: 1 | 2 | 3; callAll: boolean; async?: boolean }
+// stats = both on the House Cue, or each on their own cue (#253, protocol.ts statsFor); async = turn by turn (#254): each
+// player has a day for each turn, and is pushed when it is theirs.
+export interface Rules { game: 8 | 9; race: 1 | 2 | 3; callAll: boolean; stats: Stats; async?: boolean }
 export interface Invite extends Rules { match: string; from: { pid: string; name: string } }
 const isInvites = (b: any): b is { invites: Invite[] } => Array.isArray(b?.invites) && b.invites.every((i: any) => typeof i?.match === 'string' && typeof i.from?.pid === 'string'
-  && typeof i.from.name === 'string' && [8, 9].includes(i.game) && [1, 2, 3].includes(i.race) && typeof i.callAll === 'boolean' && [undefined, true, false].includes(i.async));
+  && typeof i.from.name === 'string' && [8, 9].includes(i.game) && [1, 2, 3].includes(i.race) && typeof i.callAll === 'boolean' && ['equal', 'own'].includes(i.stats)
+  && [undefined, true, false].includes(i.async));
 const GONE: Record<string, string> = { none: 'That invite is gone.' };
 // The open invites to the player, after turning down (or taking back) the one with code `decline`.
 export const invites = (api: Api, id: string, decline?: string) => post(api, decline ? '/api/invite' : '/api/invites', decline ? { id, decline } : { id }, b => (isInvites(b) ? b.invites : null), GONE);
@@ -54,3 +57,5 @@ const isGames = (b: any): b is { games: Game[] } => Array.isArray(b?.games) && b
 export const games = (api: Api, id: string) => post(api, '/api/games', { id }, b => (isGames(b) ? b.games : null), {});
 // This device's Expo push token for the player: true once kept.
 export const push = (api: Api, id: string, token: string, platform: 'ios' | 'android') => post(api, '/api/push', { id, token, platform }, b => (b?.ok === true ? true : null), {});
+// Report a player (#252) by public id: true, a second report of the same player too, or what to tell the player.
+export const report = (api: Api, id: string, pid: string) => post(api, '/api/report', { id, pid }, b => (b?.ok === true ? true : null), {});

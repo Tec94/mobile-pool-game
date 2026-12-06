@@ -9,7 +9,7 @@ import { featCount } from '../progress/profile';
 import { board, type Clear, pend, readPending, report, sendAll, week } from './boards';
 import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
-import { type Act, friends, games, invite, invites, push, type Rules } from './friends';
+import { type Act, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
 import { asking, type In, type Net, PONG_MS, start, step } from './match';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
 import { type Api, join as call, type Local, readLocal } from './profile';
@@ -56,6 +56,8 @@ export async function pushOn() {
 }
 // shortcut: tapping a push opens the app, not the game (its data has the match code); route it to the Live screen with
 // addNotificationResponseReceivedListener in App.tsx when players ask for it.
+export const reportCall = (pid: string) => reportPlayer(api, cloud.account().id, pid);
+export const blockCall = (pid: string) => friendsCall({ block: pid });
 
 // A live match's socket (#249) and its state (src/online/match.ts): net for the screen, feed for its own steps, now for
 // the state between renders. The socket is opened again 3 s after it drops and when the app comes back to the front;
@@ -79,7 +81,7 @@ export function useNet(code: string) {
     const open = () => {
       const s = new WebSocket(url); ws.current = s;
       s.onopen = () => { feed({ t: 'open' }); s.send(JSON.stringify(ref.current!.hello)); beat(); };
-      s.onmessage = e => { if (e.data === 'pong') return void feed({ t: 'pong' }); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string') feed(m); };
+      s.onmessage = e => { if (e.data === 'pong') return void feed({ t: 'pong' }); let m; try { m = parse(JSON.parse(String(e.data))); } catch { return; } if (typeof m !== 'string' && m.t !== 'say') feed(m); }; // say: the player's own kind
       s.onclose = e => lost(s, e.code);
     };
     open();

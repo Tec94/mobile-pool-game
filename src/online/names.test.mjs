@@ -1,7 +1,7 @@
 // Run: npm test. Display names (src/online/names.ts): the word filter the app and the Worker share, and the names shown.
 import assert from 'node:assert';
 import test from 'node:test';
-import { checkName, generated, shown } from './names.ts';
+import { checkChat, checkName, generated, shown } from './names.ts';
 
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const refused = (raw, msg) => assert.strictEqual(typeof checkName(raw).reason, 'string', msg ?? JSON.stringify(raw));
@@ -51,4 +51,38 @@ test('the name shown to others: the typed one, but never an under-13\'s, and a g
   eq(shown({ pid, name: 'Jack', band: 'unknown' }), 'Jack');
   eq(shown({ pid, name: 'Jack', band: 'under13' }), generated(pid));
   eq(shown({ pid, name: null, band: '16to17' }), generated(pid));
+});
+
+// Chat (#252): the same roots, in a line of up to 80 characters that may not carry a way to reach the player elsewhere.
+const blocked = (raw, msg) => assert.strictEqual(typeof checkChat(raw).reason, 'string', msg ?? JSON.stringify(raw));
+test('a chat line is kept trimmed, 1 to 80 characters', () => {
+  eq(checkChat('  Nice shot!  '), { text: 'Nice shot!' });
+  eq(checkChat('x'.repeat(80)), { text: 'x'.repeat(80) });
+  for (const t of ['', '   ', 'x'.repeat(81), 5, null, undefined]) blocked(t);
+});
+test('a chat line is letters, digits, spaces and plain punctuation', () => {
+  eq(checkChat('Good game (close one): "unlucky" - well played; again?'), { text: 'Good game (close one): "unlucky" - well played; again?' });
+  for (const t of ['hi <3', 'hi\nthere', 'snap me @jack', 'gg 😀', 'Ñandú', 'a/b', 'hi#1']) blocked(t);
+});
+test('a chat line carries no way to reach the player elsewhere: no link, address or number', () => {
+  for (const t of ['http stuff', 'see www.runout', 'jack.com', 'jack .NET', 'go to pool.gg', 'jack.io now', 'call 555123', 'call 555 123 4567', 'code 12-34-56 (ok)'])
+    blocked(t);
+  for (const t of ['555:123:4567', '5,5,5,1,2,3,4']) blocked(t);
+  for (const t of ['Nice shot. gg', 'won 5-3', '2 more racks', 'shot at 10.5 speed', 'Good game. Come on!', '2,000 coins']) eq(checkChat(t), { text: t });
+});
+test('a chat line with a blocked root is refused, through case, digits, spacing and repeats; names of staff are fine in chat', () => {
+  for (const t of ['fuck you', 'what a B1TCH move', 'f u c k off', 'kys', 'what an ass', 'Sh1iiit', 'n i g g a please', 'dick head']) blocked(t);
+  // Through punctuation inside a word (! for i), and a root split across two words.
+  for (const t of ['sh.it', 'fu ck', 'b!tch', 'phuk u', 'what a sh it shot', 'a.s.s']) blocked(t);
+  for (const t of ['Mis hit, push it', 'Classic bank shot', 'Runout is fun', 'Admin of the table', 'The staff support is good', 'Cum laude shot', 'Assassin',
+    'sorry, mishit', 'Mis-hit again', 'Off to Phuket', 'a bit chalky', 'Nice shot!', 'is it? yes']) eq(checkChat(t), { text: t });
+});
+test('ordinary chat passes: two words that make a short root, scores, and words run together by punctuation', () => {
+  // Two words run together are checked for the ANY roots only: go ok, co on, see x would make the WORD roots gook, coon, sex.
+  for (const t of ['did that go ok?', 'go ok', 'good go, ok', 'co on', 'see x', 'bas set',
+    // Digits on their own are numbers, not letters: 455 is no ass, 7 1 7 no tit.
+    '4 5 5 left', "it's 4-5-5", '455', '7 1 7', 'the 8-ball',
+    // - . , between words is a word break unless every piece is two letters or fewer (sh.it, a.s.s stay refused).
+    'yes.hit it', 'nice push.it went in', 'push-it', 'push.it', 'smash-it', 'finish-it', 'cash-it', 'dash-it', 'push...it', 'push,it']) eq(checkChat(t), { text: t });
+  for (const t of ['sh.it', 'a.s.s', 'f.u.c.k', 'fu.ck', 's-h-i-t', 'sh1t', 'fu ck off', 'fu!ck']) blocked(t);
 });

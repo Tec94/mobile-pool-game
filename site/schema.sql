@@ -36,17 +36,24 @@ CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, id TEXT NOT NULL, expir
 -- name (word-filtered in src/online/names.ts), NULL until picked, and never stored for an under-13 player. band = the age
 -- band only (src/online/age.ts BANDS); a known band is kept. terms = the version of the terms accepted (src/online/protocol.ts TERMS).
 -- seen = ms since 1970 of the player's last /api/profile or /api/friends call (written at most every 30 s by the list):
--- friends see the player online for 2 minutes after it.
-CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL, seen INTEGER);
+-- friends see the player online for 2 minutes after it. muted = 1: reported by REPORTS players (worker.js report), so typed
+-- chat is off for good (#252): presets only, and the name stays the generated one.
+CREATE TABLE IF NOT EXISTS players (id TEXT PRIMARY KEY, pid TEXT NOT NULL UNIQUE, code TEXT NOT NULL UNIQUE, name TEXT, band TEXT NOT NULL, terms INTEGER NOT NULL, created_at TEXT NOT NULL, seen INTEGER, muted INTEGER NOT NULL DEFAULT 0);
 -- Friends (#247): a friendship is mutual, one row each way (a's list is WHERE a = ?), both written and deleted together.
 -- a and b are public ids (players.pid). At most 200 a player (worker.js FRIENDS).
 CREATE TABLE IF NOT EXISTS friends (a TEXT NOT NULL, b TEXT NOT NULL, PRIMARY KEY (a, b));
 -- Blocks (#247): pid blocked the player blocked (public ids). Either way round, the two cannot be friends or invite each other,
 -- until the blocker adds the blocked player's code: that drops its own block.
 CREATE TABLE IF NOT EXISTS blocks (pid TEXT NOT NULL, blocked TEXT NOT NULL, PRIMARY KEY (pid, blocked));
--- players, friends and blocks are not on the live DB yet. Run before the app uses them (needs Jack's approval):
+-- Reports (#252): by reported pid (public ids), one row a reporter who played them (an accepted matches row), t = ms since
+-- 1970. At REPORTS rows the player's name is
+-- cleared and muted set, and their rows go, so the count starts again.
+CREATE TABLE IF NOT EXISTS reports (pid TEXT NOT NULL, by TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (pid, by));
+-- If players is already on the live DB by then, run before deploying the worker that reads muted (needs Jack's approval):
+-- ALTER TABLE players ADD COLUMN muted INTEGER NOT NULL DEFAULT 0;
+-- players, friends, blocks and reports are not on the live DB yet. Run before the app uses them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
--- Until then /api/profile, /api/player, /api/friends and /api/friend answer 503.
+-- Until then /api/profile, /api/player, /api/friends, /api/friend and /api/report answer 503.
 
 -- Optional sign-in (#258). A login is a provider's account: 'apple' or 'google' with the ID token's sub, or 'email' with the
 -- address in lower case. id = the saves id it signs in to (the bearer secret). A login maps to one id; an id may have many.
@@ -98,16 +105,19 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 
 -- Live friend matches (#249). code = the match's id (8 chars, same alphabet as the ids): the match server's name and the
 -- only id in its socket's URL. host and guest = public ids (players.pid); game 8 or 9; race = frames to win; call_all 1 =
--- call every shot, 0 = call the 8 only; seed = where the match's racks come from (src/online/replay.ts). An invite until
--- the guest accepts it (accepted = ms since 1970, NULL before): a host has one open invite, a newer one replaces it, and a
--- declined or taken back one is deleted. created = ms since 1970: an open invite older than an hour is no longer shown.
+-- call every shot, 0 = call the 8 only; stats = the cues the host picked, 'equal' or 'own' (#253, src/online/protocol.ts
+-- statsFor); seed = where the match's racks come from (src/online/replay.ts). An invite until the guest accepts it
+-- (accepted = ms since 1970, NULL before): a host has one open invite, a newer one replaces it, and a declined or taken
+-- back one is deleted. created = ms since 1970: an open invite older than an hour is no longer shown.
 -- winner = the seat that won the match (0 the host, 1 the guest), score = the frames as "host-guest", ended = ms since
 -- 1970: written by the match server when the match ends (or by a block, which ends a running turn-by-turn game).
 -- Turn by turn (#254): async 1 = a friend game played a turn at a time (each turn 24 h, its invite open 24 h); a host's
 -- open async invites to other friends stay when a new invite is sent. turn = the seat to play, due = ms since 1970 when
 -- that turn runs out: both written at the accept (the host's break) and by the match server at each turn, so the Games
 -- list (POST /api/games) reads D1 and wakes no match server; NULL in a live match.
-CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER);
+CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER);
+-- If matches is made before #253 ships (needs Jack's approval), its stats column comes with:
+-- ALTER TABLE matches ADD COLUMN stats TEXT NOT NULL DEFAULT 'equal';
 CREATE INDEX IF NOT EXISTS matches_guest ON matches (guest, accepted);
 CREATE INDEX IF NOT EXISTS matches_host ON matches (host, accepted);
 -- matches is not on the live DB yet (so its #254 columns need no ALTER: IF NOT EXISTS would not add them to a table

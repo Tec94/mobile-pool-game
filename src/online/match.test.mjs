@@ -4,13 +4,14 @@ import test from 'node:test';
 import { asking, glide, next, start, step } from './match.ts';
 import { LIVE, NINE, valid } from './fixtures.ts';
 import { begin, play, stateHash } from './replay.ts';
-import { TURN_MS } from './protocol.ts';
+import { SAY_MS, TURN_MS } from './protocol.ts';
 
 const hello = valid.find(m => m.id);
 // The server's hash after every step of a match, worked out as the server works it out.
 const hashes = ({ setup, log }) => { let t = begin(setup); return log.map(s => (t = play(setup, t, s), stateHash(t.B, t.s))); };
 const after = (setup, log) => { let t = begin(setup); for (const s of log) t = play(setup, t, s); return stateHash(t.B, t.s); };
-const sync = (match, seat = 0, log = match.log, hash = after(match.setup, log)) => ({ t: 'sync', seat, names: ['Host', 'Guest'], ...match.setup, log, hash });
+const PIDS = ['HHHHHHHHHHHH', 'GGGGGGGGGGGG'];
+const sync = (match, seat = 0, log = match.log, hash = after(match.setup, log), chat = 'free') => ({ t: 'sync', seat, names: ['Host', 'Guest'], pids: PIDS, chat, ...match.setup, log, hash });
 const turn = (k, stateHash) => ({ t: 'turn', turn: k, stateHash, nextPlayer: 0, fouls: [0, 0] });
 // Feed messages in order: the last state and every message sent.
 const feed = (n, ...msgs) => msgs.reduce((o, m) => { const r = step(o.net, m); return { net: r.net, send: [...o.send, ...r.send] }; }, { net: n, send: [] });
@@ -78,9 +79,17 @@ test('an official table that is not the server\'s asks for the whole match, and 
 });
 
 test('a frame won and the next rack: the ruling of the next break matches', () => {
-  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
+  const brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 10, a: 0, b: 0 } };
   const { net, send } = feed(start(hello), sync(NINE, 1), brk, turn(1, hashes({ ...NINE, log: [...NINE.log, brk] })[1]));
   assert.deepStrictEqual([send, net.official.n, net.official.s.breaker], [[], 2, 1]);
+});
+
+test('own stats (#253): each seat\'s shots play on the cue the sync gives that seat', () => {
+  const ram = { cue: 'ram', power: 10, spin: 5, aim: 5 }, own = { setup: { ...LIVE.setup, cues: [ram, ram] }, log: [{ t: 'shot', turn: 0, shot: { ang: 0.02, speed: 12, a: 0, b: 0 } }] };
+  const { net } = feed(start(hello), sync(own, 1)); // a 12 m/s break: past the House Cue's 10.34
+  assert.deepStrictEqual([net.say, net.setup.cues, net.official.n], ['', [ram, ram], 1]);
+  const brk = { t: 'shot', turn: 1, shot: { ang: 1, speed: 4.5, a: 0, b: 0 } };
+  assert.deepStrictEqual(feed(net, brk, turn(1, hashes({ ...own, log: [...own.log, brk] })[1])).send, [], 'the Ram\'s 4.5 m/s ruling matches');
 });
 
 test('an error from the server is said; a sync that cannot be played says to update', () => {
@@ -129,6 +138,53 @@ test('the waiting host asks again for the match; a client told to update does no
   assert.strictEqual(asking(start(hello)), true);
   assert.strictEqual(asking(feed(start(hello), sync(LIVE)).net), false, 'in the match');
   assert.strictEqual(asking(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net), false, 'told to update');
+});
+
+// Chat (#252): the opponent's lines, the player's own, and the local mute.
+test('a sync says who the players are and what the match may send', () => {
+  const { net } = feed(start(hello), sync(LIVE, 1, LIVE.log, undefined, 'preset'));
+  assert.deepStrictEqual([net.pids, net.chat], [PIDS, 'preset']);
+});
+test('the opponent\'s last line is kept; typed text in a preset match is dropped', () => {
+  const said = k => ({ t: 'said', seat: 1, preset: k }), { net } = feed(start(hello), sync(LIVE), said(0), said(1), { t: 'said', seat: 1, text: 'gg' });
+  assert.deepStrictEqual(net.heard, { t: 'said', seat: 1, text: 'gg' });
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE, 0, LIVE.log, undefined, 'preset'), said(1), { t: 'said', seat: 1, text: 'gg' }).net.heard, said(1));
+});
+test('a player muted by reports (chat muted) still hears typed lines, and types none', () => {
+  const { net, send } = feed(start(hello), sync(LIVE, 0, LIVE.log, undefined, 'muted'), { t: 'said', seat: 1, text: 'gg' }, { t: 'say', text: 'Nice one', at: T });
+  assert.deepStrictEqual([net.heard, send], [{ t: 'said', seat: 1, text: 'gg' }, []]);
+});
+test('muting the opponent clears and drops their lines until unmuted', () => {
+  const said = { t: 'said', seat: 1, preset: 0 }, { net } = feed(start(hello), sync(LIVE), said, { t: 'mute' }, said);
+  assert.deepStrictEqual([net.muted, net.heard], [true, null]);
+  assert.deepStrictEqual(feed(net, { t: 'mute' }, said).net.heard, said);
+});
+const T = 10_000; // a time a line is sent at, in ms
+test('the player\'s preset goes out while the socket is up; before the sync or while it is down it stays here, and says so', () => {
+  const line = { t: 'say', preset: 2, at: T }, sent = { t: 'say', preset: 2 };
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE), line).send, [sent]);
+  for (const r of [feed(start(hello), line), feed(start(hello), sync(LIVE), { t: 'closed', code: 1006 }, line)]) assert.deepStrictEqual([r.send, r.net.note], [[], 'Reconnecting. Not sent.']);
+  assert.strictEqual(feed(start(hello), line, sync(LIVE)).net.note, '', 'a sync clears it');
+});
+test('one line every SAY_MS: a sooner one stays here, says so, and does not push the next one back', () => {
+  const at = k => ({ t: 'say', preset: 0, at: T + k }), r = feed(start(hello), sync(LIVE), at(0), at(SAY_MS - 1));
+  assert.deepStrictEqual([r.send.length, r.net.note], [1, 'Wait a moment before the next message.']);
+  assert.deepStrictEqual(feed(r.net, at(SAY_MS)).send, [{ t: 'say', preset: 0 }]);
+  assert.deepStrictEqual(feed(r.net, { t: 'hush' }).net.note, '', 'the chat card closing clears it');
+});
+test('typed text goes out trimmed in a free match only; one the filter refuses stays here with its reason', () => {
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE), { t: 'say', text: ' Nice one ', at: T }).send, [{ t: 'say', text: 'Nice one' }]);
+  assert.deepStrictEqual(feed(start(hello), sync(LIVE, 0, LIVE.log, undefined, 'preset'), { t: 'say', text: 'Nice one', at: T }).send, []);
+  const { net, send } = feed(start(hello), sync(LIVE), { t: 'say', text: 'fuck you', at: T });
+  assert.deepStrictEqual([send, net.note], [[], 'Say it another way.']);
+});
+test('the server refusing a line is a note for the chat sheet, not the match\'s error; the next line sent clears it', () => {
+  const slow = { t: 'error', error: 'slow', message: 'Wait a moment before the next message.' };
+  for (const error of ['slow', 'chat', 'muted', 'words']) {
+    const { net } = feed(start(hello), sync(LIVE), { ...slow, error });
+    assert.deepStrictEqual([net.note, net.say], [slow.message, ''], error);
+  }
+  assert.strictEqual(feed(start(hello), sync(LIVE), slow, { t: 'say', preset: 0, at: T }).net.note, '');
 });
 
 test('the shot clock run out comes as a step of the server\'s: played next on the screen, and its ruling matches', () => {

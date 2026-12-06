@@ -1,4 +1,4 @@
-// Invites (#249): POST /api/invite { id, to, game, race, callAll } | { id, accept } | { id, decline }, POST /api/invites
+// Invites (#249): POST /api/invite { id, to, game, race, callAll, stats? } | { id, accept } | { id, decline }, POST /api/invites
 // { id } lists. Through the Worker's fetch over the real schema on node:sqlite (test/d1.mjs).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -29,7 +29,7 @@ test('a host invites a friend, the friend sees the invite with its rules and acc
   const { env, db, a, b } = await three();
   const [s, { match }] = await invite(env, a, b);
   assert.equal(s, 200); assert.match(match, /^[0-9A-HJKMNP-TV-Z]{8}$/);
-  assert.deepEqual(await list(env, b), [200, { invites: [{ match, from: { pid: a.pid, name: 'Alice' }, game: 9, race: 2, callAll: false, async: false }] }]);
+  assert.deepEqual(await list(env, b), [200, { invites: [{ match, from: { pid: a.pid, name: 'Alice' }, game: 9, race: 2, callAll: false, stats: 'equal', async: false }] }]);
   assert.deepEqual(await list(env, a), [200, { invites: [] }], 'the host is not invited');
   assert.deepEqual(await call(env, '/api/invite', { id: B, accept: match.toLowerCase() }), [200, { match }]);
   assert.deepEqual(await list(env, b), [200, { invites: [] }], 'taken');
@@ -61,8 +61,8 @@ test('a block takes an open invite off the guest\'s list, whoever blocked', asyn
 
 test('a new invite replaces the open one; the guest declines, the host takes it back; an old one is gone', async () => {
   const { env, db, a, b } = await three();
-  const [, { match: first }] = await invite(env, a, b), [, { match }] = await invite(env, a, b, { game: 8, race: 1, callAll: true });
-  assert.deepEqual((await list(env, b))[1].invites.map(i => [i.match, i.game, i.race, i.callAll]), [[match, 8, 1, true]]);
+  const [, { match: first }] = await invite(env, a, b), [, { match }] = await invite(env, a, b, { game: 8, race: 1, callAll: true, stats: 'own' });
+  assert.deepEqual((await list(env, b))[1].invites.map(i => [i.match, i.game, i.race, i.callAll, i.stats]), [[match, 8, 1, true, 'own']]);
   assert.deepEqual(await call(env, '/api/invite', { id: B, accept: first }), [404, { error: 'none' }]);
   assert.deepEqual(await call(env, '/api/invite', { id: B, decline: match }), [200, { invites: [] }]);
   const [, { match: again }] = await invite(env, a, b);
@@ -86,7 +86,8 @@ test('bad input is refused before any query; no terms, no invites; the saves API
   const shut = { ...env, DB: { prepare: () => { throw Error('queried'); }, batch: () => { throw Error('queried'); } } };
   for (const body of [{ id: A }, { id: A, to: b.pid, accept: 'ABCD1234', ...RULES }, { id: 'x', to: b.pid, ...RULES }, { id: A, to: 'nope', ...RULES },
     { id: A, accept: 'ABCD123' }, { id: A, decline: 5 }, { id: A, to: b.pid, ...RULES, game: 7 }, { id: A, to: b.pid, ...RULES, race: 4 },
-    { id: A, to: b.pid, ...RULES, race: 1.5 }, { id: A, to: b.pid, ...RULES, callAll: 'yes' }, { id: A, to: b.pid, game: 8, race: 1 }])
+    { id: A, to: b.pid, ...RULES, race: 1.5 }, { id: A, to: b.pid, ...RULES, callAll: 'yes' }, { id: A, to: b.pid, game: 8, race: 1 },
+    { id: A, to: b.pid, ...RULES, stats: 'mine' }, { id: A, to: b.pid, ...RULES, stats: true }])
     assert.equal((await call(shut, '/api/invite', body))[0], 400, JSON.stringify(body));
   assert.equal((await call(shut, '/api/invites', {}))[0], 400);
   assert.deepEqual(await call(env, '/api/invites', { id: 'D'.repeat(26) }), [403, { error: 'terms' }]);

@@ -37,6 +37,8 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 
 // What the loop reads and calls in Game. The loop runs from the first render's functions, so they read refs, not state.
 // where = the layout (view.land, s, ox, oy): a change ends a drag (touch) and paints the table again.
+// me = the player's seat in a match that pays (0 against the AI, their seat in a live match): its shots pay, and its
+// guide follows the stats in play; -1 = none.
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
   shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
@@ -44,10 +46,10 @@ export interface LoopCtx {
   lining: RefObject<boolean>; aiCall: RefObject<number>; inPlay: RefObject<{ stats: { aim: number }; cue: Cue }>; pre: RefObject<Ball[]>; won: RefObject<Ledger>; snooker: RefObject<boolean>;
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
-  tr: ReturnType<typeof trickFor>; stay: RefObject<State | null>; own: CueId; S?: Scenario; L?: Lesson; vs: boolean; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
+  tr: ReturnType<typeof trickFor>; stay: RefObject<State | null>; own: CueId; S?: Scenario; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, own, S, L, vs, lines, pen, optic, free, hind }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, own, S, L, vs, me, lines, pen, optic, free, hind }: LoopCtx) {
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
@@ -129,7 +131,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
       if (stale.current) { // one guide a frame, however many touches came. While a shot can be made the guide and the cue stick are always there: for the pull on the rail, or for a firm shot without one
         stale.current = false; redo.current = true;
         const { power } = shot.get();
-        const ai = lining.current, stat = ai ? GUIDE_AIM : S || vs ? inPlay.current.stats.aim : L ? 10 : GUIDE_AIM, trick = ai || off ? undefined : lines, sketched = !ai && !off && pen; // the AI's line-up shows the House Cue's guide, no cue tricks
+        const ai = lining.current, stat = ai ? GUIDE_AIM : S || me >= 0 ? inPlay.current.stats.aim : L ? 10 : GUIDE_AIM, trick = ai || off ? undefined : lines, sketched = !ai && !off && pen; // the AI's line-up shows the House Cue's guide, no cue tricks
         if (!shut() || watching() || ai) guides.ask({ B, shot: shotOf(previewPower(power)), aim: off ? 0 : stat, budget: trick === 'daybreak' ? DAY_WORK : trick === 'banker' || guideLen(stat) > 0.45 ? LONG_WORK : GUIDE_WORK, stick: ai ? STICK : struck(), real: !off && (watching() || sketched), scale: sketched ? guideScale(own) : 1, trick }, power > 0.05); // lessons use the full guide; watch shows the real path, as the shot plays next; so does the Surveyor, on a shorter guide
         else { guides.drop(); line.current = null; }
       }
@@ -169,11 +171,11 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         if (!queue.value.length && L) { table.current.rec = null; ended.current(rec as LessonRec); }
         else if (!queue.value.length) {
           let next = tr.rule(s, rec, pushOut);
-          if (vs && s.turn === 0) {
+          if (me >= 0 && s.turn === me) {
             const p = potPay(s.phase === 'break' ? [] : candsFor(pre.current, ids, s), rec, s, next, won.current.run, foe(), inPlay.current.cue.tipLimit, pushOut ? undefined : won.current.aura, free ? tr.k.flukes : undefined, tr.k.omen.plain); // a push-out neither adds to the Aura's run nor ends it
             if (snooker.current && !pushOut && !next.foul && rec.first >= 0 && !tr.k.omen.plain) p.feats.push('escape'); // out of a snooker with a legal hit
             tr.k.omen.plain = false; // the Seer's price is paid on one shot
-            noteShot(won.current, p, next.foul && next.phase !== 'over', s.phase === 'break' && next.phase === 'over' && next.winner === 0, hustler(foe()), next.phase === 'over' && next.winner === 1);
+            noteShot(won.current, p, next.foul && next.phase !== 'over', s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me);
           } // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
           if (next.phase === 'over' || next.foul) feel(() => Haptics.notificationAsync(next.winner < 0 ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success));
           tr.k.brake.live = false; tr.k.brake.frames = []; // the braked shot is over, tapped or not

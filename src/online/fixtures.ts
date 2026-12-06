@@ -1,5 +1,5 @@
 // Protocol fixtures, shared by the app's tests and the site's: a contract change breaks both sides.
-import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Standing, type Step, TURN_MS, type Week } from './protocol.ts';
+import { EQUAL, GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Standing, type Step, TURN_MS, type Week } from './protocol.ts';
 
 export const valid: Msg[] = [
   { t: 'hello', v: PROTOCOL, golden: GOLDEN },
@@ -8,14 +8,17 @@ export const valid: Msg[] = [
   { t: 'shot', turn: 4, shot: { ang: 1, speed: 2, a: 0, b: 0 }, push: true },
   { t: 'pick', turn: 1, i: 2 },
   { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 1, fouls: [0, 2] },
-  { t: 'sync', seat: 1, names: ['Alice', 'Bob'], game: 9, race: 3, callAll: false, seed: -5, log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }], hash: '0123456789abcdef' },
+  { t: 'sync', seat: 1, names: ['Alice', 'Bob'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 9, race: 3, callAll: false, seed: -5, cues: [EQUAL, EQUAL], log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }, { t: 'pick', turn: 1, i: 0 }], hash: '0123456789abcdef' },
+  { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, cues: [{ cue: 'nonchalant', power: 7, spin: 7, aim: 0 }, { cue: 'ram', power: 10, spin: 7, aim: 7 }], log: [], hash: '0123456789abcdef' },
   { t: 'error', error: 'version', message: 'This copy of Runout is out of date. Update it to play online.' },
   { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'A'.repeat(26) },
+  { t: 'say', preset: 0 }, { t: 'say', text: 'Nice one!' }, { t: 'said', seat: 1, preset: 7 }, { t: 'said', seat: 0, text: 'gg' },
+  { t: 'sync', seat: 0, names: ['Alice', 'Bob'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'muted', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef' },
   { t: 'timeout', turn: 2 },
-  { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [{ t: 'timeout', turn: 0 }], hash: '0123456789abcdef' },
+  { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [{ t: 'timeout', turn: 0 }], hash: '0123456789abcdef' },
   { t: 'clock', left: 45000, away: [0, 60000] },
   { t: 'clock', left: TURN_MS, away: [0, 0] }, // a turn-by-turn game's day (#254)
-  { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef', async: true },
+  { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef', async: true },
   { t: 'end', winner: 1, why: 'forfeit' },
   { t: 'concede' },
   { t: 'rematch' },
@@ -25,7 +28,7 @@ export const valid: Msg[] = [
   { t: 'aim', turn: 0, shot: { ang: 0, speed: 3, a: 0, b: 0 }, at: [0.5, 0.6] },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
-const sync = { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
+const sync = { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'preset', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef' };
 // Untrusted parsed JSON the validator must refuse. JSON.parse gives Infinity for 1e999.
 export const invalid: unknown[] = [
   null, 5, 'hello', [], {}, { t: 'nope' }, { t: '__proto__' }, { t: 'toString' }, { t: ['hello'], v: PROTOCOL, golden: GOLDEN },
@@ -41,7 +44,12 @@ export const invalid: unknown[] = [
   { ...shot, push: false }, { ...shot, push: 1 }, { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'a'.repeat(26) }, { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'I'.repeat(26) },
   { t: 'pick', turn: 1, i: 4 }, { t: 'pick', turn: 1 }, { t: 'pick', turn: 1, i: 0, shot: shot.shot },
   { ...sync, seat: 2 }, { ...sync, hash: undefined }, { ...sync, hash: 'XYZ' }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, async: false }, { ...sync, names: ['a'] },
+  { ...sync, cues: undefined }, { ...sync, cues: [EQUAL] }, { ...sync, cues: [EQUAL, { ...EQUAL, cue: 'golden' }] }, { ...sync, cues: [EQUAL, { ...EQUAL, cue: 'toString' }] },
+  { ...sync, cues: [EQUAL, { ...EQUAL, power: 11 }] }, { ...sync, cues: [EQUAL, { ...EQUAL, spin: 0 }] }, { ...sync, cues: [EQUAL, { ...EQUAL, aim: 2.5 }] }, { ...sync, cues: [EQUAL, { ...EQUAL, trick: true }] },
   { ...sync, log: [{ ...shot, turn: 1 }] }, { ...sync, log: [{ ...shot, turn: 0 }, { ...shot, turn: 0 }] }, { ...sync, log: [{ t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }] },
+  { ...sync, chat: 'all' }, { ...sync, chat: undefined }, { ...sync, pids: ['A', 'B'] }, { ...sync, pids: undefined },
+  { t: 'say' }, { t: 'say', preset: 0, text: 'hi' }, { t: 'say', preset: 8 }, { t: 'say', preset: 1.5 }, { t: 'say', text: 'x'.repeat(81) }, { t: 'say', text: 5 },
+  { t: 'said', seat: 0 }, { t: 'said', seat: 2, preset: 0 }, { t: 'said', preset: 0 }, { t: 'said', seat: 1, preset: 0, text: 'hi' },
   { t: 'timeout', turn: -1 }, { t: 'timeout' }, { t: 'clock', left: -1, away: [0, 0] }, { t: 'clock', left: TURN_MS + 30_001, away: [0, 0] }, { t: 'clock', left: 0, away: [0] },
   { t: 'clock', left: 0, away: [0, 60001] }, { t: 'end', winner: 2, why: 'played' }, { t: 'end', winner: 0, why: 'quit' }, { t: 'concede', seat: 0 },
   { t: 'rematch', seat: 2 }, { t: 'rematch', code: 'abc' }, { t: 'rematch', code: 'ILOU2345' },
@@ -65,11 +73,11 @@ export const MATCH: Play[] = [
   { call: 4, shot: { ang: -1.8, speed: 2.5, a: 0, b: 0 } },
 ];
 
-// Live matches, as the match server and the client both play them (replay.ts play).
+// Live matches, as the match server and the client both play them (replay.ts play), on equal stats: the House Cue.
 // An 8-ball race to 2: a soft break the next player plays as it lies, a shot that hits no ball, then that ball in hand
 // put on the table and a called shot that pots in another pocket.
 export const LIVE: { setup: Required<Setup>; log: Step[] } = {
-  setup: { game: 8, race: 2, callAll: true, seed: 1234 },
+  setup: { game: 8, race: 2, callAll: true, seed: 1234, cues: [EQUAL, EQUAL] },
   log: [
     { t: 'shot', turn: 0, shot: { ang: 0, speed: 1, a: 0, b: 0 } },
     { t: 'pick', turn: 1, i: 0 },
@@ -79,8 +87,8 @@ export const LIVE: { setup: Required<Setup>; log: Step[] } = {
 };
 // A 9-ball race to 2 the host wins the first frame of on the break (the 9 down), then the guest breaks the next rack.
 export const NINE: { setup: Required<Setup>; log: Step[] } = {
-  setup: { game: 9, race: 2, callAll: true, seed: 8 },
-  log: [{ t: 'shot', turn: 0, shot: { ang: 0, speed: 12, a: 0, b: 0 } }],
+  setup: { game: 9, race: 2, callAll: true, seed: 8, cues: [EQUAL, EQUAL] },
+  log: [{ t: 'shot', turn: 0, shot: { ang: -0.002, speed: 10, a: 0, b: 0 } }],
 };
 // The boards (#257): an /api/board answer the app reads, answers it refuses, and bodies the Worker refuses before any
 // query (a score body is sent with a cue and a shot unless it names its own).
