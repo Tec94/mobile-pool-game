@@ -39,9 +39,10 @@ export function follow(pts: number, was: number, now: number) {
   const d = now - was, gap = now - (pts + d);
   return pts + d + (Math.sign(gap) === Math.sign(d) ? gap / 2 : 0);
 }
-// Seasons are SEASON_WEEKS long from Monday 2026-12-07 00:00 UTC (season 1), so each turns at the weekly cron.
+// Seasons are SEASON_WEEKS long from Monday 2026-12-07 00:00 UTC (season 1), so each turns at the weekly cron. A game
+// before then is in season 1: there is no season 0 for the cron to roll over.
 const SEASON_WEEKS = 10;
-export const seasonOf = (ms: number) => Math.floor((ms - Date.UTC(2026, 11, 7)) / (SEASON_WEEKS * 7 * 864e5)) + 1;
+export const seasonOf = (ms: number) => Math.max(1, Math.floor((ms - Date.UTC(2026, 11, 7)) / (SEASON_WEEKS * 7 * 864e5)) + 1);
 // Season points as the app shows them: the tier, then the points.
 export const shownPts = (pts: number) => `${tierOf(pts)} ${pts}`;
 // A ranked result for the player in seat (from = their points as the match began; rated = match.ts Net rated).

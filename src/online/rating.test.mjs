@@ -34,7 +34,7 @@ test('season points move with the rating, and climb back to it twice as fast on 
 });
 
 test('seasons are 10 weeks from Monday 2026-12-07 UTC', () => { // the reset itself is the weekly cron's (site/test/ranked.test.mjs)
-  for (const [at, want] of [['2026-12-07T00:00:00Z', 1], ['2027-02-14T23:59:59Z', 1], ['2027-02-15T00:00:00Z', 2], ['2027-04-26T00:00:00Z', 3]])
+  for (const [at, want] of [['2026-12-06T23:59:59Z', 1], ['2026-12-07T00:00:00Z', 1], ['2027-02-14T23:59:59Z', 1], ['2027-02-15T00:00:00Z', 2], ['2027-04-26T00:00:00Z', 3]])
     assert.equal(seasonOf(Date.parse(at)), want, at);
 });
 
