@@ -29,7 +29,7 @@ test('a host invites a friend, the friend sees the invite with its rules and acc
   const { env, db, a, b } = await three();
   const [s, { match }] = await invite(env, a, b);
   assert.equal(s, 200); assert.match(match, /^[0-9A-HJKMNP-TV-Z]{8}$/);
-  assert.deepEqual(await list(env, b), [200, { invites: [{ match, from: { pid: a.pid, name: 'Alice' }, game: 9, race: 2, callAll: false, stats: 'equal' }] }]);
+  assert.deepEqual(await list(env, b), [200, { invites: [{ match, from: { pid: a.pid, name: 'Alice' }, game: 9, race: 2, callAll: false, stats: 'equal', async: false }] }]);
   assert.deepEqual(await list(env, a), [200, { invites: [] }], 'the host is not invited');
   assert.deepEqual(await call(env, '/api/invite', { id: B, accept: match.toLowerCase() }), [200, { match }]);
   assert.deepEqual(await list(env, b), [200, { invites: [] }], 'taken');
@@ -94,6 +94,9 @@ test('bad input is refused before any query; no terms, no invites; the saves API
   assert.equal((await call(env, '/api/invite', { id: A, to: b.pid, ...RULES }, { origin: 'https://evil.test' }))[0], 403);
   assert.equal((await call(env, '/api/invite', { id: A, to: b.pid, ...RULES, pad: 'x'.repeat(1100) }))[0], 413);
   assert.equal((await call({ ...env, SAVES: { limit: async () => ({ success: false }) } }, '/api/invites', { id: A }))[0], 429);
+  const made = { ...env, CREATE: { limit: async () => ({ success: false }) } }; // an invite makes a row, as a new player does
+  assert.deepEqual(await invite(made, a, b), [429, { error: 'slow' }], 'an invite');
+  for (const body of [{ id: B, accept: 'ABCD1234' }, { id: B, decline: 'ABCD1234' }]) assert.notEqual((await call(made, '/api/invite', body))[0], 429, JSON.stringify(body));
   const r = await worker.fetch(new Request('https://runout.win/api/invite'), env);
   assert.deepEqual([r.status, r.headers.get('allow')], [405, 'POST']);
   assert.deepEqual(await call({ ...env, DB: { prepare: () => { throw Error('no table'); } } }, '/api/invites', { id: A }), [503, { error: 'db' }]);

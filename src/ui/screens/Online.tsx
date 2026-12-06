@@ -111,8 +111,8 @@ export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  // Quick, Friends and Boards open; the rest are still to come.
-  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Friends: setFriends, Boards: setBoards };
+  // Quick, Friends, Games (the turn-by-turn games, listed on Friends, #254) and Boards open; the rest are still to come.
+  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Friends: setFriends, Games: setFriends, Boards: setBoards };
   const tile = ([t, p]: [string, Paint]) => {
     const open = Object.hasOwn(opens, t);
     return (

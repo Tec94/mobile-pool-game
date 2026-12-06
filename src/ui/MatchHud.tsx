@@ -8,11 +8,10 @@ import { P } from '../physics/engine';
 import type { State } from '../rules/rules';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint } from '../theme';
-import { banner, fresh, type Plate, plates, strip } from './hud';
+import { banner, clockText, fresh, type Plate, plates, strip } from './hud';
 import { num, Slab, Txt, TYPE } from './slab';
 import type { StyleId } from '../ai/styles';
 import { NICK } from '../tournament/bracket';
-import { SHOT_MS } from '../online/protocol';
 import { Glyph } from './Glyph';
 
 const RED = BALLS[2]; // fouls reuse the three-ball red (Quiet Slate)
@@ -83,15 +82,16 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, score, pau
 // A live match's shot clock: the whole seconds left, counted down from the server's last clock (a new object each time it
 // is sent), red for the last 10. Nothing while it is stopped. Not a live region: it would be read out every second.
 // left counts the last shot's roll too, so the chip holds at 45 while the balls move and counts once they rest.
-export function ShotClock({ clock }: { clock: { left: number } | null }) {
+// A turn-by-turn game's clock (#254) is a day: hours, then minutes, then seconds (hud.ts clockText).
+export function ShotClock({ clock, async }: { clock: { left: number } | null; async: boolean }) {
   const from = useMemo(() => Date.now(), [clock]), [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => { const id = setInterval(tick, 250); return () => clearInterval(id); }, []);
   if (!clock?.left) return null;
-  const s = Math.min(SHOT_MS / 1000, Math.max(0, Math.ceil((clock.left - (Date.now() - from)) / 1000)));
+  const c = clockText(Math.max(0, Math.ceil((clock.left - (Date.now() - from)) / 1000)), async);
   return (
     <View style={{ flexDirection: 'row' }}>
       <Slab paint={DARK} lip={LIP} radius={3} face={styles.frames}>
-        <Txt accessibilityLabel={`Shot clock: ${s} seconds`} style={[styles.framesText, s <= 10 && { color: RED }]}>{s}</Txt>
+        <Txt numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={c.label} style={[styles.framesText, c.red && { color: RED }]}>{c.text}</Txt>
       </Slab>
     </View>
   );

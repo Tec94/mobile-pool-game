@@ -1,5 +1,5 @@
 // Protocol fixtures, shared by the app's tests and the site's: a contract change breaks both sides.
-import { EQUAL, GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Standing, type Step, type Week } from './protocol.ts';
+import { EQUAL, GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Standing, type Step, TURN_MS, type Week } from './protocol.ts';
 
 export const valid: Msg[] = [
   { t: 'hello', v: PROTOCOL, golden: GOLDEN },
@@ -17,6 +17,8 @@ export const valid: Msg[] = [
   { t: 'timeout', turn: 2 },
   { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [{ t: 'timeout', turn: 0 }], hash: '0123456789abcdef' },
   { t: 'clock', left: 45000, away: [0, 60000] },
+  { t: 'clock', left: TURN_MS, away: [0, 0] }, // a turn-by-turn game's day (#254)
+  { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef', async: true },
   { t: 'end', winner: 1, why: 'forfeit' },
   { t: 'concede' },
   { t: 'rematch' },
@@ -42,14 +44,14 @@ export const invalid: unknown[] = [
   { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0] }, { t: 'turn', turn: 3, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 4] },
   { ...shot, push: false }, { ...shot, push: 1 }, { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'a'.repeat(26) }, { t: 'hello', v: PROTOCOL, golden: GOLDEN, id: 'I'.repeat(26) },
   { t: 'pick', turn: 1, i: 4 }, { t: 'pick', turn: 1 }, { t: 'pick', turn: 1, i: 0, shot: shot.shot },
-  { ...sync, seat: 2 }, { ...sync, hash: undefined }, { ...sync, hash: 'XYZ' }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, names: ['a'] },
+  { ...sync, seat: 2 }, { ...sync, hash: undefined }, { ...sync, hash: 'XYZ' }, { ...sync, game: 10 }, { ...sync, race: 0 }, { ...sync, callAll: 1 }, { ...sync, seed: 2 ** 31 }, { ...sync, async: false }, { ...sync, names: ['a'] },
   { ...sync, cues: undefined }, { ...sync, cues: [EQUAL] }, { ...sync, cues: [EQUAL, { ...EQUAL, cue: 'golden' }] }, { ...sync, cues: [EQUAL, { ...EQUAL, cue: 'toString' }] },
   { ...sync, cues: [EQUAL, { ...EQUAL, power: 11 }] }, { ...sync, cues: [EQUAL, { ...EQUAL, spin: 0 }] }, { ...sync, cues: [EQUAL, { ...EQUAL, aim: 2.5 }] }, { ...sync, cues: [EQUAL, { ...EQUAL, trick: true }] },
   { ...sync, log: [{ ...shot, turn: 1 }] }, { ...sync, log: [{ ...shot, turn: 0 }, { ...shot, turn: 0 }] }, { ...sync, log: [{ t: 'turn', turn: 0, stateHash: '0123456789abcdef', nextPlayer: 0, fouls: [0, 0] }] },
   { ...sync, chat: 'all' }, { ...sync, chat: undefined }, { ...sync, pids: ['A', 'B'] }, { ...sync, pids: undefined },
   { t: 'say' }, { t: 'say', preset: 0, text: 'hi' }, { t: 'say', preset: 8 }, { t: 'say', preset: 1.5 }, { t: 'say', text: 'x'.repeat(81) }, { t: 'say', text: 5 },
   { t: 'said', seat: 0 }, { t: 'said', seat: 2, preset: 0 }, { t: 'said', preset: 0 }, { t: 'said', seat: 1, preset: 0, text: 'hi' },
-  { t: 'timeout', turn: -1 }, { t: 'timeout' }, { t: 'clock', left: -1, away: [0, 0] }, { t: 'clock', left: 75001, away: [0, 0] }, { t: 'clock', left: 0, away: [0] },
+  { t: 'timeout', turn: -1 }, { t: 'timeout' }, { t: 'clock', left: -1, away: [0, 0] }, { t: 'clock', left: TURN_MS + 30_001, away: [0, 0] }, { t: 'clock', left: 0, away: [0] },
   { t: 'clock', left: 0, away: [0, 60001] }, { t: 'end', winner: 2, why: 'played' }, { t: 'end', winner: 0, why: 'quit' }, { t: 'concede', seat: 0 },
   { t: 'rematch', seat: 2 }, { t: 'rematch', code: 'abc' }, { t: 'rematch', code: 'ILOU2345' },
   { t: 'aim', shot: shot.shot }, { t: 'aim', turn: 1 }, { t: 'aim', turn: 1, shot: { ...shot.shot, speed: NaN } }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5, -0.1] }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5] },

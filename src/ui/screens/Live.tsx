@@ -1,7 +1,8 @@
 // A live match against a friend (#249), by its code: a card while the friend is not in yet, then the table. Leaving
 // before the friend comes takes the invite back (a taken one stays: the friend can still play it). A rematch both
 // players asked for is a new match: its code takes this one's place.
-// shortcut: a match left once it began cannot be picked up again from the menus; a list of open matches would.
+// shortcut: a live match left once it began cannot be picked up again from the menus (a turn-by-turn one can, from the
+// Games list on Friends, #254); list the live ones there too if players ask.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { update } from '../../clip';
