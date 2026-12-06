@@ -41,7 +41,7 @@ export interface Net {
   aim: Extract<Msg, { t: 'aim' }> | null; // the opponent's aim at the step now (#251): only the screen reads it, between renders
   async: boolean;             // a turn-by-turn game (#254): a day for each turn, and the player may leave between them
   ranked: [number, number] | null; // a ranked match (#256): both season points by seat as it began
-  rated: [number, number] | false | null; // and after its result (false = not counted: the two played a rated game today); null = not yet
+  rated: [number, number] | false | null; // and after its result (false = not counted: the two played a rated game today, as the sync or the result says); null = not yet
 }
 // A step of the player's own, played on the screen now (turn is numbered here); the player's cue as they aim it; the
 // opponent muted or unmuted; the chat card closed (its note goes); the player's own chat line, said at `at` ms; the
@@ -83,7 +83,7 @@ export function step(n: Net, m: In): Out {
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    return keep(lay({ ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, local: [], say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null }));
+    return keep(lay({ ...n, seat: m.seat, names: m.names, pids: m.pids, chat: m.chat, setup, steps: m.log, official, ruled, local: [], say: '', error: '', note: '', up: true, aim: null, async: !!m.async, ranked: m.ranked ?? null, rated: m.unrated ? false : n.rated }));
   }
   if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
   if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
@@ -147,3 +147,8 @@ export function glide(from: Shot, to: Shot, ms: number): Shot {
   const turn = ((to.ang - from.ang) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
   return { ang: from.ang + turn * k, speed: at(from.speed, to.speed), a: at(from.a, to.a), b: at(from.b, to.b), elev: at(from.elev ?? 0, to.elev ?? 0) };
 }
+
+// The opponent's season points for the ranked pay (#256, pay.ts online): none in a match that is not ranked or not counted.
+// shortcut: read as the match ends (GameScreen payLive), so a result the server rates otherwise later pays as the sync said;
+// pay from the 'rated' message if players notice.
+export const foePts = (n: Net) => (n.rated === false ? undefined : n.ranked?.[1 - n.seat]);

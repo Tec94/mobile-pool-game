@@ -850,9 +850,11 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // time each seat has left to be away, over the match; end = the result ({ winner, why }), kept here as well as in D1, as
 // a conceded or forfeit match is not over on the table. idle = each seat's steps in a row the server played for it (a
 // shot clock run out). offers = the seats that asked for a rematch; next = the rematch's code. async = a turn-by-turn game.
-// ranked = a ranked match (#256): both players' season points when the table was laid; rated = the result's 'rated' message.
+// ranked = a ranked match (#256): both players' season points when the table was laid; unrated = the pair was rated
+// already that UTC day when it was laid (the result says for sure: rated() reads the day the match ends); rated = the
+// result's 'rated' message.
 // over = when the match ended (ms), kept with end: the result is written, and rated, as of then, however late the write.
-const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'ranked', 'rated', 'over'];
+const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'ranked', 'unrated', 'rated', 'over'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 // A sign of life from the socket in the last STALE_MS: a ping the runtime answered, or its last hello (attachment at). A
 // phone off its network keeps its socket open here, with no close, for minutes. ctx = the Durable Object's (Match, Queue).
@@ -864,6 +866,11 @@ const ratingsOf = async (DB, pids, game) => {
   const { results } = await DB.prepare(`SELECT pid, r, rd, vol, pts FROM ratings WHERE game = ? AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
   return pids.map(p => results.find(x => x.pid === p) ?? { ...START, pts: START.r });
 };
+// The pair's UTC day of ms (a < b, as rated keeps them) and the code of the match rated for it that day, if any.
+const pairDay = async (DB, pids, ms) => {
+  const day = new Date(ms).toISOString().slice(0, 10), [a, b] = [...pids].sort();
+  return { a, b, day, had: await DB.prepare('SELECT code FROM rated WHERE a = ? AND b = ? AND day = ?').bind(a, b, day).first('code') };
+};
 // A ranked result's rating: Glicko-2 for both (rating.ts, a period a game) and season points that follow it, the ranked
 // board's score with them, and the pair's day taken, all as of now = when the match ended (so a write retried after
 // midnight UTC rates it once, on its own day). Answers the statements, to go in the result's own batch, and the season
@@ -874,8 +881,7 @@ const ratingsOf = async (DB, pids, game) => {
 // shortcut: two ranked matches of one player that end at the same moment both rate from the same row, and the later
 // write wins; read and write the row in one statement if players ever hold two ranked matches at once.
 async function rated(DB, code, pids, game, winner, now) {
-  const day = new Date(now).toISOString().slice(0, 10), [a, b] = [...pids].sort();
-  const [had, was] = await Promise.all([DB.prepare('SELECT code FROM rated WHERE a = ? AND b = ? AND day = ?').bind(a, b, day).first('code'), ratingsOf(DB, pids, game)]);
+  const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, now), ratingsOf(DB, pids, game)]);
   if (had) return { list: [], pts: had === code ? was.map(x => Math.round(x.pts)) : undefined };
   const next = was.map((me, k) => { const g = glicko(me, [[was[1 - k], +(winner === k)]]); return { ...g, pts: follow(me.pts, me.r, g.r) }; });
   return {
@@ -919,7 +925,7 @@ export class Match {
     const { storage } = this.ctx;
     let st = await this.read();
     // chat muted to a player muted by reports: their app hides the text field the server would refuse.
-    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, pids: st.pids, chat: st.chat === 'free' && st.muted?.[seatOf(w)] ? 'muted' : st.chat ?? 'preset', ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s), ...(st.async && { async: true }), ...(st.ranked && { ranked: st.ranked }) });
+    const sync = w => send(w, { t: 'sync', seat: seatOf(w), names: st.names, pids: st.pids, chat: st.chat === 'free' && st.muted?.[seatOf(w)] ? 'muted' : st.chat ?? 'preset', ...st.setup, log: st.log, hash: stateHash(st.table.B, st.table.s), ...(st.async && { async: true }), ...(st.ranked && { ranked: st.ranked }), ...(st.unrated && { unrated: true }) });
     let seat = seatOf(ws);
     if (m.t === 'hello') {
       if (!current(m)) { err(ws, m.v > PROTOCOL ? 'later' : 'version'); return ws.close(4400, 'version'); } // 4400: the app does not reconnect
@@ -1130,8 +1136,8 @@ export class Match {
       const chat = rows.every(r => TEENS.includes(r?.band)) && await friendly(DB, ...pids) ? 'free' : 'preset';
       // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.
       // muted (by reports) is read here once: a player muted during the match types on until the next one.
-      const ranked = row.ranked ? (await ratingsOf(DB, pids, row.game)).map(x => Math.round(x.pts)) : null;
-      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, chat, muted: rows.map(r => !!r?.muted), log: [], table: begin(setup), async: !!row.async, ranked });
+      const ranked = row.ranked ? (await ratingsOf(DB, pids, row.game)).map(x => Math.round(x.pts)) : null, unrated = !!row.ranked && !!(await pairDay(DB, pids, Date.now())).had;
+      if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, chat, muted: rows.map(r => !!r?.muted), log: [], table: begin(setup), async: !!row.async, ranked, unrated });
     }
     return [seat, !!row?.accepted];
   }

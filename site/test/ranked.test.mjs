@@ -105,6 +105,7 @@ test('the same pair is rated once a UTC day: a second game that day is unrated, 
   await say(one.x, { t: 'concede' });
   const after = s.rating(A);
   const two = await s.made(A, B);
+  assert.deepEqual([one.x, two.x, two.y].map(w => msgs(w).find(m => m.t === 'sync').unrated), [undefined, true, true], 'told at the start');
   await say(two.y, { t: 'concede' });
   assert.deepEqual(msgs(two.x).at(-1), { t: 'rated' }, 'counted already today');
   assert.deepEqual(s.rating(A), after);

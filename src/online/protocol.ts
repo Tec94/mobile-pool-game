@@ -51,8 +51,9 @@ export type Msg = Hello | Step
   // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
   // and when a client's table is not the server's. pids = both public ids by seat (to report or block); chat = what the
   // match may send (Chat). async = a turn-by-turn game (#254). ranked = a ranked match (#256): both players' season
-  // points (rating.ts) by seat, as the match began.
-  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; pids: [string, string]; chat: Chat; log: Step[]; hash: string; async?: true; ranked?: [number, number] } & Required<Setup>)
+  // points (rating.ts) by seat, as the match began; unrated = the two were rated against each other already this UTC day
+  // as it began, so it will not count ('rated' says for sure at the end).
+  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; pids: [string, string]; chat: Chat; log: Step[]; hash: string; async?: true; ranked?: [number, number]; unrated?: true } & Required<Setup>)
   | { t: 'error'; error: string; message: string }
   // The clocks, sent on every change: left = ms on the shot clock of the player to play, from when the last shot's balls
   // rest (so up to 30 s more while they roll: replay.ts MAX_STEPS) (0 = stopped: that player is away, or the match is
@@ -115,7 +116,7 @@ const KINDS: Record<string, Record<string, Check>> = {
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
   say: LINE,
   said: { seat: int(0, 1), ...LINE },
-  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), pids: tuple(pid, pid), chat: v => v === 'free' || v === 'preset' || v === 'muted', log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), cues: tuple(HELD, HELD), async: opt(v => v === true), ranked: opt(tuple(PTS, PTS)) },
+  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), pids: tuple(pid, pid), chat: v => v === 'free' || v === 'preset' || v === 'muted', log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), cues: tuple(HELD, HELD), async: opt(v => v === true), ranked: opt(tuple(PTS, PTS)), unrated: opt(v => v === true) },
   error: { error: text(40), message: text(300) },
   timeout: { turn: TURN },
   clock: { left: int(0, TURN_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) }, // a turn-by-turn game's clock is a day

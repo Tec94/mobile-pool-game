@@ -1,7 +1,7 @@
 // Run: npm test. The client's side of a live match (match.ts), fed the shared protocol fixtures as the server sends them.
 import assert from 'node:assert';
 import test from 'node:test';
-import { asking, glide, next, start, step } from './match.ts';
+import { asking, foePts, glide, next, start, step } from './match.ts';
 import { LIVE, NINE, valid } from './fixtures.ts';
 import { begin, play, stateHash } from './replay.ts';
 import { SAY_MS, TURN_MS } from './protocol.ts';
@@ -283,4 +283,7 @@ test('a ranked match (#256): both season points from the sync, then the result\'
   assert.deepStrictEqual(feed(net, { t: 'rated', pts: [1490, 1730] }).net.rated, [1490, 1730]);
   assert.deepStrictEqual(feed(net, { t: 'rated' }).net.rated, false, 'played each other today: unrated');
   assert.deepStrictEqual(feed(start(hello), sync(LIVE, 1)).net.ranked, null, 'not a ranked match');
+  assert.strictEqual(feed(start(hello), { ...ranked, unrated: true }).net.rated, false, 'the pair was rated today: unrated from the start');
+  assert.deepStrictEqual(feed(feed(net, { t: 'rated', pts: [1490, 1730] }).net, ranked).net.rated, [1490, 1730], 'a sync again keeps the result');
+  assert.deepStrictEqual([foePts(net), foePts(feed(start(hello), { ...ranked, unrated: true }).net), foePts(feed(start(hello), sync(LIVE, 1)).net)], [1500, undefined, undefined], 'pay by the opponent only in a match that counts');
 });
