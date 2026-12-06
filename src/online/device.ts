@@ -39,11 +39,15 @@ export const inviteCall = (act: ({ to: string } & Rules) | { accept: string }) =
 // A live match's socket (#249) and its state (src/online/match.ts): net for the screen, feed for its own steps, now for
 // the state between renders. The socket is opened again 3 s after it drops and when the app comes back to the front;
 // the hello it opens with gets the whole match again. A close with 4400 is a refusal for good, also back in front: the
-// error says why.
+// error says why. The opponent's aim (up to 10 a second) renders nothing: the screen reads it from now(), told by aimed.
 export function useNet(code: string) {
   const ref = useRef<Net | null>(null), [net, setNet] = useState(() => (ref.current = start({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id })));
-  const ws = useRef<WebSocket | null>(null);
-  const feed = useRef((m: In) => { const r = step(ref.current!, m); ref.current = r.net; setNet(r.net); for (const x of r.send) if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(x)); }).current;
+  const ws = useRef<WebSocket | null>(null), aimed = useRef(() => {});
+  const feed = useRef((m: In) => {
+    const was = ref.current, r = step(was!, m); ref.current = r.net;
+    if (r.net !== was) { if (m.t === 'aim') aimed.current(); else setNet(r.net); } // an aim heard renders nothing; the player's own, and a dropped one, change nothing
+    for (const x of r.send) if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(x));
+  }).current;
   useEffect(() => {
     let live = true, again: ReturnType<typeof setTimeout> | undefined;
     const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/match?m=${code}`; // the web app: its own host
@@ -58,7 +62,7 @@ export function useNet(code: string) {
     const sub = AppState.addEventListener('change', a => { if (a === 'active' && !ref.current!.stop && ws.current?.readyState === WebSocket.CLOSED) { clearTimeout(again); open(); } });
     return () => { live = false; clearTimeout(again); clearInterval(ask); sub.remove(); ws.current?.close(); };
   }, [code]);
-  return { net, feed, now: () => ref.current! };
+  return { net, feed, now: () => ref.current!, aimed };
 }
 export type Live = ReturnType<typeof useNet>;
 export const boardCall = (b: Board, view: View, n: number, last?: true) => board(api, cloud.account().id, b, view, n, last);
