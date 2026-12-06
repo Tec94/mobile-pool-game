@@ -92,7 +92,7 @@ export function parse(v: unknown): Msg | string {
 export const TERMS = 1;
 // POST /api/profile { id, terms?, band?, name? }: the owner's own profile, made on the first call that accepts the terms.
 // code = the friend code to share (runout.win/f/<code>); name = the name shown to others (src/online/names.ts shown);
-// named = a typed name is stored.
+// named = no name to ask for: a typed one is stored, or names are off (muted by reports, site/worker.js report).
 export interface Me { pid: string; code: string; name: string; band: string; named: boolean }
 // POST /api/player { pid } answers { pid, name }: what anyone may read of a player. Nothing in the app reads it yet.
 
