@@ -27,7 +27,7 @@ function Match({ code, set, change, onQuit, onNext }: Props & { onNext: (code: s
       <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
         {/* An error (the invite gone, the server down) shows alone: the waiting line would contradict it. */}
         {live.net.say ? <Txt accessibilityRole="alert" style={styles.say}>{live.net.say}</Txt> : <>
-          <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your friend…</Txt>
+          <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your opponent…</Txt>
           <Txt style={styles.line}>The match starts when you are both in.</Txt>
         </>}
         {live.net.error === 'version' && <Cta label="Update Runout" onPress={update} />}
