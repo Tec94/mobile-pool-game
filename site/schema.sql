@@ -102,10 +102,24 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- the guest accepts it (accepted = ms since 1970, NULL before): a host has one open invite, a newer one replaces it, and a
 -- declined or taken back one is deleted. created = ms since 1970: an open invite older than an hour is no longer shown.
 -- winner = the seat that won the match (0 the host, 1 the guest), score = the frames as "host-guest", ended = ms since
--- 1970: written by the match server when the match ends.
-CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER);
+-- 1970: written by the match server when the match ends (or by a block, which ends a running turn-by-turn game).
+-- Turn by turn (#254): async 1 = a friend game played a turn at a time (each turn 24 h, its invite open 24 h); a host's
+-- open async invites to other friends stay when a new invite is sent. turn = the seat to play, due = ms since 1970 when
+-- that turn runs out: both written at the accept (the host's break) and by the match server at each turn, so the Games
+-- list (POST /api/games) reads D1 and wakes no match server; NULL in a live match.
+CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER);
 CREATE INDEX IF NOT EXISTS matches_guest ON matches (guest, accepted);
 CREATE INDEX IF NOT EXISTS matches_host ON matches (host, accepted);
--- matches is not on the live DB yet. Run before the app uses it (needs Jack's approval):
+-- matches is not on the live DB yet (so its #254 columns need no ALTER: IF NOT EXISTS would not add them to a table
+-- already there). Run before the app uses it (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/invite and /api/invites answer 503, and the match server refuses every player.
+
+-- Push tokens (#254): a device's Expo push token (ExponentPushToken[...]) for the player with this secret id, ios or
+-- android, t = ms since 1970 it was last registered. At most 5 an id (the newest kept); a token Expo answers
+-- DeviceNotRegistered for is deleted. /api/forget deletes an id's tokens.
+CREATE TABLE IF NOT EXISTS push (token TEXT PRIMARY KEY, id TEXT NOT NULL, platform TEXT NOT NULL, t INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS push_id ON push (id, t);
+-- push is not on the live DB yet: run this file as above before deploying the worker that uses it, not only before the
+-- app registers tokens. /api/forget and a sign-in that merges two accounts write push in their batches, so until then
+-- they answer 503 as /api/push does, and no push is sent.
