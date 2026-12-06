@@ -9,6 +9,7 @@ import { type CueId, stick } from '../progress/cues.ts';
 import { cueStats } from '../progress/mastery.ts';
 import { readProfile } from '../progress/profile.ts';
 import type { Scenario } from '../scenarios/scenarios.ts';
+import type { Held } from './protocol.ts';
 
 const MAX_STEPS = 30000; // as replay.ts: 30 s of table time, so one forged log cannot burn the Worker's CPU
 
@@ -35,3 +36,5 @@ export function cueOf(profile: string | null, id: string): Cue | null {
   const p = readProfile(profile);
   return p.owned.includes(id as CueId) ? stick(id as CueId, false, cueStats(p, id as CueId)) : null;
 }
+// The cue a saved profile holds, with its tuning: a player's own in an own-stats match (#253, site/worker.js Match).
+export function heldOf(profile: string | null): Held { const p = readProfile(profile); return { cue: p.cue, ...cueStats(p, p.cue) }; }

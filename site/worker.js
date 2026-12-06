@@ -1,8 +1,8 @@
-import { AIM_MS, BOARDS, current, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, TERMS, VIEWS } from '../src/online/protocol.ts';
+import { AIM_MS, BOARDS, current, EQUAL, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, statsFor, TERMS, VIEWS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
-import { clears, cueOf } from '../src/online/clear.ts';
+import { clears, cueOf, heldOf } from '../src/online/clear.ts';
 import { run as visit, weekKey, weekSeed } from '../src/online/week.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
 import { dailyPick, isDay } from '../src/daily/daily.ts';
@@ -486,7 +486,7 @@ async function friends(path, body, env, ip, say) {
 export const blocked = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM blocks WHERE (pid = ? AND blocked = ?) OR (pid = ? AND blocked = ?)').bind(a, b, b, a).first('k'));
 
 // Invites (#249): POST /api/invites { id } lists the open invites to the player; POST /api/invite { id, to: pid, game, race,
-// callAll } invites a friend to a live match (answers { match: code }, the match to join), { id, accept: code } takes an
+// callAll, stats? } invites a friend to a live match (answers { match: code }, the match to join), { id, accept: code } takes an
 // invite (answers { match: code }), { id, decline: code } turns one down or takes back the player's own (answers the list).
 // Called from saves(), like friends(). An invite is a matches row (schema.sql) that is not accepted yet; a blocked player
 // gets the answer a stranger gets.
@@ -500,7 +500,7 @@ async function invites(path, body, env, say) {
   if (path === '/api/invite' && acts.length !== 1) return say({ error: 'body' }, 400);
   const them = act === 'to' ? upper(body.to, PID) : act ? upper(body[act], CODE) : null;
   if (act && !them) return say({ error: act === 'to' ? 'pid' : 'code' }, 400);
-  if (act === 'to' && !([8, 9].includes(body.game) && [1, 2, 3].includes(body.race) && typeof body.callAll === 'boolean')) return say({ error: 'body' }, 400);
+  if (act === 'to' && !([8, 9].includes(body.game) && [1, 2, 3].includes(body.race) && typeof body.callAll === 'boolean' && [undefined, 'equal', 'own'].includes(body.stats))) return say({ error: 'body' }, 400);
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no invites, its devices are asked to sign in
   const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
@@ -511,8 +511,8 @@ async function invites(path, body, env, say) {
     // no blocked pair is one). The 40-bit code clashing with another match's throws: a 503 the app tries again.
     const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0];
     const [, made] = await batch(DB, [DB.prepare('DELETE FROM matches WHERE host = ? AND accepted IS NULL').bind(me.pid),
-      DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends WHERE a = ? AND b = ?)')
-        .bind(code, me.pid, them, body.game, body.race, +body.callAll, seed, now, me.pid, them)]);
+      DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends WHERE a = ? AND b = ?)')
+        .bind(code, me.pid, them, body.game, body.race, +body.callAll, statsFor('friend', body.stats), seed, now, me.pid, them)]);
     return made.meta.changes ? say({ match: code }) : say({ error: 'none' }, 404);
   }
   if (act === 'accept') {
@@ -524,9 +524,9 @@ async function invites(path, body, env, say) {
   }
   if (act === 'decline') await run(DB.prepare('DELETE FROM matches WHERE code = ?1 AND accepted IS NULL AND (guest = ?2 OR host = ?2)').bind(them, me.pid));
   // The newest first; shown() is the only name others see.
-  const { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, p.pid, p.name, p.band FROM matches m JOIN players p ON p.pid = m.host
+  const { results } = await DB.prepare(`SELECT m.code, m.game, m.race, m.call_all, m.stats, p.pid, p.name, p.band FROM matches m JOIN players p ON p.pid = m.host
     WHERE m.guest = ? AND m.accepted IS NULL AND m.created > ? ORDER BY m.created DESC LIMIT 20`).bind(me.pid, now - OPEN_MS).all();
-  return say({ invites: results.map(r => ({ match: r.code, from: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all })) });
+  return say({ invites: results.map(r => ({ match: r.code, from: { pid: r.pid, name: shown(r) }, game: r.game, race: r.race, callAll: !!r.call_all, stats: r.stats })) });
 }
 
 // Boards (#257): POST /api/score { id, daily: day, tz | scen: scenario id, cue, shot }, a clear with the one shot that made it,
@@ -800,12 +800,18 @@ export class Match {
   // The match is under way, or its invite is still there to take.
   async open(code) { return !!(await this.env.DB.prepare('SELECT 1 AS k FROM matches WHERE code = ? AND (accepted IS NOT NULL OR created > ?)').bind(code, Date.now() - OPEN_MS).first('k')); }
   // The seat of the player with this secret id in this match, read from D1, which this object then keeps; -1 = none.
+  // The table is laid once the invite is accepted, with each player's cue (#253): own stats, the cue their saves row holds
+  // then (as last synced; no row, the House Cue), else both the House Cue.
+  // shortcut: a save that never synced plays the House Cue, and the pay's mastery XP goes to the cue held at the end, not
+  // the one played (progress.ts awardLive); send the held cue in the hello, checked against the saves row, if players notice.
   async seat(st, id) {
     const DB = this.env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(upper(id, ID) ?? '').first('pid');
     const row = st.code && pid && await DB.prepare('SELECT * FROM matches WHERE code = ?').bind(st.code).first();
     const seat = !row ? -1 : pid === row.host ? 0 : pid === row.guest && row.accepted ? 1 : -1;
-    if (seat >= 0 && !st.setup) {
-      const setup = { game: row.game, race: row.race, callAll: !!row.call_all, seed: row.seed }, pids = [row.host, row.guest];
+    if (seat >= 0 && row.accepted && !st.setup) {
+      const pids = [row.host, row.guest], profile = p => DB.prepare("SELECT json_extract(s.data, '$.profile') AS p FROM players x JOIN saves s ON s.id = x.id WHERE x.pid = ?").bind(p).first('p');
+      const cues = row.stats === 'own' ? await Promise.all(pids.map(async p => heldOf(await profile(p)))) : [EQUAL, EQUAL];
+      const setup = { game: row.game, race: row.race, callAll: !!row.call_all, seed: row.seed, cues };
       const { results } = await DB.prepare('SELECT pid, name, band FROM players WHERE pid IN (?, ?)').bind(...pids).all();
       const names = pids.map(p => { const r = results.find(x => x.pid === p); return r ? shown(r) : ''; });
       // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { durable } from './do.mjs';
 import worker, { Match } from '../worker.js';
 import { d1 } from './d1.mjs';
-import { GOLDEN, PROTOCOL, TERMS } from '../../src/online/protocol.ts';
+import { EQUAL, GOLDEN, PROTOCOL, TERMS } from '../../src/online/protocol.ts';
 import { LIVE, NINE, stale } from '../../src/online/fixtures.ts';
 import { start, step } from '../../src/online/match.ts';
 import { begin, play, stateHash } from '../../src/online/replay.ts';
@@ -17,12 +17,12 @@ const post = async (env, path, body) => (await worker.fetch(new Request(`https:/
 const hello = id => ({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id });
 // Alice invites her friend Bob to `match` (its rules and seed set on the row) and Bob accepts; Carol is a stranger. h is
 // the match's Durable Object, reached through the Worker's /api/match as the app reaches it.
-async function setup(t, match = LIVE, accept = true) {
+async function setup(t, match = LIVE, accept = true, stats) {
   const DB = d1(), env = { DB, SAVES: open(), CREATE: open(), REDEEM: open() };
   for (const [id, name] of [[A, 'Alice'], [B, 'Bob'], [C, 'Carol']]) await post(env, '/api/profile', { id, terms: TERMS, band: 'adult', name });
   const b = await post(env, '/api/profile', { id: B });
   await post(env, '/api/friend', { id: A, add: b.code });
-  const { match: code } = await post(env, '/api/invite', { id: A, to: b.pid, game: match.setup.game, race: match.setup.race, callAll: match.setup.callAll });
+  const { match: code } = await post(env, '/api/invite', { id: A, to: b.pid, game: match.setup.game, race: match.setup.race, callAll: match.setup.callAll, stats });
   DB.db.prepare('UPDATE matches SET seed = ?').run(match.setup.seed);
   if (accept) await post(env, '/api/invite', { id: B, accept: code });
   const h = durable(t, Match, env);
@@ -141,7 +141,7 @@ test('a hello from an id dropped at a sign-in is refused as merged, and the sock
 });
 
 test('after a frame won the next rack is laid, and its break is the other player\'s', async t => {
-  const s = await setup(t, NINE), { a, b } = await both(s), brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 12, a: 0, b: 0 } };
+  const s = await setup(t, NINE), { a, b } = await both(s), brk = { t: 'shot', turn: 1, shot: { ang: 0, speed: 10, a: 0, b: 0 } };
   await say(a, NINE.log[0]); // the 9 on the break: 1-0 in a race to 2
   assert.equal(s.DB.db.prepare('SELECT ended FROM matches').get().ended, null, 'the match goes on');
   assert.equal(got(b).at(-1).nextPlayer, 1, 'the ruling names the next rack\'s breaker');
@@ -344,4 +344,24 @@ test('an aim with the cue ball in hand goes on with its spot; a hello between ai
   await say(a, hello(A)); // the app says hello again (a reconnect race): the seat stays, and so does the last aim's time
   await say(a, aim([0.4, 0.6]));
   assert.deepEqual(take(b), [aim([0.5, 0.6])]);
+});
+
+// Own stats (#253): each player's cue, as their saves row holds it when the invite is accepted, sent in the sync; the
+// server holds each player's shots to that cue. An invite that names no stats is equal: LIVE's cues, both the House Cue.
+test('an own-stats match plays each player\'s held cue from their save, read once the invite is accepted', async t => {
+  const s = await setup(t, LIVE, false, 'own'), save = (id, p) => s.DB.db.prepare("INSERT OR REPLACE INTO saves (id, rev, data, updated_at) VALUES (?, 1, json_object('profile', ?), '')").run(id, JSON.stringify(p));
+  save(A, { owned: ['house', 'ram'], cue: 'ram', mastery: { ram: { xp: 2500, power: 0, spin: 2, aim: 0, paid: 2 } } }); // Bob has no save: the House Cue
+  const a = await s.connect();
+  await say(a, hello(A)); // before Bob accepts: the cues are not read yet
+  save(A, { owned: ['house', 'ram', 'twig'], cue: 'ram', mastery: { ram: { xp: 2500, power: 0, spin: 2, aim: 1, paid: 3 } } });
+  await post(s.env, '/api/invite', { id: B, accept: s.code });
+  const b = await s.connect();
+  await say(b, hello(B));
+  const ram = { cue: 'ram', power: 10, spin: 7, aim: 6 };
+  assert.deepEqual([take(a)[0].cues, take(b)[0].cues], [[ram, EQUAL], [ram, EQUAL]]);
+  const brk = { t: 'shot', turn: 0, shot: { ang: 0.02, speed: 12, a: 0, b: 0 } }; // past the House Cue's 10.34: the Ram's break
+  await say(a, brk);
+  assert.deepEqual(take(b).map(m => m.t), ['shot', 'turn']);
+  await say(b, { t: 'shot', turn: 1, shot: { ang: 1, speed: 4, a: 0, b: 0 } }); // past the House Cue's 3.88
+  assert.deepEqual(take(b).map(m => m.error ?? m.t), ['step', 'sync']);
 });
