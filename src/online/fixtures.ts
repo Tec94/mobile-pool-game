@@ -1,5 +1,5 @@
 // Protocol fixtures, shared by the app's tests and the site's: a contract change breaks both sides.
-import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Standing, type Step } from './protocol.ts';
+import { GOLDEN, type Hello, type Msg, type Play, PROTOCOL, type Setup, type Standing, type Step, type Week } from './protocol.ts';
 
 export const valid: Msg[] = [
   { t: 'hello', v: PROTOCOL, golden: GOLDEN },
@@ -19,6 +19,8 @@ export const valid: Msg[] = [
   { t: 'rematch' },
   { t: 'rematch', seat: 1 },
   { t: 'rematch', code: 'ABCD2345' },
+  { t: 'aim', turn: 2, shot: { ang: -1.2, speed: 3, a: 0.1, b: -0.2, elev: 0.3 } },
+  { t: 'aim', turn: 0, shot: { ang: 0, speed: 3, a: 0, b: 0 }, at: [0.5, 0.6] },
 ];
 const shot = { t: 'shot', turn: 1, shot: { ang: 0, speed: 3, a: 0, b: 0 } };
 const sync = { t: 'sync', seat: 0, names: ['A', 'B'], game: 8, race: 1, callAll: true, seed: 1, log: [], hash: '0123456789abcdef' };
@@ -41,6 +43,7 @@ export const invalid: unknown[] = [
   { t: 'timeout', turn: -1 }, { t: 'timeout' }, { t: 'clock', left: -1, away: [0, 0] }, { t: 'clock', left: 75001, away: [0, 0] }, { t: 'clock', left: 0, away: [0] },
   { t: 'clock', left: 0, away: [0, 60001] }, { t: 'end', winner: 2, why: 'played' }, { t: 'end', winner: 0, why: 'quit' }, { t: 'concede', seat: 0 },
   { t: 'rematch', seat: 2 }, { t: 'rematch', code: 'abc' }, { t: 'rematch', code: 'ILOU2345' },
+  { t: 'aim', shot: shot.shot }, { t: 'aim', turn: 1 }, { t: 'aim', turn: 1, shot: { ...shot.shot, speed: NaN } }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5, -0.1] }, { t: 'aim', turn: 1, shot: shot.shot, at: [0.5] },
   { t: 'error', error: 'x', message: 'y'.repeat(10000) }, { t: 'error', error: 'x'.repeat(41), message: '' }, { t: 'error', error: 5, message: '' },
 ];
 // Hellos from a build that plays a different table: another protocol, or other physics.
@@ -83,8 +86,28 @@ export const STANDING: Standing = { board: 'cups', self: true, rows: [{ pid: 'P0
 export const badStandings: unknown[] = [null, { self: true, rows: [] }, { board: 'toString', self: true, rows: [] }, { board: 'scen', rows: [] },
   { board: 'scen', self: false, rows: [{ pid: 'P', name: 'N', score: '1' }] }, { board: 'scen', self: false, rows: [null] }];
 export const badBoards: object[] = [{ board: 'rating', view: 'top', n: 10 }, { board: 'scen', view: 'all', n: 10 }, { board: 'toString', view: 'top', n: 10 }, { board: ['scen'], view: 'top', n: 10 }, { board: 'scen', n: 10 }, {},
-  { board: 'scen', view: 'top' }, { board: 'scen', view: 'top', n: 0 }, { board: 'scen', view: 'top', n: 21 }, { board: 'scen', view: 'top', n: 2.5 }, { board: 'scen', view: 'top', n: '6' }];
+  { board: 'scen', view: 'top' }, { board: 'scen', view: 'top', n: 0 }, { board: 'scen', view: 'top', n: 21 }, { board: 'scen', view: 'top', n: 2.5 }, { board: 'scen', view: 'top', n: '6' },
+  { board: 'week', view: 'top', n: 10, last: 1 }, { board: 'week', view: 'top', n: 10, last: 'yes' }, { board: 'scen', view: 'top', n: 10, last: true }];
 const shotted = { ang: 0, speed: 1, a: 0, b: 0 };
 export const badScores: object[] = [{}, { scen: 'pots-1', daily: '2026-12-05' }, { scen: 'nope' }, { scen: 7 }, { daily: '2026-13-01', tz: 0 }, { daily: '2026-12-00', tz: 0 }, { daily: '05-12-2026', tz: 0 },
   { daily: '2026-12-05' }, { daily: '2026-12-05', tz: '0' }, { daily: '2026-12-05', tz: 0.5 }, { daily: '2026-12-05', tz: -721 }, { daily: '2026-12-05', tz: 841 }, { scen: 'pots-1', cue: 7 },
   { scen: 'pots-1', shot: null }, { scen: 'pots-1', shot: { ang: 0, speed: 1, a: 0 } }, { scen: 'pots-1', shot: { ...shotted, elev: '1' } }, { scen: 'pots-1', shot: [0, 1, 0, 0] }];
+
+// The weekly table (#263): one visit on the week of 2026-11-30's rack, recorded as GameScreen records plays on the House
+// Cue (stick('house', true)): a full-power break from where the cue ball is racked (at), which pots a ball, a called pot,
+// then a miss that passes the turn. 2 balls in 3 shots.
+export const WEEK = { week: '2026-11-30', plays: [
+  { at: [0.5578, 0.5588], shot: { ang: -0.172, speed: 10.34074074074074, a: 0.1838888888888889, b: 0, elev: 0 } },
+  { call: 3, shot: { ang: -3.115, speed: 1.9388888888888889, a: 0, b: 0, elev: 0 } },
+  { call: 0, shot: { ang: -2.94, speed: 1.551111111111111, a: 0, b: 0, elev: 0 } },
+] as Play[] };
+// A whole visit (1 ball in 2 shots) that only the stock CUE plays: a 10.5 m/s break, past the House Cue's 10.34. Refused.
+export const OVER_HOUSE = { week: WEEK.week, plays: [{ ...WEEK.plays[0], shot: { ...WEEK.plays[0].shot, ang: -0.186, speed: 10.5 } }, WEEK.plays[2]] };
+const play = WEEK.plays[0];
+// The /api/week answer on 2026-12-03, and answers the app refuses.
+export const THIS_WEEK: Week = { week: '2026-11-30', seed: 85029263 };
+export const badWeekAnswers: unknown[] = [null, {}, { week: '2026-11-30' }, { ...THIS_WEEK, seed: '85029263' }, { ...THIS_WEEK, seed: 1.5 }, { ...THIS_WEEK, week: 5 }];
+// Weekly scores the Worker refuses before any query: each play is checked as the match protocol's shot message.
+export const badWeeks: object[] = [{ week: 5, plays: WEEK.plays }, { plays: WEEK.plays }, { week: WEEK.week }, { week: WEEK.week, plays: 'x' }, { week: WEEK.week, plays: {} },
+  ...[null, [], 5, { ...play, extra: 1 }, { ...play, call: 6 }, { ...play, at: [9, 0.5] }, { shot: { ...play.shot, speed: NaN } }, { shot: { ...play.shot, speed: 12.5 } }, { shot: { ...play.shot, a: '0' } }]
+    .map(p => ({ week: WEEK.week, plays: [p, ...WEEK.plays.slice(1)] }))];

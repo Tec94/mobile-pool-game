@@ -1,7 +1,7 @@
 // A live match played step by step, shot by shot, with the engine and the rules as the game screen plays them: the match
 // server's official table, the client's check of it, and the hash both sides compare after every step. In
 // exact.test.mjs's list of files that may use only the engine's exact maths.
-import { type Ball, breakSpot, CUE, type Ev, type Game, rack, step, strike } from '../physics/engine.ts';
+import { type Ball, breakSpot, CUE, type Cue, type Ev, type Game, rack, step, strike } from '../physics/engine.ts';
 import { choose, handCue, type Hand, judge, legalSpot, newGame, newRec, type Player, record, setCall, spotBall, type State, timeUp } from '../rules/rules.ts';
 import type { Play, Setup, Step } from './protocol.ts';
 
@@ -25,11 +25,11 @@ export function stateHash(B: Ball[], s: State) {
   return h.toString(16).padStart(16, '0');
 }
 
-// The stock cue's reach, as the app gives it: speed up to breakSpeed on the break and maxSpeed after; the tip inside the
-// miscue ring (the control holds hypot(x, y) <= 1 of tipLimit; 1e-9 for the rounding of x / m); the cue raised 0 to maxElev.
-// Written so NaN fails every test.
-const fits = ({ speed, a, b, elev = 0 }: Play['shot'], brk: boolean) =>
-  speed <= (brk ? CUE.breakSpeed : CUE.maxSpeed) && a * a + b * b <= CUE.tipLimit * CUE.tipLimit * (1 + 1e-9) && elev >= 0 && elev <= CUE.maxElev;
+// A cue's reach (the stock cue's unless given), as the app gives it: speed up to breakSpeed on the break and maxSpeed after;
+// the tip inside the miscue ring (the control holds hypot(x, y) <= 1 of tipLimit; 1e-9 for the rounding of x / m); the cue
+// raised 0 to maxElev. Written so NaN fails every test.
+export const fits = ({ speed, a, b, elev = 0 }: Play['shot'], brk: boolean, cue: Cue = CUE) =>
+  speed <= (brk ? cue.breakSpeed : cue.maxSpeed) && a * a + b * b <= cue.tipLimit * cue.tipLimit * (1 + 1e-9) && elev >= 0 && elev <= cue.maxElev;
 const MAX_STEPS = 30000; // as the rules' ahead(): 30 s of table time
 
 // A match's table: the balls, their numbers (ids[i] is ball i's), the rules' state, the frames won, the steps played, and

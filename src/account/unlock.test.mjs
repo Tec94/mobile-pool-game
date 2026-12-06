@@ -29,7 +29,7 @@ const fail = () => { throw Object.assign(new Error('offline'), { code: '10' }); 
 test('the free slice: 8-ball against Rookie and Regular, five lessons; everything else, Online too, locked until the unlock', () => {
   for (const open of ['home', 'setup', 'learn', 'cues', 'settings', 'account', { tier: 0, game: 8 }, { tier: 1, game: 8 }, { lesson: 0 }, { lesson: FREE_LESSONS - 1 }])
     eq(locked(open, false), false, JSON.stringify(open));
-  const shut = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch', 'online', { game: 9 }, { tier: 0, game: 9 }, { lesson: FREE_LESSONS }, { lesson: 30 },
+  const shut = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch', 'online', 'week', { game: 9 }, { tier: 0, game: 9 }, { lesson: FREE_LESSONS }, { lesson: 30 },
     ...[2, 3, 4, 5, 6, RIVAL].map(tier => ({ tier, game: 8 }))]; // Hustler up to the Master (6), and the Rival
   for (const w of shut) { eq(locked(w, false), true, JSON.stringify(w)); eq(locked(w, true), false, `${JSON.stringify(w)} with the unlock`); }
 });

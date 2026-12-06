@@ -1,9 +1,9 @@
 // Run: npm test. The Boards screen's logic: the calls to /api/board and /api/score, and the rows that fit on screen.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { board, DOWN, fit, place, readPending, report, resend, sendAll } from './boards.ts';
+import { board, DOWN, fit, pend, place, readPending, report, resend, sendAll, week } from './boards.ts';
 import { OFFLINE, SAY } from './profile.ts';
-import { badStandings, STANDING } from './fixtures.ts';
+import { badStandings, badWeekAnswers, STANDING, THIS_WEEK } from './fixtures.ts';
 
 // A fake server: answers in order, and keeps what was sent.
 const server = (...answers) => {
@@ -16,12 +16,21 @@ test('a board answers its rows and whether it is self-reported; a failure is a s
   const { api, sent } = server([200, STANDING], [403, { error: 'terms' }], [429, { error: 'slow' }], [500, {}], [503, { error: 'off' }], Error('down'), ...badStandings.map(b => [200, b]));
   assert.deepEqual(await board(api, ID, 'cups', 'friends', 6), STANDING);
   assert.deepEqual(sent, [['https://x/api/board', { id: ID, board: 'cups', view: 'friends', n: 6 }]]);
-  assert.equal(await board(api, ID, 'scen', 'top', 10), SAY.terms);
+  assert.equal(await board(api, ID, 'week', 'top', 6, true), SAY.terms);
+  assert.deepEqual(sent[1], ['https://x/api/board', { id: ID, board: 'week', view: 'top', n: 6, last: true }], 'last week\'s weekly board');
   assert.equal(await board(api, ID, 'scen', 'top', 10), SAY.slow);
   assert.equal(await board(api, ID, 'scen', 'top', 10), DOWN, 'a server error is not the connection');
   assert.equal(await board(api, ID, 'scen', 'top', 10), DOWN);
   assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE);
   for (const b of badStandings) assert.equal(await board(api, ID, 'scen', 'top', 10), OFFLINE, `a malformed answer: ${JSON.stringify(b)}`);
+});
+
+test('the week answers its rack seed; a failure is a sentence', async () => {
+  const { api, sent } = server([200, THIS_WEEK], [403, { error: 'terms' }], [429, { error: 'slow' }], [503, {}], Error('down'), ...badWeekAnswers.map(b => [200, b]));
+  assert.deepEqual(await week(api, ID), THIS_WEEK);
+  assert.deepEqual(sent, [['https://x/api/week', { id: ID }]]);
+  for (const want of [SAY.terms, SAY.slow, DOWN, OFFLINE]) assert.equal(await week(api, ID), want);
+  for (const b of badWeekAnswers) assert.equal(await week(api, ID), OFFLINE, `a malformed answer: ${JSON.stringify(b)}`);
 });
 
 test('a score is sent with the account id; the answer says whether to send it again, never a throw', async () => {
@@ -47,6 +56,16 @@ test('a pending clear is sent again until the server answers it, while its day l
   assert.deepEqual(sent.map(([, b]) => b), [...Array(3).fill({ id: ID, ...scen.score }), { id: ID, ...day.score }, { id: ID, ...scen.score }, { id: ID, ...scen.score }]);
   assert.deepEqual(readPending(JSON.parse(JSON.stringify({ 'scen:pots-1': scen }))), { 'scen:pots-1': scen });
   for (const bad of [null, [], 'x', 5]) assert.deepEqual(readPending(bad), {}, 'a damaged file: nothing to send');
+});
+
+test('a clear waits as the last one of its table; a weekly visit waits only when it beats the one already waiting', () => {
+  const shot = { ang: 1, speed: 2, a: 0, b: 0, elev: 0 }, scen = { scen: 'pots-1', cue: 'house', shot }, w = { week: '2026-11-30', plays: [{ shot }] }, better = { ...w, plays: [{ shot }, { shot }] };
+  assert.deepEqual(pend({}, scen), { 'scen:pots-1': { score: scen } });
+  const once = pend({ 'scen:pots-1': { score: scen } }, w, 198);
+  assert.deepEqual(once, { 'scen:pots-1': { score: scen }, 'week:2026-11-30': { score: w, pts: 198 } });
+  assert.deepEqual(pend(once, better, 297)['week:2026-11-30'], { score: better, pts: 297 });
+  assert.equal(pend(pend(once, better, 297), w, 198)['week:2026-11-30'].score, better, 'a worse visit does not replace a better one');
+  assert.equal(pend(once, better, 198)['week:2026-11-30'].score, w, 'an equal one neither: the first was played first');
 });
 
 test('a pass over the pending clears stops at the first one with no answer: a launch offline costs one call, not one a clear', async () => {

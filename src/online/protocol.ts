@@ -4,7 +4,7 @@ import { CUE, type Game, P, type Shot } from '../physics/engine.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -20,6 +20,9 @@ export interface Setup { game: Game; race: number; callAll: boolean; seed?: numb
 // id = the player's secret id (the saves id): sent to the match server in the socket's first message, never in a URL.
 export interface Hello { t: 'hello'; v: number; golden: string[]; id?: string }
 export type Msg = Hello | Step
+  // The shooter's cue as they aim, for step turn (#251), and the cue ball's spot while it is in hand: relayed to the
+  // opponent at most every AIM_MS, never stored.
+  | { t: 'aim'; turn: number; shot: Shot; at?: [number, number] }
   | { t: 'turn'; turn: number; stateHash: string; nextPlayer: 0 | 1; fouls: [number, number] } // the server's ruling of step turn; fouls = the rules' fouls in a row
   // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
   // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
@@ -39,6 +42,8 @@ export type Msg = Hello | Step
 // The shot clock (WPA: a standard foul when it runs out) and the grace a dropped player has to come back.
 export const SHOT_MS = 45_000, GRACE_MS = 60_000;
 
+export const AIM_MS = 100; // ms: the match server relays a socket's aims at most this often (10 Hz)
+export const AIM_SEND = AIM_MS * 1.25; // ms: the app sends its aims this far apart, over the cap so none is dropped; the opponent's cue glides as long
 export const current = (h: Hello) => h.v === PROTOCOL && h.golden.join() === GOLDEN.join();
 
 // Field checks. A comparison is false for NaN, so a range check also refuses NaN and the infinities.
@@ -60,10 +65,12 @@ const obj = (schema: Record<string, Check>): Check => v => isObj(v) && !bad(v, s
 const SHOT = obj({ ang: num(-7, 7), speed: num(0, CUE.breakSpeed), a: num(-CUE.tipLimit, CUE.tipLimit), b: num(-CUE.tipLimit, CUE.tipLimit), elev: opt(num(0, CUE.maxElev)) });
 const TURN = int(0, 10000);
 const bool: Check = v => typeof v === 'boolean';
+const SPOT = opt(tuple(num(0, P.L), num(0, P.W)));
 const KINDS: Record<string, Record<string, Check>> = {
   hello: { v: int(0, 1e6), golden: list(hash, 16), id: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(v)) },
-  shot: { turn: TURN, shot: SHOT, at: opt(tuple(num(0, P.L), num(0, P.W))), call: opt(int(0, 5)), push: opt(v => v === true) },
+  shot: { turn: TURN, shot: SHOT, at: SPOT, call: opt(int(0, 5)), push: opt(v => v === true) },
   pick: { turn: TURN, i: int(0, 3) },
+  aim: { turn: TURN, shot: SHOT, at: SPOT },
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
   sync: { seat: int(0, 1), names: tuple(text(40), text(40)), log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647) },
   error: { error: text(40), message: text(300) },
@@ -78,7 +85,7 @@ function isStep(v: unknown, n: number) { const m = parse(v); return typeof m !==
 
 // The kinds a client may send. parse() knows the server's too (the app reads them), so a server takes only these: a turn
 // or an error from a client would be a forgery.
-export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick', 'concede', 'rematch']);
+export const FROM_CLIENT: ReadonlySet<string> = new Set<Msg['t']>(['hello', 'shot', 'pick', 'aim', 'concede', 'rematch']);
 
 // Untrusted parsed JSON in, the message or the reason it was refused out.
 export function parse(v: unknown): Msg | string {
@@ -99,18 +106,22 @@ export interface Me { pid: string; code: string; name: string; band: string; nam
 
 // The boards (#257, site/worker.js boards()), JSON over POST like the profile. true = self-reported (the AI cup wins and
 // the Unbeaten streak): shown to friends only. The others hold only clears the server replayed (src/online/clear.ts).
-export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true } as const;
+export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true, week: false } as const;
 export type Board = keyof typeof BOARDS;
 export type View = 'top' | 'me' | 'friends';
 export const VIEWS: readonly View[] = ['top', 'me', 'friends'];
 export const ROWS = 20;
 // POST /api/score { id, ...Score } answers { ok: true }: a clear with the one shot that made it, or the self-reported counts.
 // tz = the device's UTC offset in minutes east (-Date.getTimezoneOffset()): the Daily day must be today there, or in the zone the server kept for the player this week.
-export type Score = { daily: string; tz: number; cue: string; shot: Shot } | { scen: string; cue: string; shot: Shot } | { cups: number; unbeaten: number };
-// POST /api/board { id, board, view, n } answers a Standing: n = the rows that fit on the screen, 1 to ROWS (the top n, or
+// { week, plays } = the weekly table (#263): one visit's plays on the week's rack, replayed (src/online/week.ts run); only the week now.
+export type Score = { daily: string; tz: number; cue: string; shot: Shot } | { scen: string; cue: string; shot: Shot } | { cups: number; unbeaten: number } | { week: string; plays: Play[] };
+// POST /api/board { id, board, view, n, last? } answers a Standing (last: true = last week's weekly board): n = the rows that fit on the screen, 1 to ROWS (the top n, or
 // up to n - 1 each side of the player's own row; the friends view is all of them). rank = exact, near the top; pct = the share of the board ahead
 // of the player (on a higher score), below it; me = the player's own row.
 export interface Row { pid: string; name: string; score: number; rank?: number; pct?: number; me?: true }
 export interface Standing { board: Board; self: boolean; rows: Row[] }
 export const isStanding = (b: any): b is Standing => typeof b?.board === 'string' && Object.hasOwn(BOARDS, b.board) && typeof b.self === 'boolean'
   && Array.isArray(b.rows) && b.rows.every((r: any) => typeof r?.pid === 'string' && typeof r.name === 'string' && typeof r.score === 'number');
+// POST /api/week { id } answers a Week: this week (its Monday, UTC) and its rack seed (week.ts weekSeed).
+export interface Week { week: string; seed: number }
+export const isWeek = (w: any): w is Week => typeof w?.week === 'string' && Number.isInteger(w.seed);

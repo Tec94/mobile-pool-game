@@ -1,7 +1,7 @@
 // Run: npm test. The client's side of a live match (match.ts), fed the shared protocol fixtures as the server sends them.
 import assert from 'node:assert';
 import test from 'node:test';
-import { asking, next, start, step } from './match.ts';
+import { asking, glide, next, start, step } from './match.ts';
 import { LIVE, NINE, valid } from './fixtures.ts';
 import { begin, play, stateHash } from './replay.ts';
 
@@ -177,4 +177,38 @@ test('an app too old for the server, or for the match, is told to update: the er
   assert.strictEqual(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net.error, 'version', 'a match this engine cannot play');
   assert.strictEqual(feed(start(hello), { t: 'error', error: 'later', message: 'x' }).net.error, 'later', 'the server is the older one: no update helps');
   assert.deepStrictEqual([feed(told, { t: 'open' }).net.error, feed(told, sync(LIVE)).net.error], ['', '']);
+});
+
+const aim = (turn, ang = 1) => ({ t: 'aim', turn, shot: { ang, speed: 3, a: 0, b: 0.1 } });
+test('the opponent\'s aim for the step now is kept, the latest only; their step puts it away; one for another step is dropped', () => {
+  const base = feed(start(hello), sync(LIVE, 1, LIVE.log.slice(0, 2))).net;
+  const { net } = feed(base, aim(2, 1), aim(2, 1.5));
+  assert.deepStrictEqual(net.aim, aim(2, 1.5));
+  const inHand = { ...aim(2), at: [0.5, 0.6] };
+  assert.deepStrictEqual(feed(base, inHand).net.aim, inHand, 'with the cue ball in hand: where it lies');
+  assert.strictEqual(feed(net, LIVE.log[2]).net.aim, null, 'the real shot plays');
+  assert.strictEqual(feed(net, sync(LIVE, 1)).net.aim, null, 'a sync starts over');
+  for (const late of [aim(1), aim(3)]) assert.deepStrictEqual(feed(base, late).net, base, JSON.stringify(late));
+  assert.deepStrictEqual(feed(start(hello), aim(0)).net, start(hello), 'before the sync');
+});
+
+test('the player\'s own aim goes out numbered for the step now, changing nothing; not while the socket is down', () => {
+  const { net } = feed(start(hello), sync(LIVE, 0, LIVE.log.slice(0, 2)), LIVE.log[2], { t: 'shown', turn: 2, hash: H[2] }), mine = aim(3).shot; // step 2 played, not ruled yet
+  const r = step(net, { t: 'aiming', shot: mine });
+  assert.deepStrictEqual(r.send, [aim(3)]);
+  assert.deepStrictEqual(step(net, { t: 'aiming', shot: mine, at: [0.5, 0.6] }).send, [{ ...aim(3), at: [0.5, 0.6] }], 'the cue ball in hand goes with it');
+  assert.strictEqual(r.net, net, 'the same state: the screen does not render for it (device.ts useNet)');
+  assert.deepStrictEqual(feed(net, { t: 'closed', code: 1006 }, { t: 'aiming', shot: mine }).send, []);
+  assert.strictEqual(feed(net, aim(3), { t: 'mine', step: LIVE.log[3] }).net.aim, null, 'a forged aim at the player\'s own step goes with it');
+});
+
+test('the opponent\'s cue glides from where it is drawn to the aim heard over 125 ms, the time between aims sent, turning the short way round', () => {
+  const from = { ang: 3, speed: 2, a: 0, b: -0.2 }, to = { ang: -3, speed: 4, a: 0.2, b: 0.2, elev: 0.6 };
+  assert.deepStrictEqual(glide(from, to, 0), { ...from, elev: 0 });
+  const half = glide(from, to, 62.5);
+  assert.ok(Math.abs(half.ang - Math.PI) < 1e-12, `half way through pi, not through 0: ${half.ang}`);
+  assert.deepStrictEqual([half.speed, half.a, half.b, half.elev], [3, 0.1, 0, 0.3]);
+  assert.notStrictEqual(glide(from, to, 100), to, 'not there yet: no stall before the next aim');
+  assert.strictEqual(glide(from, to, 125), to, 'there: the aim heard itself');
+  assert.strictEqual(glide(from, to, 250), to);
 });

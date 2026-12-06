@@ -4,7 +4,8 @@
 // after each; this keeps the official table, built from the steps the server ruled and checked against its hashes. A
 // screen whose table is not the official one lays the official one (reset); a client whose official table is not the
 // server's asks the server for the whole match again (its hello, answered with a sync).
-import { type Hello, type Msg, type Setup, type Step } from './protocol.ts';
+import { AIM_SEND, type Hello, type Msg, type Setup, type Step } from './protocol.ts';
+import type { Shot } from '../physics/engine.ts';
 import { begin, play, stateHash, type Table } from './replay.ts';
 
 export interface Net {
@@ -27,11 +28,12 @@ export interface Net {
   offers: [boolean, boolean]; // by seat: asked for a rematch
   next: string;               // the rematch's match code, once both asked: the screen goes to it
   pinged: number;             // when the ping not answered yet went out (0 = none)
+  aim: Extract<Msg, { t: 'aim' }> | null; // the opponent's aim at the step now (#251): only the screen reads it, between renders
 }
-// A step of the player's own, played on the screen now (turn is numbered here); the screen's hash after it played step
-// number `turn`; the socket opened, or closed with its close code; a beat (now: every 15 s, at the socket's open, and
-// back in front) or the runtime's 'pong' to a ping; or a message from the server.
-export type In = { t: 'mine'; step: Step } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | { t: 'beat'; at: number; fresh?: true } | { t: 'pong' } | Msg;
+// A step of the player's own, played on the screen now (turn is numbered here); the player's cue as they aim it; the
+// screen's hash after it played step number `turn`; the socket opened, or closed with its close code; a beat (now: every
+// 15 s, at the socket's open, and back in front) or the runtime's 'pong' to a ping; or a message from the server.
+export type In = { t: 'mine'; step: Step } | { t: 'aiming'; shot: Shot; at?: [number, number] } | { t: 'shown'; turn: number; hash: string } | { t: 'open' } | { t: 'closed'; code: number } | { t: 'beat'; at: number; fresh?: true } | { t: 'pong' } | Msg;
 // beat: send the server's runtime a 'ping' (its pong says the socket works, and the server sees it live: worker.js
 // STALE_MS), or the socket is lost: dead with no close, as on a network change, and a close can take minutes. fresh = the
 // app back in front: a ping out when it was suspended had no time to be answered, so it pings again rather than give up.
@@ -39,7 +41,7 @@ export interface Out { net: Net; send: Msg[]; beat?: 'ping' | 'lost' }
 export const PONG_MS = 3000; // a ping not answered by then: the socket is lost
 
 export const start = (hello: Hello): Net =>
-  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0 });
+  ({ hello, seat: -1, names: ['', ''], setup: null, steps: [], official: null, ruled: [], local: [], shown: 0, reset: 0, say: '', error: '', up: false, stop: false, clock: null, end: null, offers: [false, false], next: '', pinged: 0, aim: null });
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
 // out. Not after an error: a client told to update would get, and replay, the whole match each time.
@@ -63,7 +65,7 @@ export function step(n: Net, m: In): Out {
     try { for (const s of m.log) { official = play(setup, official, s); ruled.push(stateHash(official.B, official.s)); } }
     catch { return update; }
     if (stateHash(official.B, official.s) !== m.hash) return update; // this engine ends elsewhere: asking again would not help
-    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', error: '', up: true }));
+    return keep(lay({ ...n, seat: m.seat, names: m.names, setup, steps: m.log, official, ruled, local: [], say: '', error: '', up: true, aim: null }));
   }
   if (m.t === 'open') return keep({ ...n, say: '', error: '', pinged: 0 }); // the error was about the socket before: a waiting host gets no message to clear it
   if (m.t === 'closed') return keep({ ...n, up: false, stop: m.code === 4400, clock: null }); // a step now would not reach the server, and the sync would undo it; the clocks come again with it
@@ -86,13 +88,15 @@ export function step(n: Net, m: In): Out {
   if (m.t === 'mine') {
     if (!n.up || n.end) return keep(n); // the screen is locked: GameScreen bot()
     const s = { ...m.step, turn: n.steps.length };
-    return keep({ ...n, steps: [...n.steps, s] }, [s]);
+    return keep({ ...n, steps: [...n.steps, s], aim: null }, [s]);
   }
+  if (m.t === 'aiming') return keep(n, n.up ? [{ t: 'aim', turn: n.steps.length, shot: m.shot, ...(m.at && { at: m.at }) }] : []);
   if (m.t === 'shown') return m.turn !== n.shown ? keep(n) : keep(check({ ...n, shown: m.turn + 1, local: Object.assign([...n.local], { [m.turn]: m.hash }) }, m.turn));
   if (m.t === 'shot' || m.t === 'pick' || m.t === 'timeout') { // the opponent's, forwarded, or the server's own: the next step, or a sign this client missed one
-    if (m.turn === n.steps.length) return keep({ ...n, steps: [...n.steps, m] });
+    if (m.turn === n.steps.length) return keep({ ...n, steps: [...n.steps, m], aim: null });
     return m.turn > n.steps.length ? resync : keep(n);
   }
+  if (m.t === 'aim') return m.turn === n.steps.length ? keep({ ...n, aim: m }) : keep(n); // a late one, or one past a step not here yet
   if (m.t === 'turn') {
     const k = m.turn, s = n.steps[k];
     if (k < n.official.n) return keep(n); // ruled already
@@ -103,4 +107,13 @@ export function step(n: Net, m: In): Out {
     return keep(check({ ...n, official, ruled: Object.assign([...n.ruled], { [k]: m.stateHash }) }, k));
   }
   return keep(n); // a hello is the client's own kind
+}
+
+// The opponent's cue as drawn ms after their aim `to` came in, from where it was drawn then (`from`): a straight glide over
+// AIM_SEND, the time to the next aim, so the aims draw as one smooth move. The angle turns the short way round.
+export function glide(from: Shot, to: Shot, ms: number): Shot {
+  const k = ms / AIM_SEND, at = (x: number, y: number) => x + (y - x) * k;
+  if (k >= 1) return to;
+  const turn = ((to.ang - from.ang) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+  return { ang: from.ang + turn * k, speed: at(from.speed, to.speed), a: at(from.a, to.a), b: at(from.b, to.b), elev: at(from.elev ?? 0, to.elev ?? 0) };
 }

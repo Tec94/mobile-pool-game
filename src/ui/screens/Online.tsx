@@ -10,7 +10,7 @@ import { checkName } from '../../online/names';
 import { Boards } from './Boards';
 import { Friends } from './Friends';
 import { step, type Local } from '../../online/profile';
-import { type Me, TERMS } from '../../online/protocol';
+import { type Me, TERMS, type Week } from '../../online/protocol';
 import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
 import { Cta, type Action, Field, Shell, useFrame } from '../shell';
@@ -29,8 +29,9 @@ const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /[A-Z0-9]/.test(c) ? 0.8 : 0.65), 0);
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none): the Friends screen opens with it once the
-// first run is done; took = it is in the add field, so a later visit does not open Friends again.
-export function Online({ go, link, took, live }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string) => void }) {
+// first run is done; took = it is in the add field, so a later visit does not open Friends again. playWeek = the Boards
+// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns.
+export function Online({ go, link, took, live, playWeek, weekly }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string) => void; playWeek: (w: Week) => void; weekly: boolean }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
@@ -43,7 +44,7 @@ export function Online({ go, link, took, live }: Pick<Props, 'go'> & { link: str
   // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
   const moved = !!cloud.account().merged;
   useEffect(() => { if (at === 'join' && !moved) call(); }, [at, moved]);
-  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(false);
+  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly);
   useEffect(() => { if (link) setFriends(true); }, [link]);
   useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
@@ -102,7 +103,7 @@ export function Online({ go, link, took, live }: Pick<Props, 'go'> & { link: str
   }
 
   if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} play={live} />;
-  if (boards && me) return <Boards back={() => setBoards(false)} />;
+  if (boards && me) return <Boards back={() => setBoards(false)} play={playWeek} start={weekly ? 'week' : 'daily'} />;
 
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
