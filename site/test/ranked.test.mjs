@@ -217,26 +217,26 @@ test('the ranked 9-ball queue is its own object, paired from the 8-ball ratings:
   const s = await setup(t), h = durable(t, Queue, s.env), named = [];
   s.env.QUEUE = { idFromName: n => (named.push(n), n), get: () => ({ fetch: req => h.obj.fetch(req) }) };
   const join = async id => { const w = (await worker.fetch(new Request('https://runout.win/api/queue?q=ranked9', { headers: { upgrade: 'websocket' } }), s.env)).webSocket; await say(w, hello(id)); return w; };
-  s.rate(A, 1500, 50); s.rate(B, 1700, 50); // 8-ball ratings only: the 9-ball window starts from them
+  s.rate(A, 1500, 50); s.rate(B, 2100, 50); // 8-ball ratings only: the 9-ball window starts from them, deviations 200
   const a = await join(A), b = await join(B);
-  await wait(h, 16_000, a, b);
-  assert.deepEqual([msgs(a), msgs(b)], [[], []], '200 apart with deviations of 50: not yet');
-  await wait(h, 4000, a, b);
+  await wait(h, 8000, a, b);
+  assert.deepEqual([msgs(a), msgs(b)], [[], []], '600 apart with seeded deviations of 200: not yet');
+  await wait(h, 8000, a, b);
   const [m] = msgs(a);
-  assert.equal(m?.t, 'match', 'the window has grown past 200 by 20 s');
+  assert.equal(m?.t, 'match', 'the window has grown past 600 by 16 s (deviations of 50 would take 40 s)');
   assert.deepEqual(msgs(b), [m]);
   const row = s.DB.db.prepare('SELECT game, race, call_all, stats, ranked FROM matches WHERE code = ?').get(m.match);
   assert.deepEqual({ ...row }, { game: 9, race: 1, call_all: 1, stats: 'equal', ranked: 1 });
   assert.deepEqual([...new Set(named)], ['ranked9']);
 });
 
-test('a first ranked 9-ball game starts from the 8-ball rating and season points, and leaves the 8-ball rating be', async t => {
+test('a first ranked 9-ball game starts from the 8-ball rating, deviation at least 200, and season points, and leaves the 8-ball rating be', async t => {
   const s = await setup(t);
   s.rate(A, 1700, 80, 1650);
   const { y } = await s.made(A, B, 0, 1, 9);
   assert.deepEqual(msgs(y).find(m => m.t === 'sync').ranked, [1650, 1500], 'Alice on her 8-ball points, Bob new');
   await say(y, { t: 'concede' });
-  const eight = { r: 1700, rd: 80, vol: 0.06 }, w = glicko(eight, [[START, 1]]), l = glicko(START, [[eight, 0]]);
+  const eight = { r: 1700, rd: 80, vol: 0.06 }, seed = { ...eight, rd: 200 }, w = glicko(seed, [[START, 1]]), l = glicko(START, [[seed, 0]]);
   const near = (got, want) => Object.keys(want).forEach(k => assert.ok(Math.abs(got[k] - want[k]) < 1e-9, `${k}: ${got[k]} ${want[k]}`));
   near(s.rating(A, 9), { ...w, pts: follow(1650, 1700, w.r) }); near(s.rating(B, 9), { ...l, pts: l.r });
   assert.deepEqual(s.rating(A), { ...eight, pts: 1650, season: 1 });
