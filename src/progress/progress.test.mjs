@@ -539,6 +539,19 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(hurt.keep({ ...hurt.profile(), coins: 9 }), true, 'and saves go ahead');
   disk.set('stash.json', JSON.stringify({ diamonds: 12, paid: 4 })); hurt.reloadProfile();
   eq(hurt.stash().diamonds, 12, 'a pull wrote the files: the stash is read again with the profile');
+  // Start again over a damaged profile beside a good stash: the stash is not rewritten, so its write cannot hold the reset back
+  const good = JSON.stringify({ diamonds: 30, paid: 9 });
+  disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', good); globalThis.__fail = 'stash.new.json';
+  const p = await app();
+  eq([p.damagedSaves(), p.resetProfile(), p.damagedSaves(), readProfile(disk.get('profile.json')), disk.get('stash.json'), p.stash().diamonds], [{ profile: true, stash: false }, true, { profile: false, stash: false }, readProfile(null), good, 30], 'the profile new, the good stash kept as it is');
+  // a Start again whose write fails: the file is still unreadable, so it stays damaged and the Home alert stays
+  disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', '{oops'); globalThis.__fail = n => n.endsWith('.new.json');
+  const f = await app();
+  eq([f.resetProfile(), f.damagedSaves(), f.profileDamaged(), disk.get('profile.json'), disk.get('stash.json')], [false, { profile: true, stash: true }, true, '{"xp":12', '{oops'], 'not saved: both still damaged, nothing written over them');
+  globalThis.__fail = 'stash.new.json';
+  eq([f.resetProfile(), f.damagedSaves()], [false, { profile: false, stash: true }], 'the profile saved, the stash not: only the stash stays damaged');
+  globalThis.__fail = undefined;
+  eq([f.resetProfile(), f.damagedSaves()], [true, { profile: false, stash: false }], 'tried again: both saved');
   ok('a damaged stash is kept until the player starts again');
 }
 { // a level-up pays diamonds into the stash, saved with the pay: the two files never part
