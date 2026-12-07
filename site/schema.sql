@@ -57,7 +57,9 @@ CREATE TABLE IF NOT EXISTS reports (pid TEXT NOT NULL, by TEXT NOT NULL, t INTEG
 
 -- Optional sign-in (#258). A login is a provider's account: 'apple' or 'google' with the ID token's sub, or 'email' with the
 -- address in lower case. id = the saves id it signs in to (the bearer secret). A login maps to one id; an id may have many.
-CREATE TABLE IF NOT EXISTS logins (provider TEXT NOT NULL, subject TEXT NOT NULL, id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (provider, subject));
+-- token = an Apple login's refresh token (#259, worker.js appleRefresh), a secret kept only to revoke it when the account is
+-- deleted (/api/forget); NULL for the others, and when Apple gave none.
+CREATE TABLE IF NOT EXISTS logins (provider TEXT NOT NULL, subject TEXT NOT NULL, id TEXT NOT NULL, created_at TEXT NOT NULL, token TEXT, PRIMARY KEY (provider, subject));
 CREATE INDEX IF NOT EXISTS logins_id ON logins (id);
 -- The emailed 6-digit sign-in code, one per address: hash = SHA-256 hex of "email:code", expires_at = ms since 1970 (10 minutes),
 -- tries = wrong codes checked so far (five kill it). A new code replaces hash, expires_at and tries; a sign-in deletes the row.
@@ -65,12 +67,23 @@ CREATE INDEX IF NOT EXISTS logins_id ON logins (id);
 -- day_at, day_sends = the same for the day (ten a day). A send deletes the rows whose sent_at is a day old.
 CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL, sent_at INTEGER NOT NULL, sends INTEGER NOT NULL, day_at INTEGER NOT NULL, day_sends INTEGER NOT NULL);
 -- An id dropped when two accounts became one at sign-in. Its devices get 410 merged from save, load, link, profile and signin
--- (forget still deletes its save),
+-- (forget still deletes its account, #259),
 -- and are asked to sign in; they are never handed the kept id.
 CREATE TABLE IF NOT EXISTS merged (id TEXT PRIMARY KEY, at TEXT NOT NULL);
 -- logins, email_codes and merged are not on the live DB yet. Run before deploying the worker that reads them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/code and /api/signin answer 503, and so do save, load, link and profile (they look up merged first).
+-- If logins is on the live DB already, run before deploying the worker that reads token (needs Jack's approval); until
+-- then /api/forget answers 503, and so does an Apple sign-in once the Apple secrets are set:
+-- ALTER TABLE logins ADD COLUMN token TEXT;
+-- An id whose account was deleted (#259, /api/forget): a save, profile, push token or sign-in that would make its rows
+-- again (a stale device of the player's) answers 410 deleted; the same call with again: true, sent only from the player's
+-- own tap, deletes this row and goes on. at = when it was deleted (ISO).
+CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL);
+-- /api/forget (#259) deletes from every table of this file but the waitlist's, events, merged, deleted and buckets, in one
+-- batch, and adds the id to deleted: until each is on the live DB it answers 503 and deletes nothing.
+-- deleted is not on the live DB yet: run this file as above before deploying the worker that reads it (needs Jack's
+-- approval). Until then forget, signin and push answer 503, and so does a save or profile call that makes a new row.
 
 -- Boards (#257). scores: one row a player a board (worker.js BOARDS), pid the public id. score only goes up; t = minus the
 -- ms it was reached, so an earlier score ranks first and the rank order (score, t, pid), all descending, is one index
@@ -174,8 +187,6 @@ CREATE TABLE IF NOT EXISTS rated (a TEXT NOT NULL, b TEXT NOT NULL, game INTEGER
 -- ratings, badges and rated are not on the live DB yet: run this file as above (with matches) before deploying the
 -- worker that writes them. Until then a ranked match's result is not written (its alarm tries again every 10 s), the
 -- ranked queue refuses every player (down), and the ranked board answers 503.
--- shortcut: account deletion (#259) is not built; it must delete a player's ratings, badges and rated rows (by pid) and
--- their ranked8 and ranked9 scores rows with the rest of their data when it lands.
 
 -- The cost guard (#260): the daily cron's projection of the month's Cloudflare bill, a row for the day it measured up to
 -- (worker.js guard). usd = the projection in dollars; alerted = the line an alert email went out for that day (15 or 25),
@@ -195,5 +206,4 @@ CREATE TABLE IF NOT EXISTS bans (kind TEXT NOT NULL, key TEXT NOT NULL, at INTEG
 -- costs, accuracy and bans are not on the live DB yet: run this file as above before deploying the worker that writes
 -- them. Until then the cron's guard fails (the run is marked failed, the queues keep their state), a ranked result is not
 -- written (its alarm tries again every 10 s), and every hello, invite and score answers 503 or down (they look up bans).
--- shortcut: account deletion (#259) must also delete the player's accuracy row (by pid). Whether a ban outlives a deleted
--- account (its rows hold the secret id and the login's subject, an email address for email logins) is #259's call.
+-- Account deletion (#259) deletes the accuracy row; a ban outlives it (a deleted account must not undo its ban).

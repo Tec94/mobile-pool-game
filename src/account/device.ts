@@ -71,8 +71,12 @@ export const APPLE = Platform.OS === 'ios' && !CLIP; // Sign in with Apple: iOS 
 // Google: the web only (Google Identity Services, src/ui/screens/SignIn.tsx), once its client id is set. The apps need a
 // native Google module and a dev build that proves it (#258 follow-up); the server already checks their tokens.
 export const GOOGLE_ON = Platform.OS === 'web' && !!GOOGLE.web;
+// The authorization code goes with it: the server swaps it for the token it revokes when the account is deleted (#259).
 export async function appleToken() {
   const A = require('expo-apple-authentication') as typeof import('expo-apple-authentication');
-  try { return (await A.signInAsync({ requestedScopes: [] })).identityToken; } // no name or email: the token's sub is the login
+  try { // no name or email: the token's sub is the login
+    const c = await A.signInAsync({ requestedScopes: [] });
+    return c.identityToken ? { token: c.identityToken, ...(c.authorizationCode && { code: c.authorizationCode }) } : null;
+  }
   catch (e) { if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return null; throw e; }
 }

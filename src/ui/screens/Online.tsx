@@ -11,7 +11,7 @@ import { Boards } from './Boards';
 import { Cups } from './Cups';
 import { Friends } from './Friends';
 import { Quick } from './Quick';
-import { step, type Local } from '../../online/profile';
+import { DELETED, step, type Local } from '../../online/profile';
 import { type Me, TERMS, type Week } from '../../online/protocol';
 import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
@@ -37,12 +37,13 @@ const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /
 export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
-  const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
+  const [typed, setTyped] = useState(''), [agreed, setAgreed] = useState(false), at = step(local, me, Platform.OS === 'web');
   const keep = (l: Local) => { saveLocal(l); setLocal(l); }; // a failed save holds in memory for this visit
   const call = async (name?: string) => {
     setBusy(true); setSay('');
-    const r = await join(local, name); setBusy(false);
-    if (typeof r === 'string') setSay(r); else setMe(r);
+    const r = await join(local, name, agreed); setBusy(false);
+    if (r === DELETED) setLocal(loadLocal()); // deleted on another device: the terms again (join cleared them)
+    else if (typeof r === 'string') setSay(r); else setMe(r);
   };
   // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
   const moved = !!cloud.account().merged;
@@ -79,7 +80,7 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
   if (at === 'terms') return ask('Play online',
     <>{RULES.map(t => <Txt key={t} style={styles.line}>{t}</Txt>)}
       <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={[styles.line, { color: C.gold }]}>Read the terms ›</Txt></>,
-    { label: 'I agree', name: 'I agree to the terms', onPress: () => keep({ ...local, terms: TERMS }) });
+    { label: 'I agree', name: 'I agree to the terms', onPress: () => { setAgreed(true); keep({ ...local, terms: TERMS }); } });
 
   if (at === 'age') return ask('Your age group', <Txt style={styles.line}>Asking your phone for your age group…</Txt>, { label: 'Wait…', onPress: () => {}, off: true, slim: true });
 

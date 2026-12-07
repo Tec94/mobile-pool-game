@@ -13,7 +13,7 @@ import { type Act, cups, type CupAct, friends, games, invite, invites, push, rep
 import { asking, type In, type Net, PONG_MS, start, step } from './match';
 import { type In as QueueIn, type Search, start as search, step as searchStep } from './queue';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
-import { type Api, join as call, type Local, readLocal } from './profile';
+import { type Api, DELETED, join as call, type Local, readLocal } from './profile';
 
 export const loadLocal = () => readLocal(JSON.parse(loadJson('online') ?? 'null'));
 // Per device and not progress (mark false: never synced): a failed save only asks the terms or the age again next time.
@@ -28,9 +28,11 @@ export async function storeBand(): Promise<Band> {
 }
 // called through a wrapper: the browser's fetch throws "Illegal invocation" with another this
 const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
-export const join = async (local: Local, name?: string) => {
-  const r = await call(api, cloud.account().id, local, name);
-  if (r === MOVED) cloud.merged(); // the id was dropped at a sign-in: Online and Account then ask to sign in
+// agreed = the player tapped I agree on this visit: only then does a deleted account (#259) send again.
+export const join = async (local: Local, name?: string, agreed = false) => {
+  const again = agreed && !!cloud.account().deleted, r = await call(api, cloud.account().id, local, name, again);
+  // Dropped at a sign-in (Online and Account then ask to sign in), or deleted (signed out, the terms asked again).
+  cloud.heard(r === MOVED || r === DELETED ? 410 : typeof r === 'string' ? 0 : 200, r === DELETED && 'deleted', again);
   return r;
 };
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
