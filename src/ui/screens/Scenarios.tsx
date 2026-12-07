@@ -39,21 +39,22 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const g = box > 0 && tabsH > 0 ? fitGrid(tables.length, body, room, 8, 13, th, 90, land ? 6 : undefined) : null, cols = g ? g.cols : land ? 6 : 3;
   const tw = g ? g.w : (body - 8 * (cols - 1)) / cols, rows = g && (land ? spread(room, g.rows, th(tw), 13, 1.25 * th(tw)) : { ...stretch(room, g.rows, th(tw), 13), top: 0 }), packOpen = level >= PACKS[pack][1];
   const perRow = land ? PACKS.length : 3, tabW = Math.floor((width - 2 * side - 5 * (perRow - 1)) / perRow); // floored: fractions could add up past the row and wrap the last tab
-  // a name too long for its tab shows its first part ("Safeties"); a landscape stage under 700 pt wide has 11 pt names, so "Trick shots" fits 66 pt
-  // shortcut: the width is estimated from the letters (6.7 pt each at 13 pt); measure the text if a pack name ever fits badly
-  const small = land && width < 700, tabName = (n: string) => (n.length * 6.7 * (small ? 11 / 13 : 1) * fs > tabW - 6 ? n.split(' and ')[0] : n);
+  // a name too wide for its tab at 13 pt shows its first part ("Safeties"), and where that is still too wide, at 11 pt
+  // shortcut: the width is estimated from the letters (Instrument Sans Bold at 13 pt, a little over); measure the text if a pack name ever fits badly
+  const fits = (n: string, pt: number) => [...n].reduce((w, ch) => w + (/[iljtfr ]/.test(ch) ? 4.5 : /[mw]/.test(ch) ? 12.4 : /[A-Z0-9]/.test(ch) ? 9 : 7.7), 0) * (pt / 13) * fs <= tabW - 8;
+  const tabName = (n: string): [string, number] => { const s = n.split(' and ')[0]; return fits(n, 13) ? [n, 13] : fits(s, 13) ? [s, 13] : [s, 11]; };
   return (
     <Shell title="Scenarios" back={() => go('home')} extra={<Txt style={styles.total}>{`★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} onLayout={e => setBox(e.nativeEvent.layout.height)}>
         {/* every pack in view: one row of nine in landscape, rows of three in portrait */}
         <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs" onLayout={e => setTabsH(e.nativeEvent.layout.height)}>
           {PACKS.map(([name, lv], p) => {
-            const on = p === pack, ok = level >= lv, ink = { color: C.chalk };
+            const on = p === pack, ok = level >= lv, ink = { color: C.chalk }, [label, pt] = tabName(name);
             return (
               <Slab key={name} paint={on ? MODE.scenarios : [C.keyOff, 'transparent']} lip={on ? 3 : 0} radius={3} onPress={() => pick(p)} hitSlop={{ top: 5, bottom: 5 }}
                 accessibilityRole="radio" accessibilityLabel={ok ? `${name}, ${got(p)} of ${3 * size(p)} stars` : `${name}, opens at level ${lv}`} accessibilityState={{ checked: on }} aria-checked={on}
                 style={[{ width: tabW, marginBottom: on ? 0 : 3 }, !ok && { opacity: 0.5 }]} face={styles.tab}>
-                <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, small && { fontSize: 11 }, ink]}>{tabName(name)}</Txt>
+                <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, pt < 13 && { fontSize: pt }, ink]}>{label}</Txt>
                 <View style={styles.tabFoot}>{ok ? <Txt style={[styles.tabSmall, ink]}>{`★ ${got(p)}/${3 * size(p)}`}</Txt> : <><Lock color={C.chalk} /><Txt style={[styles.tabSmall, ink]}>{`Lv ${lv}`}</Txt></>}</View>
               </Slab>
             );
