@@ -80,7 +80,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
 
   // The headline names what the player tapped, and its tile leads the grid.
   const [it] = useState(() => named(gated.what)); useEffect(() => () => { gated.what = undefined; }, []);
-  const head = keyed || restored ? `The whole game${land ? ' ' : '\n'}is yours` : headline(it, land), gives = order(it?.[1]);
+  const head = keyed || restored ? `The whole game${land ? ' ' : '\n'}is yours` : headline(it, land && w < 300), gives = order(it?.[1]);
   // Each picture fits the room its tile leaves under the title (measured, as a long title takes two lines).
   const [room, setRoom] = useState<Partial<Record<Give, { w: number; h: number }>>>({});
   const fit = (g: Give) => (e: LayoutChangeEvent) => { const { width: x, height: y } = e.nativeEvent.layout; setRoom(r => (r[g]?.w === x && r[g]?.h === y ? r : { ...r, [g]: { w: x, h: y } })); };
@@ -146,9 +146,9 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const title = <Txt accessibilityRole="header" numberOfLines={3} style={[styles.head, land && w < 300 && styles.headLand]}>{head}</Txt>;
   return (
     <Shell title="Unlock" back={() => leave(false)}>
-      <View style={[styles.body, land && { flexDirection: 'row' }, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
+      <View style={[styles.body, land && { flexDirection: 'row', justifyContent: 'center' }, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
         {!land && title}
-        <View style={styles.grid}>{grid}</View>
+        <View style={[styles.grid, land && styles.gridLand]}>{grid}</View>
         {land ? <View style={[styles.side, { width: w }]}>{title}{offerBlock}</View> : offerBlock}
       </View>
     </Shell>
@@ -170,6 +170,7 @@ const styles = StyleSheet.create({
   head: { fontFamily: FONT.display, fontSize: 30, lineHeight: 33, color: C.chalk, letterSpacing: -0.5 },
   headLand: { fontSize: 26, lineHeight: 29 },
   grid: { flex: 1, gap: 8, minHeight: 0 },
+  gridLand: { height: '100%', maxHeight: 480, maxWidth: 820, alignSelf: 'center' }, // a desktop or tablet: tiles stay tile-sized
   line: { flex: 1, flexDirection: 'row', gap: 8, minHeight: 0 },
   fill: { flex: 1, minWidth: 0, minHeight: 0 }, // a web flex item would not shrink below its picture otherwise
   tile: { paddingVertical: 10, paddingHorizontal: 12, gap: 6, flexShrink: 1, minHeight: 0 },
