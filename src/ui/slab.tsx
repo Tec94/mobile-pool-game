@@ -96,7 +96,7 @@ export function BallArt({ n, size, label }: { n: number; size: number; label?: s
 }
 
 // value of 10 as blocks, gold filled: a cue stat against the absolute top.
-// tuned = how many of the value's blocks are tuning points: gold too (they are owned), ringed in chalk.
+// tuned = how many of the value's blocks are points from cue levels: gold too (they are owned), ringed in chalk.
 export function Blocks({ value, max = 10, width = 200, tuned = 0 }: { value: number; max?: number; width?: number; tuned?: number }) {
   return (
     <View style={[styles.blocks, { width }]}>

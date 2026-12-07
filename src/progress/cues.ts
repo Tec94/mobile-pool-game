@@ -10,8 +10,8 @@ export type Family = 'craft' | 'machine' | 'relic' | 'joke';
 export const FAMILIES: [Family, string][] = [['craft', 'Craft'], ['machine', 'Machine'], ['relic', 'Relic'], ['joke', 'Joke']];
 export interface CueInfo {
   name: string; family: Family; power: number; spin: number; aim: number;
-  lock?: Stat[];             // the stats tuning can't raise: the trick's price is in them
-  tune?: false;              // takes no tuning at all (it still earns cue XP and mastery levels)
+  lock?: Stat[];             // the stats no level raises: the trick's price is in them
+  tune?: false;              // no level raises a stat (its levels give pay bonuses); the old tuning took none
   trick?: string;            // the trick's name; the card shows does, cost (what the trick costs in play) and note (fine print)
   does: string; cost: string; note?: string;
   price?: number;            // coins
@@ -76,7 +76,7 @@ export const CUES = Object.fromEntries(CUE_IDS.map(id => [id, { ...ROSTER[id], .
 
 // The engine cue for a cue: Power 1 to 10 gives top speed 3.7 to 4.5 m/s and the break the same share of 12 m/s,
 // Spin 1 to 10 gives a tip limit of 0.33 to 0.50 R. matched = both players on House Cue stats, tricks off.
-// stats = the cue's stats after tuning (mastery's statsOf); the base stats when left out.
+// stats = the cue's stats at its level (levels.ts cueStats); the base stats when left out.
 // on = a match against the AI, where the tricks act: the Ironwood's Hammer (the break 20% faster), the Marquise's True
 // line (the cue lies dead flat, so side spin does not curve the ball) and the Coil's Serpentine (a raised cue curves
 // the ball 50% more) and the Plumb's Dead stop (the cue ball stops at a straight first hit; the match leaves it off on

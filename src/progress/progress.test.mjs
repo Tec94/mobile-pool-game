@@ -6,7 +6,9 @@ import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
 import { CUE_IDS, CUES, cueRack, specLine, specs, stick } from './cues.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, online, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
-import { cueGain, cueStats, masteryLevel, masteryNote, masteryOf, maxStats, nextPick, readMastery, statsOf, tuneDown, tuneUp, upCost } from './mastery.ts';
+import { masteryLevel, maxStats, nextPick, readMastery } from './mastery.ts';
+import { cueStats } from './levels.ts';
+import { readStash } from './stash.ts';
 import { buy, feat, featCount, routed, featName, FEATS, gain, levelNote, levelOf, matchEnd, MAX_LEVEL, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -177,32 +179,12 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   ok('bad values in a save');
 }
 
-{ eq([0, 299, 300, 999, 1000, 2500, 4999, 5000, 1e6].map(x => masteryLevel(x).level), [1, 1, 2, 2, 3, 4, 4, 5, 5], 'mastery levels at 300, 1,000, 2,500, 5,000 cue XP');
-  eq(masteryLevel(400), { level: 2, into: 100, need: 700 }, 'cue XP into a level'); eq(masteryLevel(5000).need, 0, 'level 5 is the top');
-  const g = cueGain(NEW, 'house', 320); eq([g.from, g.to, masteryOf(g.profile, 'house').xp], [1, 2, 320], 'cue XP adds up');
-  eq(masteryNote('house', g), 'House Cue mastery 2: tuning point earned', 'a level-up line'); eq(masteryNote('banker', { from: 4, to: 5 }), 'Banker mastery 5, mastered: tuning point earned', 'mastered');
-  eq(masteryNote('house', { from: 1, to: 3 }), 'House Cue mastery 3: 2 tuning points earned', 'two levels at once');
-  eq(masteryNote('twig', { from: 1, to: 2 }), 'Twig mastery 2', 'the Twig earns no point'); eq(masteryNote('house', { from: 2, to: 2 }), '', 'no level-up, no line'); eq(cueGain(NEW, 'house', 0).profile, NEW, 'no XP, same profile');
-  ok('cue mastery: XP and levels');
+{ eq([0, 299, 300, 999, 1000, 2500, 4999, 5000, 1e6].map(x => masteryLevel(x).level), [1, 1, 2, 2, 3, 4, 4, 5, 5], 'old mastery levels at 300, 1,000, 2,500, 5,000 cue XP (the migration reads them)');
+  ok('old cue mastery levels');
 }
-{ const lvl = (xp, coins = 10000, id = 'house', owned = ['house', id]) => ({ ...NEW, coins, owned, mastery: { [id]: { ...masteryOf(NEW, id), xp } } });
-  const p1 = lvl(300);
-  eq(upCost(NEW, 'house', 'power'), null, 'mastery 1: no point'); eq(upCost(p1, 'house', 'power'), 300, 'the 1st point costs 300');
-  const a = tuneUp(p1, 'house', 'power'); eq([a.coins, masteryOf(a, 'house').power, masteryOf(a, 'house').paid], [9700, 1, 1], 'a point bought');
-  eq(tuneUp(a, 'house', 'spin'), a, 'one point at mastery 2'); eq(statsOf('house', masteryOf(a, 'house')), { power: 4, spin: 3, aim: 5 }, 'tuned stats');
-  const b = tuneUp(tuneDown(a, 'house', 'power'), 'house', 'spin'); eq([b.coins, masteryOf(b, 'house').spin, masteryOf(b, 'house').power], [9700, 1, 0], 'moving a point is free');
-  const p5 = lvl(5000); let q = p5; for (const s of ['power', 'power', 'spin', 'aim']) q = tuneUp(q, 'house', s);
-  eq(q.coins, 10000 - 300 - 600 - 1200 - 2400, '4 steps: 300, 600, 1,200, 2,400'); eq(upCost(q, 'house', 'spin'), null, 'all 4 points in use');
-  eq(upCost(tuneDown(q, 'house', 'aim'), 'house', 'power'), null, 'at most +2 a stat');
-  eq(tuneUp(lvl(300, 299), 'house', 'power').coins, 299, 'too few coins: nothing');
-  eq(upCost(lvl(5000, 1e4, 'twig'), 'twig', 'power'), null, 'the Twig cannot be tuned');
-  eq(upCost(lvl(5000, 1e4, 'ram'), 'ram', 'power'), null, 'no stat above 10'); eq(upCost(lvl(5000, 1e4, 'coil'), 'coil', 'spin'), 300, 'Spin 9 takes +1');
-  eq(upCost(lvl(5000, 1e4, 'banker', ['house']), 'banker', 'power'), null, 'a cue not owned');
-  eq([upCost(lvl(5000, 1e4, 'ironwood'), 'ironwood', 'spin'), upCost(lvl(5000, 1e4, 'ironwood'), 'ironwood', 'power')], [null, 300], 'a locked stat takes no point, the others do');
-  eq(['heirloom', 'marble', 'maxxed'].map(id => upCost(lvl(5000, 1e4, id), id, 'power')), [null, null, null], 'the Heirloom, the Marble and the Maxxed take no tuning');
-  const t = statsOf('ratchet', { xp: 0, power: 2, spin: 0, aim: 2, paid: 2 }); eq(stick('ratchet', false, t).maxSpeed, stick('star').maxSpeed, 'tuned Power 7 hits like a Power 7 cue');
-  eq(stick('ratchet', true, t), stick('house'), 'matched ignores tuning'); eq(specs('house', { power: 3, spin: 3, aim: 6 }).guideCm, 38, 'tuned Aim 6: one point longer than Aim 5');
-  ok('tuning: points, coins, caps, free moves');
+{ const t = { power: 7, spin: 3, aim: 8 }; eq(stick('ratchet', false, t).maxSpeed, stick('star').maxSpeed, 'Power 7 from levels hits like a Power 7 cue');
+  eq(stick('ratchet', true, t), stick('house'), 'matched ignores levels'); eq(specs('house', { power: 3, spin: 3, aim: 6 }).guideCm, 38, 'Aim 6: one point longer than Aim 5');
+  ok('levelled stats on the table');
 }
 { const m = readMastery({ house: { xp: 1000, power: 1, spin: 1, aim: 0, paid: 2 }, twig: { xp: 50, power: 1, paid: 1 }, ram: { xp: 5000, power: 1, paid: 1 }, bogus: { xp: 5 }, ratchet: { xp: 300, power: 1, spin: 1, paid: 2 }, whisper: 'x', ironwood: { xp: 300, spin: 1, paid: 1 } });
   eq(m.house, { xp: 1000, power: 1, spin: 1, aim: 0, paid: 2 }, 'a good record stays'); eq(m.twig, { xp: 50, power: 0, spin: 0, aim: 0, paid: 0 }, 'the Twig loses points');
@@ -496,8 +478,8 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
 { // the Maxxed's Statmaxxing: the picked stat is 10, the other two are 5
   eq([maxStats(), maxStats('power'), maxStats('spin')], [{ power: 5, spin: 5, aim: 10 }, { power: 10, spin: 5, aim: 5 }, { power: 5, spin: 10, aim: 5 }], 'with no pick, Aim');
   eq([nextPick(), nextPick('power'), nextPick('spin')], ['power', 'spin', 'aim'], 'the button steps through the three');
-  const p = { ...NEW, owned: ['house', 'maxxed'], maxxed: 'spin', mastery: { house: { xp: 300, power: 1, spin: 0, aim: 0, paid: 1 } } };
-  eq([cueStats(p, 'maxxed'), cueStats(p, 'house').power, cueStats(NEW, 'maxxed').aim], [{ power: 5, spin: 10, aim: 5 }, CUES.house.power + 1, 10], 'the card and the lessons show the last pick; another cue shows its tuning');
+  const p = { ...NEW, owned: ['house', 'maxxed'], maxxed: 'spin' }, s = { ...readStash(null), levels: { house: 3 } };
+  eq([cueStats(p, s, 'maxxed'), cueStats(p, s, 'house').power, cueStats(NEW, s, 'maxxed').aim], [{ power: 5, spin: 10, aim: 5 }, CUES.house.power + 1, 10], 'the card and the lessons show the last pick; another cue shows its level');
   eq([readProfile(JSON.stringify(p)).maxxed, readProfile(JSON.stringify({ ...p, maxxed: 'luck' })).maxxed], ['spin', undefined], 'the pick is saved and read defensively');
   ok('the Maxxed\'s Statmaxxing');
 }
