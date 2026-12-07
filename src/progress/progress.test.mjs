@@ -703,6 +703,21 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([d.stash().pieces.house, d.stash().levels.house, d.profile().coins], [7, 6, 2000], 'met with a stash that moved it already: its bank is not added again, no coins');
   ok('a linked device born with no stash waits for the server\'s: no move, no level-up, play still saves');
 }
+{ // a waiting stash plays and shows its cues as the move would make them (levels.ts asMoved), and writes nothing
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?virt${++fresh}`); a.profile(); return a; };
+  const { settled } = await import('./stash.ts');
+  const tuned = { ...NEW, coins: 2000, owned: ['house', 'ironwood'], mastery: { house: { xp: 6000, paid: 4, power: 1, spin: 1, aim: 2 }, ironwood: { xp: 6000, paid: 2, power: 1, spin: 1, aim: 0 } } };
+  disk.set('profile.json', JSON.stringify(tuned)); disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true }));
+  const a = await app(), shown = [a.cueStash().levels, a.ownStats('house'), a.ownStats('ironwood'), a.ownBonus('house')];
+  eq([a.stash().wait, a.cueStash().wait, shown[0], shown[1]], [true, true, { house: 6, ironwood: 3 }, { power: 4, spin: 4, aim: 7 }], 'waiting: House at level 6 and 4/4/7, not level 1');
+  eq([disk.has('stash.json'), readProfile(disk.get('profile.json')).coins], [false, 2000], 'nothing written, no coins');
+  disk.set('stash.json', JSON.stringify(settled(null, a.stash()))); // the pull met a server with no stash
+  const b = await app();
+  eq([b.stash().wait, b.stash().levels, b.ownStats('house'), b.ownStats('ironwood'), b.ownBonus('house'), b.profile().coins], [false, ...shown, 2250], 'the wait over: the real move, the same levels and stats, 250 coins back');
+  eq((await app()).profile().coins, 2250, 'once');
+  ok('a waiting stash shows and plays its cues as the move would make them');
+}
 { // a cue level-up and an unlock by pieces change both files: saved together, or neither, across any one failed write
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts');

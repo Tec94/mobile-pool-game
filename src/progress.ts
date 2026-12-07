@@ -1,7 +1,7 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
 import { cupOwe, type FeatId, FEATS, featCount, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
-import { cueBonus, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
+import { asMoved, cueBonus, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
 import type { Stat } from './progress/cues';
 import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { readAccount } from './account/account';
@@ -88,10 +88,12 @@ export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: Cue
 }
 // A live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played.
 export const awardLive = (pay: Pay) => award(pay, profile().cue);
+// The stash as the cues read it (levels.ts asMoved): a waiting one shows and plays its tuning moved, so no cue reads lower.
+export const cueStash = () => asMoved(profile(), stash());
 // The player's own cue as it plays now, at its level.
-export const ownStats = (id: CueId) => cueStats(profile(), stash(), id);
+export const ownStats = (id: CueId) => cueStats(profile(), cueStash(), id);
 // The pay bonus of the player's own cue at its level, for a match against the AI (pay.ts settle).
-export const ownBonus = (id: CueId) => cueBonus(stash(), id);
+export const ownBonus = (id: CueId) => cueBonus(cueStash(), id);
 // The Maxxed's pick, saved when it is made: the next rack, the lessons and the cue's card show it. false = not saved.
 export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === pick || keep({ ...p, maxxed: pick }); }
 // Give a cue and save. Learn calls this with 'surveyor' at 10 lessons and at launch; an owned cue writes nothing (the

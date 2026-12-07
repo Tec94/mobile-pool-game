@@ -119,3 +119,6 @@ export function migrate(p: Profile, s: Stash): { profile: Profile; stash: Stash;
   if (!any) return null;
   return { profile: paidMore ? { ...p, coins: Math.min(1e9, p.coins + coins), moved: receipt } : p, stash: { ...s, levels, pieces, moved, movedXp, notice: s.notice || notice }, coins, notice };
 }
+// A stash as its cues play and show: with what the move from tuning would still add (a waiting stash, progress.ts boot,
+// or a saved row: online/clear.ts), written nowhere. The coins wait for the real move.
+export const asMoved = (p: Profile, s: Stash) => migrate(p, s)?.stash ?? s;

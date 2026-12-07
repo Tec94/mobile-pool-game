@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
-import { keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
+import { cueStash, keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
 import { CUES, type CueId, type CueInfo, FAMILIES, cueRack, specs, type Stat, STATS } from '../../progress/cues';
 import { MIGRATION } from '../../progress/economy';
 import { cueLevel, cueStats, nextLevel, piecesOf, unlockPieces } from '../../progress/levels';
@@ -22,14 +22,14 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 // pieces, and the one button. Advanced swaps the trick text for the real numbers and fine print; upgrading never hides behind it.
 // shortcut: pass and play stays on House Cue stats, so the pick only counts once a mode with own cues lands.
 export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
-  const [p, setP] = useState(profile), [s, setS] = useState(stash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
+  const [p, setP] = useState(profile), [s, setS] = useState(cueStash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const [said] = useState(() => stash().notice); // the move's notice (a stat came out lower), said on this visit only
   useEffect(() => { if (said) noticeSeen(); }, [said]);
   const { land, side, width, height } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const n = Math.max(1, Math.floor((left - 4) / (86 + 8))), cw = Math.floor((left - 8 - 8 * (n - 1)) / n); // 4 pt each side for the chosen outline
   // A change not saved is not made: the coins, the cue, the levels and the pieces stay as on disk, and the panel says so.
   const put = (next: Profile) => { if (next === p) return false; const ok = keep(next); setUnsaved(!ok); if (ok) setP(next); return ok; };
-  const both = (ok: boolean) => { setUnsaved(!ok); setP(profile()); setS(stash()); if (ok) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); };
+  const both = (ok: boolean) => { setUnsaved(!ok); setP(profile()); setS(cueStash()); if (ok) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); };
   const foot = (id: CueId) => {
     const c: CueInfo = CUES[id], f = c.feat as FeatId | undefined, st = cueStats(p, s, id);
     if (p.cue === id) return 'In use';
