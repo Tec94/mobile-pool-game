@@ -1410,6 +1410,10 @@ export class Match {
       // muted (by reports) is read here once: a player muted during the match types on until the next one.
       const ranked = row.ranked ? (await ratingsOf(DB, pids, row.game)).map(x => Math.round(x.pts)) : null, unrated = !!row.ranked && !!(await pairDay(DB, pids, row.game, Date.now())).had;
       if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, chat, muted: rows.map(r => !!r?.muted), log: [], table: begin(setup), async: !!row.async, cup: row.cup, wo: row.cup && !row.async ? row.created + SHOW_MS : null, ranked, unrated });
+    } else if (seat >= 0 && st.names?.some(Boolean)) { // a player who deleted their account since (#259): their name goes here too
+      const { results } = await DB.prepare('SELECT pid FROM players WHERE pid IN (?, ?)').bind(...st.pids).all();
+      const names = st.names.map((n, k) => (results.some(x => x.pid === st.pids[k]) ? n : ''));
+      if (`${names}` !== `${st.names}`) await this.ctx.storage.put('names', names);
     }
     // A cup match (#262): the seat came, for the walkover of a match a player never opened (cup.ts walkover), only while
     // it is not over: a walkover in between and this player is late.

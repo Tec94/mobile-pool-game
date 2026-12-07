@@ -339,3 +339,12 @@ test('a player who leaves while the cup is moved on gets no match: it is lost at
   const fin = rows(s, code)[2];
   assert.deepEqual([s.who(fin.host), s.who(fin.guest), fin.winner, fin.ended !== null], ['B', 'C', 0, true]);
 });
+
+test('a player who deleted their account (#259): the match server no longer serves their name in a cup match kept', async t => {
+  const s = await setup(t), code = await started(s, ['B', 'C', 'D']), [r] = rows(s, code), [h, g] = [s.who(r.host), s.who(r.guest)];
+  await join(s, r.code, h); await join(s, r.code, g);
+  assert.deepEqual((await call(s.env, '/api/forget', { id: ID(g) }))[0], 200);
+  const names = async () => msgs(await join(s, r.code, h)).find(m => m.t === 'sync').names;
+  assert.deepEqual(await names(), [`Pl${h}`, '']);
+  assert.deepEqual(await names(), [`Pl${h}`, ''], 'and on the next visit');
+});
