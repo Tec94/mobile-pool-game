@@ -26,6 +26,7 @@ import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
+import { rated } from './src/account/review';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
 
@@ -54,6 +55,7 @@ function Root({ full }: { full: boolean }) {
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
   const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(CLIP ? 'ai' : 'home');
+  const played = (won: boolean) => rated(won, Platform.OS); // a match against the AI ended: the apps may ask for a rating (review.ts)
   // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
   // leave the paywall to. Nothing here stops pay already owed (the tournament's below, at launch).
   const gate = useRef({ back: 'home' as Screen, then: () => {} });
@@ -176,10 +178,10 @@ function Root({ full }: { full: boolean }) {
   }, [screen]);
   return <>
     <StatusBar style="light" />
-    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onQuit={() => go('home')} />
+    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onMatch={screen === 'ai' ? played : undefined} onQuit={() => go('home')} />
       : screen === 'lesson' ? <Game key={lesson} set={set} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} scen={SCENARIOS[scen]} onClear={(t, off) => cleared(SCENARIOS[scen], t, off)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
-      : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
+      : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} tour={match.current} onMatch={played} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
       : <Menus screen={screen === 'tourMatch' ? 'tour' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} />}
   </>;
