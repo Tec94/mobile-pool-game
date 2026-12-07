@@ -309,3 +309,15 @@ test('the stash goes with its bundle: the XP rule, .lost and adopt treat it like
   eq(adopt(await load(ID2, p.io), p.io), true);
   eq(['stash' in p.disk, p.disk['stash.lost']], [false, stash(5)], 'adopted whole: a save with no stash takes this one away, to .lost');
 });
+
+test('a push whose id changed while it was out is not sent again without the stash', async () => {
+  const p = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [() => { p.s.a = { ...p.s.a, id: ID2 }; return { status: 400, body: { error: 'body' } }; }, { status: 200, body: { rev: 4 } }]);
+  eq([await push(p.io), p.calls.length, p.s.a.rev], [false, 1, 3], 'another id now: the old id\'s save is not sent again');
+});
+
+test('a server answer whose data is not an object is refused, never read', async () => {
+  for (const data of ['x', 5, true]) {
+    const p = phone({ profile: prof(10) }, {}, [{ status: 200, body: { rev: 5, data } }]);
+    eq([await pull(p.io).catch(e => e.name), p.writes, p.s.a.rev], [null, [], 3], JSON.stringify(data));
+  }
+});

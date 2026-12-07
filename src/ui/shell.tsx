@@ -9,6 +9,7 @@ import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
 import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
+import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
 
 // Landscape or not, and the side gutter: the safe area plus 12, at least 16.
@@ -52,9 +53,9 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           {land && xp}
         </>}
         <View style={{ flex: 1 }} />
-        <Chip name={`${p.coins} coins`} style={styles.lip}><View style={styles.coin} />
+        <Chip name={`${p.coins} coins`} style={styles.lip}><View style={styles.mark}><Mark id="coin" size={14} /></View>
           <Txt style={styles.chipNum}>{short(p.coins, !land)}</Txt></Chip>
-        <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.diamond} /><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
+        <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.mark}><Mark id="diamond" size={14} /></View><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
       {!land && !back && <View style={styles.row}>{xp}</View>}
@@ -178,8 +179,7 @@ const styles = StyleSheet.create({
   level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginBottom: 4, color: C.chalk },
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
-  coin: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.gold, boxShadow: '1.5px 1.5px 0 #0006' },
-  diamond: { width: 9, height: 9, margin: 1, backgroundColor: C.blue, transform: [{ rotate: '45deg' }] }, // shortcut: a plain rhombus until the drawn mark
+  mark: { marginHorizontal: -1.5 }, // a mark's box has clear room round its art: the chip keeps the width it had with the 10 and 11 pt dots
   knob: { position: 'absolute', top: -2, width: 4, height: 6, borderRadius: 1, backgroundColor: C.chalk },
   cta: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   ctaText: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.ink },

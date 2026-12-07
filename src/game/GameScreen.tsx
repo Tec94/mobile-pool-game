@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BackHandler, PanResponder, PixelRatio, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Canvas, Circle, Picture, Skia } from '@shopify/react-native-skia';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,8 +38,10 @@ import { Btn } from '../ui/Btn';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, hudHeight, MatchHud, PayRow, PayTotal, Results, ShotClock } from '../ui/MatchHud';
+import { FIRST_SHOT } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
+import { FADE, POP } from '../ui/motion';
 import { feel } from '../ui/slab';
 import { CLIP, fullGame, update } from '../clip';
 import { ended as visited, points, weekKey } from '../online/week';
@@ -83,7 +85,7 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // A match, a lesson (lesson), or a scenario (scen, any table: the daily table plays one too). fresh = the lesson has not
 // been passed before; onPass = it was just passed; onClear = the scenario was just cleared, with its tries, the shot that cleared it (for the boards) and whether
 // the whole try was played with the guide off. back = the page onQuit returns to, named on the result card. onMore = the
-// match result offers the whole game (the web without the unlock). week = the weekly table: its week and rack seed, and
+// match result offers the whole game (a player without the unlock). week = the weekly table: its week and rack seed, and
 // done gets each visit's plays and score (week.ts points) as it ends, while that week is still this week.
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
@@ -93,7 +95,8 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // friend's match, paid as a friend game, else a quick queue's (#255) (pay.ts online), the play pieces to the held cue. again = a rematch of a ranked match (#256), which is not rated: labelled so. unrated = a
 // quick queue's AI match (#255): the AI tier named as an AI.
 // stakes = a friend cup's match (#262): pays times its round's stakes (src/online/cup.ts cupStakes), and has no rematch; Bracket goes back.
-export function Game({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour, onQuit, onMore, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; onMore?: () => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
+// onMatch = a match against the AI starts (no won), or it ends (won or not) (App.tsx).
+export function Game({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = live ? live.game : wk ? 8 : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : wk ? 1 : tour ? tour.race : vs ? set.aiRace : set.race;
@@ -143,8 +146,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   };
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
+  const [green, setGreen] = useState<boolean | 'out'>(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke, then no hint until it is ruled ('out')
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
+  useEffect(() => { if (vs) onMatch?.(); }, []);
   useEffect(() => { if (tour && !snap0) snap(); }, []); // a new rack (the first, or one in place of a save that did not fit) is saved before its break, so a relaunch never re-racks it
   useEffect(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { setPaused(p => !p); return true; }); return () => sub.remove(); }, []); // Android back opens and closes the pause card
   const rules = table.current.rules, [, redraw] = useReducer((n: number) => n + 1, 0); // the rules live with the table; redraw shows a change
@@ -199,6 +204,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
   apply.current = (s: State) => {
+    setGreen(g => g !== 'out' && g);
     const t = table.current, hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0; // came = the turn passes to the player
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
     if (s.phase === 'over' && s.winner !== -1 && !wk) { score.current[s.winner]++; // the weekly table pays nothing
@@ -220,6 +226,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const lose = 1 - s.winner, left = s.solids < 0 ? 7 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === lose)).length, r2 = rivalDone(game, s.winner === 0, left, set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
+      if (vs) onMatch?.(s.winner === 0);
     } }
     if (s.phase === 'break') { table.current = live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
@@ -316,7 +323,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     feel(() => Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light));
     if (vs || net) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
     const sh = shotOf(power); if (wk || net) sh.ang = wrap(sh.ang); // the server takes an angle of -7 to 7 (protocol.ts), and a long drag swings the aim past it
-    snap(sh); opened(); last.current = sh;
+    snap(sh); opened(); last.current = sh; setGreen(g => g && 'out');
     if (wk) plays.current.push({ shot: sh, ...(t.rules.hand && { at: [t.B[0].x, t.B[0].y] }), ...(t.rules.call >= 0 && { call: t.rules.call }) });
     if (net) { // a live match: the step goes to the server as the table plays it; a ball in hand lies exactly where it is sent
       const r = t.rules, c = t.B[0];
@@ -420,7 +427,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const paid = done ? end.current : null;
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const rerack = (breaker = over ? 1 - rules.breaker : rules.breaker) => {
-    if (done) { score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
+    if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
     apply.current(live ? newGame(game, breaker as 0 | 1, callAll) : newGame(game, breaker as 0 | 1, callAll, bankRule, Math.floor(Math.random() * 2 ** 31))); // a live rack: as the server lays it
     if (net) follow(); // the friend's aim at the break, heard before this rack was laid
   };
@@ -458,16 +465,17 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         {S && <Btn label={guideOff ? 'Guide off' : 'Guide on'} name="Aim guide" on={!guideOff} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
-      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait} tag={opening} score={race > 1 ? score.current : undefined}
+      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={race > 1 ? score.current : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
         {net && <Btn label="Chat" name="Chat, mute, report or block" onPress={() => { if (!noTalk) { setTalk(!talk); setSheet(false); } }} />}
       </MatchHud>}
-      {/* A lesson's verdict on the last shot, and where to go from it. */}
+      {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
+          the banner do (src/ui/motion.ts). */}
       {L && said && !paused && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <View style={styles.card} accessibilityViewIsModal>
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
             <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, said.say.startsWith('+') && styles.pay]}>{said.say}</Text>
             {S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={`Back to ${back}`} onPress={onQuit} /></>
@@ -476,31 +484,31 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
               : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label="Back to Learn" onPress={onQuit} /></>
               : stage === 'guided' ? <>{said.ok && <Act paint={CREAM} label="Next: solo" onPress={() => { setRun(0); reset('solo'); }} />}<Act paint={said.ok ? undefined : CREAM} label={said.ok ? 'Again' : 'Retry'} onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
               : <Act paint={CREAM} label={said.ok ? 'Next shot' : 'Retry'} onPress={() => reset('solo')} />}
-          </View>
+          </Animated.View>
         </View>
       )}
       {/* The Hindsight's question, before the ruling on the shot goes on the table. */}
       {stay.current && !paused && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <View style={styles.card} accessibilityViewIsModal>
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Take it back?</Text>
             <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${stay.current.note || 'No pot: your turn ends.'}\nOnce a rack. The shot in its place has the guide off.`}</Text>
             <Act paint={CREAM} label="Take it back" onPress={takeBack} />
             <Act label="Let it stand" onPress={letStand} />
-          </View>
+          </Animated.View>
         </View>
       )}
       {/* A decision the rules hand to a player: a card over the table, and play waits for it. */}
       {rules.choice && !paused && !(vs && rules.turn === 1) && !(net && bot()) && !wk && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <View style={styles.card} accessibilityViewIsModal>
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{`${names[rules.turn]}, your call`}</Text>
             {!!rules.note && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{rules.note}</Text>}
             {rules.choice.map((o, i) => <Act key={o.label} label={o.label} onPress={() => {
               if (net) { stepping.current = net.now().steps.length; net.feed({ t: 'mine', step: { t: 'pick', turn: 0, i } }); }
               apply.current(choose(rules, i));
             }} />)}
-          </View>
+          </Animated.View>
         </View>
       )}
       {/* The shot controls sit inside the safe area where shotLayout puts them. */}
@@ -573,8 +581,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {net && <LiveChat live={net} open={talk} close={() => setTalk(false)} hide={noTalk} table={{ top: view.oy + 8, left: view.ox, width: (view.land ? P.L : P.W) * view.s }} at={cardAt} />}
       {/* Paused: drawn last, so the card and its ground take every touch and no control or aim works behind them. Leaving ends the match. */}
       {paused && (
-        <View style={[styles.sheet, styles.dim]} onStartShouldSetResponder={() => true}>
-          <View style={styles.card} accessibilityViewIsModal>
+        <View style={styles.sheet} onStartShouldSetResponder={() => true}>
+          {/* The ground fades in as its own layer: the catcher above is there from the first frame (iOS gives no touch to a clear view). */}
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Paused</Text>
             {!L && (race > 1 || tour) && (
               <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>
@@ -594,7 +604,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
             </>
               : CLIP ? <Act label="Get the full game" onPress={fullGame} />
               : <Act label={tour ? 'Bracket' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : 'Leave match'} onPress={() => { if (vs && !tour) matchLeft(); onQuit(); }} />}
-          </View>
+          </Animated.View>
         </View>
       )}
     </View>

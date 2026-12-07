@@ -518,4 +518,9 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
   }
 }
 
+// /play's Skia (3.25 MB gzipped), fetched when the page is idle so the free match opens without the wait. Its cache
+// header (_headers: max-age=0, must-revalidate) makes /play ask again, and an unchanged file comes back as a 304.
+// Not on iPhone or iPad (Safari ignores rel=prefetch, and the App Store leads there), with data saver on, or on a connection slower than 4g.
+const c = navigator.connection; if (document.documentElement.dataset.os !== 'ios' && !c?.saveData && (c?.effectiveType ?? '4g') === '4g') addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: '/play/canvaskit.wasm' }))));
+
 requestAnimationFrame(frame);

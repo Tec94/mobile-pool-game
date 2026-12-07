@@ -16,11 +16,7 @@ export const feel = (f: () => Promise<void>) => { if (Platform.OS !== 'web') f()
 // Text with the cap every label in the game has on the system text size.
 export const Txt = (p: TextProps) => <Text maxFontSizeMultiplier={1.3} {...p} />;
 
-// A count with thousands commas: 4,320 XP.
-export const num = (x: number) => x.toLocaleString('en-US');
-// A count for the top strip's chips: from a million on, 1.23M; narrow (portrait), from 10,000 on, 25K or 25.4K, and
-// from 100,000 on no decimal (250K). Always floored: a player never sees more than they have.
-export const short = (x: number, narrow = false) => (x >= 1e6 ? `${(Math.floor(x / 1e4) / 100).toFixed(2)}M` : narrow && x >= 1e5 ? `${Math.floor(x / 1e3)}K` : narrow && x >= 1e4 ? `${Math.floor(x / 100) / 10}K` : num(x));
+export { num, short } from './count'; // pure, so src/ui/count.test.mjs checks them
 
 type A11y = Pick<React.ComponentProps<typeof Pressable>, 'accessible' | 'accessibilityLabel' | 'accessibilityRole' | 'accessibilityState' | 'accessibilityHint' | 'accessibilityValue' | 'aria-checked' | 'hitSlop'>;
 export interface SlabProps extends A11y {

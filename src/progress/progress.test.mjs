@@ -587,6 +587,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([both.saved, both.diamonds, b.profile().xp, onDisk()], [true, 0, 820, [820, S(10, 3)]], 'the profile cannot go back: its pay is held and said saved (or the caller pays its record again); the level\'s diamonds stay owed');
   globalThis.__fail = undefined;
   eq([b.award({ xp: 1, coins: 0 }).saved, onDisk()[1]], [true, S(15, 4)], 'and go out at the next pay');
+  disk.set('stash.json', JSON.stringify({ diamonds: 15, paid: 4, pieces: { a: 2 }, case: 7 })); // a later app's fields
+  const c = await app(); c.award({ xp: 2000, coins: 0 });
+  eq(JSON.parse(disk.get('stash.json')).pieces, { a: 2 }, 'a level-up writes back the stash fields this app does not know');
+  eq(JSON.parse(disk.get('stash.json')).case, 7, 'all of them');
   ok('a level-up\'s diamonds are saved with its pay, once');
 }
 { // a cue level-up and an unlock by pieces change both files: saved together, or neither, across any one failed write

@@ -71,6 +71,7 @@ export function gain(p: Profile, pay: Pay) {
 // The level line of the results card, one line so a level-up makes the card no taller: the level and the XP into
 // it, or the level-up with its coins and the cue the level gave (the last one, if a jump passed two). diamonds = what the
 // pay added to the stash (progress.ts award): said when there are any, level-up or not.
+// shortcut: ◆ is not in the app's fonts and falls back to the system font; the loot kit's diamond mark replaces it when the results drops row lands.
 export function levelNote({ profile, from, to, bonus, diamonds = 0 }: ReturnType<typeof gain> & { diamonds?: number }) {
   const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '', d = diamonds > 0 && `+${diamonds} ◆`;
   if (to === from) return [`Level ${level}`, d, xp].filter(Boolean).join(' · ');
