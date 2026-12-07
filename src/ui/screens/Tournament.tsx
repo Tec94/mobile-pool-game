@@ -198,7 +198,7 @@ function Card({ run, next, peek, abandon, play, again }: { run: Run; next: numbe
   const tag = peek === foe || peek < 0 ? 'Next opponent' : run.res.some((r, m) => r && sides(run, m).some((i, s) => i === peek && r.w !== s)) ? 'Knocked out' : 'Still in';
   const sc = run.live?.score; // a match left part way: its frames so far, yours first
   return (
-    <Slab paint={DARK} face={styles.card}>
+    <Slab paint={DARK} style={land && styles.shrink} face={[styles.card, land && styles.shrink]}>{/* a short column squeezes the Gaps, not Play off the foot */}
       <View style={styles.row}>
         {panelW >= 270 && <Txt style={styles.head}>{roundName(run, next)}</Txt>}<View style={{ flex: 1 }} />{/* a narrow card: the bracket heads already name the round */}
         <Chip name={`This round pays times ${stakes(run, next)}`}>{`Pays ×${stakes(run, next)}`}</Chip>
@@ -265,6 +265,7 @@ const styles = StyleSheet.create({
   score: { minWidth: 18, height: 18, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
   scoreText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, ...TYPE.num },
   card: { padding: 12, gap: 12 },
+  shrink: { flexShrink: 1, minHeight: 0 },
   end: { fontFamily: FONT.display, fontSize: 26, lineHeight: 30, color: C.chalk, textAlign: 'center' },
   foe: { fontFamily: FONT.display, fontSize: 26, lineHeight: 30, color: C.chalk, flexShrink: 1 },
   nick: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk, opacity: 0.7 },
