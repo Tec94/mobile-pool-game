@@ -76,6 +76,12 @@ test('no RevenueCat key: fails closed (503); off (tests, local dev): spent with 
   assert.deepEqual(seen, []);
 });
 
+test('a key set with a BOM or a newline (a PowerShell pipe) still authorizes: the header is the bare key', async t => {
+  const seen = stub(t), { env } = await setup({ RC_SECRET: '\uFEFFsk_test\r\n' });
+  assert.deepEqual(await gift(env, { id: X, code: CODE }), [200, { ok: true }]);
+  assert.deepEqual(seen.map(c => c[3]), ['Bearer sk_test', 'Bearer sk_test']);
+});
+
 test('guesses are rate limited as link codes are (REDEEM)', async t => {
   stub(t); const { env } = await setup({ REDEEM: { limit: async () => ({ success: false }) } });
   assert.deepEqual(await gift(env, { id: X, code: CODE }), [429, { error: 'slow' }]);
