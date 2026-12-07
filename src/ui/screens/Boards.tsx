@@ -2,10 +2,10 @@
 // Streak and Scenarios hold only clears the server replayed; Cup wins and Unbeaten are self-reported, so only friends
 // see them, and the screen says so. Fits without scrolling: as many rows as the space holds, kept around the player's
 // own (src/online/boards.ts fit). A row shows the name others see and the public id, never the secret id. Weekly is
-// this week's table (src/online/week.ts) or last week's, and opens the table to play. Ranked (#256) is ranked 8-ball,
-// ordered by season points that stay hidden: each row shows its tier over how far through it (src/online/rating.ts), a
-// cell narrower than a score in the display face, so the public id keeps its width at 375 pt; and the player's badge
-// from last season.
+// this week's table (src/online/week.ts) or last week's, and opens the table to play. Ranked 8 (#256) and Ranked 9
+// (#264) are ranked 8-ball and 9-ball, each ordered by season points that stay hidden: each row shows its tier over how
+// far through it (src/online/rating.ts), a cell narrower than a score in the display face, so the public id keeps its
+// width at 375 pt; and the player's badge from last season.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { boardCall, reportSelf, sendClears, weekCall } from '../../online/device';
@@ -19,7 +19,8 @@ import { Row, Shell, useFrame } from '../shell';
 import { num, Txt } from '../slab';
 
 const BOARDS: [Board, string, string][] = [
-  ['daily', 'Daily', 'Daily Tables cleared on their day'], ['ranked8', 'Ranked', 'Ranked 8-ball this season: each tier, and how far through it'], ['streak', 'Streak', 'Longest run of Daily Tables, each cleared on its day'],
+  ['daily', 'Daily', 'Daily Tables cleared on their day'], ['ranked8', 'Ranked 8', 'Ranked 8-ball this season: each tier, and how far through it'],
+  ['ranked9', 'Ranked 9', 'Ranked 9-ball this season: each tier, and how far through it'], ['streak', 'Streak', 'Longest run of Daily Tables, each cleared on its day'],
   ['week', 'Weekly', 'One rack a week for all, on the House Cue: most balls in one visit, then fewest shots'],
   ['scen', 'Scenarios', 'Scenarios cleared'], ['cups', 'Cup wins', 'AI cups won'], ['unbeaten', 'Unbeaten', 'Wins in a row against Hustler or harder, as the Unbeaten feat counts them (to 5)'],
 ];
@@ -43,10 +44,10 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
   }, [b, view, n, tries, last]);
   useEffect(() => { if (b === 'week') { setWk(null); weekCall().then(setWk); } }, [b, tries]); // each time, so a new week after Monday 00:00 UTC is played
 
-  const [, , about] = BOARDS.find(x => x[0] === b)!;
-  const empty = view === 'me' ? (b === 'ranked8' ? 'Play a ranked match to get on this board.' : b === 'week' ? (last ? 'You did not play last week\'s table.' : 'Play the weekly table to get on this board.') : 'Clear a table online to get on this board.') : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
+  const [, , about] = BOARDS.find(x => x[0] === b)!, rank = b === 'ranked8' || b === 'ranked9';
+  const empty = view === 'me' ? (rank ? 'Play a ranked match to get on this board.' : b === 'week' ? (last ? 'You did not play last week\'s table.' : 'Play the weekly table to get on this board.') : 'Clear a table online to get on this board.') : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
   // A weekly score is balls and shots (week.ts split): "9 in 4".
-  const said = (score: number) => { if (b === 'ranked8') return ['', shownPts(score)]; if (b !== 'week') return [num(score), `${score}`]; const v = split(score); return v ? [`${v[0]} in ${v[1]}`, `${v[0]} balls in ${v[1]} shots`] : ['Lost', 'rack lost']; };
+  const said = (score: number) => { if (rank) return ['', shownPts(score)]; if (b !== 'week') return [num(score), `${score}`]; const v = split(score); return v ? [`${v[0]} in ${v[1]}`, `${v[0]} balls in ${v[1]} shots`] : ['Lost', 'rack lost']; };
   const line = (r: Entry) => (
     <View key={r.pid} accessible accessibilityLabel={`${place(r)}, ${r.name}${r.me ? ', you' : ''}, player id ${r.pid.split('').join(' ')}, ${said(r.score)[1]}`} style={[styles.row, r.me && styles.me]}>
       <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.place, r.me && styles.ink]}>{place(r)}</Txt>
@@ -54,7 +55,7 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
         <Txt numberOfLines={1} style={[styles.name, r.me && styles.ink]}>{r.name}</Txt>
         <Txt numberOfLines={1} style={[styles.pid, r.me && styles.ink]}>{`#${spaced(r.pid)}`}</Txt>
       </View>
-      {b === 'ranked8' ? <View style={styles.tier}>
+      {rank ? <View style={styles.tier}>
         <Txt numberOfLines={1} style={[styles.name, r.me && styles.ink]}>{tierOf(r.score)}</Txt>
         {inTier(r.score) !== null && <Txt numberOfLines={1} style={[styles.pid, r.me && styles.ink]}>{`${inTier(r.score)}%`}</Txt>}
       </View> : <Txt style={[styles.score, r.me && styles.ink]}>{said(r.score)[0]}</Txt>}
@@ -68,7 +69,7 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
           <Row gap={6}>{(SELF[b] ? VIEWS.slice(2) : VIEWS).map(([id, label]) => <Btn key={id} label={label} on={view === id} onPress={() => setView(id)} />)}</Row>
           <Txt style={styles.about}>{about}</Txt>
           {SELF[b] && <Txt style={styles.self}>Self-reported: not checked by the server, so only friends see it.</Txt>}
-          {b === 'ranked8' && <Txt style={styles.about}>{`Season ${seasonOf(Date.now())}${got && typeof got === 'object' && got.badge !== undefined ? ` · last season ${tierOf(got.badge)}` : ''}`}</Txt>}
+          {rank && <Txt style={styles.about}>{`Season ${seasonOf(Date.now())}${got && typeof got === 'object' && got.badge !== undefined ? ` · last season ${tierOf(got.badge)}` : ''}`}</Txt>}
           {b === 'week' && <>
             <Row gap={6}>
               <Btn label="This week" on={!last} onPress={() => setLast(false)} /><Btn label="Last week" on={last} onPress={() => setLast(true)} />

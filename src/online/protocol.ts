@@ -5,7 +5,7 @@ import { type CueId, CUES } from '../progress/cues.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 10;
+export const PROTOCOL = 11;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -156,8 +156,8 @@ export interface Me { pid: string; code: string; name: string; band: string; nam
 
 // The boards (#257, site/worker.js boards()), JSON over POST like the profile. true = self-reported (the AI cup wins and
 // the Unbeaten streak): shown to friends only. The others hold only clears the server replayed (src/online/clear.ts).
-// ranked8 = the season points of ranked 8-ball (#256), written by the match server.
-export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true, week: false, ranked8: false } as const;
+// ranked8, ranked9 = the season points of ranked 8-ball (#256) and 9-ball (#264), written by the match server.
+export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true, week: false, ranked8: false, ranked9: false } as const;
 export type Board = keyof typeof BOARDS;
 export type View = 'top' | 'me' | 'friends';
 export const VIEWS: readonly View[] = ['top', 'me', 'friends'];

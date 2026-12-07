@@ -111,8 +111,9 @@ export type Live = ReturnType<typeof useNet>;
 // closed once the AI match starts. In the background the app leaves the queue (a match found then would wait on a player
 // not there) and searches again back in front; the server keeps the wait. A 'ping' every 15 s keeps the queue server
 // counting the app as live (worker.js Queue), and finds a socket that died with no close (a network change): no pong by
-// the next ping, it counts as dropped. A tick every second moves the search's clock. ranked = the ranked queue (#256).
-export function useQueue(ranked = false) {
+// the next ping, it counts as dropped. A tick every second moves the search's clock. ranked = the game of the ranked
+// queue to search (8 #256, 9 #264); 0 = the quick queue.
+export function useQueue(ranked: 0 | 8 | 9 = 0) {
   const ref = useRef<Search | null>(null), [q, setQ] = useState(() => (ref.current = search({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id }, Date.now())));
   const ws = useRef<WebSocket | null>(null);
   const feed = useRef((m: QueueIn) => {
@@ -122,7 +123,7 @@ export function useQueue(ranked = false) {
   }).current;
   useEffect(() => {
     let live = true, away = false, owed = false, again: ReturnType<typeof setTimeout> | undefined; // owed: a ping not answered yet
-    const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/queue${ranked ? '?q=ranked' : ''}`; // the web app: its own host
+    const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/queue${ranked ? `?q=${ranked === 9 ? 'ranked9' : 'ranked'}` : ''}`; // the web app: its own host
     const lost = (s: WebSocket, code: number) => {
       if (!live || ws.current !== s) return;
       feed({ t: 'closed', code });

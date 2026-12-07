@@ -32,8 +32,8 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it; live = play a live match by its code;
-// playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play the quick queue's unrated AI match
-type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: () => void; screen: Screen };
+// playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game
+type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; screen: Screen };
 export function Menus(p: All) {
   return <ChalkCount.Provider value={p.daily.chalk.charges}>{page(p)}</ChalkCount.Provider>;
 }

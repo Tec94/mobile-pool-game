@@ -889,8 +889,8 @@ async function boards(path, body, env, say) {
       return say({ error: 'day' }, 409);
     return say({ ok: true });
   }
-  // The ranked board (#256) adds the player's season badge: the points they ended last season on.
-  const badge = b === 'ranked8' ? await DB.prepare('SELECT pts FROM badges WHERE pid = ? AND game = 8 AND season = ?').bind(me.pid, seasonOf(now) - 1).first('pts') : null;
+  // A ranked board (ranked8 #256, ranked9 #264) adds the player's season badge of its game: the points they ended last season on.
+  const badge = b.startsWith('ranked') ? await DB.prepare('SELECT pts FROM badges WHERE pid = ? AND game = ? AND season = ?').bind(me.pid, +b.slice(6), seasonOf(now) - 1).first('pts') : null;
   const out = (rows, place = () => ({})) => say({ board: b, self: BOARDS[b], rows: rows.map(r => ({ pid: r.pid, name: shown(r), score: r.score, ...place(r), ...(r.pid === me.pid && { me: true }) })), ...(badge !== null && { badge: Math.round(badge) }) });
   const bk = b === 'week' ? `week:${weekKey(body.last ? now - WEEK : now)}` : b; // the weekly board's rows are kept by week: this one, or last (scheduled drops older ones)
   const desc = 'ORDER BY s.score DESC, s.t DESC, s.pid DESC';
@@ -962,11 +962,12 @@ async function match(req, env) {
   server.accept(); server.send(JSON.stringify({ t: 'error', error, message: ERR[error] })); server.close(k ? 1011 : 4400, error);
   return new Response(null, { status: 101, webSocket: client });
 }
-// GET /api/queue with Upgrade: websocket: the socket to the quick queue (Queue below); ?q=ranked, the ranked queue's (#256).
+// GET /api/queue with Upgrade: websocket: the socket to the quick queue (Queue below); ?q=ranked, the ranked 8-ball
+// queue's (#256); ?q=ranked9, the ranked 9-ball queue's (#264).
 async function queue(req, env) {
   const q = new URL(req.url).searchParams.get('q');
-  if (q !== null && q !== 'ranked') return refuse('queue', 400);
-  return (await upgrade(req, env)) ?? env.QUEUE.get(env.QUEUE.idFromName(q ? RANKED : QUEUE)).fetch(req);
+  if (q !== null && !Object.hasOwn(RANKED, q)) return refuse('queue', 400);
+  return (await upgrade(req, env)) ?? env.QUEUE.get(env.QUEUE.idFromName(q ? `ranked${RANKED[q]}` : QUEUE)).fetch(req);
 }
 
 // The match server (#249): one Durable Object a match, named by its code. It is the referee: it keeps the official table
@@ -1027,15 +1028,21 @@ const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }
 const alive = (ctx, w) => Math.max(ctx.getWebSocketAutoResponseTimestamp(w)?.getTime() ?? 0, w.deserializeAttachment()?.at ?? 0) > Date.now() - STALE_MS;
 // The close handshake (Match webSocketClose says why). 1005 and 1006 are not sendable.
 const closed = (ws, code, reason) => { if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close(); };
-// Ranked (#256). Each player's rating row for a game, START (season points on 1500) for one with none.
-const ratingsOf = async (DB, pids, game) => {
-  const { results } = await DB.prepare(`SELECT pid, r, rd, vol, pts FROM ratings WHERE game = ? AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
-  return pids.map(p => results.find(x => x.pid === p) ?? { ...START, pts: START.r });
+// Ranked (#256). Each player's rating row for a game, START (season points on 1500) for one with none. A player with no
+// 9-ball row starts from their 8-ball row, season points with it (#264), its deviation raised to SEED_RD at least: skill
+// at 8-ball is a guess at 9-ball. The first rated 9-ball game writes that row on, in the season of now: so an 8-ball row
+// of an older season (not rolled by the cron yet) gives its points soft-reset as the cron does, half as far from 1500.
+const SEED_RD = 200;
+const ratingsOf = async (DB, pids, game, now = Date.now()) => {
+  const { results } = await DB.prepare(`SELECT pid, game, r, rd, vol, pts, season FROM ratings WHERE game IN (8, ?) AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
+  const seed = row => row && { ...row, rd: Math.max(row.rd, SEED_RD), pts: row.season < seasonOf(now) ? 1500 + (row.pts - 1500) / 2 : row.pts };
+  return pids.map(p => results.find(x => x.pid === p && x.game === game) ?? seed(results.find(x => x.pid === p)) ?? { ...START, pts: START.r });
 };
-// The pair's UTC day of ms (a < b, as rated keeps them) and the code of the match rated for it that day, if any.
-const pairDay = async (DB, pids, ms) => {
+// The pair's UTC day of ms (a < b, as rated keeps them) and the code of the match of game rated for it that day, if any:
+// each game's ladder caps the pair on its own (#264).
+const pairDay = async (DB, pids, game, ms) => {
   const day = new Date(ms).toISOString().slice(0, 10), [a, b] = [...pids].sort();
-  return { a, b, day, had: await DB.prepare('SELECT code FROM rated WHERE a = ? AND b = ? AND day = ?').bind(a, b, day).first('code') };
+  return { a, b, day, had: await DB.prepare('SELECT code FROM rated WHERE a = ? AND b = ? AND game = ? AND day = ?').bind(a, b, game, day).first('code') };
 };
 // A ranked result's rating: Glicko-2 for both (rating.ts, a period a game) and season points that follow it, the ranked
 // board's score with them, and the pair's day taken, all as of now = when the match ended (so a write retried after
@@ -1044,15 +1051,17 @@ const pairDay = async (DB, pids, ms) => {
 // day is played and kept, unrated). A pair taken by this match already (an earlier write that D1 took, whose 'ended'
 // the object then lost) answers the points as they are. Any end counts: played out, conceded, or forfeit (a player gone
 // past the grace, or closed out by refused steps); a match never ended is never rated.
-// shortcut: two ranked matches of one player that end at the same moment both rate from the same row, and the later
-// write wins; read and write the row in one statement if players ever hold two ranked matches at once.
+// A player may hold a ranked 8-ball and a ranked 9-ball match at once (#264): safe, as each writes its own (pid, game)
+// row under its own game's pair cap; a concurrent 8-ball result only changes which valid seed a first 9-ball game reads.
+// shortcut: two ranked matches of one player in one game that end at the same moment both rate from the same row, and
+// the later write wins; read and write the row in one statement if players ever hold two such matches at once.
 async function rated(DB, code, pids, game, winner, now) {
-  const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, now), ratingsOf(DB, pids, game)]);
+  const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, game, now), ratingsOf(DB, pids, game, now)]);
   if (had) return { list: [], pts: had === code ? was.map(x => Math.round(x.pts)) : undefined };
   const next = was.map((me, k) => { const g = glicko(me, [[was[1 - k], +(winner === k)]]); return { ...g, pts: follow(me.pts, me.r, g.r) }; });
   return {
     pts: next.map(x => Math.round(x.pts)),
-    list: [DB.prepare('INSERT INTO rated (a, b, day, code) VALUES (?, ?, ?, ?)').bind(a, b, day, code), ...next.flatMap((x, k) => [
+    list: [DB.prepare('INSERT INTO rated (a, b, game, day, code) VALUES (?, ?, ?, ?, ?)').bind(a, b, game, day, code), ...next.flatMap((x, k) => [
       DB.prepare('INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (pid, game) DO UPDATE SET r = excluded.r, rd = excluded.rd, vol = excluded.vol, pts = excluded.pts')
         .bind(pids[k], game, x.r, x.rd, x.vol, x.pts, seasonOf(now)),
       DB.prepare('INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t').bind(`ranked${game}`, pids[k], Math.round(x.pts), -now)])],
@@ -1311,7 +1320,7 @@ export class Match {
       const chat = rows.every(r => TEENS.includes(r?.band)) && await friendly(DB, ...pids) ? 'free' : 'preset';
       // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.
       // muted (by reports) is read here once: a player muted during the match types on until the next one.
-      const ranked = row.ranked ? (await ratingsOf(DB, pids, row.game)).map(x => Math.round(x.pts)) : null, unrated = !!row.ranked && !!(await pairDay(DB, pids, Date.now())).had;
+      const ranked = row.ranked ? (await ratingsOf(DB, pids, row.game)).map(x => Math.round(x.pts)) : null, unrated = !!row.ranked && !!(await pairDay(DB, pids, row.game, Date.now())).had;
       if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, chat, muted: rows.map(r => !!r?.muted), log: [], table: begin(setup), async: !!row.async, cup: row.cup, wo: row.cup && !row.async ? row.created + SHOW_MS : null, ranked, unrated });
     }
     // A cup match (#262): the seat came, for the walkover of a match a player never opened (cup.ts walkover), only while
@@ -1400,7 +1409,8 @@ export class Match {
 // shortcut: a player who goes after the match is sent (the app leaves the queue in the background, so only in the
 // moment between) leaves the other on "Waiting for your opponent" until they leave it; end a queue match whose player
 // never came when players report it.
-const QUEUE = 'quick8', RANKED = 'ranked8', TICK = 2000;
+// RANKED = the ranked queues' game by their ?q (each its own object, ranked8 and ranked9).
+const QUEUE = 'quick8', RANKED = { ranked: 8, ranked9: 9 }, TICK = 2000;
 // A socket with no hello by HELLO_MS is let go, and one whose hello is still being checked by STUCK_MS (D1 has no timeout).
 const HELLO_MS = 10_000, STUCK_MS = 30_000;
 const TAKEN_MS = 15_000; // a pair being made longer (D1 hung) no longer holds its players: a leave is answered
@@ -1423,7 +1433,7 @@ export class Queue {
     if (this.ctx.getWebSockets().filter(w => w.readyState === OPEN).length >= CAP) return Response.json({ error: 'full' }, { status: 429, headers: API });
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ at: Date.now(), ranked: new URL(req.url).searchParams.get('q') === 'ranked' }); // the ranked queue's object has only ranked sockets
+    server.serializeAttachment({ at: Date.now(), ranked: RANKED[new URL(req.url).searchParams.get('q')] ?? 0 }); // the game: a ranked queue's object has only its ranked sockets
     return new Response(null, { status: 101, webSocket: client });
   }
   // Sockets with no hello in HELLO_MS, or with their hello checked longer than STUCK_MS, are let go: the app tries again.
@@ -1463,7 +1473,7 @@ export class Queue {
       me = await this.env.DB.prepare("SELECT p.pid, p.terms, json_extract(s.data, '$.profile') AS profile FROM players p LEFT JOIN saves s ON s.id = p.id WHERE p.id = ?").bind(id).first();
       if (me?.terms !== TERMS) return no('terms');
       if (!(await unlocked(this.env, id))) return no('locked');
-      if (at?.ranked) [me.rating] = await ratingsOf(this.env.DB, [me.pid], 8);
+      if (at?.ranked) [me.rating] = await ratingsOf(this.env.DB, [me.pid], at.ranked);
       const was = await this.ctx.storage.get(`p:${me.pid}`);
       if (ws.readyState !== OPEN) return; // gone while D1 and RevenueCat answered
       mine = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === OPEN && w.deserializeAttachment()?.pid === me.pid);
@@ -1472,7 +1482,7 @@ export class Queue {
       const now = Date.now(); since = was && !(now - was.gone > KEEP_MS) ? was.since : now;
       await this.ctx.storage.put(`p:${me.pid}`, { since });
     } catch { return no('down', 1011); }
-    ws.serializeAttachment({ at: Date.now(), pid: me.pid, since, ...(me.rating ? { r: me.rating.r, rd: me.rating.rd } : { level: levelIn(me.profile) }) });
+    ws.serializeAttachment({ at: Date.now(), pid: me.pid, since, ...(me.rating ? { r: me.rating.r, rd: me.rating.rd, game: at.ranked } : { level: levelIn(me.profile) }) });
     // The player's older socket (half dead after a network change, or another screen) is closed for good.
     for (const w of mine) { send(w, { t: 'error', error: 'replaced', message: QERR.replaced }); await this.out(w, 4400, 'replaced'); }
     return this.pair();
@@ -1503,9 +1513,9 @@ export class Queue {
     const DB = this.env.DB, code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0], now = Date.now();
     set(a, 'taken', now); set(b, 'taken', now); // a leave now waits for the match
     try {
-      const ranked = a.deserializeAttachment().r !== undefined;
-      await run(DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, accepted, ranked) VALUES (?, ?, ?, 8, 1, 1, ?, ?, ?, ?, ?)')
-        .bind(code, a.deserializeAttachment().pid, b.deserializeAttachment().pid, statsFor(ranked ? 'ranked' : 'quick'), seed, now, now, +ranked));
+      const { game = 8 } = a.deserializeAttachment(), ranked = a.deserializeAttachment().r !== undefined;
+      await run(DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, accepted, ranked) VALUES (?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?)')
+        .bind(code, a.deserializeAttachment().pid, b.deserializeAttachment().pid, game, statsFor(ranked ? 'ranked' : 'quick'), seed, now, now, +ranked));
       if (a.readyState !== OPEN || b.readyState !== OPEN) { // the other waits on
         // Not kept: an accepted match lets each report the other (friends()). Logged if the delete fails, as no one plays it.
         await run(DB.prepare('DELETE FROM matches WHERE code = ?').bind(code)).catch(e => console.error('queue: match', code, 'not taken back:', e?.message));
