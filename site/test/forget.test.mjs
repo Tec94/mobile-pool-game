@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import worker from '../worker.js';
 import { d1 } from './d1.mjs';
 import { TERMS } from '../../src/online/protocol.ts';
+import { generated } from '../../src/online/names.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open(), REDEEM: open() } }; };
@@ -97,19 +98,20 @@ test('a save or profile racing the deletion lands nothing', async () => {
   await racing('/api/profile', { id: X, terms: TERMS, band: 'adult' }, 'players');
 });
 
-// A started friend cup of the host Y and X, C, D (#262), each with a push token: Expo's API is a stub of global fetch.
-async function cupOn(t) {
-  const s = setup(), sent = [];
+// A started friend cup of the host h (Y unless given) and the rest of Y, X, C, D (#262), each with a push token: Expo's
+// API is a stub of global fetch.
+async function cupOn(t, h = 'Y') {
+  const s = setup(), sent = [], ks = h + 'YXCD'.replace(h, ''), H = h.repeat(26);
   t.mock.method(globalThis, 'fetch', async (url, init) => { const body = JSON.parse(init.body); sent.push(...body); return Response.json({ data: body.map(() => ({ status: 'ok' })) }); });
   const ps = {};
-  for (const k of 'YXCD') {
+  for (const k of ks) {
     ps[k] = await player(s.env, k.repeat(26), `Pl${k}`);
     await call(s.env, '/api/push', { id: k.repeat(26), token: `ExponentPushToken[${k}]`, platform: 'ios' });
-    if (k !== 'Y') await call(s.env, '/api/friend', { id: Y, add: ps[k].code });
+    if (k !== h) await call(s.env, '/api/friend', { id: H, add: ps[k].code });
   }
-  const [, { cup }] = await call(s.env, '/api/cup', { id: Y, make: { game: 8, best: 1, callAll: false, to: ['X', 'C', 'D'].map(k => ps[k].pid) } });
-  for (const k of 'XCD') await call(s.env, '/api/cup', { id: k.repeat(26), accept: cup });
-  await call(s.env, '/api/cup', { id: Y, start: cup });
+  const [, { cup }] = await call(s.env, '/api/cup', { id: H, make: { game: 8, best: 1, callAll: false, to: [...ks.slice(1)].map(k => ps[k].pid) } });
+  for (const k of ks.slice(1)) await call(s.env, '/api/cup', { id: k.repeat(26), accept: cup });
+  await call(s.env, '/api/cup', { id: H, start: cup });
   const rows = () => s.db.prepare('SELECT * FROM matches WHERE cup = ? ORDER BY slot').all(cup).map(r => ({ ...r }));
   const end = (code, winner) => s.db.prepare('UPDATE matches SET winner = ?, ended = ?, came = 3 WHERE code = ?').run(winner, Date.now(), code);
   const view = async () => (await call(s.env, '/api/cups', { id: Y }))[1].cups.find(c => c.cup === cup);
@@ -135,4 +137,13 @@ test('a cup match the account would play later is lost at once when it is made',
   s.end(other.code, 0);
   const v = await s.view(), final = s.rows().find(r => r.slot === 2);
   assert.deepEqual([v.state, v.res[2]?.w, final.ended !== null], ['over', final.host === s.x ? 1 : 0, true], 'the final is the other player\'s');
+});
+
+test('a cup under way keeps only the account\'s public id: its seat, lost and quit, its matches there, and the cup it hosts', async t => {
+  const s = await cupOn(t, 'X');
+  assert.deepEqual(await call(s.env, '/api/forget', { id: X }), [200, { ok: true }]);
+  assert.deepEqual(holding(s.db, X, s.x, 'x@example.com'), { ...Object.fromEntries(Object.keys(BY).map(t => [t, 0])), matches: 1, cups: 1, cup_players: 1 },
+    'the one exception to nothing left (delete.html says so)');
+  assert.deepEqual(s.db.prepare('SELECT quit FROM cup_players WHERE pid = ?').get(s.x).quit, 1);
+  assert.equal((await s.view()).entrants.find(e => e.pid === s.x).name, generated(s.x), 'a made-up name, not theirs');
 });
