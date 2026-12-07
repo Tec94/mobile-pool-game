@@ -1,4 +1,4 @@
-// Progress between devices with no login (crossplatform spec, sections 1 and 3): the account, the five save files as one
+// Progress between devices with no login (crossplatform spec, sections 1 and 3): the account, the save files (FILES) as one
 // bundle, and the push, pull and link flows. Pure, with the files, the server and the screen passed in (src/account/sync.ts
 // gives the real ones), so every data-safety rule has a test in account.test.mjs.
 

@@ -4,7 +4,6 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 
 // diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
 export interface Stash { diamonds: number; paid: number }
-export const NEW_STASH: Stash = { diamonds: 0, paid: 1 };
 
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
 // The stash from the saved text, like readProfile: a value that is missing, of the wrong type or out of range takes its

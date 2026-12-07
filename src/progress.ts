@@ -1,4 +1,4 @@
-// The player's progress for the app: the profile, loaded once, and the pay of a finished match. The model is in src/progress/.
+// The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
 import { cupOwe, type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
 import { cueGain, cueStats, masteryNote } from './progress/mastery';
@@ -16,7 +16,7 @@ export const passPlayPay = (day: string, lost: string) => passPlay(profile(), da
 let me: Profile | null = null, damaged = false, bag: Stash | null = null, bagHurt = false;
 const load = () => { const l = loadProfile(); damaged = l.damaged; return l.data; };
 export const profile = () => (me ??= load());
-// The stash (src/progress/stash.ts), loaded once the same way. Saved only with the profile's pay (award).
+// The stash (src/progress/stash.ts), loaded once the same way. Saved with a level-up's pay (award) and by Start again.
 export const stash = () => (bag ??= (l => ((bagHurt = l.damaged), l.data))(loadStash()));
 // A pull wrote new files (src/account/sync.ts): the next read loads them.
 export const reloadProfile = () => { me = null; bag = null; };

@@ -1,12 +1,11 @@
 // Run: npm test   (the stash: the economy's own save file, read as tolerantly as the profile)
 import assert from 'node:assert';
-import { levelPay, NEW_STASH, readStash } from './stash.ts';
+import { levelPay, readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8 }, 'a saved stash reads back');
-for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), NEW_STASH, `no stash or a damaged one (${t}): a new one`);
-eq(NEW_STASH, { diamonds: 0, paid: 1 }, 'a new player has no diamonds, and level 1 needs none paid');
+for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), { diamonds: 0, paid: 1 }, `no stash or a damaged one (${t}): a new one, no diamonds, and level 1 needs none paid`);
 for (const d of ['5', -1, NaN, null, true, {}]) eq(readStash(JSON.stringify({ diamonds: d, paid: 3 })).diamonds, 0, `diamonds ${JSON.stringify(d)}: none`);
 eq([readStash('{"diamonds":1e12}').diamonds, readStash('{"diamonds":12.7}').diamonds], [1e9, 12], 'huge: held at 1e9; a fraction: whole');
 eq([readStash('{"paid":0}').paid, readStash('{"paid":-4}').paid, readStash('{"paid":99}').paid, readStash('{"paid":"7"}').paid], [1, 1, 50, 1], 'the paid level is a level, 1 to 50');
