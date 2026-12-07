@@ -2,7 +2,7 @@
 import { cupOwe, type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
 import { cueGain, masteryNote } from './progress/mastery';
-import { cueStats } from './progress/levels';
+import { cueStats, levelUp, pieceUnlock } from './progress/levels';
 import type { Stat } from './progress/cues';
 import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { levelPay, type Stash } from './progress/stash';
@@ -28,8 +28,8 @@ export const profileDamaged = () => (profile(), stash(), damaged || bagHurt);
 // Save the profile. false = not saved, and the profile in memory stays as on disk: the write failed, or the files on
 // the phone are damaged and the player has not chosen to start again, so they stay there to recover.
 export function keep(p: Profile) { if (profileDamaged() || !saveProfile(p)) return false; me = p; return true; }
-// Only after keep() saved: never over a damaged file.
-const keepStash = (s: Stash) => { if (!saveStash(s)) return false; bag = s; return true; };
+// Save the stash, as keep() saves the profile: never over a damaged file.
+const keepStash = (s: Stash) => { if (profileDamaged() || !saveStash(s)) return false; bag = s; return true; };
 // The player chose to start again over a damaged save: a new profile or stash is saved over each damaged one, and a good
 // one is not touched. A file stays damaged until its new one is saved, so a failed Start again keeps the Home alert.
 export function resetProfile() {
@@ -92,3 +92,17 @@ export function payCup(code: string, prize: Pay) {
   const o = cupOwe(profile(), code, prize);
   return o && award(o.owe, profile().cue, o.mark);
 }
+// A change to both files (a cue level-up, an unlock by pieces), saved as award() saves a pay (src/saves.ts payOnce): the
+// first file, then the second; the second not saved puts the first back. first = the file of what the player gets, so
+// two failed writes in a row can leave them that without its price, never the price paid for nothing. false = not
+// saved: memory stays as on disk.
+function keepBoth(both: { profile: Profile; stash: Stash } | null, stashFirst: boolean) {
+  if (!both) return false;
+  const p = profile(), s = stash();
+  return stashFirst ? payOnce(both.stash, s, keepStash, () => ({ saved: keep(both.profile) })).saved
+    : payOnce(both.profile, p, keep, () => ({ saved: keepStash(both.stash) })).saved;
+}
+// The next level of an owned cue (levels.ts levelUp): the level and the pieces in the stash, then the coins.
+export const levelUpCue = (id: CueId) => keepBoth(levelUp(profile(), stash(), id), true);
+// A cue for its pieces (levels.ts pieceUnlock): the cue in the profile, then the pieces.
+export const unlockByPieces = (id: CueId) => keepBoth(pieceUnlock(profile(), stash(), id), false);

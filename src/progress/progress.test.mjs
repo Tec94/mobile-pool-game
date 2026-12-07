@@ -591,3 +591,37 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([b.award({ xp: 1, coins: 0 }).saved, onDisk()[1]], [true, S(15, 4)], 'and go out at the next pay');
   ok('a level-up\'s diamonds are saved with its pay, once');
 }
+{ // a cue level-up and an unlock by pieces change both files: saved together, or neither, across any one failed write
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?levels${++fresh}`), onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  const start = (p, s) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, ...p })); disk.set('stash.json', JSON.stringify(s)); return onDisk(); };
+  const up = () => [start({ coins: 1000, owned: ['house', 'ironwood'] }, { pieces: { ironwood: 6 } }), app()];
+  { const [, a] = up(), b = await a;
+    eq([b.levelUpCue('ironwood'), onDisk()[0].coins, onDisk()[1].levels, onDisk()[1].pieces, b.ownStats('ironwood').power], [true, 850, { ironwood: 2 }, {}, 9], 'saved: 150 coins and 6 pieces for level 2, played at once (Power 9)');
+    eq([b.levelUpCue('ironwood'), onDisk()[0].coins], [false, 850], 'nothing to spend: nothing saved'); }
+  for (const f of ['stash.new.json', 'profile.new.json']) { // the stash is written first (the level), then the profile (the coins)
+    const [was, a] = up(), b = await a; globalThis.__fail = f;
+    eq([b.levelUpCue('ironwood'), onDisk(), [b.profile(), b.stash()]], [false, was, was], `${f} fails: neither file changed, on disk or in memory`);
+    globalThis.__fail = undefined;
+  }
+  { const [was, a] = up(), b = await a; let n = 0; globalThis.__fail = f => f === 'profile.new.json' || (f === 'stash.new.json' && ++n > 1); // the profile fails, then putting the stash back fails
+    const r = b.levelUpCue('ironwood'), [p, s] = onDisk();
+    eq([r, p.coins, s.levels.ironwood, b.stash().levels.ironwood, b.profile().coins], [false, was[0].coins, 2, 2, 1000], 'two writes fail: the level is kept without its coins (never the coins without the level); memory as on disk');
+    globalThis.__fail = undefined; }
+  const un = () => [start({ coins: 5 }, { pieces: { banker: 15 } }), app()];
+  { const [, a] = un(), b = await a;
+    eq([b.unlockByPieces('banker'), onDisk()[0].owned, onDisk()[1].pieces, onDisk()[0].coins], [true, ['house', 'banker'], {}, 5], 'an unlock by pieces: the cue, for 15 Banker pieces'); }
+  for (const f of ['profile.new.json', 'stash.new.json']) { // the profile first (the cue), then the stash (the pieces)
+    const [was, a] = un(), b = await a; globalThis.__fail = f;
+    eq([b.unlockByPieces('banker'), onDisk(), [b.profile(), b.stash()]], [false, was, was], `${f} fails: neither file changed`);
+    globalThis.__fail = undefined;
+  }
+  { const [was, a] = un(), b = await a; let n = 0; globalThis.__fail = f => f === 'stash.new.json' || (f === 'profile.new.json' && ++n > 1);
+    eq([b.unlockByPieces('banker'), onDisk()[0].owned, onDisk()[1].pieces, b.profile().owned], [false, ['house', 'banker'], was[1].pieces, ['house', 'banker']], 'two writes fail: the cue is kept with its pieces (never the pieces spent for nothing)');
+    globalThis.__fail = undefined; }
+  start({}, { pieces: { banker: 15 } }); disk.set('profile.json', '{oops');
+  const d = await app();
+  eq([d.unlockByPieces('banker'), disk.get('profile.json'), readStash(disk.get('stash.json')).pieces], [false, '{oops', { banker: 15 }], 'a damaged profile: nothing saved over it, nor the pieces spent');
+  ok('a cue level-up and an unlock by pieces save both files or neither');
+}
