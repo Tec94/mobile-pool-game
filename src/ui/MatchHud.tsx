@@ -165,7 +165,8 @@ function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: St
 // scoreboard in a race; beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
 // children: notes and the buttons. foot = a last line on the slab (the Rival's rating).
 // pay = the rows as shown (Fresh Chalk's ×2 already in) and their total; level = the player's whole XP before and after
-// the pay; drops = what the match dropped, real drops only: a level-up adds its own level tile, last (4 tiles at most).
+// the pay; drops = what the match dropped, real drops only: with them, a level-up adds its own level tile, last (4 tiles
+// at most). The Drops row is 88 pt: beside it a landscape phone has room for one line of notes before the sheet scrolls.
 // A gold sheet with pay plays the win (src/ui/loot/timeline.ts results): the slab lands, the pay deals in, coins fly to the
 // total and start the one count, which the totals and the XP bar ride; a tap skips to its end. Anything else is the quiet
 // sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
@@ -175,8 +176,9 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
   const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
-  const tiles: TileDrop[] = [...(drops ?? []).slice(0, up ? 3 : 4), ...(up ? [{ kind: 'level' as const, n: b.level }] : [])];
-  const [p] = useState(() => results({ win: gold && rows.length > 0, rows: rows.length, level: !!b, up, tiles: tiles.length, levelTile: up, reduced: calm })); // the plan is read at mount: later props do not replay it
+  const real = drops ?? [], lvTile = up && real.length > 0; // alone, a level-up adds no row: the level row says it, and the sheet with its notes must fit a 393 pt landscape phone
+  const tiles: TileDrop[] = lvTile ? [...real.slice(0, 3), { kind: 'level' as const, n: b.level }] : real.slice(0, 4);
+  const [p] = useState(() => results({ win: gold && rows.length > 0, rows: rows.length, level: !!b, up, tiles: tiles.length, levelTile: lvTile, reduced: calm })); // the plan is read at mount: later props do not replay it
   const w = p.kind === 'move' ? p : null; // the moving win; null = everything at its end from frame 0
   const t = useClock(Math.max(p.end, p.dead)), skipped = useSharedValue(false), liveAt = useSharedValue<number>(p.dead), faded = useSharedValue<number>(p.sheet.d);
   const live = useReached(t, liveAt), still = useReached(t, faded);
