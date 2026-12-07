@@ -10,7 +10,7 @@ import { Shell, useFrame } from '../shell';
 import { num, Txt, TYPE } from '../slab';
 import { CLIP } from '../../clip';
 import { MOVED } from '../../account/signin';
-import { loadLocal } from '../../online/device';
+import { loadLocal, saveLocal } from '../../online/device';
 import { SignIn } from './SignIn';
 
 // Settings > Account: progress between devices with no login (crossplatform spec, section 1). Everything fits the screen,
@@ -109,9 +109,10 @@ export function Account({ go }: Pick<Props, 'go'>) {
       <Act label="Use" off={busy || !key.trim()} onPress={() => call('key', () => cloud.load(key), take('key'))} />
     </Line>
     <KeyRow id={a.id} />
-    <Line label="Cloud save" say={sure ? 'Other linked devices put it back when they next play.' : line('delete')} ok={sure || say?.ok}>
-      <Act label={sure ? 'Tap again: delete' : 'Delete cloud save'} name={sure ? 'Tap again to delete the cloud save' : 'Delete cloud save'} paint={sure ? WARN : DARK} off={busy || !a.sync}
-        onPress={() => (sure ? call('delete', cloud.forget, () => { setCode(null); setSay({ at: 'delete', text: 'Cloud save deleted.', ok: true }); }) : setSure(true))} />
+    {/* Account deletion (#259), the same call the runout.win/delete page sends players to. Online asks the terms again after. */}
+    <Line label="Online account" say={sure ? 'Deletes your profile, friends, boards, sign-in and cloud save. Progress stays here.' : line('delete')} ok={sure || say?.ok}>
+      <Act label={sure ? 'Tap again: delete' : 'Delete account'} name={sure ? 'Tap again to delete your account' : 'Delete account'} paint={sure ? WARN : DARK} off={busy}
+        onPress={() => (sure ? call('delete', cloud.forget, () => { setCode(null); saveLocal({ ...loadLocal(), terms: 0 }); setSay({ at: 'delete', text: 'Account deleted.', ok: true }); }) : setSure(true))} />
     </Line>
   </View>;
   return (

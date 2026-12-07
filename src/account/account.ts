@@ -178,8 +178,9 @@ export function adopt(f: Found, io: Io) {
   if (replace(f.data, io, ks) && !damaged) io.keep({ ...io.acc(), rev: f.rev });
   return true;
 }
-// Delete the cloud save (and its codes). The id stays: it is the purchases' user id. Linking again pushes everything.
+// Delete the account (#259): the server deletes everything online of the id, and this device is signed out with sync off,
+// its progress kept. The id stays: it is the purchases' user id. Linking again pushes everything.
 export async function forget(io: Io): Promise<true | Fail> {
-  const a = io.acc(), r = await io.api('/api/forget', { id: a.id });
-  return r?.status === 200 ? (io.keep({ ...a, sync: false, rev: 0, dirty: true }), true) : fail(r);
+  const { login, merged, ...a } = io.acc(), r = await io.api('/api/forget', { id: a.id });
+  return r?.status === 200 ? io.keep({ ...a, sync: false, rev: 0, dirty: true }) || 'offline' : fail(r);
 }
