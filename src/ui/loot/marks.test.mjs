@@ -2,6 +2,7 @@
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { RARITY } from '../../theme.ts';
+import { VENUES as LADDER } from '../../progress/profile.ts';
 import { CASE, CASES, caseParts, MARKS, open, piece, ringed, shown, shut, TABS, VENUES } from './marks.ts';
 const require = createRequire(import.meta.url);
 const CK = await require('canvaskit-wasm/bin/full/canvaskit.js')({ locateFile: f => require.resolve('canvaskit-wasm/bin/full/' + f) });
@@ -50,5 +51,5 @@ const wild = r => piece([RARITY[r].face, RARITY[r].lip], RARITY[r].ink);
   ok('cases fit CASE; the shut and open pictures fit their crops; soft has 1 latch, hard and tour 2'); }
 { for (const [id, parts] of Object.entries(TABS)) inside(parts, 24, 24, 'tab ' + id);
   VENUES.forEach(v => inside(v.parts, 48, 48, v.name));
-  assert.strictEqual(VENUES.length, 6);
+  assert.deepStrictEqual(VENUES.map(v => v.name), LADDER.map(v => v[0]), 'VenueMark takes an index of the venue ladder');
   ok('tab marks fit 24 x 24, venue marks 48 x 48'); }

@@ -64,13 +64,13 @@ export const ringed = (id: keyof typeof EDGE, parts: readonly Part[], lip = EDGE
 // halves of a cue pressed into its lid, Tour = the same with cream end blocks that stand proud, two bands and two
 // handles, in the tournament's red.
 // shut, open = [y, height] of the still pictures; lid, inside, latch = the y each moving layer turns about.
-export const CASE = { w: 96, h: 76, shut: [36, 32], open: [12, 56], lid: 40, inside: 34, latch: 57 } as const;
+const BY = 40, BH = 18, LY = BY - BH - 6;
+export const CASE = { w: 96, h: 76, shut: [36, 32], open: [12, 56], lid: BY, inside: LY + BH, latch: BY + BH - 1 } as const;
 export const CASES: Record<CaseId, { name: string; face: string; lip: string; trim: string; lining: string; groove: string; r: number }> = {
   soft: { name: 'Soft Case', face: '#3F8A7C', lip: DARK[1], trim: CREAM[0], lining: '#DCE7E1', groove: '#5F7A72', r: 9 },
   hard: { name: 'Hard Case', face: '#9C6B43', lip: '#6B4526', trim: INK, lining: CREAM[0], groove: '#857A62', r: 3 },
   tour: { name: 'Tour Case', face: MODE.tour[0], lip: MODE.tour[1], trim: CREAM[0], lining: '#22282A', groove: '#7A8284', r: 3 },
 };
-const BY = 40, BH = 18, LY = BY - BH - 6;
 // the two halves of a cue, butt over shaft, each tapering to the right: grooves in the lining, pressed lines on a lid
 const halves = (y: number, col: string): [string, string][] => [[poly([14, y + 4.4], [82, y + 5.2], [82, y + 7.4], [14, y + 8.2]), col], [poly([14, y + 10.6], [82, y + 11.2], [82, y + 12.6], [14, y + 13.2]), col]];
 export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part[]; latch: Part[][] } {

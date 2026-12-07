@@ -15,6 +15,7 @@ const Pic = ({ uri, w, h = w }: { uri: string | null; w: number; h?: number }) =
 // ring: on a light face (cream, gold), the lip colour all round the mark.
 export const Mark = ({ id, size, ring }: { id: keyof typeof MARKS; size: number; ring?: boolean }) =>
   <Pic uri={uriOf(`${id} ${ring ? 'ring' : ''}`, size, ring ? ringed(id, MARKS[id]) : MARKS[id])} w={size} />;
+// Piece, caseLayer and CaseArt: only the gallery uses them today; the rarity slot, drop tiles and the case reveal will.
 // No rarity: the plain cue piece; 0 to 3: the wild piece of that tier, ringed in its own lip.
 export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; ring?: boolean }) => {
   const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], r.ink) : piece();
