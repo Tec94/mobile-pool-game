@@ -23,7 +23,7 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 
 // A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it, and so do the arrow keys once
 // it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
-const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
+const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -10, End: 10 }; // Home: Off, End: 100%
 const BAR = 160, LEVEL = 212; // the bar, and the bar with its readout: the widest control
 const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
 function Level({ label, value, pick, hear }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void }) {
