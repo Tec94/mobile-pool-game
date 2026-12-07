@@ -18,6 +18,7 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
   if (seen.current !== land) { seen.current = land; dragged.current = false; }
   // Landscape: every column across the screen when a tile can be 84 pt wide, else 150 pt tiles that scroll. Portrait: three across.
   const across = Math.ceil(LESSONS.length / 2), fit = (width - 2 * side - (across - 1) * 8) / across, W = fit >= 84 ? fit : 150;
+  const wide = width >= 500; // a portrait stage this wide has room for the progress in the strip, and the rows need its line
   const [rowH, setRowH] = useState(150), tw = land ? W : (width - 2 * side - 16) / 3;
   const tile = (i: number) => {
     const l = LESSONS[i], passed = done.includes(l.id), paint = passed ? MODE.learn : i === next ? CREAM : DARK, ink = { color: inkOn(paint) }, lock = locked({ lesson: i }, full);
@@ -39,7 +40,7 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
   </>;
   const cols = Array.from({ length: across }, (_, c) => [2 * c, 2 * c + 1].filter(i => i < LESSONS.length));
   return (
-    <Shell title="Learn" back={() => go('home')} extra={land && extra}>
+    <Shell title="Learn" back={() => go('home')} extra={(land || wide) && extra}>
       {land ? (
         <Scroll key="h" scrollRef={scroll} horizontal onScrollBeginDrag={() => { dragged.current = true; }} style={{ flex: 1, marginTop: 12, marginBottom: Math.max(pad.bottom, 16) }}
           contentContainerStyle={{ paddingHorizontal: side, gap: 8 }}
@@ -48,7 +49,7 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
         </Scroll>
       ) : (
         <Scroll key="v" style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 12, gap: 12 }}>
-          <View style={styles.strip}>{extra}</View>
+          {!wide && <View style={styles.strip}>{extra}</View>}
           <View style={styles.grid}>{LESSONS.map((_, i) => tile(i))}</View>
         </Scroll>
       )}
