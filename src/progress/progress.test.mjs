@@ -770,6 +770,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'banker'], feats: { bank: { play: 29, scen: 0 } } }));
   const b = await app();
   eq([b.featsDone({ bank: 1 }).saved, onDisk()[1].pieces], [true, { banker: 15 }], 'the 30th bank shot: 15 Banker pieces');
+  eq([b.award({ xp: 25, coins: 25 }, undefined, undefined, ['surveyor']).saved, onDisk()[1].pieces.surveyor], [true, undefined], 'also on a cue not owned: no pieces (its unlock gives the cue instead)');
   // the 10th lesson with the Surveyor owned (the web starter gives it): its pieces, once
   disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'surveyor'] }));
   const c = await app();

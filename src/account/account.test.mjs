@@ -372,6 +372,8 @@ test('a waiting stash meets the server\'s at the next pull, same rev too: the se
   const ad = phone({ profile: prof(10), stash: born({}) }, { sync: false }, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: null }) } }]);
   eq([adopt({ id: ID2, rev: 3, data: bundle({ profile: prof(10), stash: null }), mine: 10, theirs: 10 }, ad.io), 'stash' in ad.disk], [true, false], 'adopt with no stash there drops this one: a new wait');
   eq([await pull(ad.io), readStash(ad.disk.stash)], [true, readStash(null)], 'which the first pull ends');
+  const hurt = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }), daily: DAMAGED }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
+  await pull(hurt.io); eq([hurt.disk.stash, hurt.s.a.rev], [born({ pieces: { house: 2 } }), 0], 'a damaged file here: no merge, still waiting (Start again first)');
   const f = phone({ profile: prof(10), stash: born({}) }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
   f.s.nokeep = true;
   eq([await pull(f.io), f.disk.stash], [false, born({})], 'the account cannot be marked dirty: nothing written, still waiting');

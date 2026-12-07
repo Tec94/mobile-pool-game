@@ -1,6 +1,6 @@
 // Run: npm test   (the stash: the economy's own save file, read as tolerantly as the profile)
 import assert from 'node:assert';
-import { levelPay, readStash } from './stash.ts';
+import { levelPay, readStash, settled } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
@@ -38,4 +38,9 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   eq(levelPay(ahead, 10), { diamonds: 35, paid: 10 }, 'past the mark, only the new level pays');
   eq(levelPay({ diamonds: 1e9, paid: 1 }, 2).diamonds, 1e9, 'held at 1e9');
   ok('levelPay: the diamonds of the levels passed, once');
+}
+{ // a waiting stash meets the server's (account.ts settle): wild pieces add like pieces
+  const at = o => readStash(JSON.stringify(o));
+  eq(settled(at({ wild: [1, 0, 2, 0] }), at({ wild: [2, 0, 0, 3], wait: true })).wild, [3, 0, 2, 3], 'the born stash\'s wild pieces are added');
+  ok('settled: wild pieces added');
 }

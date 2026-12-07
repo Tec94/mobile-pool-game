@@ -111,6 +111,8 @@ test('the move from tuning: BALANCE.md\'s worked examples (v1 and v2): the full 
   eq([c5.coins, c5.stash.levels.house, c5.stash.moved, c5.profile.moved], [600, 3, { house: 2 }, { house: 2 }], 'steps that raise no level: their full price back');
   eq([migrate(c5.profile, c5.stash), migrate({ ...NEW, mastery: { house: t(3000, 2, 1, 0, 1) } }, c5.stash)], [null, null], 'never twice, nor for the same pulled profile again');
   eq(migrate({ ...NEW, mastery: { house: t(3000, 2, 1, 0, 1) }, moved: { house: 1 } }, at({ house: 2 }, { moved: { house: 1 }, movedXp: { house: 3000 } })).coins, 100, 'a step that raises the level: 250 - 150 as before');
+  const xpOnly = migrate({ ...NEW, mastery: { house: t(9000, 4, 2, 0, 2) } }, at({ house: 6 }, { moved: { house: 4 }, movedXp: { house: 6000 } }));
+  eq([xpOnly.notice, xpOnly.stash.notice, xpOnly.stash.movedXp], [false, false, { house: 9000 }], 'cue XP alone moved: no notice again (its steps were said at their move)');
   const kept = one('house', t(6000, 4, 1, 1, 2), at({ house: 7 }, { pieces: { house: 5 }, meter: { house: 9 }, diamonds: 3 }));
   eq([kept.stash.levels.house, kept.stash.pieces.house, kept.stash.meter, kept.stash.diamonds, kept.stash.moved], [7, 25, { house: 9 }, 3, { house: 4 }], 'a stash of this build already: its higher level, pieces and the rest kept');
 });
