@@ -8,7 +8,7 @@ import type { Props, ScenarioProps } from '../Menus';
 import { MiniTable, miniH, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
-import { fitGrid, stretch } from '../stage';
+import { fitGrid, spread, stretch } from '../stage';
 
 const starLine = (k: number) => `${'★'.repeat(k)}${'☆'.repeat(3 - k)}`;
 const Lock = ({ color }: { color: string }) => (
@@ -28,14 +28,16 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const [pack, setPack] = useState(() => kept ?? SCENARIOS[next ?? 0].pack), pick = (p: number) => { kept = p; setPack(p); };
   const got = (p: number) => SCENARIOS.reduce((n, x) => n + (x.pack === p ? starCount(stars[x.id]) : 0), 0);
   const size = (p: number) => SCENARIOS.filter(x => x.pack === p).length, total = totalStars(stars);
-  // the largest tables that fit the room under the tabs (a tile: padding, table, foot, lip), top-anchored, the spare height
-  // in the tiles (a quarter more) and the row gaps (20 pt at most); where none fits, six across (portrait three) that scroll
+  // landscape: six across at the full width where they fit, else the largest tables that fit the room under the tabs (a tile:
+  // padding, table, foot, lip); the spare height in the tiles (a quarter more), then evenly above, between and under the
+  // rows (./stage spread); portrait: the largest that fit, the spare in the tiles and the row gaps (20 pt at most); where
+  // none fits, six across (portrait three) that scroll
   // shortcut: a tile's height is estimated from the web's line heights, not measured; if a native line height differs, the fitted
   // grid can overflow its room and show a More key: measure one tile with onLayout then
   const [box, setBox] = useState(0), [tabsH, setTabsH] = useState(0), th = (t: number) => 14 + miniH(t - 14) + 6 + 20 * fs + 5;
   const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : [])), body = width - 2 * side, room = box - tabsH - 24;
-  const g = box > 0 && tabsH > 0 ? fitGrid(tables.length, body, room, 8, 13, th, 90) : null, cols = g ? g.cols : land ? 6 : 3;
-  const tw = g ? g.w : (body - 8 * (cols - 1)) / cols, rows = g && stretch(room, g.rows, th(tw), 13), packOpen = level >= PACKS[pack][1];
+  const g = box > 0 && tabsH > 0 ? fitGrid(tables.length, body, room, 8, 13, th, 90, land ? 6 : undefined) : null, cols = g ? g.cols : land ? 6 : 3;
+  const tw = g ? g.w : (body - 8 * (cols - 1)) / cols, rows = g && (land ? spread(room, g.rows, th(tw), 13, 1.25 * th(tw)) : { ...stretch(room, g.rows, th(tw), 13), top: 0 }), packOpen = level >= PACKS[pack][1];
   const perRow = land ? PACKS.length : 3, tabW = Math.floor((width - 2 * side - 5 * (perRow - 1)) / perRow); // floored: fractions could add up past the row and wrap the last tab
   // a name too long for its tab shows its first part ("Safeties"); a landscape stage under 700 pt wide has 11 pt names, so "Trick shots" fits 66 pt
   // shortcut: the width is estimated from the letters (6.7 pt each at 13 pt); measure the text if a pack name ever fits badly
@@ -57,7 +59,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
             );
           })}
         </View>
-        <View style={[styles.grid, g ? { alignContent: 'flex-start', rowGap: rows ? rows.gap : 13, paddingHorizontal: side + (body - cols * tw - (cols - 1) * 8) / 2 } : { paddingHorizontal: side }]}>
+        <View style={[styles.grid, g ? { alignContent: 'flex-start', rowGap: rows ? rows.gap : 13, paddingTop: rows ? rows.top : 0, paddingHorizontal: side + (body - cols * tw - (cols - 1) * 8) / 2 } : { paddingHorizontal: side }]}>
           {tables.map((i, j) => {
             const x = SCENARIOS[i], ok = packOpen && open(i), k = starCount(stars[x.id]), paint = i === next ? CREAM : DARK, ink = { color: i === next ? C.ink : C.chalk };
             return (

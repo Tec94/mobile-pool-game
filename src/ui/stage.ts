@@ -23,8 +23,10 @@ export function panelWidth(land: boolean, side: number, width: number, height: n
 
 // The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,
 // or as its rows allow down (th(width) = a tile's height), whichever is less; the widest wins, floored to 0.01 pt so
-// a row never wraps on a fraction. null = no layout fits a tile min pt wide.
-export function fitGrid(n: number, w: number, h: number, colGap: number, rowGap: number, th: (w: number) => number, min: number) {
+// a row never wraps on a fraction. null = no layout fits a tile min pt wide. wide = a column count kept at the row's
+// full width whenever its rows fit, before larger tiles in fewer columns.
+export function fitGrid(n: number, w: number, h: number, colGap: number, rowGap: number, th: (w: number) => number, min: number, wide?: number) {
+  if (wide) { const rows = Math.ceil(n / wide), t = Math.floor(((w - (wide - 1) * colGap) / wide) * 100) / 100; if (t >= min && rows * th(t) + (rows - 1) * rowGap <= h) return { cols: wide, rows, w: t }; }
   let best: { cols: number; rows: number; w: number } | null = null;
   for (let cols = 1; cols <= n; cols++) {
     const rows = Math.ceil(n / cols), fits = (t: number) => rows * th(t) + (rows - 1) * rowGap <= h;
@@ -41,4 +43,11 @@ export function fitGrid(n: number, w: number, h: number, colGap: number, rowGap:
 export function stretch(h: number, rows: number, t0: number, gap: number, max = Infinity) {
   const th = Math.max(t0, Math.min(1.25 * t0, max, (h - (rows - 1) * gap) / rows));
   return { th, gap: rows > 1 ? Math.max(gap, Math.min(20, (h - rows * th) / (rows - 1))) : gap };
+}
+
+// A fitted grid's rows in a room h tall: each tile grows from its natural height t0 up to max, then the spare spreads
+// evenly above the rows (top), between them and under them, each space at most 40 pt with the gap; the rest goes below.
+export function spread(h: number, rows: number, t0: number, gap: number, max: number) {
+  const th = Math.max(t0, Math.min(max, (h - (rows - 1) * gap) / rows)), top = Math.max(0, Math.min(40 - gap, (h - rows * th - (rows - 1) * gap) / (rows + 1)));
+  return { th, gap: gap + top, top };
 }

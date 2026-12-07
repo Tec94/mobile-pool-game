@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, panelWidth, room, snap, stage, stretch } from './stage.ts';
+import { fitGrid, panelWidth, room, snap, spread, stage, stretch } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -52,6 +52,9 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(shape(fitGrid(13, 820, 435, 8, 13, lesson, 84)), '5x3', 'Learn on an 852 x 505 stage: 5 x 3');
   eq(fitGrid(13, 635, 305, 8, 13, lesson, 84), null, 'Learn on a 667 x 375 phone: nothing fits, it scrolls sideways');
   eq(shape(fitGrid(12, 820, 268, 8, 13, table, 90)), '6x2', 'Scenarios on an 852 x 393 stage: 6 x 2');
+  eq(shape(fitGrid(12, 820, 360, 8, 13, table, 90)), '4x3', 'a taller room: larger tiles in fewer columns');
+  eq(fitGrid(12, 820, 360, 8, 13, table, 90, 6), { cols: 6, rows: 2, w: 130 }, 'unless six across fit at the full width');
+  eq(fitGrid(12, 820, 200, 8, 13, table, 90, 6), fitGrid(12, 820, 200, 8, 13, table, 90), 'where they do not fit, the largest tiles as before');
   for (const [w, h] of [[820, 323], [820, 435], [358, 620], [1000, 300]]) {
     const g = fitGrid(13, w, h, 8, 13, lesson, 1);
     assert.ok(g.cols * g.w + (g.cols - 1) * 8 <= w && g.rows * lesson(g.w) + (g.rows - 1) * 13 <= h && g.cols * g.rows >= 13, `${w} x ${h}: the grid fits its room`);
@@ -81,4 +84,15 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 { // the room under the safe area
   eq([room(844, 0, 0), room(844, 47, 34), room(812, 44, 34), room(800, 24, 0)], [844, 779, 750, 776], 'a bare window, an iPhone 14, an iPhone X, an Android with a status bar');
   ok('the room under the safe area');
+}
+{ // the spare height spreads above, between and under the rows
+  eq(spread(323, 2, 118, 13, 160), { th: 155, gap: 13, top: 0 }, 'Learn on an 852 x 393 stage: the tiles take it all');
+  eq(spread(400, 2, 118, 13, 160), { th: 160, gap: 13 + 67 / 3, top: 67 / 3 }, 'tiles to max, then three even spaces');
+  eq(spread(600, 2, 110, 13, 137.5), { th: 137.5, gap: 40, top: 27 }, 'each space 40 pt at most with the gap; the rest goes below');
+  eq(spread(200, 2, 110, 13, 160).th, 110, 'never under the natural height');
+  for (const [h, rows, t0, max] of [[323, 2, 118, 160], [435, 3, 110, 137.5], [504, 2, 110, 137.5], [620, 1, 98, 160]]) {
+    const r = spread(h, rows, t0, 13, max);
+    assert.ok(r.top + rows * r.th + (rows - 1) * r.gap <= h + 1e-9 && r.gap <= 40 && r.th <= max && r.top >= 0, `${h} pt, ${rows} rows: inside the room`);
+  }
+  ok('the spare height spreads');
 }
