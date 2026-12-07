@@ -67,7 +67,8 @@ const google = (o = {}) => ({ iss: 'https://accounts.google.com', aud: 'g-web', 
 // fetch, stubbed: the two key sets and RevenueCat (owns = customer ids with the unlock, others = ids it has seen with
 // another entitlement, rc = its calls, made = the customers created; rcDown = 503s, makeDown = a create that fails).
 // A transfer to a customer RevenueCat never saw 404s, as the real one may. keys = the key set both providers serve;
-// keysDown = they answer 500. Apple's token and revoke endpoints (#259): seen.apple = [endpoint, form]; appleDown = unreachable (seen.appleDown from then on).
+// keysDown = they answer 500. Apple's token and revoke endpoints (#259): seen.apple = [endpoint, form]; appleDown = unreachable (seen.appleDown from then on);
+// seen.once = the next Apple call alone throws ('net') or answers that status.
 function stub(t, { owns = new Set(), rcDown = false, xferDown = false, makeDown = false, others = new Set(), keys = [JWK], keysDown = false, appleDown = false } = {}) {
   const real = globalThis.fetch, seen = { jwks: 0, rc: [], made: [], apple: [], appleDown };
   globalThis.fetch = async (url, init = {}) => {
@@ -77,6 +78,9 @@ function stub(t, { owns = new Set(), rcDown = false, xferDown = false, makeDown 
     if (a) {
       seen.apple.push([a[1], Object.fromEntries(new URLSearchParams(String(init.body)))]);
       if (seen.appleDown) throw new TypeError('fetch failed');
+      const once = seen.once; seen.once = null;
+      if (once === 'net') throw new TypeError('fetch failed');
+      if (once) return Response.json({ error: 'x' }, { status: once });
       if (init.method !== 'POST' || new Headers(init.headers).get('content-type') !== 'application/x-www-form-urlencoded') return Response.json({ error: 'invalid_request' }, { status: 400 });
       return a[1] === 'token' ? Response.json({ access_token: 'at', token_type: 'Bearer', expires_in: 3600, refresh_token: 'rt.1', id_token: 'x' }) : new Response(null, { status: 200 });
     }
@@ -170,9 +174,20 @@ test('deleting the account (/api/forget) revokes each Apple login\'s refresh tok
     db.prepare("INSERT INTO logins (provider, subject, id, created_at, token) VALUES ('apple', 'other.apple', ?, 'then', 'rt.0')").run(ID2); // another account's
     seen.apple.length = 0; seen.appleDown = appleDown;
     assert.deepEqual(await call(env, '/api/forget', { id: ID }), [200, { ok: true }]);
-    assert.deepEqual(seen.apple.map(([path, f]) => [path, f.token, f.token_type_hint, f.client_id]), [['revoke', 'rt.1', 'refresh_token', 'com.tec94.pool']], appleDown ? 'Apple down' : 'Apple up');
+    assert.deepEqual(seen.apple.map(([path, f]) => [path, f.token, f.token_type_hint, f.client_id]), Array(appleDown ? 2 : 1).fill(['revoke', 'rt.1', 'refresh_token', 'com.tec94.pool']), appleDown ? 'Apple down: tried twice' : 'Apple up');
     await secretOk(seen.apple[0][1].client_secret);
     assert.deepEqual(rows(db, 'logins').map(r => r.subject), ['other.apple'], 'deleted all the same');
+  }
+});
+
+test('a revoke that fails on Apple\'s side or the network is tried once more; one Apple refuses is not', async t => {
+  const seen = stub(t);
+  for (const [once, calls] of [['net', 2], [503, 2], [400, 1]]) {
+    const { env, db } = setup(SECRETS);
+    db.prepare("INSERT INTO logins (provider, subject, id, created_at, token) VALUES ('apple', 'a.1', ?, 'then', 'rt.1')").run(ID);
+    seen.apple.length = 0; seen.once = once;
+    assert.deepEqual(await call(env, '/api/forget', { id: ID }), [200, { ok: true }]);
+    assert.equal(seen.apple.length, calls, String(once));
   }
 });
 

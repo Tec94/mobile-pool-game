@@ -448,12 +448,14 @@ async function appleRefresh(code, env, now) {
     return typeof t === 'string' && t ? t : null;
   } catch (e) { console.error('apple token', e?.message); return null; }
 }
-// A refresh token revoked at Apple. A failure is logged, never thrown: the deletion goes on without it.
-async function appleRevoke(token, env, now) {
-  try {
-    const r = await appleCall('revoke', env, now, { token, token_type_hint: 'refresh_token' });
-    if (r && !r.ok) console.error('apple revoke', r.status);
-  } catch (e) { console.error('apple revoke', e?.message); }
+// A refresh token revoked at Apple, tried once more after a network error or a 5xx. A failure is logged, never thrown:
+// the deletion goes on without it.
+async function appleRevoke(token, env, now, tries = 2) {
+  let r;
+  try { r = await appleCall('revoke', env, now, { token, token_type_hint: 'refresh_token' }); } catch (e) { console.error('apple revoke', e?.message); }
+  if (r?.ok || r === null) return;
+  if (r) console.error('apple revoke', r.status);
+  if (tries > 1 && (!r || r.status >= 500)) await appleRevoke(token, env, now, tries - 1);
 }
 
 const live = 'AND ? NOT IN (SELECT id FROM merged UNION ALL SELECT id FROM deleted)'; // a statement's guard: that id is not dropped or deleted
