@@ -113,7 +113,7 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
           {[0.92, 0.75, 0.55, 0.35, 0.15].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
       </View>
-      {over && <Pressable onPress={() => { tap(); page(); }} hitSlop={horizontal ? { right: 12 } : { bottom: 12 }} aria-hidden focusable={false} style={horizontal ? styles.moreSide : styles.moreFoot}>
+      {over && <Pressable onPress={() => { tap(); page(); }} hitSlop={horizontal ? { right: 12 } : { bottom: 12 }} aria-hidden tabIndex={-1} style={horizontal ? styles.moreSide : styles.moreFoot}>
         {({ pressed }) => <Slab paint={[C.chalk, CREAM[1]]} lip={3} radius={3} down={pressed} face={styles.more}><Txt style={styles.moreText}>{horizontal ? (more ? '›' : '‹') : more ? 'More ▾' : 'Top ▴'}</Txt></Slab>}
       </Pressable>}
     </View>
