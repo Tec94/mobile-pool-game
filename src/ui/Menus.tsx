@@ -35,8 +35,9 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it; live = play a live match by its code;
-// playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game
-type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; screen: Screen };
+// playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game;
+// stowChalk = the Shop opened a case: the Fresh Chalk it gave moves to the daily save
+type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; screen: Screen };
 export function Menus(p: All) {
   const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
   if (screen === 'tour') return <Tournament {...p} />;
@@ -50,7 +51,7 @@ export function Menus(p: All) {
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;
   if (screen === 'calendar') return <Calendar go={go} daily={daily} today={today} day={day} playDay={playDay} />;
   return <Tabs tab={screen === 'cues' || screen === 'shop' ? screen : 'home'} go={go}>
-    {screen === 'cues' ? <Cues go={go} done={done} /> : screen === 'shop' ? <Shop go={go} today={today} />
+    {screen === 'cues' ? <Cues go={go} done={done} /> : screen === 'shop' ? <Shop go={go} stowChalk={p.stowChalk} />
       : <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} diamondsOnly={diamondsOnly} full={full} />}
   </Tabs>;
 }

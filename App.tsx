@@ -136,6 +136,8 @@ function Root({ full }: { full: boolean }) {
     });
     return () => sub.remove();
   }, [daily]);
+  // The Shop opened a case: the Fresh Chalk it gave moves to the daily save now, as at launch, so Setup shows it at once.
+  const stowChalk = () => { if (dayHurt.current) return; const g = moveChalk(daily, saveDaily); if (g !== daily) setDaily(g); };
   const playDay = (k: string) => open('daily', () => { setDay(k); show('daily'); });
   const arm = (on: boolean) => { const g = armChalk(daily, on); if (g !== daily && saveDaily(g)) setDaily(g); };
   // A quick match ended: an armed charge pays the match pay again on a win, only when its spending is saved. unchalk
@@ -248,6 +250,6 @@ function Root({ full }: { full: boolean }) {
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
       : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onMatch={played} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} stowChalk={stowChalk} />}
   </>;
 }
