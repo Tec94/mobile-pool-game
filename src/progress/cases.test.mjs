@@ -102,6 +102,10 @@ test('grant lands every kind of drop in its file', () => {
   assert.strictEqual(grant(p, at({ pieces: { ironwood: full } }), [{ kind: 'piece', id: 'ironwood', n: 3, rarity: 0 }]).profile.coins, 10 + 3 * LEVELS.maxedPieceCoins[0], 'pieces a cue cannot take pay coins (addPieces)');
   const levelsOnly = full - LEVELS.unlockPieces[0], short = grant(p, at({ pieces: { ironwood: levelsOnly } }), [{ kind: 'piece', id: 'ironwood', n: 3, rarity: 0 }]);
   assert.deepStrictEqual([short.profile.coins, short.stash.pieces.ironwood], [10, levelsOnly + 3], 'a cue not owned also keeps its unlock pieces');
+  const r = CUE_LEVELS.ram.rarity, has = { ...p, owned: ['house', 'ram'] }, again = grant(has, s, [{ kind: 'cue', id: 'ram', n: 1 }]);
+  assert.deepStrictEqual([again.profile, again.stash.pieces.ram], [has, LEVELS.unlockPieces[r]], 'a cue already owned: its unlock count in its own pieces (levels.alreadyOwned)');
+  const banked = LEVELS.piecesToLevel[r].reduce((a, b) => a + b, 0);
+  assert.strictEqual(grant(has, at({ pieces: { ram: banked } }), [{ kind: 'cue', id: 'ram', n: 1 }]).profile.coins, 10 + LEVELS.unlockPieces[r] * LEVELS.maxedPieceCoins[r], 'and as coins once its bank covers level 10');
   assert.deepStrictEqual(grant(p, s, []), { profile: p, stash: s }, 'nothing: the same files');
 });
 

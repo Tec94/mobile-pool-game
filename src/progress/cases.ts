@@ -4,7 +4,7 @@ import { rng } from '../ai/shot-ai.ts';
 import { hash } from '../daily/daily.ts';
 import { CUE_IDS, type CueId } from './cues.ts';
 import { CASES, CUE_LEVELS, LEVELS, type Slot } from './economy.ts';
-import { addPieces, addWild } from './levels.ts';
+import { addPieces, addWild, unlockPieces } from './levels.ts';
 import { gain, levelOf, type Profile, unlock } from './profile.ts';
 import { type Cases, levelPay, type Stash } from './stash.ts';
 import type { CaseId, Drop, Rarity } from './loot.ts';
@@ -66,16 +66,17 @@ export function open(p: Profile, s: Stash, id: CaseId, band?: number): { drops: 
   };
 }
 
-// The drops in the two files (progress.ts give saves them): coins, XP (with its level's diamonds) and cues in the profile;
-// diamonds, pieces, wild pieces, Fresh Chalk owed and held cases (at the player's band, after any XP before them) in the stash.
+// The drops in the two files (progress.ts give saves them): coins, XP (with its level's diamonds) and cues not owned in the profile;
+// diamonds, pieces (an owned cue's too), wild pieces, Fresh Chalk owed and held cases (at the player's band, after any XP before them) in the stash.
 export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; stash: Stash } {
   const add = (a: number, n: number) => Math.min(1e9, a + n);
   for (const d of drops) {
     if (d.kind === 'coins') p = { ...p, coins: add(p.coins, d.n) };
     else if (d.kind === 'xp') { const g = gain(p, { xp: d.n, coins: 0 }); p = g.profile; s = levelPay(s, g.to); }
-    else if (d.kind === 'cue') p = unlock(p, d.id!);
+    else if (d.kind === 'cue' && !p.owned.includes(d.id!)) p = unlock(p, d.id!);
     else if (d.kind === 'diamonds') s = { ...s, diamonds: add(s.diamonds, d.n) };
-    else if (d.kind === 'piece') { const r = addPieces(s, d.id!, d.n, p.owned.includes(d.id!)); s = r.stash; if (r.coins) p = { ...p, coins: add(p.coins, r.coins) }; }
+    // an owned cue: its unlock count in its own pieces (levels.alreadyOwned)
+    else if (d.kind === 'piece' || d.kind === 'cue') { const r = addPieces(s, d.id!, d.kind === 'cue' ? unlockPieces(d.id!) : d.n, p.owned.includes(d.id!)); s = r.stash; if (r.coins) p = { ...p, coins: add(p.coins, r.coins) }; }
     else if (d.kind === 'wild') s = addWild(s, d.rarity!, d.n);
     else if (d.kind === 'chalk') s = { ...s, chalk: add(s.chalk, d.n) };
     else { const c = s.cases; s = { ...s, cases: { ...c, held: { ...c.held, [d.case!]: [...c.held[d.case!], ...Array<number>(d.n).fill(playerBand(p))] } } }; }
