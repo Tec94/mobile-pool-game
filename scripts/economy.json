@@ -1,5 +1,5 @@
 {
- "v": 2,
+ "v": 4,
  "made": "2026-12-07",
  "currencies": {
   "coins": "exists",
@@ -115,7 +115,7 @@
   "statCap": 10,
   "slotPct": [
    2,
-   2,
+   3,
    3,
    4
   ],
@@ -157,11 +157,11 @@
     {
      "rarity": "rare",
      "stats": 16.8,
-     "payPct": 17.3,
+     "payPct": 20.3,
      "dialPct": 8.8,
-     "total": 29.8,
-     "min": 19,
-     "max": 34
+     "total": 31.3,
+     "min": 22,
+     "max": 35
     },
     {
      "rarity": "epic",
@@ -186,6 +186,7 @@
    "highestCommonWithoutDials": 31
   },
   "bonusRule": "coins and xp bonuses add up per cue and apply to the whole pay (pay.ts settle total) of a match against the AI played with that cue; a trick dial replaces the constant for that cue only. Tricks and bonuses stay off in ranked and matched play.",
+  "equalStats": "Cue-level stats are off wherever online/protocol.ts statsFor gives \"equal\": online quick, ranked, cup and week matches, and a friend game unless its host picks \"own\". There both players play equal cues, so a cue's level adds no stat; level pay bonuses and trick dials are off there too. Only a friend game on \"own\" plays each cue at its level's stats.",
   "wild": "One wild kind per rarity. A wild piece counts as one piece of any cue of its rarity, owned or not, except an un-owned Heirloom.",
   "maxedPieceCoins": [
    5,
@@ -613,9 +614,9 @@
    "statPoints": 4,
    "value": {
     "stats": 17,
-    "payPct": 24,
+    "payPct": 26,
     "dialPct": 0,
-    "total": 29
+    "total": 30
    },
    "route": {
     "feat": "bank"
@@ -659,13 +660,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "coins",
@@ -1167,9 +1168,9 @@
    "statPoints": 4,
    "value": {
     "stats": 21,
-    "payPct": 24,
+    "payPct": 26,
     "dialPct": 0,
-    "total": 33
+    "total": 34
    },
    "route": {
     "feat": "kick"
@@ -1213,13 +1214,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "xp",
@@ -1331,9 +1332,9 @@
    "statPoints": 0,
    "value": {
     "stats": 3,
-    "payPct": 12,
+    "payPct": 18,
     "dialPct": 20,
-    "total": 19
+    "total": 22
    },
    "route": {
     "level": 20
@@ -1341,13 +1342,13 @@
    "levels": {
     "2": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "3": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "4": {
      "type": "trick",
@@ -1360,13 +1361,13 @@
     },
     "5": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "6": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "7": {
      "type": "trick",
@@ -1379,13 +1380,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "trick",
@@ -1414,9 +1415,9 @@
    "statPoints": 4,
    "value": {
     "stats": 19,
-    "payPct": 9,
+    "payPct": 11,
     "dialPct": 15,
-    "total": 31
+    "total": 32
    },
    "route": {
     "feat": "escape"
@@ -1463,13 +1464,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "trick",
@@ -1822,9 +1823,9 @@
    "statPoints": 4,
    "value": {
     "stats": 22,
-    "payPct": 24,
+    "payPct": 26,
     "dialPct": 0,
-    "total": 34
+    "total": 35
    },
    "route": {
     "feat": "thirteen"
@@ -1868,13 +1869,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "coins",
@@ -1900,9 +1901,9 @@
    "statPoints": 4,
    "value": {
     "stats": 18,
-    "payPct": 19,
+    "payPct": 21,
     "dialPct": 5,
-    "total": 30
+    "total": 31
    },
    "route": {
     "feat": "purist"
@@ -1949,13 +1950,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "coins",
@@ -2066,9 +2067,9 @@
    "statPoints": 0,
    "value": {
     "stats": 15,
-    "payPct": 17,
+    "payPct": 23,
     "dialPct": 15,
-    "total": 31
+    "total": 34
    },
    "route": {
     "feat": "unbeaten"
@@ -2076,13 +2077,13 @@
    "levels": {
     "2": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "3": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "4": {
      "type": "xp",
@@ -2092,13 +2093,13 @@
     },
     "5": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "6": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "7": {
      "type": "trick",
@@ -2111,13 +2112,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "trick",
@@ -2146,9 +2147,9 @@
    "statPoints": 4,
    "value": {
     "stats": 19,
-    "payPct": 9,
+    "payPct": 11,
     "dialPct": 15,
-    "total": 31
+    "total": 32
    },
    "route": {
     "coins": 4000
@@ -2195,13 +2196,13 @@
     },
     "8": {
      "type": "coins",
-     "value": 2,
-     "text": "+2% coins with the {name}"
+     "value": 3,
+     "text": "+3% coins with the {name}"
     },
     "9": {
      "type": "xp",
-     "value": 2,
-     "text": "+2% XP with the {name}"
+     "value": 3,
+     "text": "+3% XP with the {name}"
     },
     "10": {
      "type": "trick",
@@ -2343,7 +2344,7 @@
    },
    "buyCap": {
     "perDay": 10,
-    "rule": "At most 10 Soft Cases bought with coins in one day (the day of faucets.clock). Cases earned or given do not count."
+    "rule": "At most 10 Soft Cases bought with coins in one day, counted in stash.softBought for the day stash.buyDay (faucets.clock). Cases earned or given do not count."
    },
    "slots": [
     {
@@ -2992,20 +2993,19 @@
   },
   "clock": {
    "saved": {
-    "stash.lastDay": "the latest local day (daily.ts day key) a day reward was paid on",
+    "stash.lastDay": "the latest local day (daily.ts day key) the first-win rewards were paid on",
+    "stash.matchDay": "the latest day the day's Soft Case was paid on (cases.firstMatchOfDay)",
     "stash.winDays": "days with a win, for the week card",
     "stash.bestStreak": "the longest Daily Table streak paid for",
-    "stash.softBought": "Soft Cases bought on lastDay"
+    "stash.buyDay": "the latest day a Soft Case was bought on",
+    "stash.softBought": "Soft Cases bought on buyDay"
    },
-   "rule": "The first win of the day (400 coins, 3 diamonds, a Soft Case), the week card count and the bought Soft Case count pay or reset only when today is later than lastDay; a clock set back pays nothing until it passes lastDay again. Daily Table diamonds are paid for today's table only: a past day's table pays its XP and coins as now, and no diamonds."
+   "rule": "Three day marks, each its own, so one never uses up or resets another. The first win of the day (1,000 coins, 3 diamonds, a week card count) pays only when today is later than lastDay, and sets it. The day's Soft Case pays only when today is later than matchDay, and sets it. A bought Soft Case counts in softBought: the count starts again at 0 only when today is later than buyDay, which the purchase then sets. A clock set back pays nothing and resets no count until it passes the mark again. Daily Table diamonds are paid for today's table only: a past day's table pays its XP and coins as now, and no diamonds."
   },
   "cases": {
-   "firstWinOfDay": {
-    "soft": 1
-   },
-   "firstMatch": {
+   "firstMatchOfDay": {
     "soft": 1,
-    "rule": "Once per save, when the first match against the AI ends, won or lost (not a concede)."
+    "rule": "The day's Soft Case, and the one rule that gives a new player the first case: on the first finished match against the AI of the day (a quick match, a Career match, weight or boss stage, a cup match), won or lost. Not a concede or a quit, and not a loss by an early 8 (pay.ts Match.early). Held at the band of the player's level. Clock: stash.matchDay."
    },
    "levelUp": {
     "every5": "hard",
@@ -3054,7 +3054,7 @@
    ]
   },
   "coins": {
-   "firstWinOfDay": 400,
+   "firstWinOfDay": 1000,
    "unchanged": [
     "pay.ts shotPay, matchPay, settle",
     "profile.ts gain level bonus 50 + 10 x level",
@@ -3064,7 +3064,7 @@
     "online"
    ],
    "new": [
-    "first win of the day 400",
+    "first win of the day 1,000",
     "case coin slots",
     "career first clears",
     "pieces of a max-level cue"
@@ -3090,18 +3090,24 @@
   "careerDiamonds": 585
  },
  "pay": {
-  "form": {
-   "k": 0.15,
-   "slope": 1.2,
-   "perTier": 0.3,
-   "min": 0.7,
-   "max": 1.3,
+  "rank": {
    "start": 1,
+   "min": 1,
+   "max": 6,
+   "net": 3,
+   "under": 1,
+   "cut": 0.7,
    "saved": {
-    "stash.form": "the player's form on the tier scale, 1 to 7"
+    "stash.rank": "the player's rank, a whole number 1 to 6; absent = 1",
+    "stash.rankNet": "counted wins minus counted losses since the rank last moved, -3 to 3; absent = 0"
    },
-   "rule": "Quick match against the AI only (not Career, cups, online or pass and play). Pay of the match, shots and match pay alike, is multiplied by clamp(1 + perTier x (tier - form), min, max), and never under 1 on the highest tier the player can pick. After a finished match (not a concede): form += k x ((won ? 1 : 0) - 1 / (1 + exp(-slope x (form - tier)))), kept within 1 and 7. Setup shows the multiplier on each tier (an underdog bonus up to +30%, a favourite cut down to -30%).",
-   "why": "Win pay is about 4 times loss pay, so without it the best pay per hour is a tier the player beats 9 times in 10: one tier under a 50/50 tier pays +27% to +42% and two under up to +51% (node sim.mjs farm with SIM_X={\"noForm\":1}). No tier pay curve fixes that short of tier^1.8."
+   "rule": "Quick match against the AI only (not Career, cups, online or pass and play). The rank starts at 1. A win against an opponent rated over rank - 1 counts +1. A loss there counts -1 only when the opponent ends the rack on its own shot: it pots the 8 (or the 9) legally. A rack the player ends themselves counts nothing: the 8 potted early, on a foul, off the table or in the wrong pocket; three fouls in a row in 9-ball; a concede or a quit. It is one test, who took the last shot of the match's last rack, and it changes no pay (pay.ts pays every loss as today). At a net of +3 the rank goes up one and the net starts again at 0; at -3 it goes down one; it stays within 1 and 6, and where it cannot move (rank 1, or the highest rank the player can reach) the net is held at -3 or +3. An opponent rated rank - 1 or less (a full tier or more under the rank) pays x0.7, shots and match pay alike, and counts nothing. The highest tier the player can pick is never cut. There is no bonus over x1. \"Skip the AI's turn\" (Career's fast-forward) must not exist in quick match: the wait for the AI to finish is what makes a thrown rack cost time.",
+   "rating": "The opponent's rating is what pay.ts already pays by: a fixed tier is its number, Rookie 1 to Legend 6 and the Chinese Masters 7; the Rival is its rating to one decimal (rival.ts tenth), frozen for the match. So at rank 4 a Rival at 3.1 pays in full and counts, and a Rival at 3.0 or less pays x0.7 and counts nothing. The Rival is not a tier: \"the highest tier\" never protects it.",
+   "games": "One rank shared by 8-ball and 9-ball and by every race length, on purpose (the simplest rule): only the opponent's rating matters, and a match counts once. So a tier can be farmed in 8-ball and a rack thrown in 9-ball, where the AI may finish sooner: part of the accepted risk (qa).",
+   "qa": "Accepted risk: a player can farm a tier and lose a rack on purpose whenever one more win would raise the rank. Each throw costs the dead minutes D the AI takes to finish the rack it is handed; node sim.mjs farm gives the worst edge over honest play for D = 1, 2 and 3 minutes. QA times D when the rank rule is built (tiers 3 to 5, ball in hand every turn, 8-ball and 9-ball); if the worst case is over +20%, add: a loss in a rack with three or more fouls by the player counts nothing.",
+   "unlock": "The rank never rises past the highest tier the player can pick (unlock.ts: Regular 2 in the app without the unlock, Pro 5 on the web, Legend 6 with it). So buying the unlock changes no pay that minute: the rank is at most the old top tier, so that tier still pays in full and every tier over it is new, and the rank climbs from there by wins. A saved rank over this device's top tier (a web save opened in the app without the unlock) stays; that top tier pays in full and counts.",
+   "setup": "Setup marks each tier that would be cut \"-30%\", and the Rival when its rating is rank - 1 or less.",
+   "why": "Win pay is about 4 times loss pay, so without a rule the best pay per hour is a tier the player beats 9 times in 10: one tier under a 50/50 tier pays +27% to +42% and two under up to +51%. A multiplier with an underdog bonus (v2) closed that and opened a worse one: throw matches low, then farm the bonus (+34% to +76%). A rank that only cuts, counts only matches at or over it, and counts a loss only when the opponent ends the rack leaves the thrower what the dead minutes allow (node sim.mjs farm)."
   }
  },
  "sinks": {
@@ -3117,7 +3123,7 @@
  },
  "career": {
   "stage": "A stage is { type, job, rating, minutes }. type is one of match, solo, arcade, drill, weight, boss, on the template of career/variety.md 6.1 (the same ten jobs in every chapter). rating is how hard it is and what it pays as; minutes is the time one try is planned to take. Match rules, layouts and targets are the stage designer's and are not set here.",
-  "assumption": "The economy and sim.mjs assume one try of a stage pays what a race-to-1 match against its rating pays for the same result, times minutes / 7, and takes its minutes. A stage that pays or lasts differently must be scaled to that, or the sim run again.",
+  "assumption": "The economy and sim.mjs assume one try of a stage takes its minutes and pays by career.pay: a match, weight or boss stage as a match against its rating, a solo, arcade or drill stage its tryPay. A stage that pays or lasts differently must be scaled to that, or the sim run again. Build note: a try must hold its planned minutes. A replay pays half and so stays under quick play, but only while a try takes its time: it breaks even with quick play at 1.0 to 1.2 minutes a try against the planned 2, so no stage may let a try be passed or failed and paid faster than that.",
   "stars": {
    "meaning": {
     "match": [
@@ -3154,11 +3160,46 @@
    "rule": "Three bits a stage, kept as the best of every try: a replay adds the stars it earns. Each star pays faucets.diamonds.careerStar once. Star 1 is always the pass.",
    "sim": "The star rates are assumptions of sim.mjs (MODEL.stage), not measurements: a solo, drill or arcade try passes with chance 0.55 + 0.25 x (skill - rating); a pass is 2 stars with 0.4 + 0.2 x gap and 3 with 0.3 + 0.2 x gap of those; a match win meets the themed goal 45% of the time and the margin 55%; a boss win meets the dare 35% of the time; a full spot takes 1.0 off the visitor's rating and half a spot 0.5."
   },
-  "sitOut": "Sit one out: after 3 failed tries a stage that is not a boss can be passed with no stars and no first-clear reward, so the next stage opens. Clearing it later pays its stars and its first-clear reward. A boss cannot be sat out, and never blocks the next chapter (see gate).",
-  "pay": "One try pays as a match against the stage's rating: shots at Vs.boss = rating, match pay at tier = rating, both times minutes / 7 (a solo try of 2 minutes pays 2/7 of a match, a 13-minute boss pays as a race to 2). Stage 7 pays as the visitor's own rating, whatever the spot. firstClear is paid once. A replay of a cleared stage pays replayPay (half) of the try: a cleared match rated a tier under the player would otherwise pay a third more per hour than a quick match, which the form rule (pay.form) does not reach.",
+  "sitOut": {
+   "fails": 3,
+   "boss": false,
+   "rule": "Sit one out: after `fails` failed tries a stage that is not a boss can be passed with no stars and no first-clear reward, so the next stage opens. Clearing it later pays its stars and its first-clear reward. A boss cannot be sat out, and never blocks the next chapter (see gate)."
+  },
+  "pay": "A try of a match, weight or boss stage is a match and pays as pay.ts pays one: shots at Vs.boss = rating, match pay at tier = rating (a 13-minute boss is a race to 2). Stage 7 pays as the visitor's own rating, whatever the spot. A try of a solo, arcade or drill stage pays its stages[].tryPay (see tryPay). firstClear is paid once. A replay of a cleared stage pays replayPay of the try: a cleared match rated a tier under the player would otherwise pay a third more per hour than a quick match, which the rank rule (pay.rank) does not reach.",
+  "tryPay": {
+   "types": [
+    "solo",
+    "arcade",
+    "drill"
+   ],
+   "perMinute": {
+    "pass": {
+     "xp": [
+      11,
+      12
+     ],
+     "coins": [
+      4,
+      7.5
+     ]
+    },
+    "fail": {
+     "xp": [
+      3,
+      1
+     ],
+     "coins": [
+      1,
+      0.5
+     ]
+    }
+   },
+   "rule": "A solo, arcade or drill try has no opponent and no shot ledger. It pays round((base + perRating x rating) x minutes) of XP and of coins, with perMinute.pass for a try that passes (star 1 or more) and perMinute.fail for one that does not; each such stage carries the result as stages[].tryPay { pass, fail }. The numbers are what a race-to-1 match against that rating pays a minute in sim.mjs, shots included, so they are about twice \"match pay x minutes / 7, no shot pay\". The pay is flat: no cue pay bonus and no play pieces (a drill is played on a loaned cue), and x replayPay on a cleared stage."
+  },
   "replayPay": 0.5,
   "gate": "A chapter opens on its star count alone (chapters[].gate.stars, stars from any earlier chapter): about half of the stars before it. The boss of the chapter before is not needed: it keeps its chapter reward and Tour Case for whoever beats it. Stages inside a chapter are passed in order.",
-  "freeSlice": "Chapter 1 has no stage rated above 2.0 (Regular), so it is inside FREE_TIERS. Chapters 2 to 6 need the unlock.",
+  "freeSlice": "Chapter 1 has no stage rated above freeTopRating (2.0, Regular), so it is inside FREE_TIERS, and Career is chapter 1 without the unlock on every platform. Chapters 2 to 6 need the unlock. Chapter 1's solo, arcade and drill stages are Career's own screens and must open without the unlock: they are not reached through the paid \"scenario\" and \"scenarios\" screens (unlock.ts PAID).",
+  "freeTopRating": 2,
   "chapters": [
    {
     "id": "garage",
@@ -3200,6 +3241,16 @@
       "job": "A real-pool challenge, played alone",
       "rating": 0.7,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 39,
+        "coins": 19
+       },
+       "fail": {
+        "xp": 7,
+        "coins": 3
+       }
+      },
       "firstClear": {
        "coins": 100,
        "pieces": {
@@ -3223,6 +3274,16 @@
       "job": "Milestone: the arcade showpiece",
       "rating": 0.9,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 44,
+        "coins": 22
+       },
+       "fail": {
+        "xp": 8,
+        "coins": 3
+       }
+      },
       "firstClear": {
        "coins": 100,
        "cases": {
@@ -3247,6 +3308,16 @@
       "job": "Teach: set shots with the boss's kind of cue on loan",
       "rating": 1.1,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 48,
+        "coins": 25
+       },
+       "fail": {
+        "xp": 8,
+        "coins": 3
+       }
+      },
       "firstClear": {
        "coins": 100
       }
@@ -3274,6 +3345,16 @@
       "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
       "rating": 1.3,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 53,
+        "coins": 28
+       },
+       "fail": {
+        "xp": 9,
+        "coins": 3
+       }
+      },
       "firstClear": {
        "coins": 100
       }
@@ -3341,6 +3422,16 @@
       "job": "A real-pool challenge, played alone",
       "rating": 2,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 70,
+        "coins": 38
+       },
+       "fail": {
+        "xp": 10,
+        "coins": 4
+       }
+      },
       "firstClear": {
        "coins": 200
       }
@@ -3361,6 +3452,16 @@
       "job": "Milestone: the arcade showpiece",
       "rating": 2.2,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 75,
+        "coins": 41
+       },
+       "fail": {
+        "xp": 10,
+        "coins": 4
+       }
+      },
       "firstClear": {
        "coins": 200,
        "cases": {
@@ -3385,6 +3486,16 @@
       "job": "Teach: set shots with the boss's kind of cue on loan",
       "rating": 2.4,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 80,
+        "coins": 44
+       },
+       "fail": {
+        "xp": 11,
+        "coins": 4
+       }
+      },
       "firstClear": {
        "coins": 200
       }
@@ -3412,6 +3523,16 @@
       "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
       "rating": 2.6,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 84,
+        "coins": 47
+       },
+       "fail": {
+        "xp": 11,
+        "coins": 5
+       }
+      },
       "firstClear": {
        "coins": 200
       }
@@ -3479,6 +3600,16 @@
       "job": "A real-pool challenge, played alone",
       "rating": 2.7,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 87,
+        "coins": 49
+       },
+       "fail": {
+        "xp": 11,
+        "coins": 5
+       }
+      },
       "firstClear": {
        "coins": 300
       }
@@ -3499,6 +3630,16 @@
       "job": "Milestone: the arcade showpiece",
       "rating": 2.9,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 92,
+        "coins": 52
+       },
+       "fail": {
+        "xp": 12,
+        "coins": 5
+       }
+      },
       "firstClear": {
        "coins": 300,
        "cases": {
@@ -3523,6 +3664,16 @@
       "job": "Teach: set shots with the boss's kind of cue on loan",
       "rating": 3.1,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 96,
+        "coins": 55
+       },
+       "fail": {
+        "xp": 12,
+        "coins": 5
+       }
+      },
       "firstClear": {
        "coins": 300
       }
@@ -3550,6 +3701,16 @@
       "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
       "rating": 3.3,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 101,
+        "coins": 58
+       },
+       "fail": {
+        "xp": 13,
+        "coins": 5
+       }
+      },
       "firstClear": {
        "coins": 300
       }
@@ -3621,6 +3782,16 @@
       "job": "A real-pool challenge, played alone",
       "rating": 3.5,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 106,
+        "coins": 61
+       },
+       "fail": {
+        "xp": 13,
+        "coins": 6
+       }
+      },
       "firstClear": {
        "coins": 400
       }
@@ -3641,6 +3812,16 @@
       "job": "Milestone: the arcade showpiece",
       "rating": 3.7,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 111,
+        "coins": 64
+       },
+       "fail": {
+        "xp": 13,
+        "coins": 6
+       }
+      },
       "firstClear": {
        "coins": 400,
        "cases": {
@@ -3665,6 +3846,16 @@
       "job": "Teach: set shots with the boss's kind of cue on loan",
       "rating": 3.9,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 116,
+        "coins": 67
+       },
+       "fail": {
+        "xp": 14,
+        "coins": 6
+       }
+      },
       "firstClear": {
        "coins": 400
       }
@@ -3692,6 +3883,16 @@
       "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
       "rating": 4.1,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 120,
+        "coins": 70
+       },
+       "fail": {
+        "xp": 14,
+        "coins": 6
+       }
+      },
       "firstClear": {
        "coins": 400
       }
@@ -3759,6 +3960,16 @@
       "job": "A real-pool challenge, played alone",
       "rating": 4.4,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 128,
+        "coins": 74
+       },
+       "fail": {
+        "xp": 15,
+        "coins": 6
+       }
+      },
       "firstClear": {
        "coins": 500
       }
@@ -3779,6 +3990,16 @@
       "job": "Milestone: the arcade showpiece",
       "rating": 4.6,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 132,
+        "coins": 77
+       },
+       "fail": {
+        "xp": 15,
+        "coins": 7
+       }
+      },
       "firstClear": {
        "coins": 500,
        "cases": {
@@ -3803,6 +4024,16 @@
       "job": "Teach: set shots with the boss's kind of cue on loan",
       "rating": 4.8,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 137,
+        "coins": 80
+       },
+       "fail": {
+        "xp": 16,
+        "coins": 7
+       }
+      },
       "firstClear": {
        "coins": 500
       }
@@ -3830,6 +4061,16 @@
       "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
       "rating": 5,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 142,
+        "coins": 83
+       },
+       "fail": {
+        "xp": 16,
+        "coins": 7
+       }
+      },
       "firstClear": {
        "coins": 500
       }
@@ -3898,6 +4139,16 @@
       "job": "A real-pool challenge, played alone",
       "rating": 4.8,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 137,
+        "coins": 80
+       },
+       "fail": {
+        "xp": 16,
+        "coins": 7
+       }
+      },
       "firstClear": {
        "coins": 600
       }
@@ -3918,6 +4169,16 @@
       "job": "Milestone: the arcade showpiece",
       "rating": 5,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 142,
+        "coins": 83
+       },
+       "fail": {
+        "xp": 16,
+        "coins": 7
+       }
+      },
       "firstClear": {
        "coins": 600,
        "cases": {
@@ -3942,6 +4203,16 @@
       "job": "Teach: set shots with the boss's kind of cue on loan",
       "rating": 5.2,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 147,
+        "coins": 86
+       },
+       "fail": {
+        "xp": 16,
+        "coins": 7
+       }
+      },
       "firstClear": {
        "coins": 600
       }
@@ -3969,6 +4240,16 @@
       "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
       "rating": 5.4,
       "minutes": 2,
+      "tryPay": {
+       "pass": {
+        "xp": 152,
+        "coins": 89
+       },
+       "fail": {
+        "xp": 17,
+        "coins": 7
+       }
+      },
       "firstClear": {
        "coins": 600
       }
@@ -4009,7 +4290,9 @@
    "Serpentine 1.65 (cues.ts curl): drift at 10 and 30 degrees of raise is finite and grows with raise (review: +16% and +10%), and the shot settles.",
    "Every trick dial of cues[].levels: with the dial at its \"to\" value the cue's HUD line and card text show the new number (see parametrise).",
    "Cases: the same seed and opened count give the same contents; a held case opens at its stored band; the 11th bought Soft Case of a day is refused.",
-   "Clock: with the device day set back, the first win, the week card and a past Daily Table pay no diamonds or case."
+   "Clock: with the device day set back, the first win, the day's Soft Case, the week card and a past Daily Table pay nothing, and the bought count does not reset; a Soft Case bought before the day's first win leaves the first-win rewards to be paid.",
+   "Rank (pay.rank): a net of three counted wins moves it up and of three counted losses down; a tier a full tier under it pays x0.7 and moves nothing; the top tier the player can pick is never cut; buying the unlock changes no multiplier.",
+   "Rank, counted losses: a rack the AI ends by potting the 8 (or the 9) legally counts -1. A rack the player ends changes neither stash.rank nor stash.rankNet and pays as today: the 8 potted early, the 8 potted on a foul, the 8 off the table, the 8 in the wrong pocket once the group is cleared, three fouls in a row in 9-ball, a concede, a quit. Quick match has no way to skip the AI's turn."
   ],
   "dropped": "The Hammer dial (break 1.2 to 1.25) is gone: at 15.0 m/s a ball left the table in 1 of 300 9-ball breaks. The Ironwood's level 10 is +10% XP.",
   "parametrise": [
@@ -4118,6 +4401,8 @@
    "stash.meter": "{ [cue]: XP toward the next play piece }",
    "stash.moved": "true once the mastery of the old tuning was moved into cue levels",
    "stash.lastDay, winDays, bestStreak, softBought": "see faucets.clock",
+   "stash.matchDay, buyDay": "see faucets.clock",
+   "stash.rank, rankNet": "see pay.rank",
    "stash.cases": "seed, opened, held, dry (see cases.seed): added with the cases slice"
   }
  }
