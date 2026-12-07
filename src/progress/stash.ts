@@ -11,7 +11,7 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 // pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved, movedXp = the paid
 // steps and cue XP of each cue's old tuning moved into cue levels so far (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
 // has not said so yet; wait = born on this device with no file while its account was linked, so it waits for the server's
-// (settled). The cases (cases.ts, economy.json cases.seed.saved): seed = drawn once, at the first case opened (null =
+// (settled). The cases (cases.ts, economy.json cases.seed.saved): seed = drawn once, by the first give, open or buy (null =
 // not yet), then never changed; opened = per kind, the count opened so far; held = per kind, one entry per case owned and not
 // opened, the band it was earned in; dry = Tour Cases opened since the last Legendary piece from one. chalk = Fresh Chalk
 // a case gave, owed to the daily save (progress.ts moveChalk). The day marks (faucets.clock, day keys of daily.ts, '' =
