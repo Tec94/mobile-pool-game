@@ -45,6 +45,8 @@
   // Unset, a sign-in that merges two ids answers 503 (fails closed: no unlock is merged away). "off" skips RevenueCat, for
   // tests and local dev only (npx wrangler dev --var RC_SECRET:off), never in production.
   // RC_PROJECT (unset: projd82ae39b) is the RevenueCat project; the unlock's entitlement id is fixed in worker.js (moveUnlock).
+  // APPLE_KEY (the Sign in with Apple key's .p8 text), APPLE_KEY_ID and APPLE_TEAM (secrets, not here): the client secret of
+  // Apple's token and revoke calls (worker.js appleCall, #259). Unset, no Apple token is kept, so a deletion revokes none.
   "vars": { "TURNSTILE": "on", "APPLE_AUD": "com.tec94.pool", "GOOGLE_AUD": "78803368148-c6v9n0il9cq60633elcs3g827772jlrq.apps.googleusercontent.com" },
   "observability": { "logs": { "enabled": true, "invocation_logs": true } }
 }

@@ -67,12 +67,19 @@ const google = (o = {}) => ({ iss: 'https://accounts.google.com', aud: 'g-web', 
 // fetch, stubbed: the two key sets and RevenueCat (owns = customer ids with the unlock, others = ids it has seen with
 // another entitlement, rc = its calls, made = the customers created; rcDown = 503s, makeDown = a create that fails).
 // A transfer to a customer RevenueCat never saw 404s, as the real one may. keys = the key set both providers serve;
-// keysDown = they answer 500.
-function stub(t, { owns = new Set(), rcDown = false, xferDown = false, makeDown = false, others = new Set(), keys = [JWK], keysDown = false } = {}) {
-  const real = globalThis.fetch, seen = { jwks: 0, rc: [], made: [] };
+// keysDown = they answer 500. Apple's token and revoke endpoints (#259): seen.apple = [endpoint, form]; appleDown = unreachable (seen.appleDown from then on).
+function stub(t, { owns = new Set(), rcDown = false, xferDown = false, makeDown = false, others = new Set(), keys = [JWK], keysDown = false, appleDown = false } = {}) {
+  const real = globalThis.fetch, seen = { jwks: 0, rc: [], made: [], apple: [], appleDown };
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     if (u === 'https://appleid.apple.com/auth/keys' || u === 'https://www.googleapis.com/oauth2/v3/certs') { seen.jwks++; return keysDown ? new Response('{}', { status: 500 }) : Response.json({ keys }); }
+    const a = u.match(/^https:\/\/appleid\.apple\.com\/auth\/(token|revoke)$/);
+    if (a) {
+      seen.apple.push([a[1], Object.fromEntries(new URLSearchParams(String(init.body)))]);
+      if (seen.appleDown) throw new TypeError('fetch failed');
+      if (init.method !== 'POST' || new Headers(init.headers).get('content-type') !== 'application/x-www-form-urlencoded') return Response.json({ error: 'invalid_request' }, { status: 400 });
+      return a[1] === 'token' ? Response.json({ access_token: 'at', token_type: 'Bearer', expires_in: 3600, refresh_token: 'rt.1', id_token: 'x' }) : new Response(null, { status: 200 });
+    }
     const m = u.match(/^https:\/\/api\.revenuecat\.com\/v2\/projects\/projd82ae39b\/customers(?:\/(\w+)(\/actions\/transfer)?)?$/);
     if (!m) throw Error(`unexpected fetch ${u}`);
     const body = init.body && JSON.parse(init.body), known = id => owns.has(id) || others.has(id) || seen.made.includes(id);
@@ -113,6 +120,60 @@ test('a new Apple login attaches to this device\'s id; the same login again answ
   assert.deepEqual(await signin(env, { provider: 'apple', token }), [200, { id: ID }]);
   assert.equal(rows(db, 'logins').length, 1);
   assert.ok(seen.jwks <= 1, 'the key set is kept in memory');
+});
+
+// Sign in with Apple's key for the client secret (#259): an EC P-256 key as Apple's .p8 file holds it (PKCS #8, PEM).
+const P8 = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+const PEM = `-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey('pkcs8', P8.privateKey)).toString('base64').match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----`;
+const SECRETS = { APPLE_KEY: PEM, APPLE_KEY_ID: 'KEY123', APPLE_TEAM: 'TEAM456' };
+// The client secret Apple is sent: an ES256 JWT by the team, for this app, signed with the .p8 key.
+async function secretOk(jwt) {
+  const [h, p, sig] = jwt.split('.'), [head, claims] = [h, p].map(x => JSON.parse(Buffer.from(x, 'base64url')));
+  assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, P8.publicKey, Buffer.from(sig, 'base64url'), Buffer.from(`${h}.${p}`)), 'signed with the key');
+  assert.deepEqual([head.alg, head.kid, claims.iss, claims.sub, claims.aud], ['ES256', 'KEY123', 'TEAM456', 'com.tec94.pool', 'https://appleid.apple.com']);
+  assert.ok(claims.iat <= s() && claims.exp > s() && claims.exp - claims.iat <= 15777000, 'current, and under Apple\'s six months');
+}
+const token = (db, sub = '001234.apple') => db.prepare("SELECT token FROM logins WHERE provider = 'apple' AND subject = ?").get(sub)?.token;
+
+test('an Apple sign-in with its authorization code keeps the refresh token Apple gives for it on the login', async t => {
+  const seen = stub(t), { env, db } = setup(SECRETS);
+  assert.deepEqual(await signin(env, { provider: 'apple', token: await jwt(apple()), code: 'c.auth' }), [200, { id: ID }]);
+  assert.deepEqual(seen.apple.map(([path, f]) => [path, f.grant_type, f.code, f.client_id]), [['token', 'authorization_code', 'c.auth', 'com.tec94.pool']]);
+  await secretOk(seen.apple[0][1].client_secret);
+  assert.equal(token(db), 'rt.1');
+});
+
+test('Apple down, or its secrets unset: the sign-in goes through all the same, with no token kept', async t => {
+  let seen = stub(t, { appleDown: true }), { env, db } = setup(SECRETS);
+  assert.deepEqual(await signin(env, { provider: 'apple', token: await jwt(apple()), code: 'c.auth' }), [200, { id: ID }]);
+  assert.deepEqual([seen.apple.length, token(db)], [1, null]);
+  ({ env, db } = setup()); seen = stub(t);
+  assert.deepEqual(await signin(env, { provider: 'apple', token: await jwt(apple()), code: 'c.auth' }), [200, { id: ID }]);
+  assert.deepEqual([seen.apple.length, token(db)], [0, null], 'no secrets: Apple is not asked');
+});
+
+test('the code is swapped only on the answer that signs in: the question which progress to keep leaves it for the next call', async t => {
+  const seen = stub(t), { env, db } = setup(SECRETS), proof = { provider: 'apple', token: await jwt(apple()), code: 'c.auth' };
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  db.prepare("INSERT INTO saves VALUES (?, 1, ?, 'then')").run(ID2, JSON.stringify({ profile: '{"xp":5}' }));
+  assert.deepEqual(await signin(env, proof), [409, { error: 'choose', theirs: 5 }]);
+  assert.equal(seen.apple.length, 0);
+  assert.deepEqual(await signin(env, { ...proof, keep: 'login' }), [200, { id: ID2, moved: false }]);
+  assert.deepEqual([seen.apple.length, token(db)], [1, 'rt.1']);
+});
+
+test('deleting the account (/api/forget) revokes each Apple login\'s refresh token; Apple down does not stop the deletion', async t => {
+  const seen = stub(t);
+  for (const appleDown of [false, true]) {
+    const { env, db } = setup(SECRETS);
+    seen.appleDown = false; await signin(env, { provider: 'apple', token: await jwt(apple()), code: 'c.auth' });
+    db.prepare("INSERT INTO logins (provider, subject, id, created_at, token) VALUES ('apple', 'other.apple', ?, 'then', 'rt.0')").run(ID2); // another account's
+    seen.apple.length = 0; seen.appleDown = appleDown;
+    assert.deepEqual(await call(env, '/api/forget', { id: ID }), [200, { ok: true }]);
+    assert.deepEqual(seen.apple.map(([path, f]) => [path, f.token, f.token_type_hint, f.client_id]), [['revoke', 'rt.1', 'refresh_token', 'com.tec94.pool']], appleDown ? 'Apple down' : 'Apple up');
+    await secretOk(seen.apple[0][1].client_secret);
+    assert.deepEqual(rows(db, 'logins').map(r => r.subject), ['other.apple'], 'deleted all the same');
+  }
 });
 
 test('a token that is not the provider\'s, not for this app or not current is a 401 and stores nothing', async t => {
@@ -196,8 +257,8 @@ const merged = db => rows(db, 'merged').map(r => r.id);
 test('a new device restores: the login\'s XP is shown, the code survives the question, keep login makes this id merged', async t => {
   stub(t); const { env, db, mail } = setup();
   saveOf(db, ID2, 1234.5);
-  db.prepare("INSERT INTO logins VALUES ('email', 'jack@example.com', ?, 'then'), ('apple', 'a.1', ?, 'then')").run(ID2, ID2);
-  db.prepare("INSERT INTO logins VALUES ('google', 'g.1', ?, 'then')").run(ID); // this device had its own login
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('email', 'jack@example.com', ?, 'then'), ('apple', 'a.1', ?, 'then')").run(ID2, ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('google', 'g.1', ?, 'then')").run(ID); // this device had its own login
   db.prepare("INSERT INTO codes VALUES ('ABCDEFGH', ?, ?)").run(ID, Date.now() + 60000);
   const code = await mailed(env, mail), proof = { provider: 'email', email: 'jack@example.com', code };
   assert.deepEqual(await signin(env, proof), [409, { error: 'choose', theirs: 1234.5 }]);
@@ -223,7 +284,7 @@ test('a new device restores: the login\'s XP is shown, the code survives the que
 
 test('keep device: this id stays, the login\'s id is merged and its logins move here; no save there is 0 XP', async t => {
   stub(t); const { env, db } = setup();
-  db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then'), ('email', 'b@example.com', ?, 'then')").run(ID2, ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then'), ('email', 'b@example.com', ?, 'then')").run(ID2, ID2);
   db.prepare("INSERT INTO push VALUES ('ExponentPushToken[old]', ?, 'ios', 1), ('ExponentPushToken[mine]', ?, 'ios', 2)").run(ID2, ID);
   const token = await jwt(apple());
   assert.deepEqual(await signin(env, { provider: 'apple', token }), [409, { error: 'choose', theirs: 0 }]);
@@ -238,7 +299,7 @@ test('the unlock moves to the kept id only when the dropped one has it and the k
   const token = await jwt(apple()), RC = { RC_SECRET: 'sk_test' };
   for (const [keep, has, moved, others] of [['login', [], false, [ID]], ['login', [ID], true, [ID2]], ['login', [ID], true], ['device', [ID2], true], ['login', [ID2], false], ['login', [ID, ID2], false], ['login', [], false]]) {
     const owns = new Set(has), seen = stub(t, { owns, others: new Set(others) }), { env, db } = setup(RC);
-    db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+    db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
     const [kept, dropped] = keep === 'login' ? [ID2, ID] : [ID, ID2];
     assert.deepEqual(await signin(env, { provider: 'apple', token, keep }), [200, { id: kept, moved }], `${keep} ${has}`);
     const transfers = seen.rc.filter(c => c[2]?.target_customer_id);
@@ -252,14 +313,14 @@ test('RevenueCat down: a 503 and nothing changed; no secret set: a 503 too (fail
   const token = await jwt(apple());
   stub(t, { owns: new Set([ID]), rcDown: true });
   const { env, db } = setup({ RC_SECRET: 'sk_test' });
-  db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   assert.deepEqual(await signin(env, { provider: 'apple', token, keep: 'login' }), [503, { error: 'db' }]);
   assert.deepEqual([owner(db), merged(db)], [{ 'apple:001234.apple': ID2 }, []]);
   stub(t, { owns: new Set([ID]), xferDown: true });
   assert.deepEqual(await signin(env, { provider: 'apple', token, keep: 'login' }), [503, { error: 'db' }], 'a transfer that fails');
   assert.deepEqual([owner(db), merged(db)], [{ 'apple:001234.apple': ID2 }, []]);
   const seen = stub(t), plain = setup({ RC_SECRET: undefined });
-  plain.db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  plain.db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   assert.deepEqual(await signin(plain.env, { provider: 'apple', token, keep: 'login' }), [503, { error: 'db' }], 'a deploy without the key never merges an unlock away');
   assert.deepEqual([owner(plain.db), merged(plain.db)], [{ 'apple:001234.apple': ID2 }, []]);
   db.prepare("INSERT INTO merged VALUES (?, 'then')").run(ID);
@@ -271,24 +332,24 @@ test('RevenueCat down: a 503 and nothing changed; no secret set: a 503 too (fail
 
 test('a kept id RevenueCat never saw is created first, then the unlock moves to it', async t => {
   const token = await jwt(apple()), owns = new Set([ID]), seen = stub(t, { owns }), { env, db } = setup({ RC_SECRET: 'sk_test' });
-  db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   assert.deepEqual(await signin(env, { provider: 'apple', token, keep: 'login' }), [200, { id: ID2, moved: true }]);
   assert.deepEqual(seen.made, [ID2]);
   assert.deepEqual(seen.rc.filter(c => c[0] === 'POST').map(c => [c[1], c[2]]), [[undefined, { id: ID2 }], [ID, { target_customer_id: ID2 }]], 'created, then moved');
   assert.ok(owns.has(ID2));
   const known = stub(t, { owns: new Set([ID]), others: new Set([ID2]) }), again = setup({ RC_SECRET: 'sk_test' });
-  again.db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  again.db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   assert.deepEqual(await signin(again.env, { provider: 'apple', token, keep: 'login' }), [200, { id: ID2, moved: true }]);
   assert.deepEqual(known.made, [], 'a customer it knows is not created');
   const down = stub(t, { owns: new Set([ID]), makeDown: true }), third = setup({ RC_SECRET: 'sk_test' });
-  third.db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  third.db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   assert.deepEqual(await signin(third.env, { provider: 'apple', token, keep: 'login' }), [503, { error: 'db' }], 'a create that fails: nothing changed');
   assert.deepEqual([merged(third.db), down.rc.filter(c => c[2]?.target_customer_id)], [[], []]);
 });
 
 test('the login\'s id is under 13 (its Online band): 403 age, whoever asks', async t => {
   stub(t); const { env, db } = setup(), token = await jwt(apple());
-  db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   player(db, ID2, 'under13');
   for (const keep of [undefined, 'login', 'device']) assert.deepEqual(await signin(env, { provider: 'apple', token, keep }), [403, { error: 'age' }], String(keep));
   db.prepare("INSERT INTO merged VALUES (?, 'then')").run(ID);
@@ -320,7 +381,7 @@ test('a device on a merged id is asked first, then signs in to get the login\'s 
   db.prepare("INSERT INTO merged VALUES (?, 'then')").run(ID);
   assert.deepEqual(await signin(env, { provider: 'apple', token: await jwt(apple()) }), [410, { error: 'merged' }]);
   assert.equal(rows(db, 'logins').length, 0);
-  db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then'), ('email', 'jack@example.com', ?, 'then')").run(ID2, ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then'), ('email', 'jack@example.com', ?, 'then')").run(ID2, ID2);
   assert.deepEqual(await signin(env, { provider: 'apple', token: await jwt(apple()), keep: 'device' }), [200, { id: ID2, moved: false }], 'keep device cannot drop the login\'s id');
   // One email code, two calls: the question (the code kept), then the answer (the code spent).
   const proof = { provider: 'email', email: 'jack@example.com', code: await mailed(env, mail) };
@@ -333,7 +394,7 @@ test('a device on a merged id is asked first, then signs in to get the login\'s 
 test('a merged id that bought the unlock after the merge: it follows to the login\'s id when that one lacks it', async t => {
   const owns = new Set([ID]), seen = stub(t, { owns }), { env, db } = setup({ RC_SECRET: 'sk_test' });
   db.prepare("INSERT INTO merged VALUES (?, 'then')").run(ID);
-  db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   assert.deepEqual(await signin(env, { provider: 'apple', token: await jwt(apple()), keep: 'login' }), [200, { id: ID2, moved: true }]);
   assert.deepEqual(seen.rc.filter(c => c[2]?.target_customer_id).map(c => [c[1], c[2]]), [[ID, { target_customer_id: ID2 }]]);
   stub(t, { owns: new Set([ID]), rcDown: true });
@@ -407,7 +468,7 @@ test('guesses sent at once are counted one by one: never more than five checked'
 test('two opposite merges at once: one goes through, the other is told to try again, and one id survives', async () => {
   const { env, db, mail } = setup();
   player(db, ID2);
-  db.prepare("INSERT INTO logins VALUES ('email', 'a@example.com', ?, 'then'), ('email', 'b@example.com', ?, 'then')").run(ID2, ID);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('email', 'a@example.com', ?, 'then'), ('email', 'b@example.com', ?, 'then')").run(ID2, ID);
   const a = await mailed(env, mail, 'a@example.com'), b = await mailed(env, mail, 'b@example.com');
   // Both have read their login's id before either writes: each batch waits for the other to reach it.
   const real = env.DB.batch, gate = [];
@@ -427,7 +488,7 @@ test('two opposite merges at once: one goes through, the other is told to try ag
 const first = (env, fn) => { const real = env.DB.batch; env.DB.batch = list => { env.DB.batch = real; fn(); return real(list); }; };
 test('keep device while the login moves to a third id: told to try again, not signed in to a login it does not hold', async t => {
   stub(t); const { env, db } = setup(), ID3 = 'YYYYYYYYYYYYYYYYYYYYYYYYYY';
-  db.prepare("INSERT INTO logins VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   first(env, () => db.prepare('UPDATE logins SET id = ?').run(ID3));
   assert.deepEqual(await signin(env, { provider: 'apple', token: await jwt(apple()), keep: 'device' }), [409, { error: 'retry' }]);
   assert.deepEqual(owner(db), { 'apple:001234.apple': ID3 });

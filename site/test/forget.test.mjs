@@ -38,8 +38,8 @@ test('forget deletes every row of the account in every table, and none of anothe
     ins("INSERT INTO saves VALUES (?, 1, '{}', 'then')", id);
     ins('INSERT INTO codes VALUES (?, ?, ?)', `CODE000${k.toUpperCase()}`, id, Date.now() + 60000);
     ins("INSERT INTO push VALUES (?, ?, 'ios', 1)", `ExponentPushToken[${k}]`, id);
-    ins("INSERT INTO logins VALUES ('email', ?, ?, 'then')", `${k}@example.com`, id);
-    ins("INSERT INTO logins VALUES ('apple', ?, ?, 'then')", `${k}.apple`, id);
+    ins("INSERT INTO logins (provider, subject, id, created_at) VALUES ('email', ?, ?, 'then')", `${k}@example.com`, id);
+    ins("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', ?, ?, 'then')", `${k}.apple`, id);
     ins("INSERT INTO email_codes VALUES (?, 'h', 1, 0, 1, 1, 1, 1)", `${k}@example.com`);
   }
   const [p, q] = [x.pid, y.pid];

@@ -151,7 +151,7 @@ const isJson = s => { try { JSON.parse(s); return true; } catch { return false; 
 // A dropped id (merged at sign-in): save, load, link, profile, friends, invites and boards answer 410 merged once the input is checked, so its
 // devices are asked to sign in (signin answers them only with a login's id) and are never handed the kept id otherwise.
 // The match server refuses its hello the same way, with a merged error (#249).
-// forget still deletes its save: the player may remove progress nobody can reach any more.
+// forget still deletes it (#259): the player may remove an account nobody can reach any more.
 const gone = (DB, id) => DB.prepare('SELECT 1 AS k FROM merged WHERE id = ?').bind(id).first('k');
 const MERGED = { error: 'merged' };
 const LIMITS = { '/api/redeem': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
@@ -244,6 +244,9 @@ const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 
 async function forget(id, env, say, ctx) {
   const DB = env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(id).first('pid'), now = Date.now();
   const open = 'cup IN (SELECT code FROM cups WHERE started IS NULL)';
+  // First, while the logins are there: Sign in with Apple's tokens are revoked (Apple's rule for deleting an account).
+  const { results: apple } = await DB.prepare("SELECT token FROM logins WHERE id = ? AND provider = 'apple' AND token IS NOT NULL").bind(id).all();
+  for (const { token } of apple) await appleRevoke(token, env, now);
   await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
     ...['codes', 'saves', 'push', 'logins', 'players'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
     ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)),
@@ -402,6 +405,45 @@ const owns = async (env, id) => { const r = await rc(env, `/${id}`); if (r.statu
 // The player (secret id, RevenueCat's app user id) has the unlock. Fails closed as moveUnlock: no key throws; 'off', everyone has it.
 const unlocked = async (env, id) => { if (env.RC_SECRET === 'off') return true; if (!env.RC_SECRET) throw Error('RC_SECRET unset'); return !!(await owns(env, id)); };
 
+// Sign in with Apple's tokens (#259): Apple asks an app that deletes an account to revoke its Sign in with Apple tokens,
+// and only a refresh token can be revoked. The app sends the authorization code with the ID token; the code is swapped
+// once for a refresh token (https://developer.apple.com/documentation/signinwithapplerestapi/generate-and-validate-tokens),
+// kept on the login, and revoked at /api/forget (.../revoke-tokens). Both calls are signed with a client secret: an ES256
+// JWT by the team, made with the Sign in with Apple key (APPLE_KEY, the .p8 file's text; APPLE_KEY_ID, APPLE_TEAM: secrets).
+// Neither call ever fails the sign-in or the deletion: Apple down costs only the token.
+// shortcut: with the three secrets unset no code is swapped, so a deletion revokes nothing (and a login made then keeps
+// no token); set them before the iOS release.
+const appleAud = env => env.APPLE_AUD ?? 'com.tec94.pool', appleClient = env => list(appleAud(env))[0];
+const b64urlOf = bytes => btoa(String.fromCharCode(...bytes)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+async function appleSecret(env, now) {
+  const der = Uint8Array.from(atob(env.APPLE_KEY.replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const part = o => b64urlOf(new TextEncoder().encode(JSON.stringify(o))), iat = Math.floor(now / 1000);
+  const body = `${part({ alg: 'ES256', kid: env.APPLE_KEY_ID })}.${part({ iss: env.APPLE_TEAM, iat, exp: iat + 300, aud: 'https://appleid.apple.com', sub: appleClient(env) })}`;
+  return `${body}.${b64urlOf(new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(body))))}`; // r || s, as JWS wants
+}
+// A form post to Apple's /auth/<path> as the app, or null with the secrets unset. Throws as fetch does.
+const appleCall = async (path, env, now, form) => !(env.APPLE_KEY && env.APPLE_KEY_ID && env.APPLE_TEAM) ? null
+  : fetch(`https://appleid.apple.com/auth/${path}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(4000),
+    body: new URLSearchParams({ client_id: appleClient(env), client_secret: await appleSecret(env, now), ...form }) });
+// The refresh token for an authorization code, or null.
+async function appleRefresh(code, env, now) {
+  if (typeof code !== 'string' || !code) return null;
+  try {
+    const r = await appleCall('token', env, now, { grant_type: 'authorization_code', code });
+    if (r && !r.ok) console.error('apple token', r.status);
+    const t = (await r?.json())?.refresh_token; // an error answer has none
+    return typeof t === 'string' && t ? t : null;
+  } catch (e) { console.error('apple token', e?.message); return null; }
+}
+// A refresh token revoked at Apple. A failure is logged, never thrown: the deletion goes on without it.
+async function appleRevoke(token, env, now) {
+  try {
+    const r = await appleCall('revoke', env, now, { token, token_type_hint: 'refresh_token' });
+    if (r && !r.ok) console.error('apple revoke', r.status);
+  } catch (e) { console.error('apple revoke', e?.message); }
+}
+
 const live = 'AND NOT EXISTS (SELECT 1 FROM merged WHERE id = ?)'; // a statement's guard: that id is not dropped
 // POST /api/signin { id, provider, token?, email?, code?, keep?, band? } (#258). The login's id is answered; a login another id
 // holds asks which progress to keep (409 choose, with that id's XP), then keep 'login' or 'device' makes the two ids one.
@@ -426,7 +468,7 @@ async function signin(body, env, say, now) {
     if (!hash || hash !== want) return say({ error: 'code' }, 401);
     subject = email; spend = (guard = '', ...ids) => [DB.prepare(`DELETE FROM email_codes WHERE email = ? ${guard}`).bind(email, ...ids)];
   } else {
-    const auds = provider === 'apple' ? list(env.APPLE_AUD ?? 'com.tec94.pool') : list(env.GOOGLE_AUD);
+    const auds = provider === 'apple' ? list(appleAud(env)) : list(env.GOOGLE_AUD);
     if (!auds.length) return say({ error: 'provider' }, 400); // Google is off until its client ids are set
     subject = await subOf(body.token, provider, auds, now);
     if (!subject) return say({ error: 'token' }, 401);
@@ -441,6 +483,9 @@ async function signin(body, env, say, now) {
     let xp = 0; try { xp = JSON.parse(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(held).first('p'))?.xp; } catch {}
     return say({ error: 'choose', theirs: Number.isFinite(xp) && xp > 0 ? xp : 0 }, 409);
   }
+  // Every answer from here on signs in (bar a race), so Apple's code is spent here: it works once, and the 409 above comes back with it.
+  const refresh = provider === 'apple' && await appleRefresh(body.code, env, now);
+  if (refresh) spend = (guard = '', ...ids) => [DB.prepare(`UPDATE logins SET token = ? WHERE provider = 'apple' AND subject = ? ${guard}`).bind(refresh, subject, ...ids)];
   // A dropped id: asked like any device (above), then answered the login's id whatever it keeps (keep device puts this
   // device's files on that id, src/account/signin.ts), merging nothing. Its unlock, bought after the merge, follows first.
   if (dead) {
@@ -644,7 +689,6 @@ async function games(body, env, say) {
 // then each answers the list. A host has one open cup: a new one replaces it.
 // POST /api/cups { id } lists the player's cups: open ones a day, the rest a week past the final (shapes: protocol.ts
 // CupView). Called from saves(), like invites(). The server keeps the bracket (src/online/cup.ts): advance() moves it on.
-// shortcut: Forget (/api/forget) does not delete cup rows, and a player's name stays on cups they were in; #259 deletes them.
 // shortcut: no public cups (friends of the host only) and no watching a cup match; add both with ranked.
 const CUP_OPEN_MS = DAY, CUP_SHOWN_MS = 7 * DAY;
 // The level of a player's saves row profile (as the quick queue reads it): no save, level 1.
