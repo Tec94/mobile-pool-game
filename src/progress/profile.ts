@@ -45,6 +45,7 @@ export const starter = (p: Profile): Profile => p.starter ? p
 // Give a cue (Learn, a boss, a feat, a level). An owned cue returns the same profile, so the caller can skip the save.
 export const unlock = (p: Profile, id: CueId): Profile => (p.owned.includes(id) ? p : { ...p, owned: [...p.owned, id] });
 export const MAX_LEVEL = 50;
+export const LEVEL_DIAMONDS = 5; // a level-up's diamonds (stash.ts levelPay); shortcut: a placeholder, the balancing pass sets it
 export const toLeave = (level: number) => 200 + 50 * (level - 1); // XP to go from this level to the next
 
 // Level from total XP, with the XP into this level and the XP this level needs (0 at the cap).

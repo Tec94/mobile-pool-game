@@ -1,0 +1,26 @@
+// Run: npm test   (the stash: the economy's own save file, read as tolerantly as the profile)
+import assert from 'node:assert';
+import { levelPay, NEW_STASH, readStash } from './stash.ts';
+const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
+let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
+
+eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8 }, 'a saved stash reads back');
+for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), NEW_STASH, `no stash or a damaged one (${t}): a new one`);
+eq(NEW_STASH, { diamonds: 0, paid: 1 }, 'a new player has no diamonds, and level 1 needs none paid');
+for (const d of ['5', -1, NaN, null, true, {}]) eq(readStash(JSON.stringify({ diamonds: d, paid: 3 })).diamonds, 0, `diamonds ${JSON.stringify(d)}: none`);
+eq([readStash('{"diamonds":1e12}').diamonds, readStash('{"diamonds":12.7}').diamonds], [1e9, 12], 'huge: held at 1e9; a fraction: whole');
+eq([readStash('{"paid":0}').paid, readStash('{"paid":-4}').paid, readStash('{"paid":99}').paid, readStash('{"paid":"7"}').paid], [1, 1, 50, 1], 'the paid level is a level, 1 to 50');
+eq(readStash(JSON.stringify({ diamonds: 3, paid: 2, cue: 'x', more: [1] })), { diamonds: 3, paid: 2 }, 'unknown fields are dropped');
+ok('readStash: missing, wrong, negative or huge values take the default or are held');
+
+{ // a level-up pays diamonds, by the paid mark, so a crash between the profile and the stash never pays twice or loses them
+  const s = { diamonds: 10, paid: 4 };
+  eq(levelPay(s, 4, 6), { diamonds: 20, paid: 6 }, 'two levels passed: 5 each, and the mark moves');
+  eq(levelPay(s, 4, 4), s, 'no level passed: the same stash, nothing to save');
+  eq(levelPay({ diamonds: 20, paid: 6 }, 6, 6), { diamonds: 20, paid: 6 }, 'paid already: nothing again');
+  eq(levelPay(s, 6, 6), { diamonds: 20, paid: 6 }, 'the profile saved and the stash not (a crash, or an older app levelled up): the rest is paid at the next pay');
+  eq(levelPay({ diamonds: 30, paid: 9 }, 1, 2), { diamonds: 35, paid: 2 }, 'a profile behind the mark (started again): its new level pays, and the mark follows it');
+  eq(levelPay({ diamonds: 30, paid: 9 }, 3, 3), { diamonds: 30, paid: 3 }, 'and with no level passed, only the mark comes down');
+  eq(levelPay({ diamonds: 1e9, paid: 1 }, 1, 2).diamonds, 1e9, 'held at 1e9');
+  ok('levelPay: the diamonds of the levels passed, once');
+}
