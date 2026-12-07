@@ -3,6 +3,7 @@
 // players asked for is a new match: its code takes this one's place.
 // shortcut: a live match left once it began cannot be picked up again from the menus (a turn-by-turn one can, from the
 // Games list on Friends, #254); list the live ones there too if players ask.
+// stakes = a friend cup's match (#262): its round's pay, and no rematch (the cup screen leads on).
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { update } from '../../clip';
@@ -13,26 +14,30 @@ import { C, FONT } from '../../theme';
 import { Cta, Shell, useFrame } from '../shell';
 import { Txt, TYPE } from '../slab';
 
-type Props = { code: string; friend: boolean; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void };
+type Props = { code: string; friend: boolean; stakes?: number; set: Settings; change: (p: Partial<Settings>) => void; onQuit: () => void };
 export function Live(p: Props) {
   const [code, setCode] = useState(p.code);
   return <Match key={code} {...p} code={code} onNext={setCode} />;
 }
-function Match({ code, friend, set, change, onQuit, onNext }: Props & { onNext: (code: string) => void }) {
+function Match({ code, friend, stakes, set, change, onQuit, onNext }: Props & { onNext: (code: string) => void }) {
   const live = useNet(code), { side, pad } = useFrame();
   useEffect(() => { if (live.net.next) onNext(live.net.next); }, [live.net.next]);
-  if (live.net.seat >= 0) return <Game net={live} friend={friend} set={set} change={change} onQuit={onQuit} />;
-  const leave = () => { invitesCall(code).finally(onQuit); };
+  if (live.net.seat >= 0) return <Game net={live} friend={friend} stakes={stakes} set={set} change={change} onQuit={onQuit} />;
+  const leave = stakes === undefined ? () => { invitesCall(code).finally(onQuit); } : onQuit; // a cup match has no invite to take back
   return (
     <Shell title="Live match" back={leave}>
       <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
-        {/* An error (the invite gone, the server down) shows alone: the waiting line would contradict it. */}
-        {live.net.say ? <Txt accessibilityRole="alert" style={styles.say}>{live.net.say}</Txt> : <>
+        {/* A friend cup's walkover (#262): the opponent never came, so the one waiting won. Else an error (the invite gone,
+            the server down) shows alone: the waiting line would contradict it. */}
+        {live.net.end?.why === 'walkover' ? <>
+          <Txt accessibilityRole="header" style={TYPE.title}>You won</Txt>
+          <Txt style={styles.line}>Your opponent did not come within 15 minutes. The cup moves on.</Txt>
+        </> : live.net.say ? <Txt accessibilityRole="alert" style={styles.say}>{live.net.say}</Txt> : <>
           <Txt accessibilityRole="header" style={TYPE.title}>Waiting for your opponent…</Txt>
           <Txt style={styles.line}>The match starts when you are both in.</Txt>
         </>}
         {live.net.error === 'version' && <Cta label="Update Runout" onPress={update} />}
-        <Cta label="Leave" name="Leave and take the invite back" onPress={leave} />
+        {live.net.end ? <Cta label="Back" onPress={onQuit} /> : <Cta label="Leave" name={stakes === undefined ? 'Leave and take the invite back' : undefined} onPress={leave} />}
       </View>
     </Shell>
   );
