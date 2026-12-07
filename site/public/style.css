@@ -111,12 +111,13 @@ a.go { display: flex; align-items: center; justify-content: center; text-decorat
   .hero h1 { left: 14px; top: 112px; font-size: 17vw; } /* under the brand, above the rack */
   .hero .card { left: 16px; right: 16px; top: auto; bottom: 28px; width: auto; rotate: 0deg; }
 }
-/* <html data-os> (os.js): Android has no App Store. iPhone and iPad: the App Store badge leads, the browser game under it, no waitlist. */
+/* <html data-os> (os.js), in the hero and the close: Android has no App Store. iPhone and iPad: the App Store badge leads, the
+   browser game under it, no waitlist and no Buy (the app sells the unlock). */
 .web { display: none; }
-[data-os=android] .hero .store { display: none; }
-[data-os=ios] .hero :is(.ctas, .gold, .join) { display: none; }
-[data-os=ios] .hero .card .stores { display: flex; justify-content: center; } [data-os=ios] .hero .stores img { height: 64px; }
-[data-os=ios] .hero .web { display: flex; align-items: center; justify-content: center; min-height: 48px; font: 700 18px var(--ui); color: var(--ink); text-underline-offset: 4px; touch-action: manipulation; }
+[data-os=android] .store { display: none; }
+[data-os=ios] .hero .ctas, [data-os=ios] .card :is(.gold, .buy, .join) { display: none; }
+[data-os=ios] .card .stores { display: flex; justify-content: center; } [data-os=ios] .card .stores img { height: 64px; }
+[data-os=ios] .web { display: flex; align-items: center; justify-content: center; min-height: 48px; font: 700 18px var(--ui); color: var(--ink); text-underline-offset: 4px; touch-action: manipulation; }
 
 /* ---------- The practice table: the controls sit on its lower edge ---------- */
 .lab h2 { margin-bottom: .14em; }

@@ -62,7 +62,9 @@ test('os.js runs in <head> before the stylesheet', () => {
   assert.ok(head.includes('<script src="/os.js"></script>'));
   assert.ok(head.indexOf('/os.js') < head.indexOf('/style.css'));
 });
-test('the close offers the free match first, Buy second', () => {
+// The close: the free match first, Buy second; on iPhone (style.css, data-os) the App Store badge, then the browser game.
+test('the close offers the free match first, Buy second, and has the iPhone browser link after the badge', () => {
   const close = page.match(/<section class="last"[\s\S]*?<\/section>/)[0];
   assert.match(close, /<a class="slab go gold" href="\/play\/"><b>Play free now<\/b><\/a>\s*<a class="slab go buy" href="\/play\/\?checkout">/);
+  assert.match(close, /<div class="stores">.*<\/div>\s*<a class="web" href="\/play\/">Play in your browser<\/a>\s*<form class="join"/);
 });
