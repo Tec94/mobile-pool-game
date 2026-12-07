@@ -27,7 +27,7 @@ import { MiniBracket } from './Tournament';
 type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full'> & { run: Run | null };
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
-export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, full }: HomeProps) {
+export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full }: HomeProps) {
   const { land, side, pad, width } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
   useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
@@ -144,8 +144,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const lost = !!unread && (
     <View style={styles.lost}>
       <Txt accessibilityRole="alert" style={styles.lostText}>{unread}</Txt>
-      <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) startFresh(); setSure(!sure); }} accessibilityLabel={sure ? 'Tap again to start again: the saved progress is lost' : 'Start again from nothing'}
-        style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? 'Tap again: lose it' : 'Start again'}</Txt></Slab>
+      <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) startFresh(); setSure(!sure); }} accessibilityLabel={diamondsOnly ? (sure ? 'Tap again to reset the diamonds: coins, XP and cues stay' : 'Start again with no diamonds') : sure ? 'Tap again to start again: the saved progress is lost' : 'Start again from nothing'}
+        style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? (diamondsOnly ? 'Tap again: reset diamonds' : 'Tap again: lose it') : 'Start again'}</Txt></Slab>
     </View>
   );
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
