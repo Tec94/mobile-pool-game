@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 const b = await chromium.launch();
 const files = { 'profile.json': { ...PROFILE }, 'settings.json': { ...SETTINGS, tier: 5, aiGame: 9 } };
 const POS = { 0: [1.42, 0.60], 5: [1.06, 0.59], 4: [0.66, 0.545], 6: [0.25, 0.30], 7: [1.90, 0.95], 8: [0.45, 0.98], 9: [0.16, 0.62] };
-for (const [size, w, h] of (process.argv[2] === 'all' ? [['69', 440, 956], ['63', 402, 874]] : [['69', 440, 956]])) {
+for (const [size, w, h] of [['69', 440, 956]]) {
   mkdirSync(`raw/${size}`, { recursive: true });
   const p = await open(b, w, h, files, process.argv[2] === 'all' ? 3 : 1);
   await p.getByText('Play', { exact: true }).first().click(); await p.waitForTimeout(2000);

@@ -1,6 +1,7 @@
 # Compose App Store screenshots from raw captures of the web build (store/capture/run.sh makes the captures and calls this).
 # Usage: python3 store/compose-screenshots.py <raw-dir> <out-dir>
-# <raw-dir> holds <size>/<slide>.png captured at 3x: 69 = 440x956 pt (1320x2868), 63 = 402x874 pt (1206x2622).
+# <raw-dir> holds 69/<slide>.png captured at 3x, 440x956 pt (1320x2868): every size is made from them, as the 6.3" screen
+# (402x874 pt) has the same shape and the 6.9" layout shows more of each screen.
 # <out-dir> gets <size>/NN-<slide>.png and preview-<size>.png, a contact sheet of the slides at 300 px wide.
 import os
 import sys
@@ -9,8 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 F = 'node_modules/@expo-google-fonts/'
 HEAD = F + 'bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf'
 BAR = F + 'instrument-sans/700Bold/InstrumentSans_700Bold.ttf'
-# out size: (width, height, raw captures)
-SIZES = {'69': (1320, 2868, '69'), '63': (1206, 2622, '63')}
+SIZES = {'69': (1320, 2868), '63': (1206, 2622)}
 INK, CHALK = (22, 25, 26), (238, 242, 234)
 # slide, headline lines, background, text colour (the game's mode paints, src/theme.ts; the first three far apart)
 SLIDES = [
@@ -47,7 +47,7 @@ def status_bar(im, k):
 
 
 def slide(raw, out, size, n, name, lines, bg, fg):
-    W, H, rd = SIZES[size]
+    W, H = SIZES[size]
     k = W / 440  # px per pt of the 6.9" layout; the layout scales with width
     c = Image.new('RGB', (W, H), bg)
     d = ImageDraw.Draw(c)
@@ -56,7 +56,7 @@ def slide(raw, out, size, n, name, lines, bg, fg):
         d.text((W / 2, int((56 + 50 + 62 * i) * k)), l, font=hf, fill=fg, anchor='ms')
     # the phone: the whole screen with a status bar, a black bezel and rounded corners. It runs off the bottom edge:
     # only the foot of each screen (the last 6%) is cut.
-    shot = Image.open(f'{raw}/{rd}/{name}.png').convert('RGB')
+    shot = Image.open(f'{raw}/69/{name}.png').convert('RGB')
     status_bar(shot, 3)  # captured at 3 px per pt
     top, bez = int(224 * k), int(9 * k)
     h = int((H - top - bez) / 0.94)

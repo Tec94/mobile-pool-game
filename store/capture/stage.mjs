@@ -9,7 +9,7 @@ const json = table({ 0: [1.62, 0.98], 13: [1.84, 0.33], 15: [0.55, 0.86], 8: [0.
 const ai = table({ 0: [1.24, 0.57], 1: [0.44, 0.22], 6: [1.84, 0.50], 8: [0.99, 0.92], 9: [1.64, 0.27], 10: [0.79, 0.70], 11: [0.24, 0.82], 12: [1.99, 0.37], 13: [0.69, 0.10], 14: [1.44, 0.92], 15: [1.69, 0.62] });
 const b = await chromium.launch();
 const files = { 'profile.json': { ...PROFILE, cue: 'house' }, 'settings.json': { ...SETTINGS, tier: 5 } };
-for (const [size, w, h] of [['69', 440, 956], ['63', 402, 874]]) {
+for (const [size, w, h] of [['69', 440, 956]]) {
   mkdirSync(`raw/${size}`, { recursive: true });
   const p = await open(b, w, h, files, 3);
   await p.getByText('Play', { exact: true }).first().click(); await p.waitForTimeout(2000);
@@ -21,7 +21,7 @@ for (const [size, w, h] of [['69', 440, 956], ['63', 402, 874]]) {
   await p.close();
 }
 // The AI (Legend, on the blue cloth) lines up its own shot on the same table: shot as its stick pulls back.
-for (const [size, w, h] of [['69', 440, 956], ['63', 402, 874]]) {
+for (const [size, w, h] of [['69', 440, 956]]) {
   const p = await open(b, w, h, { ...files, 'settings.json': { ...SETTINGS, tier: 5, cloth: 1 } }, 3);
   await p.getByText('Play', { exact: true }).first().click(); await p.waitForTimeout(2000);
   await load(p, ai); // still the player's turn: the AI starts when its turn is set below
