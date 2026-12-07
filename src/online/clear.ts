@@ -6,8 +6,9 @@
 import { type Cue, type Ev, type Shot, step, strike } from '../physics/engine.ts';
 import { lessonTable, newLessonRec, noteLesson, verdict } from '../learn/lessons.ts';
 import { type CueId, stick } from '../progress/cues.ts';
-import { cueStats } from '../progress/mastery.ts';
+import { cueStats } from '../progress/levels.ts';
 import { readProfile } from '../progress/profile.ts';
+import { readStash } from '../progress/stash.ts';
 import type { Scenario } from '../scenarios/scenarios.ts';
 import type { Held } from './protocol.ts';
 
@@ -30,11 +31,12 @@ export function clears(s: Scenario, shot: Shot, cue: Cue) {
   return verdict(s, r, B[0]).ok;
 }
 
-// The engine cue of a cue the saved profile owns, with its tuning (a scenario plays the player's own cue, tricks off:
-// GameScreen's stick(own, false, ownStats(own))). null = not owned. No save row reads as a new profile: the House Cue.
-export function cueOf(profile: string | null, id: string): Cue | null {
+// The engine cue of a cue the saved profile owns, at its level in the saved stash (a scenario plays the player's own cue,
+// tricks off: GameScreen's stick(own, false, ownStats(own))). null = not owned. No save row reads as a new profile: the
+// House Cue; no stash, level 1.
+export function cueOf(profile: string | null, stash: string | null, id: string): Cue | null {
   const p = readProfile(profile);
-  return p.owned.includes(id as CueId) ? stick(id as CueId, false, cueStats(p, id as CueId)) : null;
+  return p.owned.includes(id as CueId) ? stick(id as CueId, false, cueStats(p, readStash(stash), id as CueId)) : null;
 }
-// The cue a saved profile holds, with its tuning: a player's own in an own-stats match (#253, site/worker.js Match).
-export function heldOf(profile: string | null): Held { const p = readProfile(profile); return { cue: p.cue, ...cueStats(p, p.cue) }; }
+// The cue a saved profile holds, at its level: a player's own in an own-stats match (#253, site/worker.js Match).
+export function heldOf(profile: string | null, stash: string | null): Held { const p = readProfile(profile); return { cue: p.cue, ...cueStats(p, readStash(stash), p.cue) }; }

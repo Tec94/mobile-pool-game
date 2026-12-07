@@ -6,7 +6,7 @@ import { CUE } from '../physics/engine.ts';
 import { shotTip } from '../render/tip.ts';
 import { stick } from '../progress/cues.ts';
 import { SCENARIOS } from '../scenarios/scenarios.ts';
-import { clears, cueOf } from './clear.ts';
+import { clears, cueOf, heldOf } from './clear.ts';
 
 // The reference shot clears its table on the engine cue (scenarios.test.mjs proves it with its own loop).
 const ref = s => ({ ang: s.ref.ang, speed: s.ref.power * CUE.maxSpeed, ...shotTip(s.ref.tip) });
@@ -28,10 +28,12 @@ test('a forged log is refused: aimed off, another table\'s shot, a shot the cue 
   assert.ok(clears(jump, up, CUE));
   assert.ok(!clears(jump, up, { ...CUE, maxElev: up.elev - 1e-9 }), 'a cue that cannot be raised that far');
 });
-test('the cue is the player\'s own, from the saved profile: owned, with its tuning', () => {
-  assert.deepStrictEqual(cueOf(null, 'house'), stick('house', false, { power: 3, spin: 3, aim: 5 }));
-  assert.strictEqual(cueOf(null, 'ironwood'), null);
-  assert.strictEqual(cueOf(JSON.stringify({ owned: ['house'] }), 'nope'), null);
-  const tuned = JSON.stringify({ owned: ['house', 'ironwood'], mastery: { ironwood: { xp: 300, power: 1, spin: 0, aim: 0, paid: 1 } } });
-  assert.strictEqual(cueOf(tuned, 'ironwood').maxSpeed, stick('ironwood', false, { power: 9, spin: 3, aim: 4 }).maxSpeed);
+test('the cue is the player\'s own, from the saved profile and stash: owned, at its level', () => {
+  assert.deepStrictEqual(cueOf(null, null, 'house'), stick('house', false, { power: 3, spin: 3, aim: 5 }));
+  assert.strictEqual(cueOf(null, null, 'ironwood'), null);
+  assert.strictEqual(cueOf(JSON.stringify({ owned: ['house'] }), null, 'nope'), null);
+  const own = JSON.stringify({ owned: ['house', 'ironwood'], cue: 'ironwood' }), lv2 = JSON.stringify({ levels: { ironwood: 2 }, moved: true });
+  assert.strictEqual(cueOf(own, lv2, 'ironwood').maxSpeed, stick('ironwood', false, { power: 9, spin: 3, aim: 4 }).maxSpeed, 'level 2: +1 Power');
+  assert.deepStrictEqual(heldOf(own, lv2), { cue: 'ironwood', power: 9, spin: 3, aim: 4 }, 'the held cue at its level, for an own-stats match');
+  assert.deepStrictEqual(heldOf(own, '{oops'), { cue: 'ironwood', power: 8, spin: 3, aim: 4 }, 'a damaged stash reads as new: level 1');
 });

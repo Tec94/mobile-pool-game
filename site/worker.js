@@ -984,9 +984,10 @@ async function boards(path, body, env, say) {
     if (body.daily !== today(now, tz)) return say({ error: 'day' }, 409);
   }
   if (table) {
-    // The cue must be one the player's saved profile owns, with its tuning there: the shot is replayed on that cue. The save
+    // The cue must be one the player's saved profile owns, at its level in the saved stash: the shot is replayed on that cue. The save
     // is written by the client, so this keeps honest players on their own cue and is not a security boundary.
-    const cue = cueOf(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(id).first('p'), body.cue);
+    const save = await DB.prepare("SELECT json_extract(data, '$.profile') AS p, json_extract(data, '$.stash') AS s FROM saves WHERE id = ?").bind(id).first();
+    const cue = cueOf(save?.p ?? null, save?.s ?? null, body.cue);
     if (!cue) return say({ error: 'cue' }, 403);
     if (!clears(table, shot, cue)) return say({ error: 'replay' }, 400);
     const add = kind === 'daily' ? [DB.prepare(ZONE).bind(me.pid, tz, now), DB.prepare(DAY_CLEAR).bind(me.pid, tz, body.daily)]
@@ -1440,15 +1441,15 @@ export class Match {
   // whether the invite is taken, and whether a cup match ended before this seat came (a walkover, #262).
   // The table is laid once the invite is accepted, with each player's cue (#253): own stats, the cue their saves row holds
   // then (as last synced; no row, the House Cue), else both the House Cue.
-  // shortcut: a save that never synced plays the House Cue, and the pay's mastery XP goes to the cue held at the end, not
+  // shortcut: a save that never synced plays the House Cue, and the pay's play pieces go to the cue held at the end, not
   // the one played (progress.ts awardLive); send the held cue in the hello, checked against the saves row, if players notice.
   async seat(st, id) {
     const DB = this.env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(upper(id, ID) ?? '').first('pid');
     const row = st.code && pid && await DB.prepare('SELECT * FROM matches WHERE code = ?').bind(st.code).first();
     const seat = !row ? -1 : pid === row.host ? 0 : pid === row.guest && row.accepted ? 1 : -1;
     if (seat >= 0 && row.accepted && !st.setup) {
-      const pids = [row.host, row.guest], profile = p => DB.prepare("SELECT json_extract(s.data, '$.profile') AS p FROM players x JOIN saves s ON s.id = x.id WHERE x.pid = ?").bind(p).first('p');
-      const cues = row.stats === 'own' ? await Promise.all(pids.map(async p => heldOf(await profile(p)))) : [EQUAL, EQUAL];
+      const pids = [row.host, row.guest], save = p => DB.prepare("SELECT json_extract(s.data, '$.profile') AS p, json_extract(s.data, '$.stash') AS s FROM players x JOIN saves s ON s.id = x.id WHERE x.pid = ?").bind(p).first();
+      const cues = row.stats === 'own' ? await Promise.all(pids.map(async p => { const r = await save(p); return heldOf(r?.p ?? null, r?.s ?? null); })) : [EQUAL, EQUAL];
       const setup = { game: row.game, race: row.race, callAll: !!row.call_all, seed: row.seed, cues };
       const { results } = await DB.prepare('SELECT pid, name, band, muted FROM players WHERE pid IN (?, ?)').bind(...pids).all();
       const rows = pids.map(p => results.find(x => x.pid === p)), names = rows.map(r => (r ? shown(r) : ''));

@@ -68,13 +68,13 @@ test('a scenario clear counts once per table, replayed on a cue the saved profil
   for (const s of [s1, s2]) await score(env, b, { scen: s.id, cue: 'house', shot: shotFor(s) });
   at(Date.parse('2026-12-06T00:00:00Z')); await clear(s1);
   assert.deepEqual((await board(env, a, 'scen'))[1].rows.map(r => [r.pid, r.rank]), [[a.pid, 1], [b.pid, 1]]);
-  // An owned, tuned Ironwood (Power 9): a shot past the House Cue's reach replays on it, and not on an untuned one.
-  const save = owned => db.prepare("INSERT OR REPLACE INTO saves (id, rev, data, updated_at) VALUES (?, 1, json_object('profile', ?), '')").run(A, JSON.stringify(owned));
+  // An owned Ironwood at level 2 (Power 9): a shot past the House Cue's reach replays on it, and not on one at level 1.
+  const save = (owned, st = null) => db.prepare("INSERT OR REPLACE INTO saves (id, rev, data, updated_at) VALUES (?, 1, json_object('profile', ?, 'stash', ?), '')").run(A, JSON.stringify(owned), st && JSON.stringify(st));
   const s3 = SCENARIOS[2], hard = { ...shotFor(s3), speed: stick('ironwood', false, { power: 9, spin: 3, aim: 4 }).maxSpeed };
   assert.ok(clears(s3, hard, stick('ironwood', false, { power: 9, spin: 3, aim: 4 })), 'the fixture: a full-power clear');
   save({ owned: ['house', 'ironwood'] });
   assert.deepEqual(await clear(s3, 'ironwood', hard), [400, { error: 'replay' }], 'Power 8: too hard for it');
-  save({ owned: ['house', 'ironwood'], mastery: { ironwood: { xp: 300, power: 1, spin: 0, aim: 0, paid: 1 } } });
+  save({ owned: ['house', 'ironwood'] }, { levels: { ironwood: 2 }, moved: true });
   assert.deepEqual(await clear(s3, 'ironwood', hard), [200, { ok: true }]);
   assert.equal((await board(env, a, 'scen'))[1].rows[0].score, 3);
 });

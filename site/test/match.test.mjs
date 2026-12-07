@@ -639,12 +639,12 @@ test('an aim with the cue ball in hand goes on with its spot; a hello between ai
 
 // Own stats (#253): each player's cue, as their saves row holds it when the invite is accepted, sent in the sync; the
 // server holds each player's shots to that cue. An invite that names no stats is equal: LIVE's cues, both the House Cue.
-test('an own-stats match plays each player\'s held cue from their save, read once the invite is accepted', async t => {
-  const s = await setup(t, LIVE, false, 'own'), save = (id, p) => s.DB.db.prepare("INSERT OR REPLACE INTO saves (id, rev, data, updated_at) VALUES (?, 1, json_object('profile', ?), '')").run(id, JSON.stringify(p));
-  save(A, { owned: ['house', 'ram'], cue: 'ram', mastery: { ram: { xp: 2500, power: 0, spin: 2, aim: 0, paid: 2 } } }); // Bob has no save: the House Cue
+test('an own-stats match plays each player\'s held cue at its level from their save, read once the invite is accepted', async t => {
+  const s = await setup(t, LIVE, false, 'own'), save = (id, p, st) => s.DB.db.prepare("INSERT OR REPLACE INTO saves (id, rev, data, updated_at) VALUES (?, 1, json_object('profile', ?, 'stash', ?), '')").run(id, JSON.stringify(p), JSON.stringify(st));
+  save(A, { owned: ['house', 'ram'], cue: 'ram' }, { levels: { ram: 3 }, moved: true }); // Bob has no save: the House Cue
   const a = await s.connect();
   await say(a, hello(A)); // before Bob accepts: the cues are not read yet
-  save(A, { owned: ['house', 'ram', 'twig'], cue: 'ram', mastery: { ram: { xp: 2500, power: 0, spin: 2, aim: 1, paid: 3 } } });
+  save(A, { owned: ['house', 'ram', 'twig'], cue: 'ram' }, { levels: { ram: 5 }, moved: true }); // level 5: Spin 7 and Aim 6
   await post(s.env, '/api/invite', { id: B, accept: s.code });
   const b = await s.connect();
   await say(b, hello(B));
