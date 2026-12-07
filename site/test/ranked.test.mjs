@@ -1,7 +1,7 @@
 // Ranked 8-ball (#256) and 9-ball (#264): the ranked queues (the Queue Durable Objects ranked8 and ranked9, paired by
 // rating), the match server's rating of a ranked result (Glicko-2, src/online/rating.ts), once a pair a UTC day, the
-// ranked boards, and the season rollover the weekly cron runs. Over the real schema on node:sqlite (test/d1.mjs), with fake sockets, storage and alarms
-// (test/do.mjs).
+// ranked boards, and the season rollover the weekly cron runs. Over the real schema on node:sqlite (test/d1.mjs), with
+// fake sockets, storage and alarms (test/do.mjs).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { durable } from './do.mjs';

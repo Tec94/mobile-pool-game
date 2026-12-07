@@ -3,9 +3,9 @@
 // see them, and the screen says so. Fits without scrolling: as many rows as the space holds, kept around the player's
 // own (src/online/boards.ts fit). A row shows the name others see and the public id, never the secret id. Weekly is
 // this week's table (src/online/week.ts) or last week's, and opens the table to play. Ranked 8 (#256) and Ranked 9
-// (#264) are ranked 8-ball and 9-ball, each ordered by season points that stay hidden: each row shows its tier over how far through it (src/online/rating.ts), a
-// cell narrower than a score in the display face, so the public id keeps its width at 375 pt; and the player's badge
-// from last season.
+// (#264) are ranked 8-ball and 9-ball, each ordered by season points that stay hidden: each row shows its tier over how
+// far through it (src/online/rating.ts), a cell narrower than a score in the display face, so the public id keeps its
+// width at 375 pt; and the player's badge from last season.
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { boardCall, reportSelf, sendClears, weekCall } from '../../online/device';
