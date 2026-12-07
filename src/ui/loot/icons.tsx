@@ -1,5 +1,5 @@
 import { Image } from 'react-native';
-import type { CaseId } from '../../progress/loot';
+import type { CaseId, Rarity } from '../../progress/loot';
 import { RARITY } from '../../theme';
 import { draw } from '../Glyph';
 import { CASE, caseParts, MARKS, open, type Part, piece, ringed, shown, shut, TABS, VENUES } from './marks';
@@ -16,7 +16,7 @@ const Pic = ({ uri, w, h = w }: { uri: string | null; w: number; h?: number }) =
 export const Mark = ({ id, size, ring }: { id: keyof typeof MARKS; size: number; ring?: boolean }) =>
   <Pic uri={uriOf(`${id} ${ring ? 'ring' : ''}`, size, ring ? ringed(id, MARKS[id]) : MARKS[id])} w={size} />;
 // No rarity: the plain cue piece; 0 to 3: the wild piece of that tier, ringed in its own lip.
-export const Piece = ({ size, rarity, ring }: { size: number; rarity?: 0 | 1 | 2 | 3; ring?: boolean }) => {
+export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; ring?: boolean }) => {
   const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], r.ink) : piece();
   return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring ? 'ring' : ''}`, size, ring ? ringed('piece', parts, r?.lip) : parts)} w={size} />;
 };
@@ -35,5 +35,7 @@ export const CaseArt = ({ id, size, open: isOpen }: { id: CaseId; size: number; 
   return <Pic uri={uriOf(`case ${id} ${isOpen ? 'open' : 'shut'}`, size, isOpen ? open(id) : shut(id), CASE.w, h, '', y)} w={size} h={size * h / CASE.w} />;
 };
 
+// TabIcon and VenueMark: only the gallery uses them today; the tab bar (Play / Cues / Shop) and the Career screen of the
+// economy rework, built on top of this, will.
 export const TabIcon = ({ id, size, color }: { id: keyof typeof TABS; size: number; color: string }) => <Pic uri={uriOf(`tab ${id}`, size, TABS[id], 24, 24, color)} w={size} />;
 export const VenueMark = ({ i, size, color }: { i: number; size: number; color: string }) => <Pic uri={uriOf(`venue ${i}`, size, VENUES[i].parts, 48, 48, color)} w={size} />;

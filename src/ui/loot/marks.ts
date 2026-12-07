@@ -107,7 +107,8 @@ export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part
 export const shut = (id: CaseId): Part[] => { const p = caseParts(id); return [...p.base, ...p.lid, ...p.latch.flat()]; };
 export const open = (id: CaseId): Part[] => { const p = caseParts(id); return [...p.inside, ...p.base]; };
 
-// Tab marks and venue marks: one colour, 24 and 48 boxes.
+// Tab marks and venue marks: one colour, 24 and 48 boxes. Only the gallery, the test and the frames use them today; the
+// tab bar (Play / Cues / Shop) and the Career screen of the economy rework, built on top of this, will.
 export const TABS: Record<'play' | 'cues' | 'shop', Part[]> = {
   play: [[12, 5.2], [8.9, 10.6], [15.1, 10.6], [5.8, 16], [12, 16], [18.2, 16]].map(([x, y]): Part => [circ(x, y, 2.7), null]), // a rack of six
   cues: [['M3.6 20.4 15.4 8.6', null, 2.2], ['M3.6 20.4 7.4 16.6', null, 4.4], [circ(18.6, 5.4, 3), null]],

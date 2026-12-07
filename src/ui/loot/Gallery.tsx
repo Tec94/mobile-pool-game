@@ -2,6 +2,7 @@
 // ?loot=kit in a dev or QA web build (scripts/qa-web.sh), never in a release.
 import type { ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import type { Rarity } from '../../progress/loot';
 import { C, CREAM, RARITY } from '../../theme';
 import { Txt, TYPE } from '../slab';
 import { caseLayer, CaseArt, Mark, Piece, TabIcon, VenueMark } from './icons';
@@ -19,7 +20,7 @@ export function Gallery() {
     <ScrollView style={{ backgroundColor: C.menu }} contentContainerStyle={styles.page}>
       {(Object.keys(MARKS) as (keyof typeof MARKS)[]).map(id => <Row key={id} name={id}>{SIZES.map(s => <Mark key={s} id={id} size={s} />)}
         {[CREAM[0], C.gold].map(bg => <Swatch key={bg} bg={bg}>{s => <Mark key={s} id={id} size={s} ring />}</Swatch>)}</Row>)}
-      {[undefined, 0, 1, 2, 3].map(r => { const t = r as 0 | 1 | 2 | 3 | undefined;
+      {[undefined, 0, 1, 2, 3].map(r => { const t = r as Rarity | undefined;
         return <Row key={r ?? 'piece'} name={t === undefined ? 'piece' : `wild ${RARITY[t].name}`}>{SIZES.map(s => <Piece key={s} size={s} rarity={t} />)}
           {[CREAM[0], C.gold].map(bg => <Swatch key={bg} bg={bg}>{s => <Piece key={s} size={s} rarity={t} ring />}</Swatch>)}</Row>; })}
       {IDS.map(id => <Row key={id} name={CASES[id].name}>
