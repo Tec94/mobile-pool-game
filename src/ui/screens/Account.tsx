@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { setStringAsync } from 'expo-clipboard';
-import type { Fail, Found } from '../../account/account';
-import { cloud } from '../../account/device';
+import { clean, type Fail, type Found } from '../../account/account';
+import { cloud, unlock } from '../../account/device';
 import { C, CREAM, DARK, FONT } from '../../theme';
 import { Act, SAY, Versus, WARN } from '../acts';
 import type { Props } from '../Menus';
@@ -43,10 +43,10 @@ export function KeyRow({ id }: { id: string }) {
 }
 // 16 px text: iOS Safari zooms the page into a smaller field. The 26-char key takes two lines, so all of it shows.
 function Field({ value, set, len, name }: { value: string; set: (v: string) => void; len: number; name: string }) {
-  const key = len > 8;
+  const key = len > 12;
   return <TextInput value={value} onChangeText={t => set(t.replace(/\n/g, '').toUpperCase())} maxLength={len + 8} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false}
     multiline={key} submitBehavior="blurAndSubmit" returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={key ? undefined : 'XXXX XXXX'} placeholderTextColor={C.chalk + '40'}
-    style={[styles.input, key ? { width: 262, height: 64, paddingVertical: 9, lineHeight: 22 } : { width: 124 }]} />;
+    style={[styles.input, key ? { width: 262, height: 64, paddingVertical: 9, lineHeight: 22 } : { width: 180 }]} />;
 }
 
 export function Account({ go }: Pick<Props, 'go'>) {
@@ -68,7 +68,10 @@ export function Account({ go }: Pick<Props, 'go'>) {
   };
   // A save with progress is replaced only when the player says so, seeing both totals. Adopting remounts the app (App.tsx).
   const take = (at: At) => (f: Found) => { if (f.mine > 0) setFound({ f, at }); else if (!cloud.adopt(f)) setSay({ at, text: SAY.offline }); };
-  const enter = () => call('enter', async () => {
+  // The code field also takes a gift code (12 chars, worker.js gift): the full game for free, Jack's friends. One field
+  // keeps the screen within a 375 x 667 phone (no scrolling).
+  const gift = unlock.sells && !!clean(typed, 12); // nothing sells here (no key): no gift to unlock
+  const enter = () => gift ? call('enter', () => cloud.gift(typed), () => { setTyped(''); unlock.gifted(); setSay({ at: 'enter', text: 'Full game unlocked.', ok: true }); }) : call('enter', async () => {
     const id = held ?? (await cloud.redeem(typed));
     if (id.length !== 26) return id as Fail;
     setHeld(id);
@@ -89,9 +92,9 @@ export function Account({ go }: Pick<Props, 'go'>) {
     );
   }
   const linkCol = <View style={[styles.col, land && { flex: 1 }]}>
-    <Line label="Code from your other device" say={line('enter')}>
-      <Field value={typed} set={t => { setTyped(t); setHeld(null); }} len={8} name="Code from your other device" />
-      <Act label="Link" off={busy || (!typed.trim() && !held)} onPress={enter} />
+    <Line label="Code from your other device, or a gift code" say={line('enter')} ok={say?.at === 'enter' && say.ok}>
+      <Field value={typed} set={t => { setTyped(t); setHeld(null); }} len={12} name="Code from your other device, or a gift code" />
+      <Act label={gift ? 'Redeem' : 'Link'} off={busy || (!typed.trim() && !held)} onPress={enter} />
     </Line>
     <Line label="Code for your other device" say={line('make') ?? (stuck ? SAY[stuck] : undefined)}>
       {code && left > 0 ? <>

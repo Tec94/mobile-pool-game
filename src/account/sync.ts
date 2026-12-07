@@ -91,6 +91,7 @@ export function syncer(d: Deps) {
     // The player's calls on Settings > Account. A link the player asks for tries a stuck save once more.
     link: () => tapped(async () => { const r = await A.link(io); stuck = r === 'size' || r === 'bad' ? r : null; took(); return r; }),
     redeem: (typed: string) => queue(() => A.redeem(typed, io)),
+    gift: (typed: string) => queue(() => A.gift(typed, io)),
     load: (typed: string, none?: A.Fail) => queue(() => A.load(typed, io, none)),
     forget: () => queue(async () => { const r = await A.forget(io); if (r === true) deleted(); return r; }),
     adopt: take,
