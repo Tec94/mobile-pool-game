@@ -864,11 +864,12 @@ const alive = (ctx, w) => Math.max(ctx.getWebSocketAutoResponseTimestamp(w)?.get
 const closed = (ws, code, reason) => { if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) ws.close(code, reason); else ws.close(); };
 // Ranked (#256). Each player's rating row for a game, START (season points on 1500) for one with none. A player with no
 // 9-ball row starts from their 8-ball row, season points with it (#264), its deviation raised to SEED_RD at least: skill
-// at 8-ball is a guess at 9-ball. The first rated 9-ball game writes that row on.
+// at 8-ball is a guess at 9-ball. The first rated 9-ball game writes that row on, in the season of now: so an 8-ball row
+// of an older season (not rolled by the cron yet) gives its points soft-reset as the cron does, half as far from 1500.
 const SEED_RD = 200;
-const ratingsOf = async (DB, pids, game) => {
-  const { results } = await DB.prepare(`SELECT pid, game, r, rd, vol, pts FROM ratings WHERE game IN (8, ?) AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
-  const seed = row => row && { ...row, rd: Math.max(row.rd, SEED_RD) };
+const ratingsOf = async (DB, pids, game, now = Date.now()) => {
+  const { results } = await DB.prepare(`SELECT pid, game, r, rd, vol, pts, season FROM ratings WHERE game IN (8, ?) AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
+  const seed = row => row && { ...row, rd: Math.max(row.rd, SEED_RD), pts: row.season < seasonOf(now) ? 1500 + (row.pts - 1500) / 2 : row.pts };
   return pids.map(p => results.find(x => x.pid === p && x.game === game) ?? seed(results.find(x => x.pid === p)) ?? { ...START, pts: START.r });
 };
 // The pair's UTC day of ms (a < b, as rated keeps them) and the code of the match of game rated for it that day, if any:
@@ -887,7 +888,7 @@ const pairDay = async (DB, pids, game, ms) => {
 // shortcut: two ranked matches of one player that end at the same moment both rate from the same row, and the later
 // write wins; read and write the row in one statement if players ever hold two ranked matches at once.
 async function rated(DB, code, pids, game, winner, now) {
-  const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, game, now), ratingsOf(DB, pids, game)]);
+  const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, game, now), ratingsOf(DB, pids, game, now)]);
   if (had) return { list: [], pts: had === code ? was.map(x => Math.round(x.pts)) : undefined };
   const next = was.map((me, k) => { const g = glicko(me, [[was[1 - k], +(winner === k)]]); return { ...g, pts: follow(me.pts, me.r, g.r) }; });
   return {

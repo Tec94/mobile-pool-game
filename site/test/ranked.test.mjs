@@ -246,6 +246,17 @@ test('a first ranked 9-ball game starts from the 8-ball rating, deviation at lea
   assert.equal(msgs(next.x).find(m => m.t === 'sync').ranked[0], Math.round(s.rating(A, 9).pts), 'from then on, the 9-ball row');
 });
 
+test('a 9-ball row started after the season turned, before the cron rolled the 8-ball row, starts on its soft-reset points', async t => {
+  const s = await setup(t), turn = Date.parse('2027-02-15T00:00:00Z');
+  s.rate(A, 1700, 80, 1700); // season 1's 8-ball row, not rolled yet
+  const m = await s.made(A, B, turn + DAY - 1_700_000_000_000, 1, 9);
+  assert.equal(msgs(m.y).find(x => x.t === 'sync').ranked[0], 1600, 'half as far from 1500, as the cron would put it');
+  await say(m.y, { t: 'concede' });
+  const w = glicko({ r: 1700, rd: 200, vol: 0.06 }, [[START, 1]]);
+  assert.ok(Math.abs(s.rating(A, 9).pts - follow(1600, 1700, w.r)) < 1e-9);
+  assert.equal(s.rating(A, 9).season, 2);
+});
+
 test('the ranked 9-ball board: its own rows, rolled by the Monday cron, and its own badge', async t => {
   const s = await setup(t);
   s.rate(A, 1600, 100); // an 8-ball row: not on the 9-ball board until a 9-ball game
