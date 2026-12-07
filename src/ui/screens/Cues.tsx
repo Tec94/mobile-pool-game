@@ -2,14 +2,12 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
-import { keep, profile, stash } from '../../progress';
-import { CUES, type CueId, type CueInfo, FAMILIES, cueRack, specs, type Stat } from '../../progress/cues';
-import { cueStats } from '../../progress/levels';
-import { locked, MASTERY_XP, masteryLevel, masteryOf, points, STATS, tunable, tuneDown, tuneUp, upCost, used } from '../../progress/mastery';
+import { keep, levelUpCue, profile, stash, unlockByPieces } from '../../progress';
+import { CUES, type CueId, type CueInfo, FAMILIES, cueRack, specs, type Stat, STATS } from '../../progress/cues';
+import { cueLevel, cueStats, nextLevel, piecesOf, unlockPieces } from '../../progress/levels';
 import { buy, FEATS, featCount, type FeatId, featName, type Profile, select } from '../../progress/profile';
 import { C, CREAM, DARK, FONT } from '../../theme';
 import { CueArt } from '../CuePicture';
-import { Glyph } from '../Glyph';
 import type { Props } from '../Menus';
 import { Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { Blocks, feel, Hatch, Slab, Txt, TYPE } from '../slab';
@@ -18,15 +16,16 @@ const H = 150, ART = 100, PIC = 48; // a card: the picture above ART, the name a
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 // The cue rack: cream = owned, dark = not, each with its footer (in use, stats, or what gets it). The panel shows the
-// chosen cue: its trick, its stats as blocks against the top of 10 with the tuning keys on each owned stat, its mastery,
-// and the one button. Advanced swaps the trick text for the real numbers and fine print; upgrading never hides behind it.
+// chosen cue: its trick, its stats as blocks against the top of 10 (the points of its levels in chalk), its level and
+// pieces, and the one button. Advanced swaps the trick text for the real numbers and fine print; upgrading never hides behind it.
 // shortcut: pass and play stays on House Cue stats, so the pick only counts once a mode with own cues lands.
 export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
-  const [p, setP] = useState(profile), [s] = useState(stash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
+  const [p, setP] = useState(profile), [s, setS] = useState(stash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const { land, side, width, height } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const n = Math.max(1, Math.floor((left - 4) / (86 + 8))), cw = Math.floor((left - 8 - 8 * (n - 1)) / n); // 4 pt each side for the chosen outline
-  // A change not saved is not made: the coins, the cue and the tuning stay as on disk, and the panel says so.
+  // A change not saved is not made: the coins, the cue, the levels and the pieces stay as on disk, and the panel says so.
   const put = (next: Profile) => { if (next === p) return false; const ok = keep(next); setUnsaved(!ok); if (ok) setP(next); return ok; };
+  const both = (ok: boolean) => { setUnsaved(!ok); setP(profile()); setS(stash()); if (ok) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); };
   const foot = (id: CueId) => {
     const c: CueInfo = CUES[id], f = c.feat as FeatId | undefined, st = cueStats(p, s, id);
     if (p.cue === id) return 'In use';
@@ -41,13 +40,20 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const f = c.feat as FeatId | undefined, need = owned ? [] : [
     f && `${featName(f)} ${featCount(p, f, s)}/${FEATS[f].count}`, c.level && `Reach level ${c.level}`, c.get && (id === 'surveyor' ? `${done.length}/${PENCIL_AT} lessons` : c.get),
   ].filter((x): x is string => !!x).slice(0, 2), fits = !!need[0] && need[0].length <= 20; // a longer need would not fit the button
-  const cta = owned ? { label: use ? 'In use' : 'Use', name: use ? `${c.name}, in use` : `Use ${c.name}`, off: use, slim: use, onPress: () => put(select(p, id)) }
+  // The pieces it can spend (its own and wild), and what the next level costs (null at 10) or what unlocks it.
+  const have = piecesOf(p, s, id), next = owned ? nextLevel(s, id) : null, can = !!next && have >= next.pieces, opens = !owned && have >= unlockPieces(id);
+  // The one button: in use, its next level once it has the pieces (Use comes first on a cue not in use); not owned, an
+  // unlock by pieces once there are enough; else Use, Buy or what gets it, as before.
+  const cta = use && can ? { label: `Level up · ${next!.coins.toLocaleString('en-US')}`, name: p.coins < next!.coins ? `Level ${cueLevel(s, id) + 1} costs ${next!.coins} coins, ${next!.coins - p.coins} more than you have` : `Level up ${c.name} for ${next!.pieces} pieces and ${next!.coins} coins`,
+      off: p.coins < next!.coins, slim: p.coins < next!.coins, onPress: () => both(levelUpCue(id)) }
+    : opens ? { label: `Unlock ${have}/${unlockPieces(id)}`, name: `Unlock ${c.name} for ${unlockPieces(id)} pieces`, onPress: () => both(unlockByPieces(id)) }
+    : owned ? { label: use ? 'In use' : 'Use', name: use ? `${c.name}, in use` : `Use ${c.name}`, off: use, slim: use, onPress: () => put(select(p, id)) }
     : c.price !== undefined ? { label: p.coins < c.price ? `${c.price.toLocaleString('en-US')} · ${(c.price - p.coins).toLocaleString('en-US')} short` : `Buy ${c.price.toLocaleString('en-US')}`, name: p.coins < c.price ? `${c.name} costs ${c.price} coins, ${c.price - p.coins} more than you have` : `Buy ${c.name} for ${c.price} coins`, off: p.coins < c.price, slim: p.coins < c.price, quiet: true,
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
     : { label: fits ? need[0] : 'Locked', slim: true, name: `${c.name}, locked${need[0] ? `: ${need[0]}` : ''}`, off: true, onPress: () => {} };
   const rest = c.price === undefined && fits ? need.slice(1) : need; // what the button does not already say
-  const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id), m = masteryOf(p, id);
-  const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16 - (owned && tunable(id) ? 114 : 0)));
+  const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id);
+  const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16));
   return (
     <Shell title="Cues" back={() => go('home')} extra={<Txt style={styles.count}>{`${p.owned.length} / ${rack.length}`}</Txt>}>
       <Split wide at={Math.floor(up / n) * (H + 13)} panel={
@@ -65,9 +71,9 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             {unsaved && <Txt accessibilityRole="alert" style={[TYPE.small, styles.bold]}>Not saved, so nothing changed.</Txt>}
             {rest.length > 0 && <Txt style={[TYPE.small, styles.bold, { color: C.gold }]}>{rest.join(' · ')}</Txt>}
             <View style={{ gap: 3 }}>
-              {STATS.map(k => <StatRow key={k} id={id} s={k} p={p} put={put} value={st[k]} tuned={owned ? Math.max(0, st[k] - c[k]) : 0} barW={barW} />)}
+              {STATS.map(k => <StatRow key={k} s={k} value={st[k]} tuned={owned ? Math.max(0, st[k] - c[k]) : 0} barW={barW} />)}
             </View>
-            {owned && <Mastery id={id} p={p} />}
+            {(owned || have > 0) && <Level owned={owned} level={cueLevel(s, id)} have={have} need={owned ? next?.pieces : unlockPieces(id)} />}
           </View>}>
           {adv ? <Advanced id={id} st={st} quip={c.quip} note={[c.cost, c.note].filter(Boolean).join(' ')} /> : (
             <Txt style={TYPE.small} accessibilityLabel={`${c.trick ? `Trick: ${c.trick}. ` : ''}${c.does} ${c.cost}`}>
@@ -96,28 +102,14 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   );
 }
 
-// A stat: its name, its blocks (tuning points in chalk), its value, and on an owned cue that tunes, − and + keys.
-// A point moves back for free; + places a point, for free while paid ones are spare, else for the next step's coins.
-function StatRow({ id, s, p, put, value, tuned, barW }: { id: CueId; s: Stat; p: Profile; put: (p: Profile) => void; value: number; tuned: number; barW: number }) {
-  const name = cap(s), tunes = p.owned.includes(id) && tunable(id), cost = upCost(p, id, s), cue = CUES[id].name, can = cost !== null && p.coins >= cost;
+// A stat: its name, its blocks (the points of its levels in chalk) and its value.
+function StatRow({ s, value, tuned, barW }: { s: Stat; value: number; tuned: number; barW: number }) {
+  const name = cap(s);
   return (
-    <View style={styles.stat}>
-      <View style={styles.statLine} accessible accessibilityLabel={`${name} ${value} of 10${tuned ? `, ${tuned} tuned` : ''}`}>
-        <Txt style={[TYPE.body, styles.statName]}>{name}</Txt>
-        <Blocks value={value} tuned={tuned} width={barW} />
-        <Txt style={[TYPE.body, TYPE.num, styles.bold, { width: 23, textAlign: 'right' }]}>{value}</Txt>
-      </View>
-      {tunes && <View style={styles.keys}>
-        <Slab paint={DARK} lip={3} radius={3} onPress={() => { feel(() => Haptics.selectionAsync()); put(tuneDown(p, id, s)); }} disabled={!tuned} accessibilityLabel={`${name} down on ${cue}`} hitSlop={{ top: 1, bottom: 1, left: 2, right: 2 }} face={styles.key} style={!tuned && { opacity: 0.35 }}>
-          <Txt style={styles.keyText}>−</Txt>
-        </Slab>
-        {locked(id, s) ? <View style={[styles.key, styles.plus]} accessible accessibilityLabel={`${name} is locked on ${cue}`}><Glyph id="lock" color={C.chalk} /></View> // the price of the trick: no plus
-          : <Slab paint={can ? CREAM : DARK} lip={3} radius={3} onPress={() => { feel(() => Haptics.selectionAsync()); put(tuneUp(p, id, s)); }} disabled={!can}
-            accessibilityLabel={`${name} up one on ${cue}${cost ? ` for ${cost} coins` : ', free'}`} hitSlop={{ top: 1, bottom: 1, left: 2, right: 2 }} face={[styles.key, styles.plus]} style={!can && { opacity: 0.6 }}>
-            <Txt style={[styles.keyText, can && { color: C.ink }]}>+1</Txt>
-            {!!cost && <><View style={styles.coin} /><Txt style={[styles.keyText, styles.price, can && { color: C.ink }]}>{cost.toLocaleString('en-US')}</Txt></>}
-          </Slab>}
-      </View>}
+    <View style={styles.stat} accessible accessibilityLabel={`${name} ${value} of 10${tuned ? `, ${tuned} from levels` : ''}`}>
+      <Txt style={[TYPE.body, styles.statName]}>{name}</Txt>
+      <Blocks value={value} tuned={tuned} width={barW} />
+      <Txt style={[TYPE.body, TYPE.num, styles.bold, { width: 23, textAlign: 'right' }]}>{value}</Txt>
     </View>
   );
 }
@@ -140,16 +132,15 @@ function Advanced({ id, st, quip, note }: { id: CueId; st: ReturnType<typeof cue
   </>;
 }
 
-// A cue's mastery in one line: its level, its cue XP bar, and what tuning it has to give.
-function Mastery({ id, p }: { id: CueId; p: Profile }) {
-  const m = masteryOf(p, id), { level, into, need } = masteryLevel(m.xp), pts = points(m), free = pts - used(m);
-  const cost = STATS.map(s => upCost(p, id, s)).find(x => x !== null);
-  const next = !tunable(id) ? 'Takes no tuning' : !pts ? 'Mastery 2 opens upgrades' : !free ? (need ? 'Next upgrade at the next mastery' : 'Fully tuned') : cost === undefined ? 'No room' : `${free} upgrade${free > 1 ? 's' : ''} open`;
+// A cue's level and pieces in one line: its level, and its pieces (own and wild) against the next level's need or, not
+// owned, against its unlock count. need undefined = level 10.
+function Level({ owned, level, have, need }: { owned: boolean; level: number; have: number; need?: number }) {
+  const what = need === undefined ? 'Top level' : `${have}/${need} pieces${owned ? '' : ' to unlock'}`;
   return (
-    <View style={styles.mastery} accessible accessibilityLabel={`Mastery ${level} of ${MASTERY_XP.length}, ${need ? `${into} of ${need} cue XP` : 'mastered'}. ${next}`}>
-      <Txt style={[TYPE.small, styles.bold, TYPE.num]}>{`Mastery ${level}`}</Txt>
-      <View style={{ flex: 1 }}><Hatch share={need ? into / need : 1} /></View>
-      <Txt style={[TYPE.small, TYPE.num, free > 0 && tunable(id) && { color: C.gold, fontFamily: FONT.bold }]}>{next}</Txt>
+    <View style={styles.level} accessible accessibilityLabel={`${owned ? `Level ${level}. ` : ''}${what}`}>
+      {owned && <Txt style={[TYPE.small, styles.bold, TYPE.num]}>{`Lv ${level}`}</Txt>}
+      <View style={{ flex: 1 }}><Hatch share={need ? Math.min(1, have / need) : 1} /></View>
+      <Txt style={[TYPE.small, TYPE.num, need !== undefined && have >= need && { color: C.gold, fontFamily: FONT.bold }]}>{what}</Txt>
     </View>
   );
 }
@@ -168,15 +159,8 @@ const styles = StyleSheet.create({
   advOn: { backgroundColor: C.chalk, borderColor: C.chalk },
   advText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, color: C.chalk },
   stat: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 27 },
-  statLine: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statName: { width: 44, opacity: 0.8 },
-  keys: { flexDirection: 'row', gap: 4, marginBottom: 3 },
   facts: { flexDirection: 'row', gap: 8, marginBottom: 6 },
   big: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, fontVariant: ['tabular-nums'] },
-  mastery: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  key: { minWidth: 30, height: 26, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center' }, // Btn's minWidth is the HUD's
-  plus: { minWidth: 70, flexDirection: 'row', gap: 4 },
-  coin: { width: 9, height: 9, borderRadius: 5, backgroundColor: C.gold, marginLeft: 2 },
-  price: { fontSize: 11 },
-  keyText: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16, color: C.chalk, ...TYPE.num },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
