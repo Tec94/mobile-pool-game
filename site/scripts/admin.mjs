@@ -1,6 +1,6 @@
 // Jack's cheat and cost tools (#260), run from site/ against the live D1 with wrangler (no admin web page):
 //   npm run flags                 the flagged players and their ranked stats, for review
-//   npm run wipe -- <pid>         their ranked rating back to the start, off the ranked board, their stats cleared
+//   npm run wipe -- <pid>         their ranked ratings (8- and 9-ball) back to the start, off the ranked boards, their stats cleared
 //   npm run ban -- <pid>          no online play: the account's secret id and every login of it (Apple, Google, email),
 //                                 so signing in again on a new install comes back banned; off every board
 //   npm run unban -- <pid>        the ban lifted
@@ -22,8 +22,9 @@ const keys = p => `SELECT 'id', id FROM players WHERE pid = '${p}' UNION ALL SEL
 // unban first count the players with that id (done reads it).
 export function sql(cmd, arg, now = Date.now()) {
   if (['wipe', 'ban', 'unban'].includes(cmd)) return `SELECT COUNT(*) AS n FROM players WHERE pid = '${pidOf(arg)}'; ${change(cmd, pidOf(arg), now)}`;
-  if (cmd === 'flags') return `SELECT a.*, p.name, p.band, p.muted, r.pts, EXISTS (SELECT 1 FROM bans WHERE kind = 'id' AND key = p.id) AS banned
-    FROM accuracy a LEFT JOIN players p ON p.pid = a.pid LEFT JOIN ratings r ON r.pid = a.pid AND r.game = 8 WHERE a.flagged IS NOT NULL ORDER BY a.flagged DESC`;
+  if (cmd === 'flags') return `SELECT a.*, p.name, p.band, p.muted, r8.pts AS pts8, r9.pts AS pts9, EXISTS (SELECT 1 FROM bans WHERE kind = 'id' AND key = p.id) AS banned
+    FROM accuracy a LEFT JOIN players p ON p.pid = a.pid LEFT JOIN ratings r8 ON r8.pid = a.pid AND r8.game = 8 LEFT JOIN ratings r9 ON r9.pid = a.pid AND r9.game = 9
+    WHERE a.flagged IS NOT NULL ORDER BY a.flagged DESC`;
   if (cmd === 'costs') return 'SELECT day, round(usd, 2) AS usd, alerted FROM costs ORDER BY day DESC LIMIT 62';
   throw Error(`unknown command: ${cmd}`);
 }
@@ -32,7 +33,7 @@ export function sql(cmd, arg, now = Date.now()) {
 // shortcut: unban lifts the id and the logins on it now; a banned login that has since moved to another install's id stays
 // banned until that player is unbanned too, look the moved login up in bans if an appeal ever needs it.
 function change(cmd, p, now) {
-  if (cmd === 'wipe') return `UPDATE ratings SET r = ${START.r}, rd = ${START.rd}, vol = ${START.vol}, pts = ${START.r} WHERE pid = '${p}' AND game = 8; DELETE FROM scores WHERE pid = '${p}' AND board = 'ranked8'; DELETE FROM accuracy WHERE pid = '${p}';`;
+  if (cmd === 'wipe') return `UPDATE ratings SET r = ${START.r}, rd = ${START.rd}, vol = ${START.vol}, pts = ${START.r} WHERE pid = '${p}'; DELETE FROM scores WHERE pid = '${p}' AND board LIKE 'ranked%'; DELETE FROM accuracy WHERE pid = '${p}';`;
   if (cmd === 'ban') return `INSERT OR IGNORE INTO bans (kind, key, at) SELECT *, ${now} FROM (${keys(p)}); DELETE FROM scores WHERE pid = '${p}';`;
   return `DELETE FROM bans WHERE (kind, key) IN (${keys(p)});`;
 }
@@ -43,7 +44,7 @@ export const done = (cmd, arg, out) => `${cmd} ${pidOf(arg)}: ${out[0]?.results?
 // reading them (src/online/accuracy.ts suspect).
 const spread = (sum, sq, n, d) => { const m = sum / n; return n ? `${m.toFixed(d)} ± ${Math.sqrt(Math.max(0, sq / n - m * m)).toFixed(d)}` : '-'; };
 export const report = rows => rows.map(r => ({ pid: r.pid, name: shown(r), flagged: new Date(r.flagged).toISOString().slice(0, 10), shots: r.shots, pots: r.pots,
-  'miss mm': spread(r.off, r.off2, r.pots, 1), decisions: r.n, 's to shoot': spread(r.t, r.t2, r.n, 1), pts: r.pts === null ? null : Math.round(r.pts), banned: !!r.banned }));
+  'miss mm': spread(r.off, r.off2, r.pots, 1), decisions: r.n, 's to shoot': spread(r.t, r.t2, r.n, 1), pts8: r.pts8 === null ? null : Math.round(r.pts8), pts9: r.pts9 === null ? null : Math.round(r.pts9), banned: !!r.banned }));
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, arg] = process.argv.slice(2);

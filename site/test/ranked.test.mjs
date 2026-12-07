@@ -225,6 +225,13 @@ async function played(s, bob = 4000, alice = 8000) {
 }
 const stats = (s, id) => ({ ...s.DB.db.prepare('SELECT shots, n, flagged FROM accuracy WHERE pid = ?').get(s.pid(id)) });
 
+test('a ranked 9-ball match\'s end adds to the same stats', async t => {
+  const s = await setup(t), m = await s.made(A, B, 0, 1, 9);
+  await say(m.x, { t: 'shot', turn: 0, shot: { ang: 0, speed: 8, a: 0, b: 0 } }); // the break, no shot here
+  await say(m.y, { t: 'concede' });
+  assert.deepEqual([stats(s, A), stats(s, B)], [{ shots: 0, n: 0, flagged: null }, { shots: 0, n: 0, flagged: null }]);
+});
+
 test('a ranked match\'s end adds each player\'s shots, pots and decision times to their stats, once', async t => {
   const s = await setup(t), m = await played(s);
   await say(m.y, { t: 'concede' });

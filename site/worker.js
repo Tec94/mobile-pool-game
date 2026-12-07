@@ -1653,7 +1653,8 @@ const PRICES = [['requests', 10e6, 0.3], ['cpuMs', 30e6, 0.02], ['doRequests', 1
 // The month's bill in dollars, from its usage so far scaled to the whole month: the $5 base and each overage, rounded up
 // to the next million units as Cloudflare bills it.
 export function project(usage, now) {
-  const [start, end] = monthOf(now), part = (now - start) / (end - start);
+  // at least a day's share: a run fired by hand minutes into the month must not scale those minutes up to a whole month
+  const [start, end] = monthOf(now), part = Math.max(now - start, DAY) / (end - start);
   return 5 + PRICES.reduce((usd, [k, free, price]) => usd + Math.ceil(Math.max(0, (usage[k] ?? 0) / part - free) / 1e6) * price, 0);
 }
 // The month's usage so far, account-wide, from Cloudflare's GraphQL Analytics API

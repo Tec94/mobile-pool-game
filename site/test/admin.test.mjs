@@ -24,7 +24,7 @@ async function setup(t) {
   const pid = id => DB.db.prepare('SELECT pid FROM players WHERE id = ?').get(id).pid;
   const q = durable(t, Queue, env);
   env.QUEUE = { idFromName: n => n, get: () => ({ fetch: req => q.obj.fetch(req) }) };
-  const join = async id => { const w = (await worker.fetch(new Request('https://runout.win/api/queue', { headers: { upgrade: 'websocket' } }), env)).webSocket; await say(w, hello(id)); return w; };
+  const join = async (id, q = '') => { const w = (await worker.fetch(new Request(`https://runout.win/api/queue${q}`, { headers: { upgrade: 'websocket' } }), env)).webSocket; await say(w, hello(id)); return w; };
   const sh = (cmd, p) => DB.db.exec(sql(cmd, p, 1_700_000_000_000));
   return { env, DB, pid, join, sh };
 }
@@ -37,6 +37,7 @@ test('a banned player is refused at the queue with a sentence that says so, for 
   assert.match(m.message, /support@runout\.win/);
   assert.equal(w.closeCode, 4400);
   assert.deepEqual(msgs(await s.join(C)), [], 'another player waits as before');
+  assert.equal(msgs(await s.join(A, '?q=ranked9'))[0]?.error, 'banned', 'and at the ranked 9-ball queue');
 });
 
 test('a banned player cannot invite or take an invite, is refused by the match server, and is off the boards', async t => {
@@ -94,13 +95,14 @@ test('wipe, ban and unban say when no player has the id; wrangler answers each s
   }
 });
 
-test('a wipe puts the ranked rating back to the start and takes the player off the ranked board; the board\'s counts follow', async t => {
+test('a wipe puts both games\' ranked ratings back to the start and takes the player off both ranked boards; the boards\' counts follow', async t => {
   const s = await setup(t), a = s.pid(A), b = s.pid(B);
-  s.DB.db.prepare("INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, 8, 2100, 60, 0.05, 2050, 1), (?, 8, 1600, 90, 0.06, 1600, 1)").run(a, b);
-  s.DB.db.prepare("INSERT INTO scores (board, pid, score, t) VALUES ('ranked8', ?, 2050, -1), ('ranked8', ?, 1600, -1), ('daily', ?, 4, -1)").run(a, b, a);
+  s.DB.db.prepare("INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, 8, 2100, 60, 0.05, 2050, 1), (?, 9, 1900, 70, 0.05, 1850, 1), (?, 8, 1600, 90, 0.06, 1600, 1)").run(a, a, b);
+  s.DB.db.prepare("INSERT INTO scores (board, pid, score, t) VALUES ('ranked8', ?, 2050, -1), ('ranked9', ?, 1850, -1), ('ranked8', ?, 1600, -1), ('daily', ?, 4, -1)").run(a, a, b, a);
   s.DB.db.prepare('INSERT INTO accuracy (pid, shots, pots, off, off2, n, t, t2, flagged) VALUES (?, 90, 70, 70, 80, 90, 45, 30, 1)').run(a);
   s.sh('wipe', a);
-  assert.deepEqual({ ...s.DB.db.prepare('SELECT r, rd, vol, pts, season FROM ratings WHERE pid = ?').get(a) }, { r: 1500, rd: 350, vol: 0.06, pts: 1500, season: 1 });
+  for (const game of [8, 9]) assert.deepEqual({ ...s.DB.db.prepare('SELECT r, rd, vol, pts, season FROM ratings WHERE pid = ? AND game = ?').get(a, game) }, { r: 1500, rd: 350, vol: 0.06, pts: 1500, season: 1 }, `${game}-ball`);
+  assert.equal(s.DB.db.prepare("SELECT COUNT(*) AS n FROM scores WHERE pid = ? AND board = 'ranked9'").get(a).n, 0, 'off the 9-ball board too');
   const [, top] = await call(s.env, '/api/board', { id: B, board: 'ranked8', view: 'top', n: 10 });
   assert.deepEqual(top.rows.map(r => [r.pid, r.rank]), [[b, 1]], 'Bob first: nobody is counted above him');
   assert.equal(s.DB.db.prepare("SELECT COUNT(*) AS n FROM scores WHERE pid = ? AND board = 'daily'").get(a).n, 1, 'the other boards are kept');
@@ -114,12 +116,12 @@ test('flags lists the flagged players, newest first, with what Jack needs to jud
   put.run(a, 100, 250, 2, 1.25, Date.parse('2026-12-20T10:00:00Z')); // misses 2 mm on average, sd 1; decisions 0.5 s, sd 0.25
   put.run(b, 1000, 30000, 40, 416, null);
   put.run(c, 50, 50, 8, 16, Date.parse('2026-12-21T10:00:00Z'));
-  s.DB.db.prepare("INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, 8, 2100, 60, 0.05, 2050.4, 1)").run(a);
+  s.DB.db.prepare("INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, 8, 2100, 60, 0.05, 2050.4, 1), (?, 9, 1700, 80, 0.05, 1690.6, 1)").run(a, a);
   s.sh('ban', c);
   const rows = s.DB.db.prepare(sql('flags')).all();
   assert.deepEqual(report(rows), [
-    { pid: c, name: 'Carol', flagged: '2026-12-21', shots: 80, pots: 50, 'miss mm': '1.0 ± 0.0', decisions: 4, 's to shoot': '2.0 ± 0.0', pts: null, banned: true },
-    { pid: a, name: 'Alice', flagged: '2026-12-20', shots: 80, pots: 50, 'miss mm': '2.0 ± 1.0', decisions: 4, 's to shoot': '0.5 ± 0.3', pts: 2050, banned: false }]);
+    { pid: c, name: 'Carol', flagged: '2026-12-21', shots: 80, pots: 50, 'miss mm': '1.0 ± 0.0', decisions: 4, 's to shoot': '2.0 ± 0.0', pts8: null, pts9: null, banned: true },
+    { pid: a, name: 'Alice', flagged: '2026-12-20', shots: 80, pots: 50, 'miss mm': '2.0 ± 1.0', decisions: 4, 's to shoot': '0.5 ± 0.3', pts8: 2050, pts9: 1691, banned: false }]);
 });
 
 test('costs lists the cost guard\'s projections, the latest first', async t => {

@@ -18,6 +18,12 @@ test('the projection scales the month so far to the whole month and prices what 
   assert.equal(project({ requests: 1e6, cpuMs: 1e6, rowsRead: 1e9 }, at('2026-12-16T00:00:00Z')), 5);
 });
 
+test('a run in the first hours of a month (fired by hand) scales up as if it had a whole day\'s usage, not an hour\'s times 744', () => {
+  // An hour of a quiet day, 1 M requests, at 01:00 on the 1st: as a whole day's, 31 M for the month ($11.30), not 744 M.
+  assert.equal(project({ requests: 1e6 }, at('2027-01-01T01:00:00Z')).toFixed(2), '11.30');
+  assert.equal(project({ requests: 1e3 }, at('2027-01-01T00:05:00Z')), 5);
+});
+
 test('the cron of the 1st prices the whole month just ended, not an empty new one', () => {
   assert.equal(project({ requests: 31e6 }, at('2027-01-01T00:00:00Z')).toFixed(2), '11.30');
 });
