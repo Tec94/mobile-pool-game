@@ -4,7 +4,8 @@ import { levelPay, readStash, settled } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
-const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: {}, movedXp: {}, notice: false, wait: false, rank: 1, rankNet: 0 }; // a new stash's cue state and quick-match rank
+const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: {}, movedXp: {}, notice: false, wait: false, rank: 1, rankNet: 0, // a new stash's cue state and quick-match rank
+  cases: { seed: null, opened: { soft: 0, hard: 0, tour: 0 }, held: { soft: [], hard: [], tour: [] }, dry: 0 }, chalk: 0, lastDay: '', matchDay: '', buyDay: '', softBought: 0 }; // its cases and day marks
 eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8, ...NONE }, 'a saved stash reads back');
 for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), { diamonds: 0, paid: 1, ...NONE }, `no stash or a damaged one (${t}): a new one, no diamonds, and level 1 needs none paid`);
 for (const d of ['5', -1, NaN, null, true, {}]) eq(readStash(JSON.stringify({ diamonds: d, paid: 3 })).diamonds, 0, `diamonds ${JSON.stringify(d)}: none`);
@@ -19,7 +20,7 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
 { // the cue state (cue levels): levels 1 to 10 (absent = 1), pieces, one wild kind per rarity, the play meter, the migration mark
   const cue = o => readStash(JSON.stringify(o));
   const good = { levels: { ironwood: 4, ram: 10 }, pieces: { ironwood: 12, twig: 3 }, wild: [1, 2, 3, 4], meter: { ironwood: 120 }, moved: { house: 4 }, movedXp: { house: 6000 }, notice: true, wait: true };
-  eq(cue(good), { diamonds: 0, paid: 1, ...good, rank: 1, rankNet: 0 }, 'a saved cue state reads back');
+  eq(cue(good), { diamonds: 0, paid: 1, ...NONE, ...good }, 'a saved cue state reads back');
   eq(cue({ levels: { ironwood: 0, ram: 11, coil: 3.7, star: '5', twig: -2, nope: 4, house: 1 } }).levels, { ram: 10, coil: 3, nope: 4 }, 'levels: held at 10, whole, a level 1 or a bad value left out, a cue of a later app kept as read');
   eq(cue({ pieces: { ironwood: -1, ram: 1e12, coil: 2.5, star: 'x', nope: 9, twig: 0 } }).pieces, { ram: 1e9, coil: 2, nope: 9 }, 'pieces: never negative, held at 1e9, whole, a later app\'s cue kept');
   eq([cue({ wild: [1, -1, 'x', 2.5] }).wild, cue({ wild: [1, 2] }).wild, cue({ wild: { 0: 3 } }).wild], [[1, 0, 0, 2], [1, 2, 0, 0], [0, 0, 0, 0]], 'wild: four counts, by rarity');
@@ -29,6 +30,17 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   ok('readStash: the cue state is read as tolerantly');
 }
 
+{ // the cases and the day clock: a stash from before them reads with none, a bad value takes its default
+  const at = o => readStash(JSON.stringify(o));
+  const good = { cases: { seed: 4294967295, opened: { soft: 3, hard: 1, tour: 2 }, held: { soft: [1, 2], hard: [], tour: [5] }, dry: 2 }, chalk: 2, lastDay: '2026-12-06', matchDay: '2026-12-07', buyDay: '2026-12-05', softBought: 4 };
+  eq(at(good), { diamonds: 0, paid: 1, ...NONE, ...good }, 'saved cases and day marks read back');
+  eq(at({ diamonds: 3, paid: 2, pieces: { ram: 1 } }).cases, NONE.cases, 'a stash from before cases: none held, none opened, no seed yet');
+  eq([at({ cases: { seed: -1 } }).cases.seed, at({ cases: { seed: 2 ** 32 } }).cases.seed, at({ cases: { seed: 1.5 } }).cases.seed, at({ cases: { seed: '7' } }).cases.seed, at({ cases: { seed: 0 } }).cases.seed], [null, null, null, null, 0], 'the seed: a uint32, else none');
+  eq(at({ cases: { opened: { soft: -1, hard: 2.5, tour: 'x' }, held: { soft: [0, 1, 6, 2.5, '3', 5], hard: 'x' }, dry: -3 } }).cases, { seed: null, opened: { soft: 0, hard: 2, tour: 0 }, held: { soft: [1, 5], hard: [], tour: [] }, dry: 0 }, 'counts whole, held cases only at a band 1 to 5');
+  eq([at({ lastDay: '2026-02-30' }).lastDay, at({ matchDay: 7 }).matchDay, at({ buyDay: '2026-1-1' }).buyDay, at({ softBought: -2 }).softBought, at({ chalk: 'x' }).chalk], ['', '', '', 0, 0], 'a day mark is a day, else none');
+  eq(at({ cases: { seed: 9, later: [1] }, more: 1 }), { diamonds: 0, paid: 1, ...NONE, cases: { ...NONE.cases, seed: 9, later: [1] }, more: 1 }, 'unknown fields, in cases too, are kept');
+  ok('readStash: cases, chalk owed and the day marks, one line each');
+}
 { // a level-up pays diamonds, by the paid mark, so a crash between the profile and the stash never pays twice or loses them
   const s = { diamonds: 10, paid: 4 };
   eq(levelPay(s, 6), { diamonds: 20, paid: 6 }, 'two levels passed: 5 each, and the mark moves');

@@ -528,6 +528,12 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([live.saved, a.stash().pieces, a.stash().meter, live.pieces], [true, { ironwood: 1 }, { ironwood: 50 }, 'Ironwood +1 piece'], 'the held cue gets the piece');
   ok('a live match\'s play pieces go to the held cue');
 }
+{ // the player's cue in a match against the AI: its own level when owned; a loaned cue (not owned) plays at level 1, stats and dials
+  const disk = globalThis.__disk; disk.clear();
+  const at = async (owned, n) => { disk.set('profile.json', JSON.stringify({ ...NEW, owned, maxxed: 'aim' })); disk.set('stash.json', JSON.stringify({ ...readStash(null), levels: { maxxed: 10 } })); const a = await import(`../progress.ts?level${n}`); return [a.ownLevel('maxxed'), a.ownStats('maxxed', true).power]; };
+  eq([await at(['house', 'maxxed'], 1), await at(['house'], 2)], [[10, 6], [1, 5]], 'owned: level 10 and its other stats at 6; loaned: level 1 and 5');
+  ok('a loaned cue plays at level 1');
+}
 { // the stash on the phone (src/progress/stash.ts): loaded once like the profile, and a damaged one is never saved over unasked
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts'), S = (diamonds, paid) => ({ ...readStash(null), diamonds, paid });
@@ -780,4 +786,105 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = undefined;
   eq([c.award({ xp: 25, coins: 25 }, undefined, undefined, ['surveyor']).saved, onDisk()[1].pieces], [true, { surveyor: 10 }], 'saved: 10 Surveyor pieces with the 10th lesson\'s pay');
   ok('a pay brings play pieces and the pieces of a route passed with its cue owned');
+}
+{ // give(drops): the stash first, then the profile (src/saves.ts payOnce); a failed second save puts the first back; a damaged file is never written
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts');
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?give${++fresh}`); a.profile(); return a; };
+  const onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  const start = (p, s) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, ...p })); disk.set('stash.json', JSON.stringify(s)); return onDisk(); };
+  const drops = [{ kind: 'coins', n: 50 }, { kind: 'diamonds', n: 3 }, { kind: 'case', case: 'hard', n: 1 }];
+  { start({ coins: 5 }, { diamonds: 1 }); const a = await app();
+    eq([a.give(drops), onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].cases.held.hard, a.profile().coins], [true, 55, 4, [1], 55], 'saved: coins in the profile, diamonds and the case in the stash');
+    eq(typeof onDisk()[1].cases.seed, 'number', 'the first give draws the case seed and saves it');
+    const seed = onDisk()[1].cases.seed; a.give(drops); eq(onDisk()[1].cases.seed, seed, 'and never changes it'); }
+  for (const f of ['stash.new.json', 'profile.new.json']) {
+    const was = start({ coins: 5 }, { diamonds: 1, cases: { seed: 9 } }), a = await app(); globalThis.__fail = f;
+    eq([a.give(drops), onDisk(), [a.profile(), a.stash()]], [false, was, was], `${f} fails: neither file changed, on disk or in memory (the stash put back)`);
+    globalThis.__fail = undefined;
+  }
+  { start({ coins: 5 }, { diamonds: 1, cases: { seed: 9 } }); const a = await app(); let n = 0; globalThis.__fail = f => f === 'profile.new.json' || (f === 'stash.new.json' && ++n > 1); // the profile fails, then putting the stash back fails
+    eq([a.give(drops), onDisk()[0].coins, onDisk()[1].diamonds], [false, 5, 4], 'two writes fail: the stash was written first, so it keeps the drops it holds, never the profile\'s without them');
+    globalThis.__fail = undefined; }
+  start({ coins: 5 }, { diamonds: 1 }); disk.set('profile.json', '{oops');
+  { const a = await app(); eq([a.give(drops), disk.get('profile.json'), readStash(disk.get('stash.json')).diamonds], [false, '{oops', 1], 'a damaged profile: nothing written'); }
+  start({ coins: 5 }, { diamonds: 1 }); disk.set('stash.json', '{oops'); disk.set('stash.bak.json', '{oops');
+  { const a = await app(); eq([a.give(drops), disk.get('stash.json'), readProfile(disk.get('profile.json')).coins], [false, '{oops', 5], 'a damaged stash: nothing written'); }
+  ok('give: the stash, then the profile, or neither');
+}
+{ // opening a case: one stash save writes opened + 1 and the stash's drops, so a relaunch before it shows the same case and after it never rolls it twice
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts'), { open, playerBand } = await import('./cases.ts'), { CASES } = await import('./economy.ts');
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?open${++fresh}`); a.profile(); return a; };
+  const onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  disk.set('profile.json', JSON.stringify(NEW)); disk.set('stash.json', JSON.stringify({ cases: { seed: 5, held: { soft: [3, 1] } } }));
+  const [p0, s0] = onDisk(), first = open(p0, s0, 'soft').drops;
+  globalThis.__fail = 'stash.new.json';
+  eq([(await app()).openCase('soft'), onDisk()[1].cases.opened.soft], [null, 0], 'the stash not saved: nothing opened, nothing shown');
+  globalThis.__fail = undefined;
+  const a = await app(), got = a.openCase('soft');
+  eq(got.drops, first, 'a relaunch: the same case, at the band it was earned in');
+  eq([onDisk()[1].cases.opened.soft, onDisk()[1].cases.held.soft], [1, [1]], 'saved: opened + 1, the case no longer held');
+  const b = await app(), again = b.openCase('soft');
+  eq([again.drops === first, onDisk()[1].cases.opened.soft, b.openCase('soft')], [false, 2, null], 'after the save: the next case rolls, never the first again; none left');
+  let n = 0; disk.set('stash.json', JSON.stringify({ ...onDisk()[1], cases: { ...onDisk()[1].cases, held: { soft: [1] } } })); globalThis.__fail = f => f === 'profile.new.json' && ++n === 1;
+  const c = await app(), before = onDisk();
+  eq([c.openCase('soft'), onDisk()], [null, before], 'the profile not saved: the stash is put back, the case still held');
+  globalThis.__fail = undefined;
+  // buying: the price and the open in the same two saves, at the player's band
+  const coins = CASES.soft.price.coins, diamonds = CASES.tour.price.diamonds; // just enough for one of each
+  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 30000, coins })); disk.set('stash.json', JSON.stringify({ diamonds, cases: { seed: 5 } })); // a player past band 1
+  const d = await app(), [p1, s1] = onDisk(), soft = d.buyCase('soft', '2026-12-07');
+  eq(playerBand(p1) > 1 && soft.drops[0].n !== open(p1, s1, 'soft', 1).drops[0].n, true, 'not at band 1');
+  eq([soft.drops, onDisk()[1].softBought, onDisk()[1].cases.opened.soft], [open(p1, s1, 'soft', playerBand(p1)).drops, 1, 1], 'a Soft Case: opened at once at the player\'s band, counted');
+  eq(onDisk()[0].coins, coins - CASES.soft.price.coins + soft.drops.filter(x => x.kind === 'coins').reduce((t, x) => t + x.n, 0), 'its price paid, its coins in');
+  eq([d.buyCase('tour', '2026-12-07') !== null, onDisk()[1].cases.opened.tour], [true, 1], 'a Tour Case for diamonds');
+  disk.set('stash.json', JSON.stringify({ cases: { seed: 5 } }));
+  eq([(await app()).buyCase('hard', '2026-12-07'), onDisk()[1].cases.opened.hard], [null, 0], 'too few diamonds: refused, nothing written');
+  ok('a case opens once: the same contents until its save, never again after');
+}
+{ // the day's case: the first finished match of the day against the AI holds a Soft Case, on its own day mark
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts'), { DAY_CASE } = await import('./economy.ts');
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?day${++fresh}`); a.profile(); return a; };
+  const held = () => readStash(disk.get('stash.json') ?? null).cases.held.soft.length;
+  disk.set('profile.json', JSON.stringify(NEW));
+  const a = await app();
+  eq([a.dayCase('2026-12-07'), held(), readStash(disk.get('stash.json')).matchDay], [true, DAY_CASE.soft, '2026-12-07'], 'the first match of the day: the day\'s case, held');
+  eq([a.dayCase('2026-12-07'), held()], [false, DAY_CASE.soft], 'the second: none');
+  eq([a.dayCase('2026-12-06'), held()], [false, DAY_CASE.soft], 'the clock set back: none');
+  eq([a.dayCase('2026-12-08'), held(), readStash(disk.get('stash.json')).lastDay], [true, 2 * DAY_CASE.soft, ''], 'the next day: one more; the first win\'s mark is apart');
+  disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), lastDay: '2026-12-09' }));
+  eq([(await app()).dayCase('2026-12-09'), held()], [true, 3 * DAY_CASE.soft], 'a first win paid today does not use up the day\'s case');
+  eq([(await app()).dayCase('2026-12-10', true), held(), readStash(disk.get('stash.json')).matchDay], [false, 3 * DAY_CASE.soft, '2026-12-09'], 'a loss by an early 8 is no finished match: no case, the mark stays');
+  globalThis.__fail = 'stash.new.json';
+  eq([(await app()).dayCase('2026-12-10'), readStash(disk.get('stash.json')).matchDay], [false, '2026-12-09'], 'not saved: the mark stays, so the next match gives it');
+  globalThis.__fail = undefined;
+  disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); // linked, so the wait holds at launch
+  disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), wait: true })); const files = () => [disk.get('profile.json'), disk.get('stash.json')], before = files();
+  eq([(await app()).dayCase('2026-12-10'), files()], [false, before], 'a waiting stash: no case and nothing written, so the mark stays for a later match');
+  ok('the day\'s case: once a day, on its own mark');
+}
+{ // Fresh Chalk a case gave (SPEC open call 9): owed in the stash, moved to the daily save by its own payOnce, stash first; over the cap it pays coins
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts'), { CHALK } = await import('./economy.ts'), { CHALK_CAP } = await import('../daily/daily.ts');
+  eq(CHALK.cap, CHALK_CAP, 'the cap of economy.json is the daily save\'s');
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?chalk${++fresh}`); a.profile(); return a; };
+  const day = c => ({ firstDay: '2026-12-01', stars: {}, chalk: { charges: c, lastGrantDay: '2026-12-07', armed: false } });
+  disk.set('profile.json', JSON.stringify({ ...NEW, coins: 5 })); disk.set('stash.json', JSON.stringify({ chalk: 3 }));
+  let saved = null; const a = await app(), d = a.moveChalk(day(CHALK_CAP - 1), x => ((saved = x), true));
+  eq([d.chalk.charges, saved, readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [CHALK_CAP, d, 0, 5 + 2 * CHALK.coins], 'one charge to the cap, the two over it as coins');
+  eq(a.moveChalk(d, () => assert.fail('nothing owed: no save')), d, 'nothing owed: the same daily save');
+  disk.set('stash.json', JSON.stringify({ chalk: 2 }));
+  const b = await app(), was = day(1);
+  eq([b.moveChalk(was, () => false), readStash(disk.get('stash.json')).chalk], [was, 2], 'the daily save fails: the chalk stays owed');
+  globalThis.__fail = 'stash.new.json';
+  eq([b.moveChalk(was, () => assert.fail('the stash first')), readStash(disk.get('stash.json')).chalk], [was, 2], 'the stash not saved: the daily save is not written');
+  globalThis.__fail = undefined;
+  disk.set('stash.json', JSON.stringify({ chalk: 3 })); globalThis.__fail = 'profile.new.json';
+  const coins = readProfile(disk.get('profile.json')).coins, c = await app(), full = c.moveChalk(day(CHALK_CAP - 1), () => true);
+  eq([full.chalk.charges, readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [CHALK_CAP, 2, coins], 'the profile not saved: the charge moves, the two over the cap stay owed');
+  globalThis.__fail = undefined;
+  eq([c.moveChalk(full, () => assert.fail('the daily save is full: not written again')), readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [full, 0, coins + 2 * CHALK.coins], 'the next move pays them as coins');
+  ok('Fresh Chalk from a case: moved to the daily save once, over the cap as coins');
 }

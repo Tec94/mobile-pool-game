@@ -11,12 +11,14 @@ export interface Table { cue?: [number, number]; balls?: [number, number, number
 // ring = the called pocket (index into HOLES, as Goal.pocket); rings = every pocket asks for a call; lit = cushion ids 0..5 as nose(k).
 // packed = the balls touch (a rack): drawn bigger than true size, they would overlap into a blob, so they spread out
 // from their middle to keep a hairline between them.
+export const miniH = (w: number) => w / 2 + Math.max(4, w * 0.06); // a MiniTable's height at width w: the cloth and its frame
+
 export function MiniTable({ width: w, cue, balls = [], packed, ring, rings, lit = [], zone, cloth = 0 }: Table & { width: number; cloth?: number }) {
   const f = Math.max(4, w * 0.06), iw = w - 2 * f, s = iw / P.L, r = Math.max(2.5, Math.min(w * 0.022, packed ? Math.max(P.R * s, w * 0.016) : P.R * s)), pr = r * 1.3;
   if (packed && balls.length) balls = spread(balls, (r + 0.6) / (P.R * s));
   const disc = (x: number, y: number, d: number) => ({ position: 'absolute' as const, left: f + x * s - d / 2, top: f + y * s - d / 2, width: d, height: d, borderRadius: d / 2 });
   return (
-    <View style={{ width: w, height: w / 2 + f, backgroundColor: C.frame, borderRadius: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View style={{ width: w, height: miniH(w), backgroundColor: C.frame, borderRadius: 6 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={{ position: 'absolute', left: f, top: f, width: iw, height: iw / 2, backgroundColor: CLOTHS[cloth]?.felt ?? CLOTHS[0].felt, borderRadius: 2 }} />
       {lit.map(k => {
         const [x0, y0, x1, y1] = nose(k), across = x0 === x1, t = 3;

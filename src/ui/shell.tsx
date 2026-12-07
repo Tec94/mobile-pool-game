@@ -7,26 +7,35 @@ import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, ty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
+import { tap } from '../sound/play';
 import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
+import { panelWidth, room, stage } from './stage';
 
-// Landscape or not, and the side gutter: the safe area plus 12, at least 16.
+// Landscape or not, the side gutter (the safe area plus 12, at least 16), and the stage: the size the menus lay out for.
+// On a big web window the stage is an 852 x 430 (portrait 430 x 844) phone's room scaled up to fill it (./stage.ts); width,
+// height and pad are the stage's, in its points. The /play page also zooms itself (demo/zoom.ts): the two stack.
+// shortcut: native is always scale 1 (a transform blurs iOS text); tablets need real layout work when iPad ships.
 export function useFrame() {
-  const { width, height } = useWindowDimensions(), pad = useSafeAreaInsets();
-  return { land: width > height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height };
+  const win = useWindowDimensions(), inset = useSafeAreaInsets(), { scale, width, height } = stage(win.width, win.height, Platform.OS === 'web');
+  const pad = { top: inset.top / scale, bottom: inset.bottom / scale, left: inset.left / scale, right: inset.right / scale };
+  return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height, scale, fs: Math.min(1.3, win.fontScale) }; // fs = the system text size, capped at 1.3 as every label is
 }
 
 // A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.
+// On the web it is drawn on the stage, scaled from the top left to cover the window; at scale 1 too, so a resize across
+// 852 x 430 does not remount the screen and lose its scroll and focus.
 export function Shell({ title, back, settings, extra, children }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode; children: ReactNode }) {
-  const { pad } = useFrame();
-  return (
+  const { pad, width, height, scale } = useFrame();
+  const menu = (
     <View style={[styles.shell, { paddingTop: pad.top }]}>
       <Strip title={title} back={back} settings={settings} extra={extra} />
       {children}
     </View>
   );
+  return Platform.OS !== 'web' ? menu : <View style={styles.shell}><View style={{ width, height, transform: [{ scale }], transformOrigin: 'top left' }}>{menu}</View></View>;
 }
 
 // The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
@@ -39,21 +48,21 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
   </>;
   return (
     <View style={{ paddingHorizontal: side, paddingTop: land ? 10 : 8, gap: 8 }}>
-      {/* each chip 3 pt down: its lip hangs under the face, so the face lines up with the level */}
+      {/* each chip 3 pt down: its lip hangs under the face, so the face lines up with the title */}
       <View style={[styles.row, { minHeight: 32 }]}>
         {back ? <>
-          <Chip onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { minWidth: 26 }]}>‹</Chip>
+          <Chip back onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
           <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: 1 }]}>{title}</Txt>
           {extra}
         </> : <>
           {/* the web game (runout.win/play) is a page of the site: its way back there */}
-          {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><Txt style={styles.chipNum}>{land ? '‹ runout.win' : '‹ Site'}</Txt></Chip>}
+          {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><View style={styles.mark}><Glyph id="back" size={14} color={C.chalk} /></View><Txt style={styles.chipNum}>{land ? 'runout.win' : 'Site'}</Txt></Chip>}
           <BallArt n={level} size={30} label={level} />
           <Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt>
           {land && xp}
         </>}
-        <View style={{ flex: 1 }} />
-        <Chip name={`${p.coins} coins`} style={styles.lip}><View style={styles.mark}><Mark id="coin" size={14} /></View>
+        {/* pushed right by its margin, not a spacer, which would cost the title a second 10 pt gap */}
+        <Chip name={`${p.coins} coins`} style={[styles.lip, { marginLeft: 'auto' }]}><View style={styles.mark}><Mark id="coin" size={14} /></View>
           <Txt style={styles.chipNum}>{short(p.coins, !land)}</Txt></Chip>
         <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.mark}><Mark id="diamond" size={14} /></View><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
@@ -72,16 +81,18 @@ export function Split({ children, panel, at, wide }: { children: ReactNode; pane
   const open = () => { if (!at || dragged.current) return; if (at === Infinity) scroll.current?.scrollToEnd({ animated: false }); else scroll.current?.scrollTo({ y: at, animated: false }); };
   return (
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
-      <Scroll scrollRef={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
+      <Scroll scrollRef={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
-      <View style={[styles.box, land ? { width: w } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
+      <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
     </View>
   );
 }
 
 // A ScrollView that says when it holds more: while content lies past its far edge, that edge fades into bg and a
-// small "More" slab sits in its own strip beyond it, so it never covers content (a press pages on). Scrolled to the
-// end, the slab reads "Top"; scrolled at all, the near edge fades too. The strip stays while the content overflows, so the view never jumps. Menus fit their screen; this is for what cannot.
+// small "More" slab sits in its own strip beyond it, so it never covers content. A press on the strip, or up to 12 pt
+// past its far edge (never into the list), pages on. Scrolled to the end, the slab reads "Top"; scrolled at all, the
+// near edge fades too. The strip stays while the content overflows, so the view never jumps. It is hidden from screen
+// readers, which scroll on their own. Menus fit their screen; this is for what cannot.
 export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null> }) {
   const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: 0, box: 0, size: 0, at: 0 }), [more, setMore] = useState(false), [over, setOver] = useState(false), [top, setTop] = useState(false), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
@@ -102,25 +113,33 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
           {[0.92, 0.75, 0.55, 0.35, 0.15].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
       </View>
-      {over && <Pressable onPress={page} hitSlop={horizontal ? { right: 12 } : { bottom: 12 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={horizontal ? styles.moreSide : styles.moreFoot}>
-        <View style={styles.more}><Txt style={styles.moreText}>{horizontal ? (more ? '›' : '‹') : more ? 'More ▾' : 'Top ▴'}</Txt></View>
+      {over && <Pressable onPress={() => { tap(); page(); }} hitSlop={horizontal ? { right: 12 } : { bottom: 12 }} aria-hidden tabIndex={-1} style={horizontal ? styles.moreSide : styles.moreFoot}>
+        {({ pressed }) => <Slab paint={[C.chalk, CREAM[1]]} lip={3} radius={3} down={pressed} face={styles.more}><Txt style={styles.moreText}>{horizontal ? (more ? '›' : '‹') : more ? 'More ▾' : 'Top ▴'}</Txt></Slab>}
       </Pressable>}
     </View>
   );
 }
-// The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
-export function usePanel(wide?: boolean) { const { land, side, width } = useFrame(); return land ? Math.min(wide ? 360 : 268, (wide ? 0.46 : 0.36) * (width - 2 * side)) : width - 2 * side; }
+// The panel's width (./stage.ts).
+export function usePanel(wide?: boolean) { const { land, side, width, height } = useFrame(); return panelWidth(land, side, width, height, wide); }
 
-// The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only on a window 700 pt tall, unless always),
-// what else it holds (scrolls when tall), and the screen's one button at its foot.
+// In landscape a space between a panel's parts: 40 pt with the parent's own gap, the first to give way when the column is
+// short; in portrait none (the parent's gap only).
+export function Gap({ gap }: { gap: number }) { return <View style={{ height: useFrame().land ? 40 - gap : 0, flexShrink: 100, marginTop: -gap }} />; }
+
+// The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only with PIC pt of room, unless always),
+// what else it holds (scrolls when tall), and the screen's one button at its foot. A landscape panel with a picture takes
+// its content's height, a Gap above the picture and one under what follows it, centred in its column; one without fills it.
 // foot = what must always show above the button (it never scrolls away).
+const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
 export function Panel({ head, picture, always, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action }) {
-  const { land, height } = useFrame(), w = usePanel() - 24;
+  const { land, height, pad } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
   return (
-    <Slab paint={DARK} style={land ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
+    <Slab paint={DARK} style={land && !pic ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>
-      {picture && (land || always || height >= 700) && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
-      <Scroll bg={DARK[0]} style={land ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>
+      {pic && <Gap gap={8} />}
+      {pic && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
+      {(children || !pic) && <Scroll bg={DARK[0]} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
+      {pic && <Gap gap={8} />}
       {foot}
       <Cta {...cta} />
     </Slab>
@@ -176,7 +195,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap', rowGap: 8 },
   lip: { marginTop: 3 },
-  level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginBottom: 4, color: C.chalk },
+  level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginTop: 0.7, color: C.chalk }, // the title's cap band centred 0.5 to 1 pt under the back chip's face centre (the web snaps it to +0.4)
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
   mark: { marginHorizontal: -1.5 }, // a mark's box has clear room round its art: the chip keeps the width it had with the 10 and 11 pt dots
@@ -192,7 +211,7 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute' },
   moreFoot: { height: 24, alignItems: 'center', justifyContent: 'flex-end' },
   moreSide: { width: 26, alignItems: 'flex-end', justifyContent: 'center' },
-  more: { height: 21, paddingHorizontal: 8, borderRadius: 3, backgroundColor: C.chalk, borderBottomWidth: 3, borderBottomColor: CREAM[1], justifyContent: 'center' }, // a small chalk slab with its lip
+  more: { height: 18, paddingHorizontal: 8, justifyContent: 'center' }, // the face of a small chalk slab: 21 pt with its lip, in the 24 pt strip that takes the press
   moreText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
   tileTitle: { fontFamily: FONT.display, fontSize: 19, lineHeight: 21 },
   lock: { position: 'absolute', top: 6, right: 6 },
