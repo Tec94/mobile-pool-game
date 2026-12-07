@@ -518,4 +518,8 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
   }
 }
 
+// /play's Skia (3.25 MB gzipped), fetched when the page is idle so the free match opens without the wait. Its cache
+// header (_headers: max-age=0, must-revalidate) makes /play ask again, and an unchanged file comes back as a 304.
+if (!navigator.connection?.saveData) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: '/play/canvaskit.wasm' }))));
+
 requestAnimationFrame(frame);
