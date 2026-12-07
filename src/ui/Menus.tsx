@@ -1,5 +1,6 @@
-// The screens around a match, one file each in src/ui/screens: home, the setup of quick match and pass and play,
+// The screens around a match, one file each in src/ui/screens: home, the shop, the setup of quick match and pass and play,
 // settings, the account and sign-in, cues, learn, scenarios, the Daily Table, the tournament, online and the paywall. This file only routes.
+// Home (Play), Cues and the Shop are the three tabs (TabNav.tsx).
 import type { What } from '../account/unlock';
 import type { Daily } from '../daily/daily';
 import type { Stars } from '../scenarios/scenarios';
@@ -14,11 +15,13 @@ import { Online } from './screens/Online';
 import { Paywall } from './screens/Paywall';
 import { Scenarios } from './screens/Scenarios';
 import { SettingsPage } from './screens/SettingsPage';
+import { Shop } from './screens/Shop';
 import { SignIn } from './screens/SignIn';
 import { Setup } from './screens/Setup';
 import { Tournament, type TourProps } from './screens/Tournament';
+import { Tabs } from './TabNav';
 
-export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online'; // setup = quick match, pass = pass and play
+export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'shop'; // setup = quick match, pass = pass and play
 // match = pass and play, ai = quick match against the AI
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
@@ -43,9 +46,11 @@ export function Menus(p: All) {
   if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
   if (screen === 'setup' || screen === 'pass') return <Setup mode={screen === 'setup' ? 'quick' : 'pass'} set={set} change={change} go={go} daily={daily} arm={arm} full={full} wall={wall} />;
   if (screen === 'online') return <Online go={go} link={p.link} took={p.took} live={p.live} playWeek={p.playWeek} weekly={p.weekly} cupped={p.cupped} quickAi={p.quickAi} />;
-  if (screen === 'cues') return <Cues go={go} done={done} />;
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} full={full} />;
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;
   if (screen === 'calendar') return <Calendar go={go} daily={daily} today={today} day={day} playDay={playDay} />;
-  return <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} diamondsOnly={diamondsOnly} full={full} />;
+  return <Tabs tab={screen === 'cues' || screen === 'shop' ? screen : 'home'} go={go}>
+    {screen === 'cues' ? <Cues go={go} done={done} /> : screen === 'shop' ? <Shop go={go} today={today} />
+      : <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} diamondsOnly={diamondsOnly} full={full} />}
+  </Tabs>;
 }

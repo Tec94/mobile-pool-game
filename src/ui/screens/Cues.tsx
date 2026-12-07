@@ -64,7 +64,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   // landscape it has room for one, the next to come, else the last earned.
   const miles = tricksOf(id, lv), one = miles.find(m => !m.earned) ?? miles.at(-1), shown = adv ? [] : !land ? miles : one ? [one] : [];
   return (
-    <Shell title="Cues" back={() => go('home')} extra={<Txt style={styles.count}>{`${p.owned.length} / ${rack.length}`}</Txt>}>
+    <Shell settings={() => go('settings')}>{/* a tab (TabNav.tsx): the strip every tab has */}
       <Split wide at={Math.floor(up / n) * (H + 13)} panel={
         <Panel key={id} head={<>
           <Txt numberOfLines={1} style={styles.head}>{c.name}</Txt>
@@ -176,7 +176,6 @@ const styles = StyleSheet.create({
   chosen: { outlineColor: C.chalk, outlineWidth: 3, outlineOffset: 2, outlineStyle: 'solid' },
   head: { fontFamily: FONT.display, fontSize: 22, lineHeight: 26, color: C.chalk, flexShrink: 1 },
   family: { opacity: 0.6, marginTop: 4, flexShrink: 1 },
-  count: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8, fontVariant: ['tabular-nums'] },
   adv: { height: 24, paddingHorizontal: 8, borderRadius: 3, borderWidth: 1, borderColor: C.chalk + '66', justifyContent: 'center' },
   advOn: { backgroundColor: C.chalk, borderColor: C.chalk },
   advText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, color: C.chalk },
