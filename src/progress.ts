@@ -185,6 +185,7 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
   const s = stash(), have = d.chalk.charges + s.chalk, charges = Math.min(CHALK.cap, have), over = have - charges, to = { ...d, chalk: { ...d.chalk, charges } };
   if (!s.chalk) return d;
   if (charges > d.chalk.charges && !payOnce({ ...s, chalk: over }, s, keepStash, () => ({ saved: save(to) })).saved) return d;
+  // Stash first, unlike keepBoth's rule: two failures lose the chalk rather than pay it twice (open call 9); one leaves it owed.
   if (over) keepBoth({ profile: { ...profile(), coins: Math.min(1e9, profile().coins + over * CHALK.coins) }, stash: { ...stash(), chalk: 0 } }, true);
   return to;
 }
