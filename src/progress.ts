@@ -200,12 +200,13 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
 // needs no mark of its own: a failed write pays it with the next pass, and after a crash between the two writes the
 // stage is cleared, so it is never paid twice (that try's coins and XP are lost). bits = the stars the try earned (0 =
 // failed); cue = the player's own cue played for it, for its play pieces, as award() gives them.
-// Gives what award() gives, for the results card, and the try's stars, drops and pay as paid; saved false = none of it was kept.
+// Gives what award() gives, for the results card (diamonds = those of its level-ups: the drops name their own), and the
+// try's stars, drops and pay as paid; saved false = none of it was kept.
 export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
   const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career;
   const i = piecesIn(g.profile, levelPay(stash(), g.to), routed(was, g.profile), cue, t.pay.xp);
   const saved = give(t.drops, () => ({ ...i.stash, career }), () => i.profile);
-  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: stash().diamonds - had, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], paid: t.pay };
+  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], paid: t.pay };
 }
 // A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):
 // in the stash beside the record, so the pay that ends the match also drops it, in one write. null = dropped.

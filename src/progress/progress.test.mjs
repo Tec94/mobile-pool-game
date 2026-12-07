@@ -899,15 +899,19 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const live = { id: 'garage-1', score: [0, 0], table: { v: 1 } };
   eq([clear.length, coins > 0, pieces > 0, CAREER.replayPay], [2, true, true, 0.5], 'First Rack\'s first clear: coins and House Cue pieces; a replay pays half');
   { start({}, { career: { live } }); const a = await app(), r = a.careerDone('garage-1', 3, PAY, 'house'), [p, s] = onDisk();
-    eq([r.saved, r.stars, r.first, r.drops, r.diamonds], [true, 2, true, [{ kind: 'diamonds', n: 2 * star }, ...clear], 2 * star], 'a first pass with two stars: the card gets the stars, the first clear and the diamonds');
+    eq([r.saved, r.stars, r.first, r.drops, r.diamonds, r.paid], [true, 2, true, [{ kind: 'diamonds', n: 2 * star }, ...clear], 0, PAY], 'a first pass with two stars: the card gets the stars, the first clear with their diamonds, and the pay; no level-up, so no diamonds of a level');
     eq([p.xp, p.coins, s.career, s.diamonds, s.pieces.house, s.meter.house], [40, 20 + coins, { stars: { 'garage-1': 3 }, fails: {}, out: [] }, 2 * star, pieces, 40], 'one pay: the try, the first clear, the stars\' diamonds and the cue\'s play meter; the match in play is gone');
     eq([a.profile(), a.stash()], [p, s], 'memory is what the disk holds');
     const again = a.careerDone('garage-1', 3, PAY, 'house');
+    eq(again.paid, { xp: 20, coins: 10 }, 'the card gets the pay as paid: the replay\'s half');
     eq([again.saved, again.stars, again.first, again.drops, onDisk()[0].xp, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].pieces.house], [true, 0, false, [], 60, 30 + coins, 2 * star, pieces], 'the same try again: half the pay (career.replayPay), no star and no first clear twice');
     const more = a.careerDone('garage-1', 7, PAY, 'house');
     eq([more.stars, onDisk()[1].diamonds, onDisk()[1].career.stars], [1, 3 * star, { 'garage-1': 7 }], 'the third star on a later try: its diamonds once');
+    const up = a.careerDone('garage-3', 1, { xp: 160, coins: 0 });
+    eq([up.to - up.from, up.diamonds, onDisk()[1].diamonds], [1, onDisk()[1].diamonds - 4 * star, onDisk()[1].diamonds], 'a try that levels up: the level\'s diamonds are the card\'s, apart from the star\'s');
+    eq(up.diamonds > 0, true, 'a level-up pays its diamonds with the try');
     const lost = a.careerDone('garage-2', 0, PAY);
-    eq([lost.saved, lost.stars, onDisk()[1].career.fails, onDisk()[0].xp, onDisk()[1].meter.house], [true, 0, { 'garage-2': 1 }, 120, 80], 'a failed try: its whole pay, the fail counted, no play pieces without the player\'s own cue'); }
+    eq([lost.saved, lost.stars, onDisk()[1].career.fails, onDisk()[0].xp, onDisk()[1].meter.house], [true, 0, { 'garage-2': 1 }, 280, 80], 'a failed try: its whole pay, the fail counted, no play pieces without the player\'s own cue'); }
   for (const f of ['stash.new.json', 'profile.new.json']) { // a failed first save, a failed second save
     const was = start({ coins: 5 }, { diamonds: 1, career: { live } }), a = await app(); globalThis.__fail = f;
     const r = a.careerDone('garage-1', 7, PAY, 'house');
@@ -915,6 +919,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     globalThis.__fail = undefined;
     eq([a.careerDone('garage-1', 7, PAY, 'house').first, onDisk()[1].career, onDisk()[0].coins, onDisk()[1].diamonds], [true, { stars: { 'garage-1': 7 }, fails: {}, out: [] }, 25 + coins, 1 + 3 * star], 'the next try that saves is still the first clear, paid once');
   }
+  { start(); const a = await app(); globalThis.__fail = 'stash.new.json'; const r = a.careerDone('garage-2', 0, { xp: 300, coins: 0 }, 'house'); // a pay with a level-up and a play piece in it
+    eq([r.saved, r.pieces, r.diamonds], [false, '', 0], 'not saved: the card shows no piece and no diamonds of a level');
+    globalThis.__fail = undefined; const ok = a.careerDone('garage-2', 0, { xp: 300, coins: 0 }, 'house');
+    eq([ok.saved, ok.pieces !== '', ok.diamonds > 0], [true, true, true], 'saved: it shows both'); }
   { start({ coins: 5 }, { diamonds: 1 }); const a = await app(); let n = 0; globalThis.__fail = f => f === 'profile.new.json' || (f === 'stash.new.json' && ++n > 1); // the profile fails, then putting the stash back fails
     eq([a.careerDone('garage-1', 7, PAY, 'house').saved, onDisk()[0].coins, onDisk()[1].career.stars, onDisk()[1].diamonds], [false, 5, { 'garage-1': 7 }, 1 + 3 * star], 'two writes fail: the stash was written first, so it keeps the record with its own goods, and the profile got nothing');
     globalThis.__fail = undefined;
