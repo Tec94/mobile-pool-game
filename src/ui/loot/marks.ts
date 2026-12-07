@@ -20,13 +20,13 @@ const NAVY = '#1D4C8C', PEARL = C.chalk, INK = C.ink, TICK = '#FFFFFFBF', GOLD_I
 const D = [2.5, 2.5] as const; // an object's lip: down-right
 
 // Coins: a gold disc with the rack (the triangle frame) in gold ink (4:1 on the disc), so it is never the 1-ball and
-// never an arrow. Under 20 pt the rack is solid and wider and the ring is gone: the coin is never a bare dot.
-const RACK = poly([22, 13.6], [30.6, 27.6], [13.4, 27.6]), RACK_S = poly([22, 12.5], [31, 28], [13, 28]), DISC = circ(22, 22, 19);
+// never an arrow: a frame at every size. Under 20 pt it is wider and the ring is gone.
+const RACK = poly([22, 13.6], [30.6, 27.6], [13.4, 27.6]), RACK_S = poly([22, 11], [33, 29], [11, 29]), DISC = circ(22, 22, 19);
 const coin: Part[] = [
   [DISC, GOLD[1], 0, D], [DISC, GOLD[0]],
   [circ(22, 22, 13.5), GOLD[1], 2.2, , 20],
   [RACK, GOLD_INK, 3, , 20],
-  [RACK_S, GOLD_INK, 0, , 0, 20], [RACK_S, GOLD_INK, 1.6, , 0, 20],
+  [RACK_S, GOLD_INK, 4.2, , 0, 20],
   ['M8.4 12.6 12.6 8.4', TICK, 2.6, , 20],
 ];
 // Diamonds: a rail sight, the pearl diamond inlaid in a table's rail. One flat blue face, the pearl inlay at every size.
@@ -74,21 +74,21 @@ export const ringed = (id: keyof typeof EDGE, parts: readonly Part[], lip = EDGE
 // A shut case is the picture of y 36 to 68 (CASE.shut), an open one of y 12 to 68. The tier is the shape and the
 // lightness: Soft = a pale canvas bag with round ends and a zip, Hard = a tan box with corner caps, two latches and the
 // two halves of a cue pressed into its lid, Tour = the tournament's red with cream end blocks that stand proud, two
-// bands, a piping along both long edges and two handles.
+// bands, a cream keyline all round body and lid (red on felt is 1.4:1) and two handles.
 // shut, open = [y, height] of the still pictures; lid, inside = the hinge line both turn about, halfway between the open
 // lid and the shell; latch = the y a latch turns about.
 const BY = 40, BH = 18, LY = BY - BH - 6;
 export const CASE = { w: 96, h: 76, shut: [36, 32], open: [12, 56], lid: (LY + BH + BY) / 2, inside: (LY + BH + BY) / 2, latch: BY + BH - 1 } as const;
-// handle = the colour of the handles; press = the cue halves pressed into a hard lid.
-export const CASES: Record<CaseId, { name: string; face: string; lip: string; trim: string; handle: string; press?: string; lining: string; groove: string; r: number }> = {
+// handle = the colour of the handles; press = the cue halves pressed into a hard lid; key = a keyline round body and lid.
+export const CASES: Record<CaseId, { name: string; face: string; lip: string; trim: string; handle: string; press?: string; lining: string; groove: string; key?: string; r: number }> = {
   soft: { name: 'Soft Case', face: '#B9C4BD', lip: '#6F7F78', trim: INK, handle: '#B9C4BD', lining: '#3F8A7C', groove: '#12302B', r: 9 },
   hard: { name: 'Hard Case', face: '#C08A52', lip: '#6B4526', trim: INK, handle: '#C08A52', press: '#5A3A1F', lining: CREAM[0], groove: '#857A62', r: 3 },
-  tour: { name: 'Tour Case', face: MODE.tour[0], lip: MODE.tour[1], trim: CREAM[0], handle: CREAM[0], lining: '#22282A', groove: '#7A8284', r: 3 },
+  tour: { name: 'Tour Case', face: MODE.tour[0], lip: MODE.tour[1], trim: CREAM[0], handle: CREAM[0], lining: '#22282A', groove: '#7A8284', key: CREAM[0], r: 3 },
 };
 // the two halves of a cue, butt over shaft, each tapering to the right: grooves in the lining, pressed lines on a lid
 const halves = (y: number, col: string): [string, string][] => [[poly([14, y + 4.4], [82, y + 5.2], [82, y + 7.4], [14, y + 8.2]), col], [poly([14, y + 10.6], [82, y + 11.2], [82, y + 12.6], [14, y + 13.2]), col]];
 export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part[]; latch: Part[][] } {
-  const c = CASES[id], body = rr(4, BY, 88, BH, c.r), ri = Math.max(1.5, c.r - 2.5);
+  const c = CASES[id], body = rr(4, BY, 88, BH, c.r), ri = Math.max(1.5, c.r - 2.5), key = (d: string): Part[] => c.key ? [[d, c.key, 2]] : [];
   const handle = (x: number, col: string): Part => [rr(x, BY + BH - 3.5, 16, 9, 3.5), col, 2.6];
   const caps = [[4, BY], [86, BY], [4, BY + BH - 6], [86, BY + BH - 6]].map(([x, y]): Part => [rr(x, y, 6, 6, 2), c.trim]);
   const ends = id === 'tour' ? [rr(1, BY - 3, 12, BH + 6, 2), rr(83, BY - 3, 12, BH + 6, 2)] : [];
@@ -97,23 +97,23 @@ export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part
     // the open lid, seen from inside: it lies back above the hinge
     inside: [
       [rr(20, LY + BH - 1, 9, 8, 1), c.lip], [rr(67, LY + BH - 1, 9, 8, 1), c.lip],
-      [rr(4, LY, 88, BH, c.r), c.face], [rr(7, LY + 3, 82, BH - 6, ri), c.lining],
+      [rr(4, LY, 88, BH, c.r), c.face], ...key(rr(4, LY, 88, BH, c.r)), [rr(7, LY + 3, 82, BH - 6, ri), c.lining],
     ],
     // the shell: its lip, handles and end blocks, and the lining with the two grooves a butt and a shaft lie in
     base: [
       [body, c.lip, 0, [0, 4]], ...ends.map((d): Part => [d, CREAM[1], 0, [0, 4]]), ...handles, ...ends.map((d): Part => [d, c.trim]),
-      [body, c.face], [rr(7, BY + 3, 82, BH - 6, ri), c.lining], ...halves(BY, c.groove),
+      [body, c.face], ...key(body), [rr(7, BY + 3, 82, BH - 6, ri), c.lining], ...halves(BY, c.groove),
     ],
-    // the lid from above: a shut case is base + lid + latch
+    // the lid from above: a shut case is base + lid + latch. A soft case's zip runs round the bag, just inside its edge
     lid: [
-      [body, c.face],
-      ...(id === 'soft' ? [['M14 ' + (BY + 12.5) + 'H82', c.trim, 1.8, , 24] as const] : id === 'hard' ? halves(BY - 0.6, c.press!).map((p): Part => [...p, 0, , 24]) : []),
+      [body, c.face], ...key(body),
+      ...(id === 'soft' ? [[rr(6.4, BY + 2.4, 83.2, BH - 4.8, 6.6), c.trim, 1.4, , 24] as const] : id === 'hard' ? halves(BY - 0.6, c.press!).map((p): Part => [...p, 0, , 24]) : []),
       ...(id === 'hard' ? caps : []),
-      ...(id === 'tour' ? [[rr(30, BY, 4, BH, 0), c.trim] as const, [rr(62, BY, 4, BH, 0), c.trim] as const, [`M14 ${BY + 1.6}H82M14 ${BY + BH - 1.6}H82`, c.trim, 1.4, , 24] as const] : []), // two bands and a piping
+      ...(id === 'tour' ? [[rr(30, BY, 4, BH, 0), c.trim] as const, [rr(62, BY, 4, BH, 0), c.trim] as const] : []), // two bands
     ],
     // what holds it shut: the zip's pull (it runs along the zip) or two latches on the front edge (each flips up)
-    latch: id === 'soft' ? [[[rr(75, BY + 9.5, 8, 6, 2), c.trim, 0, , 24]]]
-      : [id === 'tour' ? 43 : 24, id === 'tour' ? 75 : 65].map((x): Part[] => [[rr(x, BY + BH - 5, 7, 7, 1.5), INK, 0, , 24], [`M${x + 2} ${BY + BH - 1}h3`, id === 'tour' ? CREAM[0] : c.face, 1.4, , 48]]),
+    latch: id === 'soft' ? [[[rr(72, BY + BH - 5.4, 8, 6, 2), c.trim, 0, , 24]]]
+      : [id === 'tour' ? 15 : 24, id === 'tour' ? 74 : 65].map((x): Part[] => [[rr(x, BY + BH - 5, 7, 7, 1.5), INK, 0, , 24], [`M${x + 2} ${BY + BH - 1}h3`, id === 'tour' ? CREAM[0] : c.face, 1.4, , 48]]),
   };
 }
 // A shut case, cropped to CASE.shut: the base, the lid over it, its latches. An open one, cropped to CASE.open: the
