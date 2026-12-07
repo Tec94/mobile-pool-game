@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { cloud, unlock } from '../../account/device';
-import type { Bought, Offer } from '../../account/unlock';
+import type { Bought, Offer, What } from '../../account/unlock';
 import { LESSONS } from '../../learn/lessons';
 import { C, FONT, MODE, type Paint } from '../../theme';
 import type { Props, UnlockProps } from '../Menus';
@@ -17,6 +17,8 @@ const GIVES: [string, Paint][] = [
   ['Every opponent, up to the Master', MODE.tour], ['9-ball and pass and play', MODE.pass],
   [`All ${LESSONS.length} lessons and every scenario`, MODE.scenarios], ['The Daily Table and tournaments', MODE.daily], ['The Rival', MODE.learn],
 ];
+// What the player tried to open (App.tsx sets it at the gate). None: runout.win's Buy (?checkout) or a result's Full game.
+export const gated: { what?: What } = {};
 // What a Buy that did not unlock says in its row (cancel says nothing).
 const BUY: Partial<Record<Bought, string>> = {
   owned: 'Already bought on this store account: tap Restore purchase.', fail: 'The purchase failed. Try again.',
