@@ -56,8 +56,8 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           {land && xp}
         </>}
         <View style={{ flex: 1 }} />
-        <Chip name={`Fresh Chalk, ${chalk} ${chalk === 1 ? 'charge' : 'charges'}`} style={styles.lip}><Mark id="chalk" size={13} /><Txt style={styles.chipNum}>{chalk}</Txt></Chip>
-        <Chip name={`${p.coins} coins`} style={styles.lip}><Mark id="coin" size={14} />
+        <Chip name={`Fresh Chalk, ${chalk} ${chalk === 1 ? 'charge' : 'charges'}`} style={styles.lip}><View style={styles.mark}><Mark id="chalk" size={13} /></View><Txt style={styles.chipNum}>{chalk}</Txt></Chip>
+        <Chip name={`${p.coins} coins`} style={styles.lip}><View style={styles.mark}><Mark id="coin" size={14} /></View>
           <Txt style={styles.chipNum}>{p.coins >= 1e6 ? `${(p.coins / 1e6).toFixed(2)}M` : num(p.coins)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
@@ -182,6 +182,7 @@ const styles = StyleSheet.create({
   level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginBottom: 4, color: C.chalk },
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
+  mark: { marginHorizontal: -1.5 }, // a mark's box has clear room round its art: the chip keeps the width it had with the 10 and 11 pt dots
   knob: { position: 'absolute', top: -2, width: 4, height: 6, borderRadius: 1, backgroundColor: C.chalk },
   cta: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   ctaText: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.ink },
