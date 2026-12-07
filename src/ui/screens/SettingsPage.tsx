@@ -7,7 +7,7 @@ import { Scroll, Shell, useFrame } from '../shell';
 import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 
-const ABOVE = 721; // pt the nine rows take with their names above them, at text size 1
+const ABOVE = 728; // pt the nine rows take with their names above them, at text size 1 (727 measured, with the links' overhang)
 // Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
 function useAbove() {
   const { land, height, pad, fs } = useFrame();
