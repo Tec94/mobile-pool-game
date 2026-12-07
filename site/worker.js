@@ -868,10 +868,11 @@ const ratingsOf = async (DB, pids, game) => {
   const { results } = await DB.prepare(`SELECT pid, game, r, rd, vol, pts FROM ratings WHERE game IN (8, ?) AND pid IN (${pids.map(() => '?')})`).bind(game, ...pids).all();
   return pids.map(p => results.find(x => x.pid === p && x.game === game) ?? results.find(x => x.pid === p) ?? { ...START, pts: START.r });
 };
-// The pair's UTC day of ms (a < b, as rated keeps them) and the code of the match rated for it that day, if any.
-const pairDay = async (DB, pids, ms) => {
+// The pair's UTC day of ms (a < b, as rated keeps them) and the code of the match of game rated for it that day, if any:
+// each game's ladder caps the pair on its own (#264).
+const pairDay = async (DB, pids, game, ms) => {
   const day = new Date(ms).toISOString().slice(0, 10), [a, b] = [...pids].sort();
-  return { a, b, day, had: await DB.prepare('SELECT code FROM rated WHERE a = ? AND b = ? AND day = ?').bind(a, b, day).first('code') };
+  return { a, b, day, had: await DB.prepare('SELECT code FROM rated WHERE a = ? AND b = ? AND game = ? AND day = ?').bind(a, b, game, day).first('code') };
 };
 // A ranked result's rating: Glicko-2 for both (rating.ts, a period a game) and season points that follow it, the ranked
 // board's score with them, and the pair's day taken, all as of now = when the match ended (so a write retried after
@@ -883,12 +884,12 @@ const pairDay = async (DB, pids, ms) => {
 // shortcut: two ranked matches of one player that end at the same moment both rate from the same row, and the later
 // write wins; read and write the row in one statement if players ever hold two ranked matches at once.
 async function rated(DB, code, pids, game, winner, now) {
-  const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, now), ratingsOf(DB, pids, game)]);
+  const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, game, now), ratingsOf(DB, pids, game)]);
   if (had) return { list: [], pts: had === code ? was.map(x => Math.round(x.pts)) : undefined };
   const next = was.map((me, k) => { const g = glicko(me, [[was[1 - k], +(winner === k)]]); return { ...g, pts: follow(me.pts, me.r, g.r) }; });
   return {
     pts: next.map(x => Math.round(x.pts)),
-    list: [DB.prepare('INSERT INTO rated (a, b, day, code) VALUES (?, ?, ?, ?)').bind(a, b, day, code), ...next.flatMap((x, k) => [
+    list: [DB.prepare('INSERT INTO rated (a, b, game, day, code) VALUES (?, ?, ?, ?, ?)').bind(a, b, game, day, code), ...next.flatMap((x, k) => [
       DB.prepare('INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (pid, game) DO UPDATE SET r = excluded.r, rd = excluded.rd, vol = excluded.vol, pts = excluded.pts')
         .bind(pids[k], game, x.r, x.rd, x.vol, x.pts, seasonOf(now)),
       DB.prepare('INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t').bind(`ranked${game}`, pids[k], Math.round(x.pts), -now)])],
@@ -1138,7 +1139,7 @@ export class Match {
       const chat = rows.every(r => TEENS.includes(r?.band)) && await friendly(DB, ...pids) ? 'free' : 'preset';
       // Read again after D1: another hello may have laid the table, and a step been played on it, meanwhile.
       // muted (by reports) is read here once: a player muted during the match types on until the next one.
-      const ranked = row.ranked ? (await ratingsOf(DB, pids, row.game)).map(x => Math.round(x.pts)) : null, unrated = !!row.ranked && !!(await pairDay(DB, pids, Date.now())).had;
+      const ranked = row.ranked ? (await ratingsOf(DB, pids, row.game)).map(x => Math.round(x.pts)) : null, unrated = !!row.ranked && !!(await pairDay(DB, pids, row.game, Date.now())).had;
       if (!(await this.ctx.storage.get('setup'))) await this.ctx.storage.put({ setup, pids, names, chat, muted: rows.map(r => !!r?.muted), log: [], table: begin(setup), async: !!row.async, ranked, unrated });
     }
     return [seat, !!row?.accepted];

@@ -263,3 +263,15 @@ test('the ranked 9-ball board: its own rows, rolled by the Monday cron, and its 
   const [, eight] = await call(s.env, '/api/board', { id: A, board: 'ranked8', view: 'me', n: 1 });
   assert.equal(eight.badge, 1600, 'the 8-ball badge is the 8-ball row\'s');
 });
+
+test('the pair cap is a game\'s: a pair rated at 8-ball today is rated once at 9-ball today too', async t => {
+  const s = await setup(t), eight = await s.made(A, B);
+  await say(eight.y, { t: 'concede' });
+  const one = await s.made(A, B, 0, 1, 9);
+  await say(one.y, { t: 'concede' });
+  assert.ok(msgs(one.x).at(-1).pts, 'the first 9-ball game today counts');
+  const two = await s.made(A, B, 0, 1, 9);
+  assert.deepEqual([one.x, two.x].map(w => msgs(w).find(m => m.t === 'sync').unrated), [undefined, true]);
+  await say(two.y, { t: 'concede' });
+  assert.deepEqual(msgs(two.x).at(-1), { t: 'rated' }, 'the second does not');
+});
