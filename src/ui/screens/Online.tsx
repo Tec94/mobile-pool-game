@@ -32,9 +32,9 @@ const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none): the Friends screen opens with it once the
 // first run is done; took = it is in the add field, so a later visit does not open Friends again. playWeek = the Boards
-// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play the
-// quick queue's unrated AI match. cupped = open on Cups, where a friend cup's match returns (#262).
-export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: () => void }) {
+// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play a
+// queue's unrated AI match, in that queue's game (8-ball when none is given). cupped = open on Cups, where a friend cup's match returns (#262).
+export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
@@ -47,7 +47,7 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
   // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
   const moved = !!cloud.account().merged;
   useEffect(() => { if (at === 'join' && !moved) call(); }, [at, moved]);
-  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly), [quick, setQuick] = useState(false), [ranked, setRanked] = useState(false), [cups, setCups] = useState(cupped);
+  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly), [quick, setQuick] = useState(false), [ranked, setRanked] = useState<0 | 8 | 9>(0), [cups, setCups] = useState(cupped);
   useEffect(() => { if (link) setFriends(true); }, [link]);
   useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
@@ -107,7 +107,7 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
 
   if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} play={live} />;
   if (quick && me) return <Quick back={() => setQuick(false)} live={c => live(c, false)} ai={quickAi} />;
-  if (ranked && me) return <Quick ranked back={() => setRanked(false)} live={c => live(c, false)} ai={quickAi} />;
+  if (ranked && me) return <Quick key={ranked} ranked={ranked} pick={setRanked} back={() => setRanked(0)} live={c => live(c, false)} ai={() => quickAi(ranked)} />; // a new game: a new search
   if (cups && me) return <Cups me={me} back={() => setCups(false)} play={(c, stakes) => live(c, true, stakes)} />;
   if (boards && me) return <Boards back={() => setBoards(false)} play={playWeek} start={weekly ? 'week' : 'daily'} />;
 
@@ -115,7 +115,7 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
   // Quick, Ranked, Cups (#262), Friends, Games (the turn-by-turn games, listed on Friends, #254) and Boards open.
-  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Ranked: setRanked, Cups: setCups, Friends: setFriends, Games: setFriends, Boards: setBoards };
+  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Ranked: on => setRanked(on ? 8 : 0), Cups: setCups, Friends: setFriends, Games: setFriends, Boards: setBoards };
   const tile = ([t, p]: [string, Paint]) => {
     const open = Object.hasOwn(opens, t);
     return (

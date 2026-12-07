@@ -47,7 +47,7 @@ async function setup(t, usage = LOW) {
   for (const id of [A, B]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult' });
   await call(env, '/api/friend', { id: A, add: (await call(env, '/api/profile', { id: B })).code });
   const queues = {};
-  for (const n of ['quick8', 'ranked8']) { t.mock.timers.reset(); queues[n] = durable(t, Queue, env); }
+  for (const n of ['quick8', 'ranked8', 'ranked9']) { t.mock.timers.reset(); queues[n] = durable(t, Queue, env); }
   env.QUEUE = { idFromName: n => n, get: n => ({ fetch: req => queues[n].obj.fetch(req) }) };
   const graphql = [];
   let now;
@@ -62,10 +62,10 @@ async function setup(t, usage = LOW) {
   return { env, DB, mail, graphql, cron, join };
 }
 
-test('projected past $25 the cron pauses both queues: a search is refused with a clear sentence, for good', async t => {
+test('projected past $25 the cron pauses every queue: a search is refused with a clear sentence, for good', async t => {
   const s = await setup(t, OVER);
   await s.cron();
-  for (const q of ['', '?q=ranked']) {
+  for (const q of ['', '?q=ranked', '?q=ranked9']) {
     const w = await s.join(A, q), [m] = msgs(w);
     assert.equal(m?.error, 'paused');
     assert.match(m.message, /paused/); assert.match(m.message, /[Ff]riend/);
@@ -210,7 +210,7 @@ test('with no FLAG_RULE secret the cron says so loudly: the flag rule is then th
 
 test('the daily cron drops the rated pairs of days before yesterday: only today\'s and a result written late for yesterday read them', async t => {
   const s = await setup(t);
-  for (const day of ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']) s.DB.db.prepare("INSERT INTO rated (a, b, day, code) VALUES ('A', 'B', ?, 'C')").run(day);
+  for (const day of ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']) s.DB.db.prepare("INSERT INTO rated (a, b, game, day, code) VALUES ('A', 'B', 8, ?, 'C')").run(day);
   await s.cron();
   assert.deepEqual(s.DB.db.prepare('SELECT day FROM rated ORDER BY day').all().map(r => r.day), ['2026-12-15', '2026-12-16']);
 });
