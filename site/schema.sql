@@ -76,8 +76,14 @@ CREATE TABLE IF NOT EXISTS merged (id TEXT PRIMARY KEY, at TEXT NOT NULL);
 -- If logins is on the live DB already, run before deploying the worker that reads token (needs Jack's approval); until
 -- then /api/forget answers 503, and so does an Apple sign-in once the Apple secrets are set:
 -- ALTER TABLE logins ADD COLUMN token TEXT;
--- /api/forget (#259) deletes from every table of this file but the waitlist's, events, merged and buckets, in one batch:
--- until each is on the live DB it answers 503 and deletes nothing.
+-- An id whose account was deleted (#259, /api/forget): a save, profile, push token or sign-in that would make its rows
+-- again (a stale device of the player's) answers 410 deleted; the same call with again: true, sent only from the player's
+-- own tap, deletes this row and goes on. at = when it was deleted (ISO).
+CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL);
+-- /api/forget (#259) deletes from every table of this file but the waitlist's, events, merged, deleted and buckets, in one
+-- batch, and adds the id to deleted: until each is on the live DB it answers 503 and deletes nothing.
+-- deleted is not on the live DB yet: run this file as above before deploying the worker that reads it (needs Jack's
+-- approval). Until then forget, signin and push answer 503, and so does a save or profile call that makes a new row.
 
 -- Boards (#257). scores: one row a player a board (worker.js BOARDS), pid the public id. score only goes up; t = minus the
 -- ms it was reached, so an earlier score ranks first and the rank order (score, t, pid), all descending, is one index
