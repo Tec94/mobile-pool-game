@@ -109,7 +109,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           {quick && charges > 0 && <Line label="Chalk" inline={il}>
             <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Fresh Chalk">
               <Key label="Off" name="Chalk off" on={!armed} onPress={() => arm(false)} />
-              <Key label="Win pays ×2" name="Chalk on: win pays double" on={armed} onPress={() => arm(true)} icon={<View style={styles.cube} />} />
+              <Key label={`Win pays ×2 · ${charges}`} name={`Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left`} on={armed} onPress={() => arm(true)} icon={<View style={styles.cube} />} />
             </View>
           </Line>}
         </View>

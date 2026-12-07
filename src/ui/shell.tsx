@@ -1,18 +1,15 @@
-// The frame of every menu: a strip along the top (level, XP, Fresh Chalk, coins, or a back chip and the title), then
+// The frame of every menu: a strip along the top (level, XP, coins, diamonds, or a back chip and the title), then
 // the body: a Split (choices left, the Panel with the one cream button right) or a grid of Tiles. Landscape when the
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
-import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
 import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
-import { BallArt, Chip, feel, Hatch, num, Slab, Txt, TYPE } from './slab';
-
-// Fresh Chalk charges for the strip. The daily state lives in App, so Menus provides it here for every screen.
-export const ChalkCount = createContext(0);
+import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
 
 // Landscape or not, and the side gutter: the safe area plus 12, at least 16.
 export function useFrame() {
@@ -31,10 +28,10 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
   );
 }
 
-// The player's place. Home: the level ball, level, XP bar, Fresh Chalk, coins, settings. Inner screens: a back chip,
-// the title and an optional fact (progress), then Fresh Chalk and coins.
+// The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
+// the title and an optional fact (progress), then coins and diamonds. Fresh Chalk's charges are on Setup, where they are spent.
 export function Strip({ title, back, settings, extra }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode }) {
-  const { land, side } = useFrame(), chalk = useContext(ChalkCount), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
+  const { land, side } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   const xp = <>
     <Hatch share={need ? into / need : 1} style={land ? { width: 130 } : { flex: 1 }} />
     <Txt style={[styles.small, TYPE.num]}>{need ? `${into} / ${need} XP` : 'Top level'}</Txt>
@@ -55,10 +52,9 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           {land && xp}
         </>}
         <View style={{ flex: 1 }} />
-        <Chip name={`Fresh Chalk, ${chalk} ${chalk === 1 ? 'charge' : 'charges'}`} style={styles.lip}><View style={styles.cube} /><Txt style={styles.chipNum}>{chalk}</Txt></Chip>
         <Chip name={`${p.coins} coins`} style={styles.lip}><View style={styles.coin} />
-          <Txt style={styles.chipNum}>{p.coins >= 1e6 ? `${(p.coins / 1e6).toFixed(2)}M` : num(p.coins)}</Txt></Chip>
-        <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.diamond} /><Txt style={styles.chipNum}>{num(diamonds)}</Txt></Chip>
+          <Txt style={styles.chipNum}>{short(p.coins, !land)}</Txt></Chip>
+        <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.diamond} /><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
       {!land && !back && <View style={styles.row}>{xp}</View>}
@@ -182,7 +178,6 @@ const styles = StyleSheet.create({
   level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginBottom: 4, color: C.chalk },
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
-  cube: { width: 10, height: 10, backgroundColor: C.blue, boxShadow: '1.5px 1.5px 0 #0006' },
   coin: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.gold, boxShadow: '1.5px 1.5px 0 #0006' },
   diamond: { width: 9, height: 9, margin: 1, backgroundColor: C.blue, transform: [{ rotate: '45deg' }] }, // shortcut: a plain rhombus until the drawn mark
   knob: { position: 'absolute', top: -2, width: 4, height: 6, borderRadius: 1, backgroundColor: C.chalk },

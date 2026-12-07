@@ -17,7 +17,6 @@ import { SettingsPage } from './screens/SettingsPage';
 import { SignIn } from './screens/SignIn';
 import { Setup } from './screens/Setup';
 import { Tournament, type TourProps } from './screens/Tournament';
-import { ChalkCount } from './shell';
 
 export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online'; // setup = quick match, pass = pass and play
 // match = pass and play, ai = quick match against the AI
@@ -35,7 +34,7 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 // playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game
 type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; screen: Screen };
 export function Menus(p: All) {
-  return <ChalkCount.Provider value={p.daily.chalk.charges}>{page(p)}</ChalkCount.Provider>;
+  return page(p);
 }
 
 function page(p: All) {

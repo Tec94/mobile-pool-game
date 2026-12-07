@@ -18,6 +18,8 @@ export const Txt = (p: TextProps) => <Text maxFontSizeMultiplier={1.3} {...p} />
 
 // A count with thousands commas: 4,320 XP.
 export const num = (x: number) => x.toLocaleString('en-US');
+// A count for the top strip's chips: from a million on, 1.23M; narrow (portrait), from 100,000 on, 250K.
+export const short = (x: number, narrow = false) => (x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : narrow && x >= 1e5 ? `${Math.floor(x / 1e3)}K` : num(x));
 
 type A11y = Pick<React.ComponentProps<typeof Pressable>, 'accessible' | 'accessibilityLabel' | 'accessibilityRole' | 'accessibilityState' | 'accessibilityHint' | 'accessibilityValue' | 'aria-checked' | 'hitSlop'>;
 export interface SlabProps extends A11y {
@@ -64,7 +66,7 @@ export function Keys<T>({ label, show, value, pick, options }: { label: string; 
   );
 }
 
-// A chip: a small dark slab for coins, Fresh Chalk, back and small facts. Pressable with onPress.
+// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress.
 export function Chip({ children, onPress, name, style }: { children: ReactNode; onPress?: () => void; name?: string; style?: StyleProp<ViewStyle> }) {
   return (
     // A named fact chip is one element, so a screen reader says its name ("800 coins"), not the bare number.
