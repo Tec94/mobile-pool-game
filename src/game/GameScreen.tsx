@@ -398,7 +398,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       else {
         const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the guide off.' : '';
-        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.mastery ? `\n${c.gained.mastery}` : '') : 'The stars could not be saved, so they pay nothing yet.';
+        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.pieces ? `\n${c.gained.pieces}` : '') : 'The stars could not be saved, so they pay nothing yet.';
         out = { title: `${'★'.repeat(k)}${'☆'.repeat(3 - k)}  Cleared`, say: [pay, left].filter(Boolean).join('\n'), ok: true };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
@@ -543,7 +543,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {paid && <PayTotal xp={paid.total.xp + (prize.current?.xp ?? 0)} coins={paid.total.coins + (prize.current?.coins ?? 0)} />}
           {done && gained.current && <Gained {...gained.current} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
-          {done && !!gained.current?.mastery && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.mastery}</Text>}
+          {done && !!gained.current?.pieces && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.pieces}</Text>}
           <View style={styles.acts}>
             {(tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}

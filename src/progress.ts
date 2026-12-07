@@ -1,8 +1,7 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
-import { cupOwe, type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Profile } from './progress/profile';
+import { cupOwe, type FeatId, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
-import { cueGain, masteryNote } from './progress/mastery';
-import { cueStats, levelUp, pieceUnlock } from './progress/levels';
+import { cueStats, levelUp, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
 import type { Stat } from './progress/cues';
 import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { levelPay, type Stash } from './progress/stash';
@@ -38,31 +37,46 @@ export function resetProfile() {
   if (was.profile && saveProfile(me!)) damaged = false;
   return !damaged && !bagHurt;
 }
-// Add the pay and save. cue = the player's own cue played for it (not a matched cue), which earns the XP as mastery.
-// Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card, and saved:
+// A profile change and the stash it brings, saved as a pay (src/saves.ts payOnce): the profile, then the stash; a stash
+// not saved puts the profile back. true = the change is held: on disk, also when the profile could not go back, so its
+// caller must not pay its record again.
+function keepPay(q: Profile, was: Profile, s: Stash) {
+  if (q === was && s === stash()) return true;
+  const r = payOnce(q, was, keep, () => (s === stash() ? null : { saved: keepStash(s) }));
+  return r.saved || r.hold !== was;
+}
+// Add the pay and save. cue = the player's own cue played for it (not a matched cue): the pay's XP fills its play meter
+// (levels.ts playPieces). A cue whose level or feat this pay passed while it was owned takes its pieces (profile.ts routed).
+// Gives the levels before and after, the coins of the level-ups and the pieces line, for the results card, and saved:
 // false = none of it was kept, so the card must not show it. A level's diamonds can stay owed with saved true: the
 // stash's paid mark pays them at the next pay.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
 // A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
+// shortcut: an app killed between the two writes loses that pay's play pieces (no mark holds them); mark them like levelPay if players notice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
-  const was = profile(), had = stash().diamonds, g = gain(was, pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null, s = levelPay(stash(), g.to);
-  // saved = the pay is held: when the profile cannot go back either, it is on disk, and its caller must not pay its record again.
-  const saved = payOnce(then(m ? m.profile : g.profile), was, keep, () => (s === stash() ? null : { saved: keepStash(s) })).hold !== was;
-  return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved, diamonds: stash().diamonds - had }; // diamonds: those saved, for the card
+  const was = profile(), had = stash().diamonds, g = gain(was, pay), q = then(g.profile), i = piecesIn(q, levelPay(stash(), g.to), routed(was, q), cue, pay.xp);
+  const saved = keepPay(i.profile, was, i.stash);
+  return { ...g, pieces: stash() === i.stash ? piecesNote(i) : '', saved, diamonds: stash().diamonds - had }; // diamonds and pieces: those saved, for the card
 }
-// A live match's pay (#253): the mastery XP goes to the cue the player holds, whatever stats the match played.
+// A live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played.
 export const awardLive = (pay: Pay) => award(pay, profile().cue);
 // The player's own cue as it plays now, at its level.
 export const ownStats = (id: CueId) => cueStats(profile(), stash(), id);
 // The Maxxed's pick, saved when it is made: the next rack, the lessons and the cue's card show it. false = not saved.
 export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === pick || keep({ ...p, maxxed: pick }); }
-// Give a cue and save; an owned cue writes nothing. Learn calls this with 'surveyor' at 10 lessons. false = not saved.
-export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); return q === p || keep(q); }
+// Give a cue and save. Learn calls this with 'surveyor' at 10 lessons (route: the 10th was just passed) and at launch.
+// An owned cue writes nothing, but for its route passed: then it takes its pieces (levels.alreadyOwned). false = not saved.
+export function unlockCue(id: CueId, route = false) {
+  const p = profile(), q = unlock(p, id);
+  if (q !== p) return keep(q);
+  const i = route ? piecesIn(p, stash(), [id]) : null;
+  return !i || keepPay(i.profile, p, i.stash);
+}
 // A match against the AI is over: count its feats and its part in the Unbeaten streak (profile.ts matchEnd), and save.
 // Gives the names of the cues this gave, for the results card (none when not saved). aura = the Aura's run as the match left it.
 export function featsDone(feats: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
-  const p = profile(), q = matchEnd(p, feats, won, aura), saved = q === p || keep(q);
+  const p = profile(), q = matchEnd(p, feats, won, aura), i = piecesIn(q, stash(), routed(p, q)), saved = keepPay(i.profile, p, i.stash);
   return { got: saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name) : [], saved };
 }
 // A strike in a match that counts for the streak: the first one marks the match in the save, so that closing the app
@@ -86,7 +100,7 @@ export function payRun(r: { seed: number; earned: Pay; medal: [number, number] |
   const o = runOwe(profile(), r);
   return o && award(o.owe, cue, o.mark);
 }
-// A friend cup's prize (#262), once per cup: the pay and its paid mark in one save, the mastery XP to the held cue as a
+// A friend cup's prize (#262), once per cup: the pay and its paid mark in one save, the play pieces to the held cue as a
 // live match's. null = paid already.
 export function payCup(code: string, prize: Pay) {
   const o = cupOwe(profile(), code, prize);

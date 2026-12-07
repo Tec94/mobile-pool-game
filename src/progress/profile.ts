@@ -85,6 +85,13 @@ export function buy(p: Profile, id: CueId): Profile {
 // Choosing another cue ends the Aura's run like a miss: the run goes, and the next pot with the Aura pays nothing.
 export const select = (p: Profile, id: CueId): Profile => (p.owned.includes(id) && p.cue !== id ? { ...p, cue: id, ...(p.cue === 'aura' && p.aura?.run && { aura: { run: 0, owed: true } }) } : p);
 
+// levels.alreadyOwned (economy.ts): the cues whose feat or level was passed from was to now while already owned (by
+// their pieces, or the web starter). Each pays its unlock count in its own pieces instead (progress.ts award).
+export function routed(was: Profile, now: Profile): CueId[] {
+  const from = levelOf(was.xp).level, to = levelOf(now.xp).level;
+  const feats = (Object.keys(FEATS) as FeatId[]).filter(id => featCount(was, id) < FEATS[id].count && featCount(now, id) >= FEATS[id].count).map(id => (FEATS[id] as { cue?: CueId }).cue);
+  return CUE_IDS.filter(id => was.owned.includes(id) && (feats.includes(id) || LEVEL_CUES.some(([c, at]) => c === id && from < at && to >= at)));
+}
 export function featCount(p: Pick<Profile, 'feats' | 'mastery'>, id: FeatId) {
   const f = p.feats[id], count = FEATS[id].count;
   if (id === 'tuning') return Math.min(count, maxedCues(p));

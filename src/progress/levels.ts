@@ -2,7 +2,7 @@
 // gives a stat point, a pay bonus, or a trick dial (the next slice: none of those grants anything yet). The state is in
 // the stash (stash.ts), never in the profile.
 import { CUES, type CueId } from './cues.ts';
-import { CUE_LEVELS, LEVELS } from './economy.ts';
+import { CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
 import { maxStats } from './mastery.ts';
 import { type Profile, unlock } from './profile.ts';
 import type { Stash } from './stash.ts';
@@ -47,3 +47,33 @@ export function pieceUnlock(p: Profile, s: Stash, id: CueId): Both {
   if (p.owned.includes(id) || piecesOf(p, s, id) < unlockPieces(id)) return null;
   return { profile: unlock(p, id), stash: spend(s, id, unlockPieces(id)) };
 }
+// n pieces of a cue in: it keeps what it still needs to reach level 10 (and to unlock, when not owned); each one past
+// that pays its rarity's coins, which the caller adds to the profile.
+export function addPieces(s: Stash, id: CueId, n: number, owned: boolean) {
+  const r = rarity(id), own = s.pieces[id] ?? 0;
+  const room = Math.max(0, (owned ? 0 : unlockPieces(id)) + LEVELS.piecesToLevel[r].slice(cueLevel(s, id) - 1).reduce((a, b) => a + b, 0) - own), kept = Math.min(n, room);
+  return { stash: kept ? { ...s, pieces: { ...s.pieces, [id]: own + kept } } : s, coins: (n - kept) * LEVELS.maxedPieceCoins[r] };
+}
+// Play pieces (they replace mastery's cue XP): the XP of a pay with a cue in hand fills its meter, and each full meter
+// (MIGRATION.xpPerPiece of its rarity) is one piece of it, through addPieces.
+export function playPieces(s: Stash, id: CueId, xp: number, owned: boolean) {
+  if (xp <= 0) return { stash: s, coins: 0, pieces: 0 };
+  const per = MIGRATION.xpPerPiece[rarity(id)], m = (s.meter[id] ?? 0) + xp, n = Math.floor(m / per), meter = { ...s.meter, [id]: m % per };
+  if (!meter[id]) delete meter[id]; // as the saved stash reads back
+  return { ...addPieces({ ...s, meter }, id, n, owned), pieces: n };
+}
+// The pieces a pay brings: the unlock count of each cue whose route passed while it was owned (profile.ts routed), and
+// the play pieces of the cue in hand. The coins of pieces a cue cannot take go to the profile. got = the pieces each cue
+// kept, for the results card (piecesNote).
+export function piecesIn(p: Profile, s: Stash, routed: CueId[], cue?: CueId, xp = 0) {
+  let t = s, coins = 0; const got: Partial<Record<CueId, number>> = {};
+  const add = (id: CueId, r: { stash: Stash; coins: number }) => {
+    const n = (r.stash.pieces[id] ?? 0) - (t.pieces[id] ?? 0); // the pieces it kept
+    t = r.stash; coins += r.coins; if (n) got[id] = (got[id] ?? 0) + n;
+  };
+  for (const id of routed) add(id, addPieces(t, id, unlockPieces(id), true));
+  if (cue) add(cue, playPieces(t, cue, xp, p.owned.includes(cue)));
+  return { profile: coins ? { ...p, coins: Math.min(1e9, p.coins + coins) } : p, stash: t, got, coins };
+}
+export const piecesNote = ({ got, coins }: Pick<ReturnType<typeof piecesIn>, 'got' | 'coins'>) =>
+  [...(Object.entries(got) as [CueId, number][]).map(([id, n]) => `${CUES[id].name} +${n} piece${n > 1 ? 's' : ''}`), coins > 0 && `+${coins} coins for pieces`].filter(Boolean).join(' · ');

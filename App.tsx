@@ -140,7 +140,7 @@ function Root({ full }: { full: boolean }) {
     if (hurt.learn || profileDamaged()) return null;
     const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY))); // held only once the pass and its pay are saved
     setDone(r.hold);
-    if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
+    if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor', !free && done.length < PENCIL_AT); // the 10th: an owned Surveyor takes its pieces
     return r.saved ? (free ? { xp: 0, coins: 0 } : LESSON_PAY) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.

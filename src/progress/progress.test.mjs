@@ -7,7 +7,7 @@ import { CUE_IDS, CUES, cueRack, specLine, specs, stick } from './cues.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, online, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { cueGain, cueStats, masteryLevel, masteryNote, masteryOf, maxStats, nextPick, readMastery, statsOf, tuneDown, tuneUp, upCost } from './mastery.ts';
-import { buy, feat, featCount, featName, FEATS, gain, levelNote, levelOf, matchEnd, MAX_LEVEL, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
+import { buy, feat, featCount, routed, featName, FEATS, gain, levelNote, levelOf, matchEnd, MAX_LEVEL, NEW, opens, PACKS, passPlay, readProfile, runOwe, select, unlock, VENUES } from './profile.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
@@ -139,6 +139,13 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(feat(lost, 'bank').owned, ['house', 'banker'], 'a count reached with its cue missing gives the cue');
   eq(feat(feat(lost, 'bank'), 'bank').owned, ['house', 'banker'], 'still once');
   eq(feat({ ...NEW, coins: 300, feats: { long: { play: 25, scen: 0 } } }, 'long').coins, 300, 'coins are not paid again');
+  // levels.alreadyOwned: a feat or a level that would give a cue already owned (by its pieces, or the web starter) pays its pieces instead
+  const near = { ...NEW, owned: ['house', 'banker'], feats: { bank: { play: 29, scen: 0 } } };
+  eq(routed(near, feat(near, 'bank')), ['banker'], 'the 30th bank shot, the Banker owned: its route passed');
+  eq([routed(near, near), routed(feat(near, 'bank'), feat(feat(near, 'bank'), 'bank'))], [[], []], 'not passed, or passed before: none');
+  eq(routed({ ...near, owned: ['house'] }, feat({ ...near, owned: ['house'] }, 'bank')), [], 'not owned: the feat gives the cue');
+  const lv7 = { ...NEW, xp: 1950, owned: ['house', 'ratchet'] }; // level 7; the Ratchet comes at 8
+  eq([levelOf(lv7.xp).level, routed(lv7, gain(lv7, { xp: 500, coins: 0 }).profile)], [7, ['ratchet']], 'level 8 passed with the Ratchet owned');
   ok('feats');
 }
 
@@ -524,11 +531,11 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const r = a.rivalDone(8, true, 7, 'even');
   eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { got: ['Aura'], saved: true }], 'a saved rating moves, a saved feat shows its cue');
   ok('a failed profile save is reported, and nothing is kept as if saved');
-  // a live match's pay (#253): the mastery XP goes to the cue the player holds, whatever stats the match played
+  // a live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played
   a.keep(select(unlock(a.profile(), 'ironwood'), 'ironwood'));
-  const live = a.awardLive({ xp: 300, coins: 10 });
-  eq([live.saved, masteryOf(a.profile(), 'ironwood').xp, masteryOf(a.profile(), 'house').xp], [true, 300, 0], 'the held cue gets the XP');
-  ok('a live match\'s mastery XP goes to the held cue');
+  const live = a.awardLive({ xp: 350, coins: 10 });
+  eq([live.saved, a.stash().pieces, a.stash().meter, live.pieces], [true, { ironwood: 1 }, { ironwood: 50 }, 'Ironwood +1 piece'], 'the held cue gets the piece');
+  ok('a live match\'s play pieces go to the held cue');
 }
 { // the stash on the phone (src/progress/stash.ts): loaded once like the profile, and a damaged one is never saved over unasked
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
@@ -624,4 +631,26 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const d = await app();
   eq([d.unlockByPieces('banker'), disk.get('profile.json'), readStash(disk.get('stash.json')).pieces], [false, '{oops', { banker: 15 }], 'a damaged profile: nothing saved over it, nor the pieces spent');
   ok('a cue level-up and an unlock by pieces save both files or neither');
+}
+{ // pieces in with a pay: the play pieces of the cue in hand and a route passed with its cue owned, saved with the pay
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?pieces${++fresh}`), onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 1950, owned: ['house', 'ratchet'] })); // level 7: the Ratchet, owned by its pieces, comes at 8
+  const a = await app(), g = a.award({ xp: 650, coins: 0 }, 'house');
+  eq([g.saved, onDisk()[1].pieces, onDisk()[1].meter, g.pieces], [true, { ratchet: 10, house: 2 }, { house: 50 }, 'Ratchet +10 pieces · House Cue +2 pieces'], 'level 8 with the Ratchet owned: its 10 pieces; 650 XP: 2 House Cue pieces');
+  globalThis.__fail = 'stash.new.json';
+  const lost = a.award({ xp: 300, coins: 0 }, 'house');
+  eq([lost.saved, lost.pieces, onDisk()[0].xp, onDisk()[1].pieces.house], [false, '', 2600, 2], 'the stash not saved: the pay goes back, and the card shows no piece');
+  globalThis.__fail = undefined;
+  // a feat passed with its cue owned: matchEnd's feats pay its pieces too
+  disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'banker'], feats: { bank: { play: 29, scen: 0 } } }));
+  const b = await app();
+  eq([b.featsDone({ bank: 1 }).saved, onDisk()[1].pieces], [true, { banker: 15 }], 'the 30th bank shot: 15 Banker pieces');
+  // the 10th lesson with the Surveyor owned (the web starter gives it): its pieces, once
+  disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'surveyor'] }));
+  const c = await app();
+  eq([c.unlockCue('surveyor'), onDisk()[1].pieces], [true, {}], 'at launch (no route passed): nothing');
+  eq([c.unlockCue('surveyor', true), onDisk()[1].pieces], [true, { surveyor: 10 }], 'the 10th lesson passed: 10 Surveyor pieces');
+  ok('a pay brings play pieces and the pieces of a route passed with its cue owned');
 }
