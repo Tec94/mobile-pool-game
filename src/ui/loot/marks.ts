@@ -8,6 +8,8 @@ import type { CaseId } from '../../progress/loot.ts';
 import { C, CREAM, DARK, MODE } from '../../theme.ts';
 
 export type Part = readonly [d: string, fill: string | null, sw?: number, shift?: readonly [number, number], min?: number, max?: number];
+// The parts drawn at size pt.
+export const shown = (parts: readonly Part[], size: number) => parts.filter(p => !(p[4] && size < p[4]) && !(p[5] && size >= p[5]));
 const circ = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
 const rr = (x: number, y: number, w: number, h: number, r: number) => r ? `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z` : `M${x} ${y}h${w}v${h}h${-w}z`;
 const poly = (...p: [number, number][]) => 'M' + p.map(([x, y]) => `${x} ${y}`).join('L') + 'z';
@@ -100,6 +102,10 @@ export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part
       : [id === 'tour' ? 43 : 24, id === 'tour' ? 75 : 65].map((x): Part[] => [[rr(x, BY + BH - 5, 7, 7, 1.5), INK, 0, , 24], [`M${x + 2} ${BY + BH - 1}h3`, id === 'tour' ? CREAM[0] : c.face, 1.4, , 48]]),
   };
 }
+// A shut case, cropped to CASE.shut: the base, the lid over it, its latches. An open one, cropped to CASE.open: the
+// inside of the lid behind the base.
+export const shut = (id: CaseId): Part[] => { const p = caseParts(id); return [...p.base, ...p.lid, ...p.latch.flat()]; };
+export const open = (id: CaseId): Part[] => { const p = caseParts(id); return [...p.inside, ...p.base]; };
 
 // Tab marks and venue marks: one colour, 24 and 48 boxes.
 export const TABS: Record<'play' | 'cues' | 'shop', Part[]> = {

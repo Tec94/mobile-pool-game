@@ -2,12 +2,12 @@ import { Image } from 'react-native';
 import type { CaseId } from '../../progress/loot';
 import { RARITY } from '../../theme';
 import { draw } from '../Glyph';
-import { caseParts, MARKS, type Part, piece, ringed, TABS, VENUES } from './marks';
+import { CASE, caseParts, MARKS, open, type Part, piece, ringed, shown, shut, TABS, VENUES } from './marks';
 
 // The loot marks (marks.ts) as images, drawn once per mark, size and colour by Glyph's draw. Decorative: the chip or
-// row they sit in carries the name. A part is drawn when min <= size < max; a null fill takes color.
+// row they sit in carries the name. A null fill takes color.
 const uriOf = (key: string, size: number, parts: readonly Part[], box = 48, bh = box, color = '', y = 0) =>
-  draw(`loot ${key} ${size} ${color}`, size, box, parts.filter(p => !(p[4] && size < p[4]) && !(p[5] && size >= p[5])).map(([d, fill, sw = 0, sh]) => [d, sw, fill ?? color, sh]), bh, y);
+  draw(`loot ${key} ${size} ${color}`, size, box, shown(parts, size).map(([d, fill, sw = 0, sh]) => [d, sw, fill ?? color, sh]), bh, y);
 const Pic = ({ uri, w, h = w }: { uri: string | null; w: number; h?: number }) => uri
   ? <Image source={{ uri }} style={{ width: w, height: h }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" accessibilityIgnoresInvertColors /> : null;
 
@@ -20,18 +20,19 @@ export const Piece = ({ size, rarity, ring }: { size: number; rarity?: 0 | 1 | 2
   return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring ? 'ring' : ''}`, size, ring ? ringed('piece', parts, r?.lip) : parts)} w={size} />;
 };
 
-// One layer of a case on the whole 96 x 76 box, size pt wide, for a case that moves its layers apart. A soft case has
-// one latch (the zip's pull), so its latch1 is null.
+// One layer of a case on the whole CASE box, size pt wide, for a case that moves its layers apart: lay each image out at
+// width x height, all at the same place. A soft case has one latch (the zip's pull), so its latch1 is null.
 export type CaseLayer = 'inside' | 'base' | 'lid' | 'latch0' | 'latch1';
 export const caseLayer = (id: CaseId, layer: CaseLayer, size: number) => {
   const p = caseParts(id), parts = layer === 'latch0' || layer === 'latch1' ? p.latch[+layer[5]] : p[layer];
-  return parts ? uriOf(`case ${id} ${layer}`, size, parts, 96, 76) : null;
+  const uri = parts && uriOf(`case ${id} ${layer}`, size, parts, CASE.w, CASE.h);
+  return uri ? { uri, width: size, height: size * CASE.h / CASE.w } : null;
 };
-// Shut: the base, the lid over it and its latches, cropped to CASE.shut. Open: the inside of the lid behind the base,
-// cropped to CASE.open.
-export const CaseArt = ({ id, size, open }: { id: CaseId; size: number; open?: boolean }) => { const p = caseParts(id);
-  return open ? <Pic uri={uriOf(`case ${id} open`, size, [...p.inside, ...p.base], 96, 56, '', 12)} w={size} h={size * 56 / 96} />
-    : <Pic uri={uriOf(`case ${id} shut`, size, [...p.base, ...p.lid, ...p.latch.flat()], 96, 32, '', 36)} w={size} h={size * 32 / 96} />; };
+// A shut or open case, cropped to CASE.shut or CASE.open.
+export const CaseArt = ({ id, size, open: isOpen }: { id: CaseId; size: number; open?: boolean }) => {
+  const [y, h] = isOpen ? CASE.open : CASE.shut;
+  return <Pic uri={uriOf(`case ${id} ${isOpen ? 'open' : 'shut'}`, size, isOpen ? open(id) : shut(id), CASE.w, h, '', y)} w={size} h={size * h / CASE.w} />;
+};
 
 export const TabIcon = ({ id, size, color }: { id: keyof typeof TABS; size: number; color: string }) => <Pic uri={uriOf(`tab ${id}`, size, TABS[id], 24, 24, color)} w={size} />;
 export const VenueMark = ({ i, size, color }: { i: number; size: number; color: string }) => <Pic uri={uriOf(`venue ${i}`, size, VENUES[i].parts, 48, 48, color)} w={size} />;
