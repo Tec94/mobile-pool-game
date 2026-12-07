@@ -1,14 +1,13 @@
-// Writes src/progress/economy.ts from the balance package's economy.json: only what the app reads now (the level
-// tables, each cue's rarity, base stats and levels 2 to 10, the migration from tuning). The JSON is the source: run this
-// again when it changes, never edit the output. Usage: node scripts/economy.mjs <path to economy.json>
+// Writes src/progress/economy.ts from the balance package's economy.json, kept beside this script: only what the app
+// reads now (the level tables, each cue's rarity, base stats and levels 2 to 10, the migration from tuning). The JSON is
+// the source: copy a new one over scripts/economy.json, run this (npm run economy) and commit both; never edit the
+// output (economy.test.mjs checks they match). Usage: node scripts/economy.mjs [economy.json] [out]
 import assert from 'node:assert';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const src = process.argv[2];
-if (!src) { console.error('Usage: node scripts/economy.mjs <path to economy.json>'); process.exit(1); }
+const src = process.argv[2] ?? join(import.meta.dirname, 'economy.json'), out = process.argv[3] ?? join(import.meta.dirname, '..', 'src', 'progress', 'economy.ts');
 const E = JSON.parse(readFileSync(src, 'utf8')), L = E.levels, M = E.migration;
-const out = join(import.meta.dirname, '..', 'src', 'progress', 'economy.ts');
 
 // A level: a stat point, a pay bonus in percent, or a trick dial (kept for the next slice; it grants nothing yet).
 const step = l => l.type === 'stat' ? { type: 'stat', stat: l.stat, value: l.value }

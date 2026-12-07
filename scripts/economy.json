@@ -1,0 +1,4124 @@
+{
+ "v": 2,
+ "made": "2026-12-07",
+ "currencies": {
+  "coins": "exists",
+  "diamonds": "new, earn-only, never sold, never given by the unlock",
+  "chalk": "Fresh Chalk, unchanged; also a case drop (cap 7 stays, a drop over the cap pays 100 coins)"
+ },
+ "rarity": {
+  "names": [
+   "common",
+   "rare",
+   "epic",
+   "legendary"
+  ],
+  "moves": [
+   {
+    "cue": "performative",
+    "from": "common",
+    "to": "rare",
+    "why": "Its 4,000 coin price is 2.7 times the next Common and its trick is a pay multiplier like the other Rare joke cues; 6/6/3 also beats every Common on its two best stats."
+   }
+  ]
+ },
+ "levels": {
+  "max": 10,
+  "statSlots": [
+   2,
+   3,
+   5,
+   6,
+   8,
+   9
+  ],
+  "milestones": [
+   4,
+   7,
+   10
+  ],
+  "unlockPieces": [
+   10,
+   15,
+   15,
+   30
+  ],
+  "piecesToLevel": [
+   [
+    6,
+    10,
+    15,
+    22,
+    32,
+    46,
+    66,
+    95,
+    138
+   ],
+   [
+    5,
+    8,
+    12,
+    17,
+    24,
+    34,
+    48,
+    70,
+    100
+   ],
+   [
+    4,
+    6,
+    8,
+    11,
+    16,
+    23,
+    32,
+    46,
+    66
+   ],
+   [
+    3,
+    4,
+    6,
+    8,
+    11,
+    16,
+    22,
+    31,
+    45
+   ]
+  ],
+  "coinsToLevel": [
+   150,
+   500,
+   900,
+   1400,
+   2000,
+   3000,
+   4500,
+   6500,
+   9500
+  ],
+  "statBudget": [
+   4,
+   4,
+   5,
+   6
+  ],
+  "statCapPerStat": [
+   2,
+   2,
+   3,
+   3
+  ],
+  "statCap": 10,
+  "slotPct": [
+   2,
+   2,
+   3,
+   4
+  ],
+  "milestonePct": [
+   [
+    5,
+    5,
+    10
+   ],
+   [
+    5,
+    5,
+    10
+   ],
+   [
+    6,
+    6,
+    12
+   ],
+   [
+    8,
+    8,
+    15
+   ]
+  ],
+  "textRule": "Level text holds {name} and {trick}; the app fills them from cues.ts CUES[id].name and .trick, so a joke cue shows its meme or plain copy from the one switch (JOKE_COPY). Every line is under 60 characters with either copy.",
+  "value": {
+   "rule": "value at level 10 = stat total + (pay percent + dial percent) / 2: a stat slot a Common cannot use pays 2%, so 2% is one stat point; a dial milestone counts as the pay bonus of its slot. Checked when this file is built: the average rises with rarity and the lowest Legendary is over the highest Common.",
+   "byRarity": [
+    {
+     "rarity": "common",
+     "stats": 17.2,
+     "payPct": 19,
+     "dialPct": 5,
+     "total": 29.2,
+     "min": 27,
+     "max": 31
+    },
+    {
+     "rarity": "rare",
+     "stats": 16.8,
+     "payPct": 17.3,
+     "dialPct": 8.8,
+     "total": 29.8,
+     "min": 19,
+     "max": 34
+    },
+    {
+     "rarity": "epic",
+     "stats": 22,
+     "payPct": 19.7,
+     "dialPct": 10.3,
+     "total": 37,
+     "min": 33.5,
+     "max": 41
+    },
+    {
+     "rarity": "legendary",
+     "stats": 23,
+     "payPct": 29.2,
+     "dialPct": 12.2,
+     "total": 43.7,
+     "min": 39.5,
+     "max": 54.5
+    }
+   ],
+   "lowestLegendaryWithoutDials": 29,
+   "highestCommonWithoutDials": 31
+  },
+  "bonusRule": "coins and xp bonuses add up per cue and apply to the whole pay (pay.ts settle total) of a match against the AI played with that cue; a trick dial replaces the constant for that cue only. Tricks and bonuses stay off in ranked and matched play.",
+  "wild": "One wild kind per rarity. A wild piece counts as one piece of any cue of its rarity, owned or not, except an un-owned Heirloom.",
+  "maxedPieceCoins": [
+   5,
+   15,
+   50,
+   150
+  ],
+  "alreadyOwned": "When a deterministic route (feat, level, lessons, chapter reward) would unlock a cue that is already owned, it pays that cue the unlock count of its rarity in its own pieces instead. A coin price is shown only while the cue is not owned."
+ },
+ "cues": {
+  "house": {
+   "name": "House Cue",
+   "rarity": 0,
+   "base": {
+    "power": 3,
+    "spin": 3,
+    "aim": 5
+   },
+   "max": {
+    "power": 4,
+    "spin": 4,
+    "aim": 7
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 15,
+    "payPct": 24,
+    "dialPct": 0,
+    "total": 27
+   },
+   "route": {
+    "owned": true
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "xp",
+     "value": 10,
+     "text": "+10% XP with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "ironwood": {
+   "name": "Ironwood",
+   "rarity": 0,
+   "base": {
+    "power": 8,
+    "spin": 3,
+    "aim": 4
+   },
+   "max": {
+    "power": 10,
+    "spin": 3,
+    "aim": 6
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 19,
+    "payPct": 24,
+    "dialPct": 0,
+    "total": 31
+   },
+   "route": {
+    "coins": 600
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "xp",
+     "value": 10,
+     "text": "+10% XP with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "whisper": {
+   "name": "Whisper",
+   "rarity": 0,
+   "base": {
+    "power": 2,
+    "spin": 6,
+    "aim": 6
+   },
+   "max": {
+    "power": 2,
+    "spin": 8,
+    "aim": 8
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 18,
+    "payPct": 9,
+    "dialPct": 15,
+    "total": 30
+   },
+   "route": {
+    "coins": 1500
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "newSoft().left",
+     "from": 2,
+     "to": 3,
+     "text": "{trick}: 3 times a rack",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "SOFT",
+     "from": 0.15,
+     "to": 0.2,
+     "text": "{trick}: up to 20% power",
+     "milestone": true
+    }
+   }
+  },
+  "marquise": {
+   "name": "Marquise",
+   "rarity": 2,
+   "base": {
+    "power": 3,
+    "spin": 10,
+    "aim": 5
+   },
+   "max": {
+    "power": 3,
+    "spin": 10,
+    "aim": 8
+   },
+   "statPoints": 3,
+   "value": {
+    "stats": 21,
+    "payPct": 33,
+    "dialPct": 0,
+    "total": 37.5
+   },
+   "route": {
+    "coins": 5000
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "coins",
+     "value": 6,
+     "text": "+6% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "6": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "7": {
+     "type": "xp",
+     "value": 6,
+     "text": "+6% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "xp",
+     "value": 3,
+     "text": "+3% XP with the {name}"
+    },
+    "9": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "10": {
+     "type": "coins",
+     "value": 12,
+     "text": "+12% coins with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "surveyor": {
+   "name": "Surveyor",
+   "rarity": 0,
+   "base": {
+    "power": 3,
+    "spin": 4,
+    "aim": 5
+   },
+   "max": {
+    "power": 5,
+    "spin": 6,
+    "aim": 5
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 16,
+    "payPct": 9,
+    "dialPct": 15,
+    "total": 28
+   },
+   "route": {
+    "lessons": 10
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/cues.ts",
+     "constant": "guideScale(): 0.85",
+     "from": 0.85,
+     "to": 0.9,
+     "text": "{trick}: guide only 10% shorter",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/cues.ts",
+     "constant": "guideScale(): 0.85",
+     "from": 0.9,
+     "to": 0.95,
+     "text": "{trick}: guide only 5% shorter",
+     "milestone": true
+    }
+   }
+  },
+  "banker": {
+   "name": "Banker",
+   "rarity": 1,
+   "base": {
+    "power": 6,
+    "spin": 4,
+    "aim": 3
+   },
+   "max": {
+    "power": 8,
+    "spin": 6,
+    "aim": 3
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 17,
+    "payPct": 24,
+    "dialPct": 0,
+    "total": 29
+   },
+   "route": {
+    "feat": "bank"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "7": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "coins",
+     "value": 10,
+     "text": "+10% coins with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "plumb": {
+   "name": "Plumb",
+   "rarity": 2,
+   "base": {
+    "power": 7,
+    "spin": 5,
+    "aim": 6
+   },
+   "max": {
+    "power": 10,
+    "spin": 5,
+    "aim": 8
+   },
+   "statPoints": 5,
+   "value": {
+    "stats": 23,
+    "payPct": 27,
+    "dialPct": 0,
+    "total": 36.5
+   },
+   "route": {
+    "coins": 6000
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "xp",
+     "value": 6,
+     "text": "+6% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "coins",
+     "value": 6,
+     "text": "+6% coins with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "9": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "10": {
+     "type": "xp",
+     "value": 12,
+     "text": "+12% XP with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "heirloom": {
+   "name": "Heirloom",
+   "rarity": 3,
+   "base": {
+    "power": 9,
+    "spin": 9,
+    "aim": 9
+   },
+   "max": {
+    "power": 9,
+    "spin": 9,
+    "aim": 9
+   },
+   "statPoints": 0,
+   "value": {
+    "stats": 27,
+    "payPct": 55,
+    "dialPct": 0,
+    "total": 54.5
+   },
+   "route": {
+    "career": "penthouse boss"
+   },
+   "levels": {
+    "2": {
+     "type": "coins",
+     "value": 4,
+     "text": "+4% coins with the {name}"
+    },
+    "3": {
+     "type": "xp",
+     "value": 4,
+     "text": "+4% XP with the {name}"
+    },
+    "4": {
+     "type": "coins",
+     "value": 8,
+     "text": "+8% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "coins",
+     "value": 4,
+     "text": "+4% coins with the {name}"
+    },
+    "6": {
+     "type": "xp",
+     "value": 4,
+     "text": "+4% XP with the {name}"
+    },
+    "7": {
+     "type": "xp",
+     "value": 8,
+     "text": "+8% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 4,
+     "text": "+4% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 4,
+     "text": "+4% XP with the {name}"
+    },
+    "10": {
+     "type": "coins",
+     "value": 15,
+     "text": "+15% coins with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "ratchet": {
+   "name": "Ratchet",
+   "rarity": 0,
+   "base": {
+    "power": 5,
+    "spin": 3,
+    "aim": 6
+   },
+   "max": {
+    "power": 6,
+    "spin": 5,
+    "aim": 7
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 18,
+    "payPct": 24,
+    "dialPct": 0,
+    "total": 30
+   },
+   "route": {
+    "level": 8
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "7": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "xp",
+     "value": 10,
+     "text": "+10% XP with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "ram": {
+   "name": "Ram",
+   "rarity": 2,
+   "base": {
+    "power": 10,
+    "spin": 5,
+    "aim": 5
+   },
+   "max": {
+    "power": 10,
+    "spin": 8,
+    "aim": 7
+   },
+   "statPoints": 5,
+   "value": {
+    "stats": 25,
+    "payPct": 15,
+    "dialPct": 12,
+    "total": 38.5
+   },
+   "route": {
+    "coins": 6000
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "coins",
+     "value": 6,
+     "text": "+6% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "xp",
+     "value": 6,
+     "text": "+6% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "9": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "OVER",
+     "from": 1.2,
+     "to": 1.25,
+     "text": "{trick}: pull up to 125%",
+     "milestone": true
+    }
+   }
+  },
+  "gyro": {
+   "name": "Gyro",
+   "rarity": 2,
+   "base": {
+    "power": 5,
+    "spin": 8,
+    "aim": 3
+   },
+   "max": {
+    "power": 8,
+    "spin": 10,
+    "aim": 3
+   },
+   "statPoints": 5,
+   "value": {
+    "stats": 21,
+    "payPct": 9,
+    "dialPct": 18,
+    "total": 34.5
+   },
+   "route": {
+    "level": 28
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "xp",
+     "value": 6,
+     "text": "+6% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/cues.ts",
+     "constant": "stick(): Flywheel glide 0.71",
+     "from": 0.71,
+     "to": 0.67,
+     "text": "{trick}: draw holds 50% further",
+     "milestone": true
+    },
+    "8": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "9": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/cues.ts",
+     "constant": "stick(): Flywheel glide 0.71",
+     "from": 0.67,
+     "to": 0.625,
+     "text": "{trick}: draw holds 60% further",
+     "milestone": true
+    }
+   }
+  },
+  "optic": {
+   "name": "Optic",
+   "rarity": 0,
+   "base": {
+    "power": 3,
+    "spin": 6,
+    "aim": 4
+   },
+   "max": {
+    "power": 5,
+    "spin": 8,
+    "aim": 4
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 17,
+    "payPct": 24,
+    "dialPct": 0,
+    "total": 29
+   },
+   "route": {
+    "level": 14
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "7": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "xp",
+     "value": 10,
+     "text": "+10% XP with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "vernier": {
+   "name": "Vernier",
+   "rarity": 1,
+   "base": {
+    "power": 5,
+    "spin": 5,
+    "aim": 7
+   },
+   "max": {
+    "power": 6,
+    "spin": 6,
+    "aim": 9
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 21,
+    "payPct": 24,
+    "dialPct": 0,
+    "total": 33
+   },
+   "route": {
+    "feat": "kick"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "7": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "xp",
+     "value": 10,
+     "text": "+10% XP with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "airbrake": {
+   "name": "Airbrake",
+   "rarity": 3,
+   "base": {
+    "power": 5,
+    "spin": 7,
+    "aim": 7
+   },
+   "max": {
+    "power": 8,
+    "spin": 10,
+    "aim": 7
+   },
+   "statPoints": 6,
+   "value": {
+    "stats": 25,
+    "payPct": 8,
+    "dialPct": 23,
+    "total": 40.5
+   },
+   "route": {
+    "level": 40
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "xp",
+     "value": 8,
+     "text": "+8% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "BRAKE_MAX",
+     "from": 0.7,
+     "to": 0.8,
+     "text": "{trick}: armed shots up to 80% power",
+     "milestone": true
+    },
+    "8": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "9": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "newBrake().left",
+     "from": 1,
+     "to": 2,
+     "text": "{trick}: twice a rack",
+     "milestone": true
+    }
+   }
+  },
+  "twig": {
+   "name": "Twig",
+   "rarity": 1,
+   "base": {
+    "power": 1,
+    "spin": 1,
+    "aim": 1
+   },
+   "max": {
+    "power": 1,
+    "spin": 1,
+    "aim": 1
+   },
+   "statPoints": 0,
+   "value": {
+    "stats": 3,
+    "payPct": 12,
+    "dialPct": 20,
+    "total": 19
+   },
+   "route": {
+    "level": 20
+   },
+   "levels": {
+    "2": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "3": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "4": {
+     "type": "trick",
+     "file": "src/progress/pay.ts",
+     "constant": "vs(): twig 1.5",
+     "from": 1.5,
+     "to": 1.6,
+     "text": "{trick}: every pot pays x1.6",
+     "milestone": true
+    },
+    "5": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "6": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/pay.ts",
+     "constant": "vs(): twig 1.5",
+     "from": 1.6,
+     "to": 1.75,
+     "text": "{trick}: every pot pays x1.75",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/pay.ts",
+     "constant": "vs(): twig 1.5",
+     "from": 1.75,
+     "to": 2,
+     "text": "{trick}: every pot pays x2",
+     "milestone": true
+    }
+   }
+  },
+  "star": {
+   "name": "Fallen Star",
+   "rarity": 1,
+   "base": {
+    "power": 7,
+    "spin": 2,
+    "aim": 6
+   },
+   "max": {
+    "power": 8,
+    "spin": 4,
+    "aim": 7
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 19,
+    "payPct": 9,
+    "dialPct": 15,
+    "total": 31
+   },
+   "route": {
+    "feat": "escape"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/cues.ts",
+     "constant": "LOW_TIP",
+     "from": 0.5,
+     "to": 0.6,
+     "text": "{trick}: strike 60% as far below centre",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/cues.ts",
+     "constant": "LOW_TIP",
+     "from": 0.6,
+     "to": 0.7,
+     "text": "{trick}: strike 70% as far below centre",
+     "milestone": true
+    }
+   }
+  },
+  "coil": {
+   "name": "Coil",
+   "rarity": 2,
+   "base": {
+    "power": 5,
+    "spin": 9,
+    "aim": 5
+   },
+   "max": {
+    "power": 7,
+    "spin": 10,
+    "aim": 7
+   },
+   "statPoints": 5,
+   "value": {
+    "stats": 24,
+    "payPct": 15,
+    "dialPct": 12,
+    "total": 37.5
+   },
+   "route": {
+    "feat": "spin"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "coins",
+     "value": 6,
+     "text": "+6% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "xp",
+     "value": 6,
+     "text": "+6% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "9": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/cues.ts",
+     "constant": "stick(): Serpentine curl 1.5",
+     "from": 1.5,
+     "to": 1.65,
+     "text": "{trick}: curves 65% more",
+     "milestone": true
+    }
+   }
+  },
+  "seer": {
+   "name": "Seer",
+   "rarity": 3,
+   "base": {
+    "power": 3,
+    "spin": 4,
+    "aim": 8
+   },
+   "max": {
+    "power": 3,
+    "spin": 4,
+    "aim": 10
+   },
+   "statPoints": 2,
+   "value": {
+    "stats": 17,
+    "payPct": 24,
+    "dialPct": 23,
+    "total": 40.5
+   },
+   "route": {
+    "feat": "sharp"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "coins",
+     "value": 8,
+     "text": "+8% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "coins",
+     "value": 4,
+     "text": "+4% coins with the {name}"
+    },
+    "6": {
+     "type": "xp",
+     "value": 4,
+     "text": "+4% XP with the {name}"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "newOmen().left",
+     "from": 3,
+     "to": 4,
+     "text": "{trick}: 4 times a rack",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 4,
+     "text": "+4% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 4,
+     "text": "+4% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "newOmen().left",
+     "from": 4,
+     "to": 5,
+     "text": "{trick}: 5 times a rack",
+     "milestone": true
+    }
+   }
+  },
+  "hindsight": {
+   "name": "Hindsight",
+   "rarity": 3,
+   "base": {
+    "power": 8,
+    "spin": 6,
+    "aim": 4
+   },
+   "max": {
+    "power": 10,
+    "spin": 8,
+    "aim": 6
+   },
+   "statPoints": 6,
+   "value": {
+    "stats": 24,
+    "payPct": 16,
+    "dialPct": 15,
+    "total": 39.5
+   },
+   "route": {
+    "feat": "lives"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "4": {
+     "type": "coins",
+     "value": 8,
+     "text": "+8% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "xp",
+     "value": 8,
+     "text": "+8% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "9": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "newPast().left",
+     "from": 1,
+     "to": 2,
+     "text": "{trick}: twice a rack",
+     "milestone": true
+    }
+   }
+  },
+  "daybreak": {
+   "name": "Daybreak",
+   "rarity": 3,
+   "base": {
+    "power": 2,
+    "spin": 7,
+    "aim": 10
+   },
+   "max": {
+    "power": 2,
+    "spin": 10,
+    "aim": 10
+   },
+   "statPoints": 3,
+   "value": {
+    "stats": 22,
+    "payPct": 43,
+    "dialPct": 0,
+    "total": 43.5
+   },
+   "route": {
+    "feat": "legend"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "4": {
+     "type": "xp",
+     "value": 8,
+     "text": "+8% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "coins",
+     "value": 4,
+     "text": "+4% coins with the {name}"
+    },
+    "7": {
+     "type": "coins",
+     "value": 8,
+     "text": "+8% coins with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "xp",
+     "value": 4,
+     "text": "+4% XP with the {name}"
+    },
+    "9": {
+     "type": "coins",
+     "value": 4,
+     "text": "+4% coins with the {name}"
+    },
+    "10": {
+     "type": "xp",
+     "value": 15,
+     "text": "+15% XP with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "sixseven": {
+   "name": "Six Seven",
+   "rarity": 1,
+   "base": {
+    "power": 6,
+    "spin": 7,
+    "aim": 5
+   },
+   "max": {
+    "power": 7,
+    "spin": 8,
+    "aim": 7
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 22,
+    "payPct": 24,
+    "dialPct": 0,
+    "total": 34
+   },
+   "route": {
+    "feat": "thirteen"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "coins",
+     "value": 10,
+     "text": "+10% coins with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "nonchalant": {
+   "name": "Nonchalant",
+   "rarity": 1,
+   "base": {
+    "power": 7,
+    "spin": 7,
+    "aim": 0
+   },
+   "max": {
+    "power": 9,
+    "spin": 9,
+    "aim": 0
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 18,
+    "payPct": 19,
+    "dialPct": 5,
+    "total": 30
+   },
+   "route": {
+    "feat": "purist"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "newFlukes().left",
+     "from": 2,
+     "to": 3,
+     "text": "{trick}: 3 paid flukes a rack",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "coins",
+     "value": 10,
+     "text": "+10% coins with the {name}",
+     "milestone": true
+    }
+   }
+  },
+  "aura": {
+   "name": "Aura",
+   "rarity": 2,
+   "base": {
+    "power": 3,
+    "spin": 8,
+    "aim": 4
+   },
+   "max": {
+    "power": 5,
+    "spin": 10,
+    "aim": 5
+   },
+   "statPoints": 5,
+   "value": {
+    "stats": 20,
+    "payPct": 9,
+    "dialPct": 18,
+    "total": 33.5
+   },
+   "route": {
+    "feat": "heater"
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "4": {
+     "type": "xp",
+     "value": 6,
+     "text": "+6% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/pay.ts",
+     "constant": "shotPay(): Aura cap 20",
+     "from": 20,
+     "to": 25,
+     "text": "{trick}: tops out at 25 times a pot",
+     "milestone": true
+    },
+    "8": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "9": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/pay.ts",
+     "constant": "shotPay(): Aura step 0.25",
+     "from": 0.25,
+     "to": 0.3,
+     "text": "{trick}: every pot in a row adds 30%",
+     "milestone": true
+    }
+   }
+  },
+  "marble": {
+   "name": "Marble",
+   "rarity": 1,
+   "base": {
+    "power": 5,
+    "spin": 5,
+    "aim": 5
+   },
+   "max": {
+    "power": 5,
+    "spin": 5,
+    "aim": 5
+   },
+   "statPoints": 0,
+   "value": {
+    "stats": 15,
+    "payPct": 17,
+    "dialPct": 15,
+    "total": 31
+   },
+   "route": {
+    "feat": "unbeaten"
+   },
+   "levels": {
+    "2": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "3": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "4": {
+     "type": "xp",
+     "value": 5,
+     "text": "+5% XP with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "6": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "mog(): behind 2",
+     "from": 2,
+     "to": 3,
+     "text": "{trick}: behind is 3 in everything",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/tricks.ts",
+     "constant": "mog(): ahead 8",
+     "from": 8,
+     "to": 9,
+     "text": "{trick}: ahead is 9 in everything",
+     "milestone": true
+    }
+   }
+  },
+  "performative": {
+   "name": "Performative",
+   "rarity": 1,
+   "base": {
+    "power": 6,
+    "spin": 6,
+    "aim": 3
+   },
+   "max": {
+    "power": 7,
+    "spin": 7,
+    "aim": 5
+   },
+   "statPoints": 4,
+   "value": {
+    "stats": 19,
+    "payPct": 9,
+    "dialPct": 15,
+    "total": 31
+   },
+   "route": {
+    "coins": 4000
+   },
+   "levels": {
+    "2": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "3": {
+     "type": "stat",
+     "stat": "power",
+     "value": 1,
+     "text": "+1 Power"
+    },
+    "4": {
+     "type": "coins",
+     "value": 5,
+     "text": "+5% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "stat",
+     "stat": "aim",
+     "value": 1,
+     "text": "+1 Aim"
+    },
+    "6": {
+     "type": "stat",
+     "stat": "spin",
+     "value": 1,
+     "text": "+1 Spin"
+    },
+    "7": {
+     "type": "trick",
+     "file": "src/progress/pay.ts",
+     "constant": "shotPay(): For show other pots \"/ 2\"",
+     "from": 0.5,
+     "to": 0.6,
+     "text": "{trick}: other pots pay 60%",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 2,
+     "text": "+2% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 2,
+     "text": "+2% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/pay.ts",
+     "constant": "shotPay(): For show \"2 * usual\"",
+     "from": 2,
+     "to": 2.5,
+     "text": "{trick}: banks, combos, kicks pay x2.5",
+     "milestone": true
+    }
+   }
+  },
+  "maxxed": {
+   "name": "Maxxed",
+   "rarity": 2,
+   "base": {
+    "power": 5,
+    "spin": 5,
+    "aim": 10
+   },
+   "max": {
+    "power": 5,
+    "spin": 5,
+    "aim": 10
+   },
+   "statPoints": 0,
+   "value": {
+    "stats": 20,
+    "payPct": 30,
+    "dialPct": 12,
+    "total": 41
+   },
+   "route": {
+    "feat": "tuning"
+   },
+   "levels": {
+    "2": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "3": {
+     "type": "xp",
+     "value": 3,
+     "text": "+3% XP with the {name}"
+    },
+    "4": {
+     "type": "coins",
+     "value": 6,
+     "text": "+6% coins with the {name}",
+     "milestone": true
+    },
+    "5": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "6": {
+     "type": "xp",
+     "value": 3,
+     "text": "+3% XP with the {name}"
+    },
+    "7": {
+     "type": "xp",
+     "value": 6,
+     "text": "+6% XP with the {name}",
+     "milestone": true
+    },
+    "8": {
+     "type": "coins",
+     "value": 3,
+     "text": "+3% coins with the {name}"
+    },
+    "9": {
+     "type": "xp",
+     "value": 3,
+     "text": "+3% XP with the {name}"
+    },
+    "10": {
+     "type": "trick",
+     "file": "src/progress/mastery.ts",
+     "constant": "maxStats(): the other 2 stats 5",
+     "from": 5,
+     "to": 6,
+     "text": "{trick}: the other 2 stats are 6",
+     "milestone": true
+    }
+   }
+  }
+ },
+ "cases": {
+  "bands": [
+   {
+    "band": 1,
+    "levels": [
+     1,
+     9
+    ],
+    "size": 1
+   },
+   {
+    "band": 2,
+    "levels": [
+     10,
+     19
+    ],
+    "size": 1.25
+   },
+   {
+    "band": 3,
+    "levels": [
+     20,
+     29
+    ],
+    "size": 1.5
+   },
+   {
+    "band": 4,
+    "levels": [
+     30,
+     39
+    ],
+    "size": 1.75
+   },
+   {
+    "band": 5,
+    "levels": [
+     40,
+     50
+    ],
+    "size": 2
+   }
+  ],
+  "sizeRule": "amount = max(1, round(roll x the band size)) for pieces and wild pieces; coins = round(roll x size / 10) x 10; Fresh Chalk and diamonds are not scaled",
+  "soft": {
+   "name": "Soft Case",
+   "price": {
+    "coins": 400
+   },
+   "buyCap": {
+    "perDay": 10,
+    "rule": "At most 10 Soft Cases bought with coins in one day (the day of faucets.clock). Cases earned or given do not count."
+   },
+   "slots": [
+    {
+     "kind": "coins",
+     "range": [
+      30,
+      60
+     ]
+    },
+    {
+     "kind": "pieces",
+     "odds": [
+      [
+       80,
+       18,
+       2,
+       0
+      ],
+      [
+       76,
+       21,
+       3,
+       0
+      ],
+      [
+       72,
+       24,
+       4,
+       0
+      ],
+      [
+       68,
+       26,
+       5.5,
+       0.5
+      ],
+      [
+       64,
+       28,
+       7,
+       1
+      ]
+     ],
+     "stack": [
+      [
+       3,
+       5
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       1,
+       2
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    },
+    {
+     "kind": "bonus",
+     "table": [
+      {
+       "p": 50,
+       "give": "pieces",
+       "rarity": 0,
+       "stack": [
+        2,
+        3
+       ]
+      },
+      {
+       "p": 20,
+       "give": "pieces",
+       "rarity": 1,
+       "stack": [
+        1,
+        2
+       ]
+      },
+      {
+       "p": 10,
+       "give": "wild",
+       "rarity": 0,
+       "stack": [
+        2,
+        2
+       ]
+      },
+      {
+       "p": 4,
+       "give": "wild",
+       "rarity": 1,
+       "stack": [
+        1,
+        1
+       ]
+      },
+      {
+       "p": 8,
+       "give": "chalk",
+       "n": [
+        1,
+        1
+       ]
+      },
+      {
+       "p": 8,
+       "give": "diamonds",
+       "n": [
+        2,
+        4
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "hard": {
+   "name": "Hard Case",
+   "price": {
+    "diamonds": 30
+   },
+   "slots": [
+    {
+     "kind": "coins",
+     "range": [
+      100,
+      200
+     ]
+    },
+    {
+     "kind": "pieces",
+     "odds": [
+      [
+       40,
+       44,
+       14.5,
+       1.5
+      ],
+      [
+       36,
+       45,
+       17,
+       2
+      ],
+      [
+       32,
+       46,
+       19.5,
+       2.5
+      ],
+      [
+       28,
+       46,
+       23,
+       3
+      ],
+      [
+       24,
+       46,
+       26,
+       4
+      ]
+     ],
+     "stack": [
+      [
+       6,
+       10
+      ],
+      [
+       4,
+       6
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    },
+    {
+     "kind": "pieces",
+     "odds": [
+      [
+       40,
+       44,
+       14.5,
+       1.5
+      ],
+      [
+       36,
+       45,
+       17,
+       2
+      ],
+      [
+       32,
+       46,
+       19.5,
+       2.5
+      ],
+      [
+       28,
+       46,
+       23,
+       3
+      ],
+      [
+       24,
+       46,
+       26,
+       4
+      ]
+     ],
+     "stack": [
+      [
+       6,
+       10
+      ],
+      [
+       4,
+       6
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       1,
+       1
+      ]
+     ]
+    },
+    {
+     "kind": "bonus",
+     "table": [
+      {
+       "p": 30,
+       "give": "wild",
+       "rarity": 1,
+       "stack": [
+        3,
+        3
+       ]
+      },
+      {
+       "p": 20,
+       "give": "wild",
+       "rarity": 2,
+       "stack": [
+        2,
+        2
+       ]
+      },
+      {
+       "p": 25,
+       "give": "pieces",
+       "rarity": 2,
+       "stack": [
+        2,
+        3
+       ]
+      },
+      {
+       "p": 5,
+       "give": "pieces",
+       "rarity": 3,
+       "stack": [
+        1,
+        1
+       ]
+      },
+      {
+       "p": 10,
+       "give": "chalk",
+       "n": [
+        2,
+        2
+       ]
+      },
+      {
+       "p": 10,
+       "give": "diamonds",
+       "n": [
+        5,
+        10
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "tour": {
+   "name": "Tour Case",
+   "price": {
+    "diamonds": 100
+   },
+   "slots": [
+    {
+     "kind": "coins",
+     "range": [
+      300,
+      500
+     ]
+    },
+    {
+     "kind": "pieces",
+     "odds": [
+      [
+       0,
+       0,
+       88,
+       12
+      ],
+      [
+       0,
+       0,
+       87,
+       13
+      ],
+      [
+       0,
+       0,
+       86,
+       14
+      ],
+      [
+       0,
+       0,
+       85,
+       15
+      ],
+      [
+       0,
+       0,
+       84,
+       16
+      ]
+     ],
+     "stack": [
+      [
+       0,
+       0
+      ],
+      [
+       0,
+       0
+      ],
+      [
+       3,
+       5
+      ],
+      [
+       2,
+       3
+      ]
+     ],
+     "guaranteed": "epic or better",
+     "pity": true
+    },
+    {
+     "kind": "pieces",
+     "odds": [
+      [
+       0,
+       50,
+       42,
+       8
+      ],
+      [
+       0,
+       48,
+       43,
+       9
+      ],
+      [
+       0,
+       46,
+       44,
+       10
+      ],
+      [
+       0,
+       44,
+       45,
+       11
+      ],
+      [
+       0,
+       42,
+       46,
+       12
+      ]
+     ],
+     "stack": [
+      [
+       0,
+       0
+      ],
+      [
+       6,
+       9
+      ],
+      [
+       2,
+       4
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    },
+    {
+     "kind": "pieces",
+     "odds": [
+      [
+       0,
+       50,
+       42,
+       8
+      ],
+      [
+       0,
+       48,
+       43,
+       9
+      ],
+      [
+       0,
+       46,
+       44,
+       10
+      ],
+      [
+       0,
+       44,
+       45,
+       11
+      ],
+      [
+       0,
+       42,
+       46,
+       12
+      ]
+     ],
+     "stack": [
+      [
+       0,
+       0
+      ],
+      [
+       6,
+       9
+      ],
+      [
+       2,
+       4
+      ],
+      [
+       1,
+       2
+      ]
+     ]
+    },
+    {
+     "kind": "bonus",
+     "table": [
+      {
+       "p": 55,
+       "give": "wild",
+       "rarity": 2,
+       "stack": [
+        2,
+        2
+       ]
+      },
+      {
+       "p": 25,
+       "give": "wild",
+       "rarity": 1,
+       "stack": [
+        5,
+        5
+       ]
+      },
+      {
+       "p": 20,
+       "give": "wild",
+       "rarity": 3,
+       "stack": [
+        2,
+        2
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "pity": {
+   "case": "tour",
+   "within": 5,
+   "rule": "After 4 Tour Cases in a row with no Legendary piece (named or wild), the next one's guaranteed slot is Legendary. Any Legendary piece from a Tour Case resets the count. The counter is shown on the case."
+  },
+  "pick": {
+   "rule": "Inside the rolled rarity a cue is drawn by weight: 4 not owned (never an un-owned Heirloom), 3 owned and still short of the pieces to reach level 10, 0 once its bank covers level 10. If every weight is 0 the stack is paid in coins at maxedPieceCoins.",
+   "weights": {
+    "owned": 3,
+    "notOwned": 4,
+    "stocked": 0
+   }
+  },
+  "seed": {
+   "saved": {
+    "cases.seed": "uint32, drawn once when the profile is made, synced, never changed",
+    "cases.opened": "{ soft, hard, tour }: cases opened so far",
+    "cases.held": "{ soft, hard, tour }: one entry per case owned and not yet opened, holding the level band (1 to 5) it was earned in",
+    "cases.dry": "Tour Cases opened since the last Legendary piece from one"
+   },
+   "rule": "A case's rolls come from mulberry32 (shot-ai.ts rng) seeded with FNV-1a 32 (daily.ts hash) of `${seed}:${case}:${opened[case]}`, drawn in slot order: coins, then per slot rarity, cue, size. The contents and opened+1 are written in one save, so closing the app before the save shows the same case again. The counts are never merged field by field: the cloud keeps the higher-XP bundle whole (account.ts), so a peeked case cannot be rolled again.",
+   "band": "A case opens at the band it was earned in (stored with it in cases.held), not the band of the day it is opened, so holding cases back gains nothing. A bought case opens at once, at the band of the player's level."
+  }
+ },
+ "faucets": {
+  "diamonds": {
+   "levelUp": {
+    "rule": "max(4, round(XP of the level just finished / 200))",
+    "perLevel": [
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     4,
+     5,
+     5,
+     5,
+     5,
+     6,
+     6,
+     6,
+     6,
+     7,
+     7,
+     7,
+     7,
+     8,
+     8,
+     8,
+     8,
+     9,
+     9,
+     9,
+     9,
+     10,
+     10,
+     10,
+     10,
+     11,
+     11,
+     11,
+     11,
+     12,
+     12,
+     12,
+     12,
+     13,
+     13,
+     13
+    ],
+    "lapAfter50": {
+     "xp": 2600,
+     "diamonds": 10,
+     "rule": "Past level 50, every 2,600 XP (a level 50 to 51 that does not exist) pays 10 diamonds. stash.paid counts on past 50 for these laps."
+    }
+   },
+   "firstWinOfDay": 3,
+   "weekCard": {
+    "rule": "Every 7th day with a win (days need not be in a row)",
+    "cases": {
+     "tour": 1
+    }
+   },
+   "dailyTableFirstClear": 3,
+   "dailyTableStreak": {
+    "every": 7,
+    "diamonds": 15,
+    "rule": "Paid when floor(best streak / 7) rises, so a streak built again after a break pays only past the old best."
+   },
+   "careerStar": 1,
+   "careerMilestones": "see career.chapters[].stages[].firstClear and chapters[].reward",
+   "tournamentMedal": {
+    "bronze": 10,
+    "silver": 20,
+    "gold": 40,
+    "rule": "once per cup and medal; a higher medal also pays the lower ones not yet paid"
+   },
+   "feat": 15,
+   "scenarioStars": {
+    "every": 12,
+    "diamonds": 4,
+    "cases": {
+     "soft": 1
+    }
+   },
+   "lesson": {
+    "each": 1,
+    "cases": {
+     "1": "soft",
+     "5": "soft",
+     "15": "hard"
+    }
+   },
+   "onlineWeeklyBoard": {
+    "scored": 5,
+    "topHalf": 5,
+    "top10pct": 10,
+    "top1pct": 10
+   },
+   "rankedSeason": {
+    "minGames": 10,
+    "bronze": 20,
+    "silver": 40,
+    "gold": 70,
+    "platinum": 100,
+    "diamond": 140,
+    "master": 200,
+    "tourCaseFrom": "gold"
+   }
+  },
+  "clock": {
+   "saved": {
+    "stash.lastDay": "the latest local day (daily.ts day key) a day reward was paid on",
+    "stash.winDays": "days with a win, for the week card",
+    "stash.bestStreak": "the longest Daily Table streak paid for",
+    "stash.softBought": "Soft Cases bought on lastDay"
+   },
+   "rule": "The first win of the day (400 coins, 3 diamonds, a Soft Case), the week card count and the bought Soft Case count pay or reset only when today is later than lastDay; a clock set back pays nothing until it passes lastDay again. Daily Table diamonds are paid for today's table only: a past day's table pays its XP and coins as now, and no diamonds."
+  },
+  "cases": {
+   "firstWinOfDay": {
+    "soft": 1
+   },
+   "firstMatch": {
+    "soft": 1,
+    "rule": "Once per save, when the first match against the AI ends, won or lost (not a concede)."
+   },
+   "levelUp": {
+    "every5": "hard",
+    "every10": "tour"
+   }
+  },
+  "pieces": {
+   "play": {
+    "xpPerPiece": [
+     300,
+     500,
+     1200,
+     3000
+    ],
+    "rule": "XP earned against the AI with a cue in hand fills that cue's meter; each full meter is 1 piece of that cue (cue XP lives on as pieces)."
+   },
+   "tournamentGoldFirstTime": [
+    {
+     "cup": "Club",
+     "wild": [
+      0,
+      5
+     ]
+    },
+    {
+     "cup": "City",
+     "wild": [
+      1,
+      5
+     ]
+    },
+    {
+     "cup": "Masters",
+     "wild": [
+      2,
+      4
+     ]
+    },
+    {
+     "cup": "Legends",
+     "wild": [
+      3,
+      3
+     ]
+    }
+   ]
+  },
+  "coins": {
+   "firstWinOfDay": 400,
+   "unchanged": [
+    "pay.ts shotPay, matchPay, settle",
+    "profile.ts gain level bonus 50 + 10 x level",
+    "FEATS coins",
+    "scenario and daily stars 30",
+    "tournament prize",
+    "online"
+   ],
+   "new": [
+    "first win of the day 400",
+    "case coin slots",
+    "career first clears",
+    "pieces of a max-level cue"
+   ]
+  }
+ },
+ "totals": {
+  "piecesToMaxOneCue": [
+   430,
+   318,
+   212,
+   146
+  ],
+  "coinsToMaxOneCue": 28450,
+  "coinsToMaxAll": 739700,
+  "cuesByRarity": [
+   6,
+   8,
+   7,
+   5
+  ],
+  "levelUpDiamonds1to50": 367,
+  "careerDiamonds": 585
+ },
+ "pay": {
+  "form": {
+   "k": 0.15,
+   "slope": 1.2,
+   "perTier": 0.3,
+   "min": 0.7,
+   "max": 1.3,
+   "start": 1,
+   "saved": {
+    "stash.form": "the player's form on the tier scale, 1 to 7"
+   },
+   "rule": "Quick match against the AI only (not Career, cups, online or pass and play). Pay of the match, shots and match pay alike, is multiplied by clamp(1 + perTier x (tier - form), min, max), and never under 1 on the highest tier the player can pick. After a finished match (not a concede): form += k x ((won ? 1 : 0) - 1 / (1 + exp(-slope x (form - tier)))), kept within 1 and 7. Setup shows the multiplier on each tier (an underdog bonus up to +30%, a favourite cut down to -30%).",
+   "why": "Win pay is about 4 times loss pay, so without it the best pay per hour is a tier the player beats 9 times in 10: one tier under a 50/50 tier pays +27% to +42% and two under up to +51% (node sim.mjs farm with SIM_X={\"noForm\":1}). No tier pay curve fixes that short of tier^1.8."
+  }
+ },
+ "sinks": {
+  "coins": [
+   "cue level-ups (coinsToLevel)",
+   "coin-priced cues (cues[].route.coins)",
+   "Soft Case 400"
+  ],
+  "diamonds": [
+   "Hard Case 30",
+   "Tour Case 100"
+  ]
+ },
+ "career": {
+  "stage": "A stage is { type, job, rating, minutes }. type is one of match, solo, arcade, drill, weight, boss, on the template of career/variety.md 6.1 (the same ten jobs in every chapter). rating is how hard it is and what it pays as; minutes is the time one try is planned to take. Match rules, layouts and targets are the stage designer's and are not set here.",
+  "assumption": "The economy and sim.mjs assume one try of a stage pays what a race-to-1 match against its rating pays for the same result, times minutes / 7, and takes its minutes. A stage that pays or lasts differently must be scaled to that, or the sim run again.",
+  "stars": {
+   "meaning": {
+    "match": [
+     "win",
+     "win and the stage's themed goal",
+     "win by the margin: 8-ball race to 1 with 3 or more of the opponent's balls left, a longer race by 2 racks or more"
+    ],
+    "weight": [
+     "win with the full spot",
+     "win with half the spot",
+     "win even"
+    ],
+    "solo": [
+     "the pass score: most players within three tries",
+     "a good score",
+     "an expert score"
+    ],
+    "drill": [
+     "3 of 5",
+     "4 of 5",
+     "5 of 5, or all on the first try"
+    ],
+    "arcade": [
+     "the target score",
+     "the target with a life left",
+     "a higher score with no life lost"
+    ],
+    "boss": [
+     "win",
+     "win and meet the boss's dare",
+     "win without losing a rack (race to 1: without a foul)"
+    ]
+   },
+   "rule": "Three bits a stage, kept as the best of every try: a replay adds the stars it earns. Each star pays faucets.diamonds.careerStar once. Star 1 is always the pass.",
+   "sim": "The star rates are assumptions of sim.mjs (MODEL.stage), not measurements: a solo, drill or arcade try passes with chance 0.55 + 0.25 x (skill - rating); a pass is 2 stars with 0.4 + 0.2 x gap and 3 with 0.3 + 0.2 x gap of those; a match win meets the themed goal 45% of the time and the margin 55%; a boss win meets the dare 35% of the time; a full spot takes 1.0 off the visitor's rating and half a spot 0.5."
+  },
+  "sitOut": "Sit one out: after 3 failed tries a stage that is not a boss can be passed with no stars and no first-clear reward, so the next stage opens. Clearing it later pays its stars and its first-clear reward. A boss cannot be sat out, and never blocks the next chapter (see gate).",
+  "pay": "One try pays as a match against the stage's rating: shots at Vs.boss = rating, match pay at tier = rating, both times minutes / 7 (a solo try of 2 minutes pays 2/7 of a match, a 13-minute boss pays as a race to 2). Stage 7 pays as the visitor's own rating, whatever the spot. firstClear is paid once. A replay of a cleared stage pays replayPay (half) of the try: a cleared match rated a tier under the player would otherwise pay a third more per hour than a quick match, which the form rule (pay.form) does not reach.",
+  "replayPay": 0.5,
+  "gate": "A chapter opens on its star count alone (chapters[].gate.stars, stars from any earlier chapter): about half of the stars before it. The boss of the chapter before is not needed: it keeps its chapter reward and Tour Case for whoever beats it. Stages inside a chapter are passed in order.",
+  "freeSlice": "Chapter 1 has no stage rated above 2.0 (Regular), so it is inside FREE_TIERS. Chapters 2 to 6 need the unlock.",
+  "chapters": [
+   {
+    "id": "garage",
+    "name": "Garage",
+    "chapter": 1,
+    "free": true,
+    "gate": null,
+    "boss": {
+     "name": "Rafe",
+     "cue": "banker"
+    },
+    "reward": {
+     "pieces": {
+      "banker": 15
+     },
+     "wild": [
+      2,
+      3
+     ],
+     "diamonds": 20
+    },
+    "stages": [
+     {
+      "stage": 1,
+      "type": "match",
+      "job": "Meet the venue: the only plain match",
+      "rating": 0.6,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 100,
+       "pieces": {
+        "house": 6
+       }
+      }
+     },
+     {
+      "stage": 2,
+      "type": "solo",
+      "job": "A real-pool challenge, played alone",
+      "rating": 0.7,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 100,
+       "pieces": {
+        "house": 10
+       }
+      }
+     },
+     {
+      "stage": 3,
+      "type": "match",
+      "job": "A match with one modifier",
+      "rating": 0.8,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 100
+      }
+     },
+     {
+      "stage": 4,
+      "type": "arcade",
+      "job": "Milestone: the arcade showpiece",
+      "rating": 0.9,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 100,
+       "cases": {
+        "soft": 1
+       },
+       "diamonds": 5
+      }
+     },
+     {
+      "stage": 5,
+      "type": "match",
+      "job": "A match against a regular who reacts to you",
+      "rating": 1,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 100
+      }
+     },
+     {
+      "stage": 6,
+      "type": "drill",
+      "job": "Teach: set shots with the boss's kind of cue on loan",
+      "rating": 1.1,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 100
+      }
+     },
+     {
+      "stage": 7,
+      "type": "weight",
+      "job": "Milestone: Getting Weight against a visitor from the next venue",
+      "rating": 1.9,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 100,
+       "cases": {
+        "hard": 1
+       },
+       "wild": [
+        0,
+        3
+       ]
+      }
+     },
+     {
+      "stage": 8,
+      "type": "arcade",
+      "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
+      "rating": 1.3,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 100
+      }
+     },
+     {
+      "stage": 9,
+      "type": "match",
+      "job": "Gatekeeper: the boss's style without the power",
+      "rating": 1.5,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 100
+      }
+     },
+     {
+      "stage": 10,
+      "type": "boss",
+      "job": "Boss: its cue's trick and a bent rule",
+      "rating": 1.7,
+      "minutes": 7,
+      "boss": "Rafe",
+      "cue": "banker",
+      "firstClear": {
+       "coins": 100,
+       "cases": {
+        "tour": 1
+       },
+       "chapterReward": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "bar",
+    "name": "Corner Bar",
+    "chapter": 2,
+    "free": false,
+    "gate": {
+     "stars": 15
+    },
+    "boss": {
+     "name": "Kit",
+     "cue": "ram"
+    },
+    "reward": {
+     "pieces": {
+      "ram": 15
+     },
+     "diamonds": 30
+    },
+    "stages": [
+     {
+      "stage": 1,
+      "type": "match",
+      "job": "Meet the venue: the only plain match",
+      "rating": 1.9,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 200
+      }
+     },
+     {
+      "stage": 2,
+      "type": "solo",
+      "job": "A real-pool challenge, played alone",
+      "rating": 2,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 200
+      }
+     },
+     {
+      "stage": 3,
+      "type": "match",
+      "job": "A match with one modifier",
+      "rating": 2.1,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 200
+      }
+     },
+     {
+      "stage": 4,
+      "type": "arcade",
+      "job": "Milestone: the arcade showpiece",
+      "rating": 2.2,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 200,
+       "cases": {
+        "soft": 1
+       },
+       "diamonds": 10
+      }
+     },
+     {
+      "stage": 5,
+      "type": "match",
+      "job": "A match against a regular who reacts to you",
+      "rating": 2.3,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 200
+      }
+     },
+     {
+      "stage": 6,
+      "type": "drill",
+      "job": "Teach: set shots with the boss's kind of cue on loan",
+      "rating": 2.4,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 200
+      }
+     },
+     {
+      "stage": 7,
+      "type": "weight",
+      "job": "Milestone: Getting Weight against a visitor from the next venue",
+      "rating": 2.9,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 200,
+       "cases": {
+        "hard": 1
+       },
+       "wild": [
+        1,
+        3
+       ]
+      }
+     },
+     {
+      "stage": 8,
+      "type": "arcade",
+      "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
+      "rating": 2.6,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 200
+      }
+     },
+     {
+      "stage": 9,
+      "type": "match",
+      "job": "Gatekeeper: the boss's style without the power",
+      "rating": 2.7,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 200
+      }
+     },
+     {
+      "stage": 10,
+      "type": "boss",
+      "job": "Boss: its cue's trick and a bent rule",
+      "rating": 3.2,
+      "minutes": 13,
+      "boss": "Kit",
+      "cue": "ram",
+      "firstClear": {
+       "coins": 200,
+       "cases": {
+        "tour": 1
+       },
+       "chapterReward": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "club",
+    "name": "Social Club",
+    "chapter": 3,
+    "free": false,
+    "gate": {
+     "stars": 30
+    },
+    "boss": {
+     "name": "Juno",
+     "cue": "coil"
+    },
+    "reward": {
+     "pieces": {
+      "coil": 15
+     },
+     "diamonds": 40
+    },
+    "stages": [
+     {
+      "stage": 1,
+      "type": "match",
+      "job": "Meet the venue: the only plain match",
+      "rating": 2.6,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 300
+      }
+     },
+     {
+      "stage": 2,
+      "type": "solo",
+      "job": "A real-pool challenge, played alone",
+      "rating": 2.7,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 300
+      }
+     },
+     {
+      "stage": 3,
+      "type": "match",
+      "job": "A match with one modifier",
+      "rating": 2.8,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 300
+      }
+     },
+     {
+      "stage": 4,
+      "type": "arcade",
+      "job": "Milestone: the arcade showpiece",
+      "rating": 2.9,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 300,
+       "cases": {
+        "soft": 1
+       },
+       "diamonds": 15
+      }
+     },
+     {
+      "stage": 5,
+      "type": "match",
+      "job": "A match against a regular who reacts to you",
+      "rating": 3,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 300
+      }
+     },
+     {
+      "stage": 6,
+      "type": "drill",
+      "job": "Teach: set shots with the boss's kind of cue on loan",
+      "rating": 3.1,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 300
+      }
+     },
+     {
+      "stage": 7,
+      "type": "weight",
+      "job": "Milestone: Getting Weight against a visitor from the next venue",
+      "rating": 3.7,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 300,
+       "cases": {
+        "hard": 1
+       },
+       "wild": [
+        1,
+        4
+       ]
+      }
+     },
+     {
+      "stage": 8,
+      "type": "arcade",
+      "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
+      "rating": 3.3,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 300
+      }
+     },
+     {
+      "stage": 9,
+      "type": "match",
+      "job": "Gatekeeper: the boss's style without the power",
+      "rating": 3.4,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 300
+      }
+     },
+     {
+      "stage": 10,
+      "type": "boss",
+      "job": "Boss: its cue's trick and a bent rule",
+      "rating": 3.9,
+      "minutes": 13,
+      "boss": "Juno",
+      "cue": "coil",
+      "firstClear": {
+       "coins": 300,
+       "cases": {
+        "tour": 1
+       },
+       "chapterReward": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "hall",
+    "name": "Pool Hall",
+    "chapter": 4,
+    "free": false,
+    "gate": {
+     "stars": 45
+    },
+    "boss": {
+     "name": "Dez",
+     "cue": "plumb"
+    },
+    "reward": {
+     "pieces": {
+      "plumb": 15
+     },
+     "wild": [
+      3,
+      4
+     ],
+     "diamonds": 50
+    },
+    "stages": [
+     {
+      "stage": 1,
+      "type": "match",
+      "job": "Meet the venue: the only plain match",
+      "rating": 3.4,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 400
+      }
+     },
+     {
+      "stage": 2,
+      "type": "solo",
+      "job": "A real-pool challenge, played alone",
+      "rating": 3.5,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 400
+      }
+     },
+     {
+      "stage": 3,
+      "type": "match",
+      "job": "A match with one modifier",
+      "rating": 3.6,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 400
+      }
+     },
+     {
+      "stage": 4,
+      "type": "arcade",
+      "job": "Milestone: the arcade showpiece",
+      "rating": 3.7,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 400,
+       "cases": {
+        "soft": 1
+       },
+       "diamonds": 20
+      }
+     },
+     {
+      "stage": 5,
+      "type": "match",
+      "job": "A match against a regular who reacts to you",
+      "rating": 3.8,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 400
+      }
+     },
+     {
+      "stage": 6,
+      "type": "drill",
+      "job": "Teach: set shots with the boss's kind of cue on loan",
+      "rating": 3.9,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 400
+      }
+     },
+     {
+      "stage": 7,
+      "type": "weight",
+      "job": "Milestone: Getting Weight against a visitor from the next venue",
+      "rating": 4.6,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 400,
+       "cases": {
+        "hard": 1
+       },
+       "wild": [
+        2,
+        2
+       ]
+      }
+     },
+     {
+      "stage": 8,
+      "type": "arcade",
+      "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
+      "rating": 4.1,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 400
+      }
+     },
+     {
+      "stage": 9,
+      "type": "match",
+      "job": "Gatekeeper: the boss's style without the power",
+      "rating": 4.2,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 400
+      }
+     },
+     {
+      "stage": 10,
+      "type": "boss",
+      "job": "Boss: its cue's trick and a bent rule",
+      "rating": 4.7,
+      "minutes": 13,
+      "boss": "Dez",
+      "cue": "plumb",
+      "firstClear": {
+       "coins": 400,
+       "cases": {
+        "tour": 1
+       },
+       "chapterReward": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "floor",
+    "name": "Tournament Floor",
+    "chapter": 5,
+    "free": false,
+    "gate": {
+     "stars": 60
+    },
+    "boss": {
+     "name": "Mara",
+     "cue": "hindsight"
+    },
+    "reward": {
+     "pieces": {
+      "hindsight": 30
+     },
+     "diamonds": 60
+    },
+    "stages": [
+     {
+      "stage": 1,
+      "type": "match",
+      "job": "Meet the venue: the only plain match",
+      "rating": 4.3,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 500
+      }
+     },
+     {
+      "stage": 2,
+      "type": "solo",
+      "job": "A real-pool challenge, played alone",
+      "rating": 4.4,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 500
+      }
+     },
+     {
+      "stage": 3,
+      "type": "match",
+      "job": "A match with one modifier",
+      "rating": 4.5,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 500
+      }
+     },
+     {
+      "stage": 4,
+      "type": "arcade",
+      "job": "Milestone: the arcade showpiece",
+      "rating": 4.6,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 500,
+       "cases": {
+        "soft": 1
+       },
+       "diamonds": 25
+      }
+     },
+     {
+      "stage": 5,
+      "type": "match",
+      "job": "A match against a regular who reacts to you",
+      "rating": 4.7,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 500
+      }
+     },
+     {
+      "stage": 6,
+      "type": "drill",
+      "job": "Teach: set shots with the boss's kind of cue on loan",
+      "rating": 4.8,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 500
+      }
+     },
+     {
+      "stage": 7,
+      "type": "weight",
+      "job": "Milestone: Getting Weight against a visitor from the next venue",
+      "rating": 5,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 500,
+       "cases": {
+        "hard": 1
+       },
+       "wild": [
+        2,
+        3
+       ]
+      }
+     },
+     {
+      "stage": 8,
+      "type": "arcade",
+      "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
+      "rating": 5,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 500
+      }
+     },
+     {
+      "stage": 9,
+      "type": "match",
+      "job": "Gatekeeper: the boss's style without the power",
+      "rating": 5.1,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 500
+      }
+     },
+     {
+      "stage": 10,
+      "type": "boss",
+      "job": "Boss: its cue's trick and a bent rule",
+      "rating": 5.6,
+      "minutes": 13,
+      "boss": "Mara",
+      "cue": "hindsight",
+      "firstClear": {
+       "coins": 500,
+       "cases": {
+        "tour": 1
+       },
+       "chapterReward": true
+      }
+     }
+    ]
+   },
+   {
+    "id": "penthouse",
+    "name": "Penthouse",
+    "chapter": 6,
+    "free": false,
+    "gate": {
+     "stars": 75
+    },
+    "boss": {
+     "name": "Vesper",
+     "cue": "heirloom"
+    },
+    "reward": {
+     "cue": "heirloom",
+     "diamonds": 100,
+     "cases": {
+      "tour": 1
+     }
+    },
+    "stages": [
+     {
+      "stage": 1,
+      "type": "match",
+      "job": "Meet the venue: the only plain match",
+      "rating": 4.7,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 600
+      }
+     },
+     {
+      "stage": 2,
+      "type": "solo",
+      "job": "A real-pool challenge, played alone",
+      "rating": 4.8,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 600
+      }
+     },
+     {
+      "stage": 3,
+      "type": "match",
+      "job": "A match with one modifier",
+      "rating": 4.9,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 600
+      }
+     },
+     {
+      "stage": 4,
+      "type": "arcade",
+      "job": "Milestone: the arcade showpiece",
+      "rating": 5,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 600,
+       "cases": {
+        "soft": 1
+       },
+       "diamonds": 30
+      }
+     },
+     {
+      "stage": 5,
+      "type": "match",
+      "job": "A match against a regular who reacts to you",
+      "rating": 5.1,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 600
+      }
+     },
+     {
+      "stage": 6,
+      "type": "drill",
+      "job": "Teach: set shots with the boss's kind of cue on loan",
+      "rating": 5.2,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 600
+      }
+     },
+     {
+      "stage": 7,
+      "type": "weight",
+      "job": "Milestone: Getting Weight against a visitor from the next venue",
+      "rating": 5.8,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 600,
+       "cases": {
+        "hard": 1
+       },
+       "wild": [
+        3,
+        2
+       ]
+      }
+     },
+     {
+      "stage": 8,
+      "type": "arcade",
+      "job": "Develop: the boss's bent rule, or an arcade stage on the same skill",
+      "rating": 5.4,
+      "minutes": 2,
+      "firstClear": {
+       "coins": 600
+      }
+     },
+     {
+      "stage": 9,
+      "type": "match",
+      "job": "Gatekeeper: the boss's style without the power",
+      "rating": 5.5,
+      "minutes": 7,
+      "firstClear": {
+       "coins": 600
+      }
+     },
+     {
+      "stage": 10,
+      "type": "boss",
+      "job": "Boss: its cue's trick and a bent rule",
+      "rating": 6,
+      "minutes": 13,
+      "boss": "Vesper",
+      "cue": "heirloom",
+      "firstClear": {
+       "coins": 600,
+       "cases": {
+        "tour": 1
+       },
+       "chapterReward": true
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "build": {
+  "tests": [
+   "Overdrive 125% (tricks.ts OVER 1.25): 400 seeded full-pull shots from the engine test positions leave no ball off the table (the review ran 400, none off).",
+   "Serpentine 1.65 (cues.ts curl): drift at 10 and 30 degrees of raise is finite and grows with raise (review: +16% and +10%), and the shot settles.",
+   "Every trick dial of cues[].levels: with the dial at its \"to\" value the cue's HUD line and card text show the new number (see parametrise).",
+   "Cases: the same seed and opened count give the same contents; a held case opens at its stored band; the 11th bought Soft Case of a day is refused.",
+   "Clock: with the device day set back, the first win, the week card and a past Daily Table pay no diamonds or case."
+  ],
+  "dropped": "The Hammer dial (break 1.2 to 1.25) is gone: at 15.0 m/s a ball left the table in 1 of 300 9-ball breaks. The Ironwood's level 10 is +10% XP.",
+  "parametrise": [
+   "tricks.ts softLine: pips \"2 - w.left\" and newSoft().left 2 -> the Whisper's count (3 from level 7); SOFT 0.15 -> 0.2 from level 10, and the 15% in the Whisper's does and note (cues.ts)",
+   "tricks.ts flukeLine: pips \"2 - f.left\", the label \"2 flukes\" and newFlukes().left 2 -> 3 from the Nonchalant's level 7; \"The first 2 flukes\" in its does",
+   "tricks.ts omenLine: pips \"3 - o.left\" and newOmen().left 3 -> 4 from the Seer's level 7, 5 from level 10; \"3 times a rack\" in its does",
+   "tricks.ts pastLine: one pip and \"1 left this rack\" -> newPast().left 2 from the Hindsight's level 10; \"Once a rack\" in its does",
+   "tricks.ts brakeLine: one pip, newBrake().left 1 -> 2 from the Airbrake's level 10; \"70% power at most\" and BRAKE_MAX 0.7 -> 0.8 from level 7; \"once a rack\" and \"70%\" in its does and cost",
+   "tricks.ts auraLine: \"0.25 * a.run\" twice, and pay.ts shotPay \"0.25 * (p.aura - 1)\" -> 0.3 from the Aura's level 10; the cap 20 -> 25 from level 7; \"25%\", \"1.25 times\", \"2 times\" in its does and note",
+   "tricks.ts mogLine: \"Mogging +3\", \"Mogged -3\", \"8 in every stat\", \"2 in every stat\" and mog() 8 / 2 -> behind 3 from the Marble's level 7, ahead 9 from level 10",
+   "pay.ts vs(): twig 1.5 -> 1.6, 1.75, 2 from the Twig's levels 4, 7, 10; \"1.5 times\" in its does",
+   "pay.ts shotPay For show: \"/ 2\" -> 0.6 from the Performative's level 7, \"2 * usual\" -> 2.5 from level 10 (the cap stays 16); \"2 times\" and \"half\" in its does and cost",
+   "tricks.ts OVER 1.2 -> 1.25 from the Ram's level 10; \"up to 120%\" in its does",
+   "cues.ts stick(): Flywheel glide 0.71 -> 0.67, 0.625 (Gyro levels 7, 10; \"40% further\"); Serpentine curl 1.5 -> 1.65 (Coil level 10; \"50% more\"); guideScale 0.85 -> 0.9, 0.95 (Surveyor levels 7, 10; \"15% shorter\", \"27 cm\"); LOW_TIP 0.5 -> 0.6, 0.7 (Fallen Star levels 7, 10; \"half as far\")",
+   "mastery.ts maxStats(): the other 2 stats 5 -> 6 from the Maxxed's level 10; \"The other 2 stats are 5\" in its cost"
+  ]
+ },
+ "migration": {
+  "level": {
+   "rule": "level = [1, 2, 3, 5, 6][paid]: each paid tuning step becomes a stat level",
+   "table": [
+    1,
+    2,
+    3,
+    5,
+    6
+   ]
+  },
+  "refund": {
+   "rule": "coins back = max(0, coins paid for the steps - coins the new level costs). A cue that takes no stats (Twig, Marble, Maxxed, Heirloom) gets every coin of its paid steps back (noStatBack): mastery.ts fit() kept them paid and the new level 1 costs nothing.",
+   "noStatBack": [
+    0,
+    300,
+    900,
+    2100,
+    4500
+   ],
+   "paid": [
+    0,
+    300,
+    900,
+    2100,
+    4500
+   ],
+   "newCost": [
+    0,
+    150,
+    650,
+    2950,
+    4950
+   ],
+   "back": [
+    0,
+    150,
+    250,
+    0,
+    0
+   ]
+  },
+  "pieces": {
+   "rule": "bank = min(pieces from the migrated level to level 10, max(floor(cue XP / xpPerPiece of its rarity), pieces to go from the migrated level to the level of its earned points [1,2,3,5,6][min(mastery level - 1, statPoints)]))",
+   "xpPerPiece": [
+    300,
+    500,
+    1200,
+    3000
+   ],
+   "cap": "the pieces from the migrated level to level 10 (totals.piecesToMaxOneCue at level 1): cue XP past it is not banked"
+  },
+  "noStats": "A cue that takes no tuning (Twig, Marble, Maxxed, Heirloom) starts at level 1 with the pieces of its cue XP and every coin of its paid steps back.",
+  "backPay": {
+   "rule": "stash.paid starts at 1, so the first pay after the update pays the level-up diamonds of every level already reached (stash.ts levelPay): a welcome gift, kept on purpose.",
+   "diamondsAtLevel": {
+    "10": 36,
+    "20": 82,
+    "30": 152,
+    "40": 247,
+    "50": 367
+   }
+  },
+  "notice": "Cues now gain stats in a set order, so some of your tuning points moved to another stat, and none were lost.",
+  "noticeRule": "Shown once, when the migration runs (stash.moved turns true), if any owned cue had more points on a stat than its migrated level gives that stat (base + mastery[stat] > the stat at the migrated level). 37% of legal old cue states do; none ends on a lower stat total.",
+  "feat": {
+   "id": "tuning",
+   "was": "3 cues with all 4 tuning steps paid",
+   "now": "3 cues at level 6 or higher",
+   "why": "A fully tuned cue migrates to level 6, so every save that had the count keeps it; the Maxxed stays owned."
+  },
+  "kept": [
+   "owned cues",
+   "coins",
+   "XP and level",
+   "feats",
+   "trophies",
+   "rival",
+   "stars"
+  ],
+  "starter": "STARTER stays 5 cues + 25,000 coins, once per save. It holds no diamonds, cases or pieces.",
+  "new": {
+   "where": "stash.json (stash.ts), never profile.json: readProfile drops fields it does not know, so an older build on a second device would wipe them.",
+   "stash.diamonds": 0,
+   "stash.paid": "the player level whose diamonds are paid (levelPay)",
+   "stash.levels": "{ [cue]: 2..10 }, absent = 1",
+   "stash.pieces": "{ [cue]: n }",
+   "stash.wild": "[n, n, n, n]",
+   "stash.meter": "{ [cue]: XP toward the next play piece }",
+   "stash.moved": "true once the mastery of the old tuning was moved into cue levels",
+   "stash.lastDay, winDays, bestStreak, softBought": "see faucets.clock",
+   "stash.cases": "seed, opened, held, dry (see cases.seed): added with the cases slice"
+  }
+ }
+}

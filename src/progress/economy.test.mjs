@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { CUE_IDS, CUES, STATS } from './cues.ts';
-import { CUE_LEVELS, LEVELS } from './economy.ts';
+import { CUE_LEVELS, LEVELS, V } from './economy.ts';
 
 test('every cue of the roster has its levels, from its own stats, inside 10, never on a locked stat', () => {
   assert.deepStrictEqual(Object.keys(CUE_LEVELS).sort(), [...CUE_IDS].sort(), 'the same cues');
@@ -17,4 +17,12 @@ test('every cue of the roster has its levels, from its own stats, inside 10, nev
       assert.ok(!add || !c.lock?.includes(s), `${id}: ${s} is locked`);
     }
   }
+});
+
+test('economy.ts is what scripts/economy.mjs writes from the committed scripts/economy.json, so the two cannot drift', async () => {
+  const { execFileSync } = await import('node:child_process'), { mkdtempSync, readFileSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
+  const out = join(mkdtempSync(join(tmpdir(), 'economy-')), 'economy.ts'), root = join(import.meta.dirname, '..', '..');
+  execFileSync(process.execPath, [join(root, 'scripts', 'economy.mjs'), join(root, 'scripts', 'economy.json'), out]);
+  assert.strictEqual(readFileSync(out, 'utf8'), readFileSync(join(import.meta.dirname, 'economy.ts'), 'utf8'), 'run npm run economy and commit both');
+  assert.strictEqual(V, JSON.parse(readFileSync(join(root, 'scripts', 'economy.json'), 'utf8')).v, 'the version written is the json\'s');
 });
