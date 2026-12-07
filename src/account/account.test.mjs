@@ -288,9 +288,11 @@ test('a server from before the stash: its answers have no stash key, read as nul
   eq([await push(bad.io), bad.calls.length], ['bad', 2], 'refused without the stash too: the save is bad, as before');
   const none = phone({ profile: prof(10) }, { dirty: true }, [{ status: 400, body: {} }, { status: 200, body: { rev: 4 } }]);
   eq([await push(none.io), none.calls.map(c => Object.keys(c[1].data).length), none.s.a.rev], [false, [6, 5], 4], 'no stash here: its null key is refused all the same, so it goes again too');
-  // The second push's 409 holds what it sent (no stash): this phone's own push, its answer lost, is still known.
-  const lostAnswer = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: {} }, null, { status: 409, body: { rev: 4, data: old({ profile: prof(10) }) } }]);
-  await push(lostAnswer.io); eq(await push(lostAnswer.io), false); eq([lostAnswer.s.a.rev, lostAnswer.disk['profile.lost']], [4, undefined], 'its own push: the rev taken, nothing lost');
+  // The five files sent again, the answer lost, then a save: the next 409 holds what was sent (no stash), so it is this
+  // phone's own push, not a conflict: the rev is taken and the newer save pushed, nothing to .lost.
+  const lostAnswer = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: {} }, null, { status: 400, body: {} }, { status: 409, body: { rev: 4, data: old({ profile: prof(10) }) } }]);
+  await push(lostAnswer.io); lostAnswer.disk.profile = prof(20);
+  eq([await push(lostAnswer.io), lostAnswer.s.a.rev, lostAnswer.s.a.dirty, lostAnswer.disk['profile.lost']], [false, 4, true, undefined], 'its own push: the rev taken, still dirty, nothing lost');
 });
 
 test('the stash goes with its bundle: the XP rule, .lost and adopt treat it like the other files', async () => {
