@@ -1656,9 +1656,10 @@ export function project(usage, now) {
   const [start, end] = monthOf(now), part = (now - start) / (end - start);
   return 5 + PRICES.reduce((usd, [k, free, price]) => usd + Math.ceil(Math.max(0, (usage[k] ?? 0) / part - free) / 1e6) * price, 0);
 }
-// The month's usage so far, account-wide, from Cloudflare's GraphQL Analytics API (https://developers.cloudflare.com/analytics/graphql-api/,
-// the Workers, Durable Objects and D1 metrics pages). CF_API_TOKEN (a secret: an API token with Account Analytics Read) and
-// CF_ACCOUNT (the account id). Throws when either is unset or the API fails.
+// The month's usage so far, account-wide, from Cloudflare's GraphQL Analytics API
+// (https://developers.cloudflare.com/analytics/graphql-api/, the Workers, Durable Objects and D1 metrics pages).
+// CF_API_TOKEN (a secret: an API token with Account Analytics Read) and CF_ACCOUNT (the account id). Throws when either
+// is unset or the API fails.
 // durableObjectsPeriodicGroups' duration is the billed GB-s. Durable Object requests are counted as Cloudflare's metrics
 // show them, one an incoming WebSocket message, and billed at 20:1: nearly every request here is one (hibernation).
 // shortcut: alarms and socket upgrades are priced at the WebSocket rate too, a few cents low; split by dimension if they grow.
@@ -1691,8 +1692,9 @@ async function usage(env, now) {
   return Object.fromEntries(Object.keys(parts[0]).map(k => [k, parts.reduce((n, p) => n + p[k], 0)]));
 }
 const ALERT = 15, PAUSE = 25; // dollars projected for the month
-// The guard: every queue (quick8, ranked8, ranked9) paused above PAUSE and unpaused at or below it, first, so a failed alert or write cannot keep
-// them open. Not paused on the 1st, whose run measures the month just ended: the new month's inclusions start again.
+// The guard: every queue (quick8, ranked8, ranked9) paused above PAUSE and unpaused at or below it, first, so a failed
+// alert or write cannot keep them open. Not paused on the 1st, whose run measures the month just ended: the new month's
+// inclusions start again.
 // Then the projection kept in costs (a row a day), and an email to ALERT_TO when it first passes ALERT, and again PAUSE,
 // in a month, and whenever the queues go from open to paused. No usage (the token unset, the API down): logged and the
 // run fails, so it is seen; the queues keep their last state.
