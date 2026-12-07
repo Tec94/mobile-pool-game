@@ -66,8 +66,12 @@ const link = { code: '', read: false };
 const FIRST = { tier: 0, aiGame: 8, aiRace: 1 } as const;
 let began = false;
 
+// QA only (a dev build, or the web build of scripts/qa-web.sh; never a release): ?loot=kit shows every loot mark instead.
+const lootKit = (__DEV__ || process.env.EXPO_PUBLIC_QA === '1') && Platform.OS === 'web' && new URLSearchParams(location.search).get('loot') === 'kit';
+
 // The screen on show and the settings. A match reads its setup when it starts.
 function Root({ full }: { full: boolean }) {
+  if (lootKit) { const { Gallery } = require('./src/ui/loot/Gallery') as typeof import('./src/ui/loot/Gallery'); return <Gallery />; } // the same on every render, so the hooks below keep their order
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
   // A fresh player (no XP: no match or lesson has paid yet) who opens /play/ without ?checkout starts in that match,

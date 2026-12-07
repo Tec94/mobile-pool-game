@@ -10,6 +10,7 @@ import { MOODS, shown } from '../../progress/rival';
 import { NAME_MAX, RACES, RIVAL, type Settings } from '../../settings/settings';
 import { C, CREAM, DARK, FONT, SEAL } from '../../theme';
 import { Glyph } from '../Glyph';
+import { Mark } from '../loot/icons';
 import type { DailyProps, Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf } from '../MiniTable';
 import { Panel, Shell, Split, useFrame, usePanel } from '../shell';
@@ -109,7 +110,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           {quick && charges > 0 && <Line label="Chalk" inline={il}>
             <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Fresh Chalk">
               <Key label="Off" name="Chalk off" on={!armed} onPress={() => arm(false)} />
-              <Key label="Win pays ×2" name="Chalk on: win pays double" on={armed} onPress={() => arm(true)} icon={<View style={styles.cube} />} />
+              <Key label="Win pays ×2" name="Chalk on: win pays double" on={armed} onPress={() => arm(true)} icon={<Mark id="chalk" size={13} ring={armed} />} />
             </View>
           </Line>}
         </View>
@@ -134,6 +135,5 @@ const styles = StyleSheet.create({
   reset: { height: 28, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
   resetText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk },
   name: { fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk, flexShrink: 1 },
-  cube: { width: 9, height: 9, backgroundColor: C.blue },
   input: { width: 190, maxWidth: '100%', height: 34, paddingHorizontal: 10, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold, fontSize: 13.5 },
 });
