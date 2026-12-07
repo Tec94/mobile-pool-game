@@ -10,7 +10,7 @@ import { TERMS } from '../../src/online/protocol.ts';
 const open = () => ({ limit: async () => ({ success: true }) });
 const setup = () => { const DB = d1(); return { db: DB.db, env: { DB, SAVES: open(), CREATE: open(), REDEEM: open() } }; };
 const call = async (env, path, body) => {
-  const r = await worker.fetch(new Request(`https://runout.win${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
+  const r = await worker.fetch(new Request(`https://runout.win${path}`, { method: path === '/api/save' ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
   return [r.status, await r.json()];
 };
 const player = async (env, id, name) => ({ id, ...(await call(env, '/api/profile', { id, terms: TERMS, band: 'adult', name }))[1] });
@@ -22,8 +22,9 @@ const BY = {
   friends: ['a', 'b'], blocks: ['pid', 'blocked'], reports: ['pid', 'by'], scores: ['pid'], clears: ['pid'], zones: ['pid'],
   ratings: ['pid'], badges: ['pid'], rated: ['a', 'b'], matches: ['host', 'guest'], cups: ['host'], cup_players: ['pid'],
 };
-// The waitlist and site events (no link to a player), merged (a dropped id, which names no kept one) and buckets (counts).
-const KEPT = ['signups', 'events', 'event_days', 'merged', 'buckets'];
+// The waitlist and site events (no link to a player), merged (a dropped id, which names no kept one), deleted (the id
+// only, so the player's other devices cannot bring the account back) and buckets (counts).
+const KEPT = ['signups', 'events', 'event_days', 'merged', 'deleted', 'buckets'];
 const tables = db => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name).sort();
 // The rows of each table that name one of these values.
 const holding = (db, ...v) => Object.fromEntries(Object.entries(BY).map(([t, cols]) =>
@@ -67,6 +68,33 @@ test('forget deletes every row of the account in every table, and none of anothe
   assert.equal((await call(env, '/api/player', { pid: p }))[0], 404, 'the public profile is gone');
   assert.deepEqual((await call(env, '/api/friends', { id: Y }))[1], { friends: [] });
   assert.deepEqual(await call(env, '/api/forget', { id: X }), [200, { ok: true }], 'again: nothing left, still ok');
+});
+
+const DATA = { profile: '{"xp":5}', scenarios: null, daily: null, learn: null, tournament: null };
+test('another device of a deleted account makes nothing again (410 deleted) until the player taps for it (again)', async () => {
+  const { db, env } = setup(); await player(env, X, 'Xena');
+  await call(env, '/api/save', { id: X, rev: 0, data: DATA });
+  await call(env, '/api/forget', { id: X });
+  const stale = [['/api/save', { id: X, rev: 1, data: DATA }], ['/api/profile', { id: X, terms: TERMS, band: 'adult' }],
+    ['/api/push', { id: X, token: 'ExponentPushToken[x]', platform: 'ios' }]];
+  for (const [path, body] of stale) assert.deepEqual(await call(env, path, body), [410, { error: 'deleted' }], path);
+  assert.deepEqual(holding(db, X), Object.fromEntries(Object.keys(BY).map(t => [t, 0])), 'nothing made');
+  assert.equal((await call(env, '/api/profile', { id: X, terms: TERMS, band: 'adult', again: true }))[0], 200, 'Online agreed to again');
+  assert.deepEqual(await call(env, '/api/save', { id: X, rev: 0, data: DATA }), [200, { rev: 1 }], 'back: no again needed');
+  assert.deepEqual(await call(env, '/api/push', stale[2][1]), [200, { ok: true }]);
+  assert.deepEqual(db.prepare('SELECT COUNT(*) AS n FROM deleted').get().n, 0);
+});
+
+test('a save or profile racing the deletion lands nothing', async () => {
+  const { db, env } = setup(), real = env.DB.prepare;
+  // forget runs just before the statement that makes the row: it read no tombstone, and finds one when it writes.
+  const racing = async (path, body, table) => {
+    env.DB.prepare = sql => { if (sql.startsWith(`INSERT INTO ${table}`)) db.prepare("INSERT INTO deleted VALUES (?, 'then')").run(X); return real(sql); };
+    const r = await call(env, path, body); env.DB.prepare = real; db.prepare('DELETE FROM deleted').run();
+    assert.ok(r[0] >= 400, `${path} ${r}`); assert.equal(db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n, 0, table);
+  };
+  await racing('/api/save', { id: X, rev: 0, data: DATA }, 'saves');
+  await racing('/api/profile', { id: X, terms: TERMS, band: 'adult' }, 'players');
 });
 
 // A started friend cup of the host Y and X, C, D (#262), each with a push token: Expo's API is a stub of global fetch.

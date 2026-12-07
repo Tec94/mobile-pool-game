@@ -154,6 +154,14 @@ const isJson = s => { try { JSON.parse(s); return true; } catch { return false; 
 // forget still deletes it (#259): the player may remove an account nobody can reach any more.
 const gone = (DB, id) => DB.prepare('SELECT 1 AS k FROM merged WHERE id = ?').bind(id).first('k');
 const MERGED = { error: 'merged' };
+// A deleted account's id (#259): a call that would make its rows again (a save, a profile, a push token, a sign-in onto it)
+// answers 410 deleted, so the player's other devices do not bring it back; again: true, sent only from the player's own
+// tap, ends that and the call goes on. Each such statement also holds under live (below), for one racing the deletion.
+async function deleted(DB, id, again) {
+  if (again !== true) return !!(await DB.prepare('SELECT 1 AS k FROM deleted WHERE id = ?').bind(id).first('k'));
+  await run(DB.prepare('DELETE FROM deleted WHERE id = ?').bind(id)); return false;
+}
+const DELETED = { error: 'deleted' };
 const LIMITS = { '/api/redeem': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
 const batch = async (DB, list) => { if (!list.length) return []; const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
@@ -163,7 +171,7 @@ const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.k
 // A null file keeps the stored one (a device that never opened Daily must not wipe it), inside the same statement as the rev check.
 const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(data, '$.${k}'))`).join(', ')})`;
 
-// PUT /api/save { id, rev, data }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code },
+// PUT /api/save { id, rev, data, again? }, POST /api/load { id }, POST /api/forget { id }, POST /api/link { id }, POST /api/redeem { code },
 // the online players: POST /api/profile, POST /api/player (players below), friends: POST /api/friends, POST /api/friend,
 // invites: POST /api/invites, POST /api/invite, reports: POST /api/report, sign-in: POST /api/code, POST /api/signin (signin below), and boards:
 // POST /api/score, POST /api/board.
@@ -221,17 +229,19 @@ async function saves(req, env, ctx) {
     let row = await stored(id);
     if (!row) {
       if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
-      if ((await run(DB.prepare('INSERT INTO saves (id, rev, data, updated_at) VALUES (?, 1, ?, ?) ON CONFLICT DO NOTHING').bind(id, JSON.stringify(data), at))).meta.changes) return say({ rev: 1 });
-      row = await stored(id); // another device made the row between the two statements
+      if (await deleted(DB, id, body.again)) return say(DELETED, 410);
+      if ((await run(DB.prepare(`INSERT INTO saves (id, rev, data, updated_at) SELECT ?, 1, ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(id, JSON.stringify(data), at, id))).meta.changes) return say({ rev: 1 });
+      row = await stored(id); // another device made the row between the two statements (none: deleted meanwhile, a 503)
     }
-    return say(row, 409);
+    return row ? say(row, 409) : say({ error: 'db' }, 503);
   } catch { return say({ error: 'db' }, 503); }
 }
 
 // Account deletion (#259): POST /api/forget { id }, from the app's Settings > Account and so from the web app the
 // runout.win/delete page sends players to. Every row of the id goes, and of its public id: one batch, one transaction, so
 // no code is left that hands out a deleted id and no half-deleted player shows. A dropped (merged) id too: its row in
-// merged stays, as it names no kept id. Answers { ok: true }, also when there was nothing to delete.
+// merged stays, as it names no kept id. The id goes into deleted (see deleted()). Answers { ok: true }, also when there
+// was nothing to delete.
 // A friend cup already on keeps the account's seat (its public id, which nothing links to anyone once the players row is
 // gone) and its played matches, so the others' bracket stands: the account leaves it as /api/cup leave does, its match
 // there lost now and each later one as it is made.
@@ -248,6 +258,7 @@ async function forget(id, env, say, ctx) {
   const { results: apple } = await DB.prepare("SELECT token FROM logins WHERE id = ? AND provider = 'apple' AND token IS NOT NULL").bind(id).all();
   for (const { token } of apple) await appleRevoke(token, env, now);
   await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
+    DB.prepare('INSERT INTO deleted (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, new Date(now).toISOString()),
     ...['codes', 'saves', 'push', 'logins', 'players'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
     ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)),
       ...['scores', 'clears', 'zones', 'ratings', 'badges'].map(t => DB.prepare(`DELETE FROM ${t} WHERE pid = ?`).bind(pid)), // the buckets' triggers count the scores out
@@ -262,7 +273,7 @@ async function forget(id, env, say, ctx) {
   return say({ ok: true });
 }
 
-// Online players (#246): POST /api/profile { id, terms?, band?, name? }, the owner's own profile (Me in src/online/protocol.ts,
+// Online players (#246): POST /api/profile { id, terms?, band?, name?, again? }, the owner's own profile (Me in src/online/protocol.ts,
 // with the friend code to share), and POST /api/player { pid }, what anyone may read of a player. Called from saves(), so
 // they share its rules (origin, the SAVES limit, the 1 KB cap) and its 503 for every database trouble. The secret id is
 // never in an answer: the owner sent it, and every read for others goes through shown(), which never serves an under-13
@@ -290,9 +301,10 @@ async function players(path, body, env, ip, say) {
   if (!accept && had?.terms !== TERMS) return say({ error: 'terms' }, 403);
   if (accept && !had) {
     if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
+    if (await deleted(DB, id, body.again)) return say(DELETED, 410);
     // pid 60 bits, the friend code 40: a clash with another player's throws, a 503 the app tries again
     const pid = random(12), code = random(8);
-    await run(DB.prepare("INSERT INTO players (id, pid, code, band, terms, created_at) VALUES (?, ?, ?, 'unknown', ?, ?) ON CONFLICT(id) DO NOTHING").bind(id, pid, code, TERMS, new Date().toISOString()));
+    await run(DB.prepare(`INSERT INTO players (id, pid, code, band, terms, created_at) SELECT ?, ?, ?, 'unknown', ?, ? WHERE 1 ${live} ON CONFLICT(id) DO NOTHING`).bind(id, pid, code, TERMS, new Date().toISOString(), id));
   }
   // A player muted by reports (report below) keeps the generated name, a picked one too (the app asked before the
   // reports landed): named says the app has no name to ask for, and moves it on.
@@ -444,8 +456,8 @@ async function appleRevoke(token, env, now) {
   } catch (e) { console.error('apple revoke', e?.message); }
 }
 
-const live = 'AND NOT EXISTS (SELECT 1 FROM merged WHERE id = ?)'; // a statement's guard: that id is not dropped
-// POST /api/signin { id, provider, token?, email?, code?, keep?, band? } (#258). The login's id is answered; a login another id
+const live = 'AND ? NOT IN (SELECT id FROM merged UNION ALL SELECT id FROM deleted)'; // a statement's guard: that id is not dropped or deleted
+// POST /api/signin { id, provider, token?, email?, code?, keep?, band?, again? } (#258). The login's id is answered; a login another id
 // holds asks which progress to keep (409 choose, with that id's XP), then keep 'login' or 'device' makes the two ids one.
 async function signin(body, env, say, now) {
   const DB = env.DB, id = upper(body.id, ID), { provider } = body, keep = body.keep ?? null, sent = body.band ?? null;
@@ -483,6 +495,7 @@ async function signin(body, env, say, now) {
     let xp = 0; try { xp = JSON.parse(await DB.prepare("SELECT json_extract(data, '$.profile') AS p FROM saves WHERE id = ?").bind(held).first('p'))?.xp; } catch {}
     return say({ error: 'choose', theirs: Number.isFinite(xp) && xp > 0 ? xp : 0 }, 409);
   }
+  if (!dead && (!held || keep === 'device') && await deleted(DB, id, body.again)) return say(DELETED, 410); // a login onto a deleted id
   // Every answer from here on signs in (bar a race), so Apple's code is spent here: it works once, and the 409 above comes back with it.
   const refresh = provider === 'apple' && await appleRefresh(body.code, env, now);
   if (refresh) spend = (guard = '', ...ids) => [DB.prepare(`UPDATE logins SET token = ? WHERE provider = 'apple' AND subject = ? ${guard}`).bind(refresh, subject, ...ids)];
@@ -517,7 +530,7 @@ async function signin(body, env, say, now) {
   if (held) { await batch(DB, spend()); return say({ id }); }
   // A first login, only while this id is not dropped (a merge elsewhere in the meantime): then 410, as for a dropped id.
   await batch(DB, [DB.prepare(`INSERT INTO logins (provider, subject, id, created_at) SELECT ?, ?, ?, ? WHERE 1 ${live}`).bind(provider, subject, id, new Date(now).toISOString(), id), ...spend(live, id)]);
-  return (await gone(DB, id)) ? say(MERGED, 410) : say({ id });
+  return (await gone(DB, id)) ? say(MERGED, 410) : (await deleted(DB, id)) ? say(DELETED, 410) : say({ id });
 }
 // Friends (#247): POST /api/friends { id } lists; POST /api/friend { id, add: code } | { id, remove: pid } | { id, block: pid }
 // changes, then lists. The answer is { friends: [{ pid, name, online }] }. Called from saves(), like players(). A friendship is
@@ -832,7 +845,7 @@ function cupView({ cup, ps, rows }, pid) {
   return { ...v, size: cup.size, res: results(cup.size, ps.length, played(rows)), play: mine ? { slot: mine.slot, match: mine.code } : null };
 }
 
-// Push (#254): POST /api/push { id, token, platform } keeps a device's Expo push token for the player (answers { ok: true });
+// Push (#254): POST /api/push { id, token, platform, again? } keeps a device's Expo push token for the player (answers { ok: true });
 // notify() pushes to a player's devices. Called from saves(), like friends(). A token moves to the last id that
 // registered it; an id keeps its PUSHES newest.
 const PUSH = /^Expo(?:nent)?PushToken\[[\w-]{1,100}\]$/, PUSHES = 5;
@@ -841,9 +854,10 @@ async function pushes(body, env, say) {
   if (!id) return say({ error: 'id' }, 400);
   if (typeof body.token !== 'string' || !PUSH.test(body.token) || !PHONES.includes(body.platform)) return say({ error: 'body' }, 400);
   if (await gone(DB, id)) return say(MERGED, 410);
+  if (await deleted(DB, id, body.again)) return say(DELETED, 410);
   if (await DB.prepare('SELECT terms FROM players WHERE id = ?').bind(id).first('terms') !== TERMS) return say({ error: 'terms' }, 403);
-  await batch(DB, [DB.prepare('INSERT INTO push (token, id, platform, t) VALUES (?, ?, ?, ?) ON CONFLICT(token) DO UPDATE SET id = excluded.id, platform = excluded.platform, t = excluded.t')
-    .bind(body.token, id, body.platform, Date.now()),
+  await batch(DB, [DB.prepare(`INSERT INTO push (token, id, platform, t) SELECT ?, ?, ?, ? WHERE 1 ${live} ON CONFLICT(token) DO UPDATE SET id = excluded.id, platform = excluded.platform, t = excluded.t`)
+    .bind(body.token, id, body.platform, Date.now(), id),
   DB.prepare('DELETE FROM push WHERE id = ?1 AND token NOT IN (SELECT token FROM push WHERE id = ?1 ORDER BY t DESC LIMIT ?2)').bind(id, PUSHES)]);
   return say({ ok: true });
 }

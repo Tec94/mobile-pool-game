@@ -512,3 +512,26 @@ test('a key the Worker cannot import is skipped, not a failure for every key', a
   later(t, 4); stub(t, { keys: [{ kty: 'RSA', kid: 'bad', e: 'AQAB' }, { ...JWK, kid: 'k3' }] }); const { env } = setup();
   assert.deepEqual(await signin(env, { provider: 'google', token: await jwt(google({ exp: s() + 7200 }), { kid: 'k3' }) }), [200, { id: ID }]);
 });
+
+test('a deleted account (#259): no first login or keep device lands on its id unless the player taps for it (again)', async t => {
+  stub(t); const { env, db, mail } = setup(), code = await mailed(env, mail), proof = { provider: 'email', email: 'jack@example.com', code, band: 'adult' };
+  await call(env, '/api/forget', { id: ID });
+  assert.deepEqual(await signin(env, proof), [410, { error: 'deleted' }]);
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('email', 'jack@example.com', ?, 'then')").run(ID2);
+  assert.deepEqual(await signin(env, { ...proof, keep: 'device' }), [410, { error: 'deleted' }]);
+  assert.deepEqual([owner(db), merged(db), rows(db, 'email_codes').length], [{ 'email:jack@example.com': ID2 }, [], 1], 'nothing moved, the code kept');
+  assert.deepEqual(await signin(env, { ...proof, keep: 'device', again: true }), [200, { id: ID, moved: false }]);
+  assert.deepEqual(owner(db), { 'email:jack@example.com': ID });
+});
+
+test('a first login or keep device racing the deletion lands nothing on the deleted id', async t => {
+  stub(t); const { env, db, mail } = setup(), tomb = () => db.prepare("INSERT INTO deleted VALUES (?, 'then')").run(ID);
+  first(env, tomb);
+  assert.deepEqual(await signin(env, { provider: 'email', email: 'jack@example.com', code: await mailed(env, mail) }), [410, { error: 'deleted' }]);
+  assert.deepEqual(rows(db, 'logins').length, 0);
+  db.prepare('DELETE FROM deleted').run();
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('email', 'jack@example.com', ?, 'then')").run(ID2);
+  first(env, tomb);
+  assert.deepEqual(await signin(env, { provider: 'email', email: 'jack@example.com', code: await mailed(env, mail), keep: 'device' }), [409, { error: 'retry' }]);
+  assert.deepEqual([owner(db), merged(db)], [{ 'email:jack@example.com': ID2 }, []]);
+});
