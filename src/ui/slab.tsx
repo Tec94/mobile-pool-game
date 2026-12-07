@@ -2,13 +2,14 @@
 // moves the face down onto the lip, at once: no scale, no fade. Keys, chips, tiles and panels are slabs.
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
+import { PixelRatio, Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { BALLS, C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { tap } from '../sound/play';
+import { snap } from './stage';
 
 const PRESS = 3; // pt the face moves down when pressed
-const SLOP = { top: 9, bottom: 9, left: 6, right: 6 }; // a 34 x 36 pt key or a 26 pt chip still takes a 44 pt touch each way
+const SLOP = { top: 9, bottom: 9, left: 5, right: 5 }, BACK = { ...SLOP, left: 7, right: 7 }; // a 36 x 34 pt key or a 26 pt tall chip takes a 44 pt touch at least; the 30 pt wide back chip needs 7 at its sides
 
 // A haptic, never on the web (the QA build): feel(Haptics.selectionAsync) when a choice changes. A haptic that fails
 // (no engine, low power mode) is not worth a red screen.
@@ -22,24 +23,25 @@ export { num, short } from './count'; // pure, so src/ui/count.test.mjs checks t
 type A11y = Pick<React.ComponentProps<typeof Pressable>, 'accessible' | 'accessibilityLabel' | 'accessibilityRole' | 'accessibilityState' | 'accessibilityHint' | 'accessibilityValue' | 'aria-checked' | 'hitSlop'>;
 export interface SlabProps extends A11y {
   paint: Paint; lip?: number; radius?: number;
-  onPress?: () => void; onLongPress?: () => void; disabled?: boolean;
+  onPress?: () => void; onLongPress?: () => void; disabled?: boolean; down?: boolean; // down = a static slab drawn pressed (a parent takes the press)
   style?: StyleProp<ViewStyle>;     // the outer box: size, margins, position
   face?: StyleProp<ViewStyle>;      // the face: padding, layout of the children
   move?: StyleProp<AnimatedStyle<ViewStyle>>; // an animated style on the face: a landing presses it onto the lip
   children?: ReactNode;
 }
 // A face on a lip. Static without onPress. Disabled = 40% opacity. A press taps (src/sound/play.ts).
-export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, style, face: faceStyle, move, children, ...a11y }: SlabProps) {
+export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, down, style, face: faceStyle, move, children, ...a11y }: SlabProps) {
   const body = (down: boolean) => { const f = [{ flexGrow: 1, marginBottom: h, backgroundColor: face, borderRadius: radius, overflow: 'hidden' } as const, faceStyle, down && { transform: [{ translateY: PRESS }] }];
     return <>
       <View style={[StyleSheet.absoluteFill, { top: h, backgroundColor: lip, borderRadius: radius }]} />
       {move ? <Animated.View style={[f, move]}>{children}</Animated.View> : <View style={f}>{children}</View>}
     </>; };
   const box = [disabled && { opacity: 0.4 }, style]; // a style's own opacity wins: the stage button shows off as dark, not dim
-  if (!onPress) return <View style={box} {...a11y}>{body(false)}</View>;
+  if (!onPress) return <View style={box} {...a11y}>{body(!!down)}</View>;
   return (
     <Pressable onPress={() => { tap(); onPress(); }} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" pressRetentionOffset={16} {...a11y}
-      accessibilityState={{ disabled: !!disabled, ...a11y.accessibilityState }} style={box}>
+      accessibilityState={{ disabled: !!disabled, ...a11y.accessibilityState }} style={box}
+      onKeyDown={Platform.OS === 'web' && a11y.accessibilityRole === 'radio' ? e => { if (e.nativeEvent.key === ' ' && !disabled && !e.nativeEvent.repeat) { e.preventDefault(); tap(); onPress(); } } : undefined}>{/* the web presses a radio on Enter only */}
       {({ pressed }) => body(pressed)}
     </Pressable>
   );
@@ -66,11 +68,11 @@ export function Keys<T>({ label, show, value, pick, options }: { label: string; 
   );
 }
 
-// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress.
-export function Chip({ children, onPress, name, style }: { children: ReactNode; onPress?: () => void; name?: string; style?: StyleProp<ViewStyle> }) {
+// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress; back = the narrow back chip.
+export function Chip({ children, onPress, name, style, back }: { children: ReactNode; onPress?: () => void; name?: string; style?: StyleProp<ViewStyle>; back?: boolean }) {
   return (
     // A named fact chip is one element, so a screen reader says its name ("800 coins"), not the bare number.
-    <Slab paint={DARK} lip={PRESS} radius={3} onPress={onPress} hitSlop={onPress && SLOP} accessibilityLabel={name} style={style} face={styles.chip}
+    <Slab paint={DARK} lip={PRESS} radius={3} onPress={onPress} hitSlop={onPress && (back ? BACK : SLOP)} accessibilityLabel={name} style={style} face={styles.chip}
       {...(name && !onPress && { accessible: true, accessibilityRole: 'text' as const })}>
       {typeof children === 'string' ? <Txt style={styles.chipText}>{children}</Txt> : children}
     </Slab>
@@ -96,10 +98,13 @@ export function BallArt({ n, size, label }: { n: number; size: number; label?: s
 
 // value of 10 as blocks, gold filled: a cue stat against the absolute top.
 // tuned = how many of the value's blocks are points from cue levels: gold too (they are owned), ringed in chalk.
+// Blocks and gaps are whole pixels of the screen, so every block draws the same width. On a scaled web stage the
+// browser snaps a box to the stage's own pixels before it scales the stage, so those are the pixels to snap to there.
 export function Blocks({ value, max = 10, width = 200, tuned = 0 }: { value: number; max?: number; width?: number; tuned?: number }) {
+  const k = PixelRatio.get(), gap = snap(2, k), bw = snap((width - (max - 1) * 2) / max, k);
   return (
-    <View style={[styles.blocks, { width }]}>
-      {Array.from({ length: max }, (_, i) => <View key={i} style={[styles.block, i < value && { backgroundColor: C.gold }, i < value && i >= value - tuned && styles.tunedBlock]} />)}
+    <View style={[styles.blocks, { width: max * bw + (max - 1) * gap, gap }]}>
+      {Array.from({ length: max }, (_, i) => <View key={i} style={[styles.block, { width: bw }, i < value && { backgroundColor: C.gold }, i < value && i >= value - tuned && styles.tunedBlock]} />)}
     </View>
   );
 }
@@ -123,12 +128,12 @@ const styles = StyleSheet.create({
   keyText: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16, fontVariant: ['tabular-nums'] },
   keys: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 8, flexShrink: 1, maxWidth: '100%' },
   keyLabel: { fontFamily: FONT.bold, fontSize: 11, color: C.chalk, opacity: 0.7, marginRight: 4, marginBottom: 3 }, // centred on the key face, not face and lip
-  chip: { minHeight: 26, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  chip: { minHeight: 26, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }, // centred: the 30 pt back chip's glyph overflows its padding evenly
   chipText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
   disc: { position: 'absolute', left: 0, top: 0 },
-  blocks: { flexDirection: 'row', gap: 2 },
+  blocks: { flexDirection: 'row' },
   tunedBlock: { borderWidth: 1.5, borderColor: C.chalk },
-  block: { flex: 1, height: 10, borderRadius: 1, backgroundColor: C.chalk + '1F' },
+  block: { height: 10, borderRadius: 1, backgroundColor: C.chalk + '1F' },
   track: { height: 9, borderRadius: 2, backgroundColor: C.chalk + '1F', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: C.gold },
 });

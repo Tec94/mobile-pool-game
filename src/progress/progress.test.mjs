@@ -832,11 +832,12 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([c.openCase('soft'), onDisk()], [null, before], 'the profile not saved: the stash is put back, the case still held');
   globalThis.__fail = undefined;
   // buying: the price and the open in the same two saves, at the player's band
-  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 30000, coins: 1000 })); disk.set('stash.json', JSON.stringify({ diamonds: 200, cases: { seed: 5 } })); // a player past band 1
+  const coins = CASES.soft.price.coins, diamonds = CASES.tour.price.diamonds; // just enough for one of each
+  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 30000, coins })); disk.set('stash.json', JSON.stringify({ diamonds, cases: { seed: 5 } })); // a player past band 1
   const d = await app(), [p1, s1] = onDisk(), soft = d.buyCase('soft', '2026-12-07');
   eq(playerBand(p1) > 1 && soft.drops[0].n !== open(p1, s1, 'soft', 1).drops[0].n, true, 'not at band 1');
   eq([soft.drops, onDisk()[1].softBought, onDisk()[1].cases.opened.soft], [open(p1, s1, 'soft', playerBand(p1)).drops, 1, 1], 'a Soft Case: opened at once at the player\'s band, counted');
-  eq(onDisk()[0].coins, 1000 - CASES.soft.price.coins + soft.drops.filter(x => x.kind === 'coins').reduce((t, x) => t + x.n, 0), 'its price paid, its coins in');
+  eq(onDisk()[0].coins, coins - CASES.soft.price.coins + soft.drops.filter(x => x.kind === 'coins').reduce((t, x) => t + x.n, 0), 'its price paid, its coins in');
   eq([d.buyCase('tour', '2026-12-07') !== null, onDisk()[1].cases.opened.tour], [true, 1], 'a Tour Case for diamonds');
   disk.set('stash.json', JSON.stringify({ cases: { seed: 5 } }));
   eq([(await app()).buyCase('hard', '2026-12-07'), onDisk()[1].cases.opened.hard], [null, 0], 'too few diamonds: refused, nothing written');
@@ -855,9 +856,13 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([a.dayCase('2026-12-08'), held(), readStash(disk.get('stash.json')).lastDay], [true, 2 * DAY_CASE.soft, ''], 'the next day: one more; the first win\'s mark is apart');
   disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), lastDay: '2026-12-09' }));
   eq([(await app()).dayCase('2026-12-09'), held()], [true, 3 * DAY_CASE.soft], 'a first win paid today does not use up the day\'s case');
+  eq([(await app()).dayCase('2026-12-10', true), held(), readStash(disk.get('stash.json')).matchDay], [false, 3 * DAY_CASE.soft, '2026-12-09'], 'a loss by an early 8 is no finished match: no case, the mark stays');
   globalThis.__fail = 'stash.new.json';
   eq([(await app()).dayCase('2026-12-10'), readStash(disk.get('stash.json')).matchDay], [false, '2026-12-09'], 'not saved: the mark stays, so the next match gives it');
   globalThis.__fail = undefined;
+  disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); // linked, so the wait holds at launch
+  disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), wait: true })); const files = () => [disk.get('profile.json'), disk.get('stash.json')], before = files();
+  eq([(await app()).dayCase('2026-12-10'), files()], [false, before], 'a waiting stash: no case and nothing written, so the mark stays for a later match');
   ok('the day\'s case: once a day, on its own mark');
 }
 { // Fresh Chalk a case gave (SPEC open call 9): owed in the stash, moved to the daily save by its own payOnce, stash first; over the cap it pays coins
@@ -876,5 +881,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = 'stash.new.json';
   eq([b.moveChalk(was, () => assert.fail('the stash first')), readStash(disk.get('stash.json')).chalk], [was, 2], 'the stash not saved: the daily save is not written');
   globalThis.__fail = undefined;
+  disk.set('stash.json', JSON.stringify({ chalk: 3 })); globalThis.__fail = 'profile.new.json';
+  const coins = readProfile(disk.get('profile.json')).coins, c = await app(), full = c.moveChalk(day(CHALK_CAP - 1), () => true);
+  eq([full.chalk.charges, readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [CHALK_CAP, 2, coins], 'the profile not saved: the charge moves, the two over the cap stay owed');
+  globalThis.__fail = undefined;
+  eq([c.moveChalk(full, () => assert.fail('the daily save is full: not written again')), readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [full, 0, coins + 2 * CHALK.coins], 'the next move pays them as coins');
   ok('Fresh Chalk from a case: moved to the daily save once, over the cap as coins');
 }
