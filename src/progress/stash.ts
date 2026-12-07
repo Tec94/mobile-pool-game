@@ -1,7 +1,9 @@
 // The economy's own save file, stash.json, apart from profile.json: an app build from before it reads and writes only the
 // profile, so a field here survives that build's push (the server keeps a file a push leaves out, site/worker.js MERGE).
 import { CUE_IDS, type CueId } from './cues.ts';
-import { CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
+import { CASES, CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
+import type { CaseId } from './loot.ts';
+import { isDay } from '../daily/daily.ts';
 import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 
 // diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
@@ -9,10 +11,17 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 // pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved, movedXp = the paid
 // steps and cue XP of each cue's old tuning moved into cue levels so far (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
 // has not said so yet; wait = born on this device with no file while its account was linked, so it waits for the server's
-// (settled). later: the fields of a later app, kept as read and written back, so this app never wipes them.
+// (settled). The cases (cases.ts, economy.json cases.seed.saved): seed = drawn once, by the first give, open or buy (null =
+// not yet), then never changed; opened = per kind, the count opened so far; held = per kind, one entry per case owned and not
+// opened, the band it was earned in; dry = Tour Cases opened since the last Legendary piece from one. chalk = Fresh Chalk
+// a case gave, owed to the daily save (progress.ts moveChalk). The day marks (faucets.clock, day keys of daily.ts, '' =
+// never): lastDay = the first win's, matchDay = the day's case's, buyDay = of softBought, the Soft Cases bought that day.
+// later: the fields of a later app, kept as read and written back, so this app never wipes them.
+export type Cases = { seed: number | null; opened: Record<CaseId, number>; held: Record<CaseId, number[]>; dry: number };
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
-  wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; [later: string]: unknown;
+  wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean;
+  cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; [later: string]: unknown;
 }
 
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
@@ -22,6 +31,20 @@ function per(o: any, fit: (n: number, id: CueId) => number, none: number) {
   const ok = o && typeof o === 'object' && !Array.isArray(o), out: Partial<Record<CueId, number>> = ok ? { ...o } : {};
   for (const id of CUE_IDS) { const n = ok ? fit(count(o[id]), id) : none; if (n > none) out[id] = n; else delete out[id]; }
   return out;
+}
+const KINDS = ['soft', 'hard', 'tour'] as const;
+const obj = (o: any) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+const day = (v: unknown) => (isDay(v) ? v : '');
+// The cases as saved: a count per kind, held cases at a band 1 to 5 only, a seed that is a uint32 (else not drawn yet).
+function readCases(v: unknown): Cases {
+  const o = obj(v), held = obj(o.held), band = (b: unknown) => Number.isInteger(b) && (b as number) >= 1 && (b as number) <= CASES.bands.length;
+  return {
+    ...o,
+    seed: Number.isInteger(o.seed) && o.seed >= 0 && o.seed < 2 ** 32 ? o.seed : null,
+    opened: Object.fromEntries(KINDS.map(k => [k, count(obj(o.opened)[k])])) as Record<CaseId, number>,
+    held: Object.fromEntries(KINDS.map(k => [k, Array.isArray(held[k]) ? held[k].filter(band) : []])) as Record<CaseId, number[]>,
+    dry: count(o.dry),
+  };
 }
 // The stash from the saved text, like readProfile: a value that is missing, of the wrong type or out of range takes its
 // default or is held, unknown fields are kept as they are (a later app's), and it never throws. One line per field.
@@ -42,6 +65,12 @@ export function readStash(text: string | null): Stash {
     movedXp: per(o.movedXp, n => n, 0),
     notice: o.notice === true,
     wait: o.wait === true,
+    cases: readCases(o.cases),
+    chalk: count(o.chalk),
+    lastDay: day(o.lastDay),
+    matchDay: day(o.matchDay),
+    buyDay: day(o.buyDay),
+    softBought: count(o.softBought),
   };
 }
 // A waiting stash (wait: progress.ts boot) meets the server's (null: none) at the next pull (src/account/account.ts settle):

@@ -12,7 +12,7 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
-import { award, damagedSaves, keep, matchLeft, payRun, profile, profileDamaged, resetProfile, unlockCue } from './src/progress';
+import { award, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, unlockCue } from './src/progress';
 import { starter } from './src/progress/profile';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
 import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor } from './src/scenarios/scenarios';
@@ -127,11 +127,11 @@ function Root({ full }: { full: boolean }) {
   // The Daily Table. today is read at launch and again each time the app comes back, which a phone does for days.
   const [today, setToday] = useState(() => dayKey(new Date())), [day, setDay] = useState(today);
   const dayHurt = useRef(false); // the daily file was damaged at launch: the resume grant does not save over it
-  const [daily, setDaily] = useState(() => { const { daily: d, damaged } = loadDaily(today), g = grantChalk(d, today); dayHurt.current = damaged; if (g !== d && !damaged) saveDaily(g); return g; });
+  const [daily, setDaily] = useState(() => { const { daily: d, damaged } = loadDaily(today), g = grantChalk(d, today); dayHurt.current = damaged; if (g !== d && !damaged) saveDaily(g); return damaged ? g : moveChalk(g, saveDaily); }); // and the Fresh Chalk a case gave
   useEffect(() => {
     const sub = AppState.addEventListener('change', a => {
       if (a !== 'active') return;
-      const k = dayKey(new Date()), g = resumeDay(daily, k, dayHurt.current, saveDaily);
+      const k = dayKey(new Date()), r = resumeDay(daily, k, dayHurt.current, saveDaily), g = dayHurt.current ? r : moveChalk(r, saveDaily);
       setToday(k); if (g !== daily) setDaily(g);
     });
     return () => sub.remove();

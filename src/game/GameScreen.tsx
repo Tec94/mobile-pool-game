@@ -25,10 +25,11 @@ import { hustler, matchFeats, newLedger, online, type Pay, rackOver, settle, typ
 import { fits, type Snap } from '../tournament/snap';
 import { type TourMatch as TM } from '../tournament/match';
 import { DRAG, nearest, rollOut, swing, TAP_MS, tapAim, wrap } from '../shot/aim';
-import { award, awardLive, featsDone, matchLeft, matchOpen, ownBonus, ownLevel, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
+import { award, awardLive, dayCase, featsDone, matchLeft, matchOpen, ownBonus, ownLevel, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
 import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
+import { CASES, DAY_CASE } from '../progress/economy';
 import { levelNote } from '../progress/profile';
 import { lowTip, plain, sketch, stick, times, up } from '../progress/cues';
 import { brakeAt, mog, mogLead, pasts, spendBrake } from '../progress/tricks';
@@ -127,6 +128,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
 
   const score = useRef<[number, number]>(net ? [...net.now().official!.score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
   const gained = useRef<ReturnType<typeof award> | null>(null), xp0 = useRef(0); // the award of the match, for the results card; the XP before it
+  const dayGot = useRef(false); // this match gave the day's case (progress.ts dayCase), for the results card
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
@@ -226,6 +228,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       xp0.current = profile().xp; // a tournament can pay more than this match: what an earlier round left owed
       const g = tour ? tour.done(s.winner === 0, [...score.current], r.total, own) : award(r.total, vs ? own : undefined, pp?.mark); // quick match played the player's own cue
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
+      dayGot.current = vs && dayCase(dayKey(new Date()), s.winner === 1 && s.early); // a finished match against the AI, won or lost
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const lose = 1 - s.winner, left = s.solids < 0 ? 7 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === lose)).length, r2 = rivalDone(game, s.winner === 0, left, set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(s.winner === 0);
@@ -553,6 +556,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && gained.current && <Gained g={gained.current} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
           {done && !!gained.current?.pieces && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.pieces}</Text>}
+          {done && dayGot.current && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`The day's case: +${DAY_CASE.soft} ${CASES.soft.name}`}</Text>}
           <View style={[styles.acts, view.land && styles.flip]}>
             {(tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
