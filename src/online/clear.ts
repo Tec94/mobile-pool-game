@@ -31,9 +31,9 @@ export function clears(s: Scenario, shot: Shot, cue: Cue) {
   return verdict(s, r, B[0]).ok;
 }
 
-// The levels of a saved stash, or with no mark of the move from tuning (a save row of an older app), the levels the move
-// would give: the app moves it at its next launch (progress.ts move), and nothing is written here.
-const levelled = (p: Profile, stash: string | null) => { const s = readStash(stash); return s.moved ? s : migrate(p, s)?.stash ?? s; };
+// The levels of a saved stash with what the move from tuning would still add (a save row of an older app, or tuning it
+// bought after the move): the app moves it at its next launch (progress.ts move), and nothing is written here.
+const levelled = (p: Profile, stash: string | null) => { const s = readStash(stash); return migrate(p, s)?.stash ?? s; };
 // The engine cue of a cue the saved profile owns, at its level in the saved stash (a scenario plays the player's own cue,
 // tricks off: GameScreen's stick(own, false, ownStats(own))). null = not owned. No save row reads as a new profile: the
 // House Cue; no stash, level 1 or the level of its tuning.

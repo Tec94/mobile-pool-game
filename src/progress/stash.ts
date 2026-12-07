@@ -6,13 +6,13 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 
 // diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
 // The cue state (levels.ts): levels = each cue's level, 2 to 10 (absent = 1); pieces = its own pieces; wild = the wild
-// pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved = the mastery
-// of the old tuning was moved into cue levels (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
+// pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved, movedXp = the paid
+// steps and cue XP of each cue's old tuning moved into cue levels so far (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
 // has not said so yet; wait = born on this device with no file while its account was linked, so it waits for the server's
 // (settled). later: the fields of a later app, kept as read and written back, so this app never wipes them.
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
-  wild: number[]; meter: Partial<Record<CueId, number>>; moved: boolean; notice: boolean; wait: boolean; [later: string]: unknown;
+  wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; [later: string]: unknown;
 }
 
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
@@ -37,7 +37,8 @@ export function readStash(text: string | null): Stash {
     pieces: per(o.pieces, n => n, 0),
     wild: [0, 1, 2, 3].map(r => (Array.isArray(o.wild) ? count(o.wild[r]) : 0)),
     meter: per(o.meter, (n, id) => Math.min(MIGRATION.xpPerPiece[CUE_LEVELS[id].rarity] - 1, n), 0),
-    moved: o.moved === true,
+    moved: per(o.moved, n => Math.min(4, n), 0),
+    movedXp: per(o.movedXp, n => n, 0),
     notice: o.notice === true,
     wait: o.wait === true,
   };

@@ -103,10 +103,11 @@ test('the move from tuning: BALANCE.md\'s worked examples (v1 and v2): the full 
   eq(one('house', t(6000, 4, 1, 1, 2)).profile.coins, 0, 'no coins back: the profile\'s coins as they were');
   eq(one('whisper', t(1200, 1, 0, 1)).profile.coins, 150, 'coins back go to the profile');
   eq([one('house', t(6000, 4, 2, 0, 2)).notice, one('house', t(6000, 4, 1, 1, 2)).notice], [true, false], 'a stat that comes out lower (5/3/7 to 4/4/7) is a notice');
-  eq(one('house', t(100, 0)), null, 'nothing to move (no level, piece or coin): no mark, so a mastery pulled later moves then');
-  eq(migrate({ ...NEW, mastery: { house: t(6000, 4, 1, 1, 2) } }, at({}, { moved: true })), null, 'moved already');
+  const little = one('house', t(100, 0));
+  eq([...got(little), little.stash.movedXp, 'moved' in little.profile], [{}, {}, 0, { house: 100 }, false], 'no level, piece or coin, but its cue XP is recorded: more XP later counts from it');
+  eq(migrate({ ...NEW, mastery: { house: t(6000, 4, 1, 1, 2) } }, at({ house: 6 }, { moved: { house: 4 }, movedXp: { house: 6000 } })), null, 'all of it moved already: nothing');
   const kept = one('house', t(6000, 4, 1, 1, 2), at({ house: 7 }, { pieces: { house: 5 }, meter: { house: 9 }, diamonds: 3 }));
-  eq([kept.stash.levels.house, kept.stash.pieces.house, kept.stash.meter, kept.stash.diamonds, kept.stash.moved], [7, 25, { house: 9 }, 3, true], 'a stash of this build already: its higher level, pieces and the rest kept');
+  eq([kept.stash.levels.house, kept.stash.pieces.house, kept.stash.meter, kept.stash.diamonds, kept.stash.moved], [7, 25, { house: 9 }, 3, { house: 4 }], 'a stash of this build already: its higher level, pieces and the rest kept');
 });
 
 test('the move keeps the Maxxed: owned before, owned after; a save whose tuning earned it gets it (no save loses a cue)', () => {

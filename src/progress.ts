@@ -46,13 +46,14 @@ export function resetProfile() {
   move();
   return !damaged && !bagHurt;
 }
-// The move from tuning into cue levels (levels.ts migrate), once: first the profile with the coins back and its moved
-// receipt, then the stash with its moved mark. A failed write or a crash between the two leaves the receipt, so the next
-// launch writes the stash only and the coins never come twice. Never over a damaged file, nor while the stash waits.
-// shortcut: an app from before cue levels drops the receipt when it saves the profile, so its save (a pull from an old device) between a crash after the profile write and the next launch pays the coins twice; move the receipt into the stash's paid mark if that shows up.
+// The move from tuning into cue levels (levels.ts migrate), at each launch and each reload after a pull: first the
+// profile with the coins back and its per-cue receipt, then the stash with its per-cue record. Each part's record is in
+// its own write, so a failed write or a crash between the two redoes only the stash's part. Never over a damaged file,
+// nor while the stash waits.
+// shortcut: an app from before cue levels drops the profile's receipt when it saves, so its save landing between a crash after the profile write and the next launch pays that move's coins back twice; and its profile winning a sync after this app moved loses the coins this app gave back then (the stash's record says paid). Both need two devices on two builds; a receipt an old app keeps would close them.
 function move() {
   const p = profile(), r = profileDamaged() || stash().wait ? null : migrate(p, stash());
-  if (r && (p.moved || keep({ ...r.profile, moved: true }))) keepStash(r.stash);
+  if (r && (r.profile === p || keep(r.profile))) keepStash(r.stash);
 }
 // The Cues screen said the move's notice (a stat came out lower): saved, so it says it once. false = not saved: it says it again.
 export const noticeSeen = () => keepStash({ ...stash(), notice: false });

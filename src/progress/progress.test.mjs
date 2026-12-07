@@ -599,38 +599,63 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
   const mastery = { house: { xp: 6000, paid: 4, power: 1, spin: 1, aim: 2 }, whisper: { xp: 1200, paid: 1, power: 0, spin: 1, aim: 0 } };
   const old = (more = {}) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, coins: 1000, owned: ['house', 'whisper'], mastery, ...more })); };
-  const moved = [{ house: 6, whisper: 2 }, { house: 20, whisper: 10 }];
+  const moved = [{ house: 6, whisper: 2 }, { house: 20, whisper: 10 }], rec = { house: 4, whisper: 1 }; // the paid steps moved
   old(); await app();
   let [p, s] = onDisk();
-  eq([p.coins, p.moved, p.mastery, s.levels, s.pieces, s.moved], [1150, true, mastery, ...moved, true], 'a launch moves the tuning: the coins back and the receipt in the profile, the levels, pieces and mark in the stash; the mastery stays for older apps');
+  eq([p.coins, p.moved, p.mastery, s.levels, s.pieces, s.moved, s.movedXp], [1150, rec, mastery, ...moved, rec, { house: 6000, whisper: 1200 }], 'a launch moves the tuning: the coins back and the receipt in the profile, the levels, pieces and record in the stash; the mastery stays for older apps');
   await app(); eq(onDisk(), [p, s], 'the next launch moves nothing');
   old(); globalThis.__fail = 'profile.new.json';
   let a = await app();
-  eq([disk.get('profile.json'), disk.get('stash.json'), a.profile().coins, a.stash().moved], [JSON.stringify({ ...NEW, coins: 1000, owned: ['house', 'whisper'], mastery }), undefined, 1000, false], 'the profile not saved: nothing moved, on disk or in memory');
+  eq([disk.get('profile.json'), disk.get('stash.json'), a.profile().coins, a.stash().moved], [JSON.stringify({ ...NEW, coins: 1000, owned: ['house', 'whisper'], mastery }), undefined, 1000, {}], 'the profile not saved: nothing moved, on disk or in memory');
   globalThis.__fail = undefined; await app();
   eq([onDisk()[0].coins, onDisk()[1].levels], [1150, moved[0]], 'and the next launch moves it');
   old(); globalThis.__fail = 'stash.new.json';
   a = await app();
-  eq([onDisk()[0].coins, onDisk()[0].moved, onDisk()[1].moved, a.profile().coins], [1150, true, false, 1150], 'the stash not saved: the profile keeps its coins and receipt');
+  eq([onDisk()[0].coins, onDisk()[0].moved, onDisk()[1].moved, a.profile().coins], [1150, rec, {}, 1150], 'the stash not saved: the profile keeps its coins and receipt');
   globalThis.__fail = undefined; await app();
-  eq([onDisk()[0].coins, onDisk()[1].levels, onDisk()[1].pieces, onDisk()[1].moved], [1150, ...moved, true], 'the next launch writes the stash only: the coins never come twice');
-  old({ coins: 1150, moved: true }); disk.set('stash.json', JSON.stringify({ diamonds: 5, paid: 2 })); // a crash between the two writes
+  eq([onDisk()[0].coins, onDisk()[1].levels, onDisk()[1].pieces, onDisk()[1].moved], [1150, ...moved, rec], 'the next launch writes the stash only: the coins never come twice');
+  old({ coins: 1150, moved: rec }); disk.set('stash.json', JSON.stringify({ diamonds: 5, paid: 2 })); // a crash between the two writes
   await app();
   eq([onDisk()[0].coins, onDisk()[1].levels, onDisk()[1].diamonds], [1150, moved[0], 5], 'a crash after the profile: the stash is written at the next launch, without the coins');
-  old(); disk.set('stash.json', JSON.stringify({ moved: true, levels: { house: 3 } })); // a stash moved on another device, pulled
+  old(); disk.set('stash.json', JSON.stringify({ moved: rec, movedXp: { house: 6000, whisper: 1200 }, levels: { house: 7, whisper: 2 } })); // a stash moved on another device, pulled
   await app();
-  eq([onDisk()[0].coins, onDisk()[1].levels], [1000, { house: 3 }], 'a stash with the mark (pulled from a device that moved it): nothing moves again');
+  eq([onDisk()[0].coins, onDisk()[1].levels], [1000, { house: 7, whisper: 2 }], 'a stash with the record (pulled from a device that moved it), the profile without its receipt (an older app saved it): nothing moves again, no coins twice');
   old(); disk.set('stash.json', '{oops');
   await app(); eq([onDisk()[0].coins, disk.get('stash.json')], [1000, '{oops'], 'a damaged stash: nothing moves until Start again');
   const b = await app(); b.resetProfile();
   eq([onDisk()[0].coins, onDisk()[1].levels], [1150, moved[0]], 'Start again: a new stash, and the tuning moves into it');
   old(); const kept = disk.get('profile.json'); disk.set('stash.json', JSON.stringify({ diamonds: 1 })); disk.set('profile.json', kept.slice(0, -1));
-  await app(); eq([disk.get('profile.json'), readStash(disk.get('stash.json')).moved], [kept.slice(0, -1), false], 'a damaged profile: nothing moves');
+  await app(); eq([disk.get('profile.json'), readStash(disk.get('stash.json')).moved], [kept.slice(0, -1), {}], 'a damaged profile: nothing moves');
   disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, mastery: { house: { xp: 6000, paid: 4, power: 2, spin: 0, aim: 2 } } })); // 5/3/7 moves to 4/4/7
   const c = await app();
   eq([c.stash().notice, readStash(disk.get('stash.json')).notice], [true, true], 'a stat came out lower: the stash holds the notice for the Cues screen');
   eq([c.noticeSeen(), readStash(disk.get('stash.json')).notice, c.stash().notice], [true, false, false], 'said once: saved as said');
   ok('the move from tuning: once, at launch, never over a damaged file');
+}
+{ // the move per cue, again whenever the profile's mastery holds more than the stash's record (an older app played on)
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?again${++fresh}`); a.profile(); return a; };
+  const onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  const house = (paid, xp = 1000, aim = 0) => ({ xp, paid, power: Math.min(paid, 1), spin: 0, aim: Math.max(0, paid - 1) + aim });
+  // the review's case C: phone B (this app) moves a House Cue with 1 paid step; tablet A (an older app) buys step 2 for
+  // 600 coins, and its profile, which never had B's 150 back, wins the sync
+  disk.set('profile.json', JSON.stringify({ ...NEW, coins: 1000, mastery: { house: house(1) } }));
+  await app();
+  eq([onDisk()[0].coins, onDisk()[1].levels], [1150, { house: 2 }], 'B: level 2, 150 back');
+  disk.set('profile.json', JSON.stringify({ ...NEW, coins: 400, mastery: { house: house(2) } })); // A's profile, pulled
+  await app();
+  eq([onDisk()[0].coins, onDisk()[1].levels], [500, { house: 3 }], 'the step bought on A moves: level 3, and the 100 more it gives back (250 in all for 2 steps)');
+  await app(); eq(onDisk()[0].coins, 500, 'the same profile again: nothing moves twice');
+  disk.set('profile.json', JSON.stringify({ ...onDisk()[0], moved: undefined, mastery: { house: house(4, 6000, 0) } })); // A again: steps 3 and 4 and cue XP, the receipt dropped
+  await app();
+  const [p, s] = onDisk();
+  eq([p.coins, s.levels.house], [500, 6], 'steps 3 and 4: level 6, no coins back (they cost less than the level), and none twice');
+  const bank = s.pieces.house;
+  disk.set('profile.json', JSON.stringify({ ...p, mastery: { house: house(4, 20000, 0) } })); // cue XP earned on A after the move
+  await app();
+  eq(onDisk()[1].pieces.house - bank, Math.floor(20000 / 300) - Math.floor(6000 / 300), 'the cue XP earned after the move: its pieces, once');
+  await app(); eq(onDisk()[1].pieces.house - bank, 66 - 20, 'and not again');
+  ok('the move per cue: what an older app added after it moves too, once');
 }
 { // a linked device with no stash file (an update from before the stash): its stash waits for the server's (account.ts settle)
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
@@ -648,9 +673,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([g.saved, readStash(disk.get('stash.json')).wait, readStash(disk.get('stash.json')).pieces.house, readProfile(disk.get('profile.json')).xp], [true, true, 2, 2600], 'play saves while waiting, its pieces with it (offline)');
   disk.set('stash.json', JSON.stringify(settled(null, readStash(disk.get('stash.json'))))); // the pull met a server with no stash
   const before = readProfile(disk.get('profile.json')).coins, c = await app();
-  eq([c.stash().wait, c.stash().moved, c.stash().levels.house, c.profile().coins], [false, true, 6, before], 'the wait over: the tuning moves at the next launch (4 paid steps: no coins back)');
+  eq([c.stash().wait, c.stash().moved, c.stash().levels.house, c.profile().coins], [false, { house: 4 }, 6, before], 'the wait over: the tuning moves at the next launch (4 paid steps: no coins back)');
   disk.clear(); disk.set('profile.json', JSON.stringify(tuned));
-  eq((await app()).stash().moved, true, 'not linked: no wait, the tuning moves at once');
+  eq((await app()).stash().moved, { house: 4 }, 'not linked: no wait, the tuning moves at once');
   ok('a linked device born with no stash waits for the server\'s: no move, no level-up, play still saves');
 }
 { // a cue level-up and an unlock by pieces change both files: saved together, or neither, across any one failed write
