@@ -9,6 +9,10 @@ import { levelPay, type Stash } from './progress/stash';
 import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
+import { buy, due, grant, open, playerBand } from './progress/cases';
+import { CHALK, DAY_CASE } from './progress/economy';
+import type { CaseId, Drop } from './progress/loot';
+import type { Daily } from './daily/daily';
 
 // Pass and play pays a flat amount for a finished match, whoever wins (progression design: 40 XP and 20 coins), for
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
@@ -148,3 +152,38 @@ function keepBoth(both: { profile: Profile; stash: Stash } | null, stashFirst: b
 export const levelUpCue = (id: CueId) => keepBoth(levelUp(profile(), stash(), id), true);
 // A cue for its pieces (levels.ts pieceUnlock): the cue in the profile, then the pieces.
 export const unlockByPieces = (id: CueId) => keepBoth(pieceUnlock(profile(), stash(), id), false);
+
+// The case seed (cases.seed.saved), drawn by the first give: saved with it, and never changed after.
+const seeded = (s: Stash): Stash => (s.cases.seed === null ? { ...s, cases: { ...s.cases, seed: Math.floor(Math.random() * 2 ** 32) } } : s);
+// Give drops (cases.ts grant: anything a case or a reward gives), saved as a pay: the stash first, then the profile (src/saves.ts
+// payOnce); a profile not saved puts the stash back. then = a change to the stash and also = one to the profile, saved
+// with the drops (a case opened, a price, a day mark). false = not saved: a damaged file, a waiting stash or a failed write.
+export function give(drops: Drop[], then = (s: Stash) => s, also = (p: Profile) => p) {
+  return keepBoth(grant(also(profile()), seeded(then(stash())), drops), true);
+}
+// The first held case of a kind, opened (cases.ts open): its contents and opened + 1 in one stash save, so the same case
+// shows again until that save, never after. null = none held, or not saved: nothing to show.
+// Its first caller is the Shop (#313).
+export function openCase(id: CaseId) {
+  const s = seeded(stash()), o = open(profile(), s, id);
+  return o && give(o.drops, () => ({ ...s, cases: o.cases })) ? { drops: o.drops } : null;
+}
+// A case bought (cases.ts buy) and opened at once, at the player's band, in the same two saves. null = refused or not saved.
+export function buyCase(id: CaseId, today: string) {
+  const b = buy(profile(), seeded(stash()), id, today), o = b && open(b.profile, b.stash, id, playerBand(b.profile));
+  return o && give(o.drops, () => ({ ...b!.stash, cases: o.cases }), () => b!.profile) ? { drops: o.drops } : null;
+}
+// The first finished match of the day against the AI, won or lost (faucets.cases.firstMatchOfDay): the day's Soft Case,
+// held, on its own day mark (stash.matchDay). true = given and saved, for the results card.
+export const dayCase = (today: string) =>
+  due(stash().matchDay, today) && give(Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n })), s => ({ ...s, matchDay: today }));
+// Fresh Chalk a case gave (owed in the stash) into the daily save (SPEC open call 9), by its own payOnce: the stash
+// first, so a failed write can lose it but never pay it twice. Each one over the cap pays coins (currencies.chalk). Gives
+// the daily state to hold.
+// shortcut: the coins over the cap are written after the two saves and are lost if that write fails; mark them in the stash if players hold full chalk often.
+export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
+  const s = stash(), have = d.chalk.charges + s.chalk, charges = Math.min(CHALK.cap, have), to = { ...d, chalk: { ...d.chalk, charges } };
+  if (!s.chalk || !payOnce({ ...s, chalk: 0 }, s, keepStash, () => ({ saved: save(to) })).saved) return d;
+  if (have > charges) keep({ ...profile(), coins: Math.min(1e9, profile().coins + (have - charges) * CHALK.coins) });
+  return to;
+}
