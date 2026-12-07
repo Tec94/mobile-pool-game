@@ -1,0 +1,54 @@
+// Jack's cheat and cost tools (#260), run from site/ against the live D1 with wrangler (no admin web page):
+//   npm run flags                 the flagged players and their ranked stats, for review
+//   npm run wipe -- <pid>         their ranked ratings (8- and 9-ball) back to the start, off the ranked boards, their stats cleared
+//   npm run ban -- <pid>          no online play: the account's secret id and every login of it (Apple, Google, email),
+//                                 so signing in again on a new install comes back banned; off every board
+//   npm run unban -- <pid>        the ban lifted
+//   npm run costs                 the cost guard's daily projections of the month's bill
+// A pid is the public player id (12 characters, Crockford base32, as the app shows it): checked before it goes in any
+// SQL, and only [0-9A-Z] can pass, so it is safe in the statement. wrangler is run without a shell.
+// "Device" in a ban is the install's account (the secret id): no other device identifier is collected (PRIVACY.md).
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
+import { START } from '../../src/online/rating.ts';
+import { shown } from '../../src/online/names.ts';
+
+const PID = /^[0-9A-HJKMNP-TV-Z]{12}$/; // worker.js PID
+const pidOf = v => { const p = typeof v === 'string' ? v.trim().toUpperCase() : ''; if (!PID.test(p)) throw Error(`not a player id: ${JSON.stringify(v)}`); return p; };
+// The id and the logins of the player with public id p, as rows (kind, key) of bans.
+const keys = p => `SELECT 'id', id FROM players WHERE pid = '${p}' UNION ALL SELECT provider, subject FROM logins WHERE id = (SELECT id FROM players WHERE pid = '${p}')`;
+
+// The SQL of a command for player arg (flags and costs take none); now = ms since 1970, the ban's time. wipe, ban and
+// unban first count the players with that id (done reads it).
+export function sql(cmd, arg, now = Date.now()) {
+  if (['wipe', 'ban', 'unban'].includes(cmd)) return `SELECT COUNT(*) AS n FROM players WHERE pid = '${pidOf(arg)}'; ${change(cmd, pidOf(arg), now)}`;
+  if (cmd === 'flags') return `SELECT a.*, p.name, p.band, p.muted, r8.pts AS pts8, r9.pts AS pts9, EXISTS (SELECT 1 FROM bans WHERE kind = 'id' AND key = p.id) AS banned
+    FROM accuracy a LEFT JOIN players p ON p.pid = a.pid LEFT JOIN ratings r8 ON r8.pid = a.pid AND r8.game = 8 LEFT JOIN ratings r9 ON r9.pid = a.pid AND r9.game = 9
+    WHERE a.flagged IS NOT NULL ORDER BY a.flagged DESC`;
+  if (cmd === 'costs') return 'SELECT day, round(usd, 2) AS usd, alerted FROM costs ORDER BY day DESC LIMIT 62';
+  throw Error(`unknown command: ${cmd}`);
+}
+
+// wipe, ban or unban of player p. The scores triggers take a deleted row out of the board's buckets.
+// shortcut: unban lifts the id and the logins on it now; a banned login that has since moved to another install's id stays
+// banned until that player is unbanned too, look the moved login up in bans if an appeal ever needs it.
+function change(cmd, p, now) {
+  if (cmd === 'wipe') return `UPDATE ratings SET r = ${START.r}, rd = ${START.rd}, vol = ${START.vol}, pts = ${START.r} WHERE pid = '${p}'; DELETE FROM scores WHERE pid = '${p}' AND board LIKE 'ranked%'; DELETE FROM accuracy WHERE pid = '${p}';`;
+  if (cmd === 'ban') return `INSERT OR IGNORE INTO bans (kind, key, at) SELECT *, ${now} FROM (${keys(p)}); DELETE FROM scores WHERE pid = '${p}';`;
+  return `DELETE FROM bans WHERE (kind, key) IN (${keys(p)});`;
+}
+// What a wipe, ban or unban says, from wrangler's JSON: one result a statement, the first sql()'s count.
+export const done = (cmd, arg, out) => `${cmd} ${pidOf(arg)}: ${out[0]?.results?.[0]?.n ? 'done' : 'no such player'}`;
+
+// flags' rows as a table: the mean and spread of the misses (mm) and of the decision times (s), the stats' way of
+// reading them (src/online/accuracy.ts suspect).
+const spread = (sum, sq, n, d) => { const m = sum / n; return n ? `${m.toFixed(d)} ± ${Math.sqrt(Math.max(0, sq / n - m * m)).toFixed(d)}` : '-'; };
+export const report = rows => rows.map(r => ({ pid: r.pid, name: shown(r), flagged: new Date(r.flagged).toISOString().slice(0, 10), shots: r.shots, pots: r.pots,
+  'miss mm': spread(r.off, r.off2, r.pots, 1), decisions: r.n, 's to shoot': spread(r.t, r.t2, r.n, 1), pts8: r.pts8 === null ? null : Math.round(r.pts8), pts9: r.pts9 === null ? null : Math.round(r.pts9), banned: !!r.banned }));
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [cmd, arg] = process.argv.slice(2);
+  const out = execFileSync('wrangler', ['d1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+  const res = JSON.parse(out), rows = res.at(-1)?.results ?? [];
+  if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else console.log(done(cmd, arg, res));
+}

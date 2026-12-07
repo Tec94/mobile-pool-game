@@ -40,13 +40,15 @@ export interface Invite extends Rules { match: string; from: { pid: string; name
 const isInvites = (b: any): b is { invites: Invite[] } => Array.isArray(b?.invites) && b.invites.every((i: any) => typeof i?.match === 'string' && typeof i.from?.pid === 'string'
   && typeof i.from.name === 'string' && [8, 9].includes(i.game) && [1, 2, 3].includes(i.race) && typeof i.callAll === 'boolean' && ['equal', 'own'].includes(i.stats)
   && [undefined, true, false].includes(i.async));
-const GONE: Record<string, string> = { none: 'That invite is gone.' };
+// banned (#260): the account was banned from online play (site/worker.js banned); the match server says the same.
+const BANNED = 'This account cannot play online. To appeal, write to support@runout.win.';
+const GONE: Record<string, string> = { none: 'That invite is gone.', banned: BANNED };
 // The open invites to the player, after turning down (or taking back) the one with code `decline`.
 export const invites = (api: Api, id: string, decline?: string) => post(api, decline ? '/api/invite' : '/api/invites', decline ? { id, decline } : { id }, b => (isInvites(b) ? b.invites : null), GONE);
 // Invite a friend (pid) with these rules, or accept an invite (its code): the code of the match to join.
 export const invite = (api: Api, id: string, act: ({ to: string } & Rules) | { accept: string }) =>
   post(api, '/api/invite', { id, ...act }, b => (typeof b?.match === 'string' && CODE.test(b.match) ? b.match as string : null),
-    'to' in act ? { none: 'Only a friend can be invited.' } : GONE);
+    'to' in act ? { none: 'Only a friend can be invited.', banned: BANNED } : GONE);
 
 // A running turn-by-turn game (#254, POST /api/games): the friend, the rules, mine = it is the player's turn, left = the ms
 // that turn has (null: not started yet, so the host breaks).
@@ -63,7 +65,7 @@ export const report = (api: Api, id: string, pid: string) => post(api, '/api/rep
 // Friend cups (#262, POST /api/cups and /api/cup): the player's cups, after the change when act is given. make answers
 // its new cup's code as made.
 export type CupAct = { make: CupMake } | { accept: string } | { decline: string } | { start: string } | { leave: string };
-const CUP_WHY: Record<string, string> = { none: 'That cup is gone.', few: 'A cup needs 4 players in.', retry: 'Someone just joined or left. Try again.', self: 'That is you.' };
+const CUP_WHY: Record<string, string> = { banned: BANNED, none: 'That cup is gone.', few: 'A cup needs 4 players in.', retry: 'Someone just joined or left. Try again.', self: 'That is you.' };
 const isCups = (b: any): b is { cups: CupView[]; cup?: string } => Array.isArray(b?.cups) && b.cups.every(isCupView) && (b.cup === undefined || CODE.test(b.cup));
 export const cups = (api: Api, id: string, act?: CupAct) => post(api, act ? '/api/cup' : '/api/cups', { id, ...act }, b => (isCups(b) ? b : null),
   act && 'make' in act ? { ...CUP_WHY, none: 'Only your friends can be in your cup.' } : CUP_WHY);
