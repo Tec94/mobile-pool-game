@@ -144,7 +144,7 @@ async function read(body, max = MAX) {
 // the id to a second device. Ids and codes are Crockford base32 (no I L O U); lower case is taken and made upper case.
 // The id is only ever in a body: invocation logs keep URLs.
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
-const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // settings are per device: never synced
+const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament', 'stash']; // settings are per device: never synced
 // 256 KB: a maxed save is 27 KB at 3 years and the Daily history adds about 7 KB a year.
 // A weekly score is up to 17 plays (src/online/week.ts run) of about 200 bytes each at full precision.
 const SAVE_MAX = 256 * 1024, SMALL = 1024, SCORE_MAX = 8 * 1024, CODE_MS = 10 * 60 * 1000, HOUR = 3600000, DAY = 24 * HOUR;
@@ -176,9 +176,11 @@ const banned = (DB, id) => DB.prepare(`SELECT ${BANNED('?1')} AS k`).bind(id).fi
 const LIMITS = { '/api/redeem': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
 const batch = async (DB, list) => { if (!list.length) return []; const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
-// Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
-const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === FILES.length
-  && FILES.every(k => d[k] === null || (typeof d[k] === 'string' && isJson(d[k])));
+// Exactly the game's files, each its JSON text or null: a load then never hands the app something it cannot read. An app
+// from before the stash (src/progress/stash.ts) sends no stash: missing is null, so its push keeps the stored stash.
+const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).every(k => FILES.includes(k))
+  && FILES.every(k => (k === 'stash' ? d[k] ?? null : d[k]) === null || (typeof d[k] === 'string' && isJson(d[k])));
+const all = d => Object.fromEntries(FILES.map(k => [k, d[k] ?? null]));
 // A null file keeps the stored one (a device that never opened Daily must not wipe it), inside the same statement as the rev check.
 const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(data, '$.${k}'))`).join(', ')})`;
 
@@ -236,12 +238,12 @@ async function saves(req, env, ctx) {
     if (!Number.isSafeInteger(rev) || rev < 0 || !files(data)) return say({ error: 'body' }, 400);
     const at = new Date(now).toISOString();
     // D1 has no transaction a worker can hold open: the rev check and the write are one statement, so two devices never both win.
-    if ((await run(DB.prepare(`UPDATE saves SET rev = rev + 1, data = ${MERGE}, updated_at = ? WHERE id = ? AND rev = ?`).bind(...FILES.map(k => data[k]), at, id, rev))).meta.changes) return say({ rev: rev + 1 });
+    if ((await run(DB.prepare(`UPDATE saves SET rev = rev + 1, data = ${MERGE}, updated_at = ? WHERE id = ? AND rev = ?`).bind(...FILES.map(k => data[k] ?? null), at, id, rev))).meta.changes) return say({ rev: rev + 1 });
     let row = await stored(id);
     if (!row) {
       if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
       if (await deleted(DB, id, body.again)) return say(DELETED, 410);
-      if ((await run(DB.prepare(`INSERT INTO saves (id, rev, data, updated_at) SELECT ?, 1, ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(id, JSON.stringify(data), at, id))).meta.changes) return say({ rev: 1 });
+      if ((await run(DB.prepare(`INSERT INTO saves (id, rev, data, updated_at) SELECT ?, 1, ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(id, JSON.stringify(all(data)), at, id))).meta.changes) return say({ rev: 1 });
       row = await stored(id); // another device made the row between the two statements (none: deleted meanwhile, a 503)
     }
     return row ? say(row, 409) : say({ error: 'db' }, 503);

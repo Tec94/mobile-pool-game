@@ -12,7 +12,7 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
-import { award, keep, matchLeft, payRun, profile, profileDamaged, resetProfile, unlockCue } from './src/progress';
+import { award, damagedSaves, keep, matchLeft, payRun, profile, profileDamaged, resetProfile, unlockCue } from './src/progress';
 import { starter } from './src/progress/profile';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
 import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor } from './src/scenarios/scenarios';
@@ -107,7 +107,7 @@ function Root({ full }: { full: boolean }) {
   const [hurt, setHurt] = useState({ learn: learnFile.damaged, stars: starFile.damaged });
   // Lessons or stars started again while the profile is kept pay nothing (Profile.repaid): the profile has their pay.
   // done and stars are empty in memory while their file is damaged.
-  const startFresh = () => setHurt(startAgain(hurt, profileDamaged(), { reset: resetProfile, learn: () => saveDone([]), stars: () => saveStars({}),
+  const startFresh = () => setHurt(startAgain(hurt, damagedSaves(), { reset: resetProfile, learn: () => saveDone([]), stars: () => saveStars({}),
     mark: k => { const p = profile(); return keep({ ...p, repaid: [...new Set([...(p.repaid ?? []), ...k])] }); } }));
   const repaid = (k: 'learn' | 'stars') => !!profile().repaid?.includes(k);
   const play = (i: number) => open('scenario', () => { setScen(i); show('scenario'); });
@@ -247,6 +247,6 @@ function Root({ full }: { full: boolean }) {
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
       : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onMatch={played} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} />}
   </>;
 }

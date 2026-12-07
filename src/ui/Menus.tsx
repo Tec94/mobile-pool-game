@@ -17,15 +17,15 @@ import { SettingsPage } from './screens/SettingsPage';
 import { SignIn } from './screens/SignIn';
 import { Setup } from './screens/Setup';
 import { Tournament, type TourProps } from './screens/Tournament';
-import { ChalkCount } from './shell';
 
 export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online'; // setup = quick match, pass = pass and play
 // match = pass and play, ai = quick match against the AI
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
 export interface ScenarioProps { stars: Stars; play: (scenario: number) => void }
-// unread = the alert for saved files that could not be read and are kept ('' = none); startFresh = the player chose to start again over them
-export interface SaveProps { unread: string; startFresh: () => void }
+// unread = the alert for saved files that could not be read and are kept ('' = none); startFresh = the player chose to start again over them;
+// diamondsOnly = the stash is damaged and the profile is not, so Start again keeps the coins, XP and cues
+export interface SaveProps { unread: string; startFresh: () => void; diamondsOnly: boolean }
 // full = the unlock (or purchases off); wall = open what, or the paywall when it is locked; leave = the paywall closes (bought: go on to what was opened)
 export interface UnlockProps { full: boolean; wall: (what: What, then: () => void) => void; leave: (bought: boolean) => void }
 export interface DailyProps { daily: Daily; today: string; day: string; playDay: (day: string) => void; arm: (on: boolean) => void }
@@ -35,11 +35,7 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 // playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game
 type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; screen: Screen };
 export function Menus(p: All) {
-  return <ChalkCount.Provider value={p.daily.chalk.charges}>{page(p)}</ChalkCount.Provider>;
-}
-
-function page(p: All) {
-  const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, full, wall, leave } = p;
+  const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
   if (screen === 'tour') return <Tournament {...p} />;
   if (screen === 'settings') return <SettingsPage set={set} change={change} go={go} />;
   if (screen === 'account') return <Account go={go} />;
@@ -51,5 +47,5 @@ function page(p: All) {
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} full={full} />;
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;
   if (screen === 'calendar') return <Calendar go={go} daily={daily} today={today} day={day} playDay={playDay} />;
-  return <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} full={full} />;
+  return <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} diamondsOnly={diamondsOnly} full={full} />;
 }

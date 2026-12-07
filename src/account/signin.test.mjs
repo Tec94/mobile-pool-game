@@ -7,7 +7,7 @@ import { sendCode, signIn } from './signin.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
 const ID = 'A'.repeat(26), ID2 = 'B'.repeat(26), prof = xp => JSON.stringify({ xp });
-const bundle = (o = {}) => ({ profile: null, scenarios: null, daily: null, learn: null, tournament: null, ...o });
+const bundle = (o = {}) => ({ profile: null, scenarios: null, daily: null, learn: null, tournament: null, stash: null, ...o });
 // A phone: files by name, the account, the server's answers in order, and what was taken (adopt).
 function phone(files = {}, acc = {}, answers = []) {
   const disk = { ...files }, calls = [], taken = [], s = { a: { v: 1, id: ID, full: false, rev: 3, dirty: false, sync: true, ...acc } };
