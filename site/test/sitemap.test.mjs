@@ -28,3 +28,8 @@ test('every page has a title and a description of at most 160 characters', () =>
     assert.ok(d && d[1].length <= 160, `${f}: description missing or over 160 characters`);
   }
 });
+test('the account deletion page (#259, Google Play\'s deletion link) is at runout.win/delete, in the sitemap, linked from Support', () => {
+  assert.ok(pages.includes('delete.html'));
+  assert.ok(locs.includes('https://runout.win/delete'));
+  assert.match(read('support.html'), /<a href="\/delete">/);
+});
