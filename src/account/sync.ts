@@ -25,7 +25,7 @@ export function syncer(d: Deps) {
     const t = d.load('account');
     me = A.readAccount(t, () => A.makeId(d.random(26)));
     if (t === null) d.save('account', me);
-    if (me.rev && A.readBundle(io.load).damaged) { const z: A.Account = { ...me, rev: 0, dirty: true }; if (!io.keep(z)) me = z; }
+    if (me.rev && A.readBundle(io.load).damaged) hold({ ...me, rev: 0, dirty: true });
     return me;
   };
   const io: A.Io = {
@@ -45,14 +45,15 @@ export function syncer(d: Deps) {
       } catch { return null; } finally { d.cancel(late); }
     },
   };
-  // Merged: sync off, so nothing calls the server for it again; in memory even when the account cannot be saved.
-  const merged = () => { const m: A.Account = { ...account(), merged: true, sync: false }; if (!io.keep(m)) me = m; };
+  const hold = (a: A.Account) => { if (!io.keep(a)) me = a; }; // in memory even when the account cannot be saved
+  // Merged: sync off, so nothing calls the server for it again.
+  const merged = () => hold({ ...account(), merged: true, sync: false });
   // Deleted (#259): signed out with sync off, and Online asks the terms again, as after Delete account here.
-  const deleted = () => { const m = A.cleared(account()); if (!io.keep(m)) me = m; d.save('online', { ...JSON.parse(d.load('online') ?? 'null'), terms: 0 }, false); };
+  const deleted = () => { hold(A.cleared(account())); d.save('online', { ...JSON.parse(d.load('online') ?? 'null'), terms: 0 }, false); };
   // An answer for this id: 410 = dropped at a sign-in, or deleted; a call that sent again and went through brought it back.
   const heard = (status: number, error: unknown, again: boolean) => {
     if (status === 410) { if (error === 'deleted') deleted(); else merged(); }
-    else if (again && status === 200) { const { deleted: _, ...a } = account(); if (!io.keep(a)) me = a; }
+    else if (again && status === 200) { const { deleted: _, ...a } = account(); hold(a); }
   };
   const tapped = <T,>(f: () => Promise<T>) => queue(async () => { tap = true; try { return await f(); } finally { tap = false; } });
   // One call at a time, in order: a push still out cannot land after a delete or a new id.
@@ -80,7 +81,7 @@ export function syncer(d: Deps) {
     account, wake, stuck: () => stuck, keep: io.keep, // keep: the unlock caches full and turns sync on (src/account/unlock.ts)
     onPulled: (f: () => void) => { remount = f; },
     // saveJson's mark: dirty in memory even when the account cannot be saved, so this session still pushes it.
-    stale: () => { const a = account(); if (!a.dirty && !io.keep({ ...a, dirty: true })) me = { ...a, dirty: true }; if (a.sync) later(); },
+    stale: () => { const a = account(); if (!a.dirty) hold({ ...a, dirty: true }); if (a.sync) later(); },
     // A menu or a table is on screen (App.tsx): back on a menu, what was put off runs.
     onMenu: (on: boolean) => {
       menu = on;
