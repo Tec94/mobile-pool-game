@@ -4,7 +4,7 @@
 import { CUES, type CueId } from './cues.ts';
 import { CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
 import { maxStats } from './mastery.ts';
-import { type Profile, unlock } from './profile.ts';
+import { FEATS, featCount, type Profile, unlock } from './profile.ts';
 import type { Stash } from './stash.ts';
 
 export const cueLevel = (s: Pick<Stash, 'levels'>, id: CueId) => s.levels[id] ?? 1;
@@ -39,8 +39,13 @@ type Both = { profile: Profile; stash: Stash } | null;
 export function levelUp(p: Profile, s: Stash, id: CueId): Both {
   const need = nextLevel(s, id);
   if (!p.owned.includes(id) || !need || piecesOf(p, s, id) < need.pieces || p.coins < need.coins) return null;
-  const t = spend(s, id, need.pieces);
-  return { profile: { ...p, coins: p.coins - need.coins }, stash: { ...t, levels: { ...t.levels, [id]: cueLevel(s, id) + 1 } } };
+  const t = spend(s, id, need.pieces), q = { ...p, coins: p.coins - need.coins }, u = { ...t, levels: { ...t.levels, [id]: cueLevel(s, id) + 1 } };
+  // Tuningmaxxing: its cue for the count reached (again, if a save lost it), its pieces if owned when the count is passed.
+  const full = featCount(q, 'tuning', u) >= FEATS.tuning.count, maxxed = FEATS.tuning.cue;
+  if (full && !q.owned.includes(maxxed)) return { profile: unlock(q, maxxed), stash: u };
+  if (!full || featCount(p, 'tuning', s) >= FEATS.tuning.count) return { profile: q, stash: u };
+  const r = addPieces(u, maxxed, unlockPieces(maxxed), true);
+  return { profile: r.coins ? { ...q, coins: Math.min(1e9, q.coins + r.coins) } : q, stash: r.stash };
 }
 // A cue not owned, for its rarity's unlock count of pieces. The old ways (a price, a feat, a level, lessons) stay.
 export function pieceUnlock(p: Profile, s: Stash, id: CueId): Both {

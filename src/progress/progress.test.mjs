@@ -215,13 +215,18 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(readProfile(null).mastery, {}, 'no save: no mastery');
   ok('a saved mastery is read defensively');
 }
-{ // Tuningmaxxing: every tuning step paid on 3 cues gives the Maxxed
-  const ids = ['house', 'ironwood', 'ratchet'], max = (p, id) => ['power', 'power', 'aim', 'aim'].reduce((q, s) => tuneUp(q, id, s), p);
-  let p = { ...NEW, coins: 1e5, owned: ids, mastery: Object.fromEntries(ids.map(id => [id, { xp: 5000, power: 0, spin: 0, aim: 0, paid: 0 }])) };
-  p = max(max(p, 'house'), 'ironwood'); eq([featCount(p, 'tuning'), p.owned.includes('maxxed')], [2, false], '2 cues maxed: not yet');
-  p = max(p, 'ratchet'); eq([featCount(p, 'tuning'), p.owned.at(-1), p.coins], [3, 'maxxed', 1e5 - 13500], 'the 3rd gives the Maxxed, for 13,500 coins of tuning');
-  eq(featCount(tuneDown(p, 'house', 'aim'), 'tuning'), 3, 'a point taken off does not undo it');
-  eq(readProfile(JSON.stringify({ ...p, owned: ids })).owned.includes('maxxed'), true, 'a save that lost the Maxxed gets it back'); eq(featName('tuning'), 'Tuningmaxxing', 'the feat under its meme name');
+{ // Tuningmaxxing: 3 cues at level 6 or higher gives the Maxxed (it was every tuning step paid on 3 cues)
+  const ids = ['house', 'ironwood', 'ratchet'], { readStash } = await import('./stash.ts'), { levelUp } = await import('./levels.ts');
+  const st = levels => ({ ...readStash(null), levels, pieces: { house: 99, ironwood: 99, ratchet: 99 } });
+  const p = { ...NEW, coins: 1e5, owned: ids }, s = st({ house: 6, ironwood: 6, ratchet: 5 });
+  eq([featCount(p, 'tuning', s), featCount(p, 'tuning', st({ house: 9, ironwood: 7 }))], [2, 2], '2 cues at level 6: not yet');
+  const up = levelUp(p, s, 'ratchet');
+  eq([featCount(up.profile, 'tuning', up.stash), up.profile.owned.at(-1), up.profile.coins], [3, 'maxxed', 1e5 - 2000], 'the 3rd cue\'s level 6 gives the Maxxed');
+  const own = levelUp({ ...p, owned: [...ids, 'maxxed'] }, s, 'ratchet');
+  eq([own.stash.pieces.maxxed, own.profile.owned.length], [15, 4], 'the Maxxed owned already: its 15 pieces instead (levels.alreadyOwned)');
+  eq(levelUp(up.profile, { ...up.stash, levels: { ...up.stash.levels, ratchet: 6 }, pieces: { house: 99 } }, 'house').stash.pieces.maxxed, undefined, 'passed before: no more pieces');
+  eq(levelUp({ ...p, owned: ids }, st({ house: 6, ironwood: 7, ratchet: 9 }), 'house').profile.owned.includes('maxxed'), true, 'a save that lost the Maxxed gets it back at its next level-up');
+  eq([featCount(p, 'tuning'), featName('tuning')], [0, 'Tuningmaxxing'], 'no stash, no count; the feat under its meme name');
   ok('Tuningmaxxing gives the Maxxed');
 }
 { // a save from before the cue redesign: each old cue becomes a new cue or coins

@@ -32,14 +32,14 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
     if (p.cue === id) return 'In use';
     if (p.owned.includes(id)) return `${st.power}·${st.spin}·${st.aim}`;
     if (c.price !== undefined) return c.price.toLocaleString('en-US');
-    if (f) return `${featCount(p, f)}/${FEATS[f].count}`;
+    if (f) return `${featCount(p, f, s)}/${FEATS[f].count}`;
     if (c.level) return `Level ${c.level}`;
     return id === 'surveyor' ? `${done.length}/${PENCIL_AT} lessons` : 'Locked';
   };
   const rack = cueRack(p.owned), id = rack[up], c: CueInfo = CUES[id], owned = p.owned.includes(id), use = p.cue === id;
   // What gets a cue not yet owned: the first of it names the locked button.
   const f = c.feat as FeatId | undefined, need = owned ? [] : [
-    f && `${featName(f)} ${featCount(p, f)}/${FEATS[f].count}`, c.level && `Reach level ${c.level}`, c.get && (id === 'surveyor' ? `${done.length}/${PENCIL_AT} lessons` : c.get),
+    f && `${featName(f)} ${featCount(p, f, s)}/${FEATS[f].count}`, c.level && `Reach level ${c.level}`, c.get && (id === 'surveyor' ? `${done.length}/${PENCIL_AT} lessons` : c.get),
   ].filter((x): x is string => !!x).slice(0, 2), fits = !!need[0] && need[0].length <= 20; // a longer need would not fit the button
   const cta = owned ? { label: use ? 'In use' : 'Use', name: use ? `${c.name}, in use` : `Use ${c.name}`, off: use, slim: use, onPress: () => put(select(p, id)) }
     : c.price !== undefined ? { label: p.coins < c.price ? `${c.price.toLocaleString('en-US')} · ${(c.price - p.coins).toLocaleString('en-US')} short` : `Buy ${c.price.toLocaleString('en-US')}`, name: p.coins < c.price ? `${c.name} costs ${c.price} coins, ${c.price - p.coins} more than you have` : `Buy ${c.name} for ${c.price} coins`, off: p.coins < c.price, slim: p.coins < c.price, quiet: true,
