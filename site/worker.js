@@ -1684,7 +1684,8 @@ export default {
   // season has its points kept as that season's badge, then soft-reset to half as far from 1500, the ranked board's
   // score first, while the row still has its old points. The rating itself is kept. Both only change anything on a
   // Monday (on other days nothing is that old), so they run every day: a Monday missed heals the next day, once.
-  // And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
+  // The rated pairs of days before yesterday go: a pair is looked up for today, and for yesterday by a result written
+  // late (rated). And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
   // a failure of any fails the run, so it is seen.
   async scheduled(controller, env) {
     const DB = env.DB, now = controller.scheduledTime, last = `week:${weekKey(now - WEEK)}`, season = seasonOf(now);
@@ -1692,7 +1693,8 @@ export default {
     const done = await Promise.allSettled([batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
       batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
       DB.prepare(`UPDATE scores SET score = (SELECT round(1500 + (r.pts - 1500) / 2) ${old}) WHERE board LIKE 'ranked%' AND EXISTS (SELECT 1 ${old})`).bind(season),
-      DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)]), guard(env, now)]);
+      DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)]),
+      run(DB.prepare('DELETE FROM rated WHERE day < ?').bind(new Date(now - DAY).toISOString().slice(0, 10))), guard(env, now)]);
     for (const r of done) if (r.status === 'rejected') throw r.reason;
   },
   async fetch(req, env, ctx) {

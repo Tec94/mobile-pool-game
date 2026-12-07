@@ -205,3 +205,10 @@ test('the month is asked in two spans, as GraphQL answers up to 30 days a query 
   // 16 M requests and 15 M: 31 M, 21 M past the inclusion at $0.30 a million.
   assert.equal(s.DB.db.prepare('SELECT round(usd, 2) AS usd FROM costs').get().usd, 11.3);
 });
+
+test('the daily cron drops the rated pairs of days before yesterday: only today\'s and a result written late for yesterday read them', async t => {
+  const s = await setup(t);
+  for (const day of ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']) s.DB.db.prepare("INSERT INTO rated (a, b, game, day, code) VALUES ('A', 'B', 8, ?, 'C')").run(day);
+  await s.cron();
+  assert.deepEqual(s.DB.db.prepare('SELECT day FROM rated ORDER BY day').all().map(r => r.day), ['2026-12-15', '2026-12-16']);
+});
