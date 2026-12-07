@@ -108,6 +108,7 @@ export function migrate(p: Profile, s: Stash): { profile: Profile; stash: Stash;
     const bank = (paid: number, xp: number) => Math.max(Math.floor(xp / per), piecesBetween(id, lvOf(paid), M.level[Math.min(points({ ...m, xp }), stats)]));
     const paid = moved[id] ?? 0, xp = movedXp[id] ?? 0, given = Math.max(paid, receipt[id] ?? 0);
     // Steps that raise no level (it was bought here with coins already) come back at their full price, what the old app took.
+    // shortcut: steps an old app sells that raise a cue only partly above a level bought here pay for the bought levels again (up to 2,500 coins on one cue: level 5 here, 4 steps there), pay back the steps' price less the coins of the levels they raise if a player reports it.
     const price = lvOf(m.paid) > cueLevel(s, id) ? back : M.noStatBack;
     if (m.paid > given) { coins += Math.max(0, price[m.paid] - price[given]); receipt[id] = m.paid; any = paidMore = true; }
     if (m.paid <= paid && m.xp <= xp) continue;
