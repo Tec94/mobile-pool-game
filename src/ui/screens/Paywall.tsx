@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { cloud, unlock } from '../../account/device';
 import type { Bought, Offer, What } from '../../account/unlock';
 import { addDays, dayKey, weekday } from '../../daily/daily';
@@ -35,10 +36,11 @@ const NONE = 'No purchase found on this account';
 // paywall opens the checkout as soon as it has the price, once a page load.
 export const checkoutLink = { state: Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('checkout') ? 'open' as const : null as 'open' | 'buy' | null };
 type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
+const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1); // same curve as src/ui/motion.ts EASE_OUT (motion-polish)
 const GOLD = MEDALS[3], TALL = 26, SLIM = 16; // TALL, SLIM: the button's label sizes before it shrinks to fit
 
 export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
-  const { land, side, pad, width, height } = useFrame(), w = usePanel(width >= 1000);
+  const { land, side, pad, width, height } = useFrame(), w = usePanel(width >= 1000), still = useReducedMotion();
   // offer: undefined = asking the store, null = it has none to sell now, offline = no answer (a tap asks again)
   const [offer, setOffer] = useState<Offer | null | 'offline'>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
   const ask = () => { setOffer(undefined); unlock.offer().then(setOffer); };
@@ -52,7 +54,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const buy = async (o: Offer) => {
     setBusy('buy'); setSay(null);
     const r = await unlock.buy(o); setBusy('');
-    if (r === 'done') web ? setKeyed(true) : goOn();
+    if (r === 'done') { feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); web ? setKeyed(true) : goOn(); } // the one delight: a purchase is rare
     else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]!, calm: r === 'pending' });
   };
   const restore = async () => {
@@ -98,15 +100,17 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
     return <View style={[styles.row, { gap: 8 }]}><BallArt n={1} size={s} /><Txt style={[styles.vs, { color: inkOn(MODE.pass) }]}>vs</Txt><BallArt n={2} size={s} /></View>;
   };
   const cols = land ? 3 : 2, inner = Math.min(...Object.values(room).map(r => r.w)), tt = inner < Infinity ? Math.max(14, Math.min(24, inner / 7.5)) : 19;
-  const tile = (g: Give) => { const [label, paint] = TILE[g]; return (
-    <View key={g} style={styles.fill}>
+  const tile = (g: Give, i: number) => { const [label, paint] = TILE[g]; return (
+    // Entry: the tiles settle in reading order, once, while the button already takes a press; nothing moves after.
+    // Reduced motion: all fade in together, with no scale.
+    <Animated.View key={g} style={[styles.fill, { animationName: still ? FADE : SETTLE, animationDuration: '200ms', animationDelay: `${still ? 0 : i * 35}ms`, animationTimingFunction: EASE_OUT, animationFillMode: 'backwards' }]}>
       <Slab paint={paint} style={styles.fill} face={styles.tile}>
         <Txt numberOfLines={3} style={[styles.tileTitle, { fontSize: tt, lineHeight: tt * 1.1, color: inkOn(paint) }]}>{label}</Txt>
         <View style={styles.art} onLayout={fit(g)}>{room[g] && pic(g, room[g]!)}</View>
       </Slab>
-    </View>
+    </Animated.View>
   ); };
-  const grid = [0, 1, 2].slice(0, 6 / cols).map(r => <View key={r} style={styles.line}>{gives.slice(r * cols, r * cols + cols).map(tile)}</View>);
+  const grid = [0, 1, 2].slice(0, 6 / cols).map(r => <View key={r} style={styles.line}>{gives.slice(r * cols, r * cols + cols).map((t, i) => tile(t, r * cols + i))}</View>);
 
   // The one gold button. A state that is not a call to act (slim) is a dark slab of the same height, so nothing jumps.
   // Its label shrinks to fit on one line, the store's long price strings too (the web has no adjustsFontSizeToFit);
@@ -160,6 +164,7 @@ function Quiet({ label, go, name, off, onPress }: { label: string; go: string; n
   );
 }
 
+const SETTLE = { from: { opacity: 0, transform: [{ scale: 0.97 }] } }, FADE = { from: { opacity: 0 } };
 const styles = StyleSheet.create({
   body: { flex: 1, paddingTop: 10, gap: 14 },
   head: { fontFamily: FONT.display, fontSize: 30, lineHeight: 33, color: C.chalk, letterSpacing: -0.5 },
