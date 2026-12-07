@@ -20,7 +20,7 @@ const inside = (parts, w, h, name, y = 0) => parts.forEach((q, i) => {
   assert.ok(l >= 0 && t >= y && r <= w && b <= y + h, `${name} part ${i} [${[l, t, r, b].map(v => v.toFixed(1))}] stays in ${w} x ${h} from y ${y}`);
 });
 
-const wild = r => piece([RARITY[r].face, RARITY[r].lip], RARITY[r].ink);
+const wild = r => piece([RARITY[r].face, RARITY[r].lip], true);
 { for (const [id, parts] of Object.entries(MARKS)) { inside(parts, 48, 48, id); inside(ringed(id, parts), 48, 48, 'ringed ' + id); }
   inside(piece(), 48, 48, 'piece'); inside(ringed('piece', piece()), 48, 48, 'ringed piece');
   RARITY.forEach((_, r) => inside(wild(r), 48, 48, 'wild ' + r));

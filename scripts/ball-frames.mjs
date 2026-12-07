@@ -162,7 +162,7 @@ for (const land of [true, false]) for (const [k, art] of ['sixseven', 'marble'].
       c.save(); if (sh) c.translate(...sh); c.drawPath(Skia.Path.MakeFromSVGString(d), paint); c.restore(); }
     c.restore(); };
   c.drawColor(Skia.Color(C.menu)); c.scale(dpr, dpr);
-  const rows = [...Object.entries(MARKS), ['piece', piece()], ...RARITY.map((t, r) => ['piece', piece([t.face, t.lip], t.ink), t.lip])];
+  const rows = [...Object.entries(MARKS), ['piece', piece()], ...RARITY.map((t, r) => ['piece', piece([t.face, t.lip], true), t.lip])];
   const cream = Skia.Paint(); cream.setColor(Skia.Color(CREAM[0])); c.drawRect(Skia.XYWHRect(156, 4, 52, rows.length * 52), cream);
   rows.forEach(([id, parts, lip], i) => { [13, 20, 24, 48].reduce((x, s) => (put(parts, s, x, 8 + i * 52), x + s + 12), 8);
     put(ringed(id, parts, lip), 13, 162, 8 + i * 52); put(ringed(id, parts, lip), 20, 182, 8 + i * 52); });

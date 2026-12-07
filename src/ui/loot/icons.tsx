@@ -16,10 +16,11 @@ const Pic = ({ uri, w, h = w }: { uri: string | null; w: number; h?: number }) =
 export const Mark = ({ id, size, ring }: { id: keyof typeof MARKS; size: number; ring?: boolean }) =>
   <Pic uri={uriOf(`${id} ${ring ? 'ring' : ''}`, size, ring ? ringed(id, MARKS[id]) : MARKS[id])} w={size} />;
 // Piece, caseLayer and CaseArt: only the gallery uses them today; the rarity slot, drop tiles and the case reveal will.
-// No rarity: the plain cue piece; 0 to 3: the wild piece of that tier, ringed in its own lip.
-export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; ring?: boolean }) => {
-  const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], r.ink) : piece();
-  return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring ? 'ring' : ''}`, size, ring ? ringed('piece', parts, r?.lip) : parts)} w={size} />;
+// No rarity: the plain cue piece; 0 to 3: the wild piece of that tier. ring: true = ringed in its own lip (a wild
+// piece: its tier's lip), a colour = ringed in that colour.
+export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; ring?: boolean | string }) => {
+  const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], true) : piece();
+  return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring || ''}`, size, ring ? ringed('piece', parts, typeof ring === 'string' ? ring : r?.lip) : parts)} w={size} />;
 };
 
 // One layer of a case on the whole CASE box, size pt wide, for a case that moves its layers apart: lay each image out at

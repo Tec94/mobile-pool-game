@@ -1,11 +1,11 @@
-// The loot kit v4 (/mnt/project-files/loot-kit/proto/v4/kit.mjs): every mark as flat SVG path parts. Pure data, so
+// The loot kit v5 (/mnt/project-files/loot-kit/proto/v5/kit.mjs): every mark as flat SVG path parts. Pure data, so
 // src/ui/loot/marks.test.mjs and scripts/ball-frames.mjs read it; src/ui/loot/icons.tsx draws it.
 // A part = [d, fill (null = the colour asked for), stroke width (0 = filled), [dx, dy] shift, min size, max size]:
 // drawn when min <= size in pt < max.
 // House style: flat faces, one darker copy as a lip (objects: down-right, like the balls' shadow; cases: straight down,
 // like a slab), one highlight tick, no gradients, no blur.
 import type { CaseId } from '../../progress/loot.ts';
-import { C, CREAM, DARK, MODE } from '../../theme.ts';
+import { C, CREAM, MODE } from '../../theme.ts';
 
 export type Part = readonly [d: string, fill: string | null, sw?: number, shift?: readonly [number, number], min?: number, max?: number];
 // The parts drawn at size pt.
@@ -15,16 +15,16 @@ const rr = (x: number, y: number, w: number, h: number, r: number) => r ? `M${x 
 const poly = (...p: [number, number][]) => 'M' + p.map(([x, y]) => `${x} ${y}`).join('L') + 'z';
 const rhomb = (x: number, y: number, w: number, h: number) => poly([x - w / 2, y], [x, y - h / 2], [x + w / 2, y], [x, y + h / 2]);
 
-const GOLD = [C.gold, '#B8901A'], BLUE = MODE.daily, NAVY = '#1D4C8C', PEARL = C.chalk, INK = C.ink, TICK = '#FFFFFFBF', GOLD_INK = '#8A6A10';
+const GOLD = [C.gold, '#B8901A'], BLUE = MODE.daily, NAVY = '#1D4C8C', PEARL = C.chalk, INK = C.ink, TICK = '#FFFFFFBF', GOLD_INK = '#6E540C';
 const D = [2.5, 2.5] as const; // an object's lip: down-right
 
-// Coins: a gold disc with the rack (a triangle) in gold ink (3:1 on the disc), so it is never the 1-ball. Under 20 pt
-// the rack is wider and the ring is gone: the coin is never a bare dot.
-const RACK = poly([22, 15.5], [28.5, 26.5], [15.5, 26.5]), RACK_S = poly([22, 12.5], [31, 28], [13, 28]), DISC = circ(22, 22, 19);
+// Coins: a gold disc with the rack (the triangle frame) in gold ink (4:1 on the disc), so it is never the 1-ball and
+// never an arrow. Under 20 pt the rack is solid and wider and the ring is gone: the coin is never a bare dot.
+const RACK = poly([22, 13.6], [30.6, 27.6], [13.4, 27.6]), RACK_S = poly([22, 12.5], [31, 28], [13, 28]), DISC = circ(22, 22, 19);
 const coin: Part[] = [
   [DISC, GOLD[1], 0, D], [DISC, GOLD[0]],
   [circ(22, 22, 13.5), GOLD[1], 2.2, , 20],
-  [RACK, GOLD_INK, 0, , 20], [RACK, GOLD_INK, 2, , 20],
+  [RACK, GOLD_INK, 3, , 20],
   [RACK_S, GOLD_INK, 0, , 0, 20], [RACK_S, GOLD_INK, 1.6, , 0, 20],
   ['M8.4 12.6 12.6 8.4', TICK, 2.6, , 20],
 ];
@@ -47,11 +47,13 @@ const chev = (y: number) => poly([7, 20 + y], [23, 6 + y], [39, 20 + y], [39, 28
 const xp: Part[] = [[chev(0), GOLD[1], 0, D], [chev(13), GOLD[1], 0, D], [chev(0), GOLD[0]], [chev(13), GOLD[0]]];
 export const MARKS = { coin, diamond, chalk, xp };
 // A cue piece: a snapped length of butt, splintered end down-left, joint ring up-right. body = [face, lip].
+// A wild piece (any cue of a tier) takes the tier's colours and two more signs that are not colour: a chalk keyline
+// all round it and a chalk band where the plain piece has a dark one.
 const pieceBar = poly([5.76, 33.76], [11.42, 32.34], [10.71, 36.59], [16.01, 35.53], [15.65, 40.83], [42.24, 14.24], [33.76, 5.76]);
-const MAPLE = ['#E3BE85', '#B08A52'] as const;
-export const piece = ([face, lip]: readonly [string, string] = MAPLE, band: string = C.sight): Part[] => [
-  [pieceBar, lip, 0, D], [pieceBar, face],
-  [poly([14.16, 25.36], [19.76, 19.76], [28.24, 28.24], [22.64, 33.84]), band, 0, , 14],
+export const MAPLE = ['#E3BE85', '#B08A52'] as const;
+export const piece = ([face, lip]: readonly [string, string] = MAPLE, wild = false): Part[] => [
+  [pieceBar, lip, 0, D], ...(wild ? [[pieceBar, PEARL, 3] as const] : []), [pieceBar, face],
+  [poly([14.16, 25.36], [19.76, 19.76], [28.24, 28.24], [22.64, 33.84]), wild ? PEARL : C.sight, 0, , 14],
   [poly([29.56, 9.96], [31.52, 8], [40, 16.48], [38.04, 18.44]), PEARL, 0, , 20],
 ];
 // On a light face (cream, gold) a mark's own lip is not enough: ringed() puts a darker ink all round it (3:1 or more).
@@ -60,16 +62,19 @@ export const ringed = (id: keyof typeof EDGE, parts: readonly Part[], lip = EDGE
 
 // Cue cases (the chests), seen from above in a 96 x 76 box (CASE). A cue case is long and thin: the body is 88 x 18.
 // It lies at y 40 to 58 with its handle on the long front edge; the open lid lies back above the hinge (y 16 to 34).
-// The tier is the shape: Soft = a round-ended bag with a zip, Hard = a box with corner caps, two latches and the two
-// halves of a cue pressed into its lid, Tour = the same with cream end blocks that stand proud, two bands and two
-// handles, in the tournament's red.
-// shut, open = [y, height] of the still pictures; lid, inside, latch = the y each moving layer turns about.
+// A shut case is the picture of y 36 to 68 (CASE.shut), an open one of y 12 to 68. The tier is the shape and the
+// lightness: Soft = a pale canvas bag with round ends and a zip, Hard = a tan box with corner caps, two latches and the
+// two halves of a cue pressed into its lid, Tour = the tournament's red with cream end blocks that stand proud, two
+// bands, a piping along both long edges and two handles.
+// shut, open = [y, height] of the still pictures; lid, inside = the hinge line both turn about, halfway between the open
+// lid and the shell; latch = the y a latch turns about.
 const BY = 40, BH = 18, LY = BY - BH - 6;
-export const CASE = { w: 96, h: 76, shut: [36, 32], open: [12, 56], lid: BY, inside: LY + BH, latch: BY + BH - 1 } as const;
-export const CASES: Record<CaseId, { name: string; face: string; lip: string; trim: string; lining: string; groove: string; r: number }> = {
-  soft: { name: 'Soft Case', face: '#3F8A7C', lip: DARK[1], trim: CREAM[0], lining: '#DCE7E1', groove: '#5F7A72', r: 9 },
-  hard: { name: 'Hard Case', face: '#9C6B43', lip: '#6B4526', trim: INK, lining: CREAM[0], groove: '#857A62', r: 3 },
-  tour: { name: 'Tour Case', face: MODE.tour[0], lip: MODE.tour[1], trim: CREAM[0], lining: '#22282A', groove: '#7A8284', r: 3 },
+export const CASE = { w: 96, h: 76, shut: [36, 32], open: [12, 56], lid: (LY + BH + BY) / 2, inside: (LY + BH + BY) / 2, latch: BY + BH - 1 } as const;
+// handle = the colour of the handles; press = the cue halves pressed into a hard lid.
+export const CASES: Record<CaseId, { name: string; face: string; lip: string; trim: string; handle: string; press?: string; lining: string; groove: string; r: number }> = {
+  soft: { name: 'Soft Case', face: '#B9C4BD', lip: '#6F7F78', trim: INK, handle: '#B9C4BD', lining: '#3F8A7C', groove: '#12302B', r: 9 },
+  hard: { name: 'Hard Case', face: '#C08A52', lip: '#6B4526', trim: INK, handle: '#C08A52', press: '#5A3A1F', lining: CREAM[0], groove: '#857A62', r: 3 },
+  tour: { name: 'Tour Case', face: MODE.tour[0], lip: MODE.tour[1], trim: CREAM[0], handle: CREAM[0], lining: '#22282A', groove: '#7A8284', r: 3 },
 };
 // the two halves of a cue, butt over shaft, each tapering to the right: grooves in the lining, pressed lines on a lid
 const halves = (y: number, col: string): [string, string][] => [[poly([14, y + 4.4], [82, y + 5.2], [82, y + 7.4], [14, y + 8.2]), col], [poly([14, y + 10.6], [82, y + 11.2], [82, y + 12.6], [14, y + 13.2]), col]];
@@ -77,13 +82,13 @@ export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part
   const c = CASES[id], body = rr(4, BY, 88, BH, c.r), ri = Math.max(1.5, c.r - 2.5);
   const handle = (x: number, col: string): Part => [rr(x, BY + BH - 3.5, 16, 9, 3.5), col, 2.6];
   const caps = [[4, BY], [86, BY], [4, BY + BH - 6], [86, BY + BH - 6]].map(([x, y]): Part => [rr(x, y, 6, 6, 2), c.trim]);
-  const ends = id === 'tour' ? [rr(1, BY - 3, 9, BH + 6, 2), rr(86, BY - 3, 9, BH + 6, 2)] : [];
-  const handles = id === 'tour' ? [handle(24, c.trim), handle(56, c.trim)] : [handle(40, id === 'hard' ? '#4A2F18' : c.trim)];
+  const ends = id === 'tour' ? [rr(1, BY - 3, 12, BH + 6, 2), rr(83, BY - 3, 12, BH + 6, 2)] : [];
+  const handles = (id === 'tour' ? [24, 56] : [40]).map(x => handle(x, c.handle));
   return {
     // the open lid, seen from inside: it lies back above the hinge
     inside: [
       [rr(20, LY + BH - 1, 9, 8, 1), c.lip], [rr(67, LY + BH - 1, 9, 8, 1), c.lip],
-      [rr(4, LY, 88, BH, c.r), c.face], [rr(7, LY + 3, 82, BH - 6, ri), c.lining], ['M30 ' + (LY + 5) + 'v8M66 ' + (LY + 5) + 'v8', c.groove, 2.2, , 48],
+      [rr(4, LY, 88, BH, c.r), c.face], [rr(7, LY + 3, 82, BH - 6, ri), c.lining],
     ],
     // the shell: its lip, handles and end blocks, and the lining with the two grooves a butt and a shaft lie in
     base: [
@@ -93,9 +98,9 @@ export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part
     // the lid from above: a shut case is base + lid + latch
     lid: [
       [body, c.face],
-      ...(id === 'soft' ? [['M14 ' + (BY + 12.5) + 'H82', c.trim + 'B3', 1.8, , 24] as const] : halves(BY - 0.6, c.lip).map((p): Part => [...p, 0, , 24])),
+      ...(id === 'soft' ? [['M14 ' + (BY + 12.5) + 'H82', c.trim, 1.8, , 24] as const] : id === 'hard' ? halves(BY - 0.6, c.press!).map((p): Part => [...p, 0, , 24]) : []),
       ...(id === 'hard' ? caps : []),
-      ...(id === 'tour' ? [[rr(30, BY, 4, BH, 0), c.trim] as const, [rr(62, BY, 4, BH, 0), c.trim] as const] : []),
+      ...(id === 'tour' ? [[rr(30, BY, 4, BH, 0), c.trim] as const, [rr(62, BY, 4, BH, 0), c.trim] as const, [`M14 ${BY + 1.6}H82M14 ${BY + BH - 1.6}H82`, c.trim, 1.4, , 24] as const] : []), // two bands and a piping
     ],
     // what holds it shut: the zip's pull (it runs along the zip) or two latches on the front edge (each flips up)
     latch: id === 'soft' ? [[[rr(75, BY + 9.5, 8, 6, 2), c.trim, 0, , 24]]]
@@ -111,7 +116,7 @@ export const open = (id: CaseId): Part[] => { const p = caseParts(id); return [.
 // tab bar (Play / Cues / Shop) and the Career screen of the economy rework, built on top of this, will.
 export const TABS: Record<'play' | 'cues' | 'shop', Part[]> = {
   play: [[12, 5.2], [8.9, 10.6], [15.1, 10.6], [5.8, 16], [12, 16], [18.2, 16]].map(([x, y]): Part => [circ(x, y, 2.7), null]), // a rack of six
-  cues: [['M3.6 20.4 15.4 8.6', null, 2.2], ['M3.6 20.4 7.4 16.6', null, 4.4], [circ(18.6, 5.4, 3), null]],
+  cues: [['M3.4 20.6 19.6 4.4', null, 2.2], ['M3.4 20.6 8 16', null, 4.4], [circ(17.4, 17.2, 3.2), null]], // a cue, and a ball beside it
   shop: [[rr(2.2, 6.6, 19.6, 7.8, 2.6), null, 2.2], ['M8.4 14.4v2.4a1.6 1.6 0 0 0 1.6 1.6h4a1.6 1.6 0 0 0 1.6-1.6v-2.4', null, 2.2]], // a cue case: long, its handle on the long edge
 };
 export const VENUES: { name: string; parts: Part[] }[] = [
