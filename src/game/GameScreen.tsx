@@ -42,7 +42,7 @@ import { FIRST_SHOT } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
-import { feel } from '../ui/slab';
+import { feel, num } from '../ui/slab';
 import { CLIP, fullGame, update } from '../clip';
 import { ended as visited, points, weekKey } from '../online/week';
 import type { Play } from '../online/protocol';
@@ -549,7 +549,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {!!paid?.got && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}
-          {done && gained.current && <Gained g={gained.current} short={!!paid} />}
+          {done && gained.current && <Gained g={gained.current} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
           {done && !!gained.current?.mastery && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.mastery}</Text>}
           <View style={[styles.acts, view.land && styles.flip]}>
@@ -611,9 +611,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
 }
 
 // The player's level after the award, on one line (levelNote): yellow for a level-up, like the pay.
-// short: the level row shows the level and its XP, so this line keeps the rest: a level-up's coins, diamonds, a cue.
-function Gained({ g, short }: { g: ReturnType<typeof award>; short: boolean }) {
-  const line = short ? [g.to > g.from && `+${g.bonus} coins`, ...levelNote(g).split(' · ').slice(1).filter(x => !x.endsWith(' XP'))].filter(Boolean).join(' · ') : levelNote(g);
+// The level row shows the level and its XP, so this line keeps the rest of levelNote: a level-up's coins, diamonds, a cue.
+// It reads levelNote's text (parts joined by ' · ', the XP part ends in ' XP'): keep the two in step.
+function Gained({ g }: { g: ReturnType<typeof award> }) {
+  const line = [g.to > g.from && `+${num(g.bonus)} coins`, ...levelNote(g).split(' · ').slice(1).filter(x => !x.endsWith(' XP'))].filter(Boolean).join(' · ');
   return line ? <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left, g.to > g.from && styles.pay]}>{line}</Text> : null;
 }
 
