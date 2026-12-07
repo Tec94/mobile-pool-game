@@ -429,7 +429,7 @@ async function moveUnlock(env, from, to) {
   return true;
 }
 const rc = (env, path, init = {}) => fetch(`https://api.revenuecat.com/v2/projects/${env.RC_PROJECT || 'projd82ae39b'}/customers${path}`,
-  { ...init, headers: { authorization: `Bearer ${env.RC_SECRET}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000) });
+  { ...init, headers: { authorization: `Bearer ${env.RC_SECRET.trim()}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000) }); // trim: a secret piped in from PowerShell carries a BOM (U+FEFF, which trim drops)
 // The project's only entitlement is full, so the first page of the list holds it. null = never seen.
 const UNLOCK = 'entla34ce55f09';
 const owns = async (env, id) => { const r = await rc(env, `/${id}`); if (r.status === 404) return null; if (!r.ok) throw Error('store'); return !!(await r.json())?.active_entitlements?.items?.some(e => e?.entitlement_id === UNLOCK); };
