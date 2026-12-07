@@ -57,7 +57,7 @@ A LOT OF POOL
 • 108 trick-shot scenarios with 324 stars to earn
 • 13 lessons, from the stop shot to the massé
 • Pass and play with a friend on one phone
-• 26 cues to collect, each with its own trick. You earn every one by playing. None are sold.
+• 25 cues to collect, each with its own trick. You earn every one by playing. None are sold.
 
 FAIR BY DESIGN
 • Free: 8-ball against the Rookie and the Regular, and the first five lessons
