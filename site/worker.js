@@ -419,6 +419,9 @@ async function moveUnlock(env, from, to) {
   if (!has || had) return false;
   if (had === null) { const r = await rc(env, '', { method: 'POST', body: JSON.stringify({ id: to }) }); if (!r.ok && r.status !== 409) throw Error('store'); }
   if (!(await rc(env, `/${from}/actions/transfer`, { method: 'POST', body: JSON.stringify({ target_customer_id: to }) })).ok) throw Error('store');
+  // A gift's grant is promotional, not a purchase, so it may not move with them: granted again on the kept id, then its
+  // code follows (a failed grant leaves it, so a retried sign-in grants again; a repeat is a duplicate RevenueCat ignores).
+  if (await env.DB.prepare('SELECT 1 AS k FROM gifts WHERE id = ?').bind(from).first('k')) { await grant(env, to); await run(env.DB.prepare('UPDATE gifts SET id = ? WHERE id = ?').bind(to, from)); }
   return true;
 }
 const rc = (env, path, init = {}) => fetch(`https://api.revenuecat.com/v2/projects/${env.RC_PROJECT || 'projd82ae39b'}/customers${path}`,
@@ -432,10 +435,17 @@ const unlocked = async (env, id) => { if (env.RC_SECRET === 'off') return true; 
 // Gift codes (Jack 2026-12-07, schema.sql gifts): POST /api/gift { id, code } spends a one-use code and grants id the unlock
 // with RevenueCat's POST .../customers/{id}/actions/grant_entitlement: a promotional grant, not a purchase, so no revenue
 // chart counts it, and it works where the store cannot (Jack's xtool-signed iPhone build). One statement claims the code
-// (unspent, or already this id's: a lost answer is asked again), so two players never both get it; a failed grant gives
-// it back. Answers { ok: true }, 404 none (no such code, or spent by another id), 503 (RevenueCat or D1 down: not spent).
-// The fixed end makes a repeated grant a duplicate RevenueCat ignores (within two hours of an existing grant's end).
+// (unspent, or already this id's), so two players never both get it. A failed grant keeps the code on the id, which asks
+// again (giving it back would let a racing second request of the same id free it for another player). Answers
+// { ok: true }, 404 none (no such code, or spent by another id), 503 (RevenueCat or D1 down: the id may try again).
 const FOREVER = Date.UTC(2125, 0, 1);
+// The fixed end makes a repeated grant a duplicate RevenueCat ignores (within two hours of an existing grant's end).
+async function grant(env, id) {
+  if (env.RC_SECRET === 'off') return;
+  const r = await rc(env, '', { method: 'POST', body: JSON.stringify({ id }) }); // the id may be new to RevenueCat (409: it exists)
+  if (!r.ok && r.status !== 409) throw Error('store');
+  if (!(await rc(env, `/${id}/actions/grant_entitlement`, { method: 'POST', body: JSON.stringify({ entitlement_id: UNLOCK, expires_at: FOREVER }) })).ok) throw Error('store');
+}
 async function gift(body, env, say) {
   const id = upper(body.id, ID), code = upper(body.code, GIFT);
   if (!id) return say({ error: 'id' }, 400);
@@ -445,16 +455,7 @@ async function gift(body, env, say) {
   const was = await DB.prepare('SELECT id FROM gifts WHERE hash = ?').bind(hash).first();
   if (!was || (was.id && was.id !== id)) return say({ error: 'none' }, 404);
   if (!was.id && !(await run(DB.prepare('UPDATE gifts SET id = ?, used_at = ? WHERE hash = ? AND id IS NULL').bind(id, new Date().toISOString(), hash))).meta.changes) return say({ error: 'none' }, 404);
-  try {
-    if (env.RC_SECRET !== 'off') {
-      const r = await rc(env, '', { method: 'POST', body: JSON.stringify({ id }) }); // the id may be new to RevenueCat (409: it exists)
-      if (!r.ok && r.status !== 409) throw Error('store');
-      if (!(await rc(env, `/${id}/actions/grant_entitlement`, { method: 'POST', body: JSON.stringify({ entitlement_id: UNLOCK, expires_at: FOREVER }) })).ok) throw Error('store');
-    }
-  } catch (e) {
-    if (!was.id) await run(DB.prepare('UPDATE gifts SET id = NULL, used_at = NULL WHERE hash = ? AND id = ?').bind(hash, id)).catch(() => {});
-    throw e;
-  }
+  await grant(env, id);
   return say({ ok: true });
 }
 

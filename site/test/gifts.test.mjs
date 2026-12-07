@@ -57,10 +57,13 @@ test('a code nobody made, or a malformed one or id, gets nothing', async t => {
   assert.deepEqual(seen, [], 'RevenueCat never asked');
 });
 
-test('RevenueCat down: 503, and the code is not spent', async t => {
+test('RevenueCat down: 503, and the code stays on that id, which tries again', async t => {
   stub(t, { down: true }); const { env, db } = await setup();
   assert.deepEqual(await gift(env, { id: X, code: CODE }), [503, { error: 'db' }]);
-  assert.equal(used(db, CODE), null, 'the player tries again with the same code');
+  assert.equal(used(db, CODE), X, 'kept: freeing it would let a racing request of the same id hand it on');
+  stub(t);
+  assert.deepEqual(await gift(env, { id: X, code: CODE }), [200, { ok: true }]);
+  assert.deepEqual(await gift(env, { id: Y, code: CODE }), [404, { error: 'none' }]);
 });
 
 test('no RevenueCat key: fails closed (503); off (tests, local dev): spent with no call', async t => {
