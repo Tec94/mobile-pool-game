@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
-import { chapterOpen, chapterStars, idOf, matchStars, next, place, stageOpen, tried } from './progress.ts';
+import { chapterOpen, chapterStars, idOf, matchStars, next, place, stageOpen, theirsLeft, tried } from './progress.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
 const first = id => { const { c, n } = place(id), s = CAREER.chapters[c].stages[n]; return [...s.first, ...(s.reward ? CAREER.chapters[c].reward : [])]; };
@@ -26,6 +26,8 @@ test('star bits are OR-ed across tries, and each new star pays its diamonds once
   assert.deepStrictEqual([d.career.stars, d.stars, d.drops], [{ 'garage-3': 7 }, 0, []], 'three stars held: a perfect replay earns none and drops nothing');
   const e = tried(NONE, 'garage-3', 7, PAY);
   assert.deepStrictEqual([e.stars, e.drops[0]], [3, { kind: 'diamonds', n: 3 * CAREER.star }], 'three at once: three times the diamonds');
+  assert.deepStrictEqual(tried(NONE, 'garage-3', 15, PAY).career.stars, { 'garage-3': 7 }, 'only the three star bits are kept');
+  assert.throws(() => tried(NONE, 'attic-1', 1, PAY), /no Career stage attic-1/, 'a stage that is not there is never paid');
 });
 
 test('the first clear is given with the try that first passes, and never again', () => {
@@ -49,7 +51,7 @@ test('a failed try earns nothing but its pay and raises fails; a pass resets it'
 
 test('a replay of a cleared stage pays the replay share, won or lost', () => {
   const k = { ...NONE, stars: { 'garage-1': 1 } };
-  assert.deepStrictEqual(tried(k, 'garage-1', 1, PAY).pay, { xp: Math.round(101 * CAREER.replayPay), coins: Math.round(41 * CAREER.replayPay) });
+  assert.deepStrictEqual(tried(k, 'garage-1', 1, PAY).pay, { xp: 51, coins: 21 }, 'half of 101 and 41, to the nearest');
   assert.deepStrictEqual(tried(k, 'garage-1', 1, { xp: 100, coins: 40 }).pay, { xp: 50, coins: 20 }, 'half');
   assert.deepStrictEqual(tried(k, 'garage-1', 0, { xp: 100, coins: 40 }).pay, { xp: 50, coins: 20 }, 'a lost replay too');
   assert.deepStrictEqual(tried(k, 'garage-2', 1, PAY).pay, PAY, 'another stage, not cleared: the whole pay');
@@ -85,4 +87,11 @@ test('a match\'s stars: the win, the themed goal, and the margin by balls in one
   assert.strictEqual(matchStars(1, { ...r, ahead: m.racks }), 1, 'one rack is never won by racks');
   assert.strictEqual(matchStars(1, { won: false, goal: true, left: 7, ahead: 0 }), 0, 'a loss: none, whatever else');
   assert.strictEqual(matchStars(1, { won: true, goal: true, left: 7, ahead: 1 }), 7);
+});
+
+test('the opponent\'s balls left: their group still on the table, 7 while the table is open, never the 8', () => {
+  assert.strictEqual(theirsLeft(-1, [1, 2, 8, 9]), 7, 'an open table');
+  assert.strictEqual(theirsLeft(0, [8, 9, 10]), 2, 'the player has the solids: the stripes are theirs');
+  assert.strictEqual(theirsLeft(1, [1, 2, 3, 8, 9]), 3, 'the opponent has the solids');
+  assert.strictEqual(theirsLeft(0, [1, 2, 8]), 0, 'none of theirs left');
 });

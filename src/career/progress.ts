@@ -47,3 +47,6 @@ export function tried(k: Career, id: string, bits: number, pay: Pay) {
 // margin: in a race to 1, the opponent's balls left on the table, in a longer race the racks ahead.
 export const matchStars = (race: number, r: { won: boolean; goal: boolean; left: number; ahead: number }) =>
   !r.won ? 0 : 1 | (r.goal ? 2 : 0) | ((race === 1 ? r.left >= CAREER.margin.balls : r.ahead >= CAREER.margin.racks) ? 4 : 0);
+// The opponent's balls left on an 8-ball table, for the margin: solids = who has balls 1 to 7 (rules.ts State.solids: the
+// player is 0, -1 = the table is open, where all 7 count), on = the object balls still on the table.
+export const theirsLeft = (solids: number, on: number[]) => (solids < 0 ? 7 : on.filter(id => id !== 8 && (id < 8) === (solids === 1)).length);
