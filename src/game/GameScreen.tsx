@@ -123,7 +123,7 @@ export function Game({ set, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh
     tour.save({ score: [...score.current], table: saved });
   };
   const [sure, setSure] = useState(false); // a tournament match is left by forfeit, a second tap
-  const [green, setGreen] = useState(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
+  const [green, setGreen] = useState<boolean | 'out'>(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke, then no hint until it is ruled ('out')
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (tour && !snap0) snap(); }, []); // a new rack (the first, or one in place of a save that did not fit) is saved before its break, so a relaunch never re-racks it
   useEffect(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { setPaused(p => !p); return true; }); return () => sub.remove(); }, []); // Android back opens and closes the pause card
@@ -169,6 +169,7 @@ export function Game({ set, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
   apply.current = (s: State) => {
+    setGreen(g => g !== 'out' && g);
     const t = table.current, hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0; // came = the turn passes to the player
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
     if (s.phase === 'over' && s.winner !== -1) { score.current[s.winner]++;
@@ -205,7 +206,7 @@ export function Game({ set, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh
     shutEye();
     feel(() => Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light));
     if (vs) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
-    const sh = shotOf(power); snap(sh); opened(); setGreen(false);
+    const sh = shotOf(power); snap(sh); opened(); setGreen(g => g && 'out');
     if (tr.k.brake.armed) { tr.k.brake = { left: 0, armed: false, live: true, frames: [] }; redraw(); } // used up at the strike, tapped or not
     if (hind) { const p = tr.k.past; p.was = p.left && t.rules.phase !== 'break' ? { B: t.B.map(b => ({ ...b })), m: t.look.m.map(m => [...m]), rules: t.rules, ledger: JSON.parse(JSON.stringify(won.current)), snooker: snooker.current, kept: false } : null; p.blind = false; }
     if (!les.current.guideOff) pure.current = false;
@@ -325,7 +326,7 @@ export function Game({ set, ai = -1, tour, onQuit, onMore, lesson: n = -1, fresh
         {S && <Btn label={guideOff ? 'Guide off' : 'Guide on'} name="Aim guide" on={!guideOff} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
-      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={(bot() && !over ? (thinking ? `${names[1]} is thinking…` : '') : undefined) ?? (green && !rules.choice ? FIRST_SHOT : undefined)} score={race > 1 ? score.current : undefined}
+      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={(bot() && !over ? (thinking ? `${names[1]} is thinking…` : '') : undefined) ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} score={race > 1 ? score.current : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />}>
         {rules.push && !rules.choice && !(vs && rules.turn === 1) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
       </MatchHud>}
