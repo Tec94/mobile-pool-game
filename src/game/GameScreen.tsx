@@ -84,7 +84,7 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // A match, a lesson (lesson), or a scenario (scen, any table: the daily table plays one too). fresh = the lesson has not
 // been passed before; onPass = it was just passed; onClear = the scenario was just cleared, with its tries, the shot that cleared it (for the boards) and whether
 // the whole try was played with the guide off. back = the page onQuit returns to, named on the result card. onMore = the
-// match result offers the whole game (the web without the unlock). week = the weekly table: its week and rack seed, and
+// match result offers the whole game (a player without the unlock). week = the weekly table: its week and rack seed, and
 // done gets each visit's plays and score (week.ts points) as it ends, while that week is still this week.
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
