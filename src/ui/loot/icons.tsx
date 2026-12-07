@@ -6,6 +6,7 @@ import { CASE, caseParts, MARKS, open, type Part, piece, ringed, shown, shut, TA
 
 // The loot marks (marks.ts) as images, drawn once per mark, size and colour by Glyph's draw. Decorative: the chip or
 // row they sit in carries the name. A null fill takes color.
+// A mark's size is a constant: every size is a new image, kept for good. Animate with a transform, never by changing size.
 const uriOf = (key: string, size: number, parts: readonly Part[], box = 48, bh = box, color = '', y = 0) =>
   draw(`loot ${key} ${size} ${color}`, size, box, shown(parts, size).map(([d, fill, sw = 0, sh]) => [d, sw, fill ?? color, sh]), bh, y);
 const Pic = ({ uri, w, h = w }: { uri: string | null; w: number; h?: number }) => uri

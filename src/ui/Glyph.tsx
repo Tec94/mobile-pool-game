@@ -38,7 +38,9 @@ export function draw(key: string, size: number, box: number, parts: [string, num
     if (stroke) { paint.setStyle(PaintStyle.Stroke); paint.setStrokeWidth(stroke); paint.setStrokeCap(StrokeCap.Round); paint.setStrokeJoin(StrokeJoin.Round); }
     c.save(); if (typeof shift === 'number') c.translate(shift, shift); else c.translate(...shift); c.drawPath(path, paint); c.restore();
   }
-  pics.set(key, uri = `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}`);
+  const img = surface.makeImageSnapshot();
+  pics.set(key, uri = `data:image/png;base64,${img.encodeToBase64()}`);
+  img.dispose(); surface.dispose(); // the web's CanvasKit objects are not garbage collected: free them, the data URI is all we keep
   return uri;
 }
 
