@@ -3,7 +3,7 @@
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile } from '../progress';
 import { levelOf } from '../progress/profile';
@@ -110,9 +110,9 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
           {[0.92, 0.75, 0.55, 0.35, 0.15].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
       </View>
-      {over && <Pressable onPress={page} hitSlop={horizontal ? { right: 12 } : { bottom: 12 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={horizontal ? styles.moreSide : styles.moreFoot}>
-        <View style={styles.more}><Txt style={styles.moreText}>{horizontal ? (more ? '›' : '‹') : more ? 'More ▾' : 'Top ▴'}</Txt></View>
-      </Pressable>}
+      {over && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={horizontal ? styles.moreSide : styles.moreFoot}>
+        <Slab paint={[C.chalk, CREAM[1]]} lip={3} radius={3} onPress={page} hitSlop={12} face={styles.more}><Txt style={styles.moreText}>{horizontal ? (more ? '›' : '‹') : more ? 'More ▾' : 'Top ▴'}</Txt></Slab>
+      </View>}
     </View>
   );
 }
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute' },
   moreFoot: { height: 24, alignItems: 'center', justifyContent: 'flex-end' },
   moreSide: { width: 26, alignItems: 'flex-end', justifyContent: 'center' },
-  more: { height: 21, paddingHorizontal: 8, borderRadius: 3, backgroundColor: C.chalk, borderBottomWidth: 3, borderBottomColor: CREAM[1], justifyContent: 'center' }, // a small chalk slab with its lip
+  more: { height: 18, paddingHorizontal: 8, justifyContent: 'center' }, // the face of a small chalk slab: 21 pt with its lip, 45 with the hit slop
   moreText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
   tileTitle: { fontFamily: FONT.display, fontSize: 19, lineHeight: 21 },
   lock: { position: 'absolute', top: 6, right: 6 },
