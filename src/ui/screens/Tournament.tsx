@@ -14,7 +14,7 @@ import { Mark } from '../loot/icons';
 import type { Props } from '../Menus';
 import { Cta, Gap, Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
-import { Line } from './Setup';
+import { LABEL, Line } from './Setup';
 
 export interface TourProps { run: Run | null; damaged?: boolean; startRun: (o: Opts) => boolean; abandon: () => void; playTour: () => void }
 
@@ -49,8 +49,9 @@ function Bars({ rating, color, w = 5 }: { rating: number; color: string; w?: num
 function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourProps & { start: (o: Opts) => void; held: boolean }) {
   const me = profile(), level = levelOf(me.xp).level, open = (c: number) => cupOpen(c, me.trophies, level);
   const o: Opts = { ...set.tour, cup: open(set.tour.cup) ? set.tour.cup : 0 }, pick = (x: Partial<Opts>) => change({ tour: { ...o, ...x } });
-  const won = prize(o, rounds(o.size)), { land, height, pad, fs } = useFrame(), short = height < 430; // a landscape phone, or a panel under 240 pt inside (where the prize line wraps): the trophy sits beside its notes
+  const won = prize(o, rounds(o.size)), { land, side, width, height, pad, fs } = useFrame(), short = height < 430; // a landscape phone, or a panel under 240 pt inside (where the prize line wraps): the trophy sits beside its notes
   const il = !land && height - pad.top - pad.bottom < 844 * fs; // a portrait phone with less room than a bare 844 pt window: labels beside the keys, so nothing scrolls
+  const cupIl = il && (width - 2 * side - LABEL - 12) / 4 >= 72; // but the Cup label stays above four keys that would be under 72 pt wide
   return (
     <Shell title="Tournament" back={() => go('home')}>
       <Split panel={
@@ -73,7 +74,7 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
           <View style={{ gap: 9 }}>
             {damaged && !run && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>Your last tournament could not be read.</Txt>}
             {held && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>The last cup's pay could not be saved, so a new cup cannot start yet.</Txt>}
-            <Line label="Cup" inline={il}>
+            <Line label="Cup" inline={cupIl}>
               <View style={styles.cups} accessibilityRole="radiogroup" accessibilityLabel="Cup">
                 {CUPS.map((c, i) => {
                   const on = o.cup === i, ok = open(i), ink = on ? C.ink : C.chalk;

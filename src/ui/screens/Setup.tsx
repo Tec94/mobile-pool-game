@@ -18,7 +18,8 @@ import { room } from '../stage';
 import { BallArt, Key, Keys, num, Slab, Txt } from '../slab';
 
 const GAMES: [string, 8 | 9][] = [['8-ball', 8], ['9-ball', 9]];
-const LABEL = 76, NARROW = 430; // under NARROW pt wide a row's label goes above its keys
+export const LABEL = 76; // a row label's width beside its keys
+const NARROW = 430; // under NARROW pt wide a row's label goes above its keys
 const ROOMY = 772; // the portrait room under the safe area (../stage room) the rows with their labels above and a 280 pt table need: 771 pt measured
 const RACE_KEYS = RACES.map((r): [string, typeof r] => [String(r), r]);
 const TOP = MASTERS - 1, WIN = matchPay({ tier: MASTERS, won: true, fouls: 0 }); // the Chinese Masters' index in TIERS; what a clean win (every rack finished on the player's own shot) pays at most (no fouls)
