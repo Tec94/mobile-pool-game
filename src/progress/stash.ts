@@ -1,7 +1,7 @@
 // The economy's own save file, stash.json, apart from profile.json: an app build from before it reads and writes only the
 // profile, so a field here survives that build's push (the server keeps a file a push leaves out, site/worker.js MERGE).
 import { CUE_IDS, type CueId } from './cues.ts';
-import { CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
+import { CUE_LEVELS, LEVELS, MIGRATION, RANK } from './economy.ts';
 import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 
 // diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
@@ -9,12 +9,14 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 // pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved, movedXp = the paid
 // steps and cue XP of each cue's old tuning moved into cue levels so far (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
 // has not said so yet; wait = born on this device with no file while its account was linked, so it waits for the server's
-// (settled). later: the fields of a later app, kept as read and written back, so this app never wipes them.
+// (settled). rank, rankNet = the quick-match rank and its counted wins less losses since it last moved (rank.ts).
+// later: the fields of a later app, kept as read and written back, so this app never wipes them.
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
-  wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; [later: string]: unknown;
+  wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; rank: number; rankNet: number; [later: string]: unknown;
 }
 
+const whole = (v: unknown, lo: number, hi: number, none: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.trunc(v as number))) || 0 : none);
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
 // A count per cue: each cue of the roster fitted (fit) and left out when it is the default (none); a cue this app does not
 // know (a later app's) is kept as read, like an unknown field.
@@ -42,6 +44,8 @@ export function readStash(text: string | null): Stash {
     movedXp: per(o.movedXp, n => n, 0),
     notice: o.notice === true,
     wait: o.wait === true,
+    rank: whole(o.rank, RANK.min, RANK.max, RANK.start),
+    rankNet: whole(o.rankNet, -RANK.net, RANK.net, 0),
   };
 }
 // A waiting stash (wait: progress.ts boot) meets the server's (null: none) at the next pull (src/account/account.ts settle):

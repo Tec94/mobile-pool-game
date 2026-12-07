@@ -6,7 +6,7 @@ import type { FeatId } from './profile.ts';
 export interface Pay { xp: number; coins: number }
 export type ShotType = 'direct' | 'bank' | 'combo' | 'kick';
 // The opponent: an AI tier 1 Rookie to 6 Legend and 7, the Chinese Masters, or a boss and its rating. Neither = not an AI match, x1.
-export interface Vs { tier?: number; boss?: number; cue?: CueId; tour?: number } // tour = a tournament round's multiplier (src/tournament/bracket.ts stakes), after the x12 cap
+export interface Vs { tier?: number; boss?: number; cue?: CueId; tour?: number } // tour = a tournament round's multiplier (src/tournament/bracket.ts stakes), or a quick match's rank cut (rank.ts), after the x12 cap
 export interface Pot extends Vs {
   pRef: number | null;  // the average player's chance to make the shot; null = a fluke (no matching candidate)
   type?: ShotType;

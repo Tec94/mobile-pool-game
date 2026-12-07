@@ -1,0 +1,27 @@
+// The quick-match rank (economy.json pay.rank, #316): a rank 1 to 6 in the stash, shared by 8-ball and 9-ball. A tier a
+// full tier or more under it pays x RANK.cut and counts nothing; there is no bonus. A counted win is +1, a counted loss -1
+// only when the AI ended the rack on its own shot, and a net of RANK.net moves the rank.
+import { RANK } from './economy.ts';
+import type { Stash } from './stash.ts';
+
+// What the setup and the results card say of a cut tier, e.g. -30%.
+export const CUT = `-${Math.round((1 - RANK.cut) * 100)}%`;
+// The rule plays in a quick match against the AI only (Game's ai, a tier or the Rival): not pass and play, a cup or
+// Career match, nor a live match (none has ai), nor an online queue's AI match (unrated).
+export const quick = (g: { ai?: number; unrated?: boolean }) => (g.ai ?? -1) >= 0 && !g.unrated;
+// The pay multiplier against an opponent of this rating (a tier's number, or the Rival's tenth, frozen for the match).
+// top = the highest tier the player can pick (unlock.ts topTier), never cut, even under a saved rank over it; the Rival
+// is not a tier, so never protected.
+export const cut = (rating: number, rank: number, top: number, rival: boolean) => (rating > rank - RANK.under || (!rival && rating === top) ? 1 : RANK.cut);
+// A lost rack was ended by the AI's own shot (a legal 8 or 9: a shot of the AI's that lost it would be the player's win).
+// shooter = whose shot was ruled, read before the ruling: on three fouls in 9-ball the rules pass the turn to the AI as they end the rack.
+export const aiEnded = (shooter: number) => shooter === 1;
+// The stash after a finished quick match: theirs = it was lost on the AI's own shot (aiEnded). A cut match, or a loss the
+// player's own shot gave away, counts nothing. The rank never rises past top, and where it cannot move the net is held.
+export function ranked(s: Stash, m: { rating: number; rival: boolean; top: number; won: boolean; theirs: boolean }): Stash {
+  const n = cut(m.rating, s.rank, m.top, m.rival) < 1 ? 0 : m.won ? 1 : m.theirs ? -1 : 0;
+  let rank = s.rank, net = s.rankNet + n;
+  if (net >= RANK.net) { if (rank < Math.min(RANK.max, m.top)) { rank++; net = 0; } else net = RANK.net; }
+  else if (net <= -RANK.net) { if (rank > RANK.min) { rank--; net = 0; } else net = -RANK.net; }
+  return rank === s.rank && net === s.rankNet ? s : { ...s, rank, rankNet: net };
+}

@@ -1,5 +1,5 @@
 // Writes src/progress/economy.ts from the balance package's economy.json, kept beside this script: only what the app
-// reads now (the level tables, each cue's rarity, base stats and levels 2 to 10, the migration from tuning). The JSON is
+// reads now (the level tables, each cue's rarity, base stats and levels 2 to 10, the quick-match rank, the migration from tuning). The JSON is
 // the source: copy a new one over scripts/economy.json, run this (npm run economy) and commit both; never edit the
 // output (economy.test.mjs checks they match). Usage: node scripts/economy.mjs [economy.json] [out]
 import assert from 'node:assert';
@@ -25,6 +25,8 @@ const migration = {
   feat: { cues: +feat[1], level: +feat[2] }, notice: M.notice,
 };
 const levels = { max: L.max, unlockPieces: L.unlockPieces, piecesToLevel: L.piecesToLevel, coinsToLevel: L.coinsToLevel, maxedPieceCoins: L.maxedPieceCoins };
+const R = E.pay.rank, rank = { start: R.start, min: R.min, max: R.max, net: R.net, under: R.under, cut: R.cut };
+for (const [k, v] of Object.entries(rank)) assert.equal(typeof v, 'number', `pay.rank.${k}: not a number`);
 const j = o => JSON.stringify(o);
 writeFileSync(out, `// Written by scripts/economy.mjs from economy.json v${E.v} (${E.made}). Do not edit: run the script on a new economy.json.
 // levels: per rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary) the pieces to unlock a cue and to go from level n to n + 1
@@ -38,6 +40,9 @@ ${Object.entries(cues).map(([id, c]) => `  ${id}: ${j(c)},`).join('\n')}
 };
 // From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
 // levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
+// The quick-match rank (pay.rank, src/progress/rank.ts): the start, the range, the net of counted matches that moves it, how
+// far under it a tier is cut, and the cut's multiplier.
+export const RANK = ${j(rank)};
 export const MIGRATION: { level: number[]; back: number[]; noStatBack: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice: string } = ${j(migration)};
 `);
 console.log(`wrote ${out} from economy.json v${E.v}`);

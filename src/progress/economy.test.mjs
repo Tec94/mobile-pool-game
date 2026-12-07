@@ -26,3 +26,9 @@ test('economy.ts is what scripts/economy.mjs writes from the committed scripts/e
   assert.strictEqual(readFileSync(out, 'utf8'), readFileSync(join(import.meta.dirname, 'economy.ts'), 'utf8'), 'run npm run economy and commit both');
   assert.strictEqual(V, JSON.parse(readFileSync(join(root, 'scripts', 'economy.json'), 'utf8')).v, 'the version written is the json\'s');
 });
+
+test('the rank rule\'s numbers come from pay.rank, and the form rule it replaced is gone', async () => {
+  const { RANK } = await import('./economy.ts'), { readFileSync } = await import('node:fs'), E = JSON.parse(readFileSync(new URL('../../scripts/economy.json', import.meta.url), 'utf8'));
+  assert.deepStrictEqual(RANK, { start: 1, min: 1, max: 6, net: 3, under: 1, cut: 0.7 }, 'pay.rank v4');
+  assert.ok(!('form' in E.pay) && !JSON.stringify(E).includes('stash.form'), 'no pay.form or stash.form');
+});
