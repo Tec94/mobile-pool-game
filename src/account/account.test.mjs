@@ -238,7 +238,7 @@ test('(b) .lost: one set per replace, never over a bigger earlier loss', async (
 
 test('delete the account (#259): sync off and signed out, the id kept, everything pushed again on the next link', async () => {
   const p = phone({}, { rev: 5, login: 'apple', merged: true }, [{ status: 200, body: { ok: true } }]);
-  eq(await forget(p.io), true); eq(p.s.a, { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false });
+  eq(await forget(p.io), true); eq(p.s.a, { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false, deleted: true });
   const q = phone({}, { rev: 5 }); eq([await forget(q.io), q.s.a.sync], ['offline', true], 'no answer: nothing changes');
   const r = phone({}, { rev: 5 }, [{ status: 200, body: { ok: true } }]); r.s.nokeep = true;
   eq(await forget(r.io), 'offline', 'deleted, but sync is still on here: said, so a retry turns it off before a push puts the save back');

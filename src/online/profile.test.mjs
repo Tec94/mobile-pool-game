@@ -2,7 +2,7 @@
 // the Worker, with fetch faked.
 import assert from 'node:assert';
 import test from 'node:test';
-import { ageStep, join, OFFLINE, readLocal, step } from './profile.ts';
+import { ageStep, DELETED, join, OFFLINE, readLocal, step } from './profile.ts';
 import { TERMS } from './protocol.ts';
 import { MOVED } from '../account/signin.ts';
 
@@ -68,4 +68,9 @@ test('a refused name says the server\'s reason; no answer or a bad one says to t
 });
 test('a dropped id (merged at a sign-in elsewhere) is told its progress moved', async () => {
   eq(await join(server({ status: 410, body: { error: 'merged' } }).api, ID, local), MOVED);
+});
+test('a deleted account (#259) is told so; the terms agreed to again send again, which brings it back', async () => {
+  eq(await join(server({ status: 410, body: { error: 'deleted' } }).api, ID, local), DELETED);
+  const s = server(); eq(await join(s.api, ID, local, undefined, true), me());
+  eq(s.calls[0][2], { id: ID, terms: TERMS, band: 'adult', again: true });
 });
