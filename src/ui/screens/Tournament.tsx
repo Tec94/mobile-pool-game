@@ -67,7 +67,7 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
           </View>
           </View>
         </View>} cta={{ label: 'Start', name: `Start the ${cupName(o.cup)}`, onPress: () => start(o) }}>
-          <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}><Txt style={styles.prizeNote}>{`The title prize, on top of match pay ×${STAKES[0]} to ×${STAKES[rounds(o.size) - 1]}`}</Txt><Pay {...won} /></View>
+          <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}><Txt style={styles.prizeNote}>{`The title prize, on top of match pay ×${STAKES[0]}\u00a0to\u00a0×${STAKES[rounds(o.size) - 1]}`}</Txt><Pay {...won} /></View>
         </Panel>}>
         <View style={{ flexGrow: 1, justifyContent: 'center' }}>
           <View style={{ gap: 9 }}>
@@ -140,7 +140,9 @@ function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { ru
   return (
     <Shell title={cupName(run.opts.cup)} back={() => go('home')} extra={<Trophy medal={medalOf(run)} size={24} />}>
       <Split panel={<Card run={run} next={next} peek={peek} abandon={abandon} play={playTour} again={again} />}>
-        <Draw size={run.opts.size} w={areaW} row={row} of={m => sides(run, m)} slot={slot} lit={m => { const w = won(run, m); return w !== null && !!run.field[w].human; }} />
+        <View style={styles.mid}>{/* the spare height above and below the bracket alike */}
+          <Draw size={run.opts.size} w={areaW} row={row} of={m => sides(run, m)} slot={slot} lit={m => { const w = won(run, m); return w !== null && !!run.field[w].human; }} />
+        </View>
       </Split>
     </Shell>
   );
@@ -236,6 +238,7 @@ export function MiniBracket({ run, w, h }: { run: Run; w: number; h: number }) {
 }
 
 const styles = StyleSheet.create({
+  mid: { flexGrow: 1, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   abs: { position: 'absolute' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
