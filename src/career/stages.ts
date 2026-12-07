@@ -1,0 +1,31 @@
+// The Career's stages (SPEC "Stage definition", "Stage table"): what the designer owns. A stage's rating, minutes, race
+// and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
+// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322).
+import type { StyleId } from '../ai/styles.ts';
+import { CAREER, type StageType } from '../progress/economy.ts';
+import { place } from './progress.ts';
+import type { TellId } from './tells.ts';
+
+// An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell.
+export interface Foe { name: string; style?: StyleId; tell: TellId; say: string }
+// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank).
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2: 'bank' }
+// id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
+export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay }
+
+// Chapter 1's theme is a bank potted; the third star of a one-rack match is the margin (career.stars.meaning.match).
+const GARAGE: StageDef['goals'] = ['Win', 'Win, and pot a bank', `Win with ${CAREER.margin.balls} of theirs left`];
+// Chapter 1 calls the 8 only, as a new player's first match does (App.tsx FIRST).
+export const STAGES: StageDef[] = [
+  { id: 'garage-1', type: 'match', name: 'First Rack', line: '8-ball. Pot your seven, then the 8.', goals: GARAGE,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Benji', tell: 'plain', say: 'He leaves shots. Take them.' }, star2: 'bank' } },
+  // shortcut: a styled opponent plays at its listed rating with no bump (styles.ts bumpOf), so Gus may play a little under it; fit it on the style bench when stage 9 opens to players (#320).
+  { id: 'garage-9', type: 'match', name: 'The Cousin', line: 'Gus banks when he doesn\'t need to.', goals: GARAGE,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Gus', style: 'banker', tell: 'banker', say: 'Take what he leaves.' }, star2: 'bank' } },
+];
+// A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
+export function stage(id: string) {
+  const def = STAGES.find(s => s.id === id), at = def && place(id);
+  return def && at ? { ...def, ...at, ...CAREER.chapters[at.c].stages[at.n] } : undefined;
+}
+export type Stage = NonNullable<ReturnType<typeof stage>>;
