@@ -83,7 +83,7 @@ export function Split({ children, panel, at, wide }: { children: ReactNode; pane
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
       <Scroll scrollRef={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
-      <View style={[styles.box, land ? { width: w } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
+      <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
     </View>
   );
 }
@@ -122,20 +122,24 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
 // The panel's width (./stage.ts).
 export function usePanel(wide?: boolean) { const { land, side, width, height } = useFrame(); return panelWidth(land, side, width, height, wide); }
 
+// In landscape a space between a panel's parts: 40 pt with the parent's own gap, the first to give way when the column is
+// short; in portrait none (the parent's gap only).
+export function Gap({ gap }: { gap: number }) { return <View style={{ height: useFrame().land ? 40 - gap : 0, flexShrink: 100, marginTop: -gap }} />; }
+
 // The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only with PIC pt of room, unless always),
-// what else it holds (scrolls when tall), and the screen's one button at its foot. A picture and what follows it sit
-// centred in the room between head and foot.
+// what else it holds (scrolls when tall), and the screen's one button at its foot. A landscape panel with a picture takes
+// its content's height, a Gap above the picture and one under what follows it, centred in its column; one without fills it.
 // foot = what must always show above the button (it never scrolls away).
 const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
 export function Panel({ head, picture, always, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action }) {
-  const { land, height, pad } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC), gap = pic && <View style={{ flexGrow: 1, marginTop: -8 }} />; // -8: no second gap
+  const { land, height, pad } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
   return (
-    <Slab paint={DARK} style={land ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
+    <Slab paint={DARK} style={land && !pic ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>
-      {gap}
+      {pic && <Gap gap={8} />}
       {pic && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
       {(children || !pic) && <Scroll bg={DARK[0]} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
-      {gap}
+      {pic && <Gap gap={8} />}
       {foot}
       <Cta {...cta} />
     </Slab>

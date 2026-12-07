@@ -12,7 +12,7 @@ import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { Glyph, Trophy } from '../Glyph';
 import { Mark } from '../loot/icons';
 import type { Props } from '../Menus';
-import { Cta, Panel, Shell, Split, useFrame, usePanel } from '../shell';
+import { Cta, Gap, Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
 import { Line } from './Setup';
 
@@ -178,11 +178,10 @@ export function Draw({ size, w, row, of, slot, lit }: { size: number; w: number;
 // The panel by the bracket: the next opponent with Play and Abandon, or how the run ended with New cup.
 function Card({ run, next, peek, abandon, play, again }: { run: Run; next: number; peek: number; abandon: () => void; play: () => void; again: () => void }) {
   const [sure, setSure] = useState(false), { land } = useFrame(), panelW = usePanel(); // read before the early return: a hook runs on every render
-  const face = [styles.card, land && { flex: 1 }];
   if (next < 0) {
     const champ = run.state === 'champion', lostAt = run.res.findIndex((r, m) => r && sides(run, m).some((i, s) => i !== null && run.field[i].human && r.w !== s));
     return (
-      <Slab paint={DARK} style={land && { flex: 1 }} face={face}>
+      <Slab paint={DARK} style={land && { flex: 1 }} face={[styles.card, land && { flex: 1 }]}>
         <View style={styles.center}>
           <Trophy medal={medalOf(run)} size={land ? 110 : 80} />
           <Txt accessibilityRole="header" accessibilityLabel={`${champ ? 'Champion' : `Out in the ${roundName(run, lostAt).toLowerCase()}`}${medalOf(run) ? `, ${['', 'bronze', 'silver', 'gold'][medalOf(run)]} medal` : ''}`} style={styles.end}>{champ ? 'Champion' : `Out in the ${roundName(run, lostAt).toLowerCase()}`}</Txt>
@@ -198,13 +197,14 @@ function Card({ run, next, peek, abandon, play, again }: { run: Run; next: numbe
   const tag = peek === foe || peek < 0 ? 'Next opponent' : run.res.some((r, m) => r && sides(run, m).some((i, s) => i === peek && r.w !== s)) ? 'Knocked out' : 'Still in';
   const sc = run.live?.score; // a match left part way: its frames so far, yours first
   return (
-    <Slab paint={DARK} style={land && { flex: 1 }} face={face}>
+    <Slab paint={DARK} face={styles.card}>
       <View style={styles.row}>
         {panelW >= 270 && <Txt style={styles.head}>{roundName(run, next)}</Txt>}<View style={{ flex: 1 }} />{/* a narrow card: the bracket heads already name the round */}
         <Chip name={`This round pays times ${stakes(run, next)}`}>{`Pays ×${stakes(run, next)}`}</Chip>
         <Chip>{`Best of ${run.opts.best}`}</Chip>
       </View>
-      <View style={[styles.row, { gap: 14, flex: land ? 1 : undefined, paddingVertical: land ? 0 : 6 }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${tag}: ${e.name}${e.style ? `, ${NICK[e.style]}: ${TELL[e.style]}` : ''}, rating ${e.rating.toFixed(1)}, race to ${raceOf(run.opts.best)}`}>
+      <Gap gap={12} />
+      <View style={[styles.row, { gap: 14, paddingVertical: land ? 0 : 6 }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${tag}: ${e.name}${e.style ? `, ${NICK[e.style]}: ${TELL[e.style]}` : ''}, rating ${e.rating.toFixed(1)}, race to ${raceOf(run.opts.best)}`}>
         <BallArt n={7} size={land ? 64 : 60} label={e.name[0]} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt style={[styles.head, tag !== 'Next opponent' && { color: C.gold, opacity: 1 }]}>{tag}</Txt>
@@ -214,6 +214,7 @@ function Card({ run, next, peek, abandon, play, again }: { run: Run; next: numbe
           <Bars rating={e.rating} color={C.chalk} w={12} />
         </View>
       </View>
+      <Gap gap={12} />
       <View style={[styles.row, { gap: 8 }]}>
         <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) abandon(); setSure(!sure); }} accessibilityLabel={sure ? 'Tap again to abandon: a loss' : 'Abandon the tournament'}
           style={{ height: 58 }} face={styles.abandon}><Txt style={[styles.abandonText, sure && { color: C.ink }]}>{sure ? 'Tap again:\na loss' : 'Abandon'}</Txt></Slab>
