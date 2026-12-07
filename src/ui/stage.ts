@@ -12,3 +12,18 @@ export function panelWidth(land: boolean, side: number, width: number, height: n
   const body = width - 2 * side, w = Math.min(wide ? 360 : 268, (wide ? 0.46 : 0.36) * body);
   return !land ? body : wide || height <= 400 ? w : Math.max(w, Math.min(w + (height - 400) * 1.2, 360, body - 16 - 520));
 }
+
+// The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,
+// or as its rows allow down (th(width) = a tile's height), whichever is less; the widest wins, floored to 0.01 pt so
+// a row never wraps on a fraction. null = no layout fits a tile min pt wide.
+export function fitGrid(n: number, w: number, h: number, colGap: number, rowGap: number, th: (w: number) => number, min: number) {
+  let best: { cols: number; rows: number; w: number } | null = null;
+  for (let cols = 1; cols <= n; cols++) {
+    const rows = Math.ceil(n / cols), fits = (t: number) => rows * th(t) + (rows - 1) * rowGap <= h;
+    let lo = 0, hi = (w - (cols - 1) * colGap) / cols;
+    if (!fits(hi)) { for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (fits(m)) lo = m; else hi = m; } hi = lo; }
+    const t = Math.floor(hi * 100) / 100;
+    if (t >= min && (!best || t > best.w)) best = { cols, rows, w: t };
+  }
+  return best;
+}

@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { panelWidth, stage } from './stage.ts';
+import { fitGrid, panelWidth, stage } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -44,4 +44,17 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(panelWidth(true, 16, 852, 600), 852 - 32 - 16 - 520, 'and leaves the choices 520 pt');
   eq(panelWidth(true, 16, 700, 600), 0.36 * 668, 'but never under its own width');
   ok('the panel');
+}
+{ // the grid
+  const mini = w => w / 2 + Math.max(4, w * 0.06), lesson = t => 16 + mini(t - 16) + 7 + (t < 130 ? 33 : 37) + 5, table = t => 14 + mini(t - 14) + 6 + 20 + 5;
+  const shape = g => g && `${g.cols}x${g.rows}`;
+  eq(shape(fitGrid(13, 820, 323, 8, 13, lesson, 84)), '7x2', 'Learn on an 852 x 393 stage: 7 x 2');
+  eq(shape(fitGrid(13, 820, 435, 8, 13, lesson, 84)), '5x3', 'Learn on an 852 x 505 stage: 5 x 3');
+  eq(fitGrid(13, 635, 305, 8, 13, lesson, 84), null, 'Learn on a 667 x 375 phone: nothing fits, it scrolls sideways');
+  eq(shape(fitGrid(12, 820, 268, 8, 13, table, 90)), '6x2', 'Scenarios on an 852 x 393 stage: 6 x 2');
+  for (const [w, h] of [[820, 323], [820, 435], [358, 620], [1000, 300]]) {
+    const g = fitGrid(13, w, h, 8, 13, lesson, 1);
+    assert.ok(g.cols * g.w + (g.cols - 1) * 8 <= w && g.rows * lesson(g.w) + (g.rows - 1) * 13 <= h && g.cols * g.rows >= 13, `${w} x ${h}: the grid fits its room`);
+  }
+  ok('the grid');
 }

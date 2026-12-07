@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { profile } from '../../progress';
 import { levelOf, PACKS } from '../../progress/profile';
 import { isOpen, SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import type { Props, ScenarioProps } from '../Menus';
-import { MiniTable, tableOf } from '../MiniTable';
+import { MiniTable, miniH, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
+import { fitGrid } from '../stage';
 
 const starLine = (k: number) => `${'★'.repeat(k)}${'☆'.repeat(3 - k)}`;
 const Lock = ({ color }: { color: string }) => (
@@ -27,14 +28,18 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const [pack, setPack] = useState(() => kept ?? SCENARIOS[next ?? 0].pack), pick = (p: number) => { kept = p; setPack(p); };
   const got = (p: number) => SCENARIOS.reduce((n, x) => n + (x.pack === p ? starCount(stars[x.id]) : 0), 0);
   const size = (p: number) => SCENARIOS.filter(x => x.pack === p).length, total = totalStars(stars);
-  const cols = land ? 6 : 3, tw = (width - 2 * side - 8 * (cols - 1)) / cols, packOpen = level >= PACKS[pack][1];
+  // the largest tables that fit the room under the tabs (a tile: padding, table, foot, lip), top-anchored, the spare height
+  // in the row gaps up to 20 pt; where none fits, six across (portrait three) that scroll
+  const [box, setBox] = useState(0), [tabsH, setTabsH] = useState(0), fs = Math.min(1.3, useWindowDimensions().fontScale), th = (t: number) => 14 + miniH(t - 14) + 6 + 20 * fs + 5;
+  const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : [])), body = width - 2 * side, room = box - tabsH - 24;
+  const g = box > 0 && tabsH > 0 ? fitGrid(tables.length, body, room, 8, 13, th, 90) : null, cols = g ? g.cols : land ? 6 : 3;
+  const tw = g ? g.w : (body - 8 * (cols - 1)) / cols, gapY = g && g.rows > 1 ? Math.min(20, (room - g.rows * th(tw)) / (g.rows - 1)) : 13, packOpen = level >= PACKS[pack][1];
   const perRow = land ? PACKS.length : 3, tabW = Math.floor((width - 2 * side - 5 * (perRow - 1)) / perRow); // floored: fractions could add up past the row and wrap the last tab
-  const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : []));
   return (
     <Shell title="Scenarios" back={() => go('home')} extra={<Txt style={styles.total}>{`★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }}>
+      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} onLayout={e => setBox(e.nativeEvent.layout.height)}>
         {/* every pack in view: one row of nine in landscape, rows of three in portrait */}
-        <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs">
+        <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs" onLayout={e => setTabsH(e.nativeEvent.layout.height)}>
           {PACKS.map(([name, lv], p) => {
             const on = p === pack, ok = level >= lv, ink = { color: C.chalk };
             return (
@@ -47,7 +52,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
             );
           })}
         </View>
-        <View style={[styles.grid, { paddingHorizontal: side }]}>
+        <View style={[styles.grid, g ? { alignContent: 'flex-start', rowGap: gapY, paddingHorizontal: side + (body - cols * tw - (cols - 1) * 8) / 2 } : { paddingHorizontal: side }]}>
           {tables.map((i, j) => {
             const x = SCENARIOS[i], ok = packOpen && open(i), k = starCount(stars[x.id]), paint = i === next ? CREAM : DARK, ink = { color: i === next ? C.ink : C.chalk };
             return (
@@ -75,7 +80,7 @@ const styles = StyleSheet.create({
   tabFoot: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tabName: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16 },
   tabSmall: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, opacity: 0.75, ...TYPE.num },
-  grid: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', columnGap: 8, rowGap: 13 }, // a short grid sits mid-room, under the tabs
+  grid: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', columnGap: 8, rowGap: 13 }, // a grid that scrolls; a fitted one sits right under the tabs
   tile: { paddingVertical: 7, paddingHorizontal: 7 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
   num: { fontFamily: FONT.display, fontSize: 17, lineHeight: 20, ...TYPE.num },
