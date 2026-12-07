@@ -10,7 +10,7 @@ export interface TourMatch<Paid = unknown> {
   level: number; style?: StyleId; name: string; round: string; game: 8 | 9; race: number; callAll: boolean; bank: 0 | 1 | 2; breaker: 0 | 1;
   live: Live | null; save: (l: Live) => void; next: string | null; // next = the round a win goes to, null in the final
   stakes: number; prize: (won: boolean) => Pay | null; // the round's pay multiplier; the prize the end of this match would pay, if it ends the run
-  done: (won: boolean, score: [number, number], pay: Pay, cue: CueId) => Paid | null; // cue = the cue the match was played with, for its mastery
+  done: (won: boolean, score: [number, number], pay: Pay, cue: CueId) => Paid | null; // cue = the cue the match was played with, for its play pieces
   forfeit: (score?: [number, number]) => void; // score: the match's saved score unless given
 }
 

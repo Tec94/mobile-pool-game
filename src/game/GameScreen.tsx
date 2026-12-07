@@ -25,7 +25,7 @@ import { hustler, matchFeats, newLedger, online, type Pay, rackOver, settle, typ
 import { fits, type Snap } from '../tournament/snap';
 import { type TourMatch as TM } from '../tournament/match';
 import { DRAG, nearest, rollOut, swing, TAP_MS, tapAim, wrap } from '../shot/aim';
-import { award, awardLive, featsDone, matchLeft, matchOpen, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
+import { award, awardLive, featsDone, matchLeft, matchOpen, ownBonus, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
 import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
@@ -92,7 +92,7 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // net = a live match against a friend (#249), once both are in: the player's seat plays its steps, the friend's come
 // from the match server (src/online/match.ts), each seat on the cue the server gave it (#253: both the House Cue, or each
 // their own with no trick; replay.ts cueAt), and the server's table is laid when this one is not it. friend = a
-// friend's match, paid as a friend game, else a quick queue's (#255) (pay.ts online), the mastery XP to the held cue. again = a rematch of a ranked match (#256), which is not rated: labelled so. unrated = a
+// friend's match, paid as a friend game, else a quick queue's (#255) (pay.ts online), the play pieces to the held cue. again = a rematch of a ranked match (#256), which is not rated: labelled so. unrated = a
 // quick queue's AI match (#255): the AI tier named as an AI.
 // stakes = a friend cup's match (#262): pays times its round's stakes (src/online/cup.ts cupStakes), and has no rematch; Bracket goes back.
 // onMatch = a match against the AI starts (no won), or it ends (won or not) (App.tsx).
@@ -214,7 +214,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       if (net && score.current[s.winner] === race && !end.current) payLive(s);
       if (score.current[s.winner] === race && !net) {
       const pp = vs ? null : passPlayPay(dayKey(new Date()), s.early ? 'an early 8' : s.foul ? 'a foul' : ''); // the 8 down early, or the last shot a foul: three in a row, the 8 down or off the table on one
-      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, racks: score.current[0] }, chalk) // only an early 8 pays nothing
+      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, racks: score.current[0], bonus: ownBonus(own) }, chalk) // only an early 8 pays nothing
         : { match: pp!.pay, shots: { xp: 0, coins: 0 }, chalk: null, total: pp!.pay, note: pp!.note };
       // A tournament saves the result, then pays it (with any prize) marked in the profile: tour.done.
       if (tour) { const p = tour.prize(s.winner === 0); prize.current = p && (p.xp || p.coins) ? p : null; }
@@ -405,7 +405,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       else {
         const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the guide off.' : '';
-        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.mastery ? `\n${c.gained.mastery}` : '') : 'The stars could not be saved, so they pay nothing yet.';
+        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.pieces ? `\n${c.gained.pieces}` : '') : 'The stars could not be saved, so they pay nothing yet.';
         out = { title: `${'★'.repeat(k)}${'☆'.repeat(3 - k)}  Cleared`, say: [pay, left].filter(Boolean).join('\n'), ok: true };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
@@ -544,6 +544,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {paid && <PayRow label={!vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match'} xp={paid.match.xp} coins={paid.match.coins} twice={!!paid.chalk} />}
           {paid && (vs || net) && <PayRow label="Shots" xp={paid.shots.xp} coins={paid.shots.coins} />}
+          {paid?.cue && <PayRow label="Cue level" xp={paid.cue.xp} coins={paid.cue.coins} />}{/* the own cue's level bonus, against the AI only */}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {!!paid?.got && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}
@@ -551,7 +552,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {paid && <PayTotal xp={paid.total.xp + (prize.current?.xp ?? 0)} coins={paid.total.coins + (prize.current?.coins ?? 0)} />}
           {done && gained.current && <Gained {...gained.current} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
-          {done && !!gained.current?.mastery && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.mastery}</Text>}
+          {done && !!gained.current?.pieces && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.pieces}</Text>}
           <View style={styles.acts}>
             {(tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}

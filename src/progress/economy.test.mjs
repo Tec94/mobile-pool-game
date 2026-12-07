@@ -1,0 +1,28 @@
+// Run: npm test   (the generated economy data, scripts/economy.mjs, against the roster in cues.ts)
+import assert from 'node:assert';
+import test from 'node:test';
+import { CUE_IDS, CUES, STATS } from './cues.ts';
+import { CUE_LEVELS, LEVELS, V } from './economy.ts';
+
+test('every cue of the roster has its levels, from its own stats, inside 10, never on a locked stat', () => {
+  assert.deepStrictEqual(Object.keys(CUE_LEVELS).sort(), [...CUE_IDS].sort(), 'the same cues');
+  for (const id of CUE_IDS) {
+    const c = CUES[id], e = CUE_LEVELS[id];
+    assert.deepStrictEqual(e.base, { power: c.power, spin: c.spin, aim: c.aim }, `${id}: base stats`);
+    assert.strictEqual(e.levels.length, LEVELS.max - 1, `${id}: levels 2 to ${LEVELS.max}`);
+    assert.ok(e.levels.every(Boolean), `${id}: no level missing`);
+    for (const s of STATS) {
+      const add = e.levels.filter(l => l.type === 'stat' && l.stat === s).reduce((a, l) => a + l.value, 0);
+      assert.ok(c[s] + add <= 10, `${id}: ${s} past 10`);
+      assert.ok(!add || !c.lock?.includes(s), `${id}: ${s} is locked`);
+    }
+  }
+});
+
+test('economy.ts is what scripts/economy.mjs writes from the committed scripts/economy.json, so the two cannot drift', async () => {
+  const { execFileSync } = await import('node:child_process'), { mkdtempSync, readFileSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join } = await import('node:path');
+  const out = join(mkdtempSync(join(tmpdir(), 'economy-')), 'economy.ts'), root = join(import.meta.dirname, '..', '..');
+  execFileSync(process.execPath, [join(root, 'scripts', 'economy.mjs'), join(root, 'scripts', 'economy.json'), out]);
+  assert.strictEqual(readFileSync(out, 'utf8'), readFileSync(join(import.meta.dirname, 'economy.ts'), 'utf8'), 'run npm run economy and commit both');
+  assert.strictEqual(V, JSON.parse(readFileSync(join(root, 'scripts', 'economy.json'), 'utf8')).v, 'the version written is the json\'s');
+});

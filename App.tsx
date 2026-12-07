@@ -161,7 +161,8 @@ function Root({ full }: { full: boolean }) {
     if (done.includes(id)) return null;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
     if (hurt.learn || profileDamaged()) return null;
-    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY))); // held only once the pass and its pay are saved
+    // held only once the pass and its pay are saved; the 10th pays an owned Surveyor its pieces in the same save
+    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [])));
     setDone(r.hold);
     if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
     return r.saved ? (free ? { xp: 0, coins: 0 } : LESSON_PAY) : null;
@@ -187,7 +188,7 @@ function Root({ full }: { full: boolean }) {
   // The run's pay goes out after the run is saved, marked paid in the same profile save (payRun): a crash pays the rest
   // at the next launch, and nothing twice. The run's medal goes in that save too.
   const payOut = (r: Run, cue?: CueId) => payRun({ seed: r.seed, earned: r.earned, medal: medalOf(r) ? [r.opts.cup, medalOf(r)] : null }, cue);
-  useEffect(() => { if (run) payOut(run); }, []); // at launch: anything a crash left unpaid, as XP with no cue mastery (the cue played is not known)
+  useEffect(() => { if (run) payOut(run); }, []); // at launch: anything a crash left unpaid, as XP with no play pieces (the cue played is not known)
   const tourMatch = () => tm({ get: () => runRef.current, put: putRun, pay: payOut, keep: (x) => { runRef.current = x; saveRun(x); } });
   // The weekly table (src/online/week.ts), opened from the Boards screen with the week the server gave.
   const [week, setWeek] = useState<Week | null>(null);

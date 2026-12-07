@@ -5,7 +5,7 @@ import { type CueId, CUES } from '../progress/cues.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 11;
+export const PROTOCOL = 12;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -16,7 +16,7 @@ export interface Play { shot: Shot; at?: [number, number]; call?: number; push?:
 // A step of a live match, numbered from 0: a shot, the pick of a rules choice (an option of State.choice), or the shot
 // clock run out (the server's own step: rules.ts timeUp).
 export type Step = ({ t: 'shot'; turn: number } & Play) | { t: 'pick'; turn: number; i: number } | { t: 'timeout'; turn: number };
-// A seat's cue (#253): its id and its stats after tuning, as the match server read them from the player's save.
+// A seat's cue (#253): its id and its stats at its cue level, as the match server read them from the player's save.
 export interface Held { cue: CueId; power: number; spin: number; aim: number }
 const { power, spin, aim } = CUES.house;
 export const EQUAL: Held = { cue: 'house', power, spin, aim }; // equal stats: both players on the House Cue

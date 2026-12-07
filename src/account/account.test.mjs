@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { adopt, B32, clean, FILES, forget, gift, link, load, makeId, pull, push, readAccount, redeem, refused } from './account.ts';
 import { CUE_IDS } from '../progress/cues.ts';
+import { readStash } from '../progress/stash.ts';
 import { FEATS, NEW } from '../progress/profile.ts';
 import { SCENARIOS } from '../scenarios/data.ts';
 import { LESSONS } from '../learn/lessons.ts';
@@ -15,9 +16,9 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const ID = 'A'.repeat(26), ID2 = 'B'.repeat(26), DAMAGED = undefined;
 const prof = xp => JSON.stringify({ ...NEW, xp });
 // A phone: files by name (a key holding undefined = damaged), the account, a table or a menu, and the server's answers in
-// order. s.fail = names whose writes fail; s.nokeep = the account save fails.
+// order. s.fail = names whose writes fail; s.nokeep = the account save fails. A stash not waiting unless given (none: waiting, account.ts waits).
 function phone(files = {}, acc = {}, answers = []) {
-  const disk = { ...files }, calls = [], writes = [], s = { menu: true, fail: [], nokeep: false, a: { v: 1, id: ID, full: false, rev: 3, dirty: false, sync: true, ...acc } };
+  const disk = { stash: '{}', ...files }, calls = [], writes = [], s = { menu: true, fail: [], nokeep: false, a: { v: 1, id: ID, full: false, rev: 3, dirty: false, sync: true, ...acc } };
   const io = {
     acc: () => s.a, keep: a => (s.nokeep ? false : ((s.a = a), true)), last: null,
     load: n => (n in disk ? disk[n] : null),
@@ -28,7 +29,8 @@ function phone(files = {}, acc = {}, answers = []) {
   };
   return { io, disk, calls, writes, s };
 }
-const bundle = (o = {}) => ({ profile: null, scenarios: null, daily: null, learn: null, tournament: null, stash: null, ...o });
+// A bundle with a stash ('{}': not waiting) unless given.
+const bundle = (o = {}) => ({ profile: null, scenarios: null, daily: null, learn: null, tournament: null, stash: '{}', ...o });
 // The bundle of an app or a server from before the stash (src/progress/stash.ts): the five files, no stash key at all.
 const old = (o = {}) => { const { stash, ...five } = bundle(o); return five; };
 
@@ -223,12 +225,12 @@ test('round 2 C: a lost 200, then a save, then a push: the phone keeps its newer
 });
 
 test('round 2 D: a lost push of no files matches nothing', async () => {
-  const p = phone({}, { dirty: true }, [null]);
+  const p = phone({ stash: null }, { dirty: true }, [null]); // no stash file: a waiting one (account.ts waits)
   await push(p.io);
   p.disk.profile = prof(5);
   p.io.api = async () => ({ status: 409, body: { rev: 4, data: bundle({ profile: prof(50) }) } });
   eq(await push(p.io), true);
-  eq([p.disk.profile, p.s.a.rev, p.s.a.dirty], [prof(50), 4, false], 'the XP rule, not "my own push"');
+  eq([p.disk.profile, readStash(p.disk.stash).wait, p.s.a.rev, p.s.a.dirty], [prof(50), false, 4, true], 'the XP rule, not "my own push"; the stash met, dirty to push it');
 });
 
 test('413, 400 and 503: a save the server will not take says so; a fault is silent', async () => {
@@ -284,7 +286,7 @@ test('the stash syncs both ways like the other files; a null keeps the one here'
   await push(p.io); eq(p.calls[0][1].data.stash, stash(5), 'pushed with the bundle');
   const q = phone({ profile: prof(10), stash: stash(5) }, {}, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50), stash: stash(15) }) } }]);
   eq([await pull(q.io), q.disk.stash], [true, stash(15)], 'pulled');
-  const n = phone({ profile: prof(10), stash: stash(5) }, {}, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50) }) } }]);
+  const n = phone({ profile: prof(10), stash: stash(5) }, {}, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50), stash: null }) } }]);
   eq([await pull(n.io), n.disk.stash], [true, stash(5)], 'a null stash keeps this one');
 });
 
@@ -331,4 +333,48 @@ test('a server answer whose data is not an object is refused, never read', async
     const p = phone({ profile: prof(10) }, {}, [{ status: 200, body: { rev: 5, data } }]);
     eq([await pull(p.io).catch(e => e.name), p.writes, p.s.a.rev], [null, [], 3], JSON.stringify(data));
   }
+});
+
+// A stash born on this device with no file while linked waits (src/progress.ts boot): an update at the same rev as the
+// server never pulls the server's stash (same rev: nothing new), so its push must not replace the one another device filled.
+const born = o => JSON.stringify({ diamonds: 25, paid: 6, ...o, wait: true });
+const theirs = JSON.stringify({ diamonds: 20, paid: 5, levels: { ironwood: 5 }, pieces: { ironwood: 3 }, meter: { house: 250 }, moved: true });
+test('Start again over a damaged stash on a linked device: a 409 with this profile ahead keeps the server\'s levels', async () => {
+  const server = JSON.stringify({ diamonds: 40, paid: 5, levels: { house: 9, ironwood: 8 }, pieces: { house: 30 } });
+  const p = phone({ profile: prof(500), stash: born({}) }, { dirty: true }, [{ status: 409, body: { rev: 4, data: bundle({ profile: prof(100), stash: server }) } }, { status: 200, body: { rev: 5 } }]);
+  eq(await push(p.io), true, 'files written here');
+  eq([p.calls[0][1].data.stash, readStash(p.disk.stash).levels, readStash(p.disk.stash).pieces, readStash(p.disk.stash).diamonds, p.disk.profile], [null, { house: 9, ironwood: 8 }, { house: 30 }, 40, prof(500)], 'this profile wins, the server\'s stash is kept here');
+  await push(p.io);
+  eq(readStash(p.calls[1][1].data.stash).levels, { house: 9, ironwood: 8 }, 'and pushed back: no level lost');
+});
+test('a waiting stash is never pushed: the server keeps its own', async () => {
+  const p = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }) }, { dirty: true }, [{ status: 200, body: { rev: 4 } }]);
+  await push(p.io);
+  eq([p.calls[0][1].data.stash, p.s.a.dirty], [null, false], 'pushed with no stash, which keeps the server\'s');
+});
+test('a waiting stash meets the server\'s at the next pull, same rev too: the server\'s, with the gains of this one on top', async () => {
+  // (a) the server has a stash, (c) after play offline: pieces and meter added, nothing lost; a meter past a piece makes one
+  const p = phone({ profile: prof(10), stash: born({ pieces: { house: 2, ironwood: 1 }, meter: { house: 100 } }) }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
+  eq(await pull(p.io), true, 'the stash here was written: the app reads it again');
+  eq(readStash(p.disk.stash), readStash(JSON.stringify({ diamonds: 20, paid: 5, levels: { ironwood: 5 }, pieces: { ironwood: 4, house: 3 }, meter: { house: 50 }, moved: true })),
+    'the server\'s levels, mark and diamonds (the paid mark pays the rest at the next pay); 2 + 1 House pieces, 250 + 100 XP = a piece and 50');
+  eq(p.s.a.dirty, true, 'dirty: the next push sends it');
+  const q = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }) }, {}, [{ status: 200, body: { rev: 7, data: bundle({ profile: prof(40), stash: theirs }) } }]);
+  eq([await pull(q.io), JSON.parse(q.disk.stash).pieces, q.disk.profile, q.s.a.rev, q.s.a.dirty, 'profile.lost' in q.disk], [true, { ironwood: 3, house: 2 }, prof(40), 7, true, false], 'a newer rev: the server\'s files taken, its stash with these gains, dirty, nothing to .lost');
+  // (b) the server has none: the flag clears, and the stash is this one (the app then moves the tuning: progress.test)
+  const n = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }) }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: null }) } }]);
+  eq([await pull(n.io), readStash(n.disk.stash), n.s.a.dirty], [true, readStash(JSON.stringify({ diamonds: 25, paid: 6, pieces: { house: 2 } })), true], 'no stash there: this one, no longer waiting, to be pushed');
+  // no stash file at all (progress.ts boot waits in memory): the first pull settles it, same rev too
+  const none = phone({ profile: prof(10), stash: null }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
+  eq([await pull(none.io), readStash(none.disk.stash), none.s.a.dirty], [true, readStash(theirs), true], 'no stash file, same rev: the first pull takes the server\'s');
+  const bare = phone({ profile: prof(10), stash: null }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: null }) } }]);
+  eq([await pull(bare.io), readStash(bare.disk.stash)], [true, readStash(null)], 'no stash file and none there: a new one, not waiting (the app moves the tuning at the reload)');
+  const ad = phone({ profile: prof(10), stash: born({}) }, { sync: false }, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: null }) } }]);
+  eq([adopt({ id: ID2, rev: 3, data: bundle({ profile: prof(10), stash: null }), mine: 10, theirs: 10 }, ad.io), 'stash' in ad.disk], [true, false], 'adopt with no stash there drops this one: a new wait');
+  eq([await pull(ad.io), readStash(ad.disk.stash)], [true, readStash(null)], 'which the first pull ends');
+  const hurt = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }), daily: DAMAGED }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
+  await pull(hurt.io); eq([hurt.disk.stash, hurt.s.a.rev], [born({ pieces: { house: 2 } }), 0], 'a damaged file here: no merge, still waiting (Start again first)');
+  const f = phone({ profile: prof(10), stash: born({}) }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
+  f.s.nokeep = true;
+  eq([await pull(f.io), f.disk.stash], [false, born({})], 'the account cannot be marked dirty: nothing written, still waiting');
 });
