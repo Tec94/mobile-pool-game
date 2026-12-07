@@ -18,6 +18,7 @@
 <link rel="canonical" href="https://runout.win/">
 <link rel="icon" href="/icon.png">
 <link rel="apple-touch-icon" href="/icon.png">
+<script src="/os.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
@@ -32,8 +33,9 @@
   <p class="brand"><img src="/icon.png" alt="" width="36" height="36"> Runout <span class="chip">Free on iPhone</span></p>
   <h1><span>Real pool.</span> <span>Free to play.</span></h1>
   <div class="card">
-    <a class="slab go buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
+    <a class="slab go gold" href="/play/"><b>Play free now</b></a>
     <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
+    <a class="web" href="/play/">Play in your browser</a>
     <form class="join" id="join" method="post" action="/api/join" novalidate>
       <label><span>First name <i>optional</i></span><input name="name" autocomplete="given-name" maxlength="60" enterkeyhint="next"></label>
       <label><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required maxlength="254" placeholder="you@example.com" enterkeyhint="send"></label>
@@ -50,7 +52,7 @@
       </div>
     </form>
   </div>
-  <div class="ctas"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="126" height="42"></a><a class="slab play" href="/play/"><b>Play a free match</b></a><a class="slab buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a></div>
+  <div class="ctas"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="126" height="42"></a><a class="slab gold" href="/play/"><b>Play free now</b></a></div>
 </header>
 
 <main>
@@ -101,7 +103,7 @@
 <section class="last" data-section="join">
   <h2><span>Pay once.</span> <span>No ads.</span></h2>
   <div class="card">
-    <a class="slab go buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
+    <a class="slab go gold buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
     <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
     <form class="join" method="post" action="/api/join" novalidate>
       <label><span>First name <i>optional</i></span><input name="name" autocomplete="given-name" maxlength="60" enterkeyhint="next"></label>
