@@ -31,7 +31,7 @@ function Line({ label, note, children }: { label: string; note?: string; childre
 const BAR = 160;
 function Level({ label, value, pick, hear }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
-  const at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / BAR * 10))); // past the bar's end is 10
+  const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / scale / BAR * 10))); // past the bar's end is 10; the web's locationX is in window px, not stage points
   const done = (to: number) => { setV(to); pick(to); hear(to); };
   return (
     <View style={styles.level}

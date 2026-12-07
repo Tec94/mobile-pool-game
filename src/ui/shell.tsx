@@ -14,21 +14,27 @@ import { BallArt, Chip, feel, Hatch, num, Slab, Txt, TYPE } from './slab';
 // Fresh Chalk charges for the strip. The daily state lives in App, so Menus provides it here for every screen.
 export const ChalkCount = createContext(0);
 
-// Landscape or not, and the side gutter: the safe area plus 12, at least 16.
+// Landscape or not, the side gutter (the safe area plus 12, at least 16), and the stage: the size the menus lay out for.
+// On a big web window the stage is a 760 x 430 (portrait 430 x 700) phone's room scaled up to fill it; width, height and
+// pad are the stage's, in its points. shortcut: native is always scale 1 (a transform blurs iOS text); tablets need real layout work when iPad ships.
 export function useFrame() {
-  const { width, height } = useWindowDimensions(), pad = useSafeAreaInsets();
-  return { land: width > height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height };
+  const win = useWindowDimensions(), inset = useSafeAreaInsets(), land = win.width > win.height;
+  const scale = Platform.OS !== 'web' ? 1 : Math.max(1, land ? Math.min(win.width / 760, win.height / 430) : Math.min(win.width / 430, win.height / 700));
+  const pad = { top: inset.top / scale, bottom: inset.bottom / scale, left: inset.left / scale, right: inset.right / scale };
+  return { land, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width: win.width / scale, height: win.height / scale, scale };
 }
 
 // A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.
+// Scaled, it is drawn on the stage, scaled from the top left to cover the window.
 export function Shell({ title, back, settings, extra, children }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode; children: ReactNode }) {
-  const { pad } = useFrame();
-  return (
+  const { pad, width, height, scale } = useFrame();
+  const menu = (
     <View style={[styles.shell, { paddingTop: pad.top }]}>
       <Strip title={title} back={back} settings={settings} extra={extra} />
       {children}
     </View>
   );
+  return scale === 1 ? menu : <View style={styles.shell}><View style={{ width, height, transform: [{ scale }], transformOrigin: 'top left' }}>{menu}</View></View>;
 }
 
 // The player's place. Home: the level ball, level, XP bar, Fresh Chalk, coins, settings. Inner screens: a back chip,
