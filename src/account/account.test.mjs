@@ -222,7 +222,7 @@ test('round 2 D: a lost push of no files matches nothing', async () => {
 
 test('413, 400 and 503: a save the server will not take says so; a fault is silent', async () => {
   for (const [status, want] of [[413, 'size'], [400, 'bad'], [503, false], [429, false]]) {
-    const p = phone({ profile: prof(10) }, { dirty: true }, [{ status, body: {} }, { status, body: {} }]); // a 400 is tried again without the stash
+    const p = phone({ profile: prof(10) }, { dirty: true }, [{ status, body: {} }]);
     eq([await push(p.io), p.s.a.dirty], [want, true], String(status));
   }
   eq(await link(phone({ profile: prof(10) }, { dirty: true }, [{ status: 413, body: {} }]).io), 'size', 'link names it');
@@ -284,13 +284,17 @@ test('a server from before the stash: its answers have no stash key, read as nul
   const q = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, two);
   eq([await push(q.io), q.calls.map(c => Object.keys(c[1].data).length), q.s.a.rev, q.s.a.dirty], [false, [6, 5], 4, false], 'a 400: sent again with the five files it knows, and stored');
   eq(q.disk.stash, stash(5), 'the stash stays here');
-  const bad = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: {} }, { status: 400, body: {} }]);
+  for (const body of [{ error: 'id' }, {}, null]) {
+    const other = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body }, { status: 200, body: { rev: 4 } }]);
+    eq([await push(other.io), other.calls.length], ['bad', 1], `a 400 for another reason (${JSON.stringify(body)}) is not sent again`);
+  }
+  const bad = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: { error: 'body' } }, { status: 400, body: { error: 'body' } }]);
   eq([await push(bad.io), bad.calls.length], ['bad', 2], 'refused without the stash too: the save is bad, as before');
-  const none = phone({ profile: prof(10) }, { dirty: true }, [{ status: 400, body: {} }, { status: 200, body: { rev: 4 } }]);
+  const none = phone({ profile: prof(10) }, { dirty: true }, [{ status: 400, body: { error: 'body' } }, { status: 200, body: { rev: 4 } }]);
   eq([await push(none.io), none.calls.map(c => Object.keys(c[1].data).length), none.s.a.rev], [false, [6, 5], 4], 'no stash here: its null key is refused all the same, so it goes again too');
   // The five files sent again, the answer lost, then a save: the next 409 holds what was sent (no stash), so it is this
   // phone's own push, not a conflict: the rev is taken and the newer save pushed, nothing to .lost.
-  const lostAnswer = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: {} }, null, { status: 400, body: {} }, { status: 409, body: { rev: 4, data: old({ profile: prof(10) }) } }]);
+  const lostAnswer = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: { error: 'body' } }, null, { status: 400, body: { error: 'body' } }, { status: 409, body: { rev: 4, data: old({ profile: prof(10) }) } }]);
   await push(lostAnswer.io); lostAnswer.disk.profile = prof(20);
   eq([await push(lostAnswer.io), lostAnswer.s.a.rev, lostAnswer.s.a.dirty, lostAnswer.disk['profile.lost']], [false, 4, true, undefined], 'its own push: the rev taken, still dirty, nothing lost');
 });

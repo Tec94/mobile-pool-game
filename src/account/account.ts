@@ -131,10 +131,10 @@ export async function push(io: Io): Promise<boolean | Fail> {
   io.last ??= local.data;
   const send = (data: object) => io.api('/api/save', { id: a.id, rev: a.rev, data });
   let r = await send(local.data);
-  // A server from before the stash takes exactly the five files it knows and refuses the bundle (400): it goes again
-  // without the stash, which stays here. As a 400 changed nothing there, the second push is the first that may land.
+  // A server from before the stash takes exactly the five files it knows and refuses the bundle's shape (400 body): it goes
+  // again without the stash, which stays here. As a 400 changed nothing there, the second push is the first that may land.
   // shortcut: every push to such a server is tried twice; drop this once no server before the stash is left.
-  if (r?.status === 400 && io.acc().id === a.id) {
+  if (r?.status === 400 && r.body?.error === 'body' && io.acc().id === a.id) {
     const { stash, ...five } = local.data;
     if (io.last === local.data) io.last = { ...local.data, stash: null };
     r = await send(five);
