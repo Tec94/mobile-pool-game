@@ -5,7 +5,7 @@ export const SETTINGS = { names: ['You', 'Sam'], tier: 3, aiGame: 8, aiRace: 3, 
 export async function open(b, w, h, files = {}, scale = 3) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
   p.on('pageerror', e => console.log('ERR', e.message));
-  await p.goto('http://localhost:8765/?ins=' + (globalThis.INS ?? '62,0,34,0'));
+  await p.goto('http://localhost:8765/?unlock=full&ins=' + (globalThis.INS ?? '62,0,34,0')); // unlock=full: the whole game, as bought
   await p.evaluate(f => { localStorage.clear(); for (const [k, v] of Object.entries(f)) localStorage.setItem('qa-fs:' + k, JSON.stringify(v)); }, files);
   await p.reload(); await p.getByText('Quick match').first().waitFor({ timeout: 60000 }); await p.waitForTimeout(800);
   return p;

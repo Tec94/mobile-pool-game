@@ -1,6 +1,6 @@
 # Privacy policy
 
-Runout has no login, no ads, no analytics and no tracking. It never asks for your name or email.
+Runout has no login, no ads and no tracking. It never asks for your name or email. The iPhone and Android apps have no analytics; the web version counts visits to its page and a few steps of play (https://runout.win/privacy).
 
 - Your settings and progress are saved on your device (on the web, in your browser).
 - Each install makes a random account id that says nothing about you. Settings > Account shows it as your recovery key: keep it private.

@@ -1,6 +1,6 @@
 // The root: the menus (src/ui/Menus.tsx), or a table (src/game/GameScreen.tsx): a match, a lesson or a scenario.
 // Root routes by state (screen) and keeps what outlives a table: the settings, the saves and their pay.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Linking, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -25,9 +25,11 @@ import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
-import { checkoutLink } from './src/ui/screens/Paywall';
+import { checkoutLink, gated } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
+import { funnel } from './src/account/funnel';
+import { rated } from './src/account/review';
 import { codeOf } from './src/online/friends';
 import { scoreCall, sendClears } from './src/online/device';
 import type { Week } from './src/online/protocol';
@@ -47,7 +49,9 @@ export default function App() {
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();
   }, []);
-  if (!useFontsReady()) return null;
+  const ready = useFontsReady();
+  useLayoutEffect(() => { if (ready) funnel('load'); }, [ready]); // a layout effect: before the first match's (a passive one)
+  if (!ready) return null;
   return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Root key={pulls} full={full} /></SafeAreaProvider>;
 }
 
@@ -58,25 +62,40 @@ const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientati
 // The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
 // Outside Root, which a cloud pull mounts again: the launch link is read once, and a code not yet taken survives.
 const link = { code: '', read: false };
+// A fresh web player's first match (Root): Rookie, 8-ball, one rack. Once a page load, for the same reason as link.
+const FIRST = { tier: 0, aiGame: 8, aiRace: 1 } as const;
+let began = false;
 
 // The screen on show and the settings. A match reads its setup when it starts.
 function Root({ full }: { full: boolean }) {
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
+  // A fresh player (no XP: no match or lesson has paid yet) who opens /play/ without ?checkout starts in that match,
+  // calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
+  const [intro, setIntro] = useState<Partial<Settings> | null>(() => {
+    const on = !began && Platform.OS === 'web' && !checkoutLink.state && profile().xp === 0; began = true;
+    return on ? { ...FIRST, callAll: false } : null;
+  });
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
-  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(() => CLIP ? 'ai' : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', 'paywall') : 'home'); // runout.win's Buy starts on the paywall
+  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(() => CLIP || intro ? 'ai' : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', 'paywall') : 'home'); // runout.win's Buy starts on the paywall
+  useEffect(() => { if (screen !== 'ai') setIntro(null); }, [screen]);
+  // A match against the AI starts (no won) or ends: the web funnel's step. At its end a rematch of the first calls as the
+  // player set it, and the apps may ask for a rating (review.ts).
+  const played = (won?: boolean) => { funnel(won === undefined ? 'match' : won ? 'win' : 'loss'); if (won !== undefined) { setIntro(f => f && FIRST); rated(won, Platform.OS); } };
+  useEffect(() => { if (screen === 'paywall') funnel('paywall'); }, [screen]);
   // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
   // leave the paywall to. Nothing here stops pay already owed (the tournament's below, at launch).
   const gate = useRef({ back: 'home' as Screen, then: () => {} });
   const open = (what: What, then: () => void) => {
     if (!locked(what, full)) return then();
     gate.current = { back: screen === 'lesson' ? 'learn' : (PLAY as readonly string[]).includes(screen) || screen === 'paywall' ? 'home' : screen as Screen, then };
+    gated.what = what; // the paywall names it
     show('paywall');
   };
   const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
-  // The web's quick match result offers the whole game, as the old one-match demo did: the paywall, then Home.
-  const more = Platform.OS === 'web' && !full ? () => { gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
+  // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
+  const more = !full ? () => { gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
   const [learnFile] = useState(loadDone), [done, setDone] = useState(learnFile.data), [lesson, setLesson] = useState(0);
   const learn = (i: number) => open({ lesson: i }, () => { setLesson(i); show('lesson'); });
   const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
@@ -215,14 +234,14 @@ function Root({ full }: { full: boolean }) {
   }, [screen]);
   return <>
     <StatusBar style="light" />
-    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={set} change={change} ai={screen === 'ai' ? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onQuit={() => go('home')} />
+    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={{ ...set, ...intro }} change={change} ai={screen === 'ai' ? intro?.tier ?? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onMatch={screen === 'ai' ? played : undefined} onQuit={() => go('home')} />
       : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
-      : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
+      : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onMatch={played} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'week' && week ? <Game key="week" set={set} change={change} week={{ week: week.week, seed: week.seed, done: (plays, pts) => scoreCall({ week: week.week, plays }, pts) }} onQuit={() => { setWeekly(true); go('online'); }} />
       : screen === 'live' ? <Live key={live} code={live} friend={mate} stakes={stakes} set={set} change={change} onQuit={() => { if (stakes) setCupped(true); go('online'); }} />
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
-      : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onQuit={() => go('online')} />
+      : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onMatch={played} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
       : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} />}
   </>;

@@ -7,10 +7,18 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd) dir=${1:?usage: qa-web.sh <scratch-dir>}
 case "$(realpath -m "$dir")/" in "$repo"/*) echo "scratch dir must be outside the repo" >&2; exit 1;; esac
 rm -rf "$dir/app"; mkdir -p "$dir/app"
-tar -C "$repo" --exclude ./.git --exclude ./dist -cf - . | tar -C "$dir/app" -xf -
-cd "$dir/app"
+tar -C "$repo" --exclude ./.git --exclude ./dist --exclude node_modules -cf - . | tar -C "$dir/app" -xf -
+cd "$dir/app"; ln -s "$(realpath "$repo/node_modules")" node_modules
+# expo export can stay up after "Exported:" (a watcher): wait for that line, then stop its process group.
+export_web() {
+  rm -rf dist; EXPO_PUBLIC_QA=1 CI=1 setsid npx expo export --platform web > export.log 2>&1 & local pid=$!
+  until grep -q '^Exported:' export.log; do kill -0 $pid 2>/dev/null || { cat export.log >&2; return 1; }; sleep 2; done
+  kill -- -$pid 2>/dev/null || true; wait $pid 2>/dev/null || true
+}
 v() { node -p "require('./node_modules/expo/bundledNativeModules.json')['$1']"; }
-npm install --no-save --no-audit --no-fund "react-native-web@$(v react-native-web)" "react-dom@$(v react-dom)" "@expo/metro-runtime@$(v @expo/metro-runtime)" >&2
+need=; for p in react-native-web react-dom @expo/metro-runtime; do [ -e "node_modules/$p" ] || need+=" $p@$(v $p)"; done
+# node_modules may be a link to a shared install: install into it only what is missing
+[ -z "$need" ] || npm install --no-save --no-audit --no-fund $need >&2
 cat > index.ts <<'EOF'
 import { registerRootComponent } from 'expo';
 import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
@@ -35,5 +43,6 @@ c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file
 module.exports = c;
 EOF
 mkdir -p public && cp node_modules/canvaskit-wasm/bin/full/canvaskit.wasm public/
-EXPO_PUBLIC_QA=1 CI=1 npx expo export --platform web >&2
+[ -z "${QA_PATCH:-}" ] || bash -c "$QA_PATCH" >&2 # a caller's own changes to the copy (store/capture/web.sh)
+export_web
 echo "$dir/app/dist"
