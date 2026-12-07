@@ -77,11 +77,11 @@ a.go { display: flex; align-items: center; justify-content: center; text-decorat
 /* ---------- Hero ---------- */
 .hero { position: relative; overflow: hidden; }
 .hero .brand { position: relative; z-index: 4; }
-.hero h1 { position: relative; z-index: 1; }
+.hero h1 { position: relative; z-index: 3; } /* over the balls: after a break they come to rest anywhere, and none may hide a word */
 
-/* The first screen is the table itself. The headline is printed on the cloth and the balls roll over it. */
+/* The first screen is the table itself, the headline over it. */
 .hero { --tw: 100vw; height: max(100svh, 55.57vw); min-height: 600px; background: var(--maple); }
-.hero .rig { position: static; aspect-ratio: auto; } /* the canvases place themselves in the hero, so the headline can sit between them */
+.hero .rig { position: static; aspect-ratio: auto; } /* the canvases place themselves in the hero, the headline over them */
 .hero .rig canvas { inset: auto; width: var(--tw); height: auto; aspect-ratio: 2.5152 / 1.3976; left: calc(50% - var(--tw) / 2); top: calc(50% - var(--tw) * .27785); }
 .hero .brand { position: absolute; left: 8vw; top: calc(50% - 21vw); color: var(--chalk); }
 /* The cue and the cue ball lie on the table's middle line (50%): both lines sit above it, "play." with its descenders
@@ -108,8 +108,7 @@ a.go { display: flex; align-items: center; justify-content: center; text-decorat
   .hero { --tw: calc(100svh * 1.8); height: 100svh; }
   .hero .rig canvas { left: calc(50% - var(--tw) * .685); }
   .hero .brand { left: 16px; top: 70px; }
-  .hero h1 { left: 14px; top: auto; bottom: 318px; font-size: 18vw; } /* clear of the card: the free match and the form */
-  [data-os=ios] .hero h1 { bottom: 236px; }
+  .hero h1 { left: 14px; top: 112px; font-size: 17vw; } /* under the brand, above the rack */
   .hero .card { left: 16px; right: 16px; top: auto; bottom: 28px; width: auto; rotate: 0deg; }
 }
 /* <html data-os> (os.js): Android has no App Store. iPhone and iPad: the App Store badge leads, the browser game under it, no waitlist. */
