@@ -2,7 +2,7 @@
 // with the files, the server and the screen faked, and a maxed-out save measured against the server's cap.
 import assert from 'node:assert';
 import test from 'node:test';
-import { adopt, B32, clean, FILES, forget, link, load, makeId, pull, push, readAccount, redeem, refused } from './account.ts';
+import { adopt, B32, clean, FILES, forget, gift, link, load, makeId, pull, push, readAccount, redeem, refused } from './account.ts';
 import { CUE_IDS } from '../progress/cues.ts';
 import { FEATS, NEW } from '../progress/profile.ts';
 import { SCENARIOS } from '../scenarios/data.ts';
@@ -117,6 +117,17 @@ test('link: sync on, the save pushed first, a code back; nothing to link from da
   const g = phone({ profile: prof(10) }, {}, [{ status: 404, body: {} }, { status: 200, body: { rev: 1 } }, { status: 200, body: { code: 'ABCD1234', expires: 9 } }]);
   eq([await link(g.io), g.calls.map(c => c[0])], [{ code: 'ABCD1234', expires: 9 }, ['/api/link', '/api/save', '/api/link']]);
   eq(await link(phone({}, {}, [{ status: 429, body: {} }]).io), 'slow'); eq(await link(phone({}, {}, []).io), 'offline');
+});
+
+test('gift code: the server grants this account the unlock; wrong or spent says so', async () => {
+  const p = phone({}, {}, [{ status: 200, body: { ok: true } }]);
+  eq(await gift(' abcd-2345-wxyz ', p.io), true);
+  eq(p.calls, [['/api/gift', { id: ID, code: 'ABCD2345WXYZ' }]], 'cleaned as link codes are, with this account\'s id');
+  eq(await gift('ABCD2345WXYZ', phone({}, {}, [{ status: 404, body: { error: 'none' } }]).io), 'gift', 'wrong or spent');
+  eq(await gift('ABCD2345', phone().io), 'gift', 'not a gift code: no call');
+  eq(await gift('ABCD2345WXYZ', phone({}, {}, [{ status: 429, body: {} }]).io), 'slow');
+  eq(await gift('ABCD2345WXYZ', phone({}, {}, [{ status: 503, body: {} }]).io), 'offline', 'RevenueCat down: try again');
+  eq(await gift('ABCD2345WXYZ', phone().io), 'offline');
 });
 
 test('redeem and recovery key: found for the player to confirm, then adopted whole; refused on a device with the unlock', async () => {

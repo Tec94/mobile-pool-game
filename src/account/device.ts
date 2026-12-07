@@ -36,7 +36,7 @@ const wallets = () => { const f = (PurchasesCommon.getInstance() as unknown as {
 
 const sdk: Sdk = {
   configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') wallets(); }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
-  info: () => Purchases.getCustomerInfo(), sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
+  info: () => Purchases.getCustomerInfo(), fresh: async () => { await Purchases.invalidateCustomerInfoCache(); return Purchases.getCustomerInfo(); }, sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
   // The offering marked current in the dashboard ("default"), its lifetime package.
   offer: async () => {
@@ -53,7 +53,7 @@ const qa = (__DEV__ || process.env.EXPO_PUBLIC_QA === '1') && Platform.OS === 'w
 const faked = (full: boolean, q: URLSearchParams): Sdk => {
   const info = (on: boolean): Info => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: null });
   return {
-    configure: () => {}, listen: () => {}, info: async () => info(full), sync: async () => {}, logIn: async () => info(full), restore: async () => info(false),
+    configure: () => {}, listen: () => {}, info: async () => info(full), fresh: async () => info(true), sync: async () => {}, logIn: async () => info(full), restore: async () => info(false),
     offer: async () => { const p = q.get('price'); if (p === 'offline') throw new Error('offline'); return p ? { price: p, pkg: null } : null; },
     buy: async () => { const b = q.get('buy'); if (b) throw { code: b === 'cancel' ? '1' : b === 'owned' ? '6' : b === 'pending' ? '20' : '2' }; return info(true); },
   };

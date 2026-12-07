@@ -36,6 +36,7 @@ export interface Sdk {
   configure: (key: string, id: string) => void; listen: (f: (c: Info) => void) => void;
   info: () => Promise<Info>; sync: () => Promise<unknown>; logIn: (id: string) => Promise<Info>; restore: () => Promise<Info>;
   offer: () => Promise<Offer | null>; // the current offering's lifetime package
+  fresh: () => Promise<Info>; // info with RevenueCat's cache dropped first
   buy: (o: Offer) => Promise<Info>; // throws the SDK's error: code '1' cancelled, '6' already bought, '20' payment pending (PURCHASES_ERROR_CODE)
 }
 // key = this platform's public key ('' = purchases off); store = Apple or Google sells (not the web); keep = the account's
@@ -107,6 +108,14 @@ export function unlocker(io: Io) {
       try { f = set(await io.sdk.buy(o)); } catch (e: any) { return e?.code === '1' || e?.userCancelled ? 'cancel' : e?.code === '6' ? 'owned' : e?.code === '20' ? 'pending' : 'fail'; }
       io.keep({ ...io.acc(), sync: true }); io.push();
       return f ? 'done' : 'charged';
+    },
+    // A gift code was granted (worker.js gift): RevenueCat now holds the entitlement for this id, so its answer is asked
+    // afresh. No answer (a build RevenueCat cannot serve, such as Jack's re-signed xtool install) or one from before the
+    // grant: the server's word unlocks and is cached, until RevenueCat next answers.
+    gifted: async () => {
+      if (!io.key) return;
+      const c = await safe(io.sdk.fresh);
+      set(c && fullOf(c, io.ios) ? c : { entitlements: { active: { [ENTITLEMENT]: true } }, originalApplicationVersion: null });
     },
     // done = unlocked here, so devices still on the old id lose it: they link again from this one.
     // No key: nothing was ever sold here, and the SDK is not configured (on the web not even in the bundle).
