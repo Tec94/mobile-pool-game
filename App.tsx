@@ -24,6 +24,7 @@ import { loadSettings, saveSettings } from './src/settings/save';
 import { type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
+import { gated } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { rated } from './src/account/review';
@@ -62,6 +63,7 @@ function Root({ full }: { full: boolean }) {
   const open = (what: What, then: () => void) => {
     if (!locked(what, full)) return then();
     gate.current = { back: screen === 'lesson' ? 'learn' : (PLAY as readonly string[]).includes(screen) || screen === 'paywall' ? 'home' : screen as Screen, then };
+    gated.what = what; // the paywall names it
     show('paywall');
   };
   const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
