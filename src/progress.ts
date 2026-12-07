@@ -4,7 +4,8 @@ import { type CueId, CUES } from './progress/cues';
 import { cueGain, cueStats, masteryNote } from './progress/mastery';
 import type { Stat } from './progress/cues';
 import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
-import type { Stash } from './progress/stash';
+import { levelPay, type Stash } from './progress/stash';
+import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
 
@@ -33,9 +34,11 @@ export function resetProfile() { const was = damagedSaves(); damaged = bagHurt =
 // Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card, and saved:
 // false = none of it was kept, so the card must not show it.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
+// A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
+// and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
-  const g = gain(profile(), pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null;
-  const saved = keep(then(m ? m.profile : g.profile));
+  const was = profile(), g = gain(was, pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null, s = levelPay(stash(), g.from, g.to);
+  const { saved } = payOnce(then(m ? m.profile : g.profile), was, keep, () => (s === stash() ? null : { saved: keepStash(s) }));
   return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved };
 }
 // A live match's pay (#253): the mastery XP goes to the cue the player holds, whatever stats the match played.

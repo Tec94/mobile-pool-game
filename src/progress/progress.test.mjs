@@ -97,13 +97,14 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(gain({ ...at19, owned: ['house', 'ratchet', 'optic'] }, { xp: 1100, coins: 0 }).profile.owned, ['house', 'ratchet', 'optic', 'twig'], 'level 20 gives the Twig');
   eq(gain({ ...at19, owned: ['house', 'ratchet', 'optic', 'twig'] }, { xp: 1100, coins: 0 }).profile.owned, ['house', 'ratchet', 'optic', 'twig'], 'once');
   eq(gain(NEW, { xp: 44850, coins: 0 }).profile.owned, ['house', 'ratchet', 'gyro', 'optic', 'airbrake', 'twig'], 'a level cue belongs to anyone at or past its level: 8, 14, 20, 28, 40');
-  eq(gain(NEW, { xp: 2449, coins: 0 }).profile.owned, ['house'], 'level 7: none yet'); eq(levelNote(gain(NEW, { xp: 2450, coins: 0 })).split(' · ')[1], 'Ratchet unlocked', 'level 8 says the Ratchet is unlocked');
+  eq(gain(NEW, { xp: 2449, coins: 0 }).profile.owned, ['house'], 'level 7: none yet'); eq(levelNote(gain(NEW, { xp: 2450, coins: 0 })).split(' · ')[2], 'Ratchet unlocked', 'level 8 says the Ratchet is unlocked');
   eq(gain(NEW, { xp: 0, coins: 0 }).profile === NEW, false, 'the old profile is not changed'); eq(NEW.xp, 0, 'NEW stays new');
   eq(levelNote(gain(NEW, { xp: 40, coins: 0 })), 'Level 1 · 40/200 XP', 'no level-up: the level and the XP into it');
-  eq(levelNote(gain({ ...NEW, xp: 190 }, { xp: 40, coins: 0 })), 'Level 2! +70 coins · 30/250 XP', 'a level-up on the same line');
-  eq(levelNote(gain(at19, { xp: 1100, coins: 0 })), 'Level 20! +250 coins · Twig unlocked', 'level 20 says the Twig is unlocked');
-  eq(levelNote(gain({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 })), 'Level 50! +550 coins', 'the cap has no XP to go');
+  eq(levelNote(gain({ ...NEW, xp: 190 }, { xp: 40, coins: 0 })), 'Level 2! +70 coins · +5 ◆ · 30/250 XP', 'a level-up on the same line');
+  eq(levelNote(gain(at19, { xp: 1100, coins: 0 })), 'Level 20! +250 coins · +5 ◆ · Twig unlocked', 'level 20 says the Twig is unlocked');
+  eq(levelNote(gain({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 })), 'Level 50! +550 coins · +5 ◆', 'the cap has no XP to go');
   eq(levelNote(gain({ ...NEW, xp: 68600 }, { xp: 40, coins: 0 })), 'Level 50', 'nor after it');
+  eq(levelNote(gain(NEW, { xp: 450, coins: 0 })), 'Level 3! +150 coins · +10 ◆ · 0/300 XP', 'two level-ups: the diamonds of both');
   ok('pay and level-ups');
 }
 { const rich = { ...NEW, coins: 1000 };
@@ -539,4 +540,22 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.set('stash.json', JSON.stringify({ diamonds: 12, paid: 4 })); hurt.reloadProfile();
   eq(hurt.stash().diamonds, 12, 'a pull wrote the files: the stash is read again with the profile');
   ok('a damaged stash is kept until the player starts again');
+}
+{ // a level-up pays diamonds into the stash, saved with the pay: the two files never part
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?pays${++fresh}`), onDisk = () => [readProfile(disk.get('profile.json') ?? null).xp, readStash(disk.get('stash.json') ?? null)];
+  const a = await app();
+  eq([a.award({ xp: 100, coins: 0 }).saved, disk.has('stash.json')], [true, false], 'no level-up: the stash is not written');
+  const up = a.award({ xp: 150, coins: 0 });
+  eq([up.saved, a.stash(), onDisk()], [true, { diamonds: 5, paid: 2 }, [250, { diamonds: 5, paid: 2 }]], 'level 2: +5 diamonds, saved with the XP');
+  globalThis.__fail = 'stash.new.json';
+  const lost = a.award({ xp: 250, coins: 0 });
+  eq([lost.saved, a.profile().xp, a.stash(), onDisk()], [false, 250, { diamonds: 5, paid: 2 }, [250, { diamonds: 5, paid: 2 }]], 'the stash not saved: the profile goes back, nothing kept, the card shows no pay');
+  globalThis.__fail = undefined;
+  disk.set('profile.json', JSON.stringify({ ...readProfile(disk.get('profile.json')), xp: 500 })); // a crash after the profile was saved: level 3, the stash at 2
+  const b = await app();
+  eq([b.award({ xp: 10, coins: 0 }).saved, onDisk()], [true, [510, { diamonds: 10, paid: 3 }]], 'the next pay pays the level the crash left owed');
+  eq([b.award({ xp: 10, coins: 0 }).saved, onDisk()[1]], [true, { diamonds: 10, paid: 3 }], 'and never again');
+  ok('a level-up\'s diamonds are saved with its pay, once');
 }

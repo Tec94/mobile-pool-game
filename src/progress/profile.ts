@@ -67,12 +67,12 @@ export function gain(p: Profile, pay: Pay) {
 }
 
 // The level line of the results card, one line so a level-up makes the card no taller: the level and the XP into
-// it, or the level-up with its coins and the cue the level gave (the last one, if a jump passed two).
+// it, or the level-up with its coins and diamonds and the cue the level gave (the last one, if a jump passed two).
 export function levelNote({ profile, from, to, bonus }: ReturnType<typeof gain>) {
   const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '';
   if (to === from) return [`Level ${level}`, xp].filter(Boolean).join(' · ');
   const got = LEVEL_CUES.filter(([, at]) => from < at && to >= at).pop();
-  return [`Level ${to}! +${bonus} coins`, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
+  return [`Level ${to}! +${bonus} coins`, `+${(to - from) * LEVEL_DIAMONDS} ◆`, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
 }
 
 // A cue with a price that is not owned, for at most the coins there are. Anything else leaves the profile as it is.
