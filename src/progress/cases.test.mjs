@@ -1,7 +1,7 @@
 // Run: npm test   (cases: seeded contents, bands, pity, the cue pick, buying, and give's drops)
 import assert from 'node:assert';
 import test from 'node:test';
-import { bandOf, grant, open, playerBand } from './cases.ts';
+import { bandOf, buy, due, grant, open, playerBand } from './cases.ts';
 import { CASES, LEVELS } from './economy.ts';
 import { CUE_IDS } from './cues.ts';
 import { CUE_LEVELS } from './economy.ts';
@@ -100,4 +100,28 @@ test('grant lands every kind of drop in its file', () => {
   const levelsOnly = full - LEVELS.unlockPieces[0], short = grant(p, at({ pieces: { ironwood: levelsOnly } }), [{ kind: 'piece', id: 'ironwood', n: 3, rarity: 0 }]);
   assert.deepStrictEqual([short.profile.coins, short.stash.pieces.ironwood], [10, levelsOnly + 3], 'a cue not owned also keeps its unlock pieces');
   assert.deepStrictEqual(grant(p, s, []), { profile: p, stash: s }, 'nothing: the same files');
+});
+
+test('buying: a Soft Case for coins, at most perDay a day; Hard and Tour for diamonds', () => {
+  const price = CASES.soft.price.coins, cap = CASES.soft.perDay, rich = { ...NEW, coins: price * (cap + 2) };
+  let p = rich, s = at(); const day = '2026-12-07';
+  for (let i = 0; i < cap; i++) { const b = buy(p, s, 'soft', day); assert.ok(b, `Soft Case ${i + 1}`); p = b.profile; s = b.stash; }
+  assert.deepStrictEqual([p.coins, s.softBought, s.buyDay], [rich.coins - cap * price, cap, day], `each costs ${price} coins, counted on the day`);
+  assert.strictEqual(buy(p, s, 'soft', day), null, 'one more the same day: refused');
+  assert.strictEqual(buy(p, { ...s, cases: { ...s.cases, held: { ...s.cases.held, soft: [1, 1, 1] } } }, 'soft', day), null, 'held (earned) cases do not count, and do not lift the cap');
+  assert.strictEqual(buy(p, s, 'soft', '2026-12-06'), null, 'the clock set back: the count does not start again');
+  const next = buy(p, s, 'soft', '2026-12-08');
+  assert.deepStrictEqual([next.stash.softBought, next.stash.buyDay], [1, '2026-12-08'], 'the next day: the count starts again');
+  const back = buy(rich, at({ buyDay: '2026-12-08', softBought: 2 }), 'soft', '2026-12-07');
+  assert.deepStrictEqual([back.stash.softBought, back.stash.buyDay], [3, '2026-12-08'], 'bought with the clock set back: counted on the later day, whose mark stays');
+  assert.strictEqual(buy({ ...NEW, coins: price - 1 }, at(), 'soft', day), null, 'too few coins');
+  for (const id of ['hard', 'tour']) {
+    const d = CASES[id].price.diamonds, b = buy(NEW, at({ diamonds: d + 1 }), id, day);
+    assert.deepStrictEqual([b.stash.diamonds, b.profile, b.stash.softBought], [1, NEW, 0], `${id}: ${d} diamonds, no coins, not counted`);
+    assert.strictEqual(buy({ ...NEW, coins: 1e6 }, at({ diamonds: d - 1 }), id, day), null, `${id}: too few diamonds`);
+  }
+});
+
+test('a day mark is due only when today is later than it', () => {
+  assert.deepStrictEqual([due('', '2026-12-07'), due('2026-12-06', '2026-12-07'), due('2026-12-07', '2026-12-07'), due('2026-12-08', '2026-12-07')], [true, true, false, false]);
 });

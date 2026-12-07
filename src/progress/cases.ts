@@ -82,3 +82,15 @@ export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; 
   }
   return { profile: p, stash: s };
 }
+
+// A day mark (faucets.clock.rule) is due when today is later than it: a clock set back pays nothing until it passes it.
+export const due = (mark: string, today: string) => today > mark;
+// A case bought: its price taken (a Soft Case's coins from the profile, a Hard or Tour Case's diamonds from the stash).
+// null = too few coins or diamonds, or today's Soft Cases bought already (cases.soft.buyCap).
+export function buy(p: Profile, s: Stash, id: CaseId, today: string): { profile: Profile; stash: Stash } | null {
+  const price = CASES[id].price;
+  if (price.diamonds !== undefined) return s.diamonds < price.diamonds ? null : { profile: p, stash: { ...s, diamonds: s.diamonds - price.diamonds } };
+  const n = due(s.buyDay, today) ? 0 : s.softBought, coins = price.coins!;
+  if (n >= CASES.soft.perDay || p.coins < coins) return null;
+  return { profile: { ...p, coins: p.coins - coins }, stash: { ...s, buyDay: due(s.buyDay, today) ? today : s.buyDay, softBought: n + 1 } };
+}
