@@ -875,5 +875,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = 'stash.new.json';
   eq([b.moveChalk(was, () => assert.fail('the stash first')), readStash(disk.get('stash.json')).chalk], [was, 2], 'the stash not saved: the daily save is not written');
   globalThis.__fail = undefined;
+  disk.set('stash.json', JSON.stringify({ chalk: 3 })); globalThis.__fail = 'profile.new.json';
+  const coins = readProfile(disk.get('profile.json')).coins, c = await app(), full = c.moveChalk(day(CHALK_CAP - 1), () => true);
+  eq([full.chalk.charges, readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [CHALK_CAP, 2, coins], 'the profile not saved: the charge moves, the two over the cap stay owed');
+  globalThis.__fail = undefined;
+  eq([c.moveChalk(full, () => assert.fail('the daily save is full: not written again')), readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [full, 0, coins + 2 * CHALK.coins], 'the next move pays them as coins');
   ok('Fresh Chalk from a case: moved to the daily save once, over the cap as coins');
 }

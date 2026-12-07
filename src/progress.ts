@@ -179,12 +179,12 @@ export function buyCase(id: CaseId, today: string) {
 export const dayCase = (today: string, lostEarly: boolean) =>
   !lostEarly && due(stash().matchDay, today) && give(Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n })), s => ({ ...s, matchDay: today }));
 // Fresh Chalk a case gave (owed in the stash) into the daily save (SPEC open call 9), by its own payOnce: the stash
-// first, so a failed write can lose it but never pay it twice. Each one over the cap pays coins (currencies.chalk). Gives
-// the daily state to hold.
-// shortcut: the coins over the cap are written after the two saves and are lost if that write fails; mark them in the stash if players hold full chalk often.
+// first, so a failed write can lose it but never pay it twice. Each one over the cap stays owed until it is paid as coins
+// (currencies.chalk) in a pay of its own, so a failed write leaves it for the next move. Gives the daily state to hold.
 export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
-  const s = stash(), have = d.chalk.charges + s.chalk, charges = Math.min(CHALK.cap, have), to = { ...d, chalk: { ...d.chalk, charges } };
-  if (!s.chalk || !payOnce({ ...s, chalk: 0 }, s, keepStash, () => ({ saved: save(to) })).saved) return d;
-  if (have > charges) keep({ ...profile(), coins: Math.min(1e9, profile().coins + (have - charges) * CHALK.coins) });
+  const s = stash(), have = d.chalk.charges + s.chalk, charges = Math.min(CHALK.cap, have), over = have - charges, to = { ...d, chalk: { ...d.chalk, charges } };
+  if (!s.chalk) return d;
+  if (charges > d.chalk.charges && !payOnce({ ...s, chalk: over }, s, keepStash, () => ({ saved: save(to) })).saved) return d;
+  if (over) keepBoth({ profile: { ...profile(), coins: Math.min(1e9, profile().coins + over * CHALK.coins) }, stash: { ...stash(), chalk: 0 } }, true);
   return to;
 }
