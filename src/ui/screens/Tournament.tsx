@@ -67,31 +67,36 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
         </View>} cta={{ label: 'Start', name: `Start the ${cupName(o.cup)}`, onPress: () => start(o) }}>
           <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}><Txt style={styles.prizeNote}>{`The title prize, on top of match pay ×${STAKES[0]} to ×${STAKES[rounds(o.size) - 1]}`}</Txt><Pay {...won} /></View>
         </Panel>}>
-        <View style={{ gap: 9 }}>
-          {damaged && !run && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>Your last tournament could not be read.</Txt>}
-          {held && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>The last cup's pay could not be saved, so a new cup cannot start yet.</Txt>}
-          <Line label="Cup">
-            <View style={styles.cups} accessibilityRole="radiogroup" accessibilityLabel="Cup">
-              {CUPS.map((c, i) => {
-                const on = o.cup === i, ok = open(i), ink = on ? C.ink : C.chalk;
-                return (
-                  <Slab key={c.name} paint={on ? CREAM : [ok ? C.keyOff : '#EEF2EA0D', 'transparent']} lip={on ? 3 : 0} radius={3} onPress={ok ? () => pick({ cup: i }) : undefined} disabled={!ok}
-                    accessibilityRole="radio" accessibilityLabel={ok ? cupName(i) : `${cupName(i)}, opens at level ${c.level}, or with a gold in the ${cupName(i - 1)}`} accessibilityState={{ checked: on, disabled: !ok }} aria-checked={on}
-                    hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, marginBottom: on ? 0 : 3 }} face={styles.cupKey}>
-                    <View style={styles.row}>{!ok && <Glyph id="lock" size={12} color={C.chalk + 'B3'} />}<Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.cupKeyName, { color: ink, opacity: ok ? 1 : 0.7 }]}>{c.name}</Txt></View>
-                    {ok ? <Bars rating={c.hi} color={ink} /> : <Txt style={styles.lockText}>{`Level ${c.level}\nor a gold`}</Txt>}
-                  </Slab>
-                );
-              })}
-            </View>
-          </Line>
-          <Line label="Players"><Keys<Opts['size']> label="Players" value={o.size} pick={size => pick({ size })} options={[['4', 4], ['8', 8]]} /></Line>
-          <Line label="Format"><Keys<Opts['best']> label="Format" value={o.best} pick={best => pick({ best })} options={[['Best of 1', 1], ['Best of 3', 3], ['Best of 5', 5]]} /></Line>
-          <Line label="Game"><Keys<Opts['game']> label="Game" value={o.game} pick={game => pick({ game })} options={[['8-ball', 8], ['9-ball', 9]]} /></Line>
-          {o.game === 8 && <>
-            <Line label="Call"><Keys label="Call" value={o.callAll} pick={callAll => pick({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
-            <Line label="Banks"><Keys<Settings['bank']> label="Bank shots" value={o.bank} pick={bank => pick({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
-          </>}
+        <View style={{ flexGrow: 1, justifyContent: 'center' }}>
+          <View style={{ gap: 9 }}>
+            {damaged && !run && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>Your last tournament could not be read.</Txt>}
+            {held && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>The last cup's pay could not be saved, so a new cup cannot start yet.</Txt>}
+            <Line label="Cup">
+              <View style={styles.cups} accessibilityRole="radiogroup" accessibilityLabel="Cup">
+                {CUPS.map((c, i) => {
+                  const on = o.cup === i, ok = open(i), ink = on ? C.ink : C.chalk;
+                  return (
+                    <Slab key={c.name} paint={on ? CREAM : [ok ? C.keyOff : '#EEF2EA0D', 'transparent']} lip={on ? 3 : 0} radius={3} onPress={ok ? () => pick({ cup: i }) : undefined} disabled={!ok}
+                      accessibilityRole="radio" accessibilityLabel={ok ? cupName(i) : `${cupName(i)}, opens at level ${c.level}, or with a gold in the ${cupName(i - 1)}`} accessibilityState={{ checked: on, disabled: !ok }} aria-checked={on}
+                      hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, marginBottom: on ? 0 : 3 }} face={styles.cupKey}>
+                      <View style={styles.row}>{!ok && <Glyph id="lock" size={12} color={C.chalk + 'B3'} />}<Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.cupKeyName, { color: ink, opacity: ok ? 1 : 0.7 }]}>{c.name}</Txt></View>
+                      {ok ? <Bars rating={c.hi} color={ink} /> : <Txt style={styles.lockText}>{`Level ${c.level}\nor a gold`}</Txt>}
+                    </Slab>
+                  );
+                })}
+              </View>
+            </Line>
+            <Line label="Players"><Keys<Opts['size']> label="Players" value={o.size} pick={size => pick({ size })} options={[['4', 4], ['8', 8]]} /></Line>
+            <Line label="Format"><Keys<Opts['best']> label="Format" value={o.best} pick={best => pick({ best })} options={[['Best of 1', 1], ['Best of 3', 3], ['Best of 5', 5]]} /></Line>
+          </View>
+          <View style={{ flexGrow: 1, minHeight: 9, maxHeight: 32 }} />{/* between the cup and the rules: grows to 32 pt, then the rows centre */}
+          <View style={{ gap: 9 }}>
+            <Line label="Game"><Keys<Opts['game']> label="Game" value={o.game} pick={game => pick({ game })} options={[['8-ball', 8], ['9-ball', 9]]} /></Line>
+            {o.game === 8 && <>
+              <Line label="Call"><Keys label="Call" value={o.callAll} pick={callAll => pick({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
+              <Line label="Banks"><Keys<Settings['bank']> label="Bank shots" value={o.bank} pick={bank => pick({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
+            </>}
+          </View>
         </View>
       </Split>
     </Shell>

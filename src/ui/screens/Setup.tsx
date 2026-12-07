@@ -46,6 +46,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const opp = quick ? (rival ? `Rival ${rating}` : TIERS[set.tier].name) : names[1].trim() || 'Player 2', me = quick ? 'You' : names[0].trim() || 'Player 1';
   const start = () => { if (quick) return go('ai'); change({ names: names.map((n, i) => n.trim() || `Player ${i + 1}`) as [string, string] }); go('match'); };
   const { charges, armed } = daily.chalk, { land, height, width, pad } = useFrame(), tight = height < (land ? 380 : 700), il = tight && !land; // an SE-sized phone: labels beside the keys, so the table fits
+  const sp = <View style={{ flexGrow: 1, minHeight: tight ? 6 : land ? 10 : 14, maxHeight: 32 }} />; // between groups: grows to 32 pt, then the rows centre in their column
   const narrow = width < NARROW, text = 74 * Math.min(1.3, useWindowDimensions().fontScale); // the sum's text (head, pay line, the strip's title past its 32 pt row) grows with the system text size, capped at 1.3
   // What a Masters win pays, where nothing scrolls: beside the Opponent label on a phone, else at the panel's foot, the table
   // giving up the height in landscape (strip, gutters, panel padding, head on two lines, the line and gaps: 179 pt at text size 1, and the button).
@@ -60,7 +61,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           <Txt numberOfLines={2} style={[styles.name, { textAlign: 'right' }]}>{opp}</Txt><BallArt n={8} size={26} label={opp[0]} />
         </>} picture={w => <MiniTable width={!land ? Math.min(w, height >= 700 ? 280 : 150) : pays ? Math.min(w, (height - pad.top - Math.max(pad.bottom, 16) - 105 - text - (height >= 430 ? 64 : 58)) / 0.56) : w} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} />}
           cta={{ label: 'Play', name: quick ? 'Play quick match' : 'Play pass and play', onPress: start }} foot={!narrow && pays} />}>
-        <View style={{ gap: tight ? 6 : land ? 10 : 14 }}>
+        <View style={styles.rows}>
           <View style={[styles.group, tight && { gap: 6 }]}>
             <Line label="Game" inline={il}>
               <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Game">
@@ -70,6 +71,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             </Line>
             <Line label="Race to" inline={il}><Keys label="Race to" value={quick ? set.aiRace : set.race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></Line>
           </View>
+          {sp}
           {quick ? <View style={[styles.group, tight && { gap: 6 }]}>
             <Line label="Opponent" note={narrow && pays}>
               <View style={styles.opps} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
@@ -102,10 +104,12 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
               </Line>
             ))}
           </View>}
+          {game === 8 && sp}
           {game === 8 && <View style={[styles.group, tight && { gap: 6 }]}>
             <Line label="Call" inline={il}><Keys label="Call" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
             <Line label="Banks" inline={il}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
           </View>}
+          {quick && charges > 0 && sp}
           {quick && charges > 0 && <Line label="Chalk" inline={il}>
             <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Fresh Chalk">
               <Key label="Off" name="Chalk off" on={!armed} onPress={() => arm(false)} />
@@ -119,6 +123,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
 }
 
 const styles = StyleSheet.create({
+  rows: { flexGrow: 1, justifyContent: 'center' },
   group: { gap: 9 },
   line: { flexDirection: 'row', alignItems: 'center' },
   label: { width: LABEL, fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, textTransform: 'uppercase', color: C.chalk, opacity: 0.6 },

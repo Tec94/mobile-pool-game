@@ -80,7 +80,7 @@ export function Split({ children, panel, at, wide }: { children: ReactNode; pane
   const open = () => { if (!at || dragged.current) return; if (at === Infinity) scroll.current?.scrollToEnd({ animated: false }); else scroll.current?.scrollTo({ y: at, animated: false }); };
   return (
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
-      <Scroll scrollRef={scroll} style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
+      <Scroll scrollRef={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
       <View style={[styles.box, land ? { width: w } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
     </View>
@@ -117,18 +117,25 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
   );
 }
 // The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
-export function usePanel(wide?: boolean) { const { land, side, width } = useFrame(); return land ? Math.min(wide ? 360 : 268, (wide ? 0.46 : 0.36) * (width - 2 * side)) : width - 2 * side; }
+// Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 400 pt.
+export function usePanel(wide?: boolean) {
+  const { land, side, width, height } = useFrame(), body = width - 2 * side, w = Math.min(wide ? 360 : 268, (wide ? 0.46 : 0.36) * body);
+  return !land ? body : wide || height <= 400 ? w : Math.max(w, Math.min(w + (height - 400) * 1.2, 360, body - 16 - 400));
+}
 
 // The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only on a window 700 pt tall, unless always),
-// what else it holds (scrolls when tall), and the screen's one button at its foot.
+// what else it holds (scrolls when tall), and the screen's one button at its foot. A picture and what follows it sit
+// centred in the room between head and foot.
 // foot = what must always show above the button (it never scrolls away).
 export function Panel({ head, picture, always, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action }) {
-  const { land, height } = useFrame(), w = usePanel() - 24;
+  const { land, height } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || height >= 700), room = pic && <View style={{ flexGrow: 1, marginTop: -8 }} />; // -8: no second gap
   return (
     <Slab paint={DARK} style={land ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>
-      {picture && (land || always || height >= 700) && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
-      <Scroll bg={DARK[0]} style={land ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>
+      {room}
+      {pic && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
+      {(children || !pic) && <Scroll bg={DARK[0]} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
+      {room}
       {foot}
       <Cta {...cta} />
     </Slab>
