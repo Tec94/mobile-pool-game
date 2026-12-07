@@ -41,10 +41,10 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
   </>;
   return (
     <View style={{ paddingHorizontal: side, paddingTop: land ? 10 : 8, gap: 8 }}>
-      {/* each chip 3 pt down: its lip hangs under the face, so the face lines up with the level */}
+      {/* each chip 3 pt down: its lip hangs under the face, so the face lines up with the title */}
       <View style={[styles.row, { minHeight: 32 }]}>
         {back ? <>
-          <Chip onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { minWidth: 26 }]}>‹</Chip>
+          <Chip onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
           <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: 1 }]}>{title}</Txt>
           {extra}
         </> : <>
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap', rowGap: 8 },
   lip: { marginTop: 3 },
-  level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginBottom: 4, color: C.chalk },
+  level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginTop: 0.7, color: C.chalk }, // the title's cap band centred 0.5 to 1 pt under the back chip's face centre (the web snaps it to +0.4)
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
   cube: { width: 10, height: 10, backgroundColor: C.blue, boxShadow: '1.5px 1.5px 0 #0006' },
