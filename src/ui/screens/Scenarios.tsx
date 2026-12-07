@@ -35,6 +35,9 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const g = box > 0 && tabsH > 0 ? fitGrid(tables.length, body, room, 8, 13, th, 90) : null, cols = g ? g.cols : land ? 6 : 3;
   const tw = g ? g.w : (body - 8 * (cols - 1)) / cols, rows = g && stretch(room, g.rows, th(tw), 13), packOpen = level >= PACKS[pack][1];
   const perRow = land ? PACKS.length : 3, tabW = Math.floor((width - 2 * side - 5 * (perRow - 1)) / perRow); // floored: fractions could add up past the row and wrap the last tab
+  // a name too long for its tab shows its first part ("Safeties"); a landscape stage under 700 pt wide has 11 pt names, so "Trick shots" fits 66 pt
+  // shortcut: the width is estimated from the letters (6.7 pt each at 13 pt); measure the text if a pack name ever fits badly
+  const small = land && width < 700, tabName = (n: string) => (n.length * 6.7 * (small ? 11 / 13 : 1) * fs > tabW - 6 ? n.split(' and ')[0] : n);
   return (
     <Shell title="Scenarios" back={() => go('home')} extra={<Txt style={styles.total}>{`★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} onLayout={e => setBox(e.nativeEvent.layout.height)}>
@@ -46,7 +49,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
               <Slab key={name} paint={on ? MODE.scenarios : [C.keyOff, 'transparent']} lip={on ? 3 : 0} radius={3} onPress={() => pick(p)} hitSlop={{ top: 5, bottom: 5 }}
                 accessibilityRole="radio" accessibilityLabel={ok ? `${name}, ${got(p)} of ${3 * size(p)} stars` : `${name}, opens at level ${lv}`} accessibilityState={{ checked: on }} aria-checked={on}
                 style={[{ width: tabW, marginBottom: on ? 0 : 3 }, !ok && { opacity: 0.5 }]} face={styles.tab}>
-                <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, ink]}>{name}</Txt>
+                <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, small && { fontSize: 11 }, ink]}>{tabName(name)}</Txt>
                 <View style={styles.tabFoot}>{ok ? <Txt style={[styles.tabSmall, ink]}>{`★ ${got(p)}/${3 * size(p)}`}</Txt> : <><Lock color={C.chalk} /><Txt style={[styles.tabSmall, ink]}>{`Lv ${lv}`}</Txt></>}</View>
               </Slab>
             );
@@ -76,7 +79,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
 const styles = StyleSheet.create({
   total: { fontFamily: FONT.bold, fontSize: 13, color: C.gold, ...TYPE.num },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  tab: { height: 40, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  tab: { height: 40, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', gap: 1 },
   tabFoot: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tabName: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16 },
   tabSmall: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, opacity: 0.75, ...TYPE.num },
