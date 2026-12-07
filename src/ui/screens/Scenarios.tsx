@@ -30,6 +30,8 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const size = (p: number) => SCENARIOS.filter(x => x.pack === p).length, total = totalStars(stars);
   // the largest tables that fit the room under the tabs (a tile: padding, table, foot, lip), top-anchored, the spare height
   // in the tiles (a quarter more) and the row gaps (20 pt at most); where none fits, six across (portrait three) that scroll
+  // shortcut: a tile's height is estimated from the web's line heights, not measured; if a native line height differs, the fitted
+  // grid can overflow its room and show a More key: measure one tile with onLayout then
   const [box, setBox] = useState(0), [tabsH, setTabsH] = useState(0), th = (t: number) => 14 + miniH(t - 14) + 6 + 20 * fs + 5;
   const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : [])), body = width - 2 * side, room = box - tabsH - 24;
   const g = box > 0 && tabsH > 0 ? fitGrid(tables.length, body, room, 8, 13, th, 90) : null, cols = g ? g.cols : land ? 6 : 3;

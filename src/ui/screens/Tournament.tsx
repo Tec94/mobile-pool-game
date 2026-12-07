@@ -49,7 +49,7 @@ function Bars({ rating, color, w = 5 }: { rating: number; color: string; w?: num
 function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourProps & { start: (o: Opts) => void; held: boolean }) {
   const me = profile(), level = levelOf(me.xp).level, open = (c: number) => cupOpen(c, me.trophies, level);
   const o: Opts = { ...set.tour, cup: open(set.tour.cup) ? set.tour.cup : 0 }, pick = (x: Partial<Opts>) => change({ tour: { ...o, ...x } });
-  const won = prize(o, rounds(o.size)), { land, height, pad, fs } = useFrame(), short = height < 430; // a landscape phone: the trophy sits beside its notes
+  const won = prize(o, rounds(o.size)), { land, height, pad, fs } = useFrame(), short = height < 430; // a landscape phone, or a panel under 240 pt inside (where the prize line wraps): the trophy sits beside its notes
   const il = !land && height - pad.top - pad.bottom < 844 * fs; // a portrait phone with less room than a bare 844 pt window: labels beside the keys, so nothing scrolls
   return (
     <Shell title="Tournament" back={() => go('home')}>
@@ -57,16 +57,16 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
         <Panel head={<>
           <Txt numberOfLines={1} style={styles.cup}>{cupName(o.cup)}</Txt><View style={{ flex: 1 }} />
           <View accessible accessibilityLabel={`About ${minutes(o)} minutes`} style={styles.clock}><Glyph id="clock" size={14} color={C.chalk} /><Txt style={styles.clockText}>{`${minutes(o)} min`}</Txt></View>
-        </>} picture={w => <View style={[{ alignItems: 'center', gap: 6 }, short && { flexDirection: 'row', gap: 12 }]}>
-          <Trophy medal={3} size={Math.min(w, short ? 56 : 110)} />
-          <View style={{ alignItems: short ? 'flex-start' : 'center', gap: 6, flexShrink: 1 }}>
-          <Txt style={[styles.prizeNote, short && { textAlign: 'left' }]}>{`Title gold, final silver${o.size === 8 ? ', semifinal bronze' : ''}`}</Txt>
+        </>} picture={w => { const side = short || w < 240 * fs; return <View style={[{ alignItems: 'center', gap: 6 }, side && { flexDirection: 'row', gap: 12 }]}>
+          <Trophy medal={3} size={Math.min(w, side ? 56 : 110)} />
+          <View style={{ alignItems: side ? 'flex-start' : 'center', gap: 6, flexShrink: 1 }}>
+          <Txt style={[styles.prizeNote, side && { textAlign: 'left' }]}>{`Title gold, final silver${o.size === 8 ? ', semifinal bronze' : ''}`}</Txt>
           <View style={styles.pay} accessible accessibilityLabel={`Medals won in the ${cupName(o.cup)}: ${['none', 'bronze', 'silver', 'gold'][me.trophies[o.cup]]}`}>
             <Txt style={styles.prizeNote}>Medals won</Txt>
             {[1, 2, 3].map(k => <Trophy key={k} medal={me.trophies[o.cup] >= k ? k : 0} size={20} />)}
           </View>
           </View>
-        </View>} cta={{ label: 'Start', name: `Start the ${cupName(o.cup)}`, onPress: () => start(o) }}>
+        </View>; }} cta={{ label: 'Start', name: `Start the ${cupName(o.cup)}`, onPress: () => start(o) }}>
           <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}><Txt style={styles.prizeNote}>{`The title prize, on top of match pay ×${STAKES[0]}\u00a0to\u00a0×${STAKES[rounds(o.size) - 1]}`}</Txt><Pay {...won} /></View>
         </Panel>}>
         <View style={{ flexGrow: 1, justifyContent: 'center' }}>

@@ -8,7 +8,7 @@ import { tap } from '../sound/play';
 import { snap } from './stage';
 
 const PRESS = 3; // pt the face moves down when pressed
-const SLOP = { top: 9, bottom: 9, left: 7, right: 7 }; // a 34 x 36 pt key or a 26 x 30 pt chip (the back chip) still takes a 44 pt touch each way
+const SLOP = { top: 9, bottom: 9, left: 5, right: 5 }, BACK = { ...SLOP, left: 7, right: 7 }; // a 36 x 34 pt key or a 26 pt tall chip takes a 44 pt touch at least; the 30 pt wide back chip needs 7 at its sides
 
 // A haptic, never on the web (the QA build): feel(Haptics.selectionAsync) when a choice changes. A haptic that fails
 // (no engine, low power mode) is not worth a red screen.
@@ -64,11 +64,11 @@ export function Keys<T>({ label, show, value, pick, options }: { label: string; 
   );
 }
 
-// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress.
-export function Chip({ children, onPress, name, style }: { children: ReactNode; onPress?: () => void; name?: string; style?: StyleProp<ViewStyle> }) {
+// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress; back = the narrow back chip.
+export function Chip({ children, onPress, name, style, back }: { children: ReactNode; onPress?: () => void; name?: string; style?: StyleProp<ViewStyle>; back?: boolean }) {
   return (
     // A named fact chip is one element, so a screen reader says its name ("800 coins"), not the bare number.
-    <Slab paint={DARK} lip={PRESS} radius={3} onPress={onPress} hitSlop={onPress && SLOP} accessibilityLabel={name} style={style} face={styles.chip}
+    <Slab paint={DARK} lip={PRESS} radius={3} onPress={onPress} hitSlop={onPress && (back ? BACK : SLOP)} accessibilityLabel={name} style={style} face={styles.chip}
       {...(name && !onPress && { accessible: true, accessibilityRole: 'text' as const })}>
       {typeof children === 'string' ? <Txt style={styles.chipText}>{children}</Txt> : children}
     </Slab>

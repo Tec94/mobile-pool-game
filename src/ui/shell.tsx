@@ -51,7 +51,7 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
       {/* each chip 3 pt down: its lip hangs under the face, so the face lines up with the title */}
       <View style={[styles.row, { minHeight: 32 }]}>
         {back ? <>
-          <Chip onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
+          <Chip back onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
           <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: 1 }]}>{title}</Txt>
           {extra}
         </> : <>

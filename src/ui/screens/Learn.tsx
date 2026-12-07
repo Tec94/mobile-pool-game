@@ -21,6 +21,8 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
   // Landscape: the grid with the largest tiles at least 84 pt wide that fits the room (a tile: padding, table, name on two
   // lines, lip), its spare height in the tiles (a quarter more, 160 pt at most) and the row gaps (20 pt at most); else 150 pt
   // tiles in two rows that scroll. Portrait: three across.
+  // shortcut: a tile's height is estimated from the web's line heights, not measured; if a native line height differs, the fitted
+  // grid can overflow its room and show a More key: measure one tile with onLayout then
   const [room, setRoom] = useState(0), th = (t: number) => 16 + miniH(t - 16) + 7 + (t < 130 ? 33 : 37) * fs + 5;
   const g = land && room > 0 ? fitGrid(LESSONS.length, width - 2 * side, room, 8, 13, th, 84) : null, W = g ? g.w : 150;
   const wide = width >= 500; // a portrait stage this wide has room for the progress in the strip, and the rows need its line
