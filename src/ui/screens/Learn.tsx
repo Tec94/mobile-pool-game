@@ -24,7 +24,9 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
   const g = land && room > 0 ? fitGrid(LESSONS.length, width - 2 * side, room, 8, 13, th, 84) : null, W = g ? g.w : 150;
   const gapY = g && g.rows > 1 ? Math.min(20, (room - g.rows * th(W)) / (g.rows - 1)) : 13;
   const wide = width >= 500; // a portrait stage this wide has room for the progress in the strip, and the rows need its line
-  const [rowH, setRowH] = useState(150), tw = land ? W : (width - 2 * side - 16) / 3;
+  // a wide portrait stage (a tablet-shaped window): the grid that fits under the strip, else three across that scroll
+  const gp = !land && wide && room > 0 ? fitGrid(LESSONS.length, width - 2 * side, room - 12, 8, 13, th, 84) : null;
+  const [rowH, setRowH] = useState(150), tw = land ? W : gp ? gp.w : (width - 2 * side - 16) / 3;
   const tile = (i: number) => {
     const l = LESSONS[i], passed = done.includes(l.id), paint = passed ? MODE.learn : i === next ? CREAM : DARK, ink = { color: inkOn(paint) }, lock = locked({ lesson: i }, full);
     return (
@@ -55,9 +57,9 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
           </View> : cols.map((c, k) => <View key={k} style={{ gap: 13 }}>{c.map(tile)}</View>)}
         </Scroll>
       ) : (
-        <Scroll key="v" style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 12, gap: 12 }}>
+        <Scroll key="v" style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 12, gap: 12 }} onLayout={e => setRoom(e.nativeEvent.layout.height)}>
           {!wide && <View style={styles.strip}>{extra}</View>}
-          <View style={styles.grid}>{LESSONS.map((_, i) => tile(i))}</View>
+          <View style={[styles.grid, gp && { width: gp.cols * tw + (gp.cols - 1) * 8, alignSelf: 'center' }]}>{LESSONS.map((_, i) => tile(i))}</View>
         </Scroll>
       )}
     </Shell>
