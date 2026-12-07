@@ -10,6 +10,10 @@ export function stage(winW: number, winH: number, web: boolean) {
 // 14 or 15 px by where it falls.
 export const snap = (len: number, k: number) => Math.max(1, Math.round(len * k)) / k;
 
+// A portrait stage's room under its safe area: what a window this tall with no insets would have (the foot keeps 16 pt
+// either way), so one measured threshold serves the web and a notched phone.
+export const room = (height: number, top: number, bottom: number) => height - top - Math.max(bottom, 16) + 16;
+
 // The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
 // Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 520 pt (Setup's Opponent keys keep their padding).
 export function panelWidth(land: boolean, side: number, width: number, height: number, wide?: boolean) {

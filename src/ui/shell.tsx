@@ -12,7 +12,7 @@ import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
-import { panelWidth, stage } from './stage';
+import { panelWidth, room, stage } from './stage';
 
 // Landscape or not, the side gutter (the safe area plus 12, at least 16), and the stage: the size the menus lay out for.
 // On a big web window the stage is an 852 x 430 (portrait 430 x 844) phone's room scaled up to fill it (./stage.ts); width,
@@ -122,19 +122,20 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
 // The panel's width (./stage.ts).
 export function usePanel(wide?: boolean) { const { land, side, width, height } = useFrame(); return panelWidth(land, side, width, height, wide); }
 
-// The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only on a window 700 pt tall, unless always),
+// The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only with PIC pt of room, unless always),
 // what else it holds (scrolls when tall), and the screen's one button at its foot. A picture and what follows it sit
 // centred in the room between head and foot.
 // foot = what must always show above the button (it never scrolls away).
+const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
 export function Panel({ head, picture, always, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action }) {
-  const { land, height } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || height >= 700), room = pic && <View style={{ flexGrow: 1, marginTop: -8 }} />; // -8: no second gap
+  const { land, height, pad } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC), gap = pic && <View style={{ flexGrow: 1, marginTop: -8 }} />; // -8: no second gap
   return (
     <Slab paint={DARK} style={land ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>
-      {room}
+      {gap}
       {pic && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
       {(children || !pic) && <Scroll bg={DARK[0]} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
-      {room}
+      {gap}
       {foot}
       <Cta {...cta} />
     </Slab>

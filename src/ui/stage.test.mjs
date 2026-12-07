@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, panelWidth, snap, stage, stretch } from './stage.ts';
+import { fitGrid, panelWidth, room, snap, stage, stretch } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -77,4 +77,8 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
     assert.ok(rows * r.th + (rows - 1) * r.gap <= h + 1e-9 && r.gap <= 20 && r.th <= 1.25 * t0, `${h} pt, ${rows} rows: inside the room`);
   }
   ok('the rows take the spare height');
+}
+{ // the room under the safe area
+  eq([room(844, 0, 0), room(844, 47, 34), room(812, 44, 34), room(800, 24, 0)], [844, 779, 750, 776], 'a bare window, an iPhone 14, an iPhone X, an Android with a status bar');
+  ok('the room under the safe area');
 }
