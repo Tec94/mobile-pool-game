@@ -1,14 +1,18 @@
 // Every time of the match-end sheet (Results), the case reveal and the claim (ChestOpen), in ms from the scene's first
-// frame: the design's v7 motion spec (/mnt/project-files/loot-kit/proto/v7/proto7.src.html, playResults, playReveal and
+// frame: the design's v8 motion spec (/mnt/project-files/loot-kit/proto/v8/proto8.src.html, playResults, playReveal and
 // #spec). Pure, so src/ui/loot/timeline.test.mjs reads it; the review moves numbers here and nowhere else.
 // A scene is one clock running 0 to end; every move is a segment of it, and a skip sets the clock to end.
 
-// The curves, as cubic-bezier control points. fall, drop and coin are gravity: falls only, never UI coming in.
-export const CURVE = { out: [0.23, 1, 0.32, 1], inout: [0.77, 0, 0.175, 1], fall: [0.4, 0, 0.9, 0.6], rise: [0.2, 0.7, 0.3, 1], drop: [0.5, 0, 1, 0.6], coin: [0.45, 0, 0.9, 0.7] } as const;
+// The curves, as cubic-bezier control points. fall is gravity (a landing, a tile's drop) and coin a coin's arc down:
+// falls only, never UI coming in.
+export const CURVE = { out: [0.23, 1, 0.32, 1], inout: [0.77, 0, 0.175, 1], fall: [0.4, 0, 0.9, 0.6], rise: [0.2, 0.7, 0.3, 1], coin: [0.45, 0, 0.9, 0.7] } as const;
 export type Haptic = 'light' | 'medium' | 'heavy' | 'success';
 export type Beat = { at: number; kind: Haptic };
 export const HAPTIC_GAP = 80; // no two haptics closer: a skip's Success waits out the rest of the gap
 export const SKIP_GUARD = 90; // after a skip's tap, the buttons (or Claim) stay dead this long
+// After a skip: how long after the tap Claim starts to light. 90 ms, and 80 ms clear of the last haptic, so its own
+// haptic is never held. held = ms until a haptic would be clear of the last, at the tap; success = the skip fires one.
+export const relight = (held: number, success: boolean) => { 'worklet'; return Math.max(SKIP_GUARD, held + (success ? HAPTIC_GAP : 0)); };
 export const PRESS = { d: 200, down: 0.25 }; // a landing: the face goes down in the first 25% (50 ms), back in the rest
 export const DUST = { d: 320, keys: [0, 0.25, 0.6, 1] }; // chalk dust: out fast (80 ms), seen for 190 ms, gone at 320
 export const BUMP = 140; // a mark that takes a hit: scale 1.15 to 1
@@ -55,7 +59,7 @@ export function reveal({ id, tiers, reduced }: { id: 'soft' | 'hard' | 'tour'; t
   });
   const cue = tiles.find(t => t.cue), dim = cue ? { at: cue.at, d: reduced ? 500 : CUE.end } : null;
   const lastAt = RS + fadeD + (n - 1) * 40 + (top >= 2 ? 80 : 0), lastHit = Math.max(deal, ...tiles.map(t => t.hit));
-  const lit = reduced ? lastAt + (tiers[n - 1]?.cue ? 500 : 120) : lastHit + 120, light = 160; // Claim lights, and is live from the first frame of it
+  const lit = reduced ? lastAt + (tiers[n - 1]?.cue ? 530 : 140) : lastHit + 120, light = 160; // Claim lights, and is live from the first frame of it; 80 ms clear of a Success
   const beats: Beat[] = [{ at: reduced ? RS + 60 : impact, kind: 'medium' }, ...tiles.filter(t => t.cue).map(t => ({ at: t.heavy, kind: 'heavy' as const })), ...tiles.filter(t => t.best).map(t => ({ at: t.success, kind: 'success' as const }))];
   const end = reduced ? Math.max(RS + fadeD, ...tiles.map(t => t.at + t.show), dim ? dim.at + dim.d : 0)
     : Math.max(lid.at + lid.d, inside.at + inside.d, id === 'tour' ? impact + DUST.d : 0, shake ? shake.at + shake.d : 0, land.d + PRESS.d, ...latches.map(l => l.gone + 20),

@@ -1,6 +1,6 @@
-// Run: npm test   (the scene times of src/ui/loot/timeline.ts: the v7 spec's order and end times)
+// Run: npm test   (the scene times of src/ui/loot/timeline.ts: the v8 spec's order and end times)
 import assert from 'node:assert';
-import { claim, results, reveal } from './timeline.ts';
+import { claim, CURVE, relight, results, reveal } from './timeline.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const rising = (xs, name) => xs.forEach((x, i) => i && assert.ok(x > xs[i - 1], `${name}: ${xs.join(', ')} in order`));
 
@@ -29,6 +29,10 @@ const rising = (xs, name) => xs.forEach((x, i) => i && assert.ok(x > xs[i - 1], 
   const q = results({ win: false, rows: 2, level: true, up: false, tiles: 0, levelTile: false, reduced: false });
   assert.deepStrictEqual([q.slab, q.dead, q.beats.length], [{ at: 0, d: 200 }, 250, 0], 'quiet: the slab 200 ms, live at 250, no haptic');
   ok('reduced and quiet results'); }
+{ assert.ok(!('drop' in CURVE), 'a drop is a fall: one gravity curve for falls');
+  assert.deepStrictEqual([relight(0, false), relight(0, true), relight(30, true), relight(50, false), relight(120, false)], [90, 90, 110, 90, 120],
+    'after a skip Claim lights 90 ms after the tap, and 80 ms clear of the last haptic (the skip\'s Success, held if it must be)');
+  ok('curves; Claim after a skip'); }
 const LOOT = { soft: [[-1, false], [0, false], [1, false]], hard: [[-1, false], [-1, false], [1, false], [2, false]], tour: [[-1, false], [-1, false], [2, false], [3, false], [3, true]] };
 const tiers = id => LOOT[id].map(([rarity, cue]) => ({ rarity, cue }));
 { const s = reveal({ id: 'soft', tiers: tiers('soft'), reduced: false }), h = reveal({ id: 'hard', tiers: tiers('hard'), reduced: false }), t = reveal({ id: 'tour', tiers: tiers('tour'), reduced: false });
@@ -50,7 +54,8 @@ const tiers = id => LOOT[id].map(([rarity, cue]) => ({ rarity, cue }));
 { const t = reveal({ id: 'tour', tiers: tiers('tour'), reduced: true }), h = reveal({ id: 'hard', tiers: tiers('hard'), reduced: true });
   assert.deepStrictEqual(t.tiles.map(x => x.at), [270, 310, 350, 390, 510], 'reduced: tiles from 270, 40 ms apart, the best 80 later');
   assert.deepStrictEqual(t.beats, [{ at: 180, kind: 'medium' }, { at: 570, kind: 'heavy' }, { at: 960, kind: 'success' }]);
-  assert.deepStrictEqual([t.lit, h.lit], [1010, 590], 'Claim when the dim is over, or 120 ms after the last tile');
+  assert.deepStrictEqual([t.lit, h.lit], [1040, 610], 'Claim 530 ms after a new cue starts to fade in, else 140 after the last tile');
+  for (const x of [t, h]) assert.ok(x.lit >= Math.max(...x.beats.map(b => b.at)) + 80, `${x.id}: Claim lights 80 ms clear of the last haptic`);
   assert.deepStrictEqual(t.dim, { at: 510, d: 500 });
   ok('reduced reveal'); }
 { const c = claim({ fly: [true, true, false, false, false], reduced: false });
