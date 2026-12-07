@@ -11,19 +11,21 @@ import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
+import { panelWidth, stage } from './stage';
 
 // Landscape or not, the side gutter (the safe area plus 12, at least 16), and the stage: the size the menus lay out for.
-// On a big web window the stage is a 760 x 430 (portrait 430 x 844) phone's room scaled up to fill it; width, height and
-// pad are the stage's, in its points. shortcut: native is always scale 1 (a transform blurs iOS text); tablets need real layout work when iPad ships.
+// On a big web window the stage is a 760 x 430 (portrait 430 x 844) phone's room scaled up to fill it (./stage.ts); width,
+// height and pad are the stage's, in its points. The /play page also zooms itself (demo/zoom.ts): the two stack.
+// shortcut: native is always scale 1 (a transform blurs iOS text); tablets need real layout work when iPad ships.
 export function useFrame() {
-  const win = useWindowDimensions(), inset = useSafeAreaInsets(), land = win.width > win.height;
-  const scale = Platform.OS !== 'web' ? 1 : Math.max(1, land ? Math.min(win.width / 760, win.height / 430) : Math.min(win.width / 430, win.height / 844));
+  const win = useWindowDimensions(), inset = useSafeAreaInsets(), { scale, width, height } = stage(win.width, win.height, Platform.OS === 'web');
   const pad = { top: inset.top / scale, bottom: inset.bottom / scale, left: inset.left / scale, right: inset.right / scale };
-  return { land, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width: win.width / scale, height: win.height / scale, scale };
+  return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height, scale };
 }
 
 // A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.
-// Scaled, it is drawn on the stage, scaled from the top left to cover the window.
+// On the web it is drawn on the stage, scaled from the top left to cover the window; at scale 1 too, so a resize across
+// 760 x 430 does not remount the screen and lose its scroll and focus.
 export function Shell({ title, back, settings, extra, children }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode; children: ReactNode }) {
   const { pad, width, height, scale } = useFrame();
   const menu = (
@@ -32,7 +34,7 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
       {children}
     </View>
   );
-  return scale === 1 ? menu : <View style={styles.shell}><View style={{ width, height, transform: [{ scale }], transformOrigin: 'top left' }}>{menu}</View></View>;
+  return Platform.OS !== 'web' ? menu : <View style={styles.shell}><View style={{ width, height, transform: [{ scale }], transformOrigin: 'top left' }}>{menu}</View></View>;
 }
 
 // The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
@@ -114,12 +116,8 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
     </View>
   );
 }
-// The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
-// Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 400 pt.
-export function usePanel(wide?: boolean) {
-  const { land, side, width, height } = useFrame(), body = width - 2 * side, w = Math.min(wide ? 360 : 268, (wide ? 0.46 : 0.36) * body);
-  return !land ? body : wide || height <= 400 ? w : Math.max(w, Math.min(w + (height - 400) * 1.2, 360, body - 16 - 400));
-}
+// The panel's width (./stage.ts).
+export function usePanel(wide?: boolean) { const { land, side, width, height } = useFrame(); return panelWidth(land, side, width, height, wide); }
 
 // The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only on a window 700 pt tall, unless always),
 // what else it holds (scrolls when tall), and the screen's one button at its foot. A picture and what follows it sit
