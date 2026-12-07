@@ -3,6 +3,7 @@
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
+import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { BALLS, C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { tap } from '../sound/play';
 
@@ -25,14 +26,16 @@ export interface SlabProps extends A11y {
   onPress?: () => void; onLongPress?: () => void; disabled?: boolean;
   style?: StyleProp<ViewStyle>;     // the outer box: size, margins, position
   face?: StyleProp<ViewStyle>;      // the face: padding, layout of the children
+  move?: StyleProp<AnimatedStyle<ViewStyle>>; // an animated style on the face: a landing presses it onto the lip
   children?: ReactNode;
 }
 // A face on a lip. Static without onPress. Disabled = 40% opacity. A press taps (src/sound/play.ts).
-export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, style, face: faceStyle, children, ...a11y }: SlabProps) {
-  const body = (down: boolean) => <>
-    <View style={[StyleSheet.absoluteFill, { top: h, backgroundColor: lip, borderRadius: radius }]} />
-    <View style={[{ flexGrow: 1, marginBottom: h, backgroundColor: face, borderRadius: radius, overflow: 'hidden' }, faceStyle, down && { transform: [{ translateY: PRESS }] }]}>{children}</View>
-  </>;
+export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, style, face: faceStyle, move, children, ...a11y }: SlabProps) {
+  const body = (down: boolean) => { const f = [{ flexGrow: 1, marginBottom: h, backgroundColor: face, borderRadius: radius, overflow: 'hidden' } as const, faceStyle, down && { transform: [{ translateY: PRESS }] }];
+    return <>
+      <View style={[StyleSheet.absoluteFill, { top: h, backgroundColor: lip, borderRadius: radius }]} />
+      {move ? <Animated.View style={[f, move]}>{children}</Animated.View> : <View style={f}>{children}</View>}
+    </>; };
   const box = [disabled && { opacity: 0.4 }, style]; // a style's own opacity wins: the stage button shows off as dark, not dim
   if (!onPress) return <View style={box} {...a11y}>{body(false)}</View>;
   return (

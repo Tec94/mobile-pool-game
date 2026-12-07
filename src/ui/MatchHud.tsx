@@ -2,22 +2,29 @@
 // from src/ui/hud.ts; this file only draws it.
 import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import { scheduleOnUI } from 'react-native-worklets';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { P } from '../physics/engine';
 import type { State } from '../rules/rules';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint } from '../theme';
 import { banner, clockText, fresh, type Plate, plates, strip } from './hud';
-import { num, Slab, Txt, TYPE } from './slab';
+import { BallArt, num, Slab, Txt, TYPE } from './slab';
 import type { StyleId } from '../ai/styles';
 import { NICK } from '../tournament/bracket';
 import { Glyph } from './Glyph';
 import { FADE, POP } from './motion';
+import { levelOf } from '../progress/profile';
+import { useFrame } from './shell';
+import { DropTile, type TileDrop } from './loot/DropTile';
+import { Mark } from './loot/icons';
+import { GOLD } from './loot/marks';
+import { bump, Dust, eo, EZ, fmt, jump, keys, mix, Num, pressY, seg, useBeats, useClock, useReached } from './loot/play';
+import { results, SKIP_GUARD } from './loot/timeline';
 
 const RED = BALLS[2]; // fouls reuse the three-ball red (Quiet Slate)
 const LINE = C.chalk + '66'; // chalk hairline at 40%: 3:1 on the ground
-const GOLD: Paint = [C.gold, '#B48C12'];
 const TOP = 4, PLATE = 44, STRIP = 24, STRIP_PIP = 18, LIP = 3, FRAME = 30, KEY = 56, NAME = 144; // KEY = the width of the pause button (Btn minWidth); NAME = the widest plate in landscape: a 14 letter name and its padding
 // Screen units the HUD takes above the table: the plates, and in 9-ball the strip of balls under them.
 export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP : 0);
@@ -152,51 +159,140 @@ function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: St
   );
 }
 
-// The end of the rack, as a mosaic: a tall slab says who won and why (gold when the player at the phone won, or anyone in
-// pass and play; dark when the AI won), with the frame score huge in a race; the pay, the level and the buttons come in
-// as children beside it (under it in portrait). foot = a last line on the slab (the Rival's rating).
-export function Results({ rules, title, kind = 'Pass and play', gold, score, names, foot, children }: { rules: State; title: string; kind?: string; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; children: ReactNode }) {
-  const { width, height } = useWindowDimensions(), land = width > height, ink = gold ? C.ink : C.chalk;
+// The end of the rack (v7 design, playResults): an opaque sheet, a screen of its own. A tall slab says who won and why
+// (gold when the player at the phone won, or anyone in pass and play; dark when the AI won), with the frame score as a
+// scoreboard in a race; beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
+// children: notes and the buttons. foot = a last line on the slab (the Rival's rating).
+// pay = the rows as shown (Fresh Chalk's ×2 already in) and their total; level = the player's whole XP before and after
+// the pay; drops = what the match dropped (a level tile follows them on a level-up; at most 4 tiles).
+// A gold sheet with pay plays the win (src/ui/loot/timeline.ts results): the slab lands, the pay deals in, coins fly to the
+// total and start the one count, which the totals and the XP bar ride; a tap skips to its end. Anything else is the quiet
+// sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
+// time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
+export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
+export function Results({ rules, title, kind = 'Pass and play', gold, score, names, foot, pay, level, drops, children }: { rules: State; title: string; kind?: string; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; children: ReactNode }) {
+  const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
+  const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
+  const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
+  const tiles: TileDrop[] = drops && b ? [...drops.slice(0, up ? 3 : 4), ...(up ? [{ kind: 'level' as const, n: b.level }] : [])] : [];
+  const [p] = useState(() => results({ win: gold && rows.length > 0, rows: rows.length, level: !!b, up, tiles: tiles.length, levelTile: up && tiles.length > 0, reduced: calm }));
+  const w = p.kind === 'move' ? p : null; // the moving win; null = everything at its end from frame 0
+  const t = useClock(Math.max(p.end, p.dead)), skipped = useSharedValue(false), liveAt = useSharedValue<number>(p.dead), faded = useSharedValue<number>(p.sheet.d);
+  const live = useReached(t, liveAt), still = useReached(t, faded);
+  useBeats(t, skipped, p.beats);
+  const end = p.end, dead = p.dead, E = Math.max(end, dead);
+  const skip = () => scheduleOnUI(() => {
+    'worklet';
+    const s = t.get();
+    if (skipped.get() || s >= E) return;
+    const J = Math.max(end, s), r = Math.max(dead, s + SKIP_GUARD) - s; // the end state at once; the buttons wait out their dead time, at least 90 ms
+    skipped.set(true); liveAt.set(J + r); jump(t, J, J + r);
+  });
+  const sheet = useAnimatedStyle(() => ({ opacity: seg(t.get(), 0, p.sheet.d, EZ.out) }));
+  const slab = useAnimatedStyle(() => ({ transform: [{ translateY: w ? mix(seg(t.get(), w.slab.at, w.slab.d, EZ.fall), -24, 0) : p.kind === 'calm' ? 0 : mix(seg(t.get(), 0, 200, EZ.out), 8, 0) }] }));
+  const press = useAnimatedStyle(() => ({ transform: [{ translateY: w ? pressY(t.get(), w.land) : 0 }] }));
+  const tx = pay?.total.xp ?? 0, tc = pay?.total.coins ?? 0;
+  const counted = (n: number) => { return (x: number) => { 'worklet'; return fmt(w ? n * eo(seg(x, w.count.at, w.count.d)) : n); }; };
+  // the XP bar and its label ride the count. A level-up: the bar fills to its end in the first 160 ms, the ball and the
+  // level swap on that frame, and the rest of the XP runs into the new bar in the last 200 ms
+  const xp = (x: number) => {
+    'worklet';
+    if (!a || !b) return [0, 0];
+    if (!w || x >= w.count.at + w.count.d) return [b.need ? b.into : 1, b.need];
+    if (!up) { const k = eo(seg(x, w.count.at, w.count.d)); return [a.into + (level!.to - level!.from) * k, a.need]; }
+    const ms = seg(x, w.count.at, w.count.d) * w.count.d, F = w.full;
+    return ms < F ? [mix(eo(ms / F), a.into, a.need), a.need] : [b.into * eo((ms - F) / (w.count.d - F)), b.need];
+  };
+  const bar = useAnimatedStyle(() => { const [x, of] = xp(t.get()); return { transform: [{ scaleX: of ? Math.min(1, x / of) : 1 }] }; });
+  const xpText = (x: number) => { 'worklet'; const [v, of] = xp(x); return of ? `${fmt(v)} / ${of} XP` : 'Top level'; };
+  const swapped = (x: number) => { 'worklet'; return !w || x >= w.swap; };
+  const oldBall = useAnimatedStyle(() => ({ opacity: up && !swapped(t.get()) ? 1 : 0 })), newBall = useAnimatedStyle(() => ({ opacity: up && !swapped(t.get()) ? 0 : 1 }));
+  const ballBump = useAnimatedStyle(() => ({ transform: [{ scale: w && up ? bump(t.get(), [w.swap]) : 1 }] }));
+  const coinBump = useAnimatedStyle(() => ({ transform: [{ scale: w ? bump(t.get(), w.bumps) : 1 }] }));
+  const cells = (n: number, mark: 'xp' | 'coin', big?: boolean, text?: (x: number) => string, style?: object) => <>
+    {text ? <Num t={t} text={text} style={[styles.cell, styles.bigNum]} /> : <Txt maxFontSizeMultiplier={1} style={[styles.cell, styles.rowNum]}>{num(n)}</Txt>}
+    {style ? <Animated.View style={[styles.mark, style]}><Mark id={mark} size={20} /></Animated.View> : <View style={styles.mark}><Mark id={mark} size={big ? 20 : 13} /></View>}
+  </>;
+  const deal = (i: number) => w ? w.deal[i] : -1; // -1: no deal, there from frame 0
   return (
-    <View style={styles.sheet} pointerEvents="box-none">
-      <ScrollView style={styles.scroll} contentContainerStyle={[styles.mosaic, land && styles.wide]} accessibilityViewIsModal>
-        <Slab paint={gold ? GOLD : DARK} style={land ? styles.tall : undefined} face={styles.win}>
-          <Txt style={[TYPE.small, { color: ink }]}>{kind} · {rules.game}-ball</Txt>
-          <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
-          {!!rules.note && <Txt style={[TYPE.body, { color: ink }]}>{rules.note}</Txt>}
-          {score && <Txt accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`} style={[styles.score, { color: ink }]}>{score[0]}–{score[1]}</Txt>}
-          {!!foot && <Txt style={[TYPE.body, styles.foot, { color: ink }]}>{foot}</Txt>}
-        </Slab>
-        <View style={[styles.side, land && { flex: 1 }]}>{children}</View>
-      </ScrollView>
+    <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} onResponderRelease={p.kind === 'quiet' ? undefined : skip}>{/* the catcher: never on a view that fades from 0 */}
+      <Animated.View style={[StyleSheet.absoluteFill, styles.sheet, sheet]} needsOffscreenAlphaCompositing={!still} renderToHardwareTextureAndroid={!still}>
+        <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={styles.scroll} accessibilityViewIsModal>
+          <View style={land ? [styles.wide, { width: band }] : [styles.mosaic, { width: Math.min(361, width - 32) }]}>
+            <Animated.View style={[land && { width: band >= 700 ? 280 : 240 }, slab]}>
+              <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
+                <Txt style={[TYPE.small, { color: ink }]}>{kind} · {rules.game}-ball</Txt>
+                <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
+                {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{rules.note}</Txt>}
+                <View style={styles.spacer} />
+                {score && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
+                  {[0, 1].map(i => <View key={i} style={[styles.scoreCol, { opacity: score[i] > score[1 - i] ? 1 : 0.68 }]}>
+                    <Txt numberOfLines={1} style={[TYPE.body, { color: ink }]}>{names[i]}</Txt>
+                    <Txt maxFontSizeMultiplier={1} style={[styles.score, { color: ink }]}>{score[i]}</Txt>
+                  </View>)}
+                </View>}
+                {!!foot && <Txt style={[TYPE.body, styles.foot, { color: ink }]}>{foot}</Txt>}
+              </Slab>
+              {w && <Dust t={t} at={w.land} n={9} far={16} color={C.chalk} style={styles.slabDust} />}
+            </Animated.View>
+            <View style={[styles.pay, land && { flex: 1 }]}>
+              {rows.map((r, i) => <Deal key={r.label} t={t} at={deal(i)}>
+                <View style={[styles.payRow, { paddingHorizontal: side }]} accessible accessibilityLabel={`${r.label}: ${r.xp} XP, ${r.coins} coins${r.twice ? ', doubled by Fresh Chalk' : ''}`}>
+                  <Txt style={[TYPE.body, styles.label]}>{r.label}</Txt>
+                  {r.twice && <Slab paint={[DARK[0], MODE.daily[1]]} lip={LIP} radius={3} face={styles.twice}><Mark id="chalk" size={13} /><Txt maxFontSizeMultiplier={1} style={styles.twiceText}>×2</Txt></Slab>}
+                  <View style={styles.flex} />{cells(r.xp, 'xp')}{cells(r.coins, 'coin')}
+                </View>
+              </Deal>)}
+              {rows.length > 0 && <Deal t={t} at={deal(rows.length)}>{/* a match that paid nothing shows no total */}
+                <Slab paint={DARK} face={[styles.total, { paddingHorizontal: side }]} accessible accessibilityLabel={`Total: ${tx} XP, ${tc} coins`}>
+                  <Txt style={[TYPE.body, styles.label, { opacity: 0.7 }]}>Total</Txt><View style={styles.flex} />
+                  {cells(tx, 'xp', true, counted(tx))}{cells(tc, 'coin', true, counted(tc), coinBump)}
+                </Slab>
+              </Deal>}
+              {a && b && <Deal t={t} at={deal(rows.length + 1)}>
+                <View style={[styles.level, { paddingHorizontal: side }]} accessible accessibilityLabel={`Level ${b.level}${b.need ? `, ${b.into} of ${b.need} XP` : ', top level'}`}>
+                  <Animated.View style={ballBump}>
+                    {up && <Animated.View style={[styles.stack, oldBall]}><BallArt n={a.level} size={26} /></Animated.View>}
+                    <Animated.View style={newBall}><BallArt n={b.level} size={26} /></Animated.View>
+                  </Animated.View>
+                  <View style={styles.levelName}>{/* the two levels stacked: the swap and the bump share a frame */}
+                    {up && <Animated.View style={[styles.stack, oldBall]}><Txt maxFontSizeMultiplier={1} style={styles.levelText}>{`Level ${a.level}`}</Txt></Animated.View>}
+                    <Animated.View style={newBall}><Txt maxFontSizeMultiplier={1} style={styles.levelText}>{`Level ${b.level}`}</Txt></Animated.View>
+                  </View>
+                  <View style={styles.track}><Animated.View style={[styles.fill, bar]} /></View>
+                  <Num t={t} text={xpText} style={styles.xpText} />
+                </View>
+              </Deal>}
+              {tiles.length > 0 && <View style={[styles.drops, { paddingHorizontal: side, gap: narrow ? 4 : 6 }]}>
+                <Deal t={t} at={w ? w.dropsAt : -1} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt></Deal>
+                {tiles.map((d, i) => w?.lv && i === tiles.length - 1 ? <LevelTile key={i} t={t} lv={w.lv} drop={d} /> : <Deal key={i} t={t} at={w ? w.starts[i] : -1} y><DropTile drop={d} size={68} /></Deal>)}
+              </View>}
+              <View style={land && styles.acts} pointerEvents={live ? 'auto' : 'none'}>{children}</View>
+              {w && tc > 0 && w.coins.map((at, i) => <Coin key={i} t={t} at={at} d={w.flight} right={side + 4} dy={rows.length * (ROW + 8) + 8.5} />)}
+            </View>
+          </View>
+        </ScrollView>
+      </Animated.View>
     </View>
   );
 }
-
-// A pay line of the results: the XP in a gold chip, "× 2" in a blue chip when Fresh Chalk doubled it, and what it paid.
-// A line that paid nothing is not shown.
-export function PayRow({ label, xp, coins, twice }: { label: string; xp: number; coins: number; twice?: boolean }) {
-  if (!xp && !coins) return null;
-  const k = twice ? 2 : 1;
-  return (
-    <View style={styles.payRow} accessible accessibilityLabel={`${label}: ${k * xp} XP, ${k * coins} coins${twice ? ', doubled by Fresh Chalk' : ''}`}>
-      <Txt style={[TYPE.body, styles.payLabel]}>{label}</Txt>
-      <Slab paint={GOLD} lip={LIP} radius={3} face={styles.payChip}><Txt style={styles.chipNum}>{num(xp)}</Txt></Slab>
-      {twice && <><Txt style={TYPE.body}>×</Txt><Slab paint={MODE.daily} lip={LIP} radius={3} face={styles.payChip}><Txt style={styles.chipNum}>2</Txt></Slab><Txt style={[TYPE.small, { color: C.blue }]}>Fresh Chalk</Txt></>}
-      <Txt style={[TYPE.body, styles.payAll]}>{num(k * xp)} XP · {num(k * coins)} coins</Txt>
-    </View>
-  );
+const ROW = 28; // a pay row's height: the coins' flight to the total is laid out from it
+// A pay row, the total or the level row dealt in: translateX 12 to 0 (y: translateY 8 to 0, a drop tile) and its
+// opacity to `to`, 180 ms from at. at -1: still.
+function Deal({ t, at, to = 1, y, children }: { t: SharedValue<number>; at: number; to?: number; y?: boolean; children: ReactNode }) {
+  const st = useAnimatedStyle(() => { const k = at < 0 ? 1 : seg(t.get(), at, 180, EZ.out); return { opacity: to * k, transform: [y ? { translateY: 8 * (1 - k) } : { translateX: 12 * (1 - k) }] }; });
+  return <Animated.View style={st}>{children}</Animated.View>;
 }
-
-// The total of the pay: XP in gold, coins in chalk. None when the match paid nothing.
-export function PayTotal({ xp, coins }: { xp: number; coins: number }) {
-  if (!xp && !coins) return null;
-  return (
-    <Slab paint={DARK} face={styles.total}>
-      <Txt style={[styles.big, { color: C.gold }]}>+{num(xp)} XP</Txt>
-      <Txt style={styles.big}>+{num(coins)} coins</Txt>
-    </Slab>
-  );
+// The level tile: one 10 pt fall (it shows in its first 26 ms), lands with the press and gold dust: the Success.
+function LevelTile({ t, lv, drop }: { t: SharedValue<number>; lv: { at: number; fall: number; show: number; hit: number }; drop: TileDrop }) {
+  const st = useAnimatedStyle(() => ({ opacity: seg(t.get(), lv.at, lv.show), transform: [{ translateY: mix(seg(t.get(), lv.at, lv.fall, EZ.fall), -10, 0) }] }));
+  const face = useAnimatedStyle(() => ({ transform: [{ translateY: pressY(t.get(), lv.hit) }] }));
+  return <Animated.View style={st}><DropTile drop={drop} size={68} move={face} /><Dust t={t} at={lv.hit} n={7} far={14} color={C.gold} style={styles.tileDust} /></Animated.View>;
+}
+// A coin from the first pay row's coin to the total's: it shows in 7 ms, falls on gravity, is gone in its last 7 ms.
+function Coin({ t, at, d, right, dy }: { t: SharedValue<number>; at: number; d: number; right: number; dy: number }) {
+  const st = useAnimatedStyle(() => { const p = Math.min(1, Math.max(0, (t.get() - at) / d)); return { opacity: keys(p, [0, 0.04, 0.96, 1], [0, 1, 1, 0], [EZ.out, EZ.out, EZ.lin]), transform: [{ translateY: dy * EZ.coin(p) }] }; });
+  return <Animated.View pointerEvents="none" style={[styles.coin, { right }, st]}><Mark id="coin" size={13} /></Animated.View>;
 }
 
 // A button of a card or the results: cream = the one that goes on (Resume, Rematch, Next rack), dark on the ground, or by
@@ -231,23 +327,40 @@ const styles = StyleSheet.create({
   banner: { maxWidth: '100%' },
   bannerFace: { paddingVertical: 4, paddingHorizontal: 12, justifyContent: 'center' },
   bannerText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center' },
-  sheet: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: C.menu + 'E6' },
-  scroll: { flexGrow: 0, maxWidth: '100%' }, // a long pay list scrolls on a short landscape phone
-  mosaic: { width: 340, maxWidth: '100%', gap: 16 },
-  wide: { width: 700, flexDirection: 'row', alignItems: 'center', gap: 24 }, // the slab is as tall as its text, at the middle of the pay beside it
-  tall: { width: 280 },
-  win: { padding: 16, gap: 6 },
-  title: { fontFamily: FONT.display, fontSize: 30, lineHeight: 32, letterSpacing: -0.5, writingDirection: 'ltr' }, // ltr: a right-to-left name must not turn the sentence round
-  score: { fontFamily: FONT.display, fontSize: 84, lineHeight: 88, letterSpacing: -2, fontVariant: ['tabular-nums'] },
+  sheet: { backgroundColor: C.menu }, // opaque: a screen of its own, not a card over the table
+  scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  mosaic: { gap: 16 },
+  wide: { flexDirection: 'row', alignItems: 'stretch', gap: 24 }, // the slab as tall as the pay beside it
+  win: { padding: 16 },
+  title: { fontFamily: FONT.display, fontSize: 30, lineHeight: 32, letterSpacing: -0.5, marginTop: 6, writingDirection: 'ltr' }, // ltr: a right-to-left name must not turn the sentence round
+  spacer: { flexGrow: 1, minHeight: 12 },
+  flex: { flex: 1 },
+  board: { flexDirection: 'row' },
+  scoreCol: { flex: 1 },
+  score: { fontFamily: FONT.display, fontSize: 84, lineHeight: 80, letterSpacing: -2, fontVariant: ['tabular-nums'] },
   foot: { paddingTop: 6 },
-  side: { gap: 8, justifyContent: 'center' },
-  payRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 34 },
-  payLabel: { minWidth: 64 },
-  payChip: { minWidth: 44, height: 26, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  chipNum: { fontFamily: FONT.display, fontSize: 15, color: C.ink, fontVariant: ['tabular-nums'] },
-  payAll: { marginLeft: 'auto', fontVariant: ['tabular-nums'] },
-  total: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 12, paddingHorizontal: 16, paddingVertical: 8 },
-  big: { fontFamily: FONT.display, fontSize: 26, lineHeight: 30, color: C.chalk, fontVariant: ['tabular-nums'] },
+  pay: { gap: 8, minWidth: 0 },
+  payRow: { flexDirection: 'row', alignItems: 'center', gap: 6, height: ROW },
+  label: { minWidth: 74 },
+  twice: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 3, paddingBottom: 3, paddingLeft: 5, paddingRight: 7 },
+  twiceText: { fontFamily: FONT.display, fontSize: 12, lineHeight: 14, color: C.chalk },
+  cell: { width: 74, textAlign: 'right', fontVariant: ['tabular-nums'] }, // every row shares its edges
+  rowNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.chalk },
+  bigNum: { fontFamily: FONT.display, fontSize: 24, lineHeight: 28, height: 28, color: C.gold },
+  mark: { width: 20, alignItems: 'center' },
+  total: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8 },
+  level: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 2 },
+  stack: { position: 'absolute', left: 0, top: 0 },
+  levelName: { minWidth: 74 },
+  levelText: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, color: C.chalk },
+  track: { flex: 1, height: 9, borderRadius: 2, backgroundColor: C.chalk + '1F', overflow: 'hidden' },
+  fill: { ...StyleSheet.absoluteFill, backgroundColor: C.gold, transformOrigin: 'left' }, // fills by scaleX from the left
+  xpText: { width: 104, textAlign: 'right', fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 17, height: 17, color: C.chalk, opacity: 0.8 },
+  drops: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingTop: 2 },
+  acts: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 6, gap: 8 }, // the buttons at the foot of the pay
+  coin: { position: 'absolute', top: (ROW - 13) / 2 },
+  slabDust: { left: 14, right: 14, bottom: 1 },
+  tileDust: { left: 4, right: 4, top: 79 },
   act: { minHeight: 41, paddingHorizontal: 16, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
   actText: { fontFamily: FONT.bold, fontSize: 15, color: C.chalk, textAlign: 'center' },
 });
