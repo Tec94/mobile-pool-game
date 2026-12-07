@@ -21,19 +21,22 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{children}</View>;
 }
 
-// A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it. Let go and it plays at that volume.
+// A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it, and so do the arrow keys once
+// it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
+const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
 const BAR = 160, LEVEL = 212; // the bar, and the bar with its readout: the widest control
 const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
 function Level({ label, value, pick, hear }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
   const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / scale / BAR * 10))); // past the bar's end is 10; the web's locationX is in window px, not stage points
-  const done = (to: number) => { setV(to); pick(to); hear(to); };
+  const done = (to: number) => { setV(to); pick(to); hear(to); }, step = (d: number) => done(Math.max(0, Math.min(10, v + d)));
   return (
     <View style={styles.level}
       onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
       onResponderGrant={e => setV(at(e))} onResponderMove={e => setV(at(e))} onResponderRelease={e => done(at(e))}
-      accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 10, now: v, text: v ? `${v * 10}%` : 'Off' }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => done(Math.max(0, Math.min(10, v + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}>
+      accessible focusable accessibilityRole="adjustable" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={10} aria-valuenow={v} aria-valuetext={v ? `${v * 10}%` : 'Off'}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+      onKeyDown={e => { const d = KEYS[e.nativeEvent.key]; if (d) { e.preventDefault(); step(d); } }}>
       <View pointerEvents="none" style={styles.levelRow}><Blocks value={v} width={BAR} /><Txt style={[TYPE.small, TYPE.num, styles.levelNum]}>{v ? `${v * 10}%` : 'Off'}</Txt></View>
     </View>
   );
