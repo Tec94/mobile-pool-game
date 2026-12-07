@@ -109,5 +109,8 @@ export function migrate(p: Profile, s: Stash): { profile: Profile; stash: Stash;
     coins += back; any ||= to > cueLevel(s, id) || add > 0 || back > 0;
     const st = statsAt(id, to); notice ||= STATS.some(k => st[k] < CUES[id][k] + m[k]);
   }
-  return any ? { profile: coins ? { ...p, coins: Math.min(1e9, p.coins + coins) } : p, stash: { ...s, levels, pieces, moved: true, notice: s.notice || notice }, coins, notice } : null;
+  if (!any) return null;
+  // Tuningmaxxing's cue for the levels it moved to: the read gave it from the mastery before cue levels (no save loses a cue).
+  const q = coins ? { ...p, coins: Math.min(1e9, p.coins + coins) } : p, u = { ...s, levels, pieces, moved: true, notice: s.notice || notice };
+  return { profile: featCount(q, 'tuning', u) >= FEATS.tuning.count ? unlock(q, FEATS.tuning.cue) : q, stash: u, coins, notice };
 }

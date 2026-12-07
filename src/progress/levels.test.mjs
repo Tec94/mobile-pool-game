@@ -1,7 +1,7 @@
 // Run: npm test   (cue levels: the stats a level gives)
 import assert from 'node:assert';
 import test from 'node:test';
-import { NEW } from './profile.ts';
+import { NEW, readProfile } from './profile.ts';
 import { CUE_IDS, CUES, STATS } from './cues.ts';
 import { fit, readOne, tunable } from './mastery.ts';
 import { readStash } from './stash.ts';
@@ -107,6 +107,15 @@ test('the move from tuning: BALANCE.md\'s worked examples (v1 and v2): the full 
   eq(migrate({ ...NEW, mastery: { house: t(6000, 4, 1, 1, 2) } }, at({}, { moved: true })), null, 'moved already');
   const kept = one('house', t(6000, 4, 1, 1, 2), at({ house: 7 }, { pieces: { house: 5 }, meter: { house: 9 }, diamonds: 3 }));
   eq([kept.stash.levels.house, kept.stash.pieces.house, kept.stash.meter, kept.stash.diamonds, kept.stash.moved], [7, 25, { house: 9 }, 3, true], 'a stash of this build already: its higher level, pieces and the rest kept');
+});
+
+test('the move keeps the Maxxed: owned before, owned after; a save whose tuning earned it gets it (no save loses a cue)', () => {
+  const t = (xp, paid, power = 0, spin = 0, aim = 0) => ({ xp, power, spin, aim, paid });
+  const three = { house: t(6000, 4, 1, 1, 2), ironwood: t(6000, 4, 2, 0, 2), whisper: t(6000, 4, 1, 1, 2) }; // 3 cues with all 4 steps paid: Tuningmaxxing
+  const read = owned => readProfile(JSON.stringify({ owned, mastery: three }));
+  eq(read(['house', 'ironwood', 'whisper']).owned.includes('maxxed'), false, 'the read no longer gives it from the mastery');
+  eq(migrate(read(['house', 'ironwood', 'whisper']), at({})).profile.owned.includes('maxxed'), true, 'the move gives it: the 3 cues reach level 6');
+  eq(migrate(read(['house', 'ironwood', 'whisper', 'maxxed']), at({})).profile.owned.includes('maxxed'), true, 'owned before the move: owned after');
 });
 
 test('the move never leaves a player worse: coins, owned cues and each cue\'s stat total, over every legal old state', () => {
