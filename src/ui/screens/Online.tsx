@@ -31,9 +31,9 @@ const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none): the Friends screen opens with it once the
 // first run is done; took = it is in the add field, so a later visit does not open Friends again. playWeek = the Boards
-// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play the
-// quick queue's unrated AI match.
-export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean) => void; playWeek: (w: Week) => void; weekly: boolean; quickAi: () => void }) {
+// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play a
+// queue's unrated AI match, in that queue's game (8-ball when none is given).
+export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean) => void; playWeek: (w: Week) => void; weekly: boolean; quickAi: (game?: 8 | 9) => void }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
@@ -106,7 +106,7 @@ export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick
 
   if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} play={live} />;
   if (quick && me) return <Quick back={() => setQuick(false)} live={c => live(c, false)} ai={quickAi} />;
-  if (ranked && me) return <Quick key={ranked} ranked={ranked} pick={setRanked} back={() => setRanked(0)} live={c => live(c, false)} ai={quickAi} />; // a new game: a new search
+  if (ranked && me) return <Quick key={ranked} ranked={ranked} pick={setRanked} back={() => setRanked(0)} live={c => live(c, false)} ai={() => quickAi(ranked)} />; // a new game: a new search
   if (boards && me) return <Boards back={() => setBoards(false)} play={playWeek} start={weekly ? 'week' : 'daily'} />;
 
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
