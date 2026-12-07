@@ -5,6 +5,11 @@ export const C = { ground: '#101F1C', frame: '#D9A866', sight: '#16302B', pocket
   call: '#F2463A', // the called pocket: a red that holds on the black of the hole, apart from warn
   // The hand design: menus sit on a darker ground. Gold is for XP and coins only; blue for Fresh Chalk and the Daily ball only.
   menu: '#0E1B19', gold: '#F2C230', blue: '#4B98EE', keyOff: '#EEF2EA1C' };
+// Loot rarity, 0 to 3: [face, lip] and the text on the face (/mnt/project-files/loot-kit/proto/kit.mjs). A slot also carries rarity + 1 pips.
+export const RARITY = [
+  { name: 'Common', face: '#8FA39D', lip: '#5E726C', ink: C.ink }, { name: 'Rare', face: '#3FBF7F', lip: '#2A8C5A', ink: C.ink },
+  { name: 'Epic', face: '#8448C8', lip: '#5A2B93', ink: C.chalk }, { name: 'Legendary', face: '#EC7428', lip: '#B04F12', ink: C.ink },
+] as const;
 export const BALLS = ['#F2C230', '#4B98EE', '#E0483C', '#8448C8', '#EC7428', '#3FBF7F', '#A8323F', '#16191A']; // balls 1 to 8; 9 to 15 repeat 1 to 7 as stripes
 // Cloths the player can choose between: slate is the default, blue is the approved option. The maple frame stays.
 export const CLOTHS = [{ name: 'Slate', felt: '#27504A', cushion: '#1C3A35' }, { name: 'Blue', felt: '#25485A', cushion: '#1B3542' }];

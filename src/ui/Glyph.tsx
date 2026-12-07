@@ -22,10 +22,11 @@ const CUP = 'M12 5h24v11a12 12 0 0 1-24 0zM12 8H5.5v3.5A8 8 0 0 0 13.5 19.5v-3.6
 export const MEDALS = [['#EEF2EA33', '#0000'], ['#C8763A', '#8E4F22'], ['#C9D0CF', '#8C9594'], ['#F2C230', '#B8901A']] as const;
 
 const pics = new Map<string, string>(), DPR = 3;
-function draw(key: string, size: number, box: number, parts: [string, number, string, number?][]) {
+// box x bh: the path box, drawn size pt wide; a shift is both ways (a number) or [dx, dy]. The loot marks use it too.
+export function draw(key: string, size: number, box: number, parts: [string, number, string, (number | readonly [number, number])?][], bh = box) {
   let uri = pics.get(key);
   if (uri) return uri;
-  const surface = Skia.Surface.Make(Math.ceil(size * DPR), Math.ceil(size * DPR));
+  const surface = Skia.Surface.Make(Math.ceil(size * DPR), Math.ceil(size * bh / box * DPR));
   if (!surface) return null;
   const c = surface.getCanvas();
   c.scale((size * DPR) / box, (size * DPR) / box);
@@ -34,7 +35,7 @@ function draw(key: string, size: number, box: number, parts: [string, number, st
     if (!path) continue;
     paint.setAntiAlias(true); paint.setColor(Skia.Color(color));
     if (stroke) { paint.setStyle(PaintStyle.Stroke); paint.setStrokeWidth(stroke); paint.setStrokeCap(StrokeCap.Round); paint.setStrokeJoin(StrokeJoin.Round); }
-    c.save(); c.translate(shift, shift); c.drawPath(path, paint); c.restore();
+    c.save(); if (typeof shift === 'number') c.translate(shift, shift); else c.translate(...shift); c.drawPath(path, paint); c.restore();
   }
   pics.set(key, uri = `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64()}`);
   return uri;
