@@ -1021,6 +1021,7 @@ async function boards(path, body, env, say) {
     // The cue must be one the player's saved profile owns, at its level in the saved stash: the shot is replayed on that cue. The save
     // is written by the client, so this keeps honest players on their own cue and is not a security boundary.
     const save = await DB.prepare("SELECT json_extract(data, '$.profile') AS p, json_extract(data, '$.stash') AS s FROM saves WHERE id = ?").bind(id).first();
+    // shortcut: an app from before cue levels plays its tuned stats, so its clear on a cue whose stat point moved (a third of tuned cues) can answer replay here; no released build posts scores yet, so answer version to such a build if one with boards ever ships.
     const cue = cueOf(save?.p ?? null, save?.s ?? null, body.cue);
     if (!cue) return say({ error: 'cue' }, 403);
     if (!clears(table, shot, cue)) return say({ error: 'replay' }, 400);
