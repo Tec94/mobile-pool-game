@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, panelWidth, snap, stage } from './stage.ts';
+import { fitGrid, panelWidth, snap, stage, stretch } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -65,4 +65,16 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   }
   eq([snap(14.2, 1), snap(14.2, 2), snap(14.2, 3)], [14, 14, 14 + 1 / 3], 'a 14.2 pt block: 14 px on a 1x screen, 28 on 2x, 43 on 3x');
   ok('whole device pixels');
+}
+{ // the rows take the spare height
+  eq(stretch(323, 2, 118, 13, 160), { th: 147.5, gap: 20 }, 'Learn on an 852 x 393 stage: tiles a quarter taller, gaps 20 pt, 8 pt left below');
+  eq(stretch(323, 2, 140, 13, 160), { th: 155, gap: 13 }, 'the room stops the tiles first');
+  eq(stretch(400, 2, 150, 13, 160), { th: 160, gap: 20 }, 'never past max');
+  eq(stretch(400, 2, 170, 13, 160).th, 170, 'never under the natural height');
+  eq(stretch(300, 1, 100, 13), { th: 125, gap: 13 }, 'one row: no gap to grow');
+  for (const [h, rows, t0] of [[323, 2, 118], [435, 3, 136], [354, 2, 110], [620, 4, 98]]) {
+    const r = stretch(h, rows, t0, 13);
+    assert.ok(rows * r.th + (rows - 1) * r.gap <= h + 1e-9 && r.gap <= 20 && r.th <= 1.25 * t0, `${h} pt, ${rows} rows: inside the room`);
+  }
+  ok('the rows take the spare height');
 }

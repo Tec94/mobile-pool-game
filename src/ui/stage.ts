@@ -31,3 +31,10 @@ export function fitGrid(n: number, w: number, h: number, colGap: number, rowGap:
   }
   return best;
 }
+
+// A fitted grid's rows in a room h tall: each tile grows from its natural height t0 by up to a quarter (max at most),
+// then the row gaps from gap up to 20 pt; what is left goes below.
+export function stretch(h: number, rows: number, t0: number, gap: number, max = Infinity) {
+  const th = Math.max(t0, Math.min(1.25 * t0, max, (h - (rows - 1) * gap) / rows));
+  return { th, gap: rows > 1 ? Math.max(gap, Math.min(20, (h - rows * th) / (rows - 1))) : gap };
+}
