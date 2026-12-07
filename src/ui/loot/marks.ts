@@ -15,7 +15,8 @@ const rr = (x: number, y: number, w: number, h: number, r: number) => r ? `M${x 
 const poly = (...p: [number, number][]) => 'M' + p.map(([x, y]) => `${x} ${y}`).join('L') + 'z';
 const rhomb = (x: number, y: number, w: number, h: number) => poly([x - w / 2, y], [x, y - h / 2], [x + w / 2, y], [x, y + h / 2]);
 
-const GOLD = [C.gold, '#B8901A'], BLUE = MODE.daily, NAVY = '#1D4C8C', PEARL = C.chalk, INK = C.ink, TICK = '#FFFFFFBF', GOLD_INK = '#6E540C';
+const GOLD = [C.gold, '#B8901A'], BLUE = MODE.daily;
+const NAVY = '#1D4C8C', PEARL = C.chalk, INK = C.ink, TICK = '#FFFFFFBF', GOLD_INK = '#6E540C';
 const D = [2.5, 2.5] as const; // an object's lip: down-right
 
 // Coins: a gold disc with the rack (the triangle frame) in gold ink (4:1 on the disc), so it is never the 1-ball and
@@ -62,6 +63,8 @@ export const piece = ([face, lip]: readonly [string, string] = MAPLE, wild = fal
 const spear = (i: number) => `M${i * 7 + 2.5} .8 ${i * 7 + 4.6} 11.4H${i * 7 + .4}z`;
 export const points = (t: Rarity, col: string) =>
   [0, 1, 2, 3].flatMap((i): Part[] => i <= t ? [[spear(i), col], [spear(i), col, 0.9]] : [[spear(i), col + 'B3', 0.9]]);
+// The up chevron on a cream key (Level up, Unlock), in a 12 x 8 box.
+export const UP: Part[] = [['M1.5 6.5 6 2l4.5 4.5', null, 2.6]];
 // On a light face (cream, gold) a mark's own lip is not enough: ringed() puts a darker ink all round it (3:1 or more).
 const EDGE = { coin: [DISC, GOLD_INK], diamond: [SIGHT, NAVY], chalk: [CUBE, NAVY], xp: [chev(0) + chev(13), GOLD_INK], piece: [pieceBar, '#6B4A22'] };
 export const ringed = (id: keyof typeof EDGE, parts: readonly Part[], lip = EDGE[id][1]): Part[] => [[EDGE[id][0], lip, 3.4], ...parts];

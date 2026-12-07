@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { RARITY } from '../../theme.ts';
 import { VENUES as LADDER } from '../../progress/profile.ts';
-import { CASE, CASES, caseParts, MARKS, open, piece, points, ringed, shown, shut, TABS, VENUES } from './marks.ts';
+import { CASE, CASES, caseParts, MARKS, open, piece, points, ringed, shown, shut, TABS, UP, VENUES } from './marks.ts';
 const require = createRequire(import.meta.url);
 const CK = await require('canvaskit-wasm/bin/full/canvaskit.js')({ locateFile: f => require.resolve('canvaskit-wasm/bin/full/' + f) });
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -52,7 +52,8 @@ const wild = r => piece([RARITY[r].face, RARITY[r].lip], true);
 { for (const [id, parts] of Object.entries(TABS)) inside(parts, 24, 24, 'tab ' + id);
   VENUES.forEach(v => inside(v.parts, 48, 48, v.name));
   assert.deepStrictEqual(VENUES.map(v => v.name), LADDER.map(v => v[0]), 'VenueMark takes an index of the venue ladder');
-  ok('tab marks fit 24 x 24, venue marks 48 x 48'); }
+  inside(UP, 12, 8, 'up');
+  ok('tab marks fit 24 x 24, venue marks 48 x 48, the up chevron 12 x 8'); }
 { for (const t of [0, 1, 2, 3]) {
     const p = points(t, '#EEF2EA'); p.forEach((q, i) => bounds(q, `points ${t} ${i}`));
     assert.strictEqual(p.filter(q => !q[2]).length, t + 1, `tier ${t}: tier + 1 points filled`);

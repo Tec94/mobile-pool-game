@@ -2,7 +2,7 @@ import { Image } from 'react-native';
 import type { CaseId, Rarity } from '../../progress/loot';
 import { RARITY } from '../../theme';
 import { draw } from '../Glyph';
-import { CASE, caseParts, MARKS, open, type Part, piece, points, ringed, shown, shut, TABS, VENUES } from './marks';
+import { CASE, caseParts, MARKS, open, type Part, piece, points, ringed, shown, shut, TABS, UP, VENUES } from './marks';
 
 // The loot marks (marks.ts) as images, drawn once per mark, size and colour by Glyph's draw. Decorative: the chip or
 // row they sit in carries the name. A null fill takes color.
@@ -25,6 +25,7 @@ export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; r
 // The tier as four cue points, size pt wide (a 26 x 12 box): chalk on a dark plate, the tier's ink on its band.
 export const Points = ({ rarity, color, size = 26 }: { rarity: Rarity; color: string; size?: number }) =>
   <Pic uri={uriOf(`points ${rarity}`, size, points(rarity, color), 26, 12, color)} w={size} h={size * 12 / 26} />;
+export const UpMark = ({ color }: { color: string }) => <Pic uri={uriOf('up', 10, UP, 12, 8, color)} w={10} h={10 * 8 / 12} />;
 
 // One layer of a case on the whole CASE box, size pt wide, for a case that moves its layers apart: lay each image out at
 // width x height, all at the same place. A soft case has one latch (the zip's pull), so its latch1 is null.
