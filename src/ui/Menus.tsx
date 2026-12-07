@@ -7,6 +7,7 @@ import type { Week } from '../online/protocol';
 import type { Settings } from '../settings/settings';
 import { Account } from './screens/Account';
 import { Cues } from './screens/Cues';
+import { Career } from './screens/Career';
 import { Calendar } from './screens/Daily';
 import { Home } from './screens/Home';
 import { Learn } from './screens/Learn';
@@ -18,7 +19,7 @@ import { SignIn } from './screens/SignIn';
 import { Setup } from './screens/Setup';
 import { Tournament, type TourProps } from './screens/Tournament';
 
-export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online'; // setup = quick match, pass = pass and play
+export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'career'; // setup = quick match, pass = pass and play
 // match = pass and play, ai = quick match against the AI
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
@@ -32,8 +33,9 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it; live = play a live match by its code;
+// playStage = play a Career stage by its id (src/career/stages.ts), or pick its match up;
 // playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game
-type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; screen: Screen };
+type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; playStage: (id: string) => void; screen: Screen };
 export function Menus(p: All) {
   const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
   if (screen === 'tour') return <Tournament {...p} />;
@@ -43,6 +45,7 @@ export function Menus(p: All) {
   if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
   if (screen === 'setup' || screen === 'pass') return <Setup mode={screen === 'setup' ? 'quick' : 'pass'} set={set} change={change} go={go} daily={daily} arm={arm} full={full} wall={wall} />;
   if (screen === 'online') return <Online go={go} link={p.link} took={p.took} live={p.live} playWeek={p.playWeek} weekly={p.weekly} cupped={p.cupped} quickAi={p.quickAi} />;
+  if (screen === 'career') return <Career go={go} full={full} wall={wall} playStage={p.playStage} />;
   if (screen === 'cues') return <Cues go={go} done={done} />;
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} full={full} />;
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;

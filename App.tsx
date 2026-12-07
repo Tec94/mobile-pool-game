@@ -12,7 +12,8 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
-import { award, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, unlockCue } from './src/progress';
+import { award, careerDone, careerLive, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
+import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
 import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor } from './src/scenarios/scenarios';
@@ -36,6 +37,7 @@ import type { Week } from './src/online/protocol';
 import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
+import type { CareerMatch } from './src/game/useCareerMatch';
 import { Live } from './src/ui/screens/Live';
 
 export default function App() {
@@ -56,7 +58,7 @@ export default function App() {
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
-const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'live', 'week', 'quickAi'] as const; // the screens that are a table, not a menu
+const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'live', 'week', 'quickAi', 'stage'] as const; // the screens that are a table, not a menu
 const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientation.OrientationLock.PORTRAIT_UP];
 
 // The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
@@ -196,6 +198,16 @@ function Root({ full }: { full: boolean }) {
   const [weekly, setWeekly] = useState(false); // left the weekly table: Online opens on the Weekly board, until Online is left
   useEffect(() => { if (screen !== 'online') setWeekly(false); }, [screen]);
   const match = useRef<TourMatch | undefined>(undefined); // fixed while the match screen is up: the run changes under it
+  // A Career stage's match (src/career, src/game/useCareerMatch.ts), fixed while its table is up, as a cup match is: the
+  // match in play of that stage is picked up, saved in the stash at every strike, and its try is paid by careerDone.
+  // A chapter outside the free slice opens the paywall. tries = a new table for each start. A strike's save that fails is
+  // not held back: the next strike saves the table again, and the pay at the end checks its own save.
+  const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
+  const playStage = (id: string) => { const st = careerStage(id); if (st) open({ chapter: st.c }, () => {
+    const live = stash().career.live;
+    career.current = { stage: st, live: live?.id === id ? live : null, save: l => { careerLive({ ...l, id }); }, done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
+    setTries(n => n + 1); show('stage');
+  }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
   const playing = (PLAY as readonly string[]).includes(screen);
   // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball, and a locked menu goes home
@@ -243,11 +255,12 @@ function Root({ full }: { full: boolean }) {
       : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onMatch={played} onQuit={() => { setRun(runRef.current); go('tour'); }} />
+      : screen === 'stage' && career.current ? <Game key={`stage${tries}`} set={set} change={change} career={career.current} onMatch={played} onQuit={() => go('career')} />
       : screen === 'week' && week ? <Game key="week" set={set} change={change} week={{ week: week.week, seed: week.seed, done: (plays, pts) => scoreCall({ week: week.week, plays }, pts) }} onQuit={() => { setWeekly(true); go('online'); }} />
       : screen === 'live' ? <Live key={live} code={live} friend={mate} stakes={stakes} set={set} change={change} onQuit={() => { if (stakes) setCupped(true); go('online'); }} />
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
       : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onMatch={played} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen === 'stage' ? 'career' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} playStage={playStage} />}
   </>;
 }
