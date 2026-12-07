@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { cloud, unlock } from '../../account/device';
 import type { Bought, Offer, What } from '../../account/unlock';
 import { addDays, dayKey, weekday } from '../../daily/daily';
@@ -11,6 +11,7 @@ import { DAYS } from '../days';
 import { MEDALS, Trophy } from '../Glyph';
 import type { Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, tableOf } from '../MiniTable';
+import { EASE_OUT } from '../motion';
 import { Shell, useFrame, usePanel } from '../shell';
 import { BallArt, feel, Slab, Txt } from '../slab';
 import { KeyRow } from './Account';
@@ -36,7 +37,6 @@ const NONE = 'No purchase found on this account';
 // paywall opens the checkout as soon as it has the price, once a page load.
 export const checkoutLink = { state: Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('checkout') ? 'open' as const : null as 'open' | 'buy' | null };
 type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
-const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1); // same curve as src/ui/motion.ts EASE_OUT (motion-polish)
 const GOLD = MEDALS[3], TALL = 26, SLIM = 16; // TALL, SLIM: the button's label sizes before it shrinks to fit
 
 export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
