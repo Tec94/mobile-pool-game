@@ -203,10 +203,7 @@ async function saves(req, env, ctx) {
     }
     const id = upper(body.id, ID);
     if (!id) return say({ error: 'id' }, 400);
-    if (path === '/api/forget') { // a batch is one transaction: no code is left that hands out a deleted id (and no push token, #254)
-      await batch(DB, [DB.prepare('DELETE FROM codes WHERE id = ?').bind(id), DB.prepare('DELETE FROM saves WHERE id = ?').bind(id), DB.prepare('DELETE FROM push WHERE id = ?').bind(id)]);
-      return say({ ok: true });
-    }
+    if (path === '/api/forget') return await forget(id, env, say);
     if (await gone(DB, id)) return say(MERGED, 410);
     if (path === '/api/load') { const row = await stored(id); return row ? say(row) : say({ error: 'none' }, 404); }
     if (path === '/api/link') {
@@ -229,6 +226,27 @@ async function saves(req, env, ctx) {
     }
     return say(row, 409);
   } catch { return say({ error: 'db' }, 503); }
+}
+
+// Account deletion (#259): POST /api/forget { id }, from the app's Settings > Account and so from the web app the
+// runout.win/delete page sends players to. Every row of the id goes, and of its public id: one batch, one transaction, so
+// no code is left that hands out a deleted id and no half-deleted player shows. A dropped (merged) id too: its row in
+// merged stays, as it names no kept id. Answers { ok: true }, also when there was nothing to delete.
+// shortcut: the RevenueCat customer (the id is its app user id) is kept: it holds the purchase records, and a restore
+// from the store finds the unlock again; delete it through RevenueCat's API if a player asks for that too.
+const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 'pid', 'by'], ['rated', 'a', 'b']];
+async function forget(id, env, say) {
+  const DB = env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(id).first('pid');
+  const open = 'cup IN (SELECT code FROM cups WHERE started IS NULL)';
+  await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
+    ...['codes', 'saves', 'push', 'logins', 'players'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
+    ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)),
+      ...['scores', 'clears', 'zones', 'ratings', 'badges'].map(t => DB.prepare(`DELETE FROM ${t} WHERE pid = ?`).bind(pid)), // the buckets' triggers count the scores out
+      DB.prepare('DELETE FROM matches WHERE cup IS NULL AND (host = ?1 OR guest = ?1)').bind(pid),
+      // The open cup it hosts goes, as when its host leaves; in another's open cup, its place.
+      DB.prepare(`DELETE FROM cup_players WHERE ${open} AND (pid = ?1 OR cup IN (SELECT code FROM cups WHERE host = ?1))`).bind(pid),
+      DB.prepare('DELETE FROM cups WHERE host = ? AND started IS NULL').bind(pid)]]);
+  return say({ ok: true });
 }
 
 // Online players (#246): POST /api/profile { id, terms?, band?, name? }, the owner's own profile (Me in src/online/protocol.ts,
