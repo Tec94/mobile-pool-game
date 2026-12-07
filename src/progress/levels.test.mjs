@@ -106,6 +106,11 @@ test('the move from tuning: BALANCE.md\'s worked examples (v1 and v2): the full 
   const little = one('house', t(100, 0));
   eq([...got(little), little.stash.movedXp, 'moved' in little.profile], [{}, {}, 0, { house: 100 }, false], 'no level, piece or coin, but its cue XP is recorded: more XP later counts from it');
   eq(migrate({ ...NEW, mastery: { house: t(6000, 4, 1, 1, 2) } }, at({ house: 6 }, { moved: { house: 4 }, movedXp: { house: 6000 } })), null, 'all of it moved already: nothing');
+  // moved at 1 step (level 2), level 3 bought here for 500, then step 2 bought on an old build for 600: no level raised
+  const c5 = migrate({ ...NEW, mastery: { house: t(3000, 2, 1, 0, 1) }, moved: { house: 1 } }, at({ house: 3 }, { moved: { house: 1 }, movedXp: { house: 3000 } }));
+  eq([c5.coins, c5.stash.levels.house, c5.stash.moved, c5.profile.moved], [600, 3, { house: 2 }, { house: 2 }], 'steps that raise no level: their full price back');
+  eq([migrate(c5.profile, c5.stash), migrate({ ...NEW, mastery: { house: t(3000, 2, 1, 0, 1) } }, c5.stash)], [null, null], 'never twice, nor for the same pulled profile again');
+  eq(migrate({ ...NEW, mastery: { house: t(3000, 2, 1, 0, 1) }, moved: { house: 1 } }, at({ house: 2 }, { moved: { house: 1 }, movedXp: { house: 3000 } })).coins, 100, 'a step that raises the level: 250 - 150 as before');
   const kept = one('house', t(6000, 4, 1, 1, 2), at({ house: 7 }, { pieces: { house: 5 }, meter: { house: 9 }, diamonds: 3 }));
   eq([kept.stash.levels.house, kept.stash.pieces.house, kept.stash.meter, kept.stash.diamonds, kept.stash.moved], [7, 25, { house: 9 }, 3, { house: 4 }], 'a stash of this build already: its higher level, pieces and the rest kept');
 });

@@ -96,7 +96,7 @@ const piecesBetween = (id: CueId, from: number, to: number) => LEVELS.piecesToLe
 // What was moved is recorded per cue: in the stash its paid steps and cue XP (moved, movedXp), for the levels and pieces;
 // in the profile its paid steps (moved), for the coins. Per cue, from the record up to the mastery: the level of its paid
 // steps as a floor (a level already higher stays), the coins of those steps over their level's (back, never taken
-// back), and the bank of pieces (its cue XP, or the pieces of the points it earned and never paid for, whichever is
+// back; their full price when they raise no level), and the bank of pieces (its cue XP, or the pieces of the points it earned and never paid for, whichever is
 // more) over the record's bank, up to what level 10 needs. coins = the coins back; notice = a stat came out lower than it
 // was (the total never does). null = nothing to move.
 export function migrate(p: Profile, s: Stash): { profile: Profile; stash: Stash; coins: number; notice: boolean } | null {
@@ -107,7 +107,9 @@ export function migrate(p: Profile, s: Stash): { profile: Profile; stash: Stash;
     const lvOf = (paid: number) => M.level[stats ? paid : 0], per = M.xpPerPiece[rarity(id)];
     const bank = (paid: number, xp: number) => Math.max(Math.floor(xp / per), piecesBetween(id, lvOf(paid), M.level[Math.min(points({ ...m, xp }), stats)]));
     const paid = moved[id] ?? 0, xp = movedXp[id] ?? 0, given = Math.max(paid, receipt[id] ?? 0);
-    if (m.paid > given) { coins += Math.max(0, back[m.paid] - back[given]); receipt[id] = m.paid; any = paidMore = true; }
+    // Steps that raise no level (it was bought here with coins already) come back at their full price, what the old app took.
+    const price = lvOf(m.paid) > cueLevel(s, id) ? back : M.noStatBack;
+    if (m.paid > given) { coins += Math.max(0, price[m.paid] - price[given]); receipt[id] = m.paid; any = paidMore = true; }
     if (m.paid <= paid && m.xp <= xp) continue;
     const to = Math.max(lvOf(m.paid), cueLevel(s, id)), own = pieces[id] ?? 0;
     const add = Math.min(Math.max(0, bank(m.paid, m.xp) - bank(paid, xp)), Math.max(0, piecesBetween(id, to, LEVELS.max) - own));
