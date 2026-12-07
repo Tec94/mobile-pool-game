@@ -143,8 +143,8 @@ async function read(body, max = MAX) {
 // Saves with no login: a player's files under a random id that is also the bearer secret, and one-use link codes that hand
 // the id to a second device. Ids and codes are Crockford base32 (no I L O U); lower case is taken and made upper case.
 // The id is only ever in a body: invocation logs keep URLs.
-const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
-const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament']; // settings are per device: never synced
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', ID = /^[0-9A-HJKMNP-TV-Z]{26}$/, CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/, GIFT = /^[0-9A-HJKMNP-TV-Z]{12}$/;
+const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament', 'stash']; // settings are per device: never synced
 // 256 KB: a maxed save is 27 KB at 3 years and the Daily history adds about 7 KB a year.
 // A weekly score is up to 17 plays (src/online/week.ts run) of about 200 bytes each at full precision.
 const SAVE_MAX = 256 * 1024, SMALL = 1024, SCORE_MAX = 8 * 1024, CODE_MS = 10 * 60 * 1000, HOUR = 3600000, DAY = 24 * HOUR;
@@ -173,12 +173,14 @@ const DELETED = { error: 'deleted' };
 // only); close their sockets at the ban if that is abused.
 const BANNED = id => `EXISTS (SELECT 1 FROM bans WHERE (kind, key) IN (SELECT 'id', ${id} UNION ALL SELECT provider, subject FROM logins WHERE id = ${id}))`;
 const banned = (DB, id) => DB.prepare(`SELECT ${BANNED('?1')} AS k`).bind(id).first('k');
-const LIMITS = { '/api/redeem': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
+const LIMITS = { '/api/redeem': 'REDEEM', '/api/gift': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
 const batch = async (DB, list) => { if (!list.length) return []; const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
-// Exactly the game's five files, each its JSON text or null: a load then never hands the app something it cannot read.
-const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).length === FILES.length
-  && FILES.every(k => d[k] === null || (typeof d[k] === 'string' && isJson(d[k])));
+// Exactly the game's files, each its JSON text or null: a load then never hands the app something it cannot read. An app
+// from before the stash (src/progress/stash.ts) sends no stash: missing is null, so its push keeps the stored stash.
+const files = d => !!d && typeof d === 'object' && !Array.isArray(d) && Object.keys(d).every(k => FILES.includes(k))
+  && FILES.every(k => (k === 'stash' ? d[k] ?? null : d[k]) === null || (typeof d[k] === 'string' && isJson(d[k])));
+const all = d => Object.fromEntries(FILES.map(k => [k, d[k] ?? null]));
 // A null file keeps the stored one (a device that never opened Daily must not wipe it), inside the same statement as the rev check.
 const MERGE = `json_object(${FILES.map(k => `'${k}', COALESCE(?, json_extract(data, '$.${k}'))`).join(', ')})`;
 
@@ -212,6 +214,7 @@ async function saves(req, env, ctx) {
     if (path === '/api/games') return await games(body, env, say);
     if (path === '/api/cup' || path === '/api/cups') return await cups(path, body, env, ip, say, ctx);
     if (path === '/api/score' || path === '/api/board' || path === '/api/week') return await boards(path, body, env, say);
+    if (path === '/api/gift') return await gift(body, env, say);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -236,12 +239,12 @@ async function saves(req, env, ctx) {
     if (!Number.isSafeInteger(rev) || rev < 0 || !files(data)) return say({ error: 'body' }, 400);
     const at = new Date(now).toISOString();
     // D1 has no transaction a worker can hold open: the rev check and the write are one statement, so two devices never both win.
-    if ((await run(DB.prepare(`UPDATE saves SET rev = rev + 1, data = ${MERGE}, updated_at = ? WHERE id = ? AND rev = ?`).bind(...FILES.map(k => data[k]), at, id, rev))).meta.changes) return say({ rev: rev + 1 });
+    if ((await run(DB.prepare(`UPDATE saves SET rev = rev + 1, data = ${MERGE}, updated_at = ? WHERE id = ? AND rev = ?`).bind(...FILES.map(k => data[k] ?? null), at, id, rev))).meta.changes) return say({ rev: rev + 1 });
     let row = await stored(id);
     if (!row) {
       if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
       if (await deleted(DB, id, body.again)) return say(DELETED, 410);
-      if ((await run(DB.prepare(`INSERT INTO saves (id, rev, data, updated_at) SELECT ?, 1, ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(id, JSON.stringify(data), at, id))).meta.changes) return say({ rev: 1 });
+      if ((await run(DB.prepare(`INSERT INTO saves (id, rev, data, updated_at) SELECT ?, 1, ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(id, JSON.stringify(all(data)), at, id))).meta.changes) return say({ rev: 1 });
       row = await stored(id); // another device made the row between the two statements (none: deleted meanwhile, a 503)
     }
     return row ? say(row, 409) : say({ error: 'db' }, 503);
@@ -271,7 +274,7 @@ async function forget(id, env, say, ctx) {
   for (const { token } of apple) await appleRevoke(token, env, now);
   await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
     DB.prepare('INSERT INTO deleted (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, new Date(now).toISOString()),
-    ...['codes', 'saves', 'push', 'logins', 'players'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
+    ...['codes', 'saves', 'push', 'logins', 'players', 'gifts'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
     ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)),
       ...['scores', 'clears', 'zones', 'ratings', 'badges', 'accuracy'].map(t => DB.prepare(`DELETE FROM ${t} WHERE pid = ?`).bind(pid)), // the buckets' triggers count the scores out
       DB.prepare('DELETE FROM matches WHERE cup IS NULL AND (host = ?1 OR guest = ?1)').bind(pid),
@@ -420,14 +423,45 @@ async function moveUnlock(env, from, to) {
   if (!has || had) return false;
   if (had === null) { const r = await rc(env, '', { method: 'POST', body: JSON.stringify({ id: to }) }); if (!r.ok && r.status !== 409) throw Error('store'); }
   if (!(await rc(env, `/${from}/actions/transfer`, { method: 'POST', body: JSON.stringify({ target_customer_id: to }) })).ok) throw Error('store');
+  // A gift's grant is promotional, not a purchase, so it may not move with them: granted again on the kept id, then its
+  // code follows (a failed grant leaves it, so a retried sign-in grants again; a repeat is a duplicate RevenueCat ignores).
+  if (await env.DB.prepare('SELECT 1 AS k FROM gifts WHERE id = ?').bind(from).first('k')) { await grant(env, to); await run(env.DB.prepare('UPDATE gifts SET id = ? WHERE id = ?').bind(to, from)); }
   return true;
 }
 const rc = (env, path, init = {}) => fetch(`https://api.revenuecat.com/v2/projects/${env.RC_PROJECT || 'projd82ae39b'}/customers${path}`,
   { ...init, headers: { authorization: `Bearer ${env.RC_SECRET}`, 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000) });
-// The project's only entitlement is full (entla34ce55f09), so the first page of the list holds it. null = never seen.
-const owns = async (env, id) => { const r = await rc(env, `/${id}`); if (r.status === 404) return null; if (!r.ok) throw Error('store'); return !!(await r.json())?.active_entitlements?.items?.some(e => e?.entitlement_id === 'entla34ce55f09'); };
+// The project's only entitlement is full, so the first page of the list holds it. null = never seen.
+const UNLOCK = 'entla34ce55f09';
+const owns = async (env, id) => { const r = await rc(env, `/${id}`); if (r.status === 404) return null; if (!r.ok) throw Error('store'); return !!(await r.json())?.active_entitlements?.items?.some(e => e?.entitlement_id === UNLOCK); };
 // The player (secret id, RevenueCat's app user id) has the unlock. Fails closed as moveUnlock: no key throws; 'off', everyone has it.
 const unlocked = async (env, id) => { if (env.RC_SECRET === 'off') return true; if (!env.RC_SECRET) throw Error('RC_SECRET unset'); return !!(await owns(env, id)); };
+
+// Gift codes (Jack 2026-12-07, schema.sql gifts): POST /api/gift { id, code } spends a one-use code and grants id the unlock
+// with RevenueCat's POST .../customers/{id}/actions/grant_entitlement: a promotional grant, not a purchase, so no revenue
+// chart counts it, and it works where the store cannot (Jack's xtool-signed iPhone build). One statement claims the code
+// (unspent, or already this id's), so two players never both get it. A failed grant keeps the code on the id, which asks
+// again (giving it back would let a racing second request of the same id free it for another player). Answers
+// { ok: true }, 404 none (no such code, or spent by another id), 503 (RevenueCat or D1 down: the id may try again).
+const FOREVER = Date.UTC(2125, 0, 1);
+// The fixed end makes a repeated grant a duplicate RevenueCat ignores (within two hours of an existing grant's end).
+async function grant(env, id) {
+  if (env.RC_SECRET === 'off') return;
+  const r = await rc(env, '', { method: 'POST', body: JSON.stringify({ id }) }); // the id may be new to RevenueCat (409: it exists)
+  if (!r.ok && r.status !== 409) throw Error('store');
+  if (!(await rc(env, `/${id}/actions/grant_entitlement`, { method: 'POST', body: JSON.stringify({ entitlement_id: UNLOCK, expires_at: FOREVER }) })).ok) throw Error('store');
+}
+async function gift(body, env, say) {
+  const id = upper(body.id, ID), code = upper(body.code, GIFT);
+  if (!id) return say({ error: 'id' }, 400);
+  if (!code) return say({ error: 'code' }, 400);
+  if (env.RC_SECRET !== 'off' && !env.RC_SECRET) throw Error('RC_SECRET unset'); // fails closed, before the code is spent
+  const DB = env.DB, hash = await hex(code);
+  const was = await DB.prepare('SELECT id FROM gifts WHERE hash = ?').bind(hash).first();
+  if (!was || (was.id && was.id !== id)) return say({ error: 'none' }, 404);
+  if (!was.id && !(await run(DB.prepare('UPDATE gifts SET id = ?, used_at = ? WHERE hash = ? AND id IS NULL').bind(id, new Date().toISOString(), hash))).meta.changes) return say({ error: 'none' }, 404);
+  await grant(env, id);
+  return say({ ok: true });
+}
 
 // Sign in with Apple's tokens (#259): Apple asks an app that deletes an account to revoke its Sign in with Apple tokens,
 // and only a refresh token can be revoked. The app sends the authorization code with the ID token; the code is swapped
@@ -1739,7 +1773,7 @@ const friendPage = code => new Response(`<!doctype html>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/push': ['POST'], '/api/games': ['POST'], '/api/cup': ['POST'], '/api/cups': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/gift': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/push': ['POST'], '/api/games': ['POST'], '/api/cup': ['POST'], '/api/cups': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
 
 const PAGES = ['/', '/play/'];
 

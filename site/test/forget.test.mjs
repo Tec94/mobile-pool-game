@@ -19,7 +19,7 @@ const X = 'X'.repeat(26), Y = 'Y'.repeat(26);
 // Every table and the columns that name a player in it: the secret id, the public id (pid), or an email login's address.
 // A table the schema gains is listed here or in KEPT, or the first test fails: deletion must have looked at it.
 const BY = {
-  saves: ['id'], codes: ['id'], push: ['id'], logins: ['id'], players: ['id', 'pid'], email_codes: ['email'],
+  saves: ['id'], codes: ['id'], gifts: ['id'], push: ['id'], logins: ['id'], players: ['id', 'pid'], email_codes: ['email'],
   friends: ['a', 'b'], blocks: ['pid', 'blocked'], reports: ['pid', 'by'], scores: ['pid'], clears: ['pid'], zones: ['pid'],
   ratings: ['pid'], badges: ['pid'], accuracy: ['pid'], rated: ['a', 'b'], matches: ['host', 'guest'], cups: ['host'], cup_players: ['pid'],
 };
@@ -40,6 +40,7 @@ test('forget deletes every row of the account in every table, and none of anothe
   for (const [id, k] of [[X, 'x'], [Y, 'y']]) {
     ins("INSERT INTO saves VALUES (?, 1, '{}', 'then')", id);
     ins('INSERT INTO codes VALUES (?, ?, ?)', `CODE000${k.toUpperCase()}`, id, Date.now() + 60000);
+    ins("INSERT INTO gifts VALUES (?, ?, 'then')", `hash${k}`, id);
     ins("INSERT INTO push VALUES (?, ?, 'ios', 1)", `ExponentPushToken[${k}]`, id);
     ins("INSERT INTO logins (provider, subject, id, created_at) VALUES ('email', ?, ?, 'then')", `${k}@example.com`, id);
     ins("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', ?, ?, 'then')", `${k}.apple`, id);

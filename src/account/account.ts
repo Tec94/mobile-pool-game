@@ -1,10 +1,10 @@
-// Progress between devices with no login (crossplatform spec, sections 1 and 3): the account, the five save files as one
+// Progress between devices with no login (crossplatform spec, sections 1 and 3): the account, the save files (FILES) as one
 // bundle, and the push, pull and link flows. Pure, with the files, the server and the screen passed in (src/account/sync.ts
 // gives the real ones), so every data-safety rule has a test in account.test.mjs.
 
 // Crockford base32 (no I L O U), as the server (site/worker.js) takes ids and codes.
 export const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament'] as const; // settings are per device: never synced
+export const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament', 'stash'] as const; // settings are per device: never synced
 export type Name = (typeof FILES)[number];
 export type Bundle = Record<Name, string | null>; // each file's JSON text; null = this device has none
 // id = the recovery key and the bearer secret of the saves API (and later the purchases' app user id); full = the unlock as
@@ -25,7 +25,7 @@ export interface Found { id: string; rev: number; data: Bundle; mine: number; th
 // sign-in (src/account/signin.ts): age = under 13, token = the provider's proof was refused, email = not an address,
 // online = no age group known for this id or sent by this device (the server checks 13 and over), retry = another sign-in
 // changed the logins first, later = that address had its codes for the hour or the day
-export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged' | 'size' | 'bad' | 'merged' | 'age' | 'token' | 'email' | 'online' | 'retry' | 'later';
+export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged' | 'size' | 'bad' | 'merged' | 'age' | 'token' | 'email' | 'online' | 'retry' | 'later' | 'gift';
 export interface Io {
   acc: () => Account; keep: (a: Account) => boolean; // the account in memory, and its save (false = not saved: memory stays)
   load: (name: string) => string | null | undefined; // loadJson: undefined = files there, none readable
@@ -42,7 +42,7 @@ export interface Io {
 // 26 chars of 5 random bits: 130 bits. 256 is a multiple of 32, so b & 31 is even.
 export const makeId = (bytes: Uint8Array) => Array.from(bytes.subarray(0, 26), b => B32[b & 31]).join('');
 // What the player typed, as the server takes it: spaces and dashes out, upper case, O read as 0, I and L as 1. null = not one.
-export function clean(typed: unknown, len: 8 | 26) {
+export function clean(typed: unknown, len: 8 | 12 | 26) {
   const t = typeof typed === 'string' ? typed.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1') : '';
   return t.length === len && [...t].every(c => B32.includes(c)) ? t : null;
 }
@@ -64,9 +64,10 @@ export function readBundle(load: Io['load']) {
   for (const k of FILES) { const t = load(k); if (t === undefined) damaged = true; data[k] = t ?? null; }
   return { data, damaged };
 }
-// A server answer the game can read: a rev and the five files, each JSON text or null. The server checks this too.
-const shaped = (b: any): b is { rev: number; data: Bundle } => !!b && Number.isSafeInteger(b.rev) && b.rev > 0 && !!b.data
-  && FILES.every(k => b.data[k] === null || (typeof b.data[k] === 'string' && fits(k, b.data[k])));
+// A server answer the game can read: a rev and the files, each JSON text or null. The server checks this too. A server
+// from before the stash answers without it: read as null, which keeps the stash here.
+const shaped = (b: any): b is { rev: number; data: Bundle } => !!b && Number.isSafeInteger(b.rev) && b.rev > 0 && !!b.data && typeof b.data === 'object'
+  && ((b.data.stash ??= null), FILES.every(k => b.data[k] === null || (typeof b.data[k] === 'string' && fits(k, b.data[k]))));
 // The kind the game reads (src/progress/jsonfile.ts good): the lessons are a list, the rest objects.
 const fits = (k: string, t: string) => { try { const o = JSON.parse(t); return !!o && typeof o === 'object' && Array.isArray(o) === (k === 'learn'); } catch { return false; } };
 
@@ -128,7 +129,17 @@ export async function push(io: Io): Promise<boolean | Fail> {
   if (local.damaged) { if (a.rev) io.keep({ ...a, rev: 0, dirty: true }); return false; } // as in settle
   if (!a.dirty) return false;
   io.last ??= local.data;
-  const r = await io.api('/api/save', { id: a.id, rev: a.rev, data: local.data }), b = io.acc();
+  const send = (data: object) => io.api('/api/save', { id: a.id, rev: a.rev, data });
+  let r = await send(local.data);
+  // A server from before the stash takes exactly the five files it knows and refuses the bundle's shape (400 body): it goes
+  // again without the stash, which stays here. As a 400 changed nothing there, the second push is the first that may land.
+  // shortcut: every push to such a server is tried twice; drop this once no server before the stash is left.
+  if (r?.status === 400 && r.body?.error === 'body' && io.acc().id === a.id) {
+    const { stash, ...five } = local.data;
+    if (io.last === local.data) io.last = { ...local.data, stash: null };
+    r = await send(five);
+  }
+  const b = io.acc();
   if (b.id !== a.id) return false;
   // Dirty again when a save came while the push was out.
   if (r?.status === 200 && Number.isSafeInteger(r.body?.rev)) { io.last = null; io.keep({ ...b, rev: r.body.rev, dirty: JSON.stringify(readBundle(io.load).data) !== JSON.stringify(local.data) }); return false; }
@@ -157,6 +168,15 @@ export async function redeem(typed: string, io: Io): Promise<string | Fail> {
   const r = await io.api('/api/redeem', { code }), id = clean(r?.body?.id, 26);
   if (r?.status === 404 || r?.status === 400) return 'code';
   return r?.status === 200 && id ? id : fail(r);
+}
+// A gift code (worker.js gift): the server spends it and grants this account the unlock in RevenueCat (unlock.ts gifted
+// then shows it). true = granted; 'gift' = no such code, or another player spent it.
+export async function gift(typed: string, io: Io): Promise<true | Fail> {
+  const code = clean(typed, 12);
+  if (!code) return 'gift';
+  const r = await io.api('/api/gift', { id: io.acc().id, code });
+  if (r?.status === 404 || r?.status === 400) return 'gift';
+  return r?.status === 200 && r.body?.ok === true ? true : fail(r);
 }
 // What an id (from a code, or a recovery key typed) leads to, for the player to confirm (Found) before adopt. theirs = the
 // other id has the unlock if this one had it (a sign-in: the server moved it), so a device with the unlock may take it.

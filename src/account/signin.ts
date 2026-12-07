@@ -42,7 +42,7 @@ export async function signIn(proof: Proof, io: Io, take: (f: Found) => boolean, 
   // save: an empty one, so nothing of this device is paid into it.
   const f = await load(id, io, 'key', true), here = readBundle(io.load).data;
   if (typeof f === 'string' && f !== 'key') return f;
-  const there = f === 'key' ? { id, rev: 0, data: { profile: null, scenarios: null, daily: null, learn: null, tournament: null }, mine: xpOf(here.profile), theirs: 0 } : f;
+  const there = f === 'key' ? { id, rev: 0, data: { profile: null, scenarios: null, daily: null, learn: null, tournament: null, stash: null }, mine: xpOf(here.profile), theirs: 0 } : f;
   // Keep this device's: the login's id with this device's files (adopt writes nothing), dirty, so its push replaces that save.
   const own = keep === 'device';
   if (!take(own ? { ...there, data: here } : there)) return 'offline';

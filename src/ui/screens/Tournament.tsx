@@ -10,6 +10,7 @@ import type { Settings } from '../../settings/settings';
 import { CUPS, cupOpen, medalOf, NICK, TELL, nextMatch, type Opts, prize, raceOf, roundName, rounds, type Run, sides, STAKES, stakes } from '../../tournament/bracket';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { Glyph, Trophy } from '../Glyph';
+import { Mark } from '../loot/icons';
 import type { Props } from '../Menus';
 import { Cta, Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
@@ -33,7 +34,7 @@ const n = (x: number) => x.toLocaleString('en-US');
 function Pay({ xp, coins }: { xp: number; coins: number }) {
   return (
     <View style={styles.pay}>
-      <Chip name={`${n(coins)} coins`}><View style={styles.coin} /><Txt style={styles.payText}>{n(coins)}</Txt></Chip>
+      <Chip name={`${n(coins)} coins`}><Mark id="coin" size={14} /><Txt style={styles.payText}>{n(coins)}</Txt></Chip>
       <Slab paint={[C.gold, '#B8901A']} lip={3} radius={3} accessible accessibilityRole="text" accessibilityLabel={`${n(xp)} XP`} face={styles.xp}>
         <Txt style={[styles.payText, { color: C.ink }]}>{`${n(xp)} XP`}</Txt>
       </Slab>
@@ -242,7 +243,6 @@ const styles = StyleSheet.create({
   clockText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.8, ...TYPE.num },
   pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   payText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, ...TYPE.num },
-  coin: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.gold },
   xp: { minHeight: 26, paddingHorizontal: 9, justifyContent: 'center' },
   bars: { flexDirection: 'row', gap: 2 },
   cups: { flexDirection: 'row', gap: 4, maxWidth: 416 },
