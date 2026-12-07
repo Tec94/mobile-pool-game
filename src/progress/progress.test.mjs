@@ -528,6 +528,12 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([live.saved, a.stash().pieces, a.stash().meter, live.pieces], [true, { ironwood: 1 }, { ironwood: 50 }, 'Ironwood +1 piece'], 'the held cue gets the piece');
   ok('a live match\'s play pieces go to the held cue');
 }
+{ // the player's cue in a match against the AI: its own level when owned; a loaned cue (not owned) plays at level 1, stats and dials
+  const disk = globalThis.__disk; disk.clear();
+  const at = async (owned, n) => { disk.set('profile.json', JSON.stringify({ ...NEW, owned, maxxed: 'aim' })); disk.set('stash.json', JSON.stringify({ ...readStash(null), levels: { maxxed: 10 } })); const a = await import(`../progress.ts?level${n}`); return [a.ownLevel('maxxed'), a.ownStats('maxxed', true).power]; };
+  eq([await at(['house', 'maxxed'], 1), await at(['house'], 2)], [[10, 6], [1, 5]], 'owned: level 10 and its other stats at 6; loaned: level 1 and 5');
+  ok('a loaned cue plays at level 1');
+}
 { // the stash on the phone (src/progress/stash.ts): loaded once like the profile, and a damaged one is never saved over unasked
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts'), S = (diamonds, paid) => ({ ...readStash(null), diamonds, paid });

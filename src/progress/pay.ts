@@ -1,12 +1,13 @@
 // What a shot and a match pay (progression design). The vs-AI modes call these; pass and play pays a flat amount (profile.ts passPlay).
 import { MASTERS } from '../ai/shot-ai.ts';
-import type { CueId } from './cues.ts';
+import { type CueId, dial } from './cues.ts';
 import type { FeatId } from './profile.ts';
 
 export interface Pay { xp: number; coins: number }
 export type ShotType = 'direct' | 'bank' | 'combo' | 'kick';
 // The opponent: an AI tier 1 Rookie to 6 Legend and 7, the Chinese Masters, or a boss and its rating. Neither = not an AI match, x1.
-export interface Vs { tier?: number; boss?: number; cue?: CueId; tour?: number } // tour = a tournament round's multiplier (src/tournament/bracket.ts stakes), after the x12 cap
+// level = the cue's level, for its trick dials (cues.ts dial): left out (1) in every match not against the AI.
+export interface Vs { tier?: number; boss?: number; cue?: CueId; tour?: number; level?: number } // tour = a tournament round's multiplier (src/tournament/bracket.ts stakes), after the x12 cap
 export interface Pot extends Vs {
   pRef: number | null;  // the average player's chance to make the shot; null = a fluke (no matching candidate)
   type?: ShotType;
@@ -15,8 +16,8 @@ export interface Pot extends Vs {
   hand?: boolean;       // the first shot after ball in hand
   foul?: boolean;       // potted on a foul
   theirs?: boolean;     // the opponent's ball
-  show?: boolean;       // the Performative's For show acts on this pot: a bank, a combo or a kick pays 2 times, any other pot half
-  aura?: number;        // the Aura's Aura farming: the pot's place in the run of pots, 1 = the first. Each place adds 25%, in place of the run bonus
+  show?: boolean;       // the Performative's For show acts on this pot: a bank, a combo or a kick pays 2 times, any other pot half (dials)
+  aura?: number;        // the Aura's Aura farming: the pot's place in the run of pots, 1 = the first. Each place adds 25% (a dial), in place of the run bonus
 }
 
 // Band of a shot by pRef: its name and multiplier. Sharpshooter counts Tough and harder.
@@ -26,8 +27,11 @@ const TYPE = { direct: 1, bank: 1.25, combo: 1.25, kick: 1.5 }, TIER = [0.8, 0.9
 // A tier outside 1 to 7 is a bug in the caller, not a pay to guess at.
 function vs(v: Vs) {
   if (v.tier !== undefined && !TIER[v.tier - 1]) throw new Error(`AI tier ${v.tier} is not 1 to 7`);
-  return (v.boss ? 0.7 + 0.1 * v.boss : v.tier ? TIER[v.tier - 1] : 1) * (v.cue === 'twig' ? 1.5 : 1);
+  return (v.boss ? 0.7 + 0.1 * v.boss : v.tier ? TIER[v.tier - 1] : 1) * (v.cue === 'twig' ? dial('twig', 'vs(): twig 1.5', v.level) : 1);
 }
+// The Aura's step and the Performative's For show, at the cue's level (cues.ts dial).
+export const auraStep = (lv = 1) => dial('aura', 'shotPay(): Aura step 0.25', lv);
+const show = (key: string, lv?: number) => dial('performative', `shotPay(): For show ${key}`, lv);
 // The opponent's rating, on the scale of the tiers. Tricks that change pay and some feats need Hustler (3) or harder.
 export const rated = (v: Vs) => v.boss ?? v.tier ?? 0;
 export const hustler = (v: Vs) => rated(v) >= 3;
@@ -37,10 +41,10 @@ export function shotPay(p: Pot): Pay {
   if (p.foul || p.theirs) return { xp: 0, coins: 0 };
   const plain = p.pRef === null || p.brk, b = plain ? 1 : band(p.pRef!)[1];
   const type = plain || p.hand ? 1 : TYPE[p.type ?? 'direct'];
-  const usual = (p.hand ? Math.min(b, 1.5) : b) * type * (p.aura ? 1 + 0.25 * (p.aura - 1) : 1 + Math.min(0.7, 0.1 * (p.run ?? 0))) * vs(p);
+  const usual = (p.hand ? Math.min(b, 1.5) : b) * type * (p.aura ? 1 + auraStep(p.level) * (p.aura - 1) : 1 + Math.min(0.7, 0.1 * (p.run ?? 0))) * vs(p);
   // For show: the type is what happened, so with ball in hand the 2 times is paid though the type's own bonus is not. A fluke and a break pot pay half. Up to 16 times a plain pot.
-  if (p.show) return !plain && (p.type ?? 'direct') !== 'direct' ? paid(2 * usual, p.tour, 16) : paid(Math.min(12, usual) / 2, p.tour);
-  return paid(usual, p.tour, p.aura ? 20 : 12); // the Aura's pay tops out at 20 times a plain pot
+  if (p.show) return !plain && (p.type ?? 'direct') !== 'direct' ? paid(show('"2 * usual"', p.level) * usual, p.tour, 16) : paid(Math.min(12, usual) * show('other pots "/ 2"', p.level), p.tour);
+  return paid(usual, p.tour, p.aura ? dial('aura', 'shotPay(): Aura cap 20', p.level) : 12); // the Aura's pay tops out at 20 times a plain pot (a dial)
 }
 
 // Safety pay (a safety pays as Tough, at most 2 a game) is planned: it needs the AI's reply, which src/game does not track yet.

@@ -3,7 +3,7 @@
 // device. A cue earned the XP of what was played with it and climbed mastery levels 1 to 5; each level from 2 gave a
 // tuning point, and a point plus coins (a paid step) added +1 to Power, Spin or Aim.
 // Also the Maxxed's pick, whose stats no level changes.
-import { CUE_IDS, CUES, type CueId, type CueInfo, type Stat, STATS } from './cues.ts';
+import { CUE_IDS, CUES, type CueId, type CueInfo, dial, type Stat, STATS } from './cues.ts';
 import type { Profile } from './profile.ts';
 
 // xp = cue XP earned; power, spin, aim = points on each stat; paid = coin steps paid, so moving points was free.
@@ -27,8 +27,9 @@ export const tunable = (id: CueId) => (CUES[id] as CueInfo).tune !== false;
 const locked = (id: CueId, stat: Stat) => !!(CUES[id] as CueInfo).lock?.includes(stat);
 // The coins paid for a cue's tuning steps, for a refund.
 export const paidCoins = (m: Mastery) => STEP_COINS.slice(0, m.paid).reduce((a, b) => a + b, 0);
-// The Maxxed's Statmaxxing: the stat the player picked is 10 and the other two are 5. With no pick yet, Aim.
-export const maxStats = (pick: Stat = 'aim') => ({ power: 5, spin: 5, aim: 5, [pick]: 10 });
+// The Maxxed's Statmaxxing: the stat the player picked is 10 and the other two are 5 (a dial: lv = its level against
+// the AI, else 1). With no pick yet, Aim.
+export const maxStats = (pick: Stat = 'aim', lv = 1) => { const o = dial('maxxed', 'maxStats(): the other 2 stats 5', lv); return { power: o, spin: o, aim: o, [pick]: 10 }; };
 export const nextPick = (pick: Stat = 'aim'): Stat => STATS[(STATS.indexOf(pick) + 1) % STATS.length];
 
 // Mastery from the saved text, like readProfile: numbers out of range are fixed (readOne), and points that do not fit
