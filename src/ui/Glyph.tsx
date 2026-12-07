@@ -1,6 +1,7 @@
 import { PaintStyle, Skia, StrokeCap, StrokeJoin } from '@shopify/react-native-skia';
-import { Image } from 'react-native';
+import { Image, Platform } from 'react-native';
 import type { StyleId } from '../ai/styles';
+import { stage } from './stage';
 
 // Small marks drawn from SVG paths (tournament mock, /mnt/project-files/tournament/mock): the AI styles, a lock, a
 // clock, the trophy. Drawn once per mark, colour and size on an offscreen Skia surface and shown as an image, as
@@ -22,10 +23,12 @@ const CUP = 'M12 5h24v11a12 12 0 0 1-24 0zM12 8H5.5v3.5A8 8 0 0 0 13.5 19.5v-3.6
 // Medal colours [face, lip]: none, bronze, silver, gold.
 export const MEDALS = [['#EEF2EA33', '#0000'], ['#C8763A', '#8E4F22'], ['#C9D0CF', '#8C9594'], ['#F2C230', '#B8901A']] as const;
 
-const pics = new Map<string, string>(), DPR = 3;
+// px per pt: 3 on a phone; on the web the stage's scale times the screen's (a 1.7x stage on a 2x screen wants 4), at most 8
+const pics = new Map<string, string>(), density = () => Platform.OS !== 'web' ? 3 : Math.min(8, Math.max(3, Math.ceil(window.devicePixelRatio * stage(window.innerWidth, window.innerHeight, true).scale)));
 // box x bh: the path box, drawn size pt wide, from y down (an SVG viewBox 0 y box bh); a shift is both ways (a number)
 // or [dx, dy]. The loot marks use it too.
 export function draw(key: string, size: number, box: number, parts: [string, number, string, (number | readonly [number, number])?][], bh = box, y = 0) {
+  const DPR = density(); key += ` ${DPR}`;
   let uri = pics.get(key);
   if (uri) return uri;
   const surface = Skia.Surface.Make(Math.ceil(size * DPR), Math.ceil(size * bh / box * DPR));
