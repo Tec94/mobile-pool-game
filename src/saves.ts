@@ -13,12 +13,13 @@ export function payOnce<T, G extends { saved: boolean }>(now: T, was: T, save: (
 }
 // A new tournament run starts once the old run's pay (owed: null = nothing owed) is saved. false = not started.
 export function payFirst(owed: { saved: boolean } | null, start: () => void) { if (owed && !owed.saved) return false; start(); return true; }
-// Start again over damaged saves (Home). hurt = the lessons and stars files that could not be read, whole = the profile
-// too, so all is new and pays again. With the profile kept, it already holds the pay of the lost lessons and stars:
-// mark (Profile.repaid) is saved before they are reset, or they would pay twice. Gives the files still damaged.
-export function startAgain(hurt: { learn: boolean; stars: boolean }, whole: boolean, io: { reset: () => boolean; mark: (k: ('learn' | 'stars')[]) => boolean; learn: () => boolean; stars: () => boolean }) {
+// Start again over damaged saves (Home). hurt = the lessons and stars files that could not be read, saves.profile = the
+// profile too, so all is new and pays again. With the profile kept, it already holds the pay of the lost lessons and stars:
+// mark (Profile.repaid) is saved before they are reset, or they would pay twice. A damaged stash alone (saves.stash) is
+// reset first: the profile saves nothing while it is damaged, the mark neither. Gives the files still damaged.
+export function startAgain(hurt: { learn: boolean; stars: boolean }, saves: { profile: boolean; stash: boolean }, io: { reset: () => boolean; mark: (k: ('learn' | 'stars')[]) => boolean; learn: () => boolean; stars: () => boolean }) {
   const lost = (['learn', 'stars'] as const).filter(k => hurt[k]);
-  if (whole) io.reset(); else if (lost.length && !io.mark(lost)) return hurt;
+  if (saves.profile) io.reset(); else if (saves.stash && !io.reset()) return hurt; else if (lost.length && !io.mark(lost)) return hurt;
   return { learn: hurt.learn && !io.learn(), stars: hurt.stars && !io.stars() };
 }
 // The Home alert for damaged saves ('' = none): what play does not save until the player starts again.

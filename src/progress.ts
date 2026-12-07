@@ -3,7 +3,8 @@ import { cupOwe, type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Pro
 import { type CueId, CUES } from './progress/cues';
 import { cueGain, cueStats, masteryNote } from './progress/mastery';
 import type { Stat } from './progress/cues';
-import { loadProfile, saveProfile } from './progress/save';
+import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
+import type { Stash } from './progress/stash';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
 
@@ -11,17 +12,23 @@ import { type Mood, rate, score, START } from './progress/rival';
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
 const PASS_PLAY: Pay = { xp: 40, coins: 20 };
 export const passPlayPay = (day: string, lost: string) => passPlay(profile(), day, lost, PASS_PLAY);
-let me: Profile | null = null, damaged = false;
+let me: Profile | null = null, damaged = false, bag: Stash | null = null, bagHurt = false;
 const load = () => { const l = loadProfile(); damaged = l.damaged; return l.data; };
 export const profile = () => (me ??= load());
+// The stash (src/progress/stash.ts), loaded once the same way. Saved only with the profile's pay (award).
+export const stash = () => (bag ??= (l => ((bagHurt = l.damaged), l.data))(loadStash()));
 // A pull wrote new files (src/account/sync.ts): the next read loads them.
-export const reloadProfile = () => { me = null; };
+export const reloadProfile = () => { me = null; bag = null; };
+// Which save files are damaged. Either one holds back every save of play (keep), so the Home alert's "play saves
+// nothing" stays true (src/saves.ts lostLine), and Start again covers both (startAgain).
+export const damagedSaves = () => (profile(), stash(), { profile: damaged, stash: bagHurt });
+export const profileDamaged = () => (profile(), stash(), damaged || bagHurt);
 // Save the profile. false = not saved, and the profile in memory stays as on disk: the write failed, or the files on
 // the phone are damaged and the player has not chosen to start again, so they stay there to recover.
-export function keep(p: Profile) { profile(); if (damaged || !saveProfile(p)) return false; me = p; return true; }
-export const profileDamaged = () => (profile(), damaged);
-// The player chose to start again over a damaged save: the new profile is saved over it.
-export function resetProfile() { profile(); damaged = false; return keep(me!); }
+export function keep(p: Profile) { if (profileDamaged() || !saveProfile(p)) return false; me = p; return true; }
+const keepStash = (s: Stash) => { if (profileDamaged() || !saveStash(s)) return false; bag = s; return true; };
+// The player chose to start again over a damaged save: a new profile or stash is saved over each damaged one; a good one stays.
+export function resetProfile() { const was = damagedSaves(); damaged = bagHurt = false; return (!was.stash || keepStash(bag!)) && keep(me!); }
 // Add the pay and save. cue = the player's own cue played for it (not a matched cue), which earns the XP as mastery.
 // Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card, and saved:
 // false = none of it was kept, so the card must not show it.
