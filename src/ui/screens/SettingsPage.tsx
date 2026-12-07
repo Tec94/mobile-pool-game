@@ -16,9 +16,9 @@ function useAbove() {
 // A setting: its name, then its keys. Landscape (and a portrait phone without the room): the name in a set width, so
 // every key group of a column starts on one left edge. Else the name above its keys.
 function Line({ label, children }: { label: string; children: ReactNode }) {
-  const { land, width } = useFrame();
+  const { width } = useFrame();
   if (useAbove()) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
-  return <View style={[styles.line, land && styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{children}</View>;
+  return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{children}</View>;
 }
 
 // A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it. Let go and it plays at that volume.
@@ -40,7 +40,7 @@ function Level({ label, value, pick, hear }: { label: string; value: number; pic
 }
 
 export function SettingsPage({ set, change, go }: Props) {
-  const { land, side, pad, width } = useFrame(), gap = useAbove() ? 18 : 10;
+  const { land, side, pad, width } = useFrame(), above = useAbove();
   // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
   const two = land && width - 2 * side >= 2 * ((width < 700 ? SMALL : NAME) + LEVEL) * Math.min(1.3, useWindowDimensions().fontScale);
   const call = <Line key="call" label="Calling">
@@ -73,15 +73,15 @@ export function SettingsPage({ set, change, go }: Props) {
       <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>
     </View>
   </Line>;
-  // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and Support under both; the space
-  // between rows grows to 28 pt, then the rows centre.
+  // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and Support under both. One list
+  // (no room for the names above): nine 44 pt rows. The space between rows grows to 28 pt (one list: 20), then the rows centre.
   const pair = (a: ReactNode, b: ReactNode) => <View style={styles.pair}><View style={styles.half}>{a}</View><View style={styles.half}>{b}</View></View>;
-  const rows = [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), support];
+  const list = [call, bank, felt, menus, match, zones, table, taps, support], rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), support] : list;
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit.
     <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
-      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, two ? styles.cols : { gap }]}>
-        {two ? rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={styles.space} />}{r}</Fragment>) : [call, bank, felt, menus, match, zones, table, taps, support]}
+      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, above ? { gap: 18 } : styles.fill]}>
+        {above ? list : rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, !two && { maxHeight: 20 }]} />}{r}</Fragment>)}
       </Scroll>
     </Shell>
   );
@@ -89,8 +89,8 @@ export function SettingsPage({ set, change, go }: Props) {
 
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
-  row: { height: 44 }, // the 44 pt links; the 37 pt keys and the 34 pt bar sit centred in it
-  cols: { flexGrow: 1, justifyContent: 'center' },
+  row: { height: 44 }, // the 44 pt touch of the links; the keys and the bar, 37 pt as laid out, sit centred in it
+  fill: { flexGrow: 1, justifyContent: 'center' },
   pair: { flexDirection: 'row' },
   half: { flex: 1 },
   space: { flexGrow: 1, minHeight: 4, maxHeight: 28 },
