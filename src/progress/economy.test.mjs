@@ -1,7 +1,7 @@
 // Run: npm test   (the generated economy data, scripts/economy.mjs, against the roster in cues.ts)
 import assert from 'node:assert';
 import test from 'node:test';
-import { CUE_IDS, CUES, STATS } from './cues.ts';
+import { CUE_IDS, CUES, levelText, STATS } from './cues.ts';
 import { CUE_LEVELS, LEVELS, V } from './economy.ts';
 
 test('every cue of the roster has its levels, from its own stats, inside 10, never on a locked stat', () => {
@@ -35,4 +35,14 @@ test('cases: every odds row and bonus table sums to 100, one row per band, a sta
     if (s.kind === 'bonus') near(sum(s.table.map(t => t.p)), `${id} slot ${i} bonus`);
   }
   assert.ok(CASES.tour.slots.some(s => s.sure), 'the Tour Case has its sure slot');
+});
+
+test('a trick step carries its line, filled from the cue\'s name and trick (levels.textRule); the Hammer dial is dropped', () => {
+  const steps = CUE_IDS.flatMap(id => CUE_LEVELS[id].levels.filter(l => l.type === 'trick').map(l => [id, l]));
+  for (const [id, l] of steps) {
+    const line = levelText(id, l.text);
+    assert.ok(/\{trick\}|\{name\}/.test(l.text) && !line.includes('{') && line.includes(CUES[id].trick) && line.length < 60, `${id}: "${line}"`);
+  }
+  assert.strictEqual(levelText('house', 'with the {name}'), 'with the House Cue');
+  assert.ok(!CUE_LEVELS.ironwood.levels.some(l => l.type === 'trick'), 'no Ironwood (Hammer) dial');
 });
