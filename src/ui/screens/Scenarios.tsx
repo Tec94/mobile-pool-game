@@ -32,7 +32,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : []));
   return (
     <Shell title="Scenarios" back={() => go('home')} extra={<Txt style={styles.total}>{`★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingTop: 12, gap: 12 }}>
+      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }}>
         {/* every pack in view: one row of nine in landscape, rows of three in portrait */}
         <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs">
           {PACKS.map(([name, lv], p) => {
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   tabFoot: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tabName: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16 },
   tabSmall: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, opacity: 0.75, ...TYPE.num },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 13 },
+  grid: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', columnGap: 8, rowGap: 13 }, // a short grid sits mid-room, under the tabs
   tile: { paddingVertical: 7, paddingHorizontal: 7 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
   num: { fontFamily: FONT.display, fontSize: 17, lineHeight: 20, ...TYPE.num },

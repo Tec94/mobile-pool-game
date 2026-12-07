@@ -43,7 +43,7 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
       {land ? (
         <Scroll key="h" scrollRef={scroll} horizontal onScrollBeginDrag={() => { dragged.current = true; }} style={{ flex: 1, marginTop: 12, marginBottom: Math.max(pad.bottom, 16) }}
           contentContainerStyle={{ paddingHorizontal: side, gap: 8 }}
-          onLayout={e => { setRowH(Math.min(160, (e.nativeEvent.layout.height - 13) / 2)); if (dragged.current) return; scroll.current?.scrollTo({ x: Math.max(0, (Math.floor(Math.max(0, next) / 2) - 1) * (W + 8)), animated: false }); }}>
+          onLayout={e => { setRowH(Math.min(200, (e.nativeEvent.layout.height - 13) / 2)); if (dragged.current) return; scroll.current?.scrollTo({ x: Math.max(0, (Math.floor(Math.max(0, next) / 2) - 1) * (W + 8)), animated: false }); }}>
           {cols.map((c, k) => <View key={k} style={{ gap: 13 }}>{c.map(tile)}</View>)}
         </Scroll>
       ) : (
