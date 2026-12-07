@@ -10,19 +10,19 @@ import { BLUE, CASES, GOLD } from './marks';
 // What a tile shows: a drop, or a level reached (display only: Drop is shared with the economy, so it stays as it is).
 export type TileDrop = Drop | { kind: 'level'; n: number };
 
-const LABEL = { coins: 'Coins', diamonds: 'Diamonds', xp: 'XP', chalk: 'Fresh Chalk', wild: 'Wild piece', cue: 'New cue', level: ' ' } as const;
+const LABEL = { coins: 'Coins', diamonds: 'Diamonds', xp: 'XP', chalk: 'Fresh Chalk', wild: 'Wild piece', cue: 'New cue', level: 'New level' } as const;
 const MARK = { coins: 'coin', diamonds: 'diamond', xp: 'xp', chalk: 'chalk' } as const;
 
 // A drop as a tile (proto5.src.html, dropTile): a dark slab on the lip of what it is (gold for coins, XP and a level,
 // blue for Diamonds and chalk, the case's face for a case, the tier's lip for a piece, a wild piece and a cue), the mark,
 // the count and the name. A cue is a cream tile. A drop with a tier gets a band in its colour with its points. One grid
 // for every tile: the mark in the space on top, then the count and the name on fixed lines over the band zone, so a row
-// of tiles shares its baselines. 96 = 96 x 119, 64 = 64 x 80.
-export function DropTile({ drop: d, size }: { drop: TileDrop; size: 96 | 64 }) {
+// of tiles shares its baselines. 96 = 96 x 119, 68 = 68 x 80.
+export function DropTile({ drop: d, size }: { drop: TileDrop; size: 96 | 68 }) {
   const rarity = d.kind === 'level' ? undefined : d.rarity, R = rarity === undefined ? undefined : RARITY[rarity], big = size === 96;
   const isCue = d.kind === 'cue', cue = d.kind !== 'level' && d.id ? CUES[d.id].name : '', cs = d.kind === 'case' && d.case ? CASES[d.case] : undefined;
   const lip = R ? R.lip : d.kind === 'coins' || d.kind === 'xp' || d.kind === 'level' ? GOLD[1] : cs ? cs.face : BLUE[1];
-  const ic = Math.round(size * (big ? 0.46 : 0.4)), art = (k: number) => { const s = Math.round(ic * k);
+  const ic = big ? 44 : 26, art = (k: number) => { const s = Math.round(ic * k);
     return d.kind !== 'level' && d.id ? <View style={{ width: s, height: s }}>
       <CueArt id={d.id} w={s} h={s} />
       {!isCue && <View style={{ position: 'absolute', left: -ic * 0.16, bottom: -ic * 0.06 }}><Piece size={Math.max(14, Math.round(ic * 0.5))} /></View>}
@@ -32,25 +32,26 @@ export function DropTile({ drop: d, size }: { drop: TileDrop; size: 96 | 64 }) {
     : d.kind === 'case' ? d.case && <CaseArt id={d.case} size={size - (big ? 14 : 8)} /> : art(isCue ? 1.2 : 1.1);
   const label = d.kind === 'piece' ? cue : d.kind === 'case' ? cs?.name ?? '' : LABEL[d.kind];
   const count = d.kind === 'level' ? `Level ${d.n}` : isCue ? cue : `${d.kind === 'coins' || d.kind === 'xp' || d.kind === 'diamonds' ? '' : '×'}${num(d.n)}`;
-  // a cue's name is the count: a long one shrinks to the tile (Bricolage is about 0.6 em a letter), down to 10 pt
-  const fs = isCue ? Math.max(10, Math.min(big ? 15 : 13, (size - (big ? 4 : 2)) / (0.6 * cue.length))) : big ? 17 : 13;
+  // a cue's name is the count: at 96, 13 pt when longer than 10 letters; at 68, 13 pt would clip most names, so a long one
+  // shrinks to the tile (Bricolage is about 0.6 em a letter), down to 10 pt
+  const fs = !isCue ? (big ? 17 : 13) : big ? (cue.length > 10 ? 13 : 15) : Math.max(10, Math.min(13, (size - 2) / (0.6 * cue.length)));
   const said = [d.kind === 'level' ? count : isCue ? `New cue, ${cue}` : d.kind === 'case' ? label : `${num(d.n)} ${d.kind === 'piece' ? `${cue} pieces` : label}`, R?.name].filter(Boolean).join(', ');
   return (
     <Slab paint={[isCue ? CREAM[0] : DARK[0], lip]} lip={big ? 5 : 3} radius={big ? 5 : 3} style={{ width: size, height: big ? 119 : 80 }}
-      face={[styles.face, { paddingTop: big ? 6 : 4, paddingBottom: big ? 21 : 15, paddingHorizontal: big ? 2 : 1 }]} accessible accessibilityRole="text" accessibilityLabel={said}>
+      face={[styles.face, { paddingTop: big ? 6 : 4, paddingBottom: big ? 21 : 15 }]} accessible accessibilityRole="text" accessibilityLabel={said}>
       <View style={styles.mark}>{mark}</View>
       <Txt numberOfLines={1} style={[styles.count, { color: isCue ? C.ink : C.chalk, fontSize: fs, lineHeight: big ? 19 : 14 }]}>{count}</Txt>
-      <Txt numberOfLines={1} style={[styles.label, { color: isCue ? C.ink : C.chalk }]}>{label}</Txt>
+      <Txt numberOfLines={1} style={[styles.label, { color: isCue ? C.ink : C.chalk }, label.length > 10 && { letterSpacing: -0.3 }]}>{label}</Txt>
       {R && rarity !== undefined && <View style={[styles.band, { height: big ? 16 : 12, backgroundColor: R.face }]}><Points rarity={rarity} color={R.ink} size={22} /></View>}
     </Slab>
   );
 }
 // A row of drop tiles; on a screen too narrow for them, it wraps.
-export const DropsRow = ({ drops, size }: { drops: TileDrop[]; size: 96 | 64 }) =>
+export const DropsRow = ({ drops, size }: { drops: TileDrop[]; size: 96 | 68 }) =>
   <View style={[styles.row, { gap: size === 96 ? 10 : 8 }]}>{drops.map((d, i) => <DropTile key={i} drop={d} size={size} />)}</View>;
 
 const styles = StyleSheet.create({
-  face: { alignItems: 'center' }, // 1 pt a side at 64, so Fresh Chalk fits
+  face: { alignItems: 'center', paddingHorizontal: 1 },
   mark: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
   count: { fontFamily: FONT.display, ...TYPE.num },
   label: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 13, opacity: 0.8, maxWidth: '100%' },

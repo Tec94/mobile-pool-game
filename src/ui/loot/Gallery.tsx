@@ -55,7 +55,7 @@ export function Gallery() {
       <View style={styles.slots}>{STATES.map(([n, p]) => <View key={n} style={styles.slot}><Card {...p} /><Txt style={TYPE.small}>{n}</Txt></View>)}</View>
       {TIERS.map((ids, t) => <Row key={t} name={RARITY[t].name}>{ids.map((id, i) =>
         <Card key={id} id={id} rarity={t as Rarity} owned={i !== 2} level={1 + i} have={3 + i} need={10} />)}</Row>)}
-      {([96, 64] as const).map(s => DROPS.map((row, i) => <Row key={`${s} ${i}`} name={i ? '' : `drops ${s}`}><DropsRow drops={row} size={s} /></Row>))}
+      {([96, 68] as const).map(s => DROPS.map((row, i) => <Row key={`${s} ${i}`} name={i ? '' : `drops ${s}`}><DropsRow drops={row} size={s} /></Row>))}
       <Row name="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(id => <TabIcon key={id} id={id} size={24} color={C.chalk} />)}</Row>
       <Row name="venues">{VENUES.map((v, i) => <VenueMark key={v.name} i={i} size={48} color={C.chalk} />)}</Row>
     </ScrollView>
