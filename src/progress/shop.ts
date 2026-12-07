@@ -1,0 +1,46 @@
+// The Shop's figures (src/ui/screens/Shop.tsx), every one read from the generated case data (economy.ts CASES): the
+// odds sheet's rows at a band, the panel's bar, why a buy is refused, and the Daily Case card's state.
+import { buy, due } from './cases.ts';
+import { CASES, type Slot } from './economy.ts';
+import type { CaseId } from './loot.ts';
+import type { Profile } from './profile.ts';
+import type { Stash } from './stash.ts';
+
+type Pieces = Extract<Slot, { kind: 'pieces' }>;
+// Amounts at a band's size (cases.sizeRule, as cases.ts open rolls them): pieces and wild pieces max(1, round(n x size)).
+const sized = ([a, b]: number[], k: number) => [Math.max(1, Math.round(a * k)), Math.max(1, Math.round(b * k))];
+// A piece slot's column: per rarity its chance and amount, null where that rarity cannot drop.
+const column = (s: Pieces, band: number) => s.odds[band - 1].map((p, r) => (p ? { p, n: sized(s.stack[r], CASES.bands[band - 1].size) } : null));
+const piecesOf = (id: CaseId) => CASES[id].slots.filter((s): s is Pieces => s.kind === 'pieces');
+
+// The odds sheet of a case at a band. sure = the Tour Case's sure drop; each = the column of the other piece drops (they
+// share one set of odds), rest of them. coins = the coin slot's range (rounded to 10s); pity = the cases with no
+// Legendary after which the next sure drop is one.
+export function sheet(id: CaseId, band: number) {
+  const slots = CASES[id].slots, k = CASES.bands[band - 1].size, pieces = piecesOf(id), sure = pieces.find(s => s.sure), rest = pieces.filter(s => !s.sure);
+  const coins = slots.find(s => s.kind === 'coins'), bonus = slots.find(s => s.kind === 'bonus');
+  return {
+    drops: slots.length, pieces: pieces.length, rest: rest.length,
+    sure: sure ? column(sure, band) : null, each: rest.length ? column(rest[0], band) : null,
+    coins: coins ? coins.range.map(n => Math.round(n * k / 10) * 10) : null,
+    bonus: (bonus?.table ?? []).map(r => ({ p: r.p, give: r.give, rarity: r.rarity, n: r.give === 'pieces' || r.give === 'wild' ? sized(r.range, k) : r.range })),
+    pity: sure ? CASES.pity - 1 : null,
+  };
+}
+// The panel's bar: per rarity, the chance that a piece drop of the case is of it (the mean over its piece drops).
+export const bar = (id: CaseId, band: number) => [0, 1, 2, 3].map(r => piecesOf(id).reduce((x, s) => x + s.odds[band - 1][r], 0) / piecesOf(id).length);
+
+// Why a case cannot be bought now (cases.ts buy refused it): too few coins, today's Soft Cases bought, too few diamonds.
+export function refusal(p: Profile, s: Stash, id: CaseId, today: string): 'coins' | 'cap' | 'diamonds' | null {
+  if (buy(p, s, id, today)) return null;
+  if (CASES[id].price.diamonds !== undefined) return 'diamonds';
+  return (due(s.buyDay, today) ? 0 : s.softBought) >= CASES.soft.perDay ? 'cap' : 'coins';
+}
+// The Daily Case card (SPEC open call 10, read as the day's case): ready while a Soft Case is held (the day's first
+// finished match gives one), taken = given today (or the clock is set back), play = a finished match gives it.
+export const daily = (s: Stash, today: string) => (s.cases.held.soft.length ? 'ready' : due(s.matchDay, today) ? 'play' : 'taken');
+// The time to the next local day, as the card's countdown: "3h 41m", or "41m" in the last hour.
+export function untilTomorrow(now: Date) {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), m = Math.max(1, Math.floor((+next - +now) / 60000));
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+}
