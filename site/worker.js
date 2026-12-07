@@ -498,15 +498,18 @@ async function signin(body, env, say, now) {
     return say({ error: 'choose', theirs: Number.isFinite(xp) && xp > 0 ? xp : 0 }, 409);
   }
   if (!dead && (!held || keep === 'device') && await deleted(DB, id, body.again)) return say(DELETED, 410); // a login onto a deleted id
-  // Every answer from here on signs in (bar a race), so Apple's code is spent here: it works once, and the 409 above comes back with it.
-  const refresh = provider === 'apple' && await appleRefresh(body.code, env, now);
-  if (refresh) spend = (guard = '', ...ids) => [DB.prepare(`UPDATE logins SET token = ? WHERE provider = 'apple' AND subject = ? ${guard}`).bind(refresh, subject, ...ids)];
+  // Apple's code works once: it is swapped just before the batch that signs in, after the unlock moved (which can fail),
+  // and the 409 above comes back with it.
+  const swap = async () => {
+    const refresh = provider === 'apple' && await appleRefresh(body.code, env, now);
+    if (refresh) spend = (guard = '', ...ids) => [DB.prepare(`UPDATE logins SET token = ? WHERE provider = 'apple' AND subject = ? ${guard}`).bind(refresh, subject, ...ids)];
+  };
   // A dropped id: asked like any device (above), then answered the login's id whatever it keeps (keep device puts this
   // device's files on that id, src/account/signin.ts), merging nothing. Its unlock, bought after the merge, follows first.
   if (dead) {
     if (!held) return say(MERGED, 410);
     const moved = await moveUnlock(env, id, held);
-    await batch(DB, spend());
+    await swap(); await batch(DB, spend());
     return say({ id: held, moved });
   }
   if (held && held !== id) {
@@ -516,6 +519,7 @@ async function signin(body, env, say, now) {
     // shortcut: two opposite merges at once may both transfer before one batch is refused; RevenueCat then holds the unlock
     // on the id that was dropped first. Rare (one player, two devices, the same second); a transfer back if it shows up.
     const moved = await moveUnlock(env, dropped, kept);
+    await swap();
     // One batch: every login of the dropped id (this one too, on keep device) now signs in to the kept id. Each statement
     // holds only while the kept id is not itself dropped, so two opposite merges at once never drop both ids.
     await batch(DB, [DB.prepare(`UPDATE logins SET id = ? WHERE id = ? ${live}`).bind(kept, dropped, kept),
@@ -529,6 +533,7 @@ async function signin(body, env, say, now) {
     if (!(await gone(DB, dropped)) || (await loginId()) !== kept) return say({ error: 'retry' }, 409);
     return say({ id: kept, moved });
   }
+  await swap();
   if (held) { await batch(DB, spend()); return say({ id }); }
   // A first login, only while this id is not dropped (a merge elsewhere in the meantime): then 410, as for a dropped id.
   await batch(DB, [DB.prepare(`INSERT INTO logins (provider, subject, id, created_at) SELECT ?, ?, ?, ? WHERE 1 ${live}`).bind(provider, subject, id, new Date(now).toISOString(), id), ...spend(live, id)]);

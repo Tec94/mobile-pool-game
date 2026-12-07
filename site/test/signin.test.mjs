@@ -166,6 +166,17 @@ test('the code is swapped only on the answer that signs in: the question which p
   assert.deepEqual([seen.apple.length, token(db)], [1, 'rt.1']);
 });
 
+test('the code is swapped only once the unlock moved: RevenueCat down leaves it for the retry', async t => {
+  let seen = stub(t, { owns: new Set([ID]), rcDown: true }); const { env, db } = setup({ ...SECRETS, RC_SECRET: 'sk_test' });
+  const proof = { provider: 'apple', token: await jwt(apple()), code: 'c.auth', keep: 'login' };
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  assert.deepEqual(await signin(env, proof), [503, { error: 'db' }]);
+  assert.equal(seen.apple.length, 0);
+  seen = stub(t, { owns: new Set([ID]) });
+  assert.deepEqual(await signin(env, proof), [200, { id: ID2, moved: true }]);
+  assert.deepEqual([seen.apple.length, token(db)], [1, 'rt.1']);
+});
+
 test('deleting the account (/api/forget) revokes each Apple login\'s refresh token; Apple down does not stop the deletion', async t => {
   const seen = stub(t);
   for (const appleDown of [false, true]) {
