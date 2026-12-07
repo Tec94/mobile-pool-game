@@ -67,9 +67,9 @@ export function open(p: Profile, s: Stash, id: CaseId, band?: number): { drops: 
 }
 
 // The drops in the two files (progress.ts give saves them): coins, XP (with its level's diamonds) and cues in the profile;
-// diamonds, pieces, wild pieces, Fresh Chalk owed and held cases (at the player's band) in the stash.
+// diamonds, pieces, wild pieces, Fresh Chalk owed and held cases (at the player's band, after any XP before them) in the stash.
 export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; stash: Stash } {
-  const band = playerBand(p), add = (a: number, n: number) => Math.min(1e9, a + n);
+  const add = (a: number, n: number) => Math.min(1e9, a + n);
   for (const d of drops) {
     if (d.kind === 'coins') p = { ...p, coins: add(p.coins, d.n) };
     else if (d.kind === 'xp') { const g = gain(p, { xp: d.n, coins: 0 }); p = g.profile; s = levelPay(s, g.to); }
@@ -78,7 +78,7 @@ export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; 
     else if (d.kind === 'piece') { const r = addPieces(s, d.id!, d.n, p.owned.includes(d.id!)); s = r.stash; if (r.coins) p = { ...p, coins: add(p.coins, r.coins) }; }
     else if (d.kind === 'wild') s = addWild(s, d.rarity!, d.n);
     else if (d.kind === 'chalk') s = { ...s, chalk: add(s.chalk, d.n) };
-    else { const c = s.cases; s = { ...s, cases: { ...c, held: { ...c.held, [d.case!]: [...c.held[d.case!], ...Array<number>(d.n).fill(band)] } } }; }
+    else { const c = s.cases; s = { ...s, cases: { ...c, held: { ...c.held, [d.case!]: [...c.held[d.case!], ...Array<number>(d.n).fill(playerBand(p))] } } }; }
   }
   return { profile: p, stash: s };
 }

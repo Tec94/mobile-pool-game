@@ -95,6 +95,7 @@ test('grant lands every kind of drop in its file', () => {
   assert.deepStrictEqual([g.profile.coins, g.profile.owned], [60, ['house', 'ram']], 'coins and the cue in the profile');
   assert.deepStrictEqual([g.stash.diamonds, g.stash.pieces, g.stash.wild, g.stash.chalk, g.stash.cases.held.hard], [5, { ironwood: 4 }, [0, 3, 0, 0], 2, [1, 1]], 'the rest in the stash; a case held at the player\'s band');
   assert.deepStrictEqual(grant({ ...NEW, xp: 30000 }, s, [{ kind: 'case', case: 'soft', n: 1 }]).stash.cases.held.soft, [band], 'a higher player holds it at a higher band');
+  assert.deepStrictEqual(grant(NEW, s, [{ kind: 'xp', n: 30000 }, { kind: 'case', case: 'soft', n: 1 }]).stash.cases.held.soft, [band], 'XP in the same give: the case at the band after it');
   const xp = grant(p, s, [{ kind: 'xp', n: 250 }]);
   assert.deepStrictEqual([xp.profile.xp, xp.stash.paid, xp.stash.diamonds > s.diamonds], [250, 2, true], 'XP in the profile, its level\'s diamonds in the stash');
   const full = LEVELS.unlockPieces[0] + LEVELS.piecesToLevel[0].reduce((a, b) => a + b, 0);
