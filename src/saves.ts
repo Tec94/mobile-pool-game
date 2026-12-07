@@ -26,7 +26,7 @@ export function startAgain(hurt: { learn: boolean; stars: boolean }, saves: { pr
 // damaged: only the diamonds (and any lessons or stars named) start again, so the rest is said to be safe.
 export function lostLine(saves: { profile: boolean; stash: boolean }, learn: boolean, stars: boolean) {
   const also = [learn && 'lessons', stars && 'scenario stars'].filter(Boolean);
-  if (!saves.profile && saves.stash) return `Your saved ${['diamonds', ...also].join(' and ')} could not be read. They stay on the phone, and play saves nothing until you start again. That resets only ${also.length ? 'these' : 'the diamonds'}: your coins, XP and cues are safe.`;
+  if (!saves.profile && saves.stash) return `Your saved ${['diamonds', ...also].join(' and ')} could not be read, and play saves nothing until you start again. That resets only ${also.length ? 'these' : 'the diamonds'}: your coins, XP and cues are safe.`;
   if (saves.profile) return 'Your saved progress could not be read. It stays on the phone, and play saves nothing until you start again.';
   const what = also.join(' and ');
   return what && `Your saved ${what} could not be read. They stay on the phone, and ${learn && stars ? 'lessons and scenarios' : learn ? 'lessons' : 'scenarios'} save nothing until you start again.`;

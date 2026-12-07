@@ -145,7 +145,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     <View style={styles.lost}>
       <Txt accessibilityRole="alert" style={styles.lostText}>{unread}</Txt>
       <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) startFresh(); setSure(!sure); }} accessibilityLabel={diamondsOnly ? (sure ? 'Tap again to reset the diamonds: coins, XP and cues stay' : 'Start again with no diamonds') : sure ? 'Tap again to start again: the saved progress is lost' : 'Start again from nothing'}
-        style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? (diamondsOnly ? 'Tap again: reset diamonds' : 'Tap again: lose it') : 'Start again'}</Txt></Slab>
+        style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? (diamondsOnly ? 'Tap again: reset' : 'Tap again: lose it') : 'Start again'}</Txt></Slab>
     </View>
   );
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
