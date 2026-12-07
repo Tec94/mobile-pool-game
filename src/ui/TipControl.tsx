@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { BackHandler, PanResponder, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Canvas, Picture, Skia, SkCanvas } from '@shopify/react-native-skia';
-import Animated, { cubicBezier, FadeOut, useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import Animated, { FadeOut, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import * as sound from '../sound/play';
 import { drawSide, drawTip, drawTipBall, grab, LEVEL, MAX_ELEV, moveElev, moveSpin, padReach, ringAt, ringTurn, SIDE, spinLabel, tapSpin, Tip, zone, zoneLabel } from '../render/tip';
 import { C, DARK, FONT } from '../theme';
 import { feel } from './slab';
+import { EASE_OUT, FADE, POP } from './motion';
 
 // The tip lives outside React state: the game screen reads it when a shot is made and never re-renders for it. Only
 // the button and the sheet below listen.
@@ -33,7 +34,6 @@ function useTipPicture(store: TipStore, key: (t: Tip) => string, draw: (c: SkCan
   }, deps);
   return pic;
 }
-const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1); // a strong ease-out: a press and the sheet answer at once
 const tick = () => { feel(Haptics.selectionAsync); sound.tick(); }, tap = () => { feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)); sound.tap(); };
 
 // The cue ball in the control bar: the bare ball on the ground, in a 48 pt touch box. Its dot is the tip, and a badge
@@ -115,7 +115,7 @@ export function TipSheet({ store, land, keep, calm, felt, blend, low = 1, onDone
     {/* It grows from 95% at the centre in 200 ms and fades out in 120 ms; with reduced motion it only fades in. The layer
         is the size of the window and lets touches through to the catcher, so the fade out blocks nothing. */}
     <Animated.View pointerEvents="box-none" accessibilityViewIsModal exiting={calm ? undefined : FadeOut.duration(120)} style={[styles.layer, !land && { right: keep, padding: 8 },
-      { animationName: { from: { opacity: 0, transform: [{ scale: calm ? 1 : 0.95 }] } }, animationDuration: '200ms', animationTimingFunction: EASE_OUT }]}>
+      calm ? FADE : POP]}>
       {/* The sheet takes every touch that starts on it, so a slip off a handle does not close it. */}
       <View onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false} onAccessibilityEscape={onDone} style={styles.sheet}>
         <View {...pan.panHandlers} style={{ width: D * TRIM, height: D * TRIM }} accessible accessibilityRole="adjustable" accessibilityLabel="Cue elevation and tip position" accessibilityLiveRegion="polite"
