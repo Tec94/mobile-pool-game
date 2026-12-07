@@ -9,6 +9,7 @@ import { C, CREAM, DARK, RARITY } from '../../theme';
 import { CueArt } from '../CuePicture';
 import { Act, Results } from '../MatchHud';
 import { newGame } from '../../rules/rules';
+import { useFrame } from '../shell';
 import { Chip, Txt, TYPE } from '../slab';
 import { ChestOpen } from './ChestOpen';
 import { DropsRow, type TileDrop } from './DropTile';
@@ -33,7 +34,7 @@ const STATES: [string, Slot][] = [
   ['104 wide', { id: 'gyro', rarity: 2, owned: true, level: 3, have: 12, need: 20, width: 104 }],
 ];
 const TIERS: CueId[][] = [['house', 'ironwood', 'whisper'], ['performative', 'banker', 'sixseven'], ['marquise', 'plumb', 'coil'], ['airbrake', 'hindsight', 'daybreak']];
-// Every kind of drop, the case reveal's and the results' (proto5.src.html, LOOT and the results drops).
+// Every kind of drop, the case reveal's and the results' (the design page's LOOT and the results drops).
 const DROPS: TileDrop[][] = [
   [{ kind: 'coins', n: 1000 }, { kind: 'diamonds', n: 10 }, { kind: 'piece', id: 'gyro', n: 6, rarity: 2 }, { kind: 'wild', n: 2, rarity: 3 }, { kind: 'cue', id: 'seer', n: 1, rarity: 3 }],
   [{ kind: 'xp', n: 120 }, { kind: 'chalk', n: 1 }, { kind: 'piece', id: 'vernier', n: 5, rarity: 1 }, { kind: 'wild', n: 2, rarity: 0 }, { kind: 'level', n: 8 }],
@@ -50,16 +51,20 @@ const CASE_LOOT = {
   'soft, plain': ['soft', [{ kind: 'coins', n: 240 }, { kind: 'piece', id: 'ironwood', n: 4, rarity: 0 }, { kind: 'piece', id: 'banker', n: 2, rarity: 1 }]],
   'hard, Epic best': ['hard', [{ kind: 'coins', n: 500 }, { kind: 'chalk', n: 1 }, { kind: 'piece', id: 'vernier', n: 5, rarity: 1 }, { kind: 'wild', n: 2, rarity: 2 }]],
   'tour, new cue': ['tour', [{ kind: 'coins', n: 1000 }, { kind: 'diamonds', n: 10 }, { kind: 'piece', id: 'gyro', n: 6, rarity: 2 }, { kind: 'wild', n: 2, rarity: 3 }, { kind: 'cue', id: 'seer', n: 1, rarity: 3 }]],
+  'soft, coins third': ['soft', [{ kind: 'xp', n: 120 }, { kind: 'chalk', n: 1 }, { kind: 'coins', n: 1000 }, { kind: 'diamonds', n: 5 }]], // the wallet counts past 600 ms
+  'hard, Rare new cue': ['hard', [{ kind: 'coins', n: 300 }, { kind: 'piece', id: 'ironwood', n: 3, rarity: 0 }, { kind: 'cue', id: 'performative', n: 1, rarity: 1 }]],
+  'soft, one Epic': ['soft', [{ kind: 'wild', n: 1, rarity: 2 }]],
 } as const satisfies Record<string, readonly [CaseId, readonly Drop[]]>;
 type Scene = keyof typeof RESULTS | keyof typeof CASE_LOOT;
 function Play({ scene, again, close }: { scene: Scene; again: () => void; close: () => void }) {
+  const { land } = useFrame();
   if (scene in CASE_LOOT) { const [id, drops] = CASE_LOOT[scene as keyof typeof CASE_LOOT]; return <ChestOpen case={id} drops={[...drops]} wallet={{ coins: 12480, diamonds: 35 }} onDone={close} />; }
   const [into, dropped] = RESULTS[scene as keyof typeof RESULTS], win = scene !== 'lose';
   return (
     <Results rules={newGame(8)} kind="Quick match" title={win ? 'You win the match' : 'Regular wins the match'} gold={win} score={win ? [3, 1] : [1, 3]} names={['You', 'Regular']}
       pay={win ? PAY : { rows: [{ label: 'Match', xp: 20, coins: 10 }, { label: 'Shots', xp: 44, coins: 18 }], total: { xp: 64, coins: 28 } }}
       level={{ from: XP7 + into, to: XP7 + into + (win ? 206 : 64) }} drops={dropped ? MATCH : undefined}>
-      <View style={styles.acts}><Act paint={DARK} label="Menu" onPress={close} /><Act paint={CREAM} label="Rematch" onPress={again} /></View>
+      <View style={[styles.acts, land && styles.flip]}><Act paint={CREAM} label="Rematch" onPress={again} /><Act paint={DARK} label="Menu" onPress={close} /></View>{/* as GameScreen lays them */}
     </Results>
   );
 }
@@ -104,5 +109,6 @@ const styles = StyleSheet.create({
   slot: { alignItems: 'center', gap: 8 },
   layer: { backgroundColor: '#EEF2EA14' }, // a faint box shows each layer's extent
   stage: { flex: 1, backgroundColor: C.ground },
-  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }, // GameScreen's acts and flip
+  flip: { flexDirection: 'row-reverse' },
 });

@@ -126,7 +126,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const felt = useMemo(() => { const rec = Skia.PictureRecorder(); drawTable(Skia, rec.beginRecording(), view, CLOTHS[cloth]); return rec.finishRecordingAsPicture(); }, [...where, cloth]);
 
   const score = useRef<[number, number]>(net ? [...net.now().official!.score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
-  const gained = useRef<ReturnType<typeof award> | null>(null); // the award of the match, for the results card
+  const gained = useRef<ReturnType<typeof award> | null>(null), xp0 = useRef(0); // the award of the match, for the results card; the XP before it
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
@@ -200,7 +200,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // shortcut: pay lives on this screen and trusts its own ruling: re-entry drops earlier shots, a match that ends while away pays nothing, a win the server later refuses stays paid; pay from the server's result if players notice.
   const payLive = (s: State) => {
     end.current = settle(won.current, { ...online(friend, net && foePts(net.now()), stakes), won: s.winner === seat, early: s.winner !== seat && s.early, racks: score.current[seat as 0 | 1] });
-    const g = awardLive(end.current.total); gained.current = g.saved ? g : null;
+    xp0.current = profile().xp; const g = awardLive(end.current.total); gained.current = g.saved ? g : null;
   };
   // Put a ruling on the table: a new rack, or the balls the rules spot and the cue ball in hand.
   apply.current = (s: State) => {
@@ -222,6 +222,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       // unrated match is no part of the Unbeaten streak, which the friends board shows.
       const got = vs ? featsDone(matchFeats(won.current, { vs: foe(), won: s.winner === 0, cue: own, dry: !!r.note, pure: pure.current }), hard && !r.note && !unrated ? s.winner === 0 : undefined, won.current.aura).got : [];
       end.current = got.length ? { ...r, got } : r;
+      xp0.current = profile().xp; // a tournament can pay more than this match: what an earlier round left owed
       const g = tour ? tour.done(s.winner === 0, [...score.current], r.total, own) : award(r.total, vs ? own : undefined, pp?.mark); // quick match played the player's own cue
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
@@ -540,7 +541,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? moved.current : ''}
           pay={paid ? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
-          level={done && paid && gained.current ? { from: gained.current.profile.xp - paid.total.xp - (prize.current?.xp ?? 0), to: gained.current.profile.xp } : undefined}>
+          level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined}>
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
           {net && !done && <ShotClock clock={net.net.clock} async={net.net.async} />}{/* the break's clock runs while this card is up */}
           {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat, game)}</Text>}{/* the season points (#256) once the server has rated it */}
@@ -548,10 +549,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {!!paid?.got && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}
-          {done && gained.current && gained.current.to > gained.current.from && <Gained {...gained.current} />}{/* the level row shows the level; this line, its coins and cue */}
+          {done && gained.current && <Gained g={gained.current} short={!!paid} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
           {done && !!gained.current?.mastery && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.mastery}</Text>}
-          <View style={styles.acts}>
+          <View style={[styles.acts, view.land && styles.flip]}>
             {(tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
               {done && net && <Act paint={CREAM} label={net.net.offers[seat as 0 | 1] ? 'Rematch sent' : ranked || again ? 'Rematch · unrated' : 'Rematch'} onPress={() => net.feed({ t: 'rematch' })} />}{/* both asked: Live goes to the new match */}
@@ -568,7 +569,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {wk && visited(rules) && !paused && (
         <Results rules={rules} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
           <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
-          <View style={styles.acts}>
+          <View style={[styles.acts, view.land && styles.flip]}>
             {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}
             <Act paint={DARK} label="Boards" onPress={onQuit} />
           </View>
@@ -610,8 +611,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
 }
 
 // The player's level after the award, on one line (levelNote): yellow for a level-up, like the pay.
-function Gained(g: ReturnType<typeof award>) {
-  return <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left, g.to > g.from && styles.pay]}>{levelNote(g)}</Text>;
+// short: the level row shows the level and its XP, so this line keeps the rest: a level-up's coins, diamonds, a cue.
+function Gained({ g, short }: { g: ReturnType<typeof award>; short: boolean }) {
+  const line = short ? [g.to > g.from && `+${g.bonus} coins`, ...levelNote(g).split(' · ').slice(1).filter(x => !x.endsWith(' XP'))].filter(Boolean).join(' · ') : levelNote(g);
+  return line ? <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left, g.to > g.from && styles.pay]}>{line}</Text> : null;
 }
 
 const styles = StyleSheet.create({
@@ -627,5 +630,6 @@ const styles = StyleSheet.create({
   pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
   left: { textAlign: 'left' },
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }, // wraps: three results on a narrow phone
+  flip: { flexDirection: 'row-reverse' }, // landscape results: right-aligned, the first (cream) at the far right
   rates: { position: 'absolute', color: C.chalk, fontSize: 10, lineHeight: 13, fontVariant: ['tabular-nums'] },
 });
