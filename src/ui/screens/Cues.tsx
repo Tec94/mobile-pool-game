@@ -16,6 +16,7 @@ import { Blocks, feel, Hatch, Slab, Txt, TYPE } from '../slab';
 
 const H = 150, ART = 100, PIC = 48; // a card: the picture above ART, the name at ART..ART + 17, the foot on the last 24 pt of the face; PIC = the panel's picture, tall enough for what hangs off a cue
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+const SYNC = 'Syncing your cues: level-ups wait for the cloud save.';
 
 // The cue rack: cream = owned, dark = not, each with its footer (in use, stats, or what gets it). The panel shows the
 // chosen cue: its trick, its stats as blocks against the top of 10 (the points of its levels in chalk), its level and
@@ -48,10 +49,10 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const have = piecesOf(p, s, id), next = owned ? nextLevel(s, id) : null, can = !!next && have >= next.pieces, opens = !owned && have >= unlockPieces(id);
   // The one button: in use, its next level once it has the pieces (Use comes first on a cue not in use); not owned, an
   // unlock by pieces once there are enough; else Use, Buy or what gets it, as before. A waiting stash (progress.ts boot)
-  // holds the first two off until the cloud save meets it.
-  const cta = use && can ? { label: `Level up · ${next!.coins.toLocaleString('en-US')}`, name: p.coins < next!.coins ? `Level ${cueLevel(s, id) + 1} costs ${next!.coins} coins, ${next!.coins - p.coins} more than you have` : `Level up ${c.name} for ${next!.pieces} pieces and ${next!.coins} coins`,
+  // holds the first two off until the cloud save meets it, and they are named by the sync line.
+  const cta = use && can ? { label: `Level up · ${next!.coins.toLocaleString('en-US')}`, name: s.wait ? SYNC : p.coins < next!.coins ? `Level ${cueLevel(s, id) + 1} costs ${next!.coins} coins, ${next!.coins - p.coins} more than you have` : `Level up ${c.name} for ${next!.pieces} pieces and ${next!.coins} coins`,
       off: s.wait || p.coins < next!.coins, slim: s.wait || p.coins < next!.coins, onPress: () => both(levelUpCue(id)) }
-    : opens ? { label: `Unlock ${have}/${unlockPieces(id)}`, name: `Unlock ${c.name} for ${unlockPieces(id)} pieces`, off: s.wait, slim: s.wait, onPress: () => both(unlockByPieces(id)) }
+    : opens ? { label: `Unlock ${have}/${unlockPieces(id)}`, name: s.wait ? SYNC : `Unlock ${c.name} for ${unlockPieces(id)} pieces`, off: s.wait, slim: s.wait, onPress: () => both(unlockByPieces(id)) }
     : owned ? { label: use ? 'In use' : 'Use', name: use ? `${c.name}, in use` : `Use ${c.name}`, off: use, slim: use, onPress: () => put(select(p, id)) }
     : c.price !== undefined ? { label: p.coins < c.price ? `${c.price.toLocaleString('en-US')} · ${(c.price - p.coins).toLocaleString('en-US')} short` : `Buy ${c.price.toLocaleString('en-US')}`, name: p.coins < c.price ? `${c.name} costs ${c.price} coins, ${c.price - p.coins} more than you have` : `Buy ${c.name} for ${c.price} coins`, off: p.coins < c.price, slim: p.coins < c.price, quiet: true,
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
@@ -74,7 +75,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
           picture={land || height < 700 ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={PIC} whole />}
           foot={<View style={{ gap: 7 }}>
             {unsaved && <Txt accessibilityRole="alert" style={[TYPE.small, styles.bold]}>Not saved, so nothing changed.</Txt>}
-            {s.wait && ((use && can) || opens) && <Txt style={[TYPE.small, styles.bold]}>Syncing your cues: level-ups wait for the cloud save.</Txt>}
+            {s.wait && (owned || opens) && <Txt style={[TYPE.small, styles.bold]}>{SYNC}</Txt>}
             {said && <Txt accessibilityRole="alert" style={[TYPE.small, { color: C.gold }]}>{MIGRATION.notice}</Txt>}
             {rest.length > 0 && <Txt style={[TYPE.small, styles.bold, { color: C.gold }]}>{rest.join(' · ')}</Txt>}
             <View style={{ gap: 3 }}>
