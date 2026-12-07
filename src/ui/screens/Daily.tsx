@@ -25,7 +25,7 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
         <Panel always head={<><Txt numberOfLines={1} style={styles.head}>{head}</Txt><View style={{ flex: 1 }} /><Txt style={styles.gold} accessibilityLabel={`${n} of 3 stars`}>{starLine(n)}</Txt></>}
           picture={w => <MiniTable width={w} {...tableOf(SCENARIOS[dailyPick(k, SCENARIOS)])} />}
           cta={{ label: 'Play', name: `Play ${name(k)}, ${THEMES[weekday(k)]}`, onPress: () => playDay(k) }} />}>
-        <View style={styles.grid}>
+        <View style={[styles.grid, !land && { alignContent: 'flex-end' }]}>
           {/* the days before the first one first, faint and silent, so each row is a full week that ends on today's weekday */}
           {Array.from({ length: lead }, (_, i) => addDays(daily.firstDay, i - lead)).map(d => (
             <View key={d} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: cw, height: land ? 96 : 76, opacity: 0.35 }}>
@@ -56,7 +56,7 @@ const styles = StyleSheet.create({
   runText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.ink },
   head: { fontFamily: FONT.display, fontSize: 17, lineHeight: 20, color: C.chalk, flexShrink: 1 },
   gold: { fontSize: 14, color: C.gold },
-  grid: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', columnGap: 6, rowGap: 13 }, // a short grid sits mid-column
+  grid: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', columnGap: 6, rowGap: 13 }, // a short grid sits mid-column; in portrait, down by the panel under it
   cell: { paddingVertical: 6, paddingHorizontal: 7 },
   wd: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, opacity: 0.8 },
   date: { fontFamily: FONT.display, fontSize: 24, lineHeight: 27, ...TYPE.num },
