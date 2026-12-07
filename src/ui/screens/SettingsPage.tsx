@@ -22,7 +22,8 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it. Let go and it plays at that volume.
-const BAR = 160;
+const BAR = 160, LEVEL = 212; // the bar, and the bar with its readout: the widest control
+const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
 function Level({ label, value, pick, hear }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
   const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / scale / BAR * 10))); // past the bar's end is 10; the web's locationX is in window px, not stage points
@@ -40,50 +41,47 @@ function Level({ label, value, pick, hear }: { label: string; value: number; pic
 
 export function SettingsPage({ set, change, go }: Props) {
   const { land, side, pad, width } = useFrame(), gap = useAbove() ? 18 : 10;
-  // two columns where they fit (625 pt with the small names, 653 with the full ones, at text size 1); else one list, which may scroll
-  const two = land && width - 2 * side >= (width < 700 ? 625 : 653) * Math.min(1.3, useWindowDimensions().fontScale);
-  const left = [
-    <Line key="call" label="Calling">
-      <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
-    </Line>,
-    <Line key="bank" label="Bank shots">
-      <Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
-    </Line>,
-    <Line key="felt" label="Table felt"><Keys label="Table felt" value={set.cloth} pick={cloth => change({ cloth })} options={CLOTHS.map((c, i) => [c.name, i])} /></Line>,
-    <Line key="menus" label="Menus">
-      <Keys<Settings['menus']> label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
-    </Line>,
-    <Line key="match" label="Match">
-      <Keys<Settings['orient']> label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
-    </Line>,
-  ];
-  const right = [
-    <Line key="zones" label="Angle zones">
-      <Keys label="Cue angle zones" value={set.zones} pick={zones => change({ zones })} options={[['Colours', true], ['One colour', false]]} />
-    </Line>,
-    // the recording's credit (CC BY 4.0) is on the Account screen
-    <Line key="table" label="Table sounds">
-      <Level label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
-    </Line>,
-    <Line key="taps" label="Taps">
-      <Level label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
-    </Line>,
-    // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
-    <Line key="support" label="Support">
-      <View style={styles.links}>
-        <Txt accessibilityRole="link" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>support@runout.win</Txt>
-        <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>
-      </View>
-    </Line>,
-    <View key="none" style={styles.row} />, // an empty fifth row, so both columns space their rows alike
-  ];
-  // Landscape: two columns of 44 pt rows; row n of each shares one line, the space between rows grows to 28 pt, then the rows centre.
-  const column = (rows: ReactNode[]) => <View style={styles.column}>{rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={styles.space} />}{r}</Fragment>)}</View>;
+  // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
+  const two = land && width - 2 * side >= 2 * ((width < 700 ? SMALL : NAME) + LEVEL) * Math.min(1.3, useWindowDimensions().fontScale);
+  const call = <Line key="call" label="Calling">
+    <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
+  </Line>;
+  const bank = <Line key="bank" label="Bank shots">
+    <Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
+  </Line>;
+  const felt = <Line key="felt" label="Table felt"><Keys label="Table felt" value={set.cloth} pick={cloth => change({ cloth })} options={CLOTHS.map((c, i) => [c.name, i])} /></Line>;
+  const menus = <Line key="menus" label="Menus">
+    <Keys<Settings['menus']> label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
+  </Line>;
+  const match = <Line key="match" label="Match">
+    <Keys<Settings['orient']> label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
+  </Line>;
+  const zones = <Line key="zones" label="Angle zones">
+    <Keys label="Cue angle zones" value={set.zones} pick={zones => change({ zones })} options={[['Colours', true], ['One colour', false]]} />
+  </Line>;
+  // the recording's credit (CC BY 4.0) is on the Account screen
+  const table = <Line key="table" label="Table sounds">
+    <Level label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
+  </Line>;
+  const taps = <Line key="taps" label="Taps">
+    <Level label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
+  </Line>;
+  // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
+  const support = <Line key="support" label="Support">
+    <View style={styles.links}>
+      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>support@runout.win</Txt>
+      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>
+    </View>
+  </Line>;
+  // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and Support under both; the space
+  // between rows grows to 28 pt, then the rows centre.
+  const pair = (a: ReactNode, b: ReactNode) => <View style={styles.pair}><View style={styles.half}>{a}</View><View style={styles.half}>{b}</View></View>;
+  const rows = [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), support];
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit.
     <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
       <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, two ? styles.cols : { gap }]}>
-        {two ? <>{column(left)}{column(right)}</> : [...left, ...right.slice(0, -1)]}
+        {two ? rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={styles.space} />}{r}</Fragment>) : [call, bank, felt, menus, match, zones, table, taps, support]}
       </Scroll>
     </Shell>
   );
@@ -92,17 +90,18 @@ export function SettingsPage({ set, change, go }: Props) {
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
   row: { height: 44 }, // the 44 pt links; the 37 pt keys and the 34 pt bar sit centred in it
-  cols: { flexGrow: 1, flexDirection: 'row', gap: 24 },
-  column: { justifyContent: 'center' },
+  cols: { flexGrow: 1, justifyContent: 'center' },
+  pair: { flexDirection: 'row' },
+  half: { flex: 1 },
   space: { flexGrow: 1, minHeight: 4, maxHeight: 28 },
   label: { fontFamily: FONT.display, fontSize: 16, lineHeight: 20, color: C.chalk },
-  name: { width: 108, fontSize: 15 },
-  small: { width: 94, fontSize: 13, lineHeight: 17 }, // a 667 pt phone: both columns fit
+  name: { width: NAME, fontSize: 15 },
+  small: { width: SMALL, fontSize: 13, lineHeight: 17, marginTop: 1.25 }, // a 667 pt phone: both columns fit; 0.6 pt down puts the ink on the key face's centre
   lift: { marginBottom: 3 }, // centre on the key face, not face and lip
   col: { alignItems: 'flex-start', gap: 6 },
-  level: { width: 212, paddingVertical: 12, marginTop: -2, marginBottom: 1 }, // a 38 pt touch on a 14 pt row, laid out 37 pt tall like a key on its lip, the bar on the key faces' line: rows keep one pitch
+  level: { width: LEVEL, paddingVertical: 12, marginTop: -2, marginBottom: 1 }, // a 38 pt touch on a 14 pt row, laid out 37 pt tall like a key on its lip, the bar on the key faces' line: rows keep one pitch
   levelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  levelNum: { width: 40 },
-  links: { flexDirection: 'row', gap: 16, marginTop: -5, marginBottom: -2 }, // laid out 37 pt tall like a key, on the key faces' line; the touch overhangs
+  levelNum: { width: 40, marginTop: 1.5 }, // 0.75 pt down: the ink on the bar's centre line
+  links: { flexDirection: 'row', gap: 16, marginTop: -4, marginBottom: -2 }, // laid out 38 pt tall, the ink on the key faces' line; the touch overhangs
   link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.gold }, // a 44 pt touch
 });
