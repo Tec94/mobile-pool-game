@@ -885,8 +885,10 @@ const pairDay = async (DB, pids, game, ms) => {
 // day is played and kept, unrated). A pair taken by this match already (an earlier write that D1 took, whose 'ended'
 // the object then lost) answers the points as they are. Any end counts: played out, conceded, or forfeit (a player gone
 // past the grace, or closed out by refused steps); a match never ended is never rated.
-// shortcut: two ranked matches of one player that end at the same moment both rate from the same row, and the later
-// write wins; read and write the row in one statement if players ever hold two ranked matches at once.
+// A player may hold a ranked 8-ball and a ranked 9-ball match at once (#264): safe, as each writes its own (pid, game)
+// row under its own game's pair cap; a concurrent 8-ball result only changes which valid seed a first 9-ball game reads.
+// shortcut: two ranked matches of one player in one game that end at the same moment both rate from the same row, and
+// the later write wins; read and write the row in one statement if players ever hold two such matches at once.
 async function rated(DB, code, pids, game, winner, now) {
   const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, game, now), ratingsOf(DB, pids, game, now)]);
   if (had) return { list: [], pts: had === code ? was.map(x => Math.round(x.pts)) : undefined };
