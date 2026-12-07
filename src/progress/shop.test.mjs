@@ -4,6 +4,7 @@ import test from 'node:test';
 import { CASES } from './economy.ts';
 import { readStash } from './stash.ts';
 import { NEW } from './profile.ts';
+import { dayKey } from '../daily/daily.ts';
 import { open } from './cases.ts';
 import { bar, daily, offer, pityLeft, refusal, sheet, untilTomorrow, waits } from './shop.ts';
 
@@ -56,9 +57,16 @@ test('the Daily Case card: ready while a Soft Case is held, else taken today, el
   assert.strictEqual(daily(at({ matchDay: day }), day), 'taken');
   assert.strictEqual(daily(at({ matchDay: '2026-12-08' }), day), 'taken', 'a clock set back waits');
   assert.strictEqual(daily(at({ matchDay: '2026-12-06' }), day), 'play');
-  assert.strictEqual(untilTomorrow(new Date(2026, 11, 7, 20, 18, 30)), '3h 41m');
-  assert.strictEqual(untilTomorrow(new Date(2026, 11, 7, 23, 59, 50)), '1m');
-  assert.strictEqual(untilTomorrow(new Date(2026, 11, 7, 23, 0, 0)), '1h 0m', 'a whole hour');
+});
+
+test('the Daily Case countdown runs to the next day of the game, which starts at 04:00 local (daily.ts dayKey)', () => {
+  const evening = new Date(2026, 11, 7, 20, 18, 30), after = min => dayKey(new Date(+evening + min * 60000));
+  assert.strictEqual(untilTomorrow(evening), '7h 41m');
+  assert.deepStrictEqual([after(7 * 60 + 41), after(7 * 60 + 42)], ['2026-12-07', '2026-12-08'], 'the day moves on when the countdown ends');
+  assert.strictEqual(untilTomorrow(new Date(2026, 11, 8, 2, 30, 0)), '1h 30m', 'after midnight: the same game day, to 04:00');
+  assert.strictEqual(untilTomorrow(new Date(2026, 11, 8, 3, 59, 50)), '1m', 'never 0m');
+  assert.strictEqual(untilTomorrow(new Date(2026, 11, 8, 3, 0, 0)), '1h 0m', 'a whole hour');
+  assert.strictEqual(untilTomorrow(new Date(2026, 11, 8, 4, 0, 0)), '24h 0m', 'a new day: a whole day to the next');
 });
 
 test('the key of a card: a held case opens free at the band it was earned in, before one is bought', () => {

@@ -37,11 +37,12 @@ export function refusal(p: Profile, s: Stash, id: CaseId, today: string): 'coins
   return (due(s.buyDay, today) ? 0 : s.softBought) >= CASES.soft.perDay ? 'cap' : 'coins';
 }
 // The Daily Case card (SPEC open call 10, read as the day's case): ready while a Soft Case is held (the day's first
-// finished match gives one), taken = given today (or the clock is set back), play = a finished match gives it.
+// finished match gives one), taken = given today (or the clock is set back), play = a finished match gives it. today = the day key (daily.ts dayKey).
 export const daily = (s: Stash, today: string) => (s.cases.held.soft.length ? 'ready' : due(s.matchDay, today) ? 'play' : 'taken');
-// The time to the next local day, as the card's countdown: "3h 41m", or "41m" in the last hour.
+// The time to the next day of the game, which starts at 04:00 local (daily.ts dayKey; shop.test.mjs holds the two
+// together), as the card's countdown: "3h 41m", or "41m" in the last hour.
 export function untilTomorrow(now: Date) {
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), m = Math.max(1, Math.floor((+next - +now) / 60000));
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (now.getHours() < 4 ? 0 : 1), 4), m = Math.max(1, Math.floor((+next - +now) / 60000));
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 }
 // A card of the Shop: the Daily Case is a held Soft Case under its own name.
