@@ -15,7 +15,7 @@ test('a cue\'s stats are its base plus the stat points of every level up to its 
   eq(statsAt('house', 6), { power: 4, spin: 4, aim: 7 }, 'level 6: 4/4/7');
   eq(statsAt('house', 10), { power: 4, spin: 4, aim: 7 }, 'levels 7 to 10 give pay bonuses, no stat');
   eq(statsAt('seer', 3), { power: 3, spin: 4, aim: 10 }, 'the Seer at level 3: Aim 10');
-  eq(statsAt('twig', 10), { power: 1, spin: 1, aim: 1 }, 'a cue that takes no tuning never gains a stat');
+  eq(statsAt('twig', 10), { power: 1, spin: 1, aim: 1 }, 'a cue with no stat levels never gains a stat');
   eq(cueStats(NEW, at({ house: 6 }), 'house'), { power: 4, spin: 4, aim: 7 }, 'from the stash\'s level');
   eq(cueStats(NEW, at({}), 'ironwood'), { power: 8, spin: 3, aim: 4 }, 'no level saved: level 1');
   eq(cueStats({ ...NEW, maxxed: 'spin' }, at({ maxxed: 9 }), 'maxxed'), { power: 5, spin: 10, aim: 5 }, 'the Maxxed plays its pick, whatever its level');

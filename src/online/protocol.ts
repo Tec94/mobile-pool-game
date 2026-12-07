@@ -16,7 +16,7 @@ export interface Play { shot: Shot; at?: [number, number]; call?: number; push?:
 // A step of a live match, numbered from 0: a shot, the pick of a rules choice (an option of State.choice), or the shot
 // clock run out (the server's own step: rules.ts timeUp).
 export type Step = ({ t: 'shot'; turn: number } & Play) | { t: 'pick'; turn: number; i: number } | { t: 'timeout'; turn: number };
-// A seat's cue (#253): its id and its stats after tuning, as the match server read them from the player's save.
+// A seat's cue (#253): its id and its stats at its cue level, as the match server read them from the player's save.
 export interface Held { cue: CueId; power: number; spin: number; aim: number }
 const { power, spin, aim } = CUES.house;
 export const EQUAL: Held = { cue: 'house', power, spin, aim }; // equal stats: both players on the House Cue

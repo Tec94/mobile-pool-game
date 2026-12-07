@@ -9,7 +9,7 @@ An 8-ball and 9-ball pool game for iPhone: Expo (SDK 58), React Native Skia and 
 - **Scenarios**: 9 packs of 12 set-piece tables, 3 stars each, opened by player level (`src/scenarios`).
 - **Daily Table**: one scenario a day, the same for every player, with a streak (`src/daily`).
 - **Cues**: 25 cues (the Heirloom waits for the Penthouse boss), each with its own trick, bought with coins or won by
-  feats, levels and lessons; XP, coins and cue tuning are in `src/progress`.
+  feats, levels and lessons; XP, coins and cue levels are in `src/progress`.
 
 The **App Clip** (`targets/RunoutClip`, `src/clip.ts`) runs the same bundle as one 8-ball quick match. `npm run demo`
 builds the whole game for the web into `site/public/play`, with the free slice locked until the web unlock; `site/` is the
