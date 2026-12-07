@@ -9,7 +9,8 @@ for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t),
 for (const d of ['5', -1, NaN, null, true, {}]) eq(readStash(JSON.stringify({ diamonds: d, paid: 3 })).diamonds, 0, `diamonds ${JSON.stringify(d)}: none`);
 eq([readStash('{"diamonds":1e12}').diamonds, readStash('{"diamonds":12.7}').diamonds], [1e9, 12], 'huge: held at 1e9; a fraction: whole');
 eq([readStash('{"paid":0}').paid, readStash('{"paid":-4}').paid, readStash('{"paid":99}').paid, readStash('{"paid":"7"}').paid], [1, 1, 50, 1], 'the paid level is a level, 1 to 50');
-eq(readStash(JSON.stringify({ diamonds: 3, paid: 2, cue: 'x', more: [1] })), { diamonds: 3, paid: 2 }, 'unknown fields are dropped');
+eq(readStash(JSON.stringify({ diamonds: 3, paid: 2, cue: 'x', more: [1] })), { diamonds: 3, paid: 2, cue: 'x', more: [1] }, 'unknown fields (a later app\'s) are kept as read, so a save writes them back');
+eq(readStash(JSON.stringify({ diamonds: -3, paid: 'x', cue: 'x' })), { diamonds: 0, paid: 1, cue: 'x' }, 'the known ones are still cleaned');
 ok('readStash: missing, wrong, negative or huge values take the default or are held');
 
 { // a level-up pays diamonds, by the paid mark, so a crash between the profile and the stash never pays twice or loses them
