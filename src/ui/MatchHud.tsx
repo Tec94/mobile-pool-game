@@ -11,6 +11,7 @@ import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint } from '../theme';
 import { banner, clockText, fresh, type Plate, plates, strip } from './hud';
 import { BallArt, num, Slab, Txt, TYPE } from './slab';
+import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
 import { NICK } from '../tournament/bracket';
 import { Glyph } from './Glyph';
@@ -20,7 +21,7 @@ import { useFrame } from './shell';
 import { DropTile, type TileDrop } from './loot/DropTile';
 import { Mark } from './loot/icons';
 import { GOLD } from './loot/marks';
-import { bump, Dust, eo, EZ, fmt, jump, keys, mix, Num, pressY, seg, useBeats, useClock, useReached } from './loot/play';
+import { bump, Dust, eo, EZ, jump, keys, mix, Num, pressY, seg, useBeats, useClock, useReached } from './loot/play';
 import { results, SKIP_GUARD } from './loot/timeline';
 
 const RED = BALLS[2]; // fouls reuse the three-ball red (Quiet Slate)

@@ -12,7 +12,7 @@ type Ease = (x: number) => number;
 const bz = (c: readonly number[]) => Easing.bezierFn(c[0], c[1], c[2], c[3]);
 const lin: Ease = x => { 'worklet'; return x; };
 export const EZ = { out: bz(CURVE.out), inout: bz(CURVE.inout), fall: bz(CURVE.fall), rise: bz(CURVE.rise), coin: bz(CURVE.coin), lin };
-export const eo = (k: number) => { 'worklet'; return 1 - (1 - k) ** 3; }; // a count's ease-out cubic
+export const eo = (k: number) => { 'worklet'; return 1 - (1 - Math.min(1, Math.max(0, k))) ** 3; }; // a count's ease-out cubic, its progress clamped to 0..1
 
 // The eased share of the segment [at, at + d] the clock is at: 0 before it, 1 after it.
 export const seg = (t: number, at: number, d: number, ease: Ease = lin) => { 'worklet'; return t <= at ? 0 : t >= at + d ? 1 : ease((t - at) / d); };
@@ -35,14 +35,6 @@ export const bump = (t: number, ats: readonly number[], from = 1.15, d = BUMP) =
   let s = 1;
   for (const a of ats) if (t >= a && t < a + d) s = mix(EZ.out((t - a) / d), from, 1);
   return s;
-};
-// 12480 -> 12,480, in a worklet (no toLocaleString there).
-export const fmt = (x: number) => {
-  'worklet';
-  const s = String(Math.round(Math.abs(x)));
-  let o = '';
-  for (let i = 0; i < s.length; i++) o += (i && (s.length - i) % 3 === 0 ? ',' : '') + s[i];
-  return (x < 0 ? '-' : '') + o;
 };
 
 // A clock running to `to` in d ms, linear. Never cut short by reduced motion: the scene's own reduced plan is the fades.
@@ -107,11 +99,12 @@ function Speck({ t, at, i, n, far, color, dir }: { t: SharedValue<number>; at: n
 
 const Input = Animated.createAnimatedComponent(TextInput);
 // A number that changes every frame (a count, the XP label): text = a worklet of the clock. A non-editable input takes
-// new text without a render; its width is fixed, so nothing beside it moves. Hidden from a screen reader: the row says it.
+// new text without a render; its width is fixed, so nothing beside it moves. Hidden from a screen reader (aria-hidden on
+// web): its row or chip carries the label. text takes the clock only: it also gives the first frame in render.
 export function Num({ t, text, style }: { t: SharedValue<number>; text: (t: number) => string; style: StyleProp<TextStyle> }) {
   const props = useAnimatedProps(() => ({ text: text(t.get()) }) as object);
   return <Input editable={false} focusable={false} pointerEvents="none" caretHidden maxFontSizeMultiplier={1} underlineColorAndroid="transparent" accessibilityElementsHidden
-    importantForAccessibility="no" defaultValue={text(0)} animatedProps={props} style={[styles.num, style]} />;
+    importantForAccessibility="no" aria-hidden defaultValue={text(0)} animatedProps={props} style={[styles.num, style]} />;
 }
 
 const styles = StyleSheet.create({

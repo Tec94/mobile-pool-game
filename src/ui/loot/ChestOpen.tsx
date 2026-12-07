@@ -16,7 +16,8 @@ import { Chip, Slab, Txt } from '../slab';
 import { DropTile } from './DropTile';
 import { caseLayer, type CaseLayer, Mark } from './icons';
 import { CASE, CASES } from './marks';
-import { bump, buzz, Dust, eo, EZ, fmt, held, jump, keys, mix, Num, pressY, run, seg, useBeats, useClock, useReached } from './play';
+import { bump, buzz, Dust, eo, EZ, held, jump, keys, mix, Num, pressY, run, seg, useBeats, useClock, useReached } from './play';
+import { fmt } from '../count';
 import { claim, CUE, DIM, LIFT, relight, reveal } from './timeline';
 
 const CW = 240, K = CW / CASE.w, CH = CASE.h * K, ZOOM = 1.3; // the case box; a new cue is laid out at 1.3x, so it is crisp when big
