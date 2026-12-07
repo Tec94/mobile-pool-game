@@ -50,6 +50,6 @@ test('a ranked result reads as the tier and the change through it, a promotion o
   assert.equal(ratedLine(1500, [1490, 1562], 0), 'Silver · 60% (−6%)');
   assert.deepEqual([ratedLine(2100, [2112, 0], 0), ratedLine(2100, [2090, 0], 0)], ['Master (up)', 'Master (down)']);
   assert.equal(ratedLine(1500, null, 0), 'Rating the match…');
-  assert.equal(ratedLine(1500, false, 0), 'Not rated: you two had a rated match today.');
+  assert.equal(ratedLine(1500, false, 0, 9), 'Not rated: you two had a rated 9-ball match today.', 'the pair cap is a game\'s');
   assert.equal(ratedLine(1500, [1499.5, 0], 0), 'Silver · 66% (−0%)', 'a loss under 1% keeps its sign');
 });

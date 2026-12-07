@@ -531,7 +531,7 @@ export function Game({ net, friend = true, again, set, change, ai = -1, unrated,
           score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? moved.current : ''}>
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
           {net && !done && <ShotClock clock={net.net.clock} async={net.net.async} />}{/* the break's clock runs while this card is up */}
-          {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat)}</Text>}{/* the season points (#256) once the server has rated it */}
+          {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat, game)}</Text>}{/* the season points (#256) once the server has rated it */}
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {paid && <PayRow label={!vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match'} xp={paid.match.xp} coins={paid.match.coins} twice={!!paid.chalk} />}
           {paid && (vs || net) && <PayRow label="Shots" xp={paid.shots.xp} coins={paid.shots.coins} />}

@@ -26,7 +26,7 @@ export function Quick({ back, live, ai, ranked = 0, pick }: { back: () => void; 
         {q.say ? <Txt accessibilityRole="alert" style={styles.say}>{q.say}</Txt> : <>
           <Txt accessibilityRole="header" style={TYPE.title}>Finding a player…</Txt>
           <Txt style={styles.line}>{`${clock} · ${ranked || 8}-ball, race to 1. Players near your ${ranked ? 'rating' : 'level'} first, then anyone.`}</Txt>
-          {!!ranked && <Txt style={styles.line}>{`Season ${seasonOf(Date.now())} · rated, equal cues. A pair is rated once a day.`}</Txt>}
+          {!!ranked && <Txt style={styles.line}>{`Season ${seasonOf(Date.now())} · rated, equal cues. A pair is rated once a day in each game.`}</Txt>}
         </>}
         {/* Out of date: the update is the way back online, so it leads and the AI match is the lesser choice. */}
         {q.error === 'version' ? <>

@@ -55,10 +55,10 @@ export function inTier(pts: number) {
 // Season points as the app shows them: the tier and how far through it ("Gold · 41%").
 export const shownPts = (pts: number) => { const p = inTier(pts); return p === null ? tierOf(pts) : `${tierOf(pts)} · ${p}%`; };
 // A ranked result for the player in seat (from = their points as the match began; rated = match.ts Net rated): the tier
-// and the change through it, or a promotion or a demotion.
-export function ratedLine(from: number, rated: [number, number] | false | null, seat: number) {
+// and the change through it, or a promotion or a demotion. game: unrated says whose pair cap it was (#264).
+export function ratedLine(from: number, rated: [number, number] | false | null, seat: number, game: 8 | 9) {
   if (rated === null) return 'Rating the match…';
-  if (!rated) return 'Not rated: you two had a rated match today.';
+  if (!rated) return `Not rated: you two had a rated ${game}-ball match today.`;
   const to = rated[seat], tier = tierOf(to);
   if (tier !== tierOf(from)) return `${to > from ? 'Promoted to' : 'Down to'} ${shownPts(to)}`;
   const was = inTier(from), now = inTier(to);
