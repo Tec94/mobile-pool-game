@@ -67,12 +67,13 @@ export function gain(p: Profile, pay: Pay) {
 }
 
 // The level line of the results card, one line so a level-up makes the card no taller: the level and the XP into
-// it, or the level-up with its coins and diamonds and the cue the level gave (the last one, if a jump passed two).
-export function levelNote({ profile, from, to, bonus }: ReturnType<typeof gain>) {
-  const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '';
-  if (to === from) return [`Level ${level}`, xp].filter(Boolean).join(' · ');
+// it, or the level-up with its coins and the cue the level gave (the last one, if a jump passed two). diamonds = what the
+// pay added to the stash (progress.ts award): said when there are any, level-up or not.
+export function levelNote({ profile, from, to, bonus, diamonds = 0 }: ReturnType<typeof gain> & { diamonds?: number }) {
+  const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '', d = diamonds > 0 && `+${diamonds} ◆`;
+  if (to === from) return [`Level ${level}`, d, xp].filter(Boolean).join(' · ');
   const got = LEVEL_CUES.filter(([, at]) => from < at && to >= at).pop();
-  return [`Level ${to}! +${bonus} coins`, `+${(to - from) * LEVEL_DIAMONDS} ◆`, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
+  return [`Level ${to}! +${bonus} coins`, d, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
 }
 
 // A cue with a price that is not owned, for at most the coins there are. Anything else leaves the profile as it is.
