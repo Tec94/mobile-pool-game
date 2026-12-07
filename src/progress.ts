@@ -1,7 +1,7 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
 import { cupOwe, type FeatId, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
-import { cueStats, levelUp, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
+import { cueBonus, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
 import type { Stat } from './progress/cues';
 import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { levelPay, type Stash } from './progress/stash';
@@ -63,6 +63,8 @@ export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
 export const awardLive = (pay: Pay) => award(pay, profile().cue);
 // The player's own cue as it plays now, at its level.
 export const ownStats = (id: CueId) => cueStats(profile(), stash(), id);
+// The pay bonus of the player's own cue at its level, for a match against the AI (pay.ts settle).
+export const ownBonus = (id: CueId) => cueBonus(stash(), id);
 // The Maxxed's pick, saved when it is made: the next rack, the lessons and the cue's card show it. false = not saved.
 export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === pick || keep({ ...p, maxxed: pick }); }
 // Give a cue and save. Learn calls this with 'surveyor' at 10 lessons (route: the 10th was just passed) and at launch.

@@ -77,3 +77,9 @@ export function piecesIn(p: Profile, s: Stash, routed: CueId[], cue?: CueId, xp 
 }
 export const piecesNote = ({ got, coins }: Pick<ReturnType<typeof piecesIn>, 'got' | 'coins'>) =>
   [...(Object.entries(got) as [CueId, number][]).map(([id, n]) => `${CUES[id].name} +${n} piece${n > 1 ? 's' : ''}`), coins > 0 && `+${coins} coins for pieces`].filter(Boolean).join(' · ');
+// The pay bonus of a cue's levels, in percent of XP and coins (levels.bonusRule: pay.ts settle applies it).
+export function cueBonus(s: Pick<Stash, 'levels'>, id: CueId) {
+  const b = { xp: 0, coins: 0 };
+  for (const l of passed(id, cueLevel(s, id))) if (l.type === 'xp' || l.type === 'coins') b[l.type] += l.value;
+  return b;
+}

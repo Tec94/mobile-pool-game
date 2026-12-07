@@ -255,6 +255,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const twice = settle(l, { tier: 2, won: true, early: false }, (won, p) => (won ? p : { xp: 0, coins: 0 }));
   eq([twice.chalk, twice.total], [m, { xp: 2 * m.xp + 14, coins: 2 * m.coins + 7 }], 'chalk on a win: the match pay twice, the shots once');
   eq(settle(l, { tier: 2, won: false, early: false }, () => ({ xp: 0, coins: 0 })).chalk, null, 'chalk that paid nothing is no line');
+  // a cue level's pay bonus (levels.ts cueBonus): on the whole pay, floored, as its own line
+  const plain = settle(l, { tier: 2, won: true, early: false }, (won, p) => p), b = settle(l, { tier: 2, won: true, early: false, bonus: { xp: 17, coins: 7 } }, (won, p) => p);
+  eq([plain.total, b.cue, b.total], [{ xp: 254, coins: 167 }, { xp: 43, coins: 11 }, { xp: 297, coins: 178 }], 'XP +17% (43.18), coins +7% (11.69), floored, the chalk included');
+  eq([plain.cue, settle(l, { tier: 2, won: true, early: false, bonus: { xp: 0, coins: 0 } }).cue], [undefined, undefined], 'no bonus: no line');
   eq(settle(l, { tier: 2, won: false, early: true }).match, { xp: 0, coins: 0 }, 'an early 8 pays no match pay');
   ok('ledger: shots, fouls, own balls and Fresh Chalk');
 }

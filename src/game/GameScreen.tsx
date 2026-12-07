@@ -25,7 +25,7 @@ import { hustler, matchFeats, newLedger, online, type Pay, rackOver, settle, typ
 import { fits, type Snap } from '../tournament/snap';
 import { type TourMatch as TM } from '../tournament/match';
 import { DRAG, nearest, rollOut, swing, TAP_MS, tapAim, wrap } from '../shot/aim';
-import { award, awardLive, featsDone, matchLeft, matchOpen, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
+import { award, awardLive, featsDone, matchLeft, matchOpen, ownBonus, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone } from '../progress';
 import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
@@ -208,7 +208,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       if (net && score.current[s.winner] === race && !end.current) payLive(s);
       if (score.current[s.winner] === race && !net) {
       const pp = vs ? null : passPlayPay(dayKey(new Date()), s.early ? 'an early 8' : s.foul ? 'a foul' : ''); // the 8 down early, or the last shot a foul: three in a row, the 8 down or off the table on one
-      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, racks: score.current[0] }, chalk) // only an early 8 pays nothing
+      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, racks: score.current[0], bonus: ownBonus(own) }, chalk) // only an early 8 pays nothing
         : { match: pp!.pay, shots: { xp: 0, coins: 0 }, chalk: null, total: pp!.pay, note: pp!.note };
       // A tournament saves the result, then pays it (with any prize) marked in the profile: tour.done.
       if (tour) { const p = tour.prize(s.winner === 0); prize.current = p && (p.xp || p.coins) ? p : null; }
@@ -536,6 +536,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {paid && <PayRow label={!vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match'} xp={paid.match.xp} coins={paid.match.coins} twice={!!paid.chalk} />}
           {paid && (vs || net) && <PayRow label="Shots" xp={paid.shots.xp} coins={paid.shots.coins} />}
+          {paid?.cue && <PayRow label="Cue level" xp={paid.cue.xp} coins={paid.cue.coins} />}{/* the own cue's level bonus, against the AI only */}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {!!paid?.got && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}

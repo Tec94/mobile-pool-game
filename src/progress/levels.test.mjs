@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { NEW } from './profile.ts';
 import { readStash } from './stash.ts';
-import { addPieces, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote, playPieces, statsAt } from './levels.ts';
+import { addPieces, cueBonus, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote, playPieces, statsAt } from './levels.ts';
 const eq = assert.deepStrictEqual;
 const at = (levels, more = {}) => ({ ...readStash(null), levels, ...more });
 
@@ -74,4 +74,10 @@ test('a pay\'s pieces: the routes passed with the cue owned, then the cue in han
   eq(piecesNote(piecesIn(p, at({}), [], 'house', 300)), 'House Cue +1 piece', 'one piece');
   const none = piecesIn(p, at({}), [], undefined, 900);
   eq([none.profile, piecesNote(none)], [p, ''], 'no cue in hand (a lesson): no pieces');
+});
+
+test('pay bonus: the XP and coins levels up to the cue\'s own add up; a trick level grants nothing yet', () => {
+  eq([cueBonus(at({}), 'house'), cueBonus(at({ house: 4 }), 'house'), cueBonus(at({ house: 10 }), 'house')], [{ xp: 0, coins: 0 }, { xp: 5, coins: 0 }, { xp: 17, coins: 7 }], 'House Cue: +5% XP at 4; 17% XP and 7% coins at 10');
+  eq([cueBonus(at({ ironwood: 9 }), 'ironwood'), cueBonus(at({ ironwood: 10 }), 'ironwood')], [{ xp: 7, coins: 7 }, { xp: 7, coins: 7 }], 'the Ironwood\'s level 10 is its Hammer dial: no bonus, and no stat');
+  eq(statsAt('ironwood', 10), statsAt('ironwood', 9), 'the trick level changes no stat');
 });
