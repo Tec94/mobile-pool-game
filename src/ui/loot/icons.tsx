@@ -27,11 +27,11 @@ export const caseLayer = (id: CaseId, layer: CaseLayer, size: number) => {
   const p = caseParts(id), parts = layer === 'latch0' || layer === 'latch1' ? p.latch[+layer[5]] : p[layer];
   return parts ? uriOf(`case ${id} ${layer}`, size, parts, 96, 76) : null;
 };
-// Closed: the lid, its latches and the base's lip, on the lower half of the box (y 36 to 76). Open: the inside of the lid
-// behind the base, on the whole box.
+// Shut: the base, the lid over it and its latches, cropped to CASE.shut. Open: the inside of the lid behind the base,
+// cropped to CASE.open.
 export const CaseArt = ({ id, size, open }: { id: CaseId; size: number; open?: boolean }) => { const p = caseParts(id);
-  return open ? <Pic uri={uriOf(`case ${id} open`, size, [...p.inside, ...p.base], 96, 76)} w={size} h={size * 76 / 96} />
-    : <Pic uri={uriOf(`case ${id} shut`, size, [p.base[0], ...p.lid, ...p.latch.flat()], 96, 40, '', 36)} w={size} h={size * 40 / 96} />; };
+  return open ? <Pic uri={uriOf(`case ${id} open`, size, [...p.inside, ...p.base], 96, 56, '', 12)} w={size} h={size * 56 / 96} />
+    : <Pic uri={uriOf(`case ${id} shut`, size, [...p.base, ...p.lid, ...p.latch.flat()], 96, 32, '', 36)} w={size} h={size * 32 / 96} />; };
 
 export const TabIcon = ({ id, size, color }: { id: keyof typeof TABS; size: number; color: string }) => <Pic uri={uriOf(`tab ${id}`, size, TABS[id], 24, 24, color)} w={size} />;
 export const VenueMark = ({ i, size, color }: { i: number; size: number; color: string }) => <Pic uri={uriOf(`venue ${i}`, size, VENUES[i].parts, 48, 48, color)} w={size} />;

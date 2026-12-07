@@ -161,13 +161,13 @@ for (const land of [true, false]) for (const [k, art] of ['sixseven', 'marble'].
       if (sw) { paint.setStyle(1); paint.setStrokeWidth(sw); paint.setStrokeCap(1); paint.setStrokeJoin(1); }
       c.save(); if (sh) c.translate(...sh); c.drawPath(Skia.Path.MakeFromSVGString(d), paint); c.restore(); }
     c.restore(); };
-  const shut = p => [p.base[0], ...p.lid, ...p.latch.flat()];
+  const shut = p => [...p.base, ...p.lid, ...p.latch.flat()];
   c.drawColor(Skia.Color(C.menu)); c.scale(dpr, dpr);
   const rows = [...Object.entries(MARKS), ['piece', piece()], ...RARITY.map((t, r) => ['piece', piece([t.face, t.lip], t.ink), t.lip])];
   const cream = Skia.Paint(); cream.setColor(Skia.Color(CREAM[0])); c.drawRect(Skia.XYWHRect(156, 4, 52, rows.length * 52), cream);
   rows.forEach(([id, parts, lip], i) => { [13, 20, 24, 48].reduce((x, s) => (put(parts, s, x, 8 + i * 52), x + s + 12), 8);
     put(ringed(id, parts, lip), 13, 162, 8 + i * 52); put(ringed(id, parts, lip), 20, 182, 8 + i * 52); });
-  Object.keys(CASES).forEach((id, i) => { const p = caseParts(id); put(shut(p), 132, 222, 8 + i * 112, 96, 36); put([...p.inside, ...p.base], 132, 366, 8 + i * 112, 96); put(shut(p), 44, 510, 8 + i * 112, 96, 36); });
+  Object.keys(CASES).forEach((id, i) => { const p = caseParts(id); put(shut(p), 132, 222, 8 + i * 112, 96, 36); put([...p.inside, ...p.base], 132, 366, 8 + i * 112, 96, 12); put(shut(p), 44, 510, 8 + i * 112, 96, 36); });
   Object.values(TABS).forEach((parts, i) => put(parts, 24, 222 + i * 36, 350, 24)); VENUES.forEach((v, i) => put(v.parts, 48, 222 + (i % 3) * 60, 390 + (i / 3 | 0) * 60));
   writeFileSync(`${out}/loot.png`, surface.makeImageSnapshot().encodeToBytes()); console.log('loot'); }
 // 18. the app icon, written to assets/: the 8 ball as the app draws it, on the cloth under the lamp. `felt` off leaves
