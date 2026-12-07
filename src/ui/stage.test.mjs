@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, panelWidth, stage } from './stage.ts';
+import { fitGrid, panelWidth, snap, stage } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -57,4 +57,12 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
     assert.ok(g.cols * g.w + (g.cols - 1) * 8 <= w && g.rows * lesson(g.w) + (g.rows - 1) * 13 <= h && g.cols * g.rows >= 13, `${w} x ${h}: the grid fits its room`);
   }
   ok('the grid');
+}
+{ // whole device pixels
+  for (const k of [1, 2, 3, 942 / 852, 1280 / 852 * 2, 1.5 * 3]) for (const len of [2, 14.2, 16.3, 0.1]) {
+    const v = snap(len, k), px = v * k;
+    assert.ok(Math.abs(px - Math.round(px)) < 1e-9 && px >= 1 && (len * k < 1 || Math.abs(v - len) <= 0.5 / k), `${len} pt at ${k} px/pt: ${v}`);
+  }
+  eq([snap(14.2, 1), snap(14.2, 2), snap(14.2, 3)], [14, 14, 14 + 1 / 3], 'a 14.2 pt block: 14 px on a 1x screen, 28 on 2x, 43 on 3x');
+  ok('whole device pixels');
 }

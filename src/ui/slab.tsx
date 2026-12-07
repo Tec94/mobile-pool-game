@@ -2,9 +2,10 @@
 // moves the face down onto the lip, at once: no scale, no fade. Keys, chips, tiles and panels are slabs.
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
-import { Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
+import { PixelRatio, Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
 import { BALLS, C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { tap } from '../sound/play';
+import { snap } from './stage';
 
 const PRESS = 3; // pt the face moves down when pressed
 const SLOP = { top: 9, bottom: 9, left: 7, right: 7 }; // a 34 x 36 pt key or a 26 x 30 pt chip (the back chip) still takes a 44 pt touch each way
@@ -93,10 +94,13 @@ export function BallArt({ n, size, label }: { n: number; size: number; label?: s
 
 // value of 10 as blocks, gold filled: a cue stat against the absolute top.
 // tuned = how many of the value's blocks are tuning points: gold too (they are owned), ringed in chalk.
+// Blocks and gaps are whole pixels of the screen, so every block draws the same width. On a scaled web stage the
+// browser snaps a box to the stage's own pixels before it scales the stage, so those are the pixels to snap to there.
 export function Blocks({ value, max = 10, width = 200, tuned = 0 }: { value: number; max?: number; width?: number; tuned?: number }) {
+  const k = PixelRatio.get(), gap = snap(2, k), bw = snap((width - (max - 1) * 2) / max, k);
   return (
-    <View style={[styles.blocks, { width }]}>
-      {Array.from({ length: max }, (_, i) => <View key={i} style={[styles.block, i < value && { backgroundColor: C.gold }, i < value && i >= value - tuned && styles.tunedBlock]} />)}
+    <View style={[styles.blocks, { width: max * bw + (max - 1) * gap, gap }]}>
+      {Array.from({ length: max }, (_, i) => <View key={i} style={[styles.block, { width: bw }, i < value && { backgroundColor: C.gold }, i < value && i >= value - tuned && styles.tunedBlock]} />)}
     </View>
   );
 }
@@ -123,9 +127,9 @@ const styles = StyleSheet.create({
   chip: { minHeight: 26, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 }, // centred: the 30 pt back chip's glyph overflows its padding evenly
   chipText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
   disc: { position: 'absolute', left: 0, top: 0 },
-  blocks: { flexDirection: 'row', gap: 2 },
+  blocks: { flexDirection: 'row' },
   tunedBlock: { borderWidth: 1.5, borderColor: C.chalk },
-  block: { flex: 1, height: 10, borderRadius: 1, backgroundColor: C.chalk + '1F' },
+  block: { height: 10, borderRadius: 1, backgroundColor: C.chalk + '1F' },
   track: { height: 9, borderRadius: 2, backgroundColor: C.chalk + '1F', overflow: 'hidden' },
   fill: { height: '100%', backgroundColor: C.gold },
 });
