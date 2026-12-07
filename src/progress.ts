@@ -33,13 +33,15 @@ const keepStash = (s: Stash) => { if (!saveStash(s)) return false; bag = s; retu
 export function resetProfile() { damagedSaves(); damaged = bagHurt = false; return keepStash(bag!) && keep(me!); }
 // Add the pay and save. cue = the player's own cue played for it (not a matched cue), which earns the XP as mastery.
 // Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card, and saved:
-// false = none of it was kept, so the card must not show it.
+// false = none of it was kept, so the card must not show it. A level's diamonds can stay owed with saved true: the
+// stash's paid mark pays them at the next pay.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
 // A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
   const was = profile(), g = gain(was, pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null, s = levelPay(stash(), g.from, g.to);
-  const { saved } = payOnce(then(m ? m.profile : g.profile), was, keep, () => (s === stash() ? null : { saved: keepStash(s) }));
+  // saved = the pay is held: when the profile cannot go back either, it is on disk, and its caller must not pay its record again.
+  const saved = payOnce(then(m ? m.profile : g.profile), was, keep, () => (s === stash() ? null : { saved: keepStash(s) })).hold !== was;
   return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved };
 }
 // A live match's pay (#253): the mastery XP goes to the cue the player holds, whatever stats the match played.

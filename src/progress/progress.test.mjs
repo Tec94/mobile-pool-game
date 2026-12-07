@@ -484,7 +484,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const disk = new Map(); globalThis.__DEV__ = false; globalThis.__disk = disk;
   const fake = `export const Paths = { document: '' }; const d = globalThis.__disk;
     export class File { constructor(_, n) { this.n = n } get exists() { return d.has(this.n) } textSync() { if (!d.has(this.n)) throw Error('none'); return d.get(this.n) }
-      writeSync(t) { if (globalThis.__fail === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
+      writeSync(t) { const f = globalThis.__fail; if (typeof f === 'function' ? f(this.n) : f === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
   const { registerHooks } = await import('node:module');
   registerHooks({ resolve: (s, c, next) => (s === 'expo-file-system' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true }
     : next(/^\.\.?\//.test(s) && !/\.(ts|mjs|js)\b/.test(s) ? `${s}.ts` : s, c)) }); // src/progress.ts imports without the extension, as the app does
@@ -557,5 +557,13 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const b = await app();
   eq([b.award({ xp: 10, coins: 0 }).saved, onDisk()], [true, [510, { diamonds: 10, paid: 3 }]], 'the next pay pays the level the crash left owed');
   eq([b.award({ xp: 10, coins: 0 }).saved, onDisk()[1]], [true, { diamonds: 10, paid: 3 }], 'and never again');
+  globalThis.__fail = 'profile.new.json';
+  const first = b.award({ xp: 300, coins: 0 }); // level 4
+  eq([first.saved, onDisk()], [false, [520, { diamonds: 10, paid: 3 }]], 'the profile is saved first: when it fails, the stash is not written either');
+  let writes = 0; globalThis.__fail = n => n === 'stash.new.json' || (n === 'profile.new.json' && ++writes > 1); // the stash fails, then putting the profile back fails too
+  const both = b.award({ xp: 300, coins: 0 });
+  eq([both.saved, b.profile().xp, onDisk()], [true, 820, [820, { diamonds: 10, paid: 3 }]], 'the profile cannot go back: its pay is held and said saved (or the caller pays its record again); the level\'s diamonds stay owed');
+  globalThis.__fail = undefined;
+  eq([b.award({ xp: 1, coins: 0 }).saved, onDisk()[1]], [true, { diamonds: 15, paid: 4 }], 'and go out at the next pay');
   ok('a level-up\'s diamonds are saved with its pay, once');
 }
