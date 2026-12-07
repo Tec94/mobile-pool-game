@@ -2,7 +2,7 @@ import { Image } from 'react-native';
 import type { CaseId, Rarity } from '../../progress/loot';
 import { RARITY } from '../../theme';
 import { draw } from '../Glyph';
-import { CASE, caseParts, MARKS, open, type Part, piece, ringed, shown, shut, TABS, VENUES } from './marks';
+import { CASE, caseParts, MARKS, open, type Part, piece, points, ringed, shown, shut, TABS, UP, VENUES } from './marks';
 
 // The loot marks (marks.ts) as images, drawn once per mark, size and colour by Glyph's draw. Decorative: the chip or
 // row they sit in carries the name. A null fill takes color.
@@ -15,12 +15,16 @@ const Pic = ({ uri, w, h = w }: { uri: string | null; w: number; h?: number }) =
 // ring: on a light face (cream, gold), the lip colour all round the mark.
 export const Mark = ({ id, size, ring }: { id: keyof typeof MARKS; size: number; ring?: boolean }) =>
   <Pic uri={uriOf(`${id} ${ring ? 'ring' : ''}`, size, ring ? ringed(id, MARKS[id]) : MARKS[id])} w={size} />;
-// Piece, caseLayer and CaseArt: only the gallery uses them today; the rarity slot, drop tiles and the case reveal will.
-// No rarity: the plain cue piece; 0 to 3: the wild piece of that tier, ringed in its own lip.
-export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; ring?: boolean }) => {
-  const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], r.ink) : piece();
-  return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring ? 'ring' : ''}`, size, ring ? ringed('piece', parts, r?.lip) : parts)} w={size} />;
+// No rarity: the plain cue piece; 0 to 3: the wild piece of that tier. ring: true = ringed in its own lip (a wild
+// piece: its tier's lip, 6.4 wide to show outside its chalk keyline), a colour = ringed in that colour.
+export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; ring?: boolean | string }) => {
+  const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], true) : piece();
+  return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring || ''}`, size, ring ? ringed('piece', parts, typeof ring === 'string' ? ring : r?.lip, r ? 6.4 : undefined) : parts)} w={size} />;
 };
+// The tier as four cue points, size pt wide (a 26 x 12 box): chalk on a dark plate, the tier's ink on its band.
+export const Points = ({ rarity, color, size = 26 }: { rarity: Rarity; color: string; size?: number }) =>
+  <Pic uri={uriOf(`points ${rarity}`, size, points(rarity, color), 26, 12, color)} w={size} h={size * 12 / 26} />;
+export const UpMark = ({ color }: { color: string }) => <Pic uri={uriOf('up', 10, UP, 12, 8, color)} w={10} h={10 * 8 / 12} />;
 
 // One layer of a case on the whole CASE box, size pt wide, for a case that moves its layers apart: lay each image out at
 // width x height, all at the same place. A soft case has one latch (the zip's pull), so its latch1 is null.
