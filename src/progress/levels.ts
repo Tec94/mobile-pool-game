@@ -90,9 +90,8 @@ export function cueBonus(s: Pick<Stash, 'levels'>, id: CueId) {
 }
 // The pieces from level `from` to level `to`.
 const piecesBetween = (id: CueId, from: number, to: number) => LEVELS.piecesToLevel[rarity(id)].slice(from - 1, to - 1).reduce((a, b) => a + b, 0);
-// The move from the old tuning (mastery.ts, in the profile) into cue levels, once (economy.ts MIGRATION, v1, with the
-// review's rules: paid steps back in full on a cue whose levels give no stat, and the bank held at the pieces to level
-// 10). Per cue: the level of its paid steps, the coins they cost over that level's, and a bank of pieces (its cue XP, or
+// The move from the old tuning (mastery.ts, in the profile) into cue levels, once (economy.ts MIGRATION: paid steps back
+// in full on a cue whose levels give no stat, and the bank held at the pieces to level 10). Per cue: the level of its paid steps, the coins they cost over that level's, and a bank of pieces (its cue XP, or
 // the pieces of the points it earned and never paid for, whichever is more). A level already higher stays, and the bank
 // adds to its pieces. coins = the coins back, added to the profile; notice = a stat came out lower than it was (the total
 // never does). null = moved already, or nothing to move: no mark, so a mastery pulled from an older app later moves then.
@@ -102,7 +101,7 @@ export function migrate(p: Profile, s: Stash): { profile: Profile; stash: Stash;
   let coins = 0, notice = false, any = false;
   for (const id of Object.keys(p.mastery) as CueId[]) {
     const m = p.mastery[id]!, stats = CUE_LEVELS[id].levels.filter(l => l.type === 'stat').length, paid = stats ? m.paid : 0;
-    const lv = M.level[paid], earned = M.level[Math.min(points(m), stats)], back = stats ? M.back[m.paid] : M.paid[m.paid];
+    const lv = M.level[paid], earned = M.level[Math.min(points(m), stats)], back = (stats ? M.back : M.noStatBack)[m.paid];
     const bank = Math.max(Math.floor(m.xp / M.xpPerPiece[rarity(id)]), piecesBetween(id, lv, earned));
     const to = Math.max(lv, cueLevel(s, id)), own = pieces[id] ?? 0, add = Math.min(bank, Math.max(0, piecesBetween(id, to, LEVELS.max) - own));
     if (to > 1) levels[id] = to;

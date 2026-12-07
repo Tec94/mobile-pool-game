@@ -20,9 +20,10 @@ const cues = Object.fromEntries(Object.entries(E.cues).map(([id, c]) => {
 }));
 const feat = /^(\d+) cues at level (\d+)/.exec(M.feat.now);
 assert(feat, `migration.feat.now: "${M.feat.now}" names no count and level`);
+assert.equal(typeof M.notice, 'string', 'migration.notice: the one-time line is missing');
 const migration = {
-  level: M.level.table, paid: M.refund.paid, back: M.refund.back, xpPerPiece: M.pieces.xpPerPiece,
-  feat: { cues: +feat[1], level: +feat[2] }, ...(typeof M.notice === 'string' && { notice: M.notice }),
+  level: M.level.table, back: M.refund.back, noStatBack: M.refund.noStatBack, xpPerPiece: M.pieces.xpPerPiece,
+  feat: { cues: +feat[1], level: +feat[2] }, notice: M.notice,
 };
 const levels = { max: L.max, unlockPieces: L.unlockPieces, piecesToLevel: L.piecesToLevel, coinsToLevel: L.coinsToLevel, maxedPieceCoins: L.maxedPieceCoins };
 const j = o => JSON.stringify(o);
@@ -36,8 +37,8 @@ export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number
 export const CUE_LEVELS: Record<string, { rarity: 0 | 1 | 2 | 3; base: { power: number; spin: number; aim: number }; levels: Step[] }> = {
 ${Object.entries(cues).map(([id, c]) => `  ${id}: ${j(c)},`).join('\n')}
 };
-// From tuning to cue levels: the level of n paid steps (level[n]), the coins they cost (paid[n]) and the coins back
-// (back[n]), the cue XP of one piece per rarity, and the feat that took Tuningmaxxing's place.${migration.notice ? ' notice: the one-time line.' : ''}
-export const MIGRATION: { level: number[]; paid: number[]; back: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice?: string } = ${j(migration)};
+// From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
+// levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
+export const MIGRATION: { level: number[]; back: number[]; noStatBack: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice: string } = ${j(migration)};
 `);
 console.log(`wrote ${out} from economy.json v${E.v}`);
