@@ -1,4 +1,4 @@
-// The loot kit v7 (/mnt/project-files/loot-kit/proto/v7/kit.mjs): every mark as flat SVG path parts. Pure data, so
+// The loot kit v8 (/mnt/project-files/loot-kit/proto/v8/kit.mjs): every mark as flat SVG path parts. Pure data, so
 // src/ui/loot/marks.test.mjs and scripts/ball-frames.mjs read it; src/ui/loot/icons.tsx draws it.
 // A part = [d, fill (null = the colour asked for), stroke width (0 = filled), [dx, dy] shift, min size, max size]:
 // drawn when min <= size in pt < max.
