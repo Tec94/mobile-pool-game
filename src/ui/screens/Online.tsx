@@ -8,9 +8,10 @@ import { MOVED, MOVED_YOUNG } from '../../account/signin';
 import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
 import { Boards } from './Boards';
+import { Cups } from './Cups';
 import { Friends } from './Friends';
 import { Quick } from './Quick';
-import { step, type Local } from '../../online/profile';
+import { DELETED, step, type Local } from '../../online/profile';
 import { type Me, TERMS, type Week } from '../../online/protocol';
 import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
@@ -23,7 +24,7 @@ const RULES = [
   'Names and chat are checked automatically. You can report and block any player.',
   'Only an age group is kept. Under 13, other players see a made-up name.',
 ];
-const MODES: [string, Paint][] = [['Quick', MODE.pass], ['Ranked', MODE.tour], ['Friends', MODE.cues], ['Games', MODE.learn], ['Boards', MODE.daily]];
+const MODES: [string, Paint][] = [['Quick', MODE.pass], ['Ranked', MODE.tour], ['Cups', MODE.scenarios], ['Friends', MODE.cues], ['Games', MODE.learn], ['Boards', MODE.daily]];
 const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 // A name's width in ems of the display font, by its widest glyphs (W 1.0, N 0.79, b 0.65): the size that fits it on one
 // line is worked out, since adjustsFontSizeToFit does nothing on the web.
@@ -31,22 +32,23 @@ const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none): the Friends screen opens with it once the
 // first run is done; took = it is in the add field, so a later visit does not open Friends again. playWeek = the Boards
-// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play the
-// quick queue's unrated AI match.
-export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean) => void; playWeek: (w: Week) => void; weekly: boolean; quickAi: () => void }) {
+// screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play a
+// queue's unrated AI match, in that queue's game (8-ball when none is given). cupped = open on Cups, where a friend cup's match returns (#262).
+export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void }) {
   const { land, side, pad, width } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
-  const [typed, setTyped] = useState(''), at = step(local, me, Platform.OS === 'web');
+  const [typed, setTyped] = useState(''), [agreed, setAgreed] = useState(false), at = step(local, me, Platform.OS === 'web');
   const keep = (l: Local) => { saveLocal(l); setLocal(l); }; // a failed save holds in memory for this visit
   const call = async (name?: string) => {
     setBusy(true); setSay('');
-    const r = await join(local, name); setBusy(false);
-    if (typeof r === 'string') setSay(r); else setMe(r);
+    const r = await join(local, name, agreed); setBusy(false);
+    if (r === DELETED) setLocal(loadLocal()); // deleted on another device: the terms again (join cleared them)
+    else if (typeof r === 'string') setSay(r); else setMe(r);
   };
   // Dropped at a sign-in elsewhere (join got 410): sign in to play on. SignIn asks the age group itself when it is not known.
   const moved = !!cloud.account().merged;
   useEffect(() => { if (at === 'join' && !moved) call(); }, [at, moved]);
-  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly), [quick, setQuick] = useState(false);
+  const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly), [quick, setQuick] = useState(false), [ranked, setRanked] = useState<0 | 8 | 9>(0), [cups, setCups] = useState(cupped);
   useEffect(() => { if (link) setFriends(true); }, [link]);
   useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
@@ -78,7 +80,7 @@ export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick
   if (at === 'terms') return ask('Play online',
     <>{RULES.map(t => <Txt key={t} style={styles.line}>{t}</Txt>)}
       <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={[styles.line, { color: C.gold }]}>Read the terms ›</Txt></>,
-    { label: 'I agree', name: 'I agree to the terms', onPress: () => keep({ ...local, terms: TERMS }) });
+    { label: 'I agree', name: 'I agree to the terms', onPress: () => { setAgreed(true); keep({ ...local, terms: TERMS }); } });
 
   if (at === 'age') return ask('Your age group', <Txt style={styles.line}>Asking your phone for your age group…</Txt>, { label: 'Wait…', onPress: () => {}, off: true, slim: true });
 
@@ -106,13 +108,15 @@ export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick
 
   if (friends && me) return <Friends me={me} code={link} back={() => setFriends(false)} play={live} />;
   if (quick && me) return <Quick back={() => setQuick(false)} live={c => live(c, false)} ai={quickAi} />;
+  if (ranked && me) return <Quick key={ranked} ranked={ranked} pick={setRanked} back={() => setRanked(0)} live={c => live(c, false)} ai={() => quickAi(ranked)} />; // a new game: a new search
+  if (cups && me) return <Cups me={me} back={() => setCups(false)} play={(c, stakes) => live(c, true, stakes)} />;
   if (boards && me) return <Boards back={() => setBoards(false)} play={playWeek} start={weekly ? 'week' : 'daily'} />;
 
   // The hub: the name others see and the public id, each whole on its own line, then the modes.
   // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  // Quick, Friends, Games (the turn-by-turn games, listed on Friends, #254) and Boards open; the rest are still to come.
-  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Friends: setFriends, Games: setFriends, Boards: setBoards };
+  // Quick, Ranked, Cups (#262), Friends, Games (the turn-by-turn games, listed on Friends, #254) and Boards open.
+  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Ranked: on => setRanked(on ? 8 : 0), Cups: setCups, Friends: setFriends, Games: setFriends, Boards: setBoards };
   const tile = ([t, p]: [string, Paint]) => {
     const open = Object.hasOwn(opens, t);
     return (
@@ -130,8 +134,8 @@ export function Online({ go, link, took, live, playWeek, weekly, quickAi }: Pick
           <Txt numberOfLines={1} adjustsFontSizeToFit style={[TYPE.title, { fontSize: size, lineHeight: size + 4 }]}>{me?.name}</Txt>
           <Txt style={styles.pid}>{`#${spaced(me?.pid ?? '')}`}</Txt>
         </View>
-        <View style={[styles.row, { flex: 1 }]}>{MODES.slice(0, 2).map(tile)}</View>
-        <View style={[styles.row, { flex: 1 }]}>{MODES.slice(2).map(tile)}</View>
+        {/* three a row, two in portrait, where three cut "Ranked" and "Friends" */}
+        {(land ? [0, 3] : [0, 2, 4]).map(k => <View key={k} style={[styles.row, { flex: 1 }]}>{MODES.slice(k, k + (land ? 3 : 2)).map(tile)}</View>)}
       </View>
     </Shell>
   );

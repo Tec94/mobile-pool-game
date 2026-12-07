@@ -14,7 +14,7 @@ export const SAY: Record<Fail, string> = {
   size: 'Your save is too large to sync.', bad: 'The server did not take this save.',
   merged: 'That progress moved to a signed-in account. Sign in with that account to get it.', age: 'Sign-in is for players 13 and over.',
   token: 'Sign-in did not finish. Try again.', email: 'Enter your email address.', online: 'Sign-in needs your age group. Go back and try again.',
-  retry: 'Something changed. Try again.', later: 'Too many codes for this email. Try again later.',
+  retry: 'Something changed. Try again.', later: 'Too many codes for this email. Try again later.', gift: 'Wrong or already used code.',
 };
 export const WARN: Paint = [C.warn, '#A33A30']; // the choice that drops progress
 

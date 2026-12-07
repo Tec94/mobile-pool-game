@@ -2,7 +2,7 @@
 // the setup (cup, players, format, rules) and the cup's trophy; with one, the bracket and the next opponent, or how
 // the run ended. The run is the App's: this screen only shows it and asks for a start, a match or an abandon.
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { profile } from '../../progress';
 import { levelOf } from '../../progress/profile';
@@ -10,6 +10,7 @@ import type { Settings } from '../../settings/settings';
 import { CUPS, cupOpen, medalOf, NICK, TELL, nextMatch, type Opts, prize, raceOf, roundName, rounds, type Run, sides, STAKES, stakes } from '../../tournament/bracket';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { Glyph, Trophy } from '../Glyph';
+import { Mark } from '../loot/icons';
 import type { Props } from '../Menus';
 import { Cta, Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
@@ -33,7 +34,7 @@ const n = (x: number) => x.toLocaleString('en-US');
 function Pay({ xp, coins }: { xp: number; coins: number }) {
   return (
     <View style={styles.pay}>
-      <Chip name={`${n(coins)} coins`}><View style={styles.coin} /><Txt style={styles.payText}>{n(coins)}</Txt></Chip>
+      <Chip name={`${n(coins)} coins`}><Mark id="coin" size={14} /><Txt style={styles.payText}>{n(coins)}</Txt></Chip>
       <Slab paint={[C.gold, '#B8901A']} lip={3} radius={3} accessible accessibilityRole="text" accessibilityLabel={`${n(xp)} XP`} face={styles.xp}>
         <Txt style={[styles.payText, { color: C.ink }]}>{`${n(xp)} XP`}</Txt>
       </Slab>
@@ -104,41 +105,54 @@ const won = (run: Run, m: number) => { const r = run.res[m]; return r ? sides(ru
 const ROW = 34, GAP = 2, LINE = 2;
 
 function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { run: Run; again: () => void }) {
-  const { land, side, width, height } = useFrame(), panelW = usePanel(), R = rounds(run.opts.size), next = nextMatch(run);
+  const { land, side, width, height } = useFrame(), panelW = usePanel(), next = nextMatch(run);
   // A tap on a computer player shows how it plays on the card; the card starts on the next opponent.
   const nextFoe = next < 0 ? -1 : sides(run, next).find(i => i !== null && !run.field[i].human) ?? -1, [pick, setPick] = useState<number | null>(null), peek = pick ?? nextFoe;
   // short rows so eight players fit a landscape phone; in portrait taller ones fill the room above the card, title bar and safe area (about 520 pt)
   const row = land ? (height < 430 ? 28 : ROW) : Math.min(56, Math.max(ROW, ((height - 520) / (run.opts.size / 2) - 10) / 2));
-  const BLOCK = 2 * row + GAP, UNIT = BLOCK + 8;
-  const areaW = land ? width - 2 * side - panelW - 16 : width - 2 * side, gapX = land ? 20 : 12, colW = (areaW - (R - 1) * gapX) / R;
-  const x = (r: number) => r * (colW + gapX), mid = (r: number, k: number) => (k + 0.5) * (1 << r) * UNIT - 7;
+  const areaW = land ? width - 2 * side - panelW - 16 : width - 2 * side;
+  const slot = (m: number, s: number, i: number) => {
+    // A forfeit ends short of the race: the winner's box says W/O (walkover), the loser's is blank.
+    const res = run.res[m], walk = !!res && Math.max(...res.score) < raceOf(run.opts.best), mark = res ? (walk ? (res.w === s ? 'W/O' : '–') : String(res.score[s])) : '';
+    const e = run.field[i], you = !!e.human, foe = m === next && !you, lost = !!res && res.w !== s, gold = run.state === 'champion' && m === run.res.length - 1 && you;
+    const paint = you ? CREAM[0] : foe ? MODE.tour[0] : '#EEF2EA14', ink = you ? C.ink : C.chalk;
+    return (
+      <Pressable onPress={you || next < 0 ? undefined : () => { feel(() => Haptics.selectionAsync()); setPick(i); AccessibilityInfo.announceForAccessibility(`${e.name}${e.style ? `, ${NICK[e.style]}: ${TELL[e.style]}` : ''}`); }}
+        accessibilityRole={you || next < 0 ? 'text' : 'button'} accessibilityState={you || next < 0 ? undefined : { selected: peek === i }}
+        accessibilityLabel={`${e.name}${e.style ? `, ${NICK[e.style]}` : ''}${you ? '' : `, rating ${e.rating.toFixed(1)}`}${res ? `, ${walk ? (res.w === s ? 'won by forfeit' : 'forfeited') : res.score[s]}` : ''}${foe ? ', your next opponent' : ''}`}
+        accessibilityHint={you || next < 0 ? undefined : 'Shows how they play'}
+        style={({ pressed }) => [styles.slot, { height: row, backgroundColor: paint, opacity: (lost ? 0.6 : 1) * (pressed && !you && next >= 0 ? 0.8 : 1) }, next >= 0 && peek === i && styles.peek]}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={styles.row}><Txt numberOfLines={1} style={[styles.slotName, { color: ink }]}>{e.name}</Txt>{e.style && <Glyph id={e.style} size={11} color={ink} />}</View>
+          {!you && <Bars rating={e.rating} color={ink} w={8} />}
+        </View>
+        {res && <View style={[styles.score, { backgroundColor: gold ? C.gold : you ? '#16191A1F' : '#0004' }]}><Txt style={[styles.scoreText, { color: gold || you ? C.ink : C.chalk }]}>{mark}</Txt></View>}
+        {!you && next >= 0 && <Txt style={[styles.chev, { color: ink }]}>›</Txt>}{/* a computer player opens on the card */}
+      </Pressable>
+    );
+  };
+  return (
+    <Shell title={cupName(run.opts.cup)} back={() => go('home')} extra={<Trophy medal={medalOf(run)} size={24} />}>
+      <Split panel={<Card run={run} next={next} peek={peek} abandon={abandon} play={playTour} again={again} />}>
+        <Draw size={run.opts.size} w={areaW} row={row} of={m => sides(run, m)} slot={slot} lit={m => { const w = won(run, m); return w !== null && !!run.field[w].human; }} />
+      </Split>
+    </Shell>
+  );
+}
+
+// A bracket's boxes and the lines between rounds, in width w: the round names on top (short in portrait), then each match's two sides,
+// slot(m, s, i) drawing side s of match m (i = its entrant; one not known yet is a dashed box), of(m) giving them.
+// lit(m) = the line on from match m is the player's (cream). The AI cup's and a friend cup's (Cups.tsx) both draw here.
+export function Draw({ size, w, row, of, slot, lit }: { size: number; w: number; row: number; of: (m: number) => (number | null)[]; slot: (m: number, s: number, i: number) => ReactNode; lit: (m: number) => boolean }) {
+  const { land } = useFrame(), R = rounds(size), gapX = land ? 20 : 12, BLOCK = 2 * row + GAP, UNIT = BLOCK + 8, colW = (w - (R - 1) * gapX) / R;
   const names = R === 3 ? (land ? ['Quarterfinal', 'Semifinal', 'Final'] : ['Quarters', 'Semis', 'Final']) : ['Semifinal', 'Final'];
-  const lit = (m: number) => { const w = won(run, m); return w !== null && !!run.field[w].human; }, line = (on: boolean) => ({ backgroundColor: on ? CREAM[0] : C.chalk + '33' });
+  const x = (r: number) => r * (colW + gapX), mid = (r: number, k: number) => (k + 0.5) * (1 << r) * UNIT - 7;
+  const line = (on: boolean) => ({ backgroundColor: on ? CREAM[0] : C.chalk + '33' });
   const parts = [];
-  for (let r = 0; r < R; r++) for (let k = 0; k < run.opts.size >> (r + 1); k++) {
-    const m = matchOf(run.opts.size, r, k), y = mid(r, k) - BLOCK / 2, res = run.res[m];
+  for (let r = 0; r < R; r++) for (let k = 0; k < size >> (r + 1); k++) {
+    const m = matchOf(size, r, k), y = mid(r, k) - BLOCK / 2;
     parts.push(<View key={`m${m}`} style={{ position: 'absolute', left: x(r), top: y, width: colW, gap: GAP }}>
-      {sides(run, m).map((i, s) => {
-        if (i === null) return <View key={s} style={[styles.slot, styles.unknown, { height: row }]} accessible accessibilityLabel="Not decided yet" />;
-        // A forfeit ends short of the race: the winner's box says W/O (walkover), the loser's is blank.
-        const walk = !!res && Math.max(...res.score) < raceOf(run.opts.best), mark = res ? (walk ? (res.w === s ? 'W/O' : '–') : String(res.score[s])) : '';
-        const e = run.field[i], you = !!e.human, foe = m === next && !you, lost = !!res && res.w !== s, gold = run.state === 'champion' && m === run.res.length - 1 && you;
-        const paint = you ? CREAM[0] : foe ? MODE.tour[0] : '#EEF2EA14', ink = you ? C.ink : C.chalk;
-        return (
-          <Pressable key={s} onPress={you || next < 0 ? undefined : () => { feel(() => Haptics.selectionAsync()); setPick(i); AccessibilityInfo.announceForAccessibility(`${e.name}${e.style ? `, ${NICK[e.style]}: ${TELL[e.style]}` : ''}`); }}
-            accessibilityRole={you || next < 0 ? 'text' : 'button'} accessibilityState={you || next < 0 ? undefined : { selected: peek === i }}
-            accessibilityLabel={`${e.name}${e.style ? `, ${NICK[e.style]}` : ''}${you ? '' : `, rating ${e.rating.toFixed(1)}`}${res ? `, ${walk ? (res.w === s ? 'won by forfeit' : 'forfeited') : res.score[s]}` : ''}${foe ? ', your next opponent' : ''}`}
-            accessibilityHint={you || next < 0 ? undefined : 'Shows how they play'}
-            style={({ pressed }) => [styles.slot, { height: row, backgroundColor: paint, opacity: (lost ? 0.6 : 1) * (pressed && !you && next >= 0 ? 0.8 : 1) }, next >= 0 && peek === i && styles.peek]}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <View style={styles.row}><Txt numberOfLines={1} style={[styles.slotName, { color: ink }]}>{e.name}</Txt>{e.style && <Glyph id={e.style} size={11} color={ink} />}</View>
-              {!you && <Bars rating={e.rating} color={ink} w={8} />}
-            </View>
-            {res && <View style={[styles.score, { backgroundColor: gold ? C.gold : you ? '#16191A1F' : '#0004' }]}><Txt style={[styles.scoreText, { color: gold || you ? C.ink : C.chalk }]}>{mark}</Txt></View>}
-            {!you && next >= 0 && <Txt style={[styles.chev, { color: ink }]}>›</Txt>}{/* a computer player opens on the card */}
-          </Pressable>
-        );
-      })}
+      {of(m).map((i, s) => i === null ? <View key={s} style={[styles.slot, styles.unknown, { height: row }]} accessible accessibilityLabel="Not decided yet" /> : <Fragment key={s}>{slot(m, s, i)}</Fragment>)}
     </View>);
     if (r < R - 1) { // the line from this match to the next round's
       const on = lit(m), bx = x(r) + colW, half = gapX / 2, ny = mid(r + 1, k >> 1);
@@ -147,14 +161,10 @@ function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { ru
       if (k % 2 === 0) parts.push(<View key={`n${m}`} style={[styles.abs, line(on || lit(m + 1)), { left: bx + half, top: ny - LINE / 2, width: half, height: LINE }]} />);
     }
   }
-  return (
-    <Shell title={cupName(run.opts.cup)} back={() => go('home')} extra={<Trophy medal={medalOf(run)} size={24} />}>
-      <Split panel={<Card run={run} next={next} peek={peek} abandon={abandon} play={playTour} again={again} />}>
-        <View style={{ height: 14, marginBottom: 10 }}>{names.map((t, r) => <Txt key={t} style={[styles.head, styles.abs, { left: x(r) }]}>{t}</Txt>)}</View>
-        <View style={{ height: (run.opts.size / 2) * UNIT }}>{parts}</View>
-      </Split>
-    </Shell>
-  );
+  return <>
+    <View style={{ height: 14, marginBottom: 10 }}>{names.map((t, r) => <Txt key={t} style={[styles.head, styles.abs, { left: x(r) }]}>{t}</Txt>)}</View>
+    <View style={{ height: (size / 2) * UNIT }}>{parts}</View>
+  </>;
 }
 
 // The panel by the bracket: the next opponent with Play and Abandon, or how the run ended with New cup.
@@ -228,7 +238,6 @@ const styles = StyleSheet.create({
   clockText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.8, ...TYPE.num },
   pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   payText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, ...TYPE.num },
-  coin: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.gold },
   xp: { minHeight: 26, paddingHorizontal: 9, justifyContent: 'center' },
   bars: { flexDirection: 'row', gap: 2 },
   cups: { flexDirection: 'row', gap: 4, maxWidth: 416 },

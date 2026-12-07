@@ -29,12 +29,12 @@ export type FeatId = keyof typeof FEATS;
 export const featName = (id: FeatId) => (id === 'tuning' && plain('maxxed') ? 'Tuned up' : FEATS[id].name);
 
 // feats: progress from play and from scenarios apart, since scenarios may give at most half of a count.
-export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true }
+export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true; cups?: string[] }
 // trophies: per tournament cup the best medal (src/tournament/bracket.ts medalOf); tour: the run paid so far (progress.ts payRun);
 // pp: the pass and play matches paid on a day (passPlay); open: a match that counts for the Unbeaten streak is in play (matchEnd);
 // aura: the Aura's run of pots, kept from match to match while the Aura stays in hand (pay.ts Aura);
 // ram: the Ram owes a shot with no guide (tricks.ts ramOwes); maxxed: the Maxxed's last pick (mastery.ts maxStats)
-// starter: the web game's welcome gift was given (starter)
+// starter: the web game's welcome gift was given (starter); cups: the friend cups whose prize was paid (cupOwe)
 // repaid: the lessons or stars started again over a damaged file while this profile kept their pay, so they pay nothing (src/saves.ts startAgain)
 export const NEW: Profile = { xp: 0, coins: 0, owned: ['house'], cue: 'house', feats: {}, mastery: {}, rival: newRival(), trophies: [0, 0, 0, 0] };
 // The web game's welcome gift (Jack 2026-12-03): five cues, and coins to buy more and tune them. Once per save, so a
@@ -45,6 +45,7 @@ export const starter = (p: Profile): Profile => p.starter ? p
 // Give a cue (Learn, a boss, a feat, a level). An owned cue returns the same profile, so the caller can skip the save.
 export const unlock = (p: Profile, id: CueId): Profile => (p.owned.includes(id) ? p : { ...p, owned: [...p.owned, id] });
 export const MAX_LEVEL = 50;
+export const LEVEL_DIAMONDS = 5; // a level-up's diamonds (stash.ts levelPay); shortcut: a placeholder, the balancing pass sets it
 export const toLeave = (level: number) => 200 + 50 * (level - 1); // XP to go from this level to the next
 
 // Level from total XP, with the XP into this level and the XP this level needs (0 at the cap).
@@ -66,12 +67,14 @@ export function gain(p: Profile, pay: Pay) {
 }
 
 // The level line of the results card, one line so a level-up makes the card no taller: the level and the XP into
-// it, or the level-up with its coins and the cue the level gave (the last one, if a jump passed two).
-export function levelNote({ profile, from, to, bonus }: ReturnType<typeof gain>) {
-  const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '';
-  if (to === from) return [`Level ${level}`, xp].filter(Boolean).join(' · ');
+// it, or the level-up with its coins and the cue the level gave (the last one, if a jump passed two). diamonds = what the
+// pay added to the stash (progress.ts award): said when there are any, level-up or not.
+// shortcut: ◆ is not in the app's fonts and falls back to the system font; the loot kit's diamond mark replaces it when the results drops row lands.
+export function levelNote({ profile, from, to, bonus, diamonds = 0 }: ReturnType<typeof gain> & { diamonds?: number }) {
+  const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '', d = diamonds > 0 && `+${diamonds} ◆`;
+  if (to === from) return [`Level ${level}`, d, xp].filter(Boolean).join(' · ');
   const got = LEVEL_CUES.filter(([, at]) => from < at && to >= at).pop();
-  return [`Level ${to}! +${bonus} coins`, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
+  return [`Level ${to}! +${bonus} coins`, d, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
 }
 
 // A cue with a price that is not owned, for at most the coins there are. Anything else leaves the profile as it is.
@@ -175,7 +178,7 @@ export function readProfile(text: string | null): Profile {
     ...(o.tour && Number.isInteger(o.tour.seed) ? { tour: { seed: o.tour.seed, xp: num(o.tour.xp), coins: num(o.tour.coins) } } : {}),
     ...(typeof o.pp?.day === 'string' ? { pp: { day: o.pp.day, n: num(o.pp.n) } } : {}), ...(o.open === true ? { open: true as const } : {}),
     ...(o.aura && typeof o.aura === 'object' ? { aura: { run: Math.min(1000, num(o.aura.run)), owed: o.aura.owed === true } } : {}), ...(o.ram === true ? { ram: true as const } : {}),
-    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...(o.starter === true ? { starter: true as const } : {}),
+    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...(Array.isArray(o.cups) ? { cups: o.cups.filter((c: unknown) => typeof c === 'string' && c.length <= 8).slice(-CUPS_KEPT) } : {}), ...(o.starter === true ? { starter: true as const } : {}),
     ...(Array.isArray(o.repaid) && o.repaid.some((k: unknown) => k === 'learn' || k === 'stars') ? { repaid: (['learn', 'stars'] as const).filter(k => o.repaid.includes(k)) } : {}) };
 }
 
@@ -187,4 +190,12 @@ export function runOwe(p: Profile, r: { seed: number; earned: Pay; medal: [numbe
   const owe = { xp: Math.max(0, r.earned.xp - before.xp), coins: Math.max(0, r.earned.coins - before.coins) }, m = r.medal;
   if (!owe.xp && !owe.coins && (!m || p.trophies[m[0]] >= m[1])) return null;
   return { owe, mark: (q: Profile): Profile => ({ ...q, tour: { seed: r.seed, ...r.earned }, trophies: m ? q.trophies.map((t, i) => (i === m[0] ? Math.max(t, m[1]) : t)) : q.trophies }) };
+}
+
+// A friend cup's prize (#262, src/online/cup.ts cupPrize), by the cup's code: the pay and the mark that it was paid, saved
+// with it (progress.ts payCup), or null once paid. The last CUPS_KEPT codes are kept: a cup is listed a week past its final.
+const CUPS_KEPT = 20;
+export function cupOwe(p: Profile, code: string, prize: Pay) {
+  if (p.cups?.includes(code)) return null;
+  return { owe: prize, mark: (q: Profile): Profile => ({ ...q, cups: [...(q.cups ?? []), code].slice(-CUPS_KEPT) }) };
 }

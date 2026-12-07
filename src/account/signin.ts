@@ -6,7 +6,8 @@ import type { Band } from '../online/age.ts';
 
 // band = this device's age group (online.json, asked on the sign-in screen when Online never asked it): the server checks
 // 13 and over with it when the id has no Online band of its own.
-export type Proof = ({ provider: 'apple' | 'google'; token: string } | { provider: 'email'; email: string; code: string }) & { band?: Band | null };
+// code (Apple only) = its authorization code, which the server swaps for a token to revoke at deletion (#259).
+export type Proof = ({ provider: 'apple'; token: string; code?: string } | { provider: 'google'; token: string } | { provider: 'email'; email: string; code: string }) & { band?: Band | null };
 export interface Choose { mine: number; theirs: number } // both XP totals: this device's and the login's
 export const MOVED = 'This progress moved to your signed-in account. Sign in to keep it.';
 // The same for a device under 13, which cannot sign in: a code or the recovery key in Settings > Account links it back.
@@ -41,7 +42,7 @@ export async function signIn(proof: Proof, io: Io, take: (f: Found) => boolean, 
   // save: an empty one, so nothing of this device is paid into it.
   const f = await load(id, io, 'key', true), here = readBundle(io.load).data;
   if (typeof f === 'string' && f !== 'key') return f;
-  const there = f === 'key' ? { id, rev: 0, data: { profile: null, scenarios: null, daily: null, learn: null, tournament: null }, mine: xpOf(here.profile), theirs: 0 } : f;
+  const there = f === 'key' ? { id, rev: 0, data: { profile: null, scenarios: null, daily: null, learn: null, tournament: null, stash: null }, mine: xpOf(here.profile), theirs: 0 } : f;
   // Keep this device's: the login's id with this device's files (adopt writes nothing), dirty, so its push replaces that save.
   const own = keep === 'device';
   if (!take(own ? { ...there, data: here } : there)) return 'offline';

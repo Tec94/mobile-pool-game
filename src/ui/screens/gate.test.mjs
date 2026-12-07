@@ -1,0 +1,28 @@
+// Run: npm test. The paywall's headline and tile order for each thing the gate stops (src/ui/screens/gate.ts).
+import assert from 'node:assert';
+import test from 'node:test';
+import { GIVE, headline, named, order } from './gate.ts';
+
+test('the headline names what was tapped, with the right verb', () => {
+  assert.strictEqual(headline(named('tour'), false), 'Tournament is\nin the full game');
+  assert.strictEqual(headline(named('scenario'), true), 'Scenarios are in the full game');
+  assert.strictEqual(headline(named({ tier: 6, game: 8 }), false), 'Tougher opponents are in the full game'); // too long to break
+  assert.strictEqual(headline(named({ lesson: 7 }), false), 'All lessons are\nin the full game');
+  assert.strictEqual(headline(named(undefined), false), 'Get the whole game');
+});
+
+test('a quick match names its game before its tier', () => {
+  assert.deepStrictEqual(named({ tier: 6, game: 9 }), ['9-ball', 'nine']);
+  assert.deepStrictEqual(named({ tier: 0, game: 9 }), ['9-ball', 'nine']);
+  assert.deepStrictEqual(named({ tier: 7, game: 8 }), ['Tougher opponents', 'tiers']);
+});
+
+test('every lead keeps the two red tiles apart in both grids', () => {
+  const near = (o, cols) => { const a = o.indexOf('tour'), b = o.indexOf('learn'); return Math.abs(a - b) === cols || (Math.abs(a - b) === 1 && Math.floor(a / cols) === Math.floor(b / cols)); };
+  for (const lead of [undefined, ...GIVE]) {
+    const o = order(lead);
+    assert.deepStrictEqual([...o].sort(), [...GIVE].sort(), `all six once, lead ${lead}`);
+    if (lead) assert.strictEqual(o[0], lead);
+    assert.ok(!near(o, 2) && !near(o, 3), `lead ${lead}: ${o}`);
+  }
+});

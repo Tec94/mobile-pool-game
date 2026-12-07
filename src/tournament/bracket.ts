@@ -69,7 +69,9 @@ export function newRun(opts: Opts, seed: number): Run {
 }
 
 // The two entrants of match m (null = not known yet), and the round it is in.
-export function sides(run: Run, m: number): [number | null, number | null] {
+// A bracket: the first round's order and the results so far (a Run, or a friend cup's, src/online/cup.ts).
+export type Draw = Pick<Run, 'slots'> & { res: ({ w: 0 | 1 } | null)[] };
+export function sides(run: Draw, m: number): [number | null, number | null] {
   const first = run.slots.length / 2;
   if (m < first) return [run.slots[2 * m], run.slots[2 * m + 1]];
   let start = 0, size = first;
@@ -77,7 +79,7 @@ export function sides(run: Run, m: number): [number | null, number | null] {
   const prev = start - 2 * size, k = m - start, win = (i: number) => { const r = run.res[i], s = sides(run, i); return r ? s[r.w] : null; };
   return [win(prev + 2 * k), win(prev + 2 * k + 1)];
 }
-export function roundOf(run: Run, m: number) { let start = 0, size = run.slots.length / 2, r = 0; while (m >= start + size) { start += size; size /= 2; r++; } return r; }
+export function roundOf(run: Pick<Run, 'slots'>, m: number) { let start = 0, size = run.slots.length / 2, r = 0; while (m >= start + size) { start += size; size /= 2; r++; } return r; }
 // The round's name for the player: Final, Semifinal, Quarterfinal.
 export const roundTitle = (size: number, round: number) => ['Final', 'Semifinal', 'Quarterfinal'][rounds(size) - 1 - round];
 export const roundName = (run: Run, m: number) => roundTitle(run.opts.size, roundOf(run, m));
@@ -131,7 +133,7 @@ export const wins = (run: Run) => run.res.filter((r, m) => r && human(run, sides
 // the first match lost nothing. XP = the cup's base x rounds x frames (best of 1, 3, 5: 1, 2.6, 4.2), coins half of it:
 // a top run's prize (4,725 coins) stays under the price of the dearest cue (6,000).
 const FRAMES = { 1: 1, 3: 2.6, 5: 4.2 }, SHARE = [0, 0.2, 0.5, 1];
-export function prize(opts: Opts, won: number): Pay {
+export function prize(opts: Pick<Opts, 'cup' | 'size' | 'best'>, won: number): Pay {
   const n = rounds(opts.size), share = !won ? 0 : won >= n ? 1 : SHARE[3 - (n - won)];
   const xp = Math.round(CUPS[opts.cup].prize * n * FRAMES[opts.best] * share);
   return { xp, coins: Math.round(xp / 2) };

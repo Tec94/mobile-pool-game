@@ -5,7 +5,7 @@ import { type CueId, CUES } from '../progress/cues.ts';
 
 // Bump on any change to replay.ts's hash input (RULED, the ball bytes), to the rules, or to a message's shape: two builds
 // that differ in any of these must not meet.
-export const PROTOCOL = 8;
+export const PROTOCOL = 11;
 // The golden shots' hashes (src/physics/exact.test.mjs). Two builds with the same list move the balls the same, bit for
 // bit: with PROTOCOL it is the "same version" gate for online play. A new hash means every device must update together.
 export const GOLDEN = ['882fbf8d81ae26b1', 'd7e2b7ab7ecb54f7', '52014e697c8303ec', '25080c56067516c8'];
@@ -50,16 +50,22 @@ export type Msg = Hello | Step
   // The official match from the server: the setup, the player's seat (0 hosts and breaks first), both names, every step so
   // far, and the hash of the table after them (replay.ts stateHash). Sent once both players are in, on every join after,
   // and when a client's table is not the server's. pids = both public ids by seat (to report or block); chat = what the
-  // match may send (Chat). async = a turn-by-turn game (#254).
-  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; pids: [string, string]; chat: Chat; log: Step[]; hash: string; async?: true } & Required<Setup>)
+  // match may send (Chat). async = a turn-by-turn game (#254). ranked = a ranked match (#256): both players' season
+  // points (rating.ts) by seat, as the match began; unrated = the two were rated against each other already this UTC day
+  // as it began, so it will not count ('rated' says for sure at the end).
+  | ({ t: 'sync'; seat: 0 | 1; names: [string, string]; pids: [string, string]; chat: Chat; log: Step[]; hash: string; async?: true; ranked?: [number, number]; unrated?: true } & Required<Setup>)
   | { t: 'error'; error: string; message: string }
   // The clocks, sent on every change: left = ms on the shot clock of the player to play, from when the last shot's balls
   // rest (so up to 30 s more while they roll: replay.ts MAX_STEPS) (0 = stopped: that player is away, or the match is
   // over); away = ms until each seat's player, gone, loses the match (0 = here). Times, not moments: the
   // two devices' clocks differ. Turn by turn (#254), left is the day the turn has (TURN_MS) and away is never set.
   | { t: 'clock'; left: number; away: [number, number] }
-  // The match is over: played out, conceded, or forfeit by a player gone past the grace.
-  | { t: 'end'; winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' }
+  // The match is over: played out, conceded, or forfeit by a player gone past the grace; walkover = a friend cup's match
+  // (#262) the other player never came to, sent to the one waiting for them before it began.
+  | { t: 'end'; winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' | 'walkover' }
+  // A ranked match's result rated (#256), once the server has it in D1: both players' season points after it by seat;
+  // none = not counted (the two were rated against each other already this UTC day).
+  | { t: 'rated'; pts?: [number, number] }
   | { t: 'concede' }
   // From a client: a rematch asked for. From the server: the seat that asked, or the code of the new match once both have.
   | { t: 'rematch'; seat?: 0 | 1; code?: string }
@@ -101,6 +107,7 @@ const code: Check = v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{8}$/.test
 const pid: Check = v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{12}$/.test(v);
 const LINE = { preset: opt(int(0, PRESETS.length - 1)), text: opt(text(CHAT)) };
 const SPOT = opt(tuple(num(0, P.L), num(0, P.W)));
+const PTS = int(-10000, 10000); // season points, rounded
 const HELD = obj({ cue: v => typeof v === 'string' && Object.hasOwn(CUES, v), power: int(1, 10), spin: int(1, 10), aim: int(0, 10) }); // the Nonchalant has 0 Aim
 const KINDS: Record<string, Record<string, Check>> = {
   hello: { v: int(0, 1e6), golden: list(hash, 16), id: opt(v => typeof v === 'string' && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(v)) },
@@ -110,11 +117,12 @@ const KINDS: Record<string, Record<string, Check>> = {
   turn: { turn: TURN, stateHash: hash, nextPlayer: int(0, 1), fouls: tuple(int(0, 3), int(0, 3)) },
   say: LINE,
   said: { seat: int(0, 1), ...LINE },
-  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), pids: tuple(pid, pid), chat: v => v === 'free' || v === 'preset' || v === 'muted', log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), cues: tuple(HELD, HELD), async: opt(v => v === true) },
+  sync: { seat: int(0, 1), names: tuple(text(40), text(40)), pids: tuple(pid, pid), chat: v => v === 'free' || v === 'preset' || v === 'muted', log: list(isStep, 10000), hash, game: v => v === 8 || v === 9, race: int(1, 5), callAll: bool, seed: int(-2147483648, 2147483647), cues: tuple(HELD, HELD), async: opt(v => v === true), ranked: opt(tuple(PTS, PTS)), unrated: opt(v => v === true) },
   error: { error: text(40), message: text(300) },
   timeout: { turn: TURN },
   clock: { left: int(0, TURN_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) }, // a turn-by-turn game's clock is a day
-  end: { winner: int(0, 1), why: v => v === 'played' || v === 'concede' || v === 'forfeit' },
+  end: { winner: int(0, 1), why: v => v === 'played' || v === 'concede' || v === 'forfeit' || v === 'walkover' },
+  rated: { pts: opt(tuple(PTS, PTS)) },
   concede: {},
   rematch: { seat: opt(int(0, 1)), code: opt(code) },
   leave: {}, left: {}, match: { match: code },
@@ -148,7 +156,8 @@ export interface Me { pid: string; code: string; name: string; band: string; nam
 
 // The boards (#257, site/worker.js boards()), JSON over POST like the profile. true = self-reported (the AI cup wins and
 // the Unbeaten streak): shown to friends only. The others hold only clears the server replayed (src/online/clear.ts).
-export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true, week: false } as const;
+// ranked8, ranked9 = the season points of ranked 8-ball (#256) and 9-ball (#264), written by the match server.
+export const BOARDS = { daily: false, streak: false, scen: false, cups: true, unbeaten: true, week: false, ranked8: false, ranked9: false } as const;
 export type Board = keyof typeof BOARDS;
 export type View = 'top' | 'me' | 'friends';
 export const VIEWS: readonly View[] = ['top', 'me', 'friends'];
@@ -159,11 +168,33 @@ export const ROWS = 20;
 export type Score = { daily: string; tz: number; cue: string; shot: Shot } | { scen: string; cue: string; shot: Shot } | { cups: number; unbeaten: number } | { week: string; plays: Play[] };
 // POST /api/board { id, board, view, n, last? } answers a Standing (last: true = last week's weekly board): n = the rows that fit on the screen, 1 to ROWS (the top n, or
 // up to n - 1 each side of the player's own row; the friends view is all of them). rank = exact, near the top; pct = the share of the board ahead
-// of the player (on a higher score), below it; me = the player's own row.
+// of the player (on a higher score), below it; me = the player's own row. badge = on a ranked board, the season points the
+// player ended last season on (their season badge's tier), for any player rated before it ended: the cron rolls every
+// rating row, so a season not played gets a badge at the points the reset left.
+// shortcut: no badge says whether its season was played; keep a played flag in badges if players ask for only those.
 export interface Row { pid: string; name: string; score: number; rank?: number; pct?: number; me?: true }
-export interface Standing { board: Board; self: boolean; rows: Row[] }
+export interface Standing { board: Board; self: boolean; rows: Row[]; badge?: number }
 export const isStanding = (b: any): b is Standing => typeof b?.board === 'string' && Object.hasOwn(BOARDS, b.board) && typeof b.self === 'boolean'
   && Array.isArray(b.rows) && b.rows.every((r: any) => typeof r?.pid === 'string' && typeof r.name === 'string' && typeof r.score === 'number');
 // POST /api/week { id } answers a Week: this week (its Monday, UTC) and its rack seed (week.ts weekSeed).
 export interface Week { week: string; seed: number }
 export const isWeek = (w: any): w is Week => typeof w?.week === 'string' && Number.isInteger(w.seed);
+
+// Friend cups (#262, site/worker.js cups), JSON over POST like the profile. POST /api/cups { id } lists the player's cups;
+// POST /api/cup { id, make: CupMake } (answers its code as cup too) | { id, accept | decline | start | leave: code }
+// changes one, then lists. A cup is open (taking players, a day), on (its bracket played) or over (the final played).
+// entrants: open, the host first then the invited, in = accepted; on and over, by seed (the top one first). res = each
+// slot's result (src/online/cup.ts results: bye, a seat with no player; wo, a walkover whose winner never came);
+// play = the player's match to play now, by its code (a matches row).
+export interface CupMake { game: 8 | 9; best: 1 | 3 | 5; callAll: boolean; async?: boolean; to: string[] }
+export interface CupView {
+  cup: string; host: string; game: 8 | 9; best: 1 | 3 | 5; callAll: boolean; async: boolean; state: 'open' | 'on' | 'over';
+  entrants: { pid: string; name: string; in: boolean }[]; size?: 4 | 8; res?: ({ w: 0 | 1; bye?: true; wo?: true } | null)[]; play?: { slot: number; match: string } | null;
+}
+export const CUP_MIN = 4, CUP_MAX = 8; // players, the host in
+export const isCupView = (c: any): c is CupView => typeof c?.cup === 'string' && typeof c.host === 'string' && [8, 9].includes(c.game) && [1, 3, 5].includes(c.best)
+  && typeof c.callAll === 'boolean' && typeof c.async === 'boolean' && ['open', 'on', 'over'].includes(c.state)
+  && Array.isArray(c.entrants) && c.entrants.length <= CUP_MAX && c.entrants.every((e: any) => typeof e?.pid === 'string' && typeof e.name === 'string' && typeof e.in === 'boolean')
+  && (c.state === 'open' || ([4, 8].includes(c.size) && Array.isArray(c.res) && c.res.length === c.size - 1
+    && c.res.every((r: any) => r === null || ((r?.w === 0 || r?.w === 1) && [undefined, true].includes(r.bye) && [undefined, true].includes(r.wo)))
+    && (c.play === null || (Number.isInteger(c.play?.slot) && typeof c.play.match === 'string'))));

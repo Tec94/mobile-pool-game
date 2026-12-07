@@ -9,11 +9,11 @@ import { featCount } from '../progress/profile';
 import { board, type Clear, pend, readPending, report, sendAll, week } from './boards';
 import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
-import { type Act, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
+import { type Act, cups, type CupAct, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
 import { asking, type In, type Net, PONG_MS, start, step } from './match';
 import { type In as QueueIn, type Search, start as search, step as searchStep } from './queue';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
-import { type Api, join as call, type Local, readLocal } from './profile';
+import { type Api, DELETED, join as call, type Local, readLocal } from './profile';
 
 export const loadLocal = () => readLocal(JSON.parse(loadJson('online') ?? 'null'));
 // Per device and not progress (mark false: never synced): a failed save only asks the terms or the age again next time.
@@ -28,15 +28,18 @@ export async function storeBand(): Promise<Band> {
 }
 // called through a wrapper: the browser's fetch throws "Illegal invocation" with another this
 const api: Api = { fetch: (url, init) => fetch(url, init), base: BASE };
-export const join = async (local: Local, name?: string) => {
-  const r = await call(api, cloud.account().id, local, name);
-  if (r === MOVED) cloud.merged(); // the id was dropped at a sign-in: Online and Account then ask to sign in
+// agreed = the player tapped I agree on this visit: only then does a deleted account (#259) send again.
+export const join = async (local: Local, name?: string, agreed = false) => {
+  const again = agreed && !!cloud.account().deleted, r = await call(api, cloud.account().id, local, name, again);
+  // Dropped at a sign-in (Online and Account then ask to sign in), or deleted (signed out, the terms asked again).
+  cloud.heard(r === MOVED || r === DELETED ? 410 : typeof r === 'string' ? 0 : 200, r === DELETED && 'deleted', again);
   return r;
 };
 export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
 export const invitesCall = (decline?: string) => invites(api, cloud.account().id, decline);
 export const inviteCall = (act: ({ to: string } & Rules) | { accept: string }) => invite(api, cloud.account().id, act);
 export const gamesCall = () => games(api, cloud.account().id);
+export const cupsCall = (act?: CupAct) => cups(api, cloud.account().id, act);
 // Push for invites and turn-by-turn games (#254), asked when Friends opens with a friend in the list, or when the player
 // sends or takes a turn-by-turn invite, never at launch. expo-notifications is loaded only here, as expo-age-range is: no
 // native module (the web, the App Clip, an old build) is no push, never a crash. Once a launch (asked: a player who said
@@ -110,8 +113,9 @@ export type Live = ReturnType<typeof useNet>;
 // closed once the AI match starts. In the background the app leaves the queue (a match found then would wait on a player
 // not there) and searches again back in front; the server keeps the wait. A 'ping' every 15 s keeps the queue server
 // counting the app as live (worker.js Queue), and finds a socket that died with no close (a network change): no pong by
-// the next ping, it counts as dropped. A tick every second moves the search's clock.
-export function useQueue() {
+// the next ping, it counts as dropped. A tick every second moves the search's clock. ranked = the game of the ranked
+// queue to search (8 #256, 9 #264); 0 = the quick queue.
+export function useQueue(ranked: 0 | 8 | 9 = 0) {
   const ref = useRef<Search | null>(null), [q, setQ] = useState(() => (ref.current = search({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id: cloud.account().id }, Date.now())));
   const ws = useRef<WebSocket | null>(null);
   const feed = useRef((m: QueueIn) => {
@@ -121,7 +125,7 @@ export function useQueue() {
   }).current;
   useEffect(() => {
     let live = true, away = false, owed = false, again: ReturnType<typeof setTimeout> | undefined; // owed: a ping not answered yet
-    const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/queue`; // the web app: its own host
+    const url = `${(BASE || `${location.protocol}//${location.host}`).replace(/^http/, 'ws')}/api/queue${ranked ? `?q=${ranked === 9 ? 'ranked9' : 'ranked'}` : ''}`; // the web app: its own host
     const lost = (s: WebSocket, code: number) => {
       if (!live || ws.current !== s) return;
       feed({ t: 'closed', code });

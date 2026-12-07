@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { setStringAsync } from 'expo-clipboard';
-import type { Fail, Found } from '../../account/account';
-import { cloud } from '../../account/device';
+import { clean, type Fail, type Found } from '../../account/account';
+import { cloud, unlock } from '../../account/device';
 import { C, CREAM, DARK, FONT } from '../../theme';
 import { Act, SAY, Versus, WARN } from '../acts';
 import type { Props } from '../Menus';
@@ -43,10 +43,10 @@ export function KeyRow({ id }: { id: string }) {
 }
 // 16 px text: iOS Safari zooms the page into a smaller field. The 26-char key takes two lines, so all of it shows.
 function Field({ value, set, len, name }: { value: string; set: (v: string) => void; len: number; name: string }) {
-  const key = len > 8;
+  const key = len > 12;
   return <TextInput value={value} onChangeText={t => set(t.replace(/\n/g, '').toUpperCase())} maxLength={len + 8} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false}
     multiline={key} submitBehavior="blurAndSubmit" returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={key ? undefined : 'XXXX XXXX'} placeholderTextColor={C.chalk + '40'}
-    style={[styles.input, key ? { width: 262, height: 64, paddingVertical: 9, lineHeight: 22 } : { width: 124 }]} />;
+    style={[styles.input, key ? { width: 262, height: 64, paddingVertical: 9, lineHeight: 22 } : { width: 180 }]} />;
 }
 
 export function Account({ go }: Pick<Props, 'go'>) {
@@ -54,20 +54,24 @@ export function Account({ go }: Pick<Props, 'go'>) {
   const [code, setCode] = useState<{ code: string; expires: number } | null>(null), [typed, setTyped] = useState(''), [key, setKey] = useState('');
   // held = the id a code gave: the code is spent, so a failed load or "Keep mine" can try again without a new code.
   const [held, setHeld] = useState<string | null>(null), [found, setFound] = useState<{ f: Found; at: At } | null>(null);
-  const [sure, setSure] = useState(false), a = cloud.account(), stuck = cloud.stuck();
+  const [sure, setSure] = useState(0), a = cloud.account(), stuck = cloud.stuck();
   const left = code ? Math.ceil((code.expires - Date.now()) / 60000) : 0;
   useEffect(() => { if (!code) return; const t = setInterval(() => tick(n => n + 1), 10000); return () => clearInterval(t); }, [code]); // the minutes left count down
-  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(false), 5000); return () => clearTimeout(t); }, [sure]); // a second tap, soon
+  // sure = when Delete account was first tapped: the second tap counts within 5 s, but not under 400 ms (a double tap)
+  useEffect(() => { if (!sure) return; const t = setTimeout(() => setSure(0), 5000); return () => clearTimeout(t); }, [sure]);
   const line = (at: At) => (say?.at === at ? say.text : undefined);
   // One call at a time; a failure says why in its row, and the player tries again.
   const call = async <T,>(at: At, f: () => Promise<T | Fail>, then: (r: T) => void) => {
-    setBusy(true); setSay(null); setSure(false);
+    setBusy(true); setSay(null); setSure(0);
     const r = await f(); setBusy(false);
     if (typeof r === 'string') setSay({ at, text: SAY[r as Fail] }); else then(r);
   };
   // A save with progress is replaced only when the player says so, seeing both totals. Adopting remounts the app (App.tsx).
   const take = (at: At) => (f: Found) => { if (f.mine > 0) setFound({ f, at }); else if (!cloud.adopt(f)) setSay({ at, text: SAY.offline }); };
-  const enter = () => call('enter', async () => {
+  // The code field also takes a gift code (12 chars, worker.js gift): the full game for free, Jack's friends. One field
+  // keeps the screen within a 375 x 667 phone (no scrolling).
+  const gift = unlock.sells && !!clean(typed, 12); // nothing sells here (no key): no gift to unlock
+  const enter = () => gift ? call('enter', () => cloud.gift(typed), () => { setTyped(''); unlock.gifted(); setSay({ at: 'enter', text: 'Full game unlocked.', ok: true }); }) : call('enter', async () => {
     const id = held ?? (await cloud.redeem(typed));
     if (id.length !== 26) return id as Fail;
     setHeld(id);
@@ -88,9 +92,9 @@ export function Account({ go }: Pick<Props, 'go'>) {
     );
   }
   const linkCol = <View style={[styles.col, land && { flex: 1 }]}>
-    <Line label="Code from your other device" say={line('enter')}>
-      <Field value={typed} set={t => { setTyped(t); setHeld(null); }} len={8} name="Code from your other device" />
-      <Act label="Link" off={busy || (!typed.trim() && !held)} onPress={enter} />
+    <Line label="Code from your other device, or a gift code" say={line('enter')} ok={say?.at === 'enter' && say.ok}>
+      <Field value={typed} set={t => { setTyped(t); setHeld(null); }} len={12} name="Code from your other device, or a gift code" />
+      <Act label={gift ? 'Redeem' : 'Link'} off={busy || (!typed.trim() && !held)} onPress={enter} />
     </Line>
     <Line label="Code for your other device" say={line('make') ?? (stuck ? SAY[stuck] : undefined)}>
       {code && left > 0 ? <>
@@ -109,9 +113,10 @@ export function Account({ go }: Pick<Props, 'go'>) {
       <Act label="Use" off={busy || !key.trim()} onPress={() => call('key', () => cloud.load(key), take('key'))} />
     </Line>
     <KeyRow id={a.id} />
-    <Line label="Cloud save" say={sure ? 'Other linked devices put it back when they next play.' : line('delete')} ok={sure || say?.ok}>
-      <Act label={sure ? 'Tap again: delete' : 'Delete cloud save'} name={sure ? 'Tap again to delete the cloud save' : 'Delete cloud save'} paint={sure ? WARN : DARK} off={busy || !a.sync}
-        onPress={() => (sure ? call('delete', cloud.forget, () => { setCode(null); setSay({ at: 'delete', text: 'Cloud save deleted.', ok: true }); }) : setSure(true))} />
+    {/* Account deletion (#259), the same call the runout.win/delete page sends players to. Online asks the terms again after. */}
+    <Line label="Online account" say={sure ? 'Deletes your profile, friends, boards, sign-in and cloud save. Progress stays here.' : line('delete')} ok={!!sure || say?.ok}>
+      <Act label={sure ? 'Tap again: delete' : 'Delete account'} name={sure ? 'Tap again to delete your account' : 'Delete account'} paint={sure ? WARN : DARK} off={busy}
+        onPress={() => (!sure ? setSure(Date.now()) : Date.now() - sure >= 400 && call('delete', cloud.forget, () => { setCode(null); setSay({ at: 'delete', text: 'Account deleted.', ok: true }); }))} />
     </Line>
   </View>;
   return (

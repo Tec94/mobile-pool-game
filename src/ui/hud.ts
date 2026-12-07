@@ -29,17 +29,22 @@ export function plates(s: State, names = ['Player 1', 'Player 2']): Plate[] {
 // 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball.
 export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id), next: id === lowest(s) })) : []);
 
+// A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The rail is pulled
+// down in portrait and landscape alike (ShotControls.tsx PowerRail).
+export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
+
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
-// other side is doing (the AI thinks, or '' while it shoots): it takes the place of the hint, even over a decision the
-// AI makes. undefined = the player's own turn. free = the player calls no pocket (the Nonchalant).
-export function banner(s: State, push: boolean, wait?: string, free = false) {
+// other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
+// a decision the AI makes. undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
+// added after the hint either way (a ranked match that is unrated).
+export function banner(s: State, push: boolean, wait?: string, free = false, tag = '') {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  if (wait !== undefined) return { note: s.choice ? '' : s.note, foul: !s.choice && s.foul, hint: wait };
+  if (wait !== undefined) return { note: s.choice ? '' : s.note, foul: !s.choice && s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' ') };
   const ask = !free && canCall(s) && s.call < 0, note = s.note;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
   const hint = [s.hand === 'kitchen' ? (said ? 'Drag the cue ball behind the line.' : 'Ball in hand behind the line: drag the cue ball.') : s.hand ? (said ? 'Drag the cue ball.' : 'Ball in hand: drag the cue ball.') : '',
-    ask ? 'Call a pocket.' : '', push ? 'Push out: no ball or rail needed.' : ''].filter(Boolean).join(' ');
+    ask ? 'Call a pocket.' : '', push ? 'Push out: no ball or rail needed.' : '', tag].filter(Boolean).join(' ');
   return { note, foul: s.foul, hint };
 }
 

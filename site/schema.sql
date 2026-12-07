@@ -57,7 +57,9 @@ CREATE TABLE IF NOT EXISTS reports (pid TEXT NOT NULL, by TEXT NOT NULL, t INTEG
 
 -- Optional sign-in (#258). A login is a provider's account: 'apple' or 'google' with the ID token's sub, or 'email' with the
 -- address in lower case. id = the saves id it signs in to (the bearer secret). A login maps to one id; an id may have many.
-CREATE TABLE IF NOT EXISTS logins (provider TEXT NOT NULL, subject TEXT NOT NULL, id TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (provider, subject));
+-- token = an Apple login's refresh token (#259, worker.js appleRefresh), a secret kept only to revoke it when the account is
+-- deleted (/api/forget); NULL for the others, and when Apple gave none.
+CREATE TABLE IF NOT EXISTS logins (provider TEXT NOT NULL, subject TEXT NOT NULL, id TEXT NOT NULL, created_at TEXT NOT NULL, token TEXT, PRIMARY KEY (provider, subject));
 CREATE INDEX IF NOT EXISTS logins_id ON logins (id);
 -- The emailed 6-digit sign-in code, one per address: hash = SHA-256 hex of "email:code", expires_at = ms since 1970 (10 minutes),
 -- tries = wrong codes checked so far (five kill it). A new code replaces hash, expires_at and tries; a sign-in deletes the row.
@@ -65,12 +67,23 @@ CREATE INDEX IF NOT EXISTS logins_id ON logins (id);
 -- day_at, day_sends = the same for the day (ten a day). A send deletes the rows whose sent_at is a day old.
 CREATE TABLE IF NOT EXISTS email_codes (email TEXT PRIMARY KEY, hash TEXT NOT NULL, expires_at INTEGER NOT NULL, tries INTEGER NOT NULL, sent_at INTEGER NOT NULL, sends INTEGER NOT NULL, day_at INTEGER NOT NULL, day_sends INTEGER NOT NULL);
 -- An id dropped when two accounts became one at sign-in. Its devices get 410 merged from save, load, link, profile and signin
--- (forget still deletes its save),
+-- (forget still deletes its account, #259),
 -- and are asked to sign in; they are never handed the kept id.
 CREATE TABLE IF NOT EXISTS merged (id TEXT PRIMARY KEY, at TEXT NOT NULL);
 -- logins, email_codes and merged are not on the live DB yet. Run before deploying the worker that reads them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/code and /api/signin answer 503, and so do save, load, link and profile (they look up merged first).
+-- If logins is on the live DB already, run before deploying the worker that reads token (needs Jack's approval); until
+-- then /api/forget answers 503, and so does an Apple sign-in once the Apple secrets are set:
+-- ALTER TABLE logins ADD COLUMN token TEXT;
+-- An id whose account was deleted (#259, /api/forget): a save, profile, push token or sign-in that would make its rows
+-- again (a stale device of the player's) answers 410 deleted; the same call with again: true, sent only from the player's
+-- own tap, deletes this row and goes on. at = when it was deleted (ISO).
+CREATE TABLE IF NOT EXISTS deleted (id TEXT PRIMARY KEY, at TEXT NOT NULL);
+-- /api/forget (#259) deletes from every table of this file but the waitlist's, events, merged, deleted and buckets, in one
+-- batch, and adds the id to deleted: until each is on the live DB it answers 503 and deletes nothing.
+-- deleted is not on the live DB yet: run this file as above before deploying the worker that reads it (needs Jack's
+-- approval). Until then forget, signin and push answer 503, and so does a save or profile call that makes a new row.
 
 -- Boards (#257). scores: one row a player a board (worker.js BOARDS), pid the public id. score only goes up; t = minus the
 -- ms it was reached, so an earlier score ranks first and the rank order (score, t, pid), all descending, is one index
@@ -115,7 +128,17 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- open async invites to other friends stay when a new invite is sent. turn = the seat to play, due = ms since 1970 when
 -- that turn runs out: both written at the accept (the host's break) and by the match server at each turn, so the Games
 -- list (POST /api/games) reads D1 and wakes no match server; NULL in a live match.
-CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER);
+-- Friend cups (#262): cup = the cups row a bracket match belongs to (NULL: any other match), slot = its match of the
+-- bracket (src/online/cup.ts), came = the seats that have said hello to the match server (1 the host, 2 the guest, bits),
+-- written by the match server for a cup match only, so a walkover can tell who came.
+-- ranked 1 = made by the ranked queue (#256): its result is rated (ratings below).
+CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER, ranked INTEGER NOT NULL DEFAULT 0, cup TEXT, slot INTEGER, came INTEGER NOT NULL DEFAULT 0);
+-- If matches is made before #262 ships, its cup, slot and came columns come with:
+-- ALTER TABLE matches ADD COLUMN cup TEXT;
+-- ALTER TABLE matches ADD COLUMN slot INTEGER;
+-- ALTER TABLE matches ADD COLUMN came INTEGER NOT NULL DEFAULT 0;
+-- One match a slot of a cup: two moves of one bracket at once make it once.
+CREATE UNIQUE INDEX IF NOT EXISTS matches_cup ON matches (cup, slot) WHERE cup IS NOT NULL;
 -- If matches is made before #253 ships (needs Jack's approval), its stats column comes with:
 -- ALTER TABLE matches ADD COLUMN stats TEXT NOT NULL DEFAULT 'equal';
 CREATE INDEX IF NOT EXISTS matches_guest ON matches (guest, accepted);
@@ -133,3 +156,62 @@ CREATE INDEX IF NOT EXISTS push_id ON push (id, t);
 -- push is not on the live DB yet: run this file as above before deploying the worker that uses it, not only before the
 -- app registers tokens. /api/forget and a sign-in that merges two accounts write push in their batches, so until then
 -- they answer 503 as /api/push does, and no push is sent.
+
+-- Friend cups (#262, site/worker.js cups): a host and 3 to 7 friends in a bracket the server seeds and moves on.
+-- code = the cup's id (8 chars, same alphabet); host = its maker's public id; game, race (frames to win: best of 1, 3,
+-- 5 = race 1, 2, 3), call_all and async as a match's; seed = the server's random number that orders players on the same
+-- level; created, started, ended = ms since 1970 (started NULL: still taking players, for a day; ended: the final
+-- played); size = the bracket's, 4 or 8, set at the start. Its matches are matches rows with cup = code.
+CREATE TABLE IF NOT EXISTS cups (code TEXT PRIMARY KEY, host TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, async INTEGER NOT NULL DEFAULT 0, seed INTEGER NOT NULL, created INTEGER NOT NULL, started INTEGER, size INTEGER, ended INTEGER);
+-- A cup's players: pid invited (public id), accepted = ms since 1970 it was taken (the host's at the making; NULL: open),
+-- seat = the seed from the start (0 the top one; the open invites go then), quit = 1: left the cup once it began, so
+-- each of their matches is lost.
+CREATE TABLE IF NOT EXISTS cup_players (cup TEXT NOT NULL, pid TEXT NOT NULL, accepted INTEGER, seat INTEGER, quit INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cup, pid));
+CREATE INDEX IF NOT EXISTS cup_players_pid ON cup_players (pid);
+-- cups and cup_players are not on the live DB yet, and neither is matches (so its cup, slot and came columns need no
+-- ALTER). Run before the app uses them (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then /api/cup and /api/cups answer 503.
+
+-- Ranked (#256). ratings: a player's hidden Glicko-2 rating a game type (src/online/rating.ts: r, rd, vol), written by the
+-- match server when a ranked match ends; pts = the season points the visible tier is read from, and season = the season
+-- they are for. The weekly cron (worker.js scheduled) rolls a row on to a new season: its pts go into badges, then halve
+-- their distance from 1500, and the ranked board's score with them. A player with no row is on START; with no 9-ball
+-- row, on their 8-ball row (#264), until their first rated 9-ball game writes one.
+CREATE TABLE IF NOT EXISTS ratings (pid TEXT NOT NULL, game INTEGER NOT NULL, r REAL NOT NULL, rd REAL NOT NULL, vol REAL NOT NULL, pts REAL NOT NULL, season INTEGER NOT NULL, PRIMARY KEY (pid, game)) WITHOUT ROWID;
+-- A season's badge: the season points a player ended it on (the tier is read from them).
+CREATE TABLE IF NOT EXISTS badges (pid TEXT NOT NULL, game INTEGER NOT NULL, season INTEGER NOT NULL, pts REAL NOT NULL, PRIMARY KEY (pid, game, season)) WITHOUT ROWID;
+-- The pair rated at a game on a UTC day (a < b, public ids) and the match that was: a pair counts once a day in each game
+-- (#264), so a later match of that game that day is played and kept unrated.
+CREATE TABLE IF NOT EXISTS rated (a TEXT NOT NULL, b TEXT NOT NULL, game INTEGER NOT NULL, day TEXT NOT NULL, code TEXT NOT NULL, PRIMARY KEY (a, b, game, day)) WITHOUT ROWID;
+-- ratings, badges and rated are not on the live DB yet: run this file as above (with matches) before deploying the
+-- worker that writes them. Until then a ranked match's result is not written (its alarm tries again every 10 s), the
+-- ranked queue refuses every player (down), and the ranked board answers 503.
+
+-- The cost guard (#260): the daily cron's projection of the month's Cloudflare bill, a row for the day it measured up to
+-- (worker.js guard). usd = the projection in dollars; alerted = the line an alert email went out for that day (15 or 25),
+-- 0 for none. npm run costs (site/scripts/admin.mjs) lists them.
+CREATE TABLE IF NOT EXISTS costs (day TEXT PRIMARY KEY, usd REAL NOT NULL, alerted INTEGER NOT NULL) WITHOUT ROWID;
+
+-- Cheat flags (#260). accuracy: a player's ranked shot stats (src/online/accuracy.ts Aim), summed over their ranked
+-- matches by the match server when each ends: shots after the break, clean pots, the sum and sum of squares of how far
+-- each pot's line passed from the pocket's centre (mm), and the n decision times' sum and sum of squares (s). flagged =
+-- ms since 1970 the stats first looked too perfect (accuracy.ts suspect, thresholds from the FLAG_RULE secret), NULL
+-- before. Jack reviews them (npm run flags in site/) and may wipe the rating or ban (site/scripts/admin.mjs).
+CREATE TABLE IF NOT EXISTS accuracy (pid TEXT PRIMARY KEY, shots INTEGER NOT NULL, pots INTEGER NOT NULL, off REAL NOT NULL, off2 REAL NOT NULL, n INTEGER NOT NULL, t REAL NOT NULL, t2 REAL NOT NULL, flagged INTEGER) WITHOUT ROWID;
+-- Bans (#260, site/scripts/admin.mjs ban): kind 'id' with a secret id (saves id: the install's account, the only device
+-- identifier kept), or a login's provider ('apple', 'google', 'email') with its subject. A player whose id, or a login of
+-- it, is here is refused online play and the boards (worker.js banned). at = ms since 1970.
+CREATE TABLE IF NOT EXISTS bans (kind TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, key)) WITHOUT ROWID;
+-- costs, accuracy and bans are not on the live DB yet: run this file as above before deploying the worker that writes
+-- them. Until then the cron's guard fails (the run is marked failed, the queues keep their state), a ranked result is not
+-- written (its alarm tries again every 10 s), and every hello, invite and score answers 503 or down (they look up bans).
+-- Account deletion (#259) deletes the accuracy row; a ban outlives it (a deleted account must not undo its ban).
+
+-- Gift codes (Jack 2026-12-07): one-use codes that unlock the full game for Jack and his friends (worker.js gift). hash =
+-- SHA-256 hex of the 12-char code (Crockford base32): the codes themselves are kept nowhere (site/scripts/gifts.mjs makes
+-- them and prints them once). id = the account (saves id, RevenueCat's app user id) that spent it, NULL while unspent;
+-- used_at = when (ISO). A spent code is granted again only to its own id. Account deletion (#259) deletes its rows.
+CREATE TABLE IF NOT EXISTS gifts (hash TEXT PRIMARY KEY, id TEXT, used_at TEXT) WITHOUT ROWID;
+-- gifts is not on the live DB yet: run this file as above (needs Jack's OK), then the SQL gifts.mjs wrote. Until then
+-- /api/gift answers 503 and /api/forget answers 503.

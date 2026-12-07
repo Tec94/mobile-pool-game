@@ -3,6 +3,7 @@
 import { Platform } from 'react-native';
 import { getRandomBytes } from 'expo-crypto';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
+import { PurchasesCommon } from '@revenuecat/purchases-js-hybrid-mappings';
 import { dropJson, loadJson, onStale, saveJson } from '../progress/save';
 import { profile, reloadProfile } from '../progress';
 import { CLIP } from '../clip';
@@ -10,6 +11,7 @@ import { GOOGLE, KEYS } from './keys';
 import { syncer } from './sync';
 import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker } from './unlock';
+import { funnel } from './funnel';
 
 export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
 export const cloud = syncer({
@@ -28,9 +30,14 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
 }
 export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); };
 
+// shortcut: the web checkout shows Apple Pay only in Safari unless the SDK's internal flag forceEnableWalletMethods is on
+// (then Stripe's wallets are "always": Apple Pay's QR code in Chrome, Jack 2026-12-06); react-native-purchases can't pass
+// it, so it is set on the instance. An SDK update that drops it only loses the button again (wallets.test.mjs fails first).
+const wallets = () => { const f = (PurchasesCommon.getInstance() as unknown as { purchases?: { _flags?: Record<string, unknown> } }).purchases?._flags; if (f) f.forceEnableWalletMethods = true; };
+
 const sdk: Sdk = {
-  configure: (apiKey, appUserID) => Purchases.configure({ apiKey, appUserID }), listen: f => Purchases.addCustomerInfoUpdateListener(f),
-  info: () => Purchases.getCustomerInfo(), sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
+  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') wallets(); }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
+  info: () => Purchases.getCustomerInfo(), fresh: async () => { await Purchases.invalidateCustomerInfoCache(); return Purchases.getCustomerInfo(); }, sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
   // The offering marked current in the dashboard ("default"), its lifetime package.
   offer: async () => {
@@ -47,7 +54,7 @@ const qa = (__DEV__ || process.env.EXPO_PUBLIC_QA === '1') && Platform.OS === 'w
 const faked = (full: boolean, q: URLSearchParams): Sdk => {
   const info = (on: boolean): Info => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: null });
   return {
-    configure: () => {}, listen: () => {}, info: async () => info(full), sync: async () => {}, logIn: async () => info(full), restore: async () => info(false),
+    configure: () => {}, listen: () => {}, info: async () => info(full), fresh: async () => info(true), sync: async () => {}, logIn: async () => info(full), restore: async () => info(false),
     offer: async () => { const p = q.get('price'); if (p === 'offline') throw new Error('offline'); return p ? { price: p, pkg: null } : null; },
     buy: async () => { const b = q.get('buy'); if (b) throw { code: b === 'cancel' ? '1' : b === 'owned' ? '6' : b === 'pending' ? '20' : '2' }; return info(true); },
   };
@@ -58,6 +65,8 @@ export const unlock = unlocker({
   sdk: fake && qa ? faked(fake === 'full', qa) : sdk, acc: cloud.account, keep: cloud.keep, push: cloud.stale,
   played: () => profile().xp > 0,
 });
+const sell = unlock.buy; // the web funnel (funnel.ts): a Buy, and a purchase done or cancelled
+unlock.buy = async o => { funnel('buy'); const r = await sell(o); if (r === 'done' || r === 'charged') funnel('bought'); else if (r === 'cancel') funnel('cancel'); return r; };
 
 // Sign-in tokens (#258): an ID token for /api/signin, or null when the player closed the sheet. The native module is loaded
 // only at its button's press, so a build without it cannot crash at launch; a throw is a failed sign-in.
@@ -65,8 +74,12 @@ export const APPLE = Platform.OS === 'ios' && !CLIP; // Sign in with Apple: iOS 
 // Google: the web only (Google Identity Services, src/ui/screens/SignIn.tsx), once its client id is set. The apps need a
 // native Google module and a dev build that proves it (#258 follow-up); the server already checks their tokens.
 export const GOOGLE_ON = Platform.OS === 'web' && !!GOOGLE.web;
+// The authorization code goes with it: the server swaps it for the token it revokes when the account is deleted (#259).
 export async function appleToken() {
   const A = require('expo-apple-authentication') as typeof import('expo-apple-authentication');
-  try { return (await A.signInAsync({ requestedScopes: [] })).identityToken; } // no name or email: the token's sub is the login
+  try { // no name or email: the token's sub is the login
+    const c = await A.signInAsync({ requestedScopes: [] });
+    return c.identityToken ? { token: c.identityToken, ...(c.authorizationCode && { code: c.authorizationCode }) } : null;
+  }
   catch (e) { if ((e as { code?: string })?.code === 'ERR_REQUEST_CANCELED') return null; throw e; }
 }

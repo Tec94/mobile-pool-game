@@ -17,6 +17,7 @@ export const PUSH_MS = 5000; // a push waits for the saves to settle: a session 
 export function syncer(d: Deps) {
   let me: A.Account | null = null, menu = false, owed = false, timer: unknown, remount = () => {}, linked = false, wrote = false;
   let stuck: A.Fail | null = null; // the server will not take this save (413, 400): no more pushes this session, and Settings > Account says so
+  let tap = false; // a call the player tapped for is out: on a deleted account it sends again (#259), which brings it back
   // The account, made and saved on first launch. A file damaged at launch lets go of the rev at once (as settle and push do),
   // so Start again before any pull still pushes at rev 0 and goes through the XP rule.
   const account = () => {
@@ -24,7 +25,7 @@ export function syncer(d: Deps) {
     const t = d.load('account');
     me = A.readAccount(t, () => A.makeId(d.random(26)));
     if (t === null) d.save('account', me);
-    if (me.rev && A.readBundle(io.load).damaged) { const z: A.Account = { ...me, rev: 0, dirty: true }; if (!io.keep(z)) me = z; }
+    if (me.rev && A.readBundle(io.load).damaged) hold({ ...me, rev: 0, dirty: true });
     return me;
   };
   const io: A.Io = {
@@ -35,15 +36,26 @@ export function syncer(d: Deps) {
     drop: n => { if (!n.endsWith('.lost')) wrote = true; return d.drop(n); }, menu: () => menu, last: null,
     api: async (path, body) => {
       const stop = new AbortController(), late = d.after(() => stop.abort(), 15000); // a hung call must not hold the line
+      const own = (body as { id?: string }).id === account().id, again = own && tap; // a tap is the player's own ask: it also brings back an id deleted from another device
       try {
-        const r = await d.fetch(d.base + path, { method: path === '/api/save' ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal });
-        if (r.status === 410 && (body as { id?: string }).id === account().id) merged(); // this id was dropped at a sign-in
-        return { status: r.status, body: await r.json().catch(() => null) };
+        const r = await d.fetch(d.base + path, { method: path === '/api/save' ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(again ? { ...body, again } : body), signal: stop.signal });
+        const b = await r.json().catch(() => null);
+        if (own) heard(r.status, b?.error, again);
+        return { status: r.status, body: b };
       } catch { return null; } finally { d.cancel(late); }
     },
   };
-  // Merged: sync off, so nothing calls the server for it again; in memory even when the account cannot be saved.
-  const merged = () => { const m: A.Account = { ...account(), merged: true, sync: false }; if (!io.keep(m)) me = m; };
+  const hold = (a: A.Account) => { if (!io.keep(a)) me = a; }; // in memory even when the account cannot be saved
+  // Merged: sync off, so nothing calls the server for it again.
+  const merged = () => hold({ ...account(), merged: true, sync: false });
+  // Deleted (#259): signed out with sync off, and Online asks the terms again, as after Delete account here.
+  const deleted = () => { hold(A.cleared(account())); d.save('online', { ...JSON.parse(d.load('online') ?? 'null'), terms: 0 }, false); };
+  // An answer for this id: 410 = dropped at a sign-in, or deleted; a call that sent again and went through brought it back.
+  const heard = (status: number, error: unknown, again: boolean) => {
+    if (status === 410) { if (error === 'deleted') deleted(); else merged(); }
+    else if (again && status === 200) { const { deleted: _, ...a } = account(); hold(a); }
+  };
+  const tapped = <T,>(f: () => Promise<T>) => queue(async () => { tap = true; try { return await f(); } finally { tap = false; } });
   // One call at a time, in order: a push still out cannot land after a delete or a new id.
   let line: Promise<unknown> = Promise.resolve();
   const queue = <T,>(f: () => Promise<T>) => { const p = line.then(f); line = p.catch(() => {}); return p; };
@@ -69,7 +81,7 @@ export function syncer(d: Deps) {
     account, wake, stuck: () => stuck, keep: io.keep, // keep: the unlock caches full and turns sync on (src/account/unlock.ts)
     onPulled: (f: () => void) => { remount = f; },
     // saveJson's mark: dirty in memory even when the account cannot be saved, so this session still pushes it.
-    stale: () => { const a = account(); if (!a.dirty && !io.keep({ ...a, dirty: true })) me = { ...a, dirty: true }; if (a.sync) later(); },
+    stale: () => { const a = account(); if (!a.dirty) hold({ ...a, dirty: true }); if (a.sync) later(); },
     // A menu or a table is on screen (App.tsx): back on a menu, what was put off runs.
     onMenu: (on: boolean) => {
       menu = on;
@@ -77,16 +89,17 @@ export function syncer(d: Deps) {
       if (owed) { owed = false; pull(); } else if (account().sync && account().dirty) later();
     },
     // The player's calls on Settings > Account. A link the player asks for tries a stuck save once more.
-    link: () => queue(async () => { const r = await A.link(io); stuck = r === 'size' || r === 'bad' ? r : null; took(); return r; }),
+    link: () => tapped(async () => { const r = await A.link(io); stuck = r === 'size' || r === 'bad' ? r : null; took(); return r; }),
     redeem: (typed: string) => queue(() => A.redeem(typed, io)),
+    gift: (typed: string) => queue(() => A.gift(typed, io)),
     load: (typed: string, none?: A.Fail) => queue(() => A.load(typed, io, none)),
-    forget: () => queue(() => A.forget(io)),
+    forget: () => queue(async () => { const r = await A.forget(io); if (r === true) deleted(); return r; }),
     adopt: take,
-    merged, // the Online profile got 410 (src/online/device.ts)
+    heard, // the Online profile's answers (src/online/device.ts)
     // Sign-in (src/account/signin.ts): the login's id is adopted like a link's.
     sendCode: (email: string) => queue(() => S.sendCode(email, io)),
     // Signed in: push (sync may have just gone on), so the login's id holds this save before another device signs in.
-    signIn: (proof: S.Proof, keep?: 'login' | 'device') => queue(() => S.signIn(proof, io, take, keep)).then(r => { if (r === true) push(); return r; }),
+    signIn: (proof: S.Proof, keep?: 'login' | 'device') => tapped(() => S.signIn(proof, io, take, keep)).then(r => { if (r === true) push(); return r; }),
     // Home says "Linked" once, after the remount an adopt makes.
     takeLinked: () => { const l = linked; linked = false; return l; },
   };

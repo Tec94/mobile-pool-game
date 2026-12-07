@@ -1,9 +1,11 @@
-// The player's progress for the app: the profile, loaded once, and the pay of a finished match. The model is in src/progress/.
-import { type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Profile } from './progress/profile';
+// The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
+import { cupOwe, type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
 import { cueGain, cueStats, masteryNote } from './progress/mastery';
 import type { Stat } from './progress/cues';
-import { loadProfile, saveProfile } from './progress/save';
+import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
+import { levelPay, type Stash } from './progress/stash';
+import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
 
@@ -11,25 +13,42 @@ import { type Mood, rate, score, START } from './progress/rival';
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
 const PASS_PLAY: Pay = { xp: 40, coins: 20 };
 export const passPlayPay = (day: string, lost: string) => passPlay(profile(), day, lost, PASS_PLAY);
-let me: Profile | null = null, damaged = false;
+let me: Profile | null = null, damaged = false, bag: Stash | null = null, bagHurt = false;
 const load = () => { const l = loadProfile(); damaged = l.damaged; return l.data; };
 export const profile = () => (me ??= load());
+// The stash (src/progress/stash.ts), loaded once the same way. Saved with a level-up's pay (award) and by Start again.
+export const stash = () => (bag ??= (l => ((bagHurt = l.damaged), l.data))(loadStash()));
 // A pull wrote new files (src/account/sync.ts): the next read loads them.
-export const reloadProfile = () => { me = null; };
+export const reloadProfile = () => { me = null; bag = null; };
+// Which save files are damaged. Either one holds back every save of play (keep), so the Home alert's "play saves
+// nothing" stays true (src/saves.ts lostLine), and Start again covers both (startAgain).
+export const damagedSaves = () => (profile(), stash(), { profile: damaged, stash: bagHurt });
+export const profileDamaged = () => (profile(), stash(), damaged || bagHurt);
 // Save the profile. false = not saved, and the profile in memory stays as on disk: the write failed, or the files on
 // the phone are damaged and the player has not chosen to start again, so they stay there to recover.
-export function keep(p: Profile) { profile(); if (damaged || !saveProfile(p)) return false; me = p; return true; }
-export const profileDamaged = () => (profile(), damaged);
-// The player chose to start again over a damaged save: the new profile is saved over it.
-export function resetProfile() { profile(); damaged = false; return keep(me!); }
+export function keep(p: Profile) { if (profileDamaged() || !saveProfile(p)) return false; me = p; return true; }
+// Only after keep() saved: never over a damaged file.
+const keepStash = (s: Stash) => { if (!saveStash(s)) return false; bag = s; return true; };
+// The player chose to start again over a damaged save: a new profile or stash is saved over each damaged one, and a good
+// one is not touched. A file stays damaged until its new one is saved, so a failed Start again keeps the Home alert.
+export function resetProfile() {
+  const was = damagedSaves();
+  if (was.stash && saveStash(bag!)) bagHurt = false;
+  if (was.profile && saveProfile(me!)) damaged = false;
+  return !damaged && !bagHurt;
+}
 // Add the pay and save. cue = the player's own cue played for it (not a matched cue), which earns the XP as mastery.
 // Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card, and saved:
-// false = none of it was kept, so the card must not show it.
+// false = none of it was kept, so the card must not show it. A level's diamonds can stay owed with saved true: the
+// stash's paid mark pays them at the next pay.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
+// A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
+// and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
-  const g = gain(profile(), pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null;
-  const saved = keep(then(m ? m.profile : g.profile));
-  return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved };
+  const was = profile(), had = stash().diamonds, g = gain(was, pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null, s = levelPay(stash(), g.to);
+  // saved = the pay is held: when the profile cannot go back either, it is on disk, and its caller must not pay its record again.
+  const saved = payOnce(then(m ? m.profile : g.profile), was, keep, () => (s === stash() ? null : { saved: keepStash(s) })).hold !== was;
+  return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved, diamonds: stash().diamonds - had }; // diamonds: those saved, for the card
 }
 // A live match's pay (#253): the mastery XP goes to the cue the player holds, whatever stats the match played.
 export const awardLive = (pay: Pay) => award(pay, profile().cue);
@@ -65,4 +84,10 @@ export function rivalReset(game: 8 | 9) { const p = profile(); keep({ ...p, riva
 export function payRun(r: { seed: number; earned: Pay; medal: [number, number] | null }, cue?: CueId) {
   const o = runOwe(profile(), r);
   return o && award(o.owe, cue, o.mark);
+}
+// A friend cup's prize (#262), once per cup: the pay and its paid mark in one save, the mastery XP to the held cue as a
+// live match's. null = paid already.
+export function payCup(code: string, prize: Pay) {
+  const o = cupOwe(profile(), code, prize);
+  return o && award(o.owe, profile().cue, o.mark);
 }

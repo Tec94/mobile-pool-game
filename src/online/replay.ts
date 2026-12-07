@@ -70,7 +70,8 @@ const won = (score: [number, number], s: State) => { const x: [number, number] =
 // The table after one step. Throws on a step after the match is over, on a pick the rules do not offer, on a shot while
 // a pick is pending, on a stroke the shooter's cue cannot play (cueAt), on a ball in hand the rules do not give or that
 // may not lie there, on a push out the rules do not allow, and on balls still moving after MAX_STEPS. t is left as it was.
-export function play(m: Setup, t0: Table, p: Step): Table {
+// see = shown the balls and the events after every engine step of a shot (accuracy.ts); it must not change them.
+export function play(m: Setup, t0: Table, p: Step, see?: (B: Ball[], ev: Ev[]) => void): Table {
   if (matchOver(m, t0)) throw Error('replay: the game is over');
   const t = t0.s.phase === 'over' ? nextRack(m, t0) : t0, n = t.n + 1, B = t.B.map(b => ({ ...b }));
   if (p.t === 'pick') {
@@ -89,7 +90,7 @@ export function play(m: Setup, t0: Table, p: Step): Table {
   const rec = newRec(p.shot), ev: Ev[] = [];
   strike(B[0], p.shot, cue);
   let k = 0;
-  while ((ev.length = 0, step(B, ev))) { record(rec, ev, B, t.ids); if (++k > MAX_STEPS) throw Error('replay: the balls did not stop'); }
+  while ((ev.length = 0, step(B, ev))) { record(rec, ev, B, t.ids); see?.(B, ev); if (++k > MAX_STEPS) throw Error('replay: the balls did not stop'); }
   s = judge(s, rec, !!p.push);
   for (const id of s.spot) spotBall(B, t.ids.indexOf(id));
   if (s.hand) handCue(B, s.hand);

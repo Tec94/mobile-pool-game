@@ -83,7 +83,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(matchPay({ ...online(false), won: false, ownPotted: 7, fouls: 0 }), { xp: 90, coins: 45 }, 'an online loss: 1.5 times 60 and 30');
   eq(matchPay({ ...online(true), won: false, ownPotted: 7, fouls: 0 }), { xp: 45, coins: 23 }, 'a friend game loss: half that');
   eq([shotPay({ pRef: 0.9, ...online(false) }), shotPay({ pRef: 0.9, ...online(true) })], [{ xp: 15, coins: 6 }, { xp: 8, coins: 3 }], 'a routine pot: 10 and 4 times 1.5, and 0.75');
-  ok('online pay: 1.5 times a mid-tier AI match, friend games half');
+  // ranked (#256): on top, a bonus by the opponent's season points, from none at Silver's 1400 to half at 2000 and over
+  eq([online(false, 1300), online(false, 1400)], [online(false), online(false)], 'ranked against Bronze or the foot of Silver: as online');
+  eq([online(false, 1700).tour, online(false, 2000).tour, online(false, 2600).tour], [1.875, 2.25, 2.25], 'a quarter more against 1700, half from 2000');
+  ok('online pay: 1.5 times a mid-tier AI match, friend games half, ranked more by the opponent');
 }
 
 { eq(NEW, { xp: 0, coins: 0, owned: ['house'], cue: 'house', feats: {}, mastery: {}, rival: { 8: { rating: 1, matches: 0 }, 9: { rating: 1, matches: 0 } }, trophies: [0, 0, 0, 0] }, 'a new profile: House Cue, nothing else');
@@ -97,10 +100,15 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(gain(NEW, { xp: 2449, coins: 0 }).profile.owned, ['house'], 'level 7: none yet'); eq(levelNote(gain(NEW, { xp: 2450, coins: 0 })).split(' · ')[1], 'Ratchet unlocked', 'level 8 says the Ratchet is unlocked');
   eq(gain(NEW, { xp: 0, coins: 0 }).profile === NEW, false, 'the old profile is not changed'); eq(NEW.xp, 0, 'NEW stays new');
   eq(levelNote(gain(NEW, { xp: 40, coins: 0 })), 'Level 1 · 40/200 XP', 'no level-up: the level and the XP into it');
-  eq(levelNote(gain({ ...NEW, xp: 190 }, { xp: 40, coins: 0 })), 'Level 2! +70 coins · 30/250 XP', 'a level-up on the same line');
-  eq(levelNote(gain(at19, { xp: 1100, coins: 0 })), 'Level 20! +250 coins · Twig unlocked', 'level 20 says the Twig is unlocked');
-  eq(levelNote(gain({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 })), 'Level 50! +550 coins', 'the cap has no XP to go');
+  const up = (p, pay, diamonds) => levelNote({ ...gain(p, pay), diamonds }); // diamonds = what award() added to the stash
+  eq(up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }, 5), 'Level 2! +70 coins · +5 ◆ · 30/250 XP', 'a level-up on the same line');
+  eq(up(at19, { xp: 1100, coins: 0 }, 5), 'Level 20! +250 coins · +5 ◆ · Twig unlocked', 'level 20 says the Twig is unlocked');
+  eq(up({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 }, 5), 'Level 50! +550 coins · +5 ◆', 'the cap has no XP to go');
   eq(levelNote(gain({ ...NEW, xp: 68600 }, { xp: 40, coins: 0 })), 'Level 50', 'nor after it');
+  eq(up(NEW, { xp: 450, coins: 0 }, 10), 'Level 3! +150 coins · +10 ◆ · 0/300 XP', 'two level-ups: the diamonds of both');
+  eq(up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }, 60), 'Level 2! +70 coins · +60 ◆ · 30/250 XP', 'back pay riding on a level-up: all the diamonds added');
+  eq(up({ ...NEW, xp: 10 }, { xp: 40, coins: 0 }, 55), 'Level 1 · +55 ◆ · 50/200 XP', 'back pay with no level-up: on the level line');
+  eq([up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }, 0), up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 })], ['Level 2! +70 coins · 30/250 XP', 'Level 2! +70 coins · 30/250 XP'], 'a level-up that added none (started again below the old level, or the stash not saved): no diamonds said');
   ok('pay and level-ups');
 }
 { const rich = { ...NEW, coins: 1000 };
@@ -480,7 +488,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const disk = new Map(); globalThis.__DEV__ = false; globalThis.__disk = disk;
   const fake = `export const Paths = { document: '' }; const d = globalThis.__disk;
     export class File { constructor(_, n) { this.n = n } get exists() { return d.has(this.n) } textSync() { if (!d.has(this.n)) throw Error('none'); return d.get(this.n) }
-      writeSync(t) { if (globalThis.__fail === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
+      writeSync(t) { const f = globalThis.__fail; if (typeof f === 'function' ? f(this.n) : f === this.n) throw Error('disk full'); d.set(this.n, t) } delete() { d.delete(this.n) } moveSync(to) { d.set(to.n, this.textSync()); d.delete(this.n) } }`;
   const { registerHooks } = await import('node:module');
   registerHooks({ resolve: (s, c, next) => (s === 'expo-file-system' ? { url: `data:text/javascript,${encodeURIComponent(fake)}`, shortCircuit: true }
     : next(/^\.\.?\//.test(s) && !/\.(ts|mjs|js)\b/.test(s) ? `${s}.ts` : s, c)) }); // src/progress.ts imports without the extension, as the app does
@@ -520,4 +528,69 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const live = a.awardLive({ xp: 300, coins: 10 });
   eq([live.saved, masteryOf(a.profile(), 'ironwood').xp, masteryOf(a.profile(), 'house').xp], [true, 300, 0], 'the held cue gets the XP');
   ok('a live match\'s mastery XP goes to the held cue');
+}
+{ // the stash on the phone (src/progress/stash.ts): loaded once like the profile, and a damaged one is never saved over unasked
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?stash${++fresh}`);
+  const a = await app();
+  eq([a.stash(), a.damagedSaves(), a.profileDamaged()], [readStash(null), { profile: false, stash: false }, false], 'no stash file: a new stash, safe to save');
+  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 900, coins: 40 })); disk.set('stash.json', '{"diamonds":7'); disk.set('stash.bak.json', '{oops');
+  const hurt = await app();
+  eq([hurt.damagedSaves(), hurt.profileDamaged(), hurt.profile().xp], [{ profile: false, stash: true }, true, 900], 'a damaged stash: the saves count as damaged, the profile reads');
+  eq([hurt.keep({ ...hurt.profile(), coins: 9 }), disk.get('profile.json'), disk.get('stash.json')], [false, JSON.stringify({ ...NEW, xp: 900, coins: 40 }), '{"diamonds":7'], 'play saves nothing over it, the profile neither (the Home alert says so)');
+  eq([hurt.resetProfile(), hurt.damagedSaves(), readStash(disk.get('stash.json')), readProfile(disk.get('profile.json')).xp], [true, { profile: false, stash: false }, readStash(null), 900], 'start again: a new stash, the good profile kept');
+  eq(disk.has('profile.bak.json'), false, 'and not written again (a write would leave a backup)');
+  eq(hurt.keep({ ...hurt.profile(), coins: 9 }), true, 'and saves go ahead');
+  disk.set('stash.json', JSON.stringify({ diamonds: 12, paid: 4 })); hurt.reloadProfile();
+  eq(hurt.stash().diamonds, 12, 'a pull wrote the files: the stash is read again with the profile');
+  // Start again over a damaged profile beside a good stash: the stash is not rewritten, so its write cannot hold the reset back
+  const good = JSON.stringify({ diamonds: 30, paid: 9 });
+  disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', good); globalThis.__fail = 'stash.new.json';
+  const p = await app();
+  eq([p.damagedSaves(), p.resetProfile(), p.damagedSaves(), readProfile(disk.get('profile.json')), disk.get('stash.json'), p.stash().diamonds], [{ profile: true, stash: false }, true, { profile: false, stash: false }, readProfile(null), good, 30], 'the profile new, the good stash kept as it is');
+  globalThis.__fail = undefined; eq(p.resetProfile(), true, 'nothing damaged now: nothing to do');
+  eq(disk.has('stash.bak.json'), false, 'the good stash was never written again (a write would leave a backup)');
+  eq([p.award({ xp: 250, coins: 0 }).diamonds, p.stash()], [0, { diamonds: 30, paid: 9 }], 'started again: level 2 was paid before, so its diamonds do not pay twice');
+  // a Start again whose write fails: the file is still unreadable, so it stays damaged and the Home alert stays
+  disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', '{oops'); globalThis.__fail = n => n.endsWith('.new.json');
+  const f = await app();
+  eq([f.resetProfile(), f.damagedSaves(), f.profileDamaged(), disk.get('profile.json'), disk.get('stash.json')], [false, { profile: true, stash: true }, true, '{"xp":12', '{oops'], 'not saved: both still damaged, nothing written over them');
+  globalThis.__fail = 'stash.new.json';
+  eq([f.resetProfile(), f.damagedSaves()], [false, { profile: false, stash: true }], 'the profile saved, the stash not: only the stash stays damaged');
+  globalThis.__fail = undefined;
+  eq([f.resetProfile(), f.damagedSaves()], [true, { profile: false, stash: false }], 'tried again: both saved');
+  ok('a damaged stash is kept until the player starts again');
+}
+{ // a level-up pays diamonds into the stash, saved with the pay: the two files never part
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts');
+  let fresh = 0; const app = () => import(`../progress.ts?pays${++fresh}`), onDisk = () => [readProfile(disk.get('profile.json') ?? null).xp, readStash(disk.get('stash.json') ?? null)];
+  const a = await app();
+  eq([a.award({ xp: 100, coins: 0 }).saved, disk.has('stash.json')], [true, false], 'no level-up: the stash is not written');
+  const up = a.award({ xp: 150, coins: 0 });
+  eq([up.saved, a.stash(), onDisk()], [true, { diamonds: 5, paid: 2 }, [250, { diamonds: 5, paid: 2 }]], 'level 2: +5 diamonds, saved with the XP');
+  eq(up.diamonds, 5, 'and says so for the card');
+  globalThis.__fail = 'stash.new.json';
+  const lost = a.award({ xp: 250, coins: 0 });
+  eq([lost.saved, a.profile().xp, a.stash(), onDisk()], [false, 250, { diamonds: 5, paid: 2 }, [250, { diamonds: 5, paid: 2 }]], 'the stash not saved: the profile goes back, nothing kept, the card shows no pay');
+  globalThis.__fail = undefined;
+  disk.set('profile.json', JSON.stringify({ ...readProfile(disk.get('profile.json')), xp: 500 })); // a crash after the profile was saved: level 3, the stash at 2
+  const b = await app();
+  const owed = b.award({ xp: 10, coins: 0 });
+  eq([owed.saved, owed.diamonds, onDisk()], [true, 5, [510, { diamonds: 10, paid: 3 }]], 'the next pay pays the level the crash left owed, and the card says it');
+  eq([b.award({ xp: 10, coins: 0 }).saved, onDisk()[1]], [true, { diamonds: 10, paid: 3 }], 'and never again');
+  globalThis.__fail = 'profile.new.json';
+  const first = b.award({ xp: 300, coins: 0 }); // level 4
+  eq([first.saved, onDisk()], [false, [520, { diamonds: 10, paid: 3 }]], 'the profile is saved first: when it fails, the stash is not written either');
+  let writes = 0; globalThis.__fail = n => n === 'stash.new.json' || (n === 'profile.new.json' && ++writes > 1); // the stash fails, then putting the profile back fails too
+  const both = b.award({ xp: 300, coins: 0 });
+  eq([both.saved, both.diamonds, b.profile().xp, onDisk()], [true, 0, 820, [820, { diamonds: 10, paid: 3 }]], 'the profile cannot go back: its pay is held and said saved (or the caller pays its record again); the level\'s diamonds stay owed');
+  globalThis.__fail = undefined;
+  eq([b.award({ xp: 1, coins: 0 }).saved, onDisk()[1]], [true, { diamonds: 15, paid: 4 }], 'and go out at the next pay');
+  disk.set('stash.json', JSON.stringify({ diamonds: 15, paid: 4, pieces: { a: 2 }, case: 7 })); // a later app's fields
+  const c = await app(); c.award({ xp: 2000, coins: 0 });
+  eq(JSON.parse(disk.get('stash.json')).pieces, { a: 2 }, 'a level-up writes back the stash fields this app does not know');
+  eq(JSON.parse(disk.get('stash.json')).case, 7, 'all of them');
+  ok('a level-up\'s diamonds are saved with its pay, once');
 }

@@ -2,7 +2,7 @@
 // and the calls to /api/friends and /api/friend with fetch faked.
 import assert from 'node:assert';
 import test from 'node:test';
-import { codeOf, friends, games, invite, invites, push } from './friends.ts';
+import { codeOf, cups, friends, games, invite, invites, push } from './friends.ts';
 import { OFFLINE } from './profile.ts';
 
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -85,4 +85,28 @@ test('turn by turn (#254): an invite says so, the Games list and a push token se
   for (const a of [{ status: 503, body: { error: 'db' } }, { status: 200, body: {} }]) eq(await push(server(a).api, ID, 'ExponentPushToken[x]', 'ios'), OFFLINE, JSON.stringify(a));
   eq(await invites(server({ status: 200, body: { invites: [{ ...inv, async: true }] } }).api, ID), [{ ...inv, async: true }]);
   eq(await invites(server({ status: 200, body: { invites: [{ ...inv, async: 'yes' }] } }).api, ID), OFFLINE);
+});
+
+test('a banned player is told so when inviting, taking or listing invites, not that they are offline', async () => {
+  const s = server({ status: 403, body: { error: 'banned' } });
+  for (const r of [await invite(s.api, ID, { to: bob.pid, game: 8, race: 1, callAll: true, stats: 'equal' }), await invite(s.api, ID, { accept: 'AB12CD34' }), await invites(s.api, ID)])
+    assert.match(r, /support@runout\.win/);
+  for (const act of [undefined, { accept: 'AB12CD34' }]) assert.match(await cups(s.api, ID, act), /support@runout\.win/, 'cups too');
+});
+const open = { cup: 'AB12CD34', host: bob.pid, game: 8, best: 3, callAll: true, async: false, state: 'open', entrants: [{ pid: bob.pid, name: 'Bob', in: true }] };
+const on = { ...open, state: 'on', size: 4, res: [{ w: 0 }, null, null], play: { slot: 1, match: 'XY12CD34' } };
+test('cups (#262): the list and each change send the secret id in the body and answer the list; a make its new code too', async () => {
+  const s = server(() => ({ status: 200, body: s.calls.at(-1)[2].make ? { cups: [open], cup: 'AB12CD34' } : { cups: [open, on] } }));
+  eq(await cups(s.api, ID), { cups: [open, on] });
+  const make = { game: 8, best: 3, callAll: true, to: [bob.pid] };
+  eq(await cups(s.api, ID, { make }), { cups: [open], cup: 'AB12CD34' });
+  eq(await cups(s.api, ID, { start: 'AB12CD34' }), { cups: [open, on] });
+  eq(s.calls.map(c => [c[0], c[2]]), [['https://runout.win/api/cups', { id: ID }], ['https://runout.win/api/cup', { id: ID, make }], ['https://runout.win/api/cup', { id: ID, start: 'AB12CD34' }]]);
+});
+test('cups: a refusal says why, a bad answer says to try again', async () => {
+  assert.match(await cups(server({ status: 404, body: { error: 'none' } }).api, ID, { make: { game: 8, best: 1, callAll: true, to: [] } }), /friends/);
+  assert.match(await cups(server({ status: 404, body: { error: 'none' } }).api, ID, { accept: 'AB12CD34' }), /gone/);
+  assert.match(await cups(server({ status: 409, body: { error: 'few' } }).api, ID, { start: 'AB12CD34' }), /4 players/);
+  for (const c of [{ ...on, res: [null] }, { ...on, size: 6 }, { ...on, play: { slot: 'x' } }, { ...open, state: 'done' }, { ...open, entrants: [{ pid: 1 }] }, { ...open, best: 2 }])
+    eq(await cups(server({ status: 200, body: { cups: [c] } }).api, ID), OFFLINE, JSON.stringify(c));
 });
