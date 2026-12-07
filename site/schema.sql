@@ -207,3 +207,11 @@ CREATE TABLE IF NOT EXISTS bans (kind TEXT NOT NULL, key TEXT NOT NULL, at INTEG
 -- them. Until then the cron's guard fails (the run is marked failed, the queues keep their state), a ranked result is not
 -- written (its alarm tries again every 10 s), and every hello, invite and score answers 503 or down (they look up bans).
 -- Account deletion (#259) deletes the accuracy row; a ban outlives it (a deleted account must not undo its ban).
+
+-- Gift codes (Jack 2026-12-07): one-use codes that unlock the full game for Jack and his friends (worker.js gift). hash =
+-- SHA-256 hex of the 12-char code (Crockford base32): the codes themselves are kept nowhere (site/scripts/gifts.mjs makes
+-- them and prints them once). id = the account (saves id, RevenueCat's app user id) that spent it, NULL while unspent;
+-- used_at = when (ISO). A spent code is granted again only to its own id. Account deletion (#259) deletes its rows.
+CREATE TABLE IF NOT EXISTS gifts (hash TEXT PRIMARY KEY, id TEXT, used_at TEXT) WITHOUT ROWID;
+-- gifts is not on the live DB yet: run this file as above (needs Jack's OK), then the SQL gifts.mjs wrote. Until then
+-- /api/gift answers 503 and /api/forget answers 503.
