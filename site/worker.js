@@ -1592,16 +1592,15 @@ const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget':
 const PAGES = ['/', '/play/'];
 
 export default {
-  // The weekly cron (wrangler.jsonc triggers, Monday 00:00 UTC): the weekly boards older than last week go, their scores
-  // first (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
+  // The daily cron (wrangler.jsonc triggers, 00:00 UTC). The weekly boards older than last week go, their scores first
+  // (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
   // And the ranked season rolls over (#256; seasons turn on a Monday, rating.ts seasonOf): each rating row of an older
   // season has its points kept as that season's badge, then soft-reset to half as far from 1500, the ranked board's
-  // score first, while the row still has its old points. The rating itself is kept. A row missed (no cron that Monday)
-  // rolls at the next run, once. Its own transaction, run whether or not the weekly drop fails (and the other way round);
-  // a failure of either fails the run, so it is seen. A daily cron (pruning past days' rated rows, say) belongs to the
-  // cost-guard ticket (Match's shortcut above), not here.
+  // score first, while the row still has its old points. The rating itself is kept. Both only change anything on a
+  // Monday (on other days nothing is that old), so they run every day: a Monday missed heals the next day, once.
+  // Each in its own transaction, run whether or not the other fails; a failure of either fails the run, so it is seen.
   async scheduled(controller, env) {
-    const DB = env.DB, last = `week:${weekKey(controller.scheduledTime - WEEK)}`, season = seasonOf(controller.scheduledTime);
+    const DB = env.DB, now = controller.scheduledTime, last = `week:${weekKey(now - WEEK)}`, season = seasonOf(now);
     const old = "FROM ratings r WHERE r.pid = scores.pid AND scores.board = 'ranked' || r.game AND r.season < ?1";
     const done = await Promise.allSettled([batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
       batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
