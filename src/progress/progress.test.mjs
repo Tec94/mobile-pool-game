@@ -153,8 +153,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
 
 { eq(opens(PACKS, 1), ['Pots'], 'level 1: Pots'); eq(opens(PACKS, 10), ['Pots', 'Cut shots', 'Banks', 'Position', '9-ball'], 'level 10');
   eq(opens(PACKS, 22).length, 9, 'level 22: all nine packs');
-  eq(opens(VENUES, 0), ['Garage'], 'no stars: the Garage'); eq(opens(VENUES, 28), ['Garage', 'Corner Bar', 'Social Club'], '28 stars');
-  eq(opens(VENUES, 52).at(-1), 'Penthouse', '52 stars: the Penthouse');
+  eq(opens(VENUES, 0), ['Garage'], 'no stars: the Garage'); eq([opens(VENUES, 14), opens(VENUES, 15)], [['Garage'], ['Garage', 'Corner Bar']], 'the Corner Bar opens at 15 stars (career.chapters[].gate), not at the old 8');
+  eq([opens(VENUES, 74).at(-1), opens(VENUES, 75).at(-1)], ['Tournament Floor', 'Penthouse'], '75 stars: the Penthouse');
+  eq(VENUES.map(v => v[0]), ['Garage', 'Corner Bar', 'Social Club', 'Pool Hall', 'Tournament Floor', 'Penthouse'], 'the venue names and their order stay');
   ok('gates: packs by level, venues by stars');
 }
 
