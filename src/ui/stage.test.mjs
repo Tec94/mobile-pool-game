@@ -15,16 +15,17 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
     assert.ok(s.height >= 844, `${h}: portrait stage ${s.height} tall`);
     assert.ok(Math.abs(s.height * s.scale - h) <= 0.01 * s.scale, `${h}: the portrait stage covers the window`);
   }
-  eq(stage(1536, 864, true).height, 430, '1536 x 864: a 430 pt stage, not 429.99999999999994');
+  eq(stage(2000, 864, true).height, 430, '2000 x 864: a 430 pt stage, not 429.99999999999994');
   ok('the height decides');
 }
 { // the width decides, and the edges
-  for (let w = 761; w <= 3000; w += 7) {
+  for (let w = 853; w <= 3000; w += 7) {
     const s = stage(w, Math.round(w * 0.6), true);
-    assert.ok(s.width >= 760 && Math.abs(s.width * s.scale - w) <= 0.01 * s.scale, `${w}: landscape stage ${s.width} wide`);
+    assert.ok(s.width >= 852 && Math.abs(s.width * s.scale - w) <= 0.01 * s.scale, `${w}: landscape stage ${s.width} wide`);
   }
-  eq(stage(1280, 800, true), { scale: 1280 / 760, width: 760, height: 475 }, 'a 16:10 window: the width decides');
-  eq(stage(1280, 720, true), { scale: 720 / 430, width: 764.44, height: 430 }, 'a 16:9 window: the height decides');
+  eq(stage(1280, 720, true), { scale: 1280 / 852, width: 852, height: 479.25 }, 'a 16:9 window: the width decides, 852 x 479');
+  eq(stage(942, 558, true), { scale: 942 / 852, width: 852, height: 504.69 }, '942 x 558: 852 x 505');
+  eq(stage(2000, 860, true), { scale: 2, width: 1000, height: 430 }, 'a very wide window: the height decides');
   eq(stage(852, 393, true), { scale: 1, width: 852, height: 393 }, 'a window below the base keeps scale 1');
   eq(stage(390, 844, true), { scale: 1, width: 390, height: 844 }, 'a portrait phone keeps scale 1');
   eq(stage(2000, 1200, false), { scale: 1, width: 2000, height: 1200 }, 'native is always the window');
@@ -39,8 +40,8 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(panelWidth(true, 16, 667, 375, true), 0.46 * 635, 'wide: 46% of the body');
   eq(panelWidth(true, 16, 1000, 430, true), 360, 'wide never grows');
   eq(panelWidth(true, 16, 1000, 450), 268 + 50 * 1.2, 'taller than 400 pt: grows 1.2 pt a point');
-  eq(panelWidth(true, 16, 1000, 600), 360, 'grows to 360 pt at most');
-  eq(panelWidth(true, 16, 760, 600), 760 - 32 - 16 - 400, 'and leaves the choices 400 pt');
-  eq(panelWidth(true, 16, 600, 600), 0.36 * 568, 'but never under its own width');
+  eq(panelWidth(true, 16, 1200, 600), 360, 'grows to 360 pt at most');
+  eq(panelWidth(true, 16, 852, 600), 852 - 32 - 16 - 520, 'and leaves the choices 520 pt');
+  eq(panelWidth(true, 16, 700, 600), 0.36 * 668, 'but never under its own width');
   ok('the panel');
 }

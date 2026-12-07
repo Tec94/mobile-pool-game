@@ -15,7 +15,7 @@ import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
 import { panelWidth, stage } from './stage';
 
 // Landscape or not, the side gutter (the safe area plus 12, at least 16), and the stage: the size the menus lay out for.
-// On a big web window the stage is a 760 x 430 (portrait 430 x 844) phone's room scaled up to fill it (./stage.ts); width,
+// On a big web window the stage is an 852 x 430 (portrait 430 x 844) phone's room scaled up to fill it (./stage.ts); width,
 // height and pad are the stage's, in its points. The /play page also zooms itself (demo/zoom.ts): the two stack.
 // shortcut: native is always scale 1 (a transform blurs iOS text); tablets need real layout work when iPad ships.
 export function useFrame() {
@@ -26,7 +26,7 @@ export function useFrame() {
 
 // A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.
 // On the web it is drawn on the stage, scaled from the top left to cover the window; at scale 1 too, so a resize across
-// 760 x 430 does not remount the screen and lose its scroll and focus.
+// 852 x 430 does not remount the screen and lose its scroll and focus.
 export function Shell({ title, back, settings, extra, children }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode; children: ReactNode }) {
   const { pad, width, height, scale } = useFrame();
   const menu = (
