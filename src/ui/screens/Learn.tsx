@@ -5,25 +5,37 @@ import { LESSONS } from '../../learn/lessons';
 import { C, CREAM, DARK, FONT, inkOn, MODE } from '../../theme';
 import { Glyph } from '../Glyph';
 import type { LearnProps, Props, UnlockProps } from '../Menus';
-import { MiniTable, SpinDot, tableOf } from '../MiniTable';
+import { MiniTable, miniH, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Txt } from '../slab';
+import { fitGrid, spread, stretch } from '../stage';
 import { short } from './Home';
 
 // Every lesson is open from the start: a tap starts it. Each tile draws its table, the pocket, the ring and where to hit
 // the cue ball. Purple = passed, cream = the next one, dark = not yet; a lock in place of the cue ball = the unlock opens
-// it (a tap opens the paywall). Landscape: two rows that run off the right edge.
+// it (a tap opens the paywall). Landscape: the largest tiles that fit the screen, rows top-anchored, else two rows that
+// run off the right edge.
 export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps & Pick<UnlockProps, 'full'>) {
-  const { land, side, pad, width } = useFrame(), next = LESSONS.findIndex(l => !done.includes(l.id)), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land); // scroll to the next lesson on each layout until the player drags
+  const { land, side, pad, width, fs } = useFrame(), next = LESSONS.findIndex(l => !done.includes(l.id)), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land); // scroll to the next lesson on each layout until the player drags
   if (seen.current !== land) { seen.current = land; dragged.current = false; }
-  // Landscape: every column across the screen when a tile can be 84 pt wide, else 150 pt tiles that scroll. Portrait: three across.
-  const across = Math.ceil(LESSONS.length / 2), fit = (width - 2 * side - (across - 1) * 8) / across, W = fit >= 84 ? fit : 150;
-  const [rowH, setRowH] = useState(150), tw = land ? W : (width - 2 * side - 16) / 3;
+  // Landscape: the grid with the largest tiles at least 84 pt wide that fits the room (a tile: padding, table, name on two
+  // lines, lip); in two rows the tiles take its spare height to 160 pt, then the rest spreads above, between and under them
+  // (../stage spread), in more rows the tiles take a quarter more and the row gaps 20 pt at most; else 150 pt tiles in two
+  // rows that scroll. Portrait: three across.
+  // shortcut: a tile's height is estimated from the web's line heights, not measured; if a native line height differs, the fitted
+  // grid can overflow its room and show a More key: measure one tile with onLayout then
+  const [room, setRoom] = useState(0), th = (t: number) => 16 + miniH(t - 16) + 7 + (t < 130 ? 33 : 37) * fs + 5;
+  const g = land && room > 0 ? fitGrid(LESSONS.length, width - 2 * side, room, 8, 13, th, 84) : null, W = g ? g.w : 150;
+  const wide = width >= 500; // a portrait stage this wide has room for the progress in the strip, and the rows need its line
+  // portrait: the grid that fits under the strip (and the progress line, 30 pt with its gap, on a narrow stage, where the
+  // tiles keep their three-across width: smaller ones crowd the name), else three across that scroll
+  const top = 12 + (wide ? 0 : 30), gp = !land && room > 0 ? fitGrid(LESSONS.length, width - 2 * side, room - top, 8, 13, th, wide ? 84 : (width - 2 * side - 16) / 3 - 0.01) : null;
+  const [rowH, setRowH] = useState(150), tw = land ? W : gp ? gp.w : (width - 2 * side - 16) / 3, fit = g ?? gp, rows = fit && (g?.rows === 2 ? spread(room, 2, th(tw), 13, 160) : { ...stretch(g ? room : room - top, fit.rows, th(tw), 13, 160), top: 0 });
   const tile = (i: number) => {
     const l = LESSONS[i], passed = done.includes(l.id), paint = passed ? MODE.learn : i === next ? CREAM : DARK, ink = { color: inkOn(paint) }, lock = locked({ lesson: i }, full);
     return (
       <Tile key={l.id} paint={paint} name={`Lesson ${i + 1}, ${l.title}, ${passed ? 'passed' : lock ? 'locked' : 'not passed'}`} onPress={() => learn(i)}
-        style={land ? { width: W, height: rowH } : { width: tw }} face={[styles.tile, paint === DARK && styles.outline]}>
+        style={{ width: tw, height: rows ? rows.th : land ? rowH : undefined }} face={[styles.tile, paint === DARK && styles.outline]}>
         <MiniTable width={tw - 16} {...tableOf(l)} />
         <View style={[styles.row, tw < 130 && { paddingRight: 18 }]}>
           <Txt style={[styles.num, ink, i !== next && { opacity: 0.7 }]}>{passed ? '✓' : i + 1}</Txt>
@@ -37,19 +49,21 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
     <View style={styles.pips}>{LESSONS.map(l => <View key={l.id} style={[styles.pip, done.includes(l.id) && { backgroundColor: MODE.learn[0] }]} />)}</View>
     <Txt style={styles.count}>{`${done.length} / ${LESSONS.length}`}</Txt>
   </>;
-  const cols = Array.from({ length: across }, (_, c) => [2 * c, 2 * c + 1].filter(i => i < LESSONS.length));
+  const cols = Array.from({ length: Math.ceil(LESSONS.length / 2) }, (_, c) => [2 * c, 2 * c + 1].filter(i => i < LESSONS.length));
   return (
-    <Shell title="Learn" back={() => go('home')} extra={land && extra}>
+    <Shell title="Learn" back={() => go('home')} extra={(land || wide) && extra}>
       {land ? (
         <Scroll key="h" scrollRef={scroll} horizontal onScrollBeginDrag={() => { dragged.current = true; }} style={{ flex: 1, marginTop: 12, marginBottom: Math.max(pad.bottom, 16) }}
           contentContainerStyle={{ paddingHorizontal: side, gap: 8 }}
-          onLayout={e => { setRowH(Math.min(160, (e.nativeEvent.layout.height - 13) / 2)); if (dragged.current) return; scroll.current?.scrollTo({ x: Math.max(0, (Math.floor(Math.max(0, next) / 2) - 1) * (W + 8)), animated: false }); }}>
-          {cols.map((c, k) => <View key={k} style={{ gap: 13 }}>{c.map(tile)}</View>)}
+          onLayout={e => { setRoom(e.nativeEvent.layout.height); setRowH(Math.min(200, (e.nativeEvent.layout.height - 13) / 2)); if (dragged.current || g) return; scroll.current?.scrollTo({ x: Math.max(0, (Math.floor(Math.max(0, next) / 2) - 1) * (W + 8)), animated: false }); }}>
+          {g ? <View style={{ width: width - 2 * side, alignItems: 'center' }}>
+            <View style={[styles.grid, { width: g.cols * W + (g.cols - 1) * 8, rowGap: rows ? rows.gap : 13, paddingTop: rows ? rows.top : 0 }]}>{LESSONS.map((_, i) => tile(i))}</View>
+          </View> : cols.map((c, k) => <View key={k} style={{ gap: 13 }}>{c.map(tile)}</View>)}
         </Scroll>
       ) : (
-        <Scroll key="v" style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 12, gap: 12 }}>
-          <View style={styles.strip}>{extra}</View>
-          <View style={styles.grid}>{LESSONS.map((_, i) => tile(i))}</View>
+        <Scroll key="v" style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 12, gap: 12 }} onLayout={e => setRoom(e.nativeEvent.layout.height)}>
+          {!wide && <View style={styles.strip}>{extra}</View>}
+          <View style={[styles.grid, gp && rows && { width: gp.cols * tw + (gp.cols - 1) * 8, alignSelf: 'center', rowGap: rows.gap }]}>{LESSONS.map((_, i) => tile(i))}</View>
         </Scroll>
       )}
     </Shell>
