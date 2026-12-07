@@ -84,6 +84,8 @@ test('the cue pick: never an Heirloom not owned, never a cue whose bank covers l
   assert.ok(coins.length, 'every Legendary stocked: its pieces come as coins');
   for (const d of coins) assert.strictEqual(d.n % LEVELS.maxedPieceCoins[3], 0, `at ${LEVELS.maxedPieceCoins[3]} a piece`);
   assert.ok(run(NEW, seeded({ pieces }), 'tour', 50, 5).every(o => !o.drops.some(d => d.kind === 'piece' && d.rarity === 3)), 'and no Legendary piece');
+  const sure = CASES.tour.slots.findIndex(t => t.sure), owed = open(NEW, seeded({ pieces, cases: { dry: CASES.pity - 1 } }), 'tour', 5);
+  assert.deepStrictEqual([owed.drops[sure].kind, owed.cases.dry], ['coins', 0], 'the pity\'s Legendary paid as coins still resets the count');
 });
 
 test('grant lands every kind of drop in its file', () => {

@@ -853,6 +853,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = 'stash.new.json';
   eq([(await app()).dayCase('2026-12-10'), readStash(disk.get('stash.json')).matchDay], [false, '2026-12-09'], 'not saved: the mark stays, so the next match gives it');
   globalThis.__fail = undefined;
+  disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); // linked, so the wait holds at launch
+  disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), wait: true })); const files = () => [disk.get('profile.json'), disk.get('stash.json')], before = files();
+  eq([(await app()).dayCase('2026-12-10'), files()], [false, before], 'a waiting stash: no case and nothing written, so the mark stays for a later match');
   ok('the day\'s case: once a day, on its own mark');
 }
 { // Fresh Chalk a case gave (SPEC open call 9): owed in the stash, moved to the daily save by its own payOnce, stash first; over the cap it pays coins
