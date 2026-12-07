@@ -84,7 +84,9 @@ a.go { display: flex; align-items: center; justify-content: center; text-decorat
 .hero .rig { position: static; aspect-ratio: auto; } /* the canvases place themselves in the hero, so the headline can sit between them */
 .hero .rig canvas { inset: auto; width: var(--tw); height: auto; aspect-ratio: 2.5152 / 1.3976; left: calc(50% - var(--tw) / 2); top: calc(50% - var(--tw) * .27785); }
 .hero .brand { position: absolute; left: 8vw; top: calc(50% - 21vw); color: var(--chalk); }
-.hero h1 { position: absolute; left: 7.5vw; top: calc(50% - 16vw); font-size: 13vw; color: #EEF2EAE6; } /* "Free to play." ends clear of the card */
+/* The cue and the cue ball lie on the table's middle line (50%): both lines sit above it, "play." with its descenders
+   clear of a ball, and "Free to play." ends left of the rack and the card. */
+.hero h1 { position: absolute; left: 7.5vw; top: calc(50% - 17.4vw); font-size: 9vw; color: #EEF2EAE6; }
 .hero .card { position: absolute; right: 8vw; top: calc(50% + 9.5vw - 40px); rotate: 2deg; box-shadow: 0 6px 0 var(--cream-lip), 10px 18px 0 #06120F66; }
 /* The free match (/play): level with the brand on a wide screen, on top of the card on a tall one. The App Store badge sits on the top rail there. */
 .hero .ctas { position: absolute; z-index: 4; right: 8vw; top: calc(50% - 21vw - 11px); display: flex; gap: 12px; }
