@@ -84,7 +84,7 @@ label i { font-style: normal; font-weight: 500; opacity: .6; }
 .hero .rig { position: static; aspect-ratio: auto; } /* the canvases place themselves in the hero, so the headline can sit between them */
 .hero .rig canvas { inset: auto; width: var(--tw); height: auto; aspect-ratio: 2.5152 / 1.3976; left: calc(50% - var(--tw) / 2); top: calc(50% - var(--tw) * .27785); }
 .hero .brand { position: absolute; left: 8vw; top: calc(50% - 21vw); color: var(--chalk); }
-.hero h1 { position: absolute; left: 7.5vw; top: calc(50% - 16vw); font-size: 15.5vw; color: #EEF2EAE6; }
+.hero h1 { position: absolute; left: 7.5vw; top: calc(50% - 16vw); font-size: 13vw; color: #EEF2EAE6; } /* "Free to play." ends clear of the card */
 .hero .card { position: absolute; right: 8vw; top: calc(50% + 9.5vw - 40px); rotate: 2deg; box-shadow: 0 6px 0 var(--cream-lip), 10px 18px 0 #06120F66; }
 /* The free match and Buy (/play): level with the brand on a wide screen. On a tall one the free match sits on the top rail and Buy tops the card. */
 .hero .ctas { position: absolute; z-index: 4; right: 8vw; top: calc(50% - 21vw - 11px); display: flex; gap: 12px; }
@@ -104,7 +104,7 @@ label i { font-style: normal; font-weight: 500; opacity: .6; }
   .hero { --tw: calc(100svh * 1.8); height: 100svh; }
   .hero .rig canvas { left: calc(50% - var(--tw) * .685); }
   .hero .brand { left: 16px; top: 70px; }
-  .hero h1 { left: 14px; top: auto; bottom: 306px; font-size: 22vw; } /* clear of the card: Buy and the form */
+  .hero h1 { left: 14px; top: auto; bottom: 306px; font-size: 18vw; } /* clear of the card: Buy and the form */
   .hero .card { left: 16px; right: 16px; top: auto; bottom: 28px; width: auto; rotate: 0deg; }
 }
 
