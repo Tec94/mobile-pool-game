@@ -850,6 +850,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([a.dayCase('2026-12-08'), held(), readStash(disk.get('stash.json')).lastDay], [true, 2 * DAY_CASE.soft, ''], 'the next day: one more; the first win\'s mark is apart');
   disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), lastDay: '2026-12-09' }));
   eq([(await app()).dayCase('2026-12-09'), held()], [true, 3 * DAY_CASE.soft], 'a first win paid today does not use up the day\'s case');
+  eq([(await app()).dayCase('2026-12-10', true), held(), readStash(disk.get('stash.json')).matchDay], [false, 3 * DAY_CASE.soft, '2026-12-09'], 'a loss by an early 8 is no finished match: no case, the mark stays');
   globalThis.__fail = 'stash.new.json';
   eq([(await app()).dayCase('2026-12-10'), readStash(disk.get('stash.json')).matchDay], [false, '2026-12-09'], 'not saved: the mark stays, so the next match gives it');
   globalThis.__fail = undefined;

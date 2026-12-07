@@ -174,9 +174,10 @@ export function buyCase(id: CaseId, today: string) {
   return o && give(o.drops, () => ({ ...b!.stash, cases: o.cases }), () => b!.profile) ? { drops: o.drops } : null;
 }
 // The first finished match of the day against the AI, won or lost (faucets.cases.firstMatchOfDay): the day's Soft Case,
-// held, on its own day mark (stash.matchDay). true = given and saved, for the results card.
-export const dayCase = (today: string) =>
-  due(stash().matchDay, today) && give(Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n })), s => ({ ...s, matchDay: today }));
+// held, on its own day mark (stash.matchDay). lostEarly = lost by an early 8, which is no finished match: no case.
+// true = given and saved, for the results card.
+export const dayCase = (today: string, lostEarly: boolean) =>
+  !lostEarly && due(stash().matchDay, today) && give(Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n })), s => ({ ...s, matchDay: today }));
 // Fresh Chalk a case gave (owed in the stash) into the daily save (SPEC open call 9), by its own payOnce: the stash
 // first, so a failed write can lose it but never pay it twice. Each one over the cap pays coins (currencies.chalk). Gives
 // the daily state to hold.
