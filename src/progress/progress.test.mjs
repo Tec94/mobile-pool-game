@@ -683,9 +683,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.set('profile.json', JSON.stringify(tuned)); linked();
   const a = await app();
   eq([a.stash().wait, disk.has('stash.json'), readProfile(disk.get('profile.json')).coins], [true, false, 2000], 'waiting: the tuning does not move, nothing written');
-  disk.set('stash.json', JSON.stringify({ ...readStash(null), pieces: { ironwood: 20 }, wait: true })); // pieces from play while waiting
+  disk.set('stash.json', JSON.stringify({ ...readStash(null), pieces: { ironwood: 20, banker: 15 }, wait: true })); // pieces from play while waiting
   const b = await app();
   eq([b.levelUpCue('ironwood'), b.profile().coins, readProfile(disk.get('profile.json')).coins, b.stash().levels], [false, 2000, 2000, {}], 'a level-up waits too: no coins taken');
+  eq([b.unlockByPieces('banker'), b.profile().owned, b.stash().pieces.banker], [false, ['house', 'ironwood'], 15], 'and an unlock by pieces: the server may hold these pieces spent');
   const g = b.award({ xp: 650, coins: 10 }, 'house');
   eq([g.saved, readStash(disk.get('stash.json')).wait, readStash(disk.get('stash.json')).pieces.house, readProfile(disk.get('profile.json')).xp], [true, true, 2, 2600], 'play saves while waiting, its pieces with it (offline)');
   disk.set('stash.json', JSON.stringify(settled(null, readStash(disk.get('stash.json'))))); // the pull met a server with no stash
@@ -693,6 +694,13 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([c.stash().wait, c.stash().moved, c.stash().levels.house, c.profile().coins], [false, { house: 4 }, 6, before], 'the wait over: the tuning moves at the next launch (4 paid steps: no coins back)');
   disk.clear(); disk.set('profile.json', JSON.stringify(tuned));
   eq((await app()).stash().moved, { house: 4 }, 'not linked: no wait, the tuning moves at once');
+  disk.set('profile.json', JSON.stringify(tuned)); disk.set('stash.json', JSON.stringify({ ...readStash(null), wait: true })); linked();
+  disk.set('account.json', JSON.stringify({ ...JSON.parse(disk.get('account.json')), sync: false })); // signed out, merged or deleted: no pull will come
+  eq([(await app()).stash().wait, readStash(disk.get('stash.json')).moved], [false, { house: 4 }], 'sync off: the wait ends at launch and the tuning moves');
+  const server = { ...readStash(null), levels: { house: 6 }, pieces: { house: 5 }, moved: { house: 4 }, movedXp: { house: 6000 } }; // another device moved it
+  disk.set('profile.json', JSON.stringify(tuned)); disk.set('stash.json', JSON.stringify(settled(server, { ...readStash(null), pieces: { house: 2 }, wait: true }))); linked();
+  const d = await app();
+  eq([d.stash().pieces.house, d.stash().levels.house, d.profile().coins], [7, 6, 2000], 'met with a stash that moved it already: its bank is not added again, no coins');
   ok('a linked device born with no stash waits for the server\'s: no move, no level-up, play still saves');
 }
 { // a cue level-up and an unlock by pieces change both files: saved together, or neither, across any one failed write
