@@ -17,6 +17,7 @@ import { CUES } from '../src/progress/cues.ts';
 import { ART_IDS, cueCtx, paintCard, paintWhole, tablePic, tablePics } from '../src/render/cues/index.ts';
 import { C, CLOTHS, CREAM, RARITY } from '../src/theme.ts';
 import { CASE, CASES, MARKS, open, piece, points, ringed, shown, shut, TABS, VENUES } from '../src/ui/loot/marks.ts';
+import { STAR, TICK, TYPE_MARKS } from '../src/ui/careerPaths.ts';
 
 const require = createRequire(import.meta.url);
 const out = process.argv[2] || 'ball-frames';
@@ -171,6 +172,19 @@ for (const land of [true, false]) for (const [k, art] of ['sixseven', 'marble'].
   RARITY.forEach((t, r) => { const band = Skia.Paint(); band.setColor(Skia.Color(t.face)); c.drawRect(Skia.XYWHRect(4 + r * 40, 512, 34, 20), band);
     put(points(r, C.chalk), 26, 8 + r * 40, 492, 26); put(points(r, t.ink), 26, 8 + r * 40, 516, 26); });
   writeFileSync(`${out}/loot.png`, surface.makeImageSnapshot().encodeToBytes()); console.log('loot'); }
+// 21. the Career's own marks (src/ui/careerPaths.ts), as src/ui/CareerMarks.tsx draws them: each stage type at 22 pt in
+// chalk and in ink on cream (a node not open, and the next one), the star at 9 to 13 pt lit and dim, and the tick
+{ const dpr = PHONE.dpr, surface = CanvasKit.MakeSurface(260 * dpr, 100 * dpr), sk = surface.getCanvas(), c = new JsiSkCanvas(CanvasKit, sk);
+  const put = (parts, size, x, y, color, alpha = 1) => { c.save(); c.translate(x, y); c.scale(size / 24, size / 24);
+    for (const [d, sw] of parts) { const paint = Skia.Paint(); paint.setAntiAlias(true); paint.setColor(Skia.Color(color)); paint.setAlphaf(alpha);
+      if (sw) { paint.setStyle(1); paint.setStrokeWidth(sw); paint.setStrokeCap(1); paint.setStrokeJoin(1); }
+      c.drawPath(Skia.Path.MakeFromSVGString(d), paint); }
+    c.restore(); };
+  c.drawColor(Skia.Color(C.menu)); c.scale(dpr, dpr);
+  const cream = Skia.Paint(); cream.setColor(Skia.Color(CREAM[0])); c.drawRect(Skia.XYWHRect(4, 36, 252, 30), cream);
+  Object.values(TYPE_MARKS).forEach((parts, i) => { put(parts, 22, 8 + i * 40, 8, C.chalk); put(parts, 22, 8 + i * 40, 40, C.ink); });
+  [9, 10, 12, 13].reduce((x, s) => (put(STAR, s, x, 76, C.chalk), put(STAR, s, x + s + 2, 76, C.chalk, 0.25), x + 2 * s + 10), 8); put(TICK, 13, 150, 76, C.chalk);
+  writeFileSync(`${out}/career.png`, surface.makeImageSnapshot().encodeToBytes()); console.log('career', Object.keys(TYPE_MARKS).length); }
 // 18. the app icon, written to assets/: the 8 ball as the app draws it, on the cloth under the lamp. `felt` off leaves
 // the ball alone on a clear ground, for the Android adaptive icon and the launch screen.
 function icon(file, n, k, felt) {
