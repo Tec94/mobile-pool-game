@@ -1,4 +1,4 @@
-# Compose App Store screenshots from raw captures of the web build (store/capture/run.sh makes the captures and calls this).
+# Compose App Store and Google Play screenshots from raw captures of the web build (store/capture/run.sh makes the captures and calls this).
 # Usage: python3 store/compose-screenshots.py <raw-dir> <out-dir>
 # <raw-dir> holds 69/<slide>.png captured at 3x, 440x956 pt (1320x2868): every size is made from them, as the 6.3" screen
 # (402x874 pt) has the same shape and the 6.9" layout shows more of each screen.
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 F = 'node_modules/@expo-google-fonts/'
 HEAD = F + 'bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf'
 BAR = F + 'instrument-sans/700Bold/InstrumentSans_700Bold.ttf'
-SIZES = {'69': (1320, 2868), '63': (1206, 2622)}
+SIZES = {'69': (1320, 2868), '63': (1206, 2622), 'play': (1080, 1920)}  # play = Google Play phone (no more than 2:1)
 INK, CHALK = (22, 25, 26), (238, 242, 234)
 # slide, headline lines, background, text colour (the game's mode paints, src/theme.ts; the first three far apart)
 SLIDES = [
