@@ -1,5 +1,5 @@
 // The player's progress for the app: the profile, loaded once, and the pay of a finished match. The model is in src/progress/.
-import { type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Profile } from './progress/profile';
+import { cupOwe, type FeatId, gain, matchEnd, passPlay, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
 import { cueGain, cueStats, masteryNote } from './progress/mastery';
 import type { Stat } from './progress/cues';
@@ -65,4 +65,10 @@ export function rivalReset(game: 8 | 9) { const p = profile(); keep({ ...p, riva
 export function payRun(r: { seed: number; earned: Pay; medal: [number, number] | null }, cue?: CueId) {
   const o = runOwe(profile(), r);
   return o && award(o.owe, cue, o.mark);
+}
+// A friend cup's prize (#262), once per cup: the pay and its paid mark in one save, the mastery XP to the held cue as a
+// live match's. null = paid already.
+export function payCup(code: string, prize: Pay) {
+  const o = cupOwe(profile(), code, prize);
+  return o && award(o.owe, profile().cue, o.mark);
 }
