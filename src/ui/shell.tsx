@@ -2,7 +2,7 @@
 // the body: a Split (choices left, the Panel with the one cream button right) or a grid of Tiles. Landscape when the
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
@@ -12,10 +12,14 @@ import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
 
-// Landscape or not, and the side gutter: the safe area plus 12, at least 16.
+// The room the tabs take (TabNav.tsx): a rail on the left in landscape, a bar at the foot in portrait, each with the
+// safe area on its side. Screens inside size from the rest.
+export const Chrome = createContext({ left: 0, bottom: 0 });
+// Landscape or not, and the side gutter: the safe area plus 12, at least 16. Inside the tabs, the size and safe area left beside them.
 export function useFrame() {
-  const { width, height } = useWindowDimensions(), pad = useSafeAreaInsets();
-  return { land: width > height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height };
+  const win = useWindowDimensions(), safe = useSafeAreaInsets(), cut = useContext(Chrome);
+  const pad = cut.left || cut.bottom ? { ...safe, left: cut.left ? 0 : safe.left, bottom: cut.bottom ? 0 : safe.bottom } : safe, width = win.width - cut.left, height = win.height - cut.bottom;
+  return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height };
 }
 
 // A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.
