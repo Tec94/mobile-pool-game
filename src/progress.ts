@@ -5,7 +5,8 @@ import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, p
 import type { Stat } from './progress/cues';
 import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { readAccount } from './account/account';
-import { levelPay, type Stash } from './progress/stash';
+import { type Career, levelPay, type Stash } from './progress/stash';
+import { tried } from './career/progress';
 import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
@@ -191,4 +192,25 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
   // Stash first, unlike keepBoth's rule: two failures lose the chalk rather than pay it twice (open call 9); one leaves it owed.
   if (over) keepBoth({ profile: { ...profile(), coins: Math.min(1e9, profile().coins + over * CHALK.coins) }, stash: { ...stash(), chalk: 0 } }, true);
   return to;
+}
+
+// A try of a Career stage is over (src/career/progress.ts tried): its record (the stars, the fails, the match in play
+// gone), its drops (each new star's diamonds, the first clear) and its pay ride one pay, through give(): the stash first,
+// then the profile; a profile not saved puts the stash back. The first clear is in the pay that first sets bit 1, so it
+// needs no mark of its own: a failed write pays it with the next pass, and after a crash between the two writes the
+// stage is cleared, so it is never paid twice (that try's coins and XP are lost). bits = the stars the try earned (0 =
+// failed); cue = the player's own cue played for it, for its play pieces, as award() gives them.
+// Gives what award() gives, for the results card, and the try's stars, drops and pay as paid; saved false = none of it was kept.
+export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
+  const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career;
+  const i = piecesIn(g.profile, levelPay(stash(), g.to), routed(was, g.profile), cue, t.pay.xp);
+  const saved = give(t.drops, () => ({ ...i.stash, career }), () => i.profile);
+  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: stash().diamonds - had, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], paid: t.pay };
+}
+// A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):
+// in the stash beside the record, so the pay that ends the match also drops it, in one write. null = dropped.
+// false = not saved: memory stays as on disk, and a relaunch picks the match up from the last save.
+export function careerLive(live: Career['live'] | null) {
+  const { live: _, ...k } = stash().career;
+  return keepStash({ ...stash(), career: live ? { ...k, live } : k });
 }

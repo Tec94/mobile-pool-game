@@ -889,3 +889,52 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([c.moveChalk(full, () => assert.fail('the daily save is full: not written again')), readStash(disk.get('stash.json')).chalk, readProfile(disk.get('profile.json')).coins], [full, 0, coins + 2 * CHALK.coins], 'the next move pays them as coins');
   ok('Fresh Chalk from a case: moved to the daily save once, over the cap as coins');
 }
+{ // a Career try (careerDone): the record, the drops and the pay ride one pay, the stash first; the first clear comes with the first pass, once
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts'), { CAREER } = await import('./economy.ts');
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?career${++fresh}`); a.profile(); return a; };
+  const onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  const start = (p = {}, s = {}) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, ...p })); disk.set('stash.json', JSON.stringify({ cases: { seed: 9 }, ...s })); return onDisk(); };
+  const PAY = { xp: 40, coins: 20 }, clear = CAREER.chapters[0].stages[0].first, coins = clear.find(d => d.kind === 'coins').n, pieces = clear.find(d => d.kind === 'piece').n, star = CAREER.star;
+  const live = { id: 'garage-1', score: [0, 0], table: { v: 1 } };
+  eq([clear.length, coins > 0, pieces > 0, CAREER.replayPay], [2, true, true, 0.5], 'First Rack\'s first clear: coins and House Cue pieces; a replay pays half');
+  { start({}, { career: { live } }); const a = await app(), r = a.careerDone('garage-1', 3, PAY, 'house'), [p, s] = onDisk();
+    eq([r.saved, r.stars, r.first, r.drops, r.diamonds], [true, 2, true, [{ kind: 'diamonds', n: 2 * star }, ...clear], 2 * star], 'a first pass with two stars: the card gets the stars, the first clear and the diamonds');
+    eq([p.xp, p.coins, s.career, s.diamonds, s.pieces.house, s.meter.house], [40, 20 + coins, { stars: { 'garage-1': 3 }, fails: {}, out: [] }, 2 * star, pieces, 40], 'one pay: the try, the first clear, the stars\' diamonds and the cue\'s play meter; the match in play is gone');
+    eq([a.profile(), a.stash()], [p, s], 'memory is what the disk holds');
+    const again = a.careerDone('garage-1', 3, PAY, 'house');
+    eq([again.saved, again.stars, again.first, again.drops, onDisk()[0].xp, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].pieces.house], [true, 0, false, [], 60, 30 + coins, 2 * star, pieces], 'the same try again: half the pay (career.replayPay), no star and no first clear twice');
+    const more = a.careerDone('garage-1', 7, PAY, 'house');
+    eq([more.stars, onDisk()[1].diamonds, onDisk()[1].career.stars], [1, 3 * star, { 'garage-1': 7 }], 'the third star on a later try: its diamonds once');
+    const lost = a.careerDone('garage-2', 0, PAY);
+    eq([lost.saved, lost.stars, onDisk()[1].career.fails, onDisk()[0].xp, onDisk()[1].meter.house], [true, 0, { 'garage-2': 1 }, 120, 80], 'a failed try: its whole pay, the fail counted, no play pieces without the player\'s own cue'); }
+  for (const f of ['stash.new.json', 'profile.new.json']) { // a failed first save, a failed second save
+    const was = start({ coins: 5 }, { diamonds: 1, career: { live } }), a = await app(); globalThis.__fail = f;
+    const r = a.careerDone('garage-1', 7, PAY, 'house');
+    eq([r.saved, r.drops, r.diamonds, r.pieces, onDisk(), [a.profile(), a.stash()]], [false, [], 0, '', was, was], `${f} fails: nothing kept on disk or in memory, the match in play still there, the card shows no pay`);
+    globalThis.__fail = undefined;
+    eq([a.careerDone('garage-1', 7, PAY, 'house').first, onDisk()[1].career, onDisk()[0].coins, onDisk()[1].diamonds], [true, { stars: { 'garage-1': 7 }, fails: {}, out: [] }, 25 + coins, 1 + 3 * star], 'the next try that saves is still the first clear, paid once');
+  }
+  { start({ coins: 5 }, { diamonds: 1 }); const a = await app(); let n = 0; globalThis.__fail = f => f === 'profile.new.json' || (f === 'stash.new.json' && ++n > 1); // the profile fails, then putting the stash back fails
+    eq([a.careerDone('garage-1', 7, PAY, 'house').saved, onDisk()[0].coins, onDisk()[1].career.stars, onDisk()[1].diamonds], [false, 5, { 'garage-1': 7 }, 1 + 3 * star], 'two writes fail: the stash was written first, so it keeps the record with its own goods, and the profile got nothing');
+    globalThis.__fail = undefined;
+    const b = await app(), r = b.careerDone('garage-1', 7, PAY, 'house');
+    eq([r.saved, r.first, r.stars, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].pieces.house], [true, false, 0, 15, 1 + 3 * star, pieces], 'the next launch: the stage is cleared, so no first clear and no star is paid again'); }
+  { // a crash between the two writes: the stash on disk has the try, the profile not
+    start({ coins: 5 }, { diamonds: 1, career: { live } }); (await app()).careerDone('garage-1', 7, PAY, 'house'); const after = disk.get('stash.json');
+    start({ coins: 5 }); disk.set('stash.json', after);
+    const b = await app();
+    eq([b.stash().career, b.stash().diamonds, b.profile().coins, b.profile().xp], [{ stars: { 'garage-1': 7 }, fails: {}, out: [] }, 1 + 3 * star, 5, 0], 'after the crash: the record and the diamonds are held and the match is not in play again; the coins and XP of that try are lost');
+    const r = b.careerDone('garage-1', 7, PAY, 'house');
+    eq([r.first, r.stars, r.drops, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].pieces.house], [false, 0, [], 15, 1 + 3 * star, pieces], 'the next try is a replay: nothing is paid twice'); }
+  { const was = start({ coins: 5 }, { career: { live } }); disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); disk.set('stash.json', JSON.stringify({ ...was[1], wait: true }));
+    const a = await app(), files = [disk.get('profile.json'), disk.get('stash.json')];
+    eq([a.careerDone('garage-1', 7, PAY, 'house').saved, [disk.get('profile.json'), disk.get('stash.json')]], [false, files], 'a waiting stash: no pay and nothing written (as give)'); }
+  { start(); const a = await app();
+    eq([a.careerLive(live), onDisk()[1].career.live, a.stash().career.live], [true, live, live], 'the match in play is saved in the stash, beside the record');
+    eq([a.careerLive({ ...live, score: [1, 0] }), onDisk()[1].career.live.score, a.careerLive(null), onDisk()[1].career, a.stash().career], [true, [1, 0], true, { stars: {}, fails: {}, out: [] }, { stars: {}, fails: {}, out: [] }], 'saved again at each strike, and dropped');
+    globalThis.__fail = 'stash.new.json';
+    eq([a.careerLive(live), a.stash().career.live, onDisk()[1].career.live], [false, undefined, undefined], 'not saved: memory stays as on disk');
+    globalThis.__fail = undefined; }
+  ok('a Career try: one pay, the stash first; the first clear once, across a failed first save, a failed second save and a crash between them');
+}
