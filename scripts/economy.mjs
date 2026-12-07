@@ -1,0 +1,43 @@
+// Writes src/progress/economy.ts from the balance package's economy.json: only what the app reads now (the level
+// tables, each cue's rarity, base stats and levels 2 to 10, the migration from tuning). The JSON is the source: run this
+// again when it changes, never edit the output. Usage: node scripts/economy.mjs <path to economy.json>
+import assert from 'node:assert';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const src = process.argv[2];
+if (!src) { console.error('Usage: node scripts/economy.mjs <path to economy.json>'); process.exit(1); }
+const E = JSON.parse(readFileSync(src, 'utf8')), L = E.levels, M = E.migration;
+const out = join(import.meta.dirname, '..', 'src', 'progress', 'economy.ts');
+
+// A level: a stat point, a pay bonus in percent, or a trick dial (kept for the next slice; it grants nothing yet).
+const step = l => l.type === 'stat' ? { type: 'stat', stat: l.stat, value: l.value }
+  : l.type === 'xp' || l.type === 'coins' ? { type: l.type, value: l.value }
+  : (assert.equal(l.type, 'trick', `a level of an unknown type: ${l.type}`), { type: 'trick', constant: l.constant, from: l.from, to: l.to });
+const cues = Object.fromEntries(Object.entries(E.cues).map(([id, c]) => {
+  for (let lv = 2; lv <= L.max; lv++) assert(c.levels[lv], `${id}: no level ${lv}`);
+  return [id, { rarity: c.rarity, base: c.base, levels: Array.from({ length: L.max - 1 }, (_, i) => step(c.levels[i + 2])) }];
+}));
+const feat = /^(\d+) cues at level (\d+)/.exec(M.feat.now);
+assert(feat, `migration.feat.now: "${M.feat.now}" names no count and level`);
+const migration = {
+  level: M.level.table, paid: M.refund.paid, back: M.refund.back, xpPerPiece: M.pieces.xpPerPiece,
+  feat: { cues: +feat[1], level: +feat[2] }, ...(typeof M.notice === 'string' && { notice: M.notice }),
+};
+const levels = { max: L.max, unlockPieces: L.unlockPieces, piecesToLevel: L.piecesToLevel, coinsToLevel: L.coinsToLevel, maxedPieceCoins: L.maxedPieceCoins };
+const j = o => JSON.stringify(o);
+writeFileSync(out, `// Written by scripts/economy.mjs from economy.json v${E.v} (${E.made}). Do not edit: run the script on a new economy.json.
+// levels: per rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary) the pieces to unlock a cue and to go from level n to n + 1
+// (piecesToLevel[r][n - 1]), the coins of that level (coinsToLevel[n - 1]), and the coins a piece pays once its cue needs no more.
+export const V = ${E.v};
+export const LEVELS = ${j(levels)};
+export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number } | { type: 'xp' | 'coins'; value: number } | { type: 'trick'; constant: string; from: number; to: number };
+// Each cue's rarity, its stats at level 1 and what each of levels 2 to 10 gives (levels[n - 2]).
+export const CUE_LEVELS: Record<string, { rarity: 0 | 1 | 2 | 3; base: { power: number; spin: number; aim: number }; levels: Step[] }> = {
+${Object.entries(cues).map(([id, c]) => `  ${id}: ${j(c)},`).join('\n')}
+};
+// From tuning to cue levels: the level of n paid steps (level[n]), the coins they cost (paid[n]) and the coins back
+// (back[n]), the cue XP of one piece per rarity, and the feat that took Tuningmaxxing's place.${migration.notice ? ' notice: the one-time line.' : ''}
+export const MIGRATION: { level: number[]; paid: number[]; back: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice?: string } = ${j(migration)};
+`);
+console.log(`wrote ${out} from economy.json v${E.v}`);
