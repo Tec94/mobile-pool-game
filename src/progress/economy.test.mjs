@@ -26,3 +26,13 @@ test('economy.ts is what scripts/economy.mjs writes from the committed scripts/e
   assert.strictEqual(readFileSync(out, 'utf8'), readFileSync(join(import.meta.dirname, 'economy.ts'), 'utf8'), 'run npm run economy and commit both');
   assert.strictEqual(V, JSON.parse(readFileSync(join(root, 'scripts', 'economy.json'), 'utf8')).v, 'the version written is the json\'s');
 });
+
+test('cases: every odds row and bonus table sums to 100, one row per band, a stack per rarity', async () => {
+  const { CASES } = await import('./economy.ts');
+  const sum = a => a.reduce((x, y) => x + y, 0), near = (a, msg) => assert.ok(Math.abs(a - 100) < 1e-9, `${msg}: ${a}`);
+  for (const id of ['soft', 'hard', 'tour']) for (const [i, s] of CASES[id].slots.entries()) {
+    if (s.kind === 'pieces') { assert.strictEqual(s.odds.length, CASES.bands.length, `${id} slot ${i}: a row per band`); s.odds.forEach((r, b) => near(sum(r), `${id} slot ${i} band ${b + 1}`)); assert.strictEqual(s.stack.length, 4, `${id} slot ${i}: a stack per rarity`); }
+    if (s.kind === 'bonus') near(sum(s.table.map(t => t.p)), `${id} slot ${i} bonus`);
+  }
+  assert.ok(CASES.tour.slots.some(s => s.sure), 'the Tour Case has its sure slot');
+});
