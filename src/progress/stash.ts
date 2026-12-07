@@ -1,11 +1,22 @@
 // The economy's own save file, stash.json, apart from profile.json: an app build from before it reads and writes only the
 // profile, so a field here survives that build's push (the server keeps a file a push leaves out, site/worker.js MERGE).
+import { CUE_IDS, type CueId } from './cues.ts';
+import { CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
 import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 
 // diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
-export interface Stash { diamonds: number; paid: number }
+// The cue state (levels.ts): levels = each cue's level, 2 to 10 (absent = 1); pieces = its own pieces; wild = the wild
+// pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved = the mastery
+// of the old tuning was moved into cue levels (levels.ts migrate).
+export interface Stash { diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>; wild: number[]; meter: Partial<Record<CueId, number>>; moved: boolean }
 
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
+// A count per cue: the cues of the roster only, each fitted (fit), and left out when it is the default (none).
+function per(o: any, fit: (n: number, id: CueId) => number, none: number) {
+  const out: Partial<Record<CueId, number>> = {};
+  for (const id of CUE_IDS) { const n = o && typeof o === 'object' ? fit(count(o[id]), id) : none; if (n > none) out[id] = n; }
+  return out;
+}
 // The stash from the saved text, like readProfile: a value that is missing, of the wrong type or out of range takes its
 // default or is held, unknown fields are dropped, and it never throws. One line per field.
 export function readStash(text: string | null): Stash {
@@ -15,6 +26,11 @@ export function readStash(text: string | null): Stash {
   return {
     diamonds: count(o.diamonds),
     paid: Math.min(MAX_LEVEL, Math.max(1, count(o.paid))),
+    levels: per(o.levels, (n, id) => Math.min(LEVELS.max, n), 1),
+    pieces: per(o.pieces, n => n, 0),
+    wild: [0, 1, 2, 3].map(r => (Array.isArray(o.wild) ? count(o.wild[r]) : 0)),
+    meter: per(o.meter, (n, id) => Math.min(MIGRATION.xpPerPiece[CUE_LEVELS[id].rarity] - 1, n), 0),
+    moved: o.moved === true,
   };
 }
 
