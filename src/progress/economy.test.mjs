@@ -46,3 +46,30 @@ test('a trick step carries its line, filled from the cue\'s name and trick (leve
   assert.strictEqual(levelText('house', 'with the {name}'), 'with the House Cue');
   assert.ok(!CUE_LEVELS.ironwood.levels.some(l => l.type === 'trick'), 'no Ironwood (Hammer) dial');
 });
+
+test('career: six chapters of ten typed stages, gates that rise, a free first chapter and first clears as drops', async () => {
+  const { CAREER, CASES } = await import('./economy.ts'), { readFileSync } = await import('node:fs'), { join } = await import('node:path');
+  const J = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'scripts', 'economy.json'), 'utf8')), K = J.career;
+  assert.ok(CAREER, 'the generator writes the career data');
+  assert.deepStrictEqual(CAREER.chapters.map(c => [c.name, c.stages.length]), K.chapters.map(c => [c.name, 10]), 'the chapters in order, ten stages each');
+  assert.deepStrictEqual(CAREER.chapters.map(c => c.stages.map(s => [s.type, s.rating, s.minutes])), K.chapters.map(c => c.stages.map(s => [s.type, s.rating, s.minutes])), 'type, rating and minutes as the json has them');
+  const gates = CAREER.chapters.map(c => c.gate);
+  assert.strictEqual(gates[0], 0, 'chapter 1 has no gate'); assert.ok(gates.every((g, i) => !i || g > gates[i - 1]), `the gates rise: ${gates}`);
+  assert.deepStrictEqual(CAREER.chapters.map(c => c.free), [true, false, false, false, false, false], 'only chapter 1 is free');
+  assert.ok(CAREER.chapters[0].stages.every(s => s.rating <= CAREER.freeTopRating), 'the free chapter stays under the free tier');
+  for (const [c, ch] of CAREER.chapters.entries()) {
+    assert.ok(ch.reward.length && ch.reward.every(d => d.n > 0), `chapter ${c + 1}: a reward`);
+    assert.deepStrictEqual(ch.stages.map(s => !!s.reward), [...Array(9).fill(false), true], `chapter ${c + 1}: the boss carries the chapter reward`);
+    for (const [i, s] of ch.stages.entries()) {
+      assert.ok(s.first.length && s.first.every(d => d.n > 0 && ['coins', 'diamonds', 'piece', 'wild', 'case', 'cue'].includes(d.kind)), `${c + 1}-${i + 1}: a first clear of known drops`);
+      assert.ok(s.first.every(d => (d.kind !== 'piece' && d.kind !== 'cue') || CUE_IDS.includes(d.id)) && s.first.every(d => d.kind !== 'case' || CASES[d.case]), `${c + 1}-${i + 1}: its cues and cases exist`);
+      // a match is a race, by its minutes; a solo, arcade or drill try has its own pay
+      assert.strictEqual(['match', 'weight', 'boss'].includes(s.type), s.race >= 1, `${c + 1}-${i + 1}: a race only for a match`);
+      assert.strictEqual(['solo', 'arcade', 'drill'].includes(s.type), !!s.tryPay, `${c + 1}-${i + 1}: a try pay only for a run`);
+    }
+  }
+  assert.deepStrictEqual([CAREER.chapters[0].stages[0].race, CAREER.chapters[1].stages[9].race], [1, 2], 'a 7 minute match is one rack, a 13 minute boss a race to 2 (career.pay)');
+  assert.deepStrictEqual(Object.keys(CAREER.meaning).sort(), ['arcade', 'boss', 'drill', 'match', 'solo', 'weight'], 'three star lines per stage type');
+  assert.ok(Object.values(CAREER.meaning).every(m => m.length === 3 && m.every(Boolean)));
+  assert.deepStrictEqual([CAREER.star, CAREER.replayPay, CAREER.sitOut, CAREER.margin], [J.faucets.diamonds.careerStar, K.replayPay, { fails: K.sitOut.fails, boss: K.sitOut.boss }, { balls: 3, racks: 2 }], 'a star\'s diamonds, the replay share, the sit-out rule and the margin of star 3');
+});
