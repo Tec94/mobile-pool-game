@@ -2,9 +2,10 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
-import { keep, profile } from '../../progress';
+import { keep, profile, stash } from '../../progress';
 import { CUES, type CueId, type CueInfo, FAMILIES, cueRack, specs, type Stat } from '../../progress/cues';
-import { cueStats, locked, MASTERY_XP, masteryLevel, masteryOf, points, STATS, tunable, tuneDown, tuneUp, upCost, used } from '../../progress/mastery';
+import { cueStats } from '../../progress/levels';
+import { locked, MASTERY_XP, masteryLevel, masteryOf, points, STATS, tunable, tuneDown, tuneUp, upCost, used } from '../../progress/mastery';
 import { buy, FEATS, featCount, type FeatId, featName, type Profile, select } from '../../progress/profile';
 import { C, CREAM, DARK, FONT } from '../../theme';
 import { CueArt } from '../CuePicture';
@@ -21,13 +22,13 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 // and the one button. Advanced swaps the trick text for the real numbers and fine print; upgrading never hides behind it.
 // shortcut: pass and play stays on House Cue stats, so the pick only counts once a mode with own cues lands.
 export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
-  const [p, setP] = useState(profile), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
+  const [p, setP] = useState(profile), [s] = useState(stash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const { land, side, width, height } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const n = Math.max(1, Math.floor((left - 4) / (86 + 8))), cw = Math.floor((left - 8 - 8 * (n - 1)) / n); // 4 pt each side for the chosen outline
   // A change not saved is not made: the coins, the cue and the tuning stay as on disk, and the panel says so.
   const put = (next: Profile) => { if (next === p) return false; const ok = keep(next); setUnsaved(!ok); if (ok) setP(next); return ok; };
   const foot = (id: CueId) => {
-    const c: CueInfo = CUES[id], f = c.feat as FeatId | undefined, st = cueStats(p, id);
+    const c: CueInfo = CUES[id], f = c.feat as FeatId | undefined, st = cueStats(p, s, id);
     if (p.cue === id) return 'In use';
     if (p.owned.includes(id)) return `${st.power}·${st.spin}·${st.aim}`;
     if (c.price !== undefined) return c.price.toLocaleString('en-US');
@@ -45,7 +46,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
     : { label: fits ? need[0] : 'Locked', slim: true, name: `${c.name}, locked${need[0] ? `: ${need[0]}` : ''}`, off: true, onPress: () => {} };
   const rest = c.price === undefined && fits ? need.slice(1) : need; // what the button does not already say
-  const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, id), m = masteryOf(p, id);
+  const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id), m = masteryOf(p, id);
   const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16 - (owned && tunable(id) ? 114 : 0)));
   return (
     <Shell title="Cues" back={() => go('home')} extra={<Txt style={styles.count}>{`${p.owned.length} / ${rack.length}`}</Txt>}>
@@ -64,11 +65,11 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             {unsaved && <Txt accessibilityRole="alert" style={[TYPE.small, styles.bold]}>Not saved, so nothing changed.</Txt>}
             {rest.length > 0 && <Txt style={[TYPE.small, styles.bold, { color: C.gold }]}>{rest.join(' · ')}</Txt>}
             <View style={{ gap: 3 }}>
-              {STATS.map(s => <StatRow key={s} id={id} s={s} p={p} put={put} value={st[s]} tuned={owned ? m[s] : 0} barW={barW} />)}
+              {STATS.map(k => <StatRow key={k} id={id} s={k} p={p} put={put} value={st[k]} tuned={owned ? Math.max(0, st[k] - c[k]) : 0} barW={barW} />)}
             </View>
             {owned && <Mastery id={id} p={p} />}
           </View>}>
-          {adv ? <Advanced id={id} p={p} quip={c.quip} note={[c.cost, c.note].filter(Boolean).join(' ')} /> : (
+          {adv ? <Advanced id={id} st={st} quip={c.quip} note={[c.cost, c.note].filter(Boolean).join(' ')} /> : (
             <Txt style={TYPE.small} accessibilityLabel={`${c.trick ? `Trick: ${c.trick}. ` : ''}${c.does} ${c.cost}`}>
               {!!c.trick && <Txt style={styles.bold}>{`${c.trick}. `}</Txt>}{c.does}
             </Txt>
@@ -76,7 +77,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
         </Panel>}>
         <View style={styles.grid}>
           {rack.map((k, i) => {
-            const own = p.owned.includes(k), inUse = p.cue === k, ink = { color: own ? C.ink : C.chalk }, s2 = cueStats(p, k);
+            const own = p.owned.includes(k), inUse = p.cue === k, ink = { color: own ? C.ink : C.chalk }, s2 = cueStats(p, s, k);
             return (
               <Slab key={k} paint={own ? CREAM : DARK} onPress={() => setUp(i)} accessibilityState={{ selected: i === up }}
                 accessibilityLabel={`${CUES[k].name}${inUse ? ', in use' : own ? ', yours' : ''}${own ? `, power ${s2.power}, spin ${s2.spin}, aim ${s2.aim}` : ''}`}
@@ -122,8 +123,8 @@ function StatRow({ id, s, p, put, value, tuned, barW }: { id: CueId; s: Stat; p:
 }
 
 // The real numbers the stats make on the table, the cue's fine print (what its trick costs, the exact rule) and its line.
-function Advanced({ id, p, quip, note }: { id: CueId; p: Profile; quip?: string; note?: string }) {
-  const sp = specs(id, cueStats(p, id));
+function Advanced({ id, st, quip, note }: { id: CueId; st: ReturnType<typeof cueStats>; quip?: string; note?: string }) {
+  const sp = specs(id, st);
   const facts: [string, string, string][] = [[sp.shot.toFixed(2), 'm/s', 'Top shot'], [sp.brk.toFixed(1), 'm/s', 'Break'], [sp.tipMm.toFixed(1), 'mm', 'Tip reach'], [String(sp.guideCm), 'cm', 'Guide']];
   return <>
     <View style={styles.facts}>
