@@ -4,7 +4,7 @@ import { levelPay, readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
-const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: false }; // a new stash's cue state
+const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: false, notice: false }; // a new stash's cue state
 eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8, ...NONE }, 'a saved stash reads back');
 for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), { diamonds: 0, paid: 1, ...NONE }, `no stash or a damaged one (${t}): a new one, no diamonds, and level 1 needs none paid`);
 for (const d of ['5', -1, NaN, null, true, {}]) eq(readStash(JSON.stringify({ diamonds: d, paid: 3 })).diamonds, 0, `diamonds ${JSON.stringify(d)}: none`);
@@ -16,13 +16,13 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
 
 { // the cue state (cue levels): levels 1 to 10 (absent = 1), pieces, one wild kind per rarity, the play meter, the migration mark
   const cue = o => readStash(JSON.stringify(o));
-  const good = { levels: { ironwood: 4, ram: 10 }, pieces: { ironwood: 12, twig: 3 }, wild: [1, 2, 3, 4], meter: { ironwood: 120 }, moved: true };
+  const good = { levels: { ironwood: 4, ram: 10 }, pieces: { ironwood: 12, twig: 3 }, wild: [1, 2, 3, 4], meter: { ironwood: 120 }, moved: true, notice: true };
   eq(cue(good), { diamonds: 0, paid: 1, ...good }, 'a saved cue state reads back');
   eq(cue({ levels: { ironwood: 0, ram: 11, coil: 3.7, star: '5', twig: -2, nope: 4, house: 1 } }).levels, { ram: 10, coil: 3, nope: 4 }, 'levels: held at 10, whole, a level 1 or a bad value left out, a cue of a later app kept as read');
   eq(cue({ pieces: { ironwood: -1, ram: 1e12, coil: 2.5, star: 'x', nope: 9, twig: 0 } }).pieces, { ram: 1e9, coil: 2, nope: 9 }, 'pieces: never negative, held at 1e9, whole, a later app\'s cue kept');
   eq([cue({ wild: [1, -1, 'x', 2.5] }).wild, cue({ wild: [1, 2] }).wild, cue({ wild: { 0: 3 } }).wild], [[1, 0, 0, 2], [1, 2, 0, 0], [0, 0, 0, 0]], 'wild: four counts, by rarity');
   eq(cue({ meter: { ironwood: 299, ram: 5000, twig: -4, nope: 3 } }).meter, { ironwood: 299, ram: 1199, nope: 3 }, 'the meter: never a whole piece or more (Epic: 1,200 XP)');
-  eq([cue({ moved: 'yes' }).moved, cue({ moved: 1 }).moved], [false, false], 'moved: only true counts');
+  eq([cue({ moved: 'yes' }).moved, cue({ moved: 1 }).moved, cue({ notice: 1 }).notice], [false, false, false], 'moved and notice: only true counts');
   ok('readStash: the cue state is read as tolerantly');
 }
 

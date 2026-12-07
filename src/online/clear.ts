@@ -6,8 +6,8 @@
 import { type Cue, type Ev, type Shot, step, strike } from '../physics/engine.ts';
 import { lessonTable, newLessonRec, noteLesson, verdict } from '../learn/lessons.ts';
 import { type CueId, stick } from '../progress/cues.ts';
-import { cueStats } from '../progress/levels.ts';
-import { readProfile } from '../progress/profile.ts';
+import { cueStats, migrate } from '../progress/levels.ts';
+import { type Profile, readProfile } from '../progress/profile.ts';
 import { readStash } from '../progress/stash.ts';
 import type { Scenario } from '../scenarios/scenarios.ts';
 import type { Held } from './protocol.ts';
@@ -31,12 +31,15 @@ export function clears(s: Scenario, shot: Shot, cue: Cue) {
   return verdict(s, r, B[0]).ok;
 }
 
+// The levels of a saved stash, or with no mark of the move from tuning (a save row of an older app), the levels the move
+// would give: the app moves it at its next launch (progress.ts move), and nothing is written here.
+const levelled = (p: Profile, stash: string | null) => { const s = readStash(stash); return s.moved ? s : migrate(p, s)?.stash ?? s; };
 // The engine cue of a cue the saved profile owns, at its level in the saved stash (a scenario plays the player's own cue,
 // tricks off: GameScreen's stick(own, false, ownStats(own))). null = not owned. No save row reads as a new profile: the
-// House Cue; no stash, level 1.
+// House Cue; no stash, level 1 or the level of its tuning.
 export function cueOf(profile: string | null, stash: string | null, id: string): Cue | null {
   const p = readProfile(profile);
-  return p.owned.includes(id as CueId) ? stick(id as CueId, false, cueStats(p, readStash(stash), id as CueId)) : null;
+  return p.owned.includes(id as CueId) ? stick(id as CueId, false, cueStats(p, levelled(p, stash), id as CueId)) : null;
 }
 // The cue a saved profile holds, at its level: a player's own in an own-stats match (#253, site/worker.js Match).
-export function heldOf(profile: string | null, stash: string | null): Held { const p = readProfile(profile); return { cue: p.cue, ...cueStats(p, readStash(stash), p.cue) }; }
+export function heldOf(profile: string | null, stash: string | null): Held { const p = readProfile(profile); return { cue: p.cue, ...cueStats(p, levelled(p, stash), p.cue) }; }

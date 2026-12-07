@@ -641,7 +641,9 @@ test('an aim with the cue ball in hand goes on with its spot; a hello between ai
 // server holds each player's shots to that cue. An invite that names no stats is equal: LIVE's cues, both the House Cue.
 test('an own-stats match plays each player\'s held cue at its level from their save, read once the invite is accepted', async t => {
   const s = await setup(t, LIVE, false, 'own'), save = (id, p, st) => s.DB.db.prepare("INSERT OR REPLACE INTO saves (id, rev, data, updated_at) VALUES (?, 1, json_object('profile', ?, 'stash', ?), '')").run(id, JSON.stringify(p), JSON.stringify(st));
-  save(A, { owned: ['house', 'ram'], cue: 'ram' }, { levels: { ram: 3 }, moved: true }); // Bob has no save: the House Cue
+  save(A, { owned: ['house', 'ram'], cue: 'ram' }, { levels: { ram: 3 }, moved: true });
+  // Bob's row is an older app's: a profile with tuning, no stash. His House Cue plays at the level the move would give (Aim 6).
+  s.DB.db.prepare("INSERT INTO saves (id, rev, data, updated_at) VALUES (?, 1, json_object('profile', ?), '')").run(B, JSON.stringify({ mastery: { house: { xp: 300, paid: 1, aim: 1 } } }));
   const a = await s.connect();
   await say(a, hello(A)); // before Bob accepts: the cues are not read yet
   save(A, { owned: ['house', 'ram', 'twig'], cue: 'ram' }, { levels: { ram: 5 }, moved: true }); // level 5: Spin 7 and Aim 6
@@ -649,7 +651,8 @@ test('an own-stats match plays each player\'s held cue at its level from their s
   const b = await s.connect();
   await say(b, hello(B));
   const ram = { cue: 'ram', power: 10, spin: 7, aim: 6 };
-  assert.deepEqual([take(a)[0].cues, take(b)[0].cues], [[ram, EQUAL], [ram, EQUAL]]);
+  const bob = { cue: 'house', power: 3, spin: 3, aim: 6 };
+  assert.deepEqual([take(a)[0].cues, take(b)[0].cues], [[ram, bob], [ram, bob]]);
   const brk = { t: 'shot', turn: 0, shot: { ang: 0.02, speed: 12, a: 0, b: 0 } }; // past the House Cue's 10.34: the Ram's break
   await say(a, brk);
   assert.deepEqual(take(b).map(m => m.t), ['shot', 'turn']);

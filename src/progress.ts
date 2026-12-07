@@ -1,7 +1,7 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
 import { cupOwe, type FeatId, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
-import { cueBonus, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
+import { cueBonus, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
 import type { Stat } from './progress/cues';
 import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { levelPay, type Stash } from './progress/stash';
@@ -14,10 +14,15 @@ import { type Mood, rate, score, START } from './progress/rival';
 const PASS_PLAY: Pay = { xp: 40, coins: 20 };
 export const passPlayPay = (day: string, lost: string) => passPlay(profile(), day, lost, PASS_PLAY);
 let me: Profile | null = null, damaged = false, bag: Stash | null = null, bagHurt = false;
-const load = () => { const l = loadProfile(); damaged = l.damaged; return l.data; };
-export const profile = () => (me ??= load());
-// The stash (src/progress/stash.ts), loaded once the same way. Saved with a level-up's pay (award) and by Start again.
-export const stash = () => (bag ??= (l => ((bagHurt = l.damaged), l.data))(loadStash()));
+// The profile and the stash (src/progress/stash.ts), loaded together once, and the tuning moved into cue levels then.
+function boot() {
+  if (me && bag) return;
+  const l = loadProfile(), t = loadStash();
+  me = l.data; damaged = l.damaged; bag = t.data; bagHurt = t.damaged;
+  move();
+}
+export const profile = () => (boot(), me!);
+export const stash = () => (boot(), bag!);
 // A pull wrote new files (src/account/sync.ts): the next read loads them.
 export const reloadProfile = () => { me = null; bag = null; };
 // Which save files are damaged. Either one holds back every save of play (keep), so the Home alert's "play saves
@@ -35,8 +40,19 @@ export function resetProfile() {
   const was = damagedSaves();
   if (was.stash && saveStash(bag!)) bagHurt = false;
   if (was.profile && saveProfile(me!)) damaged = false;
+  move();
   return !damaged && !bagHurt;
 }
+// The move from tuning into cue levels (levels.ts migrate), once: first the profile with the coins back and its moved
+// receipt, then the stash with its moved mark. A failed write or a crash between the two leaves the receipt, so the next
+// launch writes the stash only and the coins never come twice. Never over a damaged file.
+// shortcut: an app from before cue levels drops the receipt when it saves the profile, so its save (a pull from an old device) between a crash after the profile write and the next launch pays the coins twice; move the receipt into the stash's paid mark if that shows up.
+function move() {
+  const p = profile(), r = profileDamaged() ? null : migrate(p, stash());
+  if (r && (p.moved || keep({ ...r.profile, moved: true }))) keepStash(r.stash);
+}
+// The Cues screen said the move's notice (a stat came out lower): saved, so it says it once. false = not saved: it says it again.
+export const noticeSeen = () => keepStash({ ...stash(), notice: false });
 // A profile change and the stash it brings, saved as a pay (src/saves.ts payOnce): the profile, then the stash; a stash
 // not saved puts the profile back. true = the change is held: on disk, also when the profile could not go back, so its
 // caller must not pay its record again.

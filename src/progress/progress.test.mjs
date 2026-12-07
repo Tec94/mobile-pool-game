@@ -593,6 +593,45 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(JSON.parse(disk.get('stash.json')).case, 7, 'all of them');
   ok('a level-up\'s diamonds are saved with its pay, once');
 }
+{ // the move from tuning into cue levels: at launch, once, across any one failed write or a crash between the two files
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?move${++fresh}`); a.profile(); return a; }; // a launch reads the save
+  const onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  const mastery = { house: { xp: 6000, paid: 4, power: 1, spin: 1, aim: 2 }, whisper: { xp: 1200, paid: 1, power: 0, spin: 1, aim: 0 } };
+  const old = (more = {}) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, coins: 1000, owned: ['house', 'whisper'], mastery, ...more })); };
+  const moved = [{ house: 6, whisper: 2 }, { house: 20, whisper: 10 }];
+  old(); await app();
+  let [p, s] = onDisk();
+  eq([p.coins, p.moved, p.mastery, s.levels, s.pieces, s.moved], [1150, true, mastery, ...moved, true], 'a launch moves the tuning: the coins back and the receipt in the profile, the levels, pieces and mark in the stash; the mastery stays for older apps');
+  await app(); eq(onDisk(), [p, s], 'the next launch moves nothing');
+  old(); globalThis.__fail = 'profile.new.json';
+  let a = await app();
+  eq([disk.get('profile.json'), disk.get('stash.json'), a.profile().coins, a.stash().moved], [JSON.stringify({ ...NEW, coins: 1000, owned: ['house', 'whisper'], mastery }), undefined, 1000, false], 'the profile not saved: nothing moved, on disk or in memory');
+  globalThis.__fail = undefined; await app();
+  eq([onDisk()[0].coins, onDisk()[1].levels], [1150, moved[0]], 'and the next launch moves it');
+  old(); globalThis.__fail = 'stash.new.json';
+  a = await app();
+  eq([onDisk()[0].coins, onDisk()[0].moved, onDisk()[1].moved, a.profile().coins], [1150, true, false, 1150], 'the stash not saved: the profile keeps its coins and receipt');
+  globalThis.__fail = undefined; await app();
+  eq([onDisk()[0].coins, onDisk()[1].levels, onDisk()[1].pieces, onDisk()[1].moved], [1150, ...moved, true], 'the next launch writes the stash only: the coins never come twice');
+  old({ coins: 1150, moved: true }); disk.set('stash.json', JSON.stringify({ diamonds: 5, paid: 2 })); // a crash between the two writes
+  await app();
+  eq([onDisk()[0].coins, onDisk()[1].levels, onDisk()[1].diamonds], [1150, moved[0], 5], 'a crash after the profile: the stash is written at the next launch, without the coins');
+  old(); disk.set('stash.json', JSON.stringify({ moved: true, levels: { house: 3 } })); // a stash moved on another device, pulled
+  await app();
+  eq([onDisk()[0].coins, onDisk()[1].levels], [1000, { house: 3 }], 'a stash with the mark (pulled from a device that moved it): nothing moves again');
+  old(); disk.set('stash.json', '{oops');
+  await app(); eq([onDisk()[0].coins, disk.get('stash.json')], [1000, '{oops'], 'a damaged stash: nothing moves until Start again');
+  const b = await app(); b.resetProfile();
+  eq([onDisk()[0].coins, onDisk()[1].levels], [1150, moved[0]], 'Start again: a new stash, and the tuning moves into it');
+  old(); const kept = disk.get('profile.json'); disk.set('stash.json', JSON.stringify({ diamonds: 1 })); disk.set('profile.json', kept.slice(0, -1));
+  await app(); eq([disk.get('profile.json'), readStash(disk.get('stash.json')).moved], [kept.slice(0, -1), false], 'a damaged profile: nothing moves');
+  disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, mastery: { house: { xp: 6000, paid: 4, power: 2, spin: 0, aim: 2 } } })); // 5/3/7 moves to 4/4/7
+  const c = await app();
+  eq([c.stash().notice, readStash(disk.get('stash.json')).notice], [true, true], 'a stat came out lower: the stash holds the notice for the Cues screen');
+  eq([c.noticeSeen(), readStash(disk.get('stash.json')).notice, c.stash().notice], [true, false, false], 'said once: saved as said');
+  ok('the move from tuning: once, at launch, never over a damaged file');
+}
 { // a cue level-up and an unlock by pieces change both files: saved together, or neither, across any one failed write
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts');

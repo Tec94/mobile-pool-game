@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
-import { keep, levelUpCue, profile, stash, unlockByPieces } from '../../progress';
+import { keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
 import { CUES, type CueId, type CueInfo, FAMILIES, cueRack, specs, type Stat, STATS } from '../../progress/cues';
+import { MIGRATION } from '../../progress/economy';
 import { cueLevel, cueStats, nextLevel, piecesOf, unlockPieces } from '../../progress/levels';
 import { buy, FEATS, featCount, type FeatId, featName, type Profile, select } from '../../progress/profile';
 import { C, CREAM, DARK, FONT } from '../../theme';
@@ -15,6 +16,9 @@ import { Blocks, feel, Hatch, Slab, Txt, TYPE } from '../slab';
 
 const H = 150, ART = 100, PIC = 48; // a card: the picture above ART, the name at ART..ART + 17, the foot on the last 24 pt of the face; PIC = the panel's picture, tall enough for what hangs off a cue
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+// What the move from tuning to cue levels did, said once when it left a stat lower (progress.ts noticeSeen).
+// shortcut: economy.json v1 has no migration.notice, so this line stands in for it; run scripts/economy.mjs on the v2 file and its text replaces it.
+const NOTICE = MIGRATION.notice ?? 'Tuning is now cue levels. Each tuned cue kept its stat total, but a point may have moved to another stat.';
 
 // The cue rack: cream = owned, dark = not, each with its footer (in use, stats, or what gets it). The panel shows the
 // chosen cue: its trick, its stats as blocks against the top of 10 (the points of its levels in chalk), its level and
@@ -22,6 +26,8 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 // shortcut: pass and play stays on House Cue stats, so the pick only counts once a mode with own cues lands.
 export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const [p, setP] = useState(profile), [s, setS] = useState(stash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
+  const [said] = useState(() => stash().notice); // the move's notice, said on this visit only
+  useEffect(() => { if (said) noticeSeen(); }, [said]);
   const { land, side, width, height } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const n = Math.max(1, Math.floor((left - 4) / (86 + 8))), cw = Math.floor((left - 8 - 8 * (n - 1)) / n); // 4 pt each side for the chosen outline
   // A change not saved is not made: the coins, the cue, the levels and the pieces stay as on disk, and the panel says so.
@@ -70,6 +76,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
           picture={land || height < 700 ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={PIC} whole />}
           foot={<View style={{ gap: 7 }}>
             {unsaved && <Txt accessibilityRole="alert" style={[TYPE.small, styles.bold]}>Not saved, so nothing changed.</Txt>}
+            {said && <Txt accessibilityRole="alert" style={[TYPE.small, { color: C.gold }]}>{NOTICE}</Txt>}
             {rest.length > 0 && <Txt style={[TYPE.small, styles.bold, { color: C.gold }]}>{rest.join(' · ')}</Txt>}
             <View style={{ gap: 3 }}>
               {STATS.map(k => <StatRow key={k} s={k} value={st[k]} tuned={owned ? Math.max(0, st[k] - c[k]) : 0} barW={barW} />)}

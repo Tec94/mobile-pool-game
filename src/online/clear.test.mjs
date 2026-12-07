@@ -36,4 +36,7 @@ test('the cue is the player\'s own, from the saved profile and stash: owned, at 
   assert.strictEqual(cueOf(own, lv2, 'ironwood').maxSpeed, stick('ironwood', false, { power: 9, spin: 3, aim: 4 }).maxSpeed, 'level 2: +1 Power');
   assert.deepStrictEqual(heldOf(own, lv2), { cue: 'ironwood', power: 9, spin: 3, aim: 4 }, 'the held cue at its level, for an own-stats match');
   assert.deepStrictEqual(heldOf(own, '{oops'), { cue: 'ironwood', power: 8, spin: 3, aim: 4 }, 'a damaged stash reads as new: level 1');
+  const tuned = JSON.stringify({ owned: ['house'], mastery: { house: { xp: 6000, paid: 4, power: 1, spin: 1, aim: 2 } } });
+  assert.deepStrictEqual(heldOf(tuned, null), { cue: 'house', power: 4, spin: 4, aim: 7 }, 'no stash, a tuned cue (a save from an older app): the level the move would give it');
+  assert.deepStrictEqual(heldOf(tuned, JSON.stringify({ moved: true })), { cue: 'house', power: 3, spin: 3, aim: 5 }, 'a stash with the mark: its levels, never the move again');
 });

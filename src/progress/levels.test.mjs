@@ -2,8 +2,10 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { NEW } from './profile.ts';
+import { CUE_IDS, CUES, STATS } from './cues.ts';
+import { fit, readOne, tunable } from './mastery.ts';
 import { readStash } from './stash.ts';
-import { addPieces, cueBonus, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote, playPieces, statsAt } from './levels.ts';
+import { addPieces, cueBonus, migrate, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote, playPieces, statsAt } from './levels.ts';
 const eq = assert.deepStrictEqual;
 const at = (levels, more = {}) => ({ ...readStash(null), levels, ...more });
 
@@ -80,4 +82,41 @@ test('pay bonus: the XP and coins levels up to the cue\'s own add up; a trick le
   eq([cueBonus(at({}), 'house'), cueBonus(at({ house: 4 }), 'house'), cueBonus(at({ house: 10 }), 'house')], [{ xp: 0, coins: 0 }, { xp: 5, coins: 0 }, { xp: 17, coins: 7 }], 'House Cue: +5% XP at 4; 17% XP and 7% coins at 10');
   eq([cueBonus(at({ ironwood: 9 }), 'ironwood'), cueBonus(at({ ironwood: 10 }), 'ironwood')], [{ xp: 7, coins: 7 }, { xp: 7, coins: 7 }], 'the Ironwood\'s level 10 is its Hammer dial: no bonus, and no stat');
   eq(statsAt('ironwood', 10), statsAt('ironwood', 9), 'the trick level changes no stat');
+});
+
+test('the move from tuning: BALANCE.md\'s worked examples, plus the review\'s full refund on no-stat cues and the capped bank', () => {
+  const one = (id, m, s = at({})) => migrate({ ...NEW, owned: ['house', id], mastery: { [id]: m } }, s);
+  const t = (xp, paid, power = 0, spin = 0, aim = 0) => ({ xp, power, spin, aim, paid });
+  const got = r => [r.stash.levels, r.stash.pieces, r.coins];
+  eq(got(one('house', t(6000, 4, 1, 1, 2))), [{ house: 6 }, { house: 20 }, 0], 'House, 6,000 XP, 4 paid: level 6 (4/4/7), 20 pieces');
+  eq(got(one('whisper', t(1200, 1, 0, 1))), [{ whisper: 2 }, { whisper: 10 }, 150], 'Whisper, 1,200 XP, 1 paid: level 2, 10 pieces, 150 coins');
+  eq(got(one('marquise', t(3000, 2, 0, 0, 2))), [{ marquise: 3 }, { marquise: 19 }, 250], 'Marquise, 3,000 XP, 2 paid: level 3, 19 pieces, 250 coins');
+  eq(got(one('gyro', t(5000, 0))), [{}, { gyro: 45 }, 0], 'Gyro, 5,000 XP, 0 paid: level 1, 45 pieces (enough for level 6)');
+  eq(got(one('twig', t(5200, 0))), [{}, { twig: 10 }, 0], 'Twig, 5,200 XP: level 1, 10 pieces');
+  eq(got(one('seer', t(12000, 2, 0, 0, 2))), [{ seer: 3 }, { seer: 4 }, 250], 'Seer, 12,000 XP, 2 paid: level 3 (Aim 10), 4 pieces, 250 coins');
+  eq(got(one('marble', t(1000, 2))), [{}, { marble: 2 }, 900], 'a no-stat cue: level 1, its 2 paid steps back in full (300 + 600)');
+  eq(one('house', t(1e8, 4, 1, 1, 2)).stash.pieces.house, 430 - 6 - 10 - 15 - 22 - 32, 'the bank stops at the pieces to level 10');
+  eq(one('house', t(6000, 4, 1, 1, 2)).profile.coins, 0, 'no coins back: the profile\'s coins as they were');
+  eq(one('whisper', t(1200, 1, 0, 1)).profile.coins, 150, 'coins back go to the profile');
+  eq([one('house', t(6000, 4, 2, 0, 2)).notice, one('house', t(6000, 4, 1, 1, 2)).notice], [true, false], 'a stat that comes out lower (5/3/7 to 4/4/7) is a notice');
+  eq(one('house', t(100, 0)), null, 'nothing to move (no level, piece or coin): no mark, so a mastery pulled later moves then');
+  eq(migrate({ ...NEW, mastery: { house: t(6000, 4, 1, 1, 2) } }, at({}, { moved: true })), null, 'moved already');
+  const kept = one('house', t(6000, 4, 1, 1, 2), at({ house: 7 }, { pieces: { house: 5 }, meter: { house: 9 }, diamonds: 3 }));
+  eq([kept.stash.levels.house, kept.stash.pieces.house, kept.stash.meter, kept.stash.diamonds, kept.stash.moved], [7, 25, { house: 9 }, 3, true], 'a stash of this build already: its higher level, pieces and the rest kept');
+});
+
+test('the move never leaves a player worse: coins, owned cues and each cue\'s stat total, over every legal old state', () => {
+  let states = 0, lower = 0;
+  for (const id of CUE_IDS.filter(tunable)) for (const xp of [0, 300, 1000, 2500, 5000]) for (let paid = 0; paid <= 4; paid++)
+    for (let power = 0; power <= 2; power++) for (let spin = 0; spin <= 2; spin++) for (let aim = 0; aim <= 2; aim++) {
+      const m = readOne({ xp, power, spin, aim, paid });
+      if (m.paid !== paid || JSON.stringify(fit(id, m)) !== JSON.stringify(m)) continue; // not a state tuning could reach
+      const p = { ...NEW, coins: 1000, owned: ['house', id], mastery: { [id]: m } }, r = migrate(p, at({})) ?? { profile: p, stash: at({}) };
+      const was = STATS.reduce((a, k) => a + CUES[id][k] + m[k], 0), st = cueStats(r.profile, r.stash, id), now = STATS.reduce((a, k) => a + st[k], 0);
+      assert.ok(r.profile.coins >= 1000 && now >= was, `${id} ${JSON.stringify(m)}: ${r.profile.coins} coins, total ${was} to ${now}`);
+      eq(r.profile.owned, p.owned);
+      states++; if (STATS.some(k => st[k] < CUES[id][k] + m[k])) lower++;
+    }
+  console.log(`# migration: ${states} old states checked, ${lower} lose a point on one stat (the total kept)`);
+  assert.ok(states > 1000);
 });

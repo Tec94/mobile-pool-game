@@ -7,11 +7,11 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 // diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
 // The cue state (levels.ts): levels = each cue's level, 2 to 10 (absent = 1); pieces = its own pieces; wild = the wild
 // pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved = the mastery
-// of the old tuning was moved into cue levels (levels.ts migrate). later: the fields of a later app, kept as read and
-// written back, so this app never wipes them.
+// of the old tuning was moved into cue levels (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
+// has not said so yet. later: the fields of a later app, kept as read and written back, so this app never wipes them.
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
-  wild: number[]; meter: Partial<Record<CueId, number>>; moved: boolean; [later: string]: unknown;
+  wild: number[]; meter: Partial<Record<CueId, number>>; moved: boolean; notice: boolean; [later: string]: unknown;
 }
 
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
@@ -37,6 +37,7 @@ export function readStash(text: string | null): Stash {
     wild: [0, 1, 2, 3].map(r => (Array.isArray(o.wild) ? count(o.wild[r]) : 0)),
     meter: per(o.meter, (n, id) => Math.min(MIGRATION.xpPerPiece[CUE_LEVELS[id].rarity] - 1, n), 0),
     moved: o.moved === true,
+    notice: o.notice === true,
   };
 }
 

@@ -31,12 +31,13 @@ export type FeatId = keyof typeof FEATS;
 export const featName = (id: FeatId) => (id === 'tuning' && plain('maxxed') ? 'Tuned up' : FEATS[id].name);
 
 // feats: progress from play and from scenarios apart, since scenarios may give at most half of a count.
-export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true; cups?: string[] }
+export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true; cups?: string[]; moved?: true }
 // trophies: per tournament cup the best medal (src/tournament/bracket.ts medalOf); tour: the run paid so far (progress.ts payRun);
 // pp: the pass and play matches paid on a day (passPlay); open: a match that counts for the Unbeaten streak is in play (matchEnd);
 // aura: the Aura's run of pots, kept from match to match while the Aura stays in hand (pay.ts Aura);
 // ram: the Ram owes a shot with no guide (tricks.ts ramOwes); maxxed: the Maxxed's last pick (mastery.ts maxStats)
 // starter: the web game's welcome gift was given (starter); cups: the friend cups whose prize was paid (cupOwe)
+// moved: the receipt of the move from tuning, saved with its coins before the stash's mark (progress.ts move)
 // repaid: the lessons or stars started again over a damaged file while this profile kept their pay, so they pay nothing (src/saves.ts startAgain)
 export const NEW: Profile = { xp: 0, coins: 0, owned: ['house'], cue: 'house', feats: {}, mastery: {}, rival: newRival(), trophies: [0, 0, 0, 0] };
 // The web game's welcome gift (Jack 2026-12-03): five cues, and coins to buy more and tune them. Once per save, so a
@@ -190,7 +191,7 @@ export function readProfile(text: string | null): Profile {
     ...(o.tour && Number.isInteger(o.tour.seed) ? { tour: { seed: o.tour.seed, xp: num(o.tour.xp), coins: num(o.tour.coins) } } : {}),
     ...(typeof o.pp?.day === 'string' ? { pp: { day: o.pp.day, n: num(o.pp.n) } } : {}), ...(o.open === true ? { open: true as const } : {}),
     ...(o.aura && typeof o.aura === 'object' ? { aura: { run: Math.min(1000, num(o.aura.run)), owed: o.aura.owed === true } } : {}), ...(o.ram === true ? { ram: true as const } : {}),
-    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...(Array.isArray(o.cups) ? { cups: o.cups.filter((c: unknown) => typeof c === 'string' && c.length <= 8).slice(-CUPS_KEPT) } : {}), ...(o.starter === true ? { starter: true as const } : {}),
+    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...(Array.isArray(o.cups) ? { cups: o.cups.filter((c: unknown) => typeof c === 'string' && c.length <= 8).slice(-CUPS_KEPT) } : {}), ...(o.starter === true ? { starter: true as const } : {}), ...(o.moved === true ? { moved: true as const } : {}),
     ...(Array.isArray(o.repaid) && o.repaid.some((k: unknown) => k === 'learn' || k === 'stars') ? { repaid: (['learn', 'stars'] as const).filter(k => o.repaid.includes(k)) } : {}) };
 }
 
