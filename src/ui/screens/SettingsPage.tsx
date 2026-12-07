@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
-import { type GestureResponderEvent, Linking, StyleSheet, View } from 'react-native';
+import { type GestureResponderEvent, Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { C, CLOTHS, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
@@ -7,12 +7,17 @@ import { Scroll, Shell, useFrame } from '../shell';
 import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 
-const TALL = 780; // the nine rows with their names above them fit a portrait window this tall
-// A setting: its name, then its keys. Landscape (and a short portrait phone): the name in a set width, so every key
-// group of a column starts on one left edge. Portrait: the name above its keys.
+const ABOVE = 721; // pt the nine rows take with their names above them, at text size 1
+// Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
+function useAbove() {
+  const { land, height, pad } = useFrame(), { fontScale } = useWindowDimensions();
+  return !land && height - pad.top - pad.bottom - 56 >= ABOVE * Math.min(1.3, fontScale);
+}
+// A setting: its name, then its keys. Landscape (and a portrait phone without the room): the name in a set width, so
+// every key group of a column starts on one left edge. Else the name above its keys.
 function Line({ label, children }: { label: string; children: ReactNode }) {
-  const { land, height, width } = useFrame();
-  if (!land && height >= TALL) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
+  const { land, width } = useFrame();
+  if (useAbove()) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
   return <View style={[styles.line, land && styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{children}</View>;
 }
 
@@ -34,7 +39,7 @@ function Level({ label, value, pick, hear }: { label: string; value: number; pic
 }
 
 export function SettingsPage({ set, change, go }: Props) {
-  const { land, side, pad, height } = useFrame(), gap = height >= TALL ? 18 : 10;
+  const { land, side, pad } = useFrame(), gap = useAbove() ? 18 : 10;
   const left = [
     <Line key="call" label="Calling">
       <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
@@ -93,9 +98,9 @@ const styles = StyleSheet.create({
   small: { width: 94, fontSize: 13, lineHeight: 17 }, // a 667 pt phone: both columns fit
   lift: { marginBottom: 3 }, // centre on the key face, not face and lip
   col: { alignItems: 'flex-start', gap: 6 },
-  level: { width: 212, paddingVertical: 12, marginBottom: 3 }, // a 34 pt touch on a 10 pt bar; lifted like the labels, onto the key faces' line
+  level: { width: 212, paddingVertical: 12, marginTop: -2, marginBottom: 1 }, // a 38 pt touch on a 14 pt row, laid out 37 pt tall like a key on its lip, the bar on the key faces' line: rows keep one pitch
   levelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   levelNum: { width: 40 },
-  links: { flexDirection: 'row', gap: 16, marginBottom: 3 }, // on the key faces' line
+  links: { flexDirection: 'row', gap: 16, marginTop: -5, marginBottom: -2 }, // laid out 37 pt tall like a key, on the key faces' line; the touch overhangs
   link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.gold }, // a 44 pt touch
 });
