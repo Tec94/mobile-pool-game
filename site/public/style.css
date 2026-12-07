@@ -117,6 +117,7 @@ label i { font-style: normal; font-weight: 500; opacity: .6; }
 .keys { position: absolute; z-index: 3; right: max(var(--gut), (100vw - 1320px) / 2); translate: -18px -50%; display: flex; gap: 6px; }
 .keys button { height: 44px; padding: 0 18px; border: 0; border-radius: 3px; background: var(--dark); color: var(--chalk); font: 700 16px var(--ui); box-shadow: 0 3px 0 var(--dark-lip); }
 .keys button[aria-checked=true] { background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 var(--cream-lip); }
+.keys button:active { transform: translateY(3px); box-shadow: none; } /* a press puts the face down on its lip at once, as a key in the game */
 .console { position: relative; z-index: 3; width: min(1080px, 100vw - 2 * var(--gut) - 48px); margin: -30px auto 0; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1.7fr) auto minmax(0, 1fr) minmax(0, 1fr) 170px; gap: 22px; align-items: center; }
 .console label span b { font: 700 13px var(--ui); color: var(--gold); letter-spacing: 0; }
 .tilt { display: flex; gap: 14px; align-items: center; } .tilt label { flex: 1; min-width: 0; }
@@ -153,7 +154,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 #cue-trick { display: inline-block; min-height: 26px; margin: 16px 0 0; background: var(--cream); color: var(--ink); box-shadow: 0 3px 0 var(--cream-lip); }
 #cue-trick:empty { visibility: hidden; }
 .bars { display: grid; grid-template-columns: auto clamp(150px, 20vw, 280px); gap: 8px 12px; align-items: center; font: 700 14px/1 var(--ui); }
-.bars u { display: block; height: 12px; background: linear-gradient(90deg, var(--gold) calc(var(--n) * 10%), #8885 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%); mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%); transition: background .18s; }
+.bars u { display: block; height: 12px; background: linear-gradient(90deg, var(--gold) calc(var(--n) * 10%), #8885 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%); mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%); }
 .rack { display: grid; grid-template-columns: repeat(26, 1fr); row-gap: 30px; margin: 34px var(--gut) 0; touch-action: pan-y; }
 .rack button { min-width: 0; padding: 0; border: 0; border-bottom: clamp(8px, 1.2vw, 16px) solid var(--maple); background: none; color: var(--chalk); outline-offset: -2px; }
 .rack canvas { width: 145.5%; margin-left: -22.75%; aspect-ratio: 64 / 420; display: block; pointer-events: none; opacity: .45; transition: transform .18s var(--out), opacity .18s; } /* wider than its place on the shelf: some cues have wide ends */
