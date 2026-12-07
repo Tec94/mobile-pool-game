@@ -94,8 +94,8 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // friend's match, paid as a friend game, else a quick queue's (#255) (pay.ts online), the mastery XP to the held cue. again = a rematch of a ranked match (#256), which is not rated: labelled so. unrated = a
 // quick queue's AI match (#255): the AI tier named as an AI.
 // stakes = a friend cup's match (#262): pays times its round's stakes (src/online/cup.ts cupStakes), and has no rematch; Bracket goes back.
-// onMatch = a match against the AI ended, won or not (App.tsx).
-export function Game({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; onMore?: () => void; onMatch?: (won: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
+// onMatch = a match against the AI starts (no won), or it ends (won or not) (App.tsx).
+export function Game({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => Pay | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = live ? live.game : wk ? 8 : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : wk ? 1 : tour ? tour.race : vs ? set.aiRace : set.race;
@@ -148,6 +148,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const [green, setGreen] = useState(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
+  useEffect(() => { if (vs) onMatch?.(); }, []);
   useEffect(() => { if (tour && !snap0) snap(); }, []); // a new rack (the first, or one in place of a save that did not fit) is saved before its break, so a relaunch never re-racks it
   useEffect(() => { const sub = BackHandler.addEventListener('hardwareBackPress', () => { setPaused(p => !p); return true; }); return () => sub.remove(); }, []); // Android back opens and closes the pause card
   const rules = table.current.rules, [, redraw] = useReducer((n: number) => n + 1, 0); // the rules live with the table; redraw shows a change
@@ -424,7 +425,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const paid = done ? end.current : null;
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const rerack = (breaker = over ? 1 - rules.breaker : rules.breaker) => {
-    if (done) { score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
+    if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
     apply.current(live ? newGame(game, breaker as 0 | 1, callAll) : newGame(game, breaker as 0 | 1, callAll, bankRule, Math.floor(Math.random() * 2 ** 31))); // a live rack: as the server lays it
     if (net) follow(); // the friend's aim at the break, heard before this rack was laid
   };
