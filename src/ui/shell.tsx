@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { profile } from '../progress';
+import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
 import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
@@ -34,7 +34,7 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
 // The player's place. Home: the level ball, level, XP bar, Fresh Chalk, coins, settings. Inner screens: a back chip,
 // the title and an optional fact (progress), then Fresh Chalk and coins.
 export function Strip({ title, back, settings, extra }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode }) {
-  const { land, side } = useFrame(), chalk = useContext(ChalkCount), p = profile(), { level, into, need } = levelOf(p.xp);
+  const { land, side } = useFrame(), chalk = useContext(ChalkCount), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   const xp = <>
     <Hatch share={need ? into / need : 1} style={land ? { width: 130 } : { flex: 1 }} />
     <Txt style={[styles.small, TYPE.num]}>{need ? `${into} / ${need} XP` : 'Top level'}</Txt>
@@ -58,6 +58,7 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
         <Chip name={`Fresh Chalk, ${chalk} ${chalk === 1 ? 'charge' : 'charges'}`} style={styles.lip}><View style={styles.cube} /><Txt style={styles.chipNum}>{chalk}</Txt></Chip>
         <Chip name={`${p.coins} coins`} style={styles.lip}><View style={styles.coin} />
           <Txt style={styles.chipNum}>{p.coins >= 1e6 ? `${(p.coins / 1e6).toFixed(2)}M` : num(p.coins)}</Txt></Chip>
+        <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.diamond} /><Txt style={styles.chipNum}>{num(diamonds)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
       {!land && !back && <View style={styles.row}>{xp}</View>}
@@ -183,6 +184,7 @@ const styles = StyleSheet.create({
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
   cube: { width: 10, height: 10, backgroundColor: C.blue, boxShadow: '1.5px 1.5px 0 #0006' },
   coin: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.gold, boxShadow: '1.5px 1.5px 0 #0006' },
+  diamond: { width: 9, height: 9, margin: 1, backgroundColor: C.blue, transform: [{ rotate: '45deg' }] }, // shortcut: a plain rhombus until the drawn mark
   knob: { position: 'absolute', top: -2, width: 4, height: 6, borderRadius: 1, backgroundColor: C.chalk },
   cta: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   ctaText: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.ink },
