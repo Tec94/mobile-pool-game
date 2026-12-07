@@ -28,8 +28,8 @@ const TILE: Record<Give, [string, Paint]> = {
 export const gated: { what?: What } = {};
 // What a Buy that did not unlock says in its row (cancel says nothing).
 const BUY: Partial<Record<Bought, string>> = {
-  owned: 'Already bought on this store account: tap Restore purchase.', fail: 'The purchase failed. Try again.',
-  pending: 'Waiting for approval. The game unlocks when the payment completes.', charged: 'Bought. Tap Restore purchase if the game does not unlock.',
+  owned: 'Already bought on this store account: tap Restore.', fail: 'The purchase failed. Try again.',
+  pending: 'Waiting for approval. The game unlocks when the payment completes.', charged: 'Bought. Tap Restore if the game does not unlock.',
 };
 const NONE = 'No purchase found on this account';
 // runout.win's Buy (site/public/index.html) opens /play/?checkout: the game starts on the paywall (App.tsx) and the
