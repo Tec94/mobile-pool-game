@@ -16,7 +16,7 @@ import { aimGuide } from '../src/shot/aim.ts';
 import { CUES } from '../src/progress/cues.ts';
 import { ART_IDS, cueCtx, paintCard, paintWhole, tablePic, tablePics } from '../src/render/cues/index.ts';
 import { C, CLOTHS, CREAM, RARITY } from '../src/theme.ts';
-import { CASE, CASES, MARKS, open, piece, ringed, shown, shut, TABS, VENUES } from '../src/ui/loot/marks.ts';
+import { CASE, CASES, MARKS, open, piece, points, ringed, shown, shut, TABS, VENUES } from '../src/ui/loot/marks.ts';
 
 const require = createRequire(import.meta.url);
 const out = process.argv[2] || 'ball-frames';
@@ -154,7 +154,7 @@ for (const land of [true, false]) for (const [k, art] of ['sixseven', 'marble'].
   writeFileSync(`${out}/cues.png`, surface.makeImageSnapshot().encodeToBytes()); console.log('cues', ART_IDS.length); }
 // 20. the loot kit (src/ui/loot/marks.ts), as src/ui/loot/icons.tsx draws it: each mark, piece and wild piece at 13, 20,
 // 24 and 48 pt and ringed on cream at 13 and 20, the cases shut and open at 132 pt and shut at 44, then the tab marks
-// and venue marks in chalk
+// and venue marks in chalk, and the cue points of each tier at 26 pt in chalk and on the tier's band
 { const dpr = PHONE.dpr, surface = CanvasKit.MakeSurface(600 * dpr, 640 * dpr), sk = surface.getCanvas(), c = new JsiSkCanvas(CanvasKit, sk);
   const put = (parts, size, x, y, box = 48, y0 = 0) => { c.save(); c.translate(x, y); c.scale(size / box, size / box); c.translate(0, -y0);
     for (const [d, fill, sw, sh] of shown(parts, size)) { const paint = Skia.Paint(); paint.setAntiAlias(true); paint.setColor(Skia.Color(fill ?? C.chalk));
@@ -168,6 +168,8 @@ for (const land of [true, false]) for (const [k, art] of ['sixseven', 'marble'].
     put(ringed(id, parts, lip), 13, 162, 8 + i * 52); put(ringed(id, parts, lip), 20, 182, 8 + i * 52); });
   Object.keys(CASES).forEach((id, i) => { put(shut(id), 132, 222, 8 + i * 112, CASE.w, CASE.shut[0]); put(open(id), 132, 366, 8 + i * 112, CASE.w, CASE.open[0]); put(shut(id), 44, 510, 8 + i * 112, CASE.w, CASE.shut[0]); });
   Object.values(TABS).forEach((parts, i) => put(parts, 24, 222 + i * 36, 350, 24)); VENUES.forEach((v, i) => put(v.parts, 48, 222 + (i % 3) * 60, 390 + (i / 3 | 0) * 60));
+  RARITY.forEach((t, r) => { const band = Skia.Paint(); band.setColor(Skia.Color(t.face)); c.drawRect(Skia.XYWHRect(4 + r * 40, 512, 34, 20), band);
+    put(points(r, C.chalk), 26, 8 + r * 40, 492, 26); put(points(r, t.ink), 26, 8 + r * 40, 516, 26); });
   writeFileSync(`${out}/loot.png`, surface.makeImageSnapshot().encodeToBytes()); console.log('loot'); }
 // 18. the app icon, written to assets/: the 8 ball as the app draws it, on the cloth under the lamp. `felt` off leaves
 // the ball alone on a clear ground, for the Android adaptive icon and the launch screen.

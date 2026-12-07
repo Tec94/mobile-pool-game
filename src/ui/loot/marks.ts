@@ -4,7 +4,7 @@
 // drawn when min <= size in pt < max.
 // House style: flat faces, one darker copy as a lip (objects: down-right, like the balls' shadow; cases: straight down,
 // like a slab), one highlight tick, no gradients, no blur.
-import type { CaseId } from '../../progress/loot.ts';
+import type { CaseId, Rarity } from '../../progress/loot.ts';
 import { C, CREAM, MODE } from '../../theme.ts';
 
 export type Part = readonly [d: string, fill: string | null, sw?: number, shift?: readonly [number, number], min?: number, max?: number];
@@ -56,6 +56,12 @@ export const piece = ([face, lip]: readonly [string, string] = MAPLE, wild = fal
   [poly([14.16, 25.36], [19.76, 19.76], [28.24, 28.24], [22.64, 33.84]), wild ? PEARL : C.sight, 0, , 14],
   [poly([29.56, 9.96], [31.52, 8], [40, 16.48], [38.04, 18.44]), PEARL, 0, , 20],
 ];
+// The tier as four cue points (the spear inlays of a butt) in a 26 x 12 box: tier + 1 filled, the rest outlines at 70%.
+// Colour is never the only sign of a tier: this is the other. col (#RRGGBB) = chalk on a dark plate, the tier's ink on
+// a band of its colour. From the design page (proto5.src.html), not kit.mjs.
+const spear = (i: number) => `M${i * 7 + 2.5} .8 ${i * 7 + 4.6} 11.4H${i * 7 + .4}z`;
+export const points = (t: Rarity, col: string) =>
+  [0, 1, 2, 3].flatMap((i): Part[] => i <= t ? [[spear(i), col], [spear(i), col, 0.9]] : [[spear(i), col + 'B3', 0.9]]);
 // On a light face (cream, gold) a mark's own lip is not enough: ringed() puts a darker ink all round it (3:1 or more).
 const EDGE = { coin: [DISC, GOLD_INK], diamond: [SIGHT, NAVY], chalk: [CUBE, NAVY], xp: [chev(0) + chev(13), GOLD_INK], piece: [pieceBar, '#6B4A22'] };
 export const ringed = (id: keyof typeof EDGE, parts: readonly Part[], lip = EDGE[id][1]): Part[] => [[EDGE[id][0], lip, 3.4], ...parts];
