@@ -34,7 +34,7 @@ export interface Net {
   up: boolean;               // a sync came over the socket open now: only then is a step of the player's own taken
   stop: boolean;             // the server closed the socket for good (4400): it is not opened again
   clock: { left: number; away: [number, number] } | null; // the server's last clocks (protocol.ts), none while the socket is down: a new object each time, for the screen to count from
-  end: { winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' } | null; // the match is over: no step is taken after it
+  end: Pick<Extract<Msg, { t: 'end' }>, 'winner' | 'why'> | null; // the match is over: no step is taken after it
   offers: [boolean, boolean]; // by seat: asked for a rematch
   next: string;               // the rematch's match code, once both asked: the screen goes to it
   pinged: number;             // when the ping not answered yet went out (0 = none)
@@ -60,8 +60,9 @@ export const start = (hello: Hello): Net =>
 const LINE_ERRORS = ['slow', 'chat', 'muted', 'words'];
 
 // Before the friend joins, the app says hello again now and then: the answer says if the invite was turned down or ran
-// out. Not after an error: a client told to update would get, and replay, the whole match each time.
-export const asking = (n: Net): boolean => n.seat < 0 && !n.say;
+// out. Not after an error: a client told to update would get, and replay, the whole match each time. Not once it is over
+// (a friend cup's walkover, #262).
+export const asking = (n: Net): boolean => n.seat < 0 && !n.say && !n.end;
 
 // The step the screen plays next: the opponent's, forwarded before the server rules on it. undefined = none.
 export const next = (n: Net): Step | undefined => n.steps[n.shown];

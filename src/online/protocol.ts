@@ -58,8 +58,9 @@ export type Msg = Hello | Step
   // over); away = ms until each seat's player, gone, loses the match (0 = here). Times, not moments: the
   // two devices' clocks differ. Turn by turn (#254), left is the day the turn has (TURN_MS) and away is never set.
   | { t: 'clock'; left: number; away: [number, number] }
-  // The match is over: played out, conceded, or forfeit by a player gone past the grace.
-  | { t: 'end'; winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' }
+  // The match is over: played out, conceded, or forfeit by a player gone past the grace; walkover = a friend cup's match
+  // (#262) the other player never came to, sent to the one waiting for them before it began.
+  | { t: 'end'; winner: 0 | 1; why: 'played' | 'concede' | 'forfeit' | 'walkover' }
   | { t: 'concede' }
   // From a client: a rematch asked for. From the server: the seat that asked, or the code of the new match once both have.
   | { t: 'rematch'; seat?: 0 | 1; code?: string }
@@ -114,7 +115,7 @@ const KINDS: Record<string, Record<string, Check>> = {
   error: { error: text(40), message: text(300) },
   timeout: { turn: TURN },
   clock: { left: int(0, TURN_MS + 30_000), away: tuple(int(0, GRACE_MS), int(0, GRACE_MS)) }, // a turn-by-turn game's clock is a day
-  end: { winner: int(0, 1), why: v => v === 'played' || v === 'concede' || v === 'forfeit' },
+  end: { winner: int(0, 1), why: v => v === 'played' || v === 'concede' || v === 'forfeit' || v === 'walkover' },
   concede: {},
   rematch: { seat: opt(int(0, 1)), code: opt(code) },
   leave: {}, left: {}, match: { match: code },

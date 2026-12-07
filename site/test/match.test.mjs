@@ -194,7 +194,7 @@ test('a result D1 takes at once needs no alarm, and a hello after it writes noth
 });
 
 test('the hellos of a waiting host read D1 once in 10 s', async t => {
-  const s = await setup(t, LIVE, false), a = await s.connect(), reads = count(s, 'SELECT 1 AS k FROM matches WHERE code = ? AND');
+  const s = await setup(t, LIVE, false), a = await s.connect(), reads = count(s, 'SELECT ended IS NULL AND (accepted');
   for (let k = 0; k < 3; k++) await say(a, hello(A));
   assert.equal(reads.n, 1);
   await s.h.advance(10_000);

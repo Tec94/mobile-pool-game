@@ -115,7 +115,16 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- open async invites to other friends stay when a new invite is sent. turn = the seat to play, due = ms since 1970 when
 -- that turn runs out: both written at the accept (the host's break) and by the match server at each turn, so the Games
 -- list (POST /api/games) reads D1 and wakes no match server; NULL in a live match.
-CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER);
+-- Friend cups (#262): cup = the cups row a bracket match belongs to (NULL: any other match), slot = its match of the
+-- bracket (src/online/cup.ts), came = the seats that have said hello to the match server (1 the host, 2 the guest, bits),
+-- written by the match server for a cup match only, so a walkover can tell who came.
+CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER, cup TEXT, slot INTEGER, came INTEGER NOT NULL DEFAULT 0);
+-- If matches is made before #262 ships, its cup, slot and came columns come with:
+-- ALTER TABLE matches ADD COLUMN cup TEXT;
+-- ALTER TABLE matches ADD COLUMN slot INTEGER;
+-- ALTER TABLE matches ADD COLUMN came INTEGER NOT NULL DEFAULT 0;
+-- One match a slot of a cup: two moves of one bracket at once make it once.
+CREATE UNIQUE INDEX IF NOT EXISTS matches_cup ON matches (cup, slot) WHERE cup IS NOT NULL;
 -- If matches is made before #253 ships (needs Jack's approval), its stats column comes with:
 -- ALTER TABLE matches ADD COLUMN stats TEXT NOT NULL DEFAULT 'equal';
 CREATE INDEX IF NOT EXISTS matches_guest ON matches (guest, accepted);
@@ -133,3 +142,19 @@ CREATE INDEX IF NOT EXISTS push_id ON push (id, t);
 -- push is not on the live DB yet: run this file as above before deploying the worker that uses it, not only before the
 -- app registers tokens. /api/forget and a sign-in that merges two accounts write push in their batches, so until then
 -- they answer 503 as /api/push does, and no push is sent.
+
+-- Friend cups (#262, site/worker.js cups): a host and 3 to 7 friends in a bracket the server seeds and moves on.
+-- code = the cup's id (8 chars, same alphabet); host = its maker's public id; game, race (frames to win: best of 1, 3,
+-- 5 = race 1, 2, 3), call_all and async as a match's; seed = the server's random number that orders players on the same
+-- level; created, started, ended = ms since 1970 (started NULL: still taking players, for a day; ended: the final
+-- played); size = the bracket's, 4 or 8, set at the start. Its matches are matches rows with cup = code.
+CREATE TABLE IF NOT EXISTS cups (code TEXT PRIMARY KEY, host TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, async INTEGER NOT NULL DEFAULT 0, seed INTEGER NOT NULL, created INTEGER NOT NULL, started INTEGER, size INTEGER, ended INTEGER);
+-- A cup's players: pid invited (public id), accepted = ms since 1970 it was taken (the host's at the making; NULL: open),
+-- seat = the seed from the start (0 the top one; the open invites go then), quit = 1: left the cup once it began, so
+-- each of their matches is lost.
+CREATE TABLE IF NOT EXISTS cup_players (cup TEXT NOT NULL, pid TEXT NOT NULL, accepted INTEGER, seat INTEGER, quit INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cup, pid));
+CREATE INDEX IF NOT EXISTS cup_players_pid ON cup_players (pid);
+-- cups and cup_players are not on the live DB yet, and neither is matches (so its cup, slot and came columns need no
+-- ALTER). Run before the app uses them (needs Jack's approval):
+-- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
+-- Until then /api/cup and /api/cups answer 503.
