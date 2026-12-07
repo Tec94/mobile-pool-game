@@ -39,7 +39,9 @@ function Level({ label, value, pick, hear }: { label: string; value: number; pic
 }
 
 export function SettingsPage({ set, change, go }: Props) {
-  const { land, side, pad } = useFrame(), gap = useAbove() ? 18 : 10;
+  const { land, side, pad, width } = useFrame(), gap = useAbove() ? 18 : 10;
+  // two columns where they fit (625 pt with the small names, 653 with the full ones, at text size 1); else one list, which may scroll
+  const two = land && width - 2 * side >= (width < 700 ? 625 : 653) * Math.min(1.3, useWindowDimensions().fontScale);
   const left = [
     <Line key="call" label="Calling">
       <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
@@ -78,10 +80,10 @@ export function SettingsPage({ set, change, go }: Props) {
   // Landscape: two columns of 44 pt rows; row n of each shares one line, the space between rows grows to 28 pt, then the rows centre.
   const column = (rows: ReactNode[]) => <View style={styles.column}>{rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={styles.space} />}{r}</Fragment>)}</View>;
   return (
-    // The account sits in the strip: the settings rows fill a landscape phone, in two columns.
+    // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit.
     <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
-      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, land ? styles.cols : { gap }]}>
-        {land ? <>{column(left)}{column(right)}</> : [...left, ...right.slice(0, -1)]}
+      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, two ? styles.cols : { gap }]}>
+        {two ? <>{column(left)}{column(right)}</> : [...left, ...right.slice(0, -1)]}
       </Scroll>
     </Shell>
   );
