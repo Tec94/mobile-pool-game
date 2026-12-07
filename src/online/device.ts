@@ -9,7 +9,7 @@ import { featCount } from '../progress/profile';
 import { board, type Clear, pend, readPending, report, sendAll, week } from './boards';
 import { dayKey } from '../daily/daily';
 import { type Band, readBand } from './age';
-import { type Act, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
+import { type Act, cups, type CupAct, friends, games, invite, invites, push, report as reportPlayer, type Rules } from './friends';
 import { asking, type In, type Net, PONG_MS, start, step } from './match';
 import { type In as QueueIn, type Search, start as search, step as searchStep } from './queue';
 import { type Board, GOLDEN, parse, PROTOCOL, TERMS, type View } from './protocol';
@@ -37,6 +37,7 @@ export const friendsCall = (act?: Act) => friends(api, cloud.account().id, act);
 export const invitesCall = (decline?: string) => invites(api, cloud.account().id, decline);
 export const inviteCall = (act: ({ to: string } & Rules) | { accept: string }) => invite(api, cloud.account().id, act);
 export const gamesCall = () => games(api, cloud.account().id);
+export const cupsCall = (act?: CupAct) => cups(api, cloud.account().id, act);
 // Push for invites and turn-by-turn games (#254), asked when Friends opens with a friend in the list, or when the player
 // sends or takes a turn-by-turn invite, never at launch. expo-notifications is loaded only here, as expo-age-range is: no
 // native module (the web, the App Clip, an old build) is no push, never a crash. Once a launch (asked: a player who said

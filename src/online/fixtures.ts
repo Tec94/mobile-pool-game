@@ -20,6 +20,7 @@ export const valid: Msg[] = [
   { t: 'clock', left: TURN_MS, away: [0, 0] }, // a turn-by-turn game's day (#254)
   { t: 'sync', seat: 0, names: ['A', 'B'], pids: ['AAAAAAAAAAAA', 'BBBBBBBBBBBB'], chat: 'free', game: 8, race: 1, callAll: true, seed: 1, cues: [EQUAL, EQUAL], log: [], hash: '0123456789abcdef', async: true },
   { t: 'end', winner: 1, why: 'forfeit' },
+  { t: 'end', winner: 0, why: 'walkover' }, // a friend cup's match the other player never came to (#262)
   { t: 'concede' },
   { t: 'rematch' },
   { t: 'rematch', seat: 1 },

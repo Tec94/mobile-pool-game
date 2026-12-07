@@ -196,7 +196,9 @@ function Root({ full }: { full: boolean }) {
     if (Platform.OS !== 'web') return; // the web's ?f=<code> leaves the address, so a reload does not open Friends with it again
     const u = new URL(location.href); u.searchParams.delete('f'); history.replaceState(history.state, '', u.href);
   };
-  const [live, setLive] = useState(''), [mate, setMate] = useState(true), playLive = (code: string, friend = true) => open('online', () => { setLive(code); setMate(friend); show('live'); }); // a live match by its code: a friend's (#249), else the quick queue's (#255)
+  const [live, setLive] = useState(''), [mate, setMate] = useState(true), [stakes, setStakes] = useState<number>(), playLive = (code: string, friend = true, cup?: number) => open('online', () => { setLive(code); setMate(friend); setStakes(cup); show('live'); }); // a live match by its code: a friend's (#249), else the quick queue's (#255); cup = a friend cup's round stakes (#262)
+  const [cupped, setCupped] = useState(false); // left a friend cup's match: Online opens on Cups, until Online is left
+  useEffect(() => { if (screen !== 'online') setCupped(false); }, [screen]);
   const [aiOf, setAiOf] = useState<8 | 9>(8), playQuickAi = (game: 8 | 9 = 8) => open('online', () => { setAiOf(game); show('quickAi'); }); // a queue's AI match, in the queue's game (#255, #264)
   const latest = useRef({ go, playing }); latest.current = { go, playing };
   useEffect(() => {
@@ -218,10 +220,10 @@ function Root({ full }: { full: boolean }) {
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onQuit={() => { setRun(runRef.current); go('tour'); }} />
       : screen === 'week' && week ? <Game key="week" set={set} change={change} week={{ week: week.week, seed: week.seed, done: (plays, pts) => scoreCall({ week: week.week, plays }, pts) }} onQuit={() => { setWeekly(true); go('online'); }} />
-      : screen === 'live' ? <Live key={live} code={live} friend={mate} set={set} change={change} onQuit={() => go('online')} />
+      : screen === 'live' ? <Live key={live} code={live} friend={mate} stakes={stakes} set={set} change={change} onQuit={() => { if (stakes) setCupped(true); go('online'); }} />
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
       : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} quickAi={playQuickAi} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(profileDamaged(), hurt.learn, hurt.stars)} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} />}
   </>;
 }

@@ -138,6 +138,8 @@ test('the waiting host asks again for the match; a client told to update does no
   assert.strictEqual(asking(start(hello)), true);
   assert.strictEqual(asking(feed(start(hello), sync(LIVE)).net), false, 'in the match');
   assert.strictEqual(asking(feed(start(hello), sync(LIVE, 0, LIVE.log, '0'.repeat(16))).net), false, 'told to update');
+  const won = feed(start(hello), { t: 'end', winner: 1, why: 'walkover' }).net;
+  assert.deepStrictEqual([won.seat, won.end, asking(won)], [-1, { winner: 1, why: 'walkover' }, false], 'a cup match won by walkover while waiting: over, so not asked again');
 });
 
 // Chat (#252): the opponent's lines, the player's own, and the local mute.
