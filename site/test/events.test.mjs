@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { mock, test } from 'node:test';
 import worker, { REFS, SECTIONS, WORDS } from '../worker.js';
 import { d1 } from './d1.mjs';
 
@@ -113,22 +113,31 @@ test('the page loads when events cannot be written', async () => {
   const env = { ...fresh(), DB: undefined, ELIMIT: undefined };
   assert.equal(await (await get(env, '/')).text(), 'page');
 });
-test('the web game\'s funnel posts what the endpoint stores: its steps with the tab\'s Ref and the load\'s id; the apps post nothing', async () => {
-  const env = fresh(), sent = [], was = globalThis.fetch;
-  Object.assign(globalThis, { document: {}, location: { search: '' }, sessionStorage: { getItem: k => (k === 'ref' ? 'bio' : null) }, fetch: async (url, init) => { sent.push([url, init]); return new Response(null, { status: 204 }); } });
+test('the web game\'s funnel batches its steps into posts the endpoint stores, a second after the first or at once when the page goes; the apps post nothing', async () => {
+  const env = fresh(), sent = [], on = {}, was = globalThis.fetch, steps = ['load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel'];
+  const doc = { visibilityState: 'visible', addEventListener: (n, f) => { on[n] = f; } };
+  Object.assign(globalThis, { document: doc, addEventListener: (n, f) => { on[n] = f; }, location: { search: '' }, sessionStorage: { getItem: k => (k === 'ref' ? 'bio' : null) }, fetch: async (url, init) => { sent.push([url, init]); return new Response(null, { status: 204 }); } });
+  mock.timers.enable({ apis: ['setTimeout'] });
   try {
     const { funnel } = await import('../../src/account/funnel.ts');
-    for (const k of ['load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel']) funnel(k);
+    funnel('load'); funnel('match');
+    mock.timers.tick(999); assert.equal(sent.length, 0, 'held for a second');
+    mock.timers.tick(1); assert.equal(sent.length, 1, 'load and match in one post');
+    for (const k of steps.slice(2)) funnel(k);
+    doc.visibilityState = 'hidden'; on.visibilitychange(); // a buy that leaves the page: sent at once, at most 5 a post
+    assert.equal(sent.length, 3);
+    mock.timers.tick(1000); on.pagehide(); assert.equal(sent.length, 3, 'nothing twice');
+    funnel('load'); on.pagehide(); assert.equal(sent.length, 4, 'pagehide sends too');
     assert.ok(sent.every(([url, init]) => url === '/api/e' && init.method === 'POST' && init.keepalive));
-    for (const [, init] of sent.slice(0, 5)) assert.equal((await beacon(env, init.body)).status, 204);
-    for (const [, init] of sent.slice(5)) assert.equal((await beacon(env, init.body, { 'cf-connecting-ip': 'b' })).status, 204); // 6 posts a minute from one address
+    assert.deepEqual(sent.map(([, init]) => JSON.parse(init.body).e.length), [2, 5, 1, 1]);
+    for (const [i, [, init]] of sent.entries()) assert.equal((await beacon(env, init.body, { 'cf-connecting-ip': String(i) })).status, 204);
     const rows = events(env);
-    assert.deepEqual(rows.map(r => [r.name, r.k, r.v, r.ref]), ['load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel'].map(k => ['game', k, null, 'bio']));
+    assert.deepEqual(rows.map(r => [r.name, r.k, r.v, r.ref]), [...steps, 'load'].map(k => ['game', k, null, 'bio']), 'stored in order');
     assert.ok(/^[0-9a-f-]{36}$/.test(rows[0].pid) && rows.every(r => r.pid === rows[0].pid));
     await beacon(env, { e: [['game', 'quit']] }, { 'cf-connecting-ip': 'c' });
-    assert.equal(events(env).length, 8);
+    assert.equal(events(env).length, 9);
     delete globalThis.document; sent.length = 0;
     (await import('../../src/account/funnel.ts?app')).funnel('load'); // React Native has no document
-    assert.equal(sent.length, 0);
-  } finally { globalThis.fetch = was; delete globalThis.document; delete globalThis.location; delete globalThis.sessionStorage; }
+    mock.timers.tick(1000); assert.equal(sent.length, 0);
+  } finally { mock.timers.reset(); globalThis.fetch = was; for (const k of ['document', 'addEventListener', 'location', 'sessionStorage']) delete globalThis[k]; }
 });
