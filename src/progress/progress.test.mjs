@@ -657,6 +657,23 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   await app(); eq(onDisk()[1].pieces.house - bank, 66 - 20, 'and not again');
   ok('the move per cue: what an older app added after it moves too, once');
 }
+{ // the Maxxed comes back at launch when the cue levels count Tuningmaxxing and the profile lacks it (no save loses a cue)
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?maxxed${++fresh}`); a.profile(); return a; };
+  const t = (xp, paid, power = 0, spin = 0, aim = 0) => ({ xp, power, spin, aim, paid });
+  const three = { house: t(6000, 4, 1, 1, 2), ironwood: t(6000, 4, 2, 0, 2), whisper: t(6000, 4, 1, 1, 2) }; // 3 cues with all 4 steps paid
+  disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'ironwood', 'whisper'], mastery: three }));
+  eq((await app()).profile().owned.includes('maxxed'), true, 'the tuning that earned it moves to 3 cues at level 6: the Maxxed');
+  disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'ironwood', 'whisper', 'maxxed'], mastery: three })); disk.delete('stash.json');
+  eq((await app()).profile().owned.includes('maxxed'), true, 'owned before the move: owned after');
+  disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'ironwood', 'whisper'] }));
+  disk.set('stash.json', JSON.stringify({ levels: { house: 6, ironwood: 7, whisper: 6 } })); // a crash between a level-up's two writes, or an older app's profile won a sync
+  const a = await app();
+  eq([a.profile().owned.includes('maxxed'), readProfile(disk.get('profile.json')).owned.includes('maxxed')], [true, true], 'a save that lost the Maxxed gets it back, saved');
+  disk.set('stash.json', JSON.stringify({ levels: { house: 6, ironwood: 7 } })); disk.set('profile.json', JSON.stringify({ ...NEW }));
+  eq((await app()).profile().owned.includes('maxxed'), false, 'two cues at level 6: not yet');
+  ok('the Maxxed: given back at launch whenever the cue levels count it');
+}
 { // a linked device with no stash file (an update from before the stash): its stash waits for the server's (account.ts settle)
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   let fresh = 0; const app = async () => { const a = await import(`../progress.ts?wait${++fresh}`); a.profile(); return a; };

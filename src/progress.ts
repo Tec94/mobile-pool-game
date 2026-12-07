@@ -1,5 +1,5 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
-import { cupOwe, type FeatId, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
+import { cupOwe, type FeatId, FEATS, featCount, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
 import { cueBonus, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
 import type { Stat } from './progress/cues';
@@ -54,6 +54,10 @@ export function resetProfile() {
 function move() {
   const p = profile(), r = profileDamaged() || stash().wait ? null : migrate(p, stash());
   if (r && (r.profile === p || keep(r.profile))) keepStash(r.stash);
+  // Tuningmaxxing's cue whenever the cue levels count it and the profile lacks it: the move just reached it, or a crash
+  // between a level-up's two writes or an older app's profile winning a sync lost it (no save loses a cue).
+  const q = profile(), u = unlock(q, FEATS.tuning.cue);
+  if (u !== q && featCount(q, 'tuning', stash()) >= FEATS.tuning.count) keep(u);
 }
 // The Cues screen said the move's notice (a stat came out lower): saved, so it says it once. false = not saved: it says it again.
 export const noticeSeen = () => keepStash({ ...stash(), notice: false });
