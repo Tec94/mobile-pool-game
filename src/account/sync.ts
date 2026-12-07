@@ -36,7 +36,7 @@ export function syncer(d: Deps) {
     drop: n => { if (!n.endsWith('.lost')) wrote = true; return d.drop(n); }, menu: () => menu, last: null,
     api: async (path, body) => {
       const stop = new AbortController(), late = d.after(() => stop.abort(), 15000); // a hung call must not hold the line
-      const own = (body as { id?: string }).id === account().id, again = own && tap && !!account().deleted;
+      const own = (body as { id?: string }).id === account().id, again = own && tap; // a tap is the player's own ask: it also brings back an id deleted from another device
       try {
         const r = await d.fetch(d.base + path, { method: path === '/api/save' ? 'PUT' : 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(again ? { ...body, again } : body), signal: stop.signal });
         const b = await r.json().catch(() => null);

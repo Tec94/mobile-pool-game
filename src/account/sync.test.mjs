@@ -116,9 +116,13 @@ test('deleted: only a call the player taps for (a code, a sign-in) sends again, 
   const p = phone({ ...after }, [{ status: 200, body: { rev: 1 } }, { status: 200, body: { code: 'ABCD1234', expires: 9 } }]);
   p.c.onMenu(true); p.c.stale(); p.run(); await tick(); eq(p.calls, [], 'sync off: nothing in the background');
   eq(await p.c.link(), { code: 'ABCD1234', expires: 9 });
-  eq([p.sent.map(b => b.again), p.c.account().deleted], [[true, undefined], undefined], 'the save brings it back; the code needs no again');
+  eq([p.sent.map(b => b.again), p.c.account().deleted], [[true, true], undefined], 'every call of the tap sends it; the save brings it back');
   const q = phone({ ...after }, [{ status: 200, body: { id: ID } }, { status: 200, body: { rev: 1 } }]);
   q.c.onMenu(true);
   eq(await q.c.signIn({ provider: 'apple', token: 't' }), true); await tick(); await tick();
   eq([q.sent.map(b => b.again), q.c.account().deleted, q.c.account().sync], [[true, undefined], undefined, true], 'the push after it sends none');
+  const r = phone({ ...after, deleted: undefined }, [{ status: 200, body: { id: ID } }]);
+  r.c.onMenu(true);
+  eq(await r.c.signIn({ provider: 'apple', token: 't' }), true);
+  eq(r.sent[0].again, true, 'also with no flag: deleted from another device, this one never heard, so its first tap is not told merged');
 });
