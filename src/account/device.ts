@@ -11,6 +11,7 @@ import { GOOGLE, KEYS } from './keys';
 import { syncer } from './sync';
 import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker } from './unlock';
+import { funnel } from './funnel';
 
 export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
 export const cloud = syncer({
@@ -64,6 +65,8 @@ export const unlock = unlocker({
   sdk: fake && qa ? faked(fake === 'full', qa) : sdk, acc: cloud.account, keep: cloud.keep, push: cloud.stale,
   played: () => profile().xp > 0,
 });
+const sell = unlock.buy; // the web funnel (funnel.ts): a Buy, and a purchase done or cancelled
+unlock.buy = async o => { funnel('buy'); const r = await sell(o); if (r === 'done' || r === 'charged') funnel('bought'); else if (r === 'cancel') funnel('cancel'); return r; };
 
 // Sign-in tokens (#258): an ID token for /api/signin, or null when the player closed the sheet. The native module is loaded
 // only at its button's press, so a build without it cannot crash at launch; a throw is a failed sign-in.

@@ -29,10 +29,14 @@ export function plates(s: State, names = ['Player 1', 'Player 2']): Plate[] {
 // 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball.
 export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id), next: id === lowest(s) })) : []);
 
+// A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The rail is pulled
+// down in portrait and landscape alike (ShotControls.tsx PowerRail).
+export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
+
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
-// other side is doing (the AI thinks, or '' while it shoots): it takes the place of the hint, even over a decision the
-// AI makes. undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
+// other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
+// a decision the AI makes. undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
 // added after the hint either way (a ranked match that is unrated).
 export function banner(s: State, push: boolean, wait?: string, free = false, tag = '') {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
