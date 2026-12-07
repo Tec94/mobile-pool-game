@@ -89,7 +89,7 @@ export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; d
     <View style={[StyleSheet.absoluteFill, styles.stage]} onStartShouldSetResponder={() => true} onResponderRelease={tap} accessibilityViewIsModal>
       <Txt accessibilityRole="header" style={[styles.title, { left: M, top: top + 14 }]}>{CASES[id].name}</Txt>
       <View style={[styles.wallet, { right: M, top: top + 12 }]}>
-        {wallets.map((w, i) => <Chip key={w.k} name={`${wallet[w.k]} ${w.k}`}><Animated.View style={[{ width: i ? 15 : 14 }, i ? diamondsBump : coinsBump]}><Mark id={i ? 'diamond' : 'coin'} size={i ? 15 : 14} /></Animated.View>
+        {wallets.map((w, i) => <Chip key={w.k} name={`${fmt(wallet[w.k] + (claimed ? w.got.reduce((s, g) => s + g.n, 0) : 0))} ${w.k}`}><Animated.View style={[{ width: i ? 15 : 14 }, i ? diamondsBump : coinsBump]}><Mark id={i ? 'diamond' : 'coin'} size={i ? 15 : 14} /></Animated.View>
           <Num t={c} text={w.text} style={[styles.count, { width: i ? dw : cw }]} /></Chip>)}{/* the mark bumps; the number does not scale while it counts */}
       </View>
       <Animated.View style={[styles.seat, { left: mid - 140, top: cy + 28 }, seatSt]}>
