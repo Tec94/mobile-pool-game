@@ -29,6 +29,7 @@ export function readStash(text: string | null): Stash {
   let o: any = null;
   try { o = JSON.parse(text ?? 'null'); } catch {}
   if (!o || typeof o !== 'object' || Array.isArray(o)) o = {};
+  // wild is cut to 4 rarities and levels, meter and moved are cut to this build's caps: a later build that raises one changes this first.
   return {
     ...o,
     diamonds: count(o.diamonds),
