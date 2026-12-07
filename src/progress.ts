@@ -27,9 +27,10 @@ export const profileDamaged = () => (profile(), stash(), damaged || bagHurt);
 // Save the profile. false = not saved, and the profile in memory stays as on disk: the write failed, or the files on
 // the phone are damaged and the player has not chosen to start again, so they stay there to recover.
 export function keep(p: Profile) { if (profileDamaged() || !saveProfile(p)) return false; me = p; return true; }
-const keepStash = (s: Stash) => { if (profileDamaged() || !saveStash(s)) return false; bag = s; return true; };
+// Only after keep() saved, or Start again: never over a damaged file.
+const keepStash = (s: Stash) => { if (!saveStash(s)) return false; bag = s; return true; };
 // The player chose to start again over a damaged save: a new profile or stash is saved over each damaged one; a good one stays.
-export function resetProfile() { const was = damagedSaves(); damaged = bagHurt = false; return (!was.stash || keepStash(bag!)) && keep(me!); }
+export function resetProfile() { damagedSaves(); damaged = bagHurt = false; return keepStash(bag!) && keep(me!); }
 // Add the pay and save. cue = the player's own cue played for it (not a matched cue), which earns the XP as mastery.
 // Gives the levels before and after, the coins of the level-ups and the mastery line, for the results card, and saved:
 // false = none of it was kept, so the card must not show it.
