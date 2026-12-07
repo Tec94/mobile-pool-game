@@ -33,8 +33,6 @@ export const CUE_LEVELS: Record<string, { rarity: 0 | 1 | 2 | 3; base: { power: 
   performative: {"rarity":1,"base":{"power":6,"spin":6,"aim":3},"levels":[{"type":"stat","stat":"aim","value":1},{"type":"stat","stat":"power","value":1},{"type":"coins","value":5},{"type":"stat","stat":"aim","value":1},{"type":"stat","stat":"spin","value":1},{"type":"trick","constant":"shotPay(): For show other pots \"/ 2\"","from":0.5,"to":0.6},{"type":"coins","value":3},{"type":"xp","value":3},{"type":"trick","constant":"shotPay(): For show \"2 * usual\"","from":2,"to":2.5}]},
   maxxed: {"rarity":2,"base":{"power":5,"spin":5,"aim":10},"levels":[{"type":"coins","value":3},{"type":"xp","value":3},{"type":"coins","value":6},{"type":"coins","value":3},{"type":"xp","value":3},{"type":"xp","value":6},{"type":"coins","value":3},{"type":"xp","value":3},{"type":"trick","constant":"maxStats(): the other 2 stats 5","from":5,"to":6}]},
 };
-// From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
-// levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
 // The cases (cases.ts), rolled as cases.sizeRule says: amount = max(1, round(roll x the band size)) for pieces and wild pieces; coins = round(roll x size / 10) x 10; Fresh Chalk and diamonds are not scaled.
 // bands: the player levels of each band (1 to 5) and its size. A slot: coins (a range), pieces (per band the odds of
 // each rarity in percent, per rarity a stack range; sure = the Tour Case's sure slot, with pity) or a bonus (rows of p
@@ -47,4 +45,6 @@ export const CASES: { bands: { levels: number[]; size: number }[]; soft: Box & {
 export const DAY_CASE = {"soft":1};
 // Fresh Chalk from a case: the charges the daily save holds at most, and the coins of each one over that.
 export const CHALK = {"cap":7,"coins":100};
+// From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
+// levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
 export const MIGRATION: { level: number[]; back: number[]; noStatBack: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice: string } = {"level":[1,2,3,5,6],"back":[0,150,250,0,0],"noStatBack":[0,300,900,2100,4500],"xpPerPiece":[300,500,1200,3000],"feat":{"cues":3,"level":6},"notice":"Cues now gain stats in a set order, so some of your tuning points moved to another stat, and none were lost."};

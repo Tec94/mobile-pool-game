@@ -54,8 +54,6 @@ export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number
 export const CUE_LEVELS: Record<string, { rarity: 0 | 1 | 2 | 3; base: { power: number; spin: number; aim: number }; levels: Step[] }> = {
 ${Object.entries(cues).map(([id, c]) => `  ${id}: ${j(c)},`).join('\n')}
 };
-// From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
-// levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
 // The cases (cases.ts), rolled as cases.sizeRule says: ${C.sizeRule}.
 // bands: the player levels of each band (1 to 5) and its size. A slot: coins (a range), pieces (per band the odds of
 // each rarity in percent, per rarity a stack range; sure = the Tour Case's sure slot, with pity) or a bonus (rows of p
@@ -68,6 +66,8 @@ export const CASES: { bands: { levels: number[]; size: number }[]; soft: Box & {
 export const DAY_CASE = ${j({ soft: F.cases.firstMatchOfDay.soft })};
 // Fresh Chalk from a case: the charges the daily save holds at most, and the coins of each one over that.
 export const CHALK = ${j({ cap: +chalk[1], coins: +chalk[2] })};
+// From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
+// levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
 export const MIGRATION: { level: number[]; back: number[]; noStatBack: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice: string } = ${j(migration)};
 `);
 console.log(`wrote ${out} from economy.json v${E.v}`);
