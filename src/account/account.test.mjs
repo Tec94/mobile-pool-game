@@ -28,7 +28,9 @@ function phone(files = {}, acc = {}, answers = []) {
   };
   return { io, disk, calls, writes, s };
 }
-const bundle = (o = {}) => ({ profile: null, scenarios: null, daily: null, learn: null, tournament: null, ...o });
+const bundle = (o = {}) => ({ profile: null, scenarios: null, daily: null, learn: null, tournament: null, stash: null, ...o });
+// The bundle of an app or a server from before the stash (src/progress/stash.ts): the five files, no stash key at all.
+const old = (o = {}) => { const { stash, ...five } = bundle(o); return five; };
 
 test('ids and codes: made from random bytes, typed forgivingly', () => {
   const id = makeId(Uint8Array.from({ length: 26 }, (_, i) => i * 37));
@@ -220,7 +222,7 @@ test('round 2 D: a lost push of no files matches nothing', async () => {
 
 test('413, 400 and 503: a save the server will not take says so; a fault is silent', async () => {
   for (const [status, want] of [[413, 'size'], [400, 'bad'], [503, false], [429, false]]) {
-    const p = phone({ profile: prof(10) }, { dirty: true }, [{ status, body: {} }]);
+    const p = phone({ profile: prof(10) }, { dirty: true }, [{ status, body: {} }, { status, body: {} }]); // a 400 is tried again without the stash
     eq([await push(p.io), p.s.a.dirty], [want, true], String(status));
   }
   eq(await link(phone({ profile: prof(10) }, { dirty: true }, [{ status: 413, body: {} }]).io), 'size', 'link names it');
@@ -258,9 +260,46 @@ test('a maxed-out save fits the 256 KB cap of PUT /api/save', () => {
   run = { ...run, live: { score: [2, 2], table: snap } };
   const data = { profile: JSON.stringify(profile), scenarios: JSON.stringify(Object.fromEntries(SCENARIOS.map(s => [s.id, 7]))),
     daily: JSON.stringify({ firstDay: first, stars, chalk: { charges: 3, lastGrantDay: addDays(first, days), armed: true } }),
-    learn: JSON.stringify(LESSONS.map(l => l.id)), tournament: JSON.stringify(run) };
+    learn: JSON.stringify(LESSONS.map(l => l.id)), tournament: JSON.stringify(run), stash: JSON.stringify({ diamonds: 1e9, paid: 50 }) };
   eq(Object.keys(data), [...FILES]);
   const bytes = Buffer.byteLength(JSON.stringify({ id: ID, rev: 123456, data }));
   console.log(`account: maxed-out save is ${bytes} bytes (${(bytes / 1024).toFixed(1)} KB) of 262144; files:`, Object.fromEntries(FILES.map(k => [k, data[k].length])));
   assert(bytes <= 256 * 1024, `${bytes} bytes`);
+});
+
+const stash = d => JSON.stringify({ diamonds: d, paid: 2 });
+test('the stash syncs both ways like the other files; a null keeps the one here', async () => {
+  const p = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 200, body: { rev: 4 } }]);
+  await push(p.io); eq(p.calls[0][1].data.stash, stash(5), 'pushed with the bundle');
+  const q = phone({ profile: prof(10), stash: stash(5) }, {}, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50), stash: stash(15) }) } }]);
+  eq([await pull(q.io), q.disk.stash], [true, stash(15)], 'pulled');
+  const n = phone({ profile: prof(10), stash: stash(5) }, {}, [{ status: 200, body: { rev: 5, data: bundle({ profile: prof(50) }) } }]);
+  eq([await pull(n.io), n.disk.stash], [true, stash(5)], 'a null stash keeps this one');
+});
+
+test('a server from before the stash: its answers have no stash key, read as null; a push it refuses for the stash goes again without it', async () => {
+  const p = phone({ profile: prof(10), stash: stash(5) }, {}, [{ status: 200, body: { rev: 5, data: old({ profile: prof(50) }) } }]);
+  eq([await pull(p.io), p.disk.profile, p.disk.stash, p.s.a.rev], [true, prof(50), stash(5), 5], 'the pull is taken, the stash here kept');
+  const two = [{ status: 400, body: { error: 'body' } }, { status: 200, body: { rev: 4 } }];
+  const q = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, two);
+  eq([await push(q.io), q.calls.map(c => Object.keys(c[1].data).length), q.s.a.rev, q.s.a.dirty], [false, [6, 5], 4, false], 'a 400: sent again with the five files it knows, and stored');
+  eq(q.disk.stash, stash(5), 'the stash stays here');
+  const bad = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: {} }, { status: 400, body: {} }]);
+  eq([await push(bad.io), bad.calls.length], ['bad', 2], 'refused without the stash too: the save is bad, as before');
+  const none = phone({ profile: prof(10) }, { dirty: true }, [{ status: 400, body: {} }, { status: 200, body: { rev: 4 } }]);
+  eq([await push(none.io), none.calls.map(c => Object.keys(c[1].data).length), none.s.a.rev], [false, [6, 5], 4], 'no stash here: its null key is refused all the same, so it goes again too');
+  // The second push's 409 holds what it sent (no stash): this phone's own push, its answer lost, is still known.
+  const lostAnswer = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 400, body: {} }, null, { status: 409, body: { rev: 4, data: old({ profile: prof(10) }) } }]);
+  await push(lostAnswer.io); eq(await push(lostAnswer.io), false); eq([lostAnswer.s.a.rev, lostAnswer.disk['profile.lost']], [4, undefined], 'its own push: the rev taken, nothing lost');
+});
+
+test('the stash goes with its bundle: the XP rule, .lost and adopt treat it like the other files', async () => {
+  const a = phone({ profile: prof(10), stash: stash(5) }, { dirty: true }, [{ status: 409, body: { rev: 6, data: bundle({ profile: prof(90), stash: stash(40) }) } }]);
+  eq(await push(a.io), true); eq([a.disk.stash, a.disk['stash.lost']], [stash(40), stash(5)], 'the server has more XP: its stash here, this one to .lost');
+  const w = phone({ profile: prof(500), stash: stash(5) }, { dirty: true }, [{ status: 409, body: { rev: 8, data: bundle({ profile: prof(90), stash: stash(40) }) } }]);
+  eq(await push(w.io), false); eq([w.disk.stash, w.disk['stash.lost']], [stash(5), stash(40)], 'this phone has more XP: its stash stays, the server\'s to .lost');
+  const there = { status: 200, body: { rev: 4, data: old({ profile: prof(300) }) } };
+  const p = phone({ profile: prof(120), stash: stash(5) }, { sync: false, rev: 0, dirty: true }, [there]);
+  eq(adopt(await load(ID2, p.io), p.io), true);
+  eq(['stash' in p.disk, p.disk['stash.lost']], [false, stash(5)], 'adopted whole: a save with no stash takes this one away, to .lost');
 });

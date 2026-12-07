@@ -4,7 +4,7 @@
 
 // Crockford base32 (no I L O U), as the server (site/worker.js) takes ids and codes.
 export const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament'] as const; // settings are per device: never synced
+export const FILES = ['profile', 'scenarios', 'daily', 'learn', 'tournament', 'stash'] as const; // settings are per device: never synced
 export type Name = (typeof FILES)[number];
 export type Bundle = Record<Name, string | null>; // each file's JSON text; null = this device has none
 // id = the recovery key and the bearer secret of the saves API (and later the purchases' app user id); full = the unlock as
@@ -64,9 +64,10 @@ export function readBundle(load: Io['load']) {
   for (const k of FILES) { const t = load(k); if (t === undefined) damaged = true; data[k] = t ?? null; }
   return { data, damaged };
 }
-// A server answer the game can read: a rev and the five files, each JSON text or null. The server checks this too.
-const shaped = (b: any): b is { rev: number; data: Bundle } => !!b && Number.isSafeInteger(b.rev) && b.rev > 0 && !!b.data
-  && FILES.every(k => b.data[k] === null || (typeof b.data[k] === 'string' && fits(k, b.data[k])));
+// A server answer the game can read: a rev and the files, each JSON text or null. The server checks this too. A server
+// from before the stash answers without it: read as null, which keeps the stash here.
+const shaped = (b: any): b is { rev: number; data: Bundle } => !!b && Number.isSafeInteger(b.rev) && b.rev > 0 && !!b.data && typeof b.data === 'object'
+  && ((b.data.stash ??= null), FILES.every(k => b.data[k] === null || (typeof b.data[k] === 'string' && fits(k, b.data[k]))));
 // The kind the game reads (src/progress/jsonfile.ts good): the lessons are a list, the rest objects.
 const fits = (k: string, t: string) => { try { const o = JSON.parse(t); return !!o && typeof o === 'object' && Array.isArray(o) === (k === 'learn'); } catch { return false; } };
 
@@ -128,7 +129,17 @@ export async function push(io: Io): Promise<boolean | Fail> {
   if (local.damaged) { if (a.rev) io.keep({ ...a, rev: 0, dirty: true }); return false; } // as in settle
   if (!a.dirty) return false;
   io.last ??= local.data;
-  const r = await io.api('/api/save', { id: a.id, rev: a.rev, data: local.data }), b = io.acc();
+  const send = (data: object) => io.api('/api/save', { id: a.id, rev: a.rev, data });
+  let r = await send(local.data);
+  // A server from before the stash takes exactly the five files it knows and refuses the bundle (400): it goes again
+  // without the stash, which stays here. As a 400 changed nothing there, the second push is the first that may land.
+  // shortcut: every push to such a server is tried twice; drop this once no server before the stash is left.
+  if (r?.status === 400 && io.acc().id === a.id) {
+    const { stash, ...five } = local.data;
+    if (io.last === local.data) io.last = { ...local.data, stash: null };
+    r = await send(five);
+  }
+  const b = io.acc();
   if (b.id !== a.id) return false;
   // Dirty again when a save came while the push was out.
   if (r?.status === 200 && Number.isSafeInteger(r.body?.rev)) { io.last = null; io.keep({ ...b, rev: r.body.rev, dirty: JSON.stringify(readBundle(io.load).data) !== JSON.stringify(local.data) }); return false; }
