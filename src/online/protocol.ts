@@ -167,3 +167,22 @@ export const isStanding = (b: any): b is Standing => typeof b?.board === 'string
 // POST /api/week { id } answers a Week: this week (its Monday, UTC) and its rack seed (week.ts weekSeed).
 export interface Week { week: string; seed: number }
 export const isWeek = (w: any): w is Week => typeof w?.week === 'string' && Number.isInteger(w.seed);
+
+// Friend cups (#262, site/worker.js cups), JSON over POST like the profile. POST /api/cups { id } lists the player's cups;
+// POST /api/cup { id, make: CupMake } (answers its code as cup too) | { id, accept | decline | start | leave: code }
+// changes one, then lists. A cup is open (taking players, a day), on (its bracket played) or over (the final played).
+// entrants: open, the host first then the invited, in = accepted; on and over, by seed (the top one first). res = each
+// slot's result (src/online/cup.ts results: bye, a seat with no player; wo, a walkover whose winner never came);
+// play = the player's match to play now, by its code (a matches row).
+export interface CupMake { game: 8 | 9; best: 1 | 3 | 5; callAll: boolean; async?: boolean; to: string[] }
+export interface CupView {
+  cup: string; host: string; game: 8 | 9; best: 1 | 3 | 5; callAll: boolean; async: boolean; state: 'open' | 'on' | 'over';
+  entrants: { pid: string; name: string; in: boolean }[]; size?: 4 | 8; res?: ({ w: 0 | 1; bye?: true; wo?: true } | null)[]; play?: { slot: number; match: string } | null;
+}
+export const CUP_MIN = 4, CUP_MAX = 8; // players, the host in
+export const isCupView = (c: any): c is CupView => typeof c?.cup === 'string' && typeof c.host === 'string' && [8, 9].includes(c.game) && [1, 3, 5].includes(c.best)
+  && typeof c.callAll === 'boolean' && typeof c.async === 'boolean' && ['open', 'on', 'over'].includes(c.state)
+  && Array.isArray(c.entrants) && c.entrants.length <= CUP_MAX && c.entrants.every((e: any) => typeof e?.pid === 'string' && typeof e.name === 'string' && typeof e.in === 'boolean')
+  && (c.state === 'open' || ([4, 8].includes(c.size) && Array.isArray(c.res) && c.res.length === c.size - 1
+    && c.res.every((r: any) => r === null || ((r?.w === 0 || r?.w === 1) && [undefined, true].includes(r.bye) && [undefined, true].includes(r.wo)))
+    && (c.play === null || (Number.isInteger(c.play?.slot) && typeof c.play.match === 'string'))));
