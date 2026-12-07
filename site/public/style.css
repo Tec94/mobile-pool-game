@@ -53,10 +53,9 @@ label i { font-style: normal; font-weight: 500; opacity: .6; }
 .join input::placeholder { color: #16191A66; }
 .join input[aria-invalid=true] { box-shadow: inset 0 -5px 0 0 #C7382C; }
 .join .go { --face: var(--blue); --lip: var(--blue-lip); color: var(--ink); }
-/* The free match: the gold slab pops in at once, Buy and the store badges (Apple's and Google's own art, unchanged) under it. */
+/* The free match: the gold slab, there from the first frame (no entrance on a primary), Buy and the store badges (Apple's and Google's own art, unchanged) under it. */
 a.go { display: flex; align-items: center; justify-content: center; text-decoration: none; }
-.gold { --face: var(--gold); --lip: var(--gold-lip); color: var(--ink); animation: pop .45s var(--out) .1s both; }
-@keyframes pop { 0% { opacity: 0; scale: .7; } 60% { opacity: 1; scale: 1.06; } }
+.gold { --face: var(--gold); --lip: var(--gold-lip); color: var(--ink); }
 .card a.go { margin-bottom: 12px; }
 .stores { display: flex; gap: 10px; margin-bottom: 12px; } .stores img { display: block; height: 48px; width: auto; }
 @media (max-width: 400px) { .join .go b { font-size: 21px; } }
@@ -233,7 +232,9 @@ footer { padding: clamp(56px, 8vw, 100px) var(--gut) max(40px, env(safe-area-ins
 .faq dd { font: 500 17px/1.5 var(--ui); opacity: .85; margin-top: 8px; } .faq a { color: inherit; text-underline-offset: 3px; }
 
 
-@media (prefers-reduced-motion: reduce) { .rack button, .rack canvas, .steps .ball, .steps .in .ball, .steps .tray .ball.in, .steps .fold span::after, .join.sent .done, .join input, .gold { transition: none !important; animation: none; } .road .keys { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .rack button, .rack canvas, .steps .ball, .steps .in .ball, .steps .tray .ball.in, .steps .fold span::after, .join input { transition: none !important; animation: none; } .road .keys { min-height: 0; }
+  .join.sent .done { animation-name: fade; } } /* keep the fade, drop the travel */
+@keyframes fade { from { opacity: 0; } }
 
 /* Support and privacy pages: one readable column. */
 .doc { font-weight: 500; font-size: 17px; line-height: 1.5; }
