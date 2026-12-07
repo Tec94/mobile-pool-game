@@ -3,7 +3,7 @@
 // the run ended. The run is the App's: this screen only shows it and asks for a start, a match or an abandon.
 import * as Haptics from 'expo-haptics';
 import { Fragment, type ReactNode, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { profile } from '../../progress';
 import { levelOf } from '../../progress/profile';
 import type { Settings } from '../../settings/settings';
@@ -49,7 +49,8 @@ function Bars({ rating, color, w = 5 }: { rating: number; color: string; w?: num
 function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourProps & { start: (o: Opts) => void; held: boolean }) {
   const me = profile(), level = levelOf(me.xp).level, open = (c: number) => cupOpen(c, me.trophies, level);
   const o: Opts = { ...set.tour, cup: open(set.tour.cup) ? set.tour.cup : 0 }, pick = (x: Partial<Opts>) => change({ tour: { ...o, ...x } });
-  const won = prize(o, rounds(o.size)), short = useFrame().height < 430; // a landscape phone: the trophy sits beside its notes
+  const won = prize(o, rounds(o.size)), { land, height, pad } = useFrame(), short = height < 430; // a landscape phone: the trophy sits beside its notes
+  const il = !land && height - pad.top - pad.bottom < 844 * Math.min(1.3, useWindowDimensions().fontScale); // a portrait phone with less room than a bare 844 pt window: labels beside the keys, so nothing scrolls
   return (
     <Shell title="Tournament" back={() => go('home')}>
       <Split panel={
@@ -72,7 +73,7 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
           <View style={{ gap: 9 }}>
             {damaged && !run && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>Your last tournament could not be read.</Txt>}
             {held && <Txt accessibilityRole="alert" style={[styles.prizeNote, { textAlign: 'left' }]}>The last cup's pay could not be saved, so a new cup cannot start yet.</Txt>}
-            <Line label="Cup">
+            <Line label="Cup" inline={il}>
               <View style={styles.cups} accessibilityRole="radiogroup" accessibilityLabel="Cup">
                 {CUPS.map((c, i) => {
                   const on = o.cup === i, ok = open(i), ink = on ? C.ink : C.chalk;
@@ -87,15 +88,15 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
                 })}
               </View>
             </Line>
-            <Line label="Players"><Keys<Opts['size']> label="Players" value={o.size} pick={size => pick({ size })} options={[['4', 4], ['8', 8]]} /></Line>
-            <Line label="Format"><Keys<Opts['best']> label="Format" value={o.best} pick={best => pick({ best })} options={[['Best of 1', 1], ['Best of 3', 3], ['Best of 5', 5]]} /></Line>
+            <Line label="Players" inline={il}><Keys<Opts['size']> label="Players" value={o.size} pick={size => pick({ size })} options={[['4', 4], ['8', 8]]} /></Line>
+            <Line label="Format" inline={il}><Keys<Opts['best']> label="Format" value={o.best} pick={best => pick({ best })} options={[['Best of 1', 1], ['Best of 3', 3], ['Best of 5', 5]]} /></Line>
           </View>
           <View style={{ flexGrow: 1, minHeight: 9, maxHeight: 32 }} />{/* between the cup and the rules: grows to 32 pt, then the rows centre */}
           <View style={{ gap: 9 }}>
-            <Line label="Game"><Keys<Opts['game']> label="Game" value={o.game} pick={game => pick({ game })} options={[['8-ball', 8], ['9-ball', 9]]} /></Line>
+            <Line label="Game" inline={il}><Keys<Opts['game']> label="Game" value={o.game} pick={game => pick({ game })} options={[['8-ball', 8], ['9-ball', 9]]} /></Line>
             {o.game === 8 && <>
-              <Line label="Call"><Keys label="Call" value={o.callAll} pick={callAll => pick({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
-              <Line label="Banks"><Keys<Settings['bank']> label="Bank shots" value={o.bank} pick={bank => pick({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
+              <Line label="Call" inline={il}><Keys label="Call" value={o.callAll} pick={callAll => pick({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
+              <Line label="Banks" inline={il}><Keys<Settings['bank']> label="Bank shots" value={o.bank} pick={bank => pick({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
             </>}
           </View>
         </View>
