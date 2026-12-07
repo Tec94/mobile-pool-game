@@ -826,11 +826,12 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([c.openCase('soft'), onDisk()], [null, before], 'the profile not saved: the stash is put back, the case still held');
   globalThis.__fail = undefined;
   // buying: the price and the open in the same two saves, at the player's band
-  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 30000, coins: 1000 })); disk.set('stash.json', JSON.stringify({ diamonds: 200, cases: { seed: 5 } })); // a player past band 1
+  const coins = CASES.soft.price.coins, diamonds = CASES.tour.price.diamonds; // just enough for one of each
+  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 30000, coins })); disk.set('stash.json', JSON.stringify({ diamonds, cases: { seed: 5 } })); // a player past band 1
   const d = await app(), [p1, s1] = onDisk(), soft = d.buyCase('soft', '2026-12-07');
   eq(playerBand(p1) > 1 && soft.drops[0].n !== open(p1, s1, 'soft', 1).drops[0].n, true, 'not at band 1');
   eq([soft.drops, onDisk()[1].softBought, onDisk()[1].cases.opened.soft], [open(p1, s1, 'soft', playerBand(p1)).drops, 1, 1], 'a Soft Case: opened at once at the player\'s band, counted');
-  eq(onDisk()[0].coins, 1000 - CASES.soft.price.coins + soft.drops.filter(x => x.kind === 'coins').reduce((t, x) => t + x.n, 0), 'its price paid, its coins in');
+  eq(onDisk()[0].coins, coins - CASES.soft.price.coins + soft.drops.filter(x => x.kind === 'coins').reduce((t, x) => t + x.n, 0), 'its price paid, its coins in');
   eq([d.buyCase('tour', '2026-12-07') !== null, onDisk()[1].cases.opened.tour], [true, 1], 'a Tour Case for diamonds');
   disk.set('stash.json', JSON.stringify({ cases: { seed: 5 } }));
   eq([(await app()).buyCase('hard', '2026-12-07'), onDisk()[1].cases.opened.hard], [null, 0], 'too few diamonds: refused, nothing written');
