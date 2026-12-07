@@ -59,6 +59,8 @@ export function addPieces(s: Stash, id: CueId, n: number, owned: boolean) {
   const room = Math.max(0, (owned ? 0 : unlockPieces(id)) + LEVELS.piecesToLevel[r].slice(cueLevel(s, id) - 1).reduce((a, b) => a + b, 0) - own), kept = Math.min(n, room);
   return { stash: kept ? { ...s, pieces: { ...s.pieces, [id]: own + kept } } : s, coins: (n - kept) * LEVELS.maxedPieceCoins[r] };
 }
+// n wild pieces of a rarity in (a case's drop): any cue of that rarity spends them (piecesOf).
+export const addWild = (s: Stash, r: number, n: number): Stash => ({ ...s, wild: s.wild.map((w, i) => (i === r ? Math.min(1e9, w + n) : w)) });
 // Play pieces (they replace mastery's cue XP): the XP of a pay with a cue in hand fills its meter, and each full meter
 // (MIGRATION.xpPerPiece of its rarity) is one piece of it, through addPieces.
 export function playPieces(s: Stash, id: CueId, xp: number, owned: boolean) {

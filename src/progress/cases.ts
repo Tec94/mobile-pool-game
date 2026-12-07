@@ -4,9 +4,9 @@ import { rng } from '../ai/shot-ai.ts';
 import { hash } from '../daily/daily.ts';
 import { CUE_IDS, type CueId } from './cues.ts';
 import { CASES, CUE_LEVELS, LEVELS, type Slot } from './economy.ts';
-import { addPieces } from './levels.ts';
-import { levelOf, type Profile } from './profile.ts';
-import type { Cases, Stash } from './stash.ts';
+import { addPieces, addWild } from './levels.ts';
+import { gain, levelOf, type Profile, unlock } from './profile.ts';
+import { type Cases, levelPay, type Stash } from './stash.ts';
 import type { CaseId, Drop, Rarity } from './loot.ts';
 
 // The band (1 to 5) of a player level, and so of the player.
@@ -64,4 +64,21 @@ export function open(p: Profile, s: Stash, id: CaseId, band?: number): { drops: 
     drops,
     cases: { ...c, opened: { ...c.opened, [id]: c.opened[id] + 1 }, held: band === undefined ? { ...c.held, [id]: held.slice(1) } : c.held, dry: id === 'tour' ? (legend ? 0 : c.dry + 1) : c.dry },
   };
+}
+
+// The drops in the two files (progress.ts give saves them): coins, XP (with its level's diamonds) and cues in the profile;
+// diamonds, pieces, wild pieces, Fresh Chalk owed and held cases (at the player's band) in the stash.
+export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; stash: Stash } {
+  const band = playerBand(p), add = (a: number, n: number) => Math.min(1e9, a + n);
+  for (const d of drops) {
+    if (d.kind === 'coins') p = { ...p, coins: add(p.coins, d.n) };
+    else if (d.kind === 'xp') { const g = gain(p, { xp: d.n, coins: 0 }); p = g.profile; s = levelPay(s, g.to); }
+    else if (d.kind === 'cue') p = unlock(p, d.id!);
+    else if (d.kind === 'diamonds') s = { ...s, diamonds: add(s.diamonds, d.n) };
+    else if (d.kind === 'piece') { const r = addPieces(s, d.id!, d.n, p.owned.includes(d.id!)); s = r.stash; if (r.coins) p = { ...p, coins: add(p.coins, r.coins) }; }
+    else if (d.kind === 'wild') s = addWild(s, d.rarity!, d.n);
+    else if (d.kind === 'chalk') s = { ...s, chalk: add(s.chalk, d.n) };
+    else { const c = s.cases; s = { ...s, cases: { ...c, held: { ...c.held, [d.case!]: [...c.held[d.case!], ...Array<number>(d.n).fill(band)] } } }; }
+  }
+  return { profile: p, stash: s };
 }
