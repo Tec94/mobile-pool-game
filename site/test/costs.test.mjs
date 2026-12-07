@@ -39,22 +39,25 @@ const answer = (u = {}) => ({ data: { viewer: { accounts: [{ w: [{ sum: { reques
   p: [{ sum: { duration: 0, rowsRead: 0, rowsWritten: 0 } }], d: [{ sum: { rowsRead: 0, rowsWritten: 0 } }] }] } } });
 // Mid-December: 50 M requests projects to $33.20, 25 M to $17.60, 1 M to the $5 base.
 const MID = Date.parse('2026-12-16T00:00:00Z'), OVER = { requests: 50e6 }, ALERTED = { requests: 25e6 }, LOW = { requests: 1e6 };
-// Alice and Bob are friends who took the terms; the quick and ranked queues are Durable Objects by name. usage = what
-// Cloudflare's GraphQL API answers (an Error: it fails); mail = the alerts sent.
+// Alice and Bob are friends who took the terms; the quick and ranked queues are Durable Objects by name. usage = the
+// month's so far, which Cloudflare's GraphQL API answers a share of for each span asked, by its length (an Error: it
+// fails); mail = the alerts sent.
 async function setup(t, usage = LOW) {
-  const DB = d1(), mail = [], env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', CF_API_TOKEN: 'tok', CF_ACCOUNT: 'acct', EMAIL: { send: async m => { mail.push(m); } } };
+  const DB = d1(), mail = [], env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', CF_API_TOKEN: 'tok', CF_ACCOUNT: 'acct', FLAG_RULE: '{}', EMAIL: { send: async m => { mail.push(m); } } };
   for (const id of [A, B]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult' });
   await call(env, '/api/friend', { id: A, add: (await call(env, '/api/profile', { id: B })).code });
   const queues = {};
   for (const n of ['quick8', 'ranked8']) { t.mock.timers.reset(); queues[n] = durable(t, Queue, env); }
   env.QUEUE = { idFromName: n => n, get: n => ({ fetch: req => queues[n].obj.fetch(req) }) };
   const graphql = [];
+  let now;
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     graphql.push({ url: String(url), init });
     if (usage instanceof Error) throw usage;
-    return Response.json(answer(usage));
+    const v = JSON.parse(init.body).variables, share = (Date.parse(v.to) - Date.parse(v.from)) / (now - Date.parse(`${v.d0.slice(0, 7)}-01T00:00:00Z`));
+    return Response.json(answer(Object.fromEntries(Object.entries(usage).map(([k, x]) => [k, x * share]))));
   });
-  const cron = (time = MID, u) => { if (u) usage = u; return worker.scheduled({ cron: '0 0 * * *', scheduledTime: time }, env, {}); };
+  const cron = (time = MID, u) => { if (u) usage = u; now = time; return worker.scheduled({ cron: '0 0 * * *', scheduledTime: time }, env, {}); };
   const join = async (id, q = '') => { const w = (await worker.fetch(new Request(`https://runout.win/api/queue${q}`, { headers: { upgrade: 'websocket' } }), env)).webSocket; await say(w, hello(id)); return w; };
   return { env, DB, mail, graphql, cron, join };
 }
@@ -141,16 +144,68 @@ test('the GraphQL call carries the token and the account, for the month so far',
   assert.deepEqual(body.variables, { a: 'acct', from: '2026-12-01T00:00:00.000Z', to: '2026-12-16T00:00:00.000Z', d0: '2026-12-01', d1: '2026-12-15' });
 });
 
-test('no usage (the API down, or the token unset): the queues keep their last state and the rest of the cron still runs', async t => {
+test('no usage (the API down, or the token unset): the run fails, so it is seen; the queues keep their last state and the rest of the cron still runs', async t => {
   const s = await setup(t, OVER);
   await s.cron();
   s.DB.db.prepare("INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES ('P', 8, 1600, 80, 0.06, 1600, 0)").run(); // a season before this one
-  await s.cron(MID + 864e5, Error('network down'));
+  await assert.rejects(s.cron(MID + 864e5, Error('network down')), /network down/);
   delete s.env.CF_API_TOKEN;
-  await s.cron(MID + 2 * 864e5);
+  await assert.rejects(s.cron(MID + 2 * 864e5), /CF_API_TOKEN/);
   assert.equal(msgs(await s.join(A))[0]?.error, 'paused');
   assert.equal(s.DB.db.prepare('SELECT COUNT(*) AS n FROM costs').get().n, 1, 'only the day that had usage');
   assert.equal(s.DB.db.prepare("SELECT season FROM ratings WHERE pid = 'P'").get().season, 1, 'the season rolled over all the same');
+});
+
+test('the pause comes first: a failed write of the day\'s projection still pauses the queues, and fails the run', async t => {
+  const s = await setup(t, OVER);
+  s.DB.db.exec('DROP TABLE costs');
+  await assert.rejects(s.cron());
+  assert.equal(msgs(await s.join(A))[0]?.error, 'paused');
+});
+
+test('the pause comes first: a failed alert still pauses the queues', async t => {
+  const s = await setup(t, OVER);
+  s.env.EMAIL.send = async () => { throw Error('E_SENDER_DOMAIN_NOT_AVAILABLE'); };
+  await s.cron();
+  assert.equal(msgs(await s.join(A))[0]?.error, 'paused');
+});
+
+test('each time the queues go from taking players to paused an email says so, twice in a month too', async t => {
+  const s = await setup(t, OVER), DAY = 864e5;
+  await s.cron(); // $33.20: paused
+  await s.cron(MID + DAY, ALERTED); // $16.70: taking players again
+  assert.deepEqual(msgs(await s.join(A)), []);
+  await s.cron(MID + 2 * DAY, OVER); // $29.60: paused again
+  await s.cron(MID + 3 * DAY, OVER); // still paused: nothing new to say
+  assert.equal(s.mail.length, 2);
+  for (const m of s.mail) assert.match(m.text, /paused now/);
+});
+
+test('the cron of the 1st keeps the month just ended but does not pause the new one, whose inclusions start again', async t => {
+  const s = await setup(t, OVER);
+  await s.cron(Date.parse('2026-12-31T00:00:00Z'), { requests: 100e6 }); // $33.20: paused
+  await s.cron(Date.parse('2027-01-01T00:00:00Z'), { requests: 100e6 }); // all of December: $32
+  assert.deepEqual(msgs(await s.join(A)), [], 'taking players on the 1st');
+  assert.deepEqual({ ...s.DB.db.prepare("SELECT round(usd, 2) AS usd FROM costs WHERE day = '2026-12-31'").get() }, { usd: 32 });
+  assert.equal(s.mail.length, 1, 'December was told already');
+});
+
+test('the month is asked in two spans, as GraphQL answers up to 30 days a query and a month can have 31', async t => {
+  const s = await setup(t, { requests: 31e6 });
+  await s.cron(Date.parse('2027-01-01T00:00:00Z'));
+  assert.deepEqual(s.graphql.map(g => JSON.parse(g.init.body).variables), [
+    { a: 'acct', from: '2026-12-01T00:00:00.000Z', to: '2026-12-17T00:00:00.000Z', d0: '2026-12-01', d1: '2026-12-16' },
+    { a: 'acct', from: '2026-12-17T00:00:00.000Z', to: '2027-01-01T00:00:00.000Z', d0: '2026-12-17', d1: '2026-12-31' }]);
+  // 16 M requests and 15 M: 31 M, 21 M past the inclusion at $0.30 a million.
+  assert.equal(s.DB.db.prepare('SELECT round(usd, 2) AS usd FROM costs').get().usd, 11.3);
+});
+
+test('with no FLAG_RULE secret the cron says so loudly: the flag rule is then the public defaults', async t => {
+  const s = await setup(t);
+  delete s.env.FLAG_RULE;
+  const said = t.mock.method(console, 'error', () => {});
+  await s.cron();
+  assert.ok(said.mock.calls.some(c => /FLAG_RULE/.test(c.arguments.join(' '))));
 });
 
 test('the daily cron drops the rated pairs of days before yesterday: only today\'s and a result written late for yesterday read them', async t => {

@@ -18,19 +18,26 @@ const pidOf = v => { const p = typeof v === 'string' ? v.trim().toUpperCase() : 
 // The id and the logins of the player with public id p, as rows (kind, key) of bans.
 const keys = p => `SELECT 'id', id FROM players WHERE pid = '${p}' UNION ALL SELECT provider, subject FROM logins WHERE id = (SELECT id FROM players WHERE pid = '${p}')`;
 
-// The SQL of a command for player arg (flags and costs take none); now = ms since 1970, the ban's time.
+// The SQL of a command for player arg (flags and costs take none); now = ms since 1970, the ban's time. wipe, ban and
+// unban first count the players with that id (done reads it).
 export function sql(cmd, arg, now = Date.now()) {
-  if (cmd === 'wipe') {
-    const p = pidOf(arg); // the scores triggers take the row out of the board's buckets
-    return `UPDATE ratings SET r = ${START.r}, rd = ${START.rd}, vol = ${START.vol}, pts = ${START.r} WHERE pid = '${p}' AND game = 8; DELETE FROM scores WHERE pid = '${p}' AND board = 'ranked8'; DELETE FROM accuracy WHERE pid = '${p}';`;
-  }
-  if (cmd === 'ban') { const p = pidOf(arg); return `INSERT OR IGNORE INTO bans (kind, key, at) SELECT *, ${now} FROM (${keys(p)}); DELETE FROM scores WHERE pid = '${p}';`; }
-  if (cmd === 'unban') return `DELETE FROM bans WHERE (kind, key) IN (${keys(pidOf(arg))});`;
+  if (['wipe', 'ban', 'unban'].includes(cmd)) return `SELECT COUNT(*) AS n FROM players WHERE pid = '${pidOf(arg)}'; ${change(cmd, pidOf(arg), now)}`;
   if (cmd === 'flags') return `SELECT a.*, p.name, p.band, p.muted, r.pts, EXISTS (SELECT 1 FROM bans WHERE kind = 'id' AND key = p.id) AS banned
     FROM accuracy a LEFT JOIN players p ON p.pid = a.pid LEFT JOIN ratings r ON r.pid = a.pid AND r.game = 8 WHERE a.flagged IS NOT NULL ORDER BY a.flagged DESC`;
   if (cmd === 'costs') return 'SELECT day, round(usd, 2) AS usd, alerted FROM costs ORDER BY day DESC LIMIT 62';
   throw Error(`unknown command: ${cmd}`);
 }
+
+// wipe, ban or unban of player p. The scores triggers take a deleted row out of the board's buckets.
+// shortcut: unban lifts the id and the logins on it now; a banned login that has since moved to another install's id stays
+// banned until that player is unbanned too, look the moved login up in bans if an appeal ever needs it.
+function change(cmd, p, now) {
+  if (cmd === 'wipe') return `UPDATE ratings SET r = ${START.r}, rd = ${START.rd}, vol = ${START.vol}, pts = ${START.r} WHERE pid = '${p}' AND game = 8; DELETE FROM scores WHERE pid = '${p}' AND board = 'ranked8'; DELETE FROM accuracy WHERE pid = '${p}';`;
+  if (cmd === 'ban') return `INSERT OR IGNORE INTO bans (kind, key, at) SELECT *, ${now} FROM (${keys(p)}); DELETE FROM scores WHERE pid = '${p}';`;
+  return `DELETE FROM bans WHERE (kind, key) IN (${keys(p)});`;
+}
+// What a wipe, ban or unban says, from wrangler's JSON: one result a statement, the first sql()'s count.
+export const done = (cmd, arg, out) => `${cmd} ${pidOf(arg)}: ${out[0]?.results?.[0]?.n ? 'done' : 'no such player'}`;
 
 // flags' rows as a table: the mean and spread of the misses (mm) and of the decision times (s), the stats' way of
 // reading them (src/online/accuracy.ts suspect).
@@ -41,6 +48,6 @@ export const report = rows => rows.map(r => ({ pid: r.pid, name: shown(r), flagg
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, arg] = process.argv.slice(2);
   const out = execFileSync('wrangler', ['d1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
-  const rows = JSON.parse(out).at(-1)?.results ?? [];
-  if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else console.log(`${cmd} ${arg.trim().toUpperCase()}: done`);
+  const res = JSON.parse(out), rows = res.at(-1)?.results ?? [];
+  if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else console.log(done(cmd, arg, res));
 }

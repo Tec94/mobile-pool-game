@@ -65,7 +65,7 @@ export const report = (api: Api, id: string, pid: string) => post(api, '/api/rep
 // Friend cups (#262, POST /api/cups and /api/cup): the player's cups, after the change when act is given. make answers
 // its new cup's code as made.
 export type CupAct = { make: CupMake } | { accept: string } | { decline: string } | { start: string } | { leave: string };
-const CUP_WHY: Record<string, string> = { none: 'That cup is gone.', few: 'A cup needs 4 players in.', retry: 'Someone just joined or left. Try again.', self: 'That is you.' };
+const CUP_WHY: Record<string, string> = { banned: BANNED, none: 'That cup is gone.', few: 'A cup needs 4 players in.', retry: 'Someone just joined or left. Try again.', self: 'That is you.' };
 const isCups = (b: any): b is { cups: CupView[]; cup?: string } => Array.isArray(b?.cups) && b.cups.every(isCupView) && (b.cup === undefined || CODE.test(b.cup));
 export const cups = (api: Api, id: string, act?: CupAct) => post(api, act ? '/api/cup' : '/api/cups', { id, ...act }, b => (isCups(b) ? b : null),
   act && 'make' in act ? { ...CUP_WHY, none: 'Only your friends can be in your cup.' } : CUP_WHY);

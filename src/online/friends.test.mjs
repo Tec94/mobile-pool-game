@@ -91,6 +91,7 @@ test('a banned player is told so when inviting, taking or listing invites, not t
   const s = server({ status: 403, body: { error: 'banned' } });
   for (const r of [await invite(s.api, ID, { to: bob.pid, game: 8, race: 1, callAll: true, stats: 'equal' }), await invite(s.api, ID, { accept: 'AB12CD34' }), await invites(s.api, ID)])
     assert.match(r, /support@runout\.win/);
+  for (const act of [undefined, { accept: 'AB12CD34' }]) assert.match(await cups(s.api, ID, act), /support@runout\.win/, 'cups too');
 });
 const open = { cup: 'AB12CD34', host: bob.pid, game: 8, best: 3, callAll: true, async: false, state: 'open', entrants: [{ pid: bob.pid, name: 'Bob', in: true }] };
 const on = { ...open, state: 'on', size: 4, res: [{ w: 0 }, null, null], play: { slot: 1, match: 'XY12CD34' } };

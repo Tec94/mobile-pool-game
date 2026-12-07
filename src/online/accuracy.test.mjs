@@ -55,6 +55,8 @@ test('a match\'s stats by seat: its shots after the break, its clean pots and th
   assert.deepEqual([alice.shots, bob.shots], [1, 1], 'the break is not a shot here: what it pots is luck');
   assert.deepEqual([alice.n, alice.t, alice.t2, bob.n, bob.t, bob.t2], [1, 2, 4, 1, 4, 16], 'seconds, and their squares');
   for (const s of [alice, bob]) assert.ok(s.pots <= s.shots && s.off >= 0 && s.off2 >= 0);
+  const [, unknown] = aimOf(LIVE.setup, LIVE.log, [[1, NaN], [0, 2000]]);
+  assert.deepEqual([unknown.n, unknown.t], [0, 0], 'a time the server did not know is left out');
 });
 
 // A player's stats from n shots of the kind table() lays, the object ball somewhere new each time, each sent `aim()` m to

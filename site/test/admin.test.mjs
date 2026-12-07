@@ -7,7 +7,7 @@ import { durable } from './do.mjs';
 import worker, { Match, Queue } from '../worker.js';
 import { d1 } from './d1.mjs';
 import { GOLDEN, PROTOCOL, TERMS } from '../../src/online/protocol.ts';
-import { report, sql } from '../scripts/admin.mjs';
+import { done, report, sql } from '../scripts/admin.mjs';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 const A = 'A'.repeat(26), B = 'B'.repeat(26), C = 'C'.repeat(26);
@@ -44,10 +44,11 @@ test('a banned player cannot invite or take an invite, is refused by the match s
   const [, { match }] = await call(s.env, '/api/invite', { id: A, to: bob, game: 8, race: 1, callAll: true });
   await call(s.env, '/api/invite', { id: B, accept: match });
   await call(s.env, '/api/score', { id: A, cups: 3, unbeaten: 2 });
+  const [, back] = await call(s.env, '/api/invite', { id: B, to: s.pid(A), game: 8, race: 1, callAll: true });
   s.sh('ban', s.pid(A));
   assert.deepEqual(await call(s.env, '/api/invite', { id: A, to: bob, game: 8, race: 1, callAll: true }), [403, { error: 'banned' }]);
-  const [, back] = await call(s.env, '/api/invite', { id: B, to: s.pid(A), game: 8, race: 1, callAll: true });
   assert.deepEqual(await call(s.env, '/api/invite', { id: A, accept: back.match }), [403, { error: 'banned' }]);
+  assert.deepEqual(await call(s.env, '/api/invite', { id: B, to: s.pid(A), game: 8, race: 1, callAll: true }), [404, { error: 'none' }], 'to Bob, as a stranger: the ban is not shown');
   t.mock.timers.reset(); const h = durable(t, Match, s.env); s.env.MATCH = { idFromName: n => n, get: () => ({ fetch: req => h.obj.fetch(req) }) };
   const w = (await worker.fetch(new Request(`https://runout.win/api/match?m=${match}`, { headers: { upgrade: 'websocket' } }), s.env)).webSocket;
   await say(w, hello(A));
@@ -81,6 +82,16 @@ test('a player id is checked before it goes in any SQL: nothing else gets throug
     for (const cmd of ['wipe', 'ban', 'unban']) assert.throws(() => sql(cmd, bad), /not a player id/, `${cmd} ${bad}`);
   assert.match(sql('ban', ' abcdefghjkmn '), /'ABCDEFGHJKMN'/, 'typed in lower case, with spaces');
   assert.throws(() => sql('drop'), /unknown command/);
+});
+
+test('wipe, ban and unban say when no player has the id; wrangler answers each statement\'s rows, the first the count', async t => {
+  const s = await setup(t), a = s.pid(A);
+  // wrangler d1 execute --json: one result a statement, as Cloudflare's D1 query API answers them.
+  const out = (cmd, p) => sql(cmd, p).split(';').filter(q => q.trim()).map(q => ({ results: /^\s*SELECT/.test(q) ? s.DB.db.prepare(q).all() : [] }));
+  for (const cmd of ['wipe', 'ban', 'unban']) {
+    assert.equal(done(cmd, 'zzzzzzzzzzzz', out(cmd, 'ZZZZZZZZZZZZ')), `${cmd} ZZZZZZZZZZZZ: no such player`);
+    assert.equal(done(cmd, a, out(cmd, a)), `${cmd} ${a}: done`);
+  }
 });
 
 test('a wipe puts the ranked rating back to the start and takes the player off the ranked board; the board\'s counts follow', async t => {

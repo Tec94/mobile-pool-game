@@ -41,7 +41,7 @@ export function missesOf(B: Ball[], shot: Shot): number[] {
 export interface Aim { shots: number; pots: number; off: number; off2: number; n: number; t: number; t2: number }
 export const NONE: Aim = { shots: 0, pots: 0, off: 0, off2: 0, n: 0, t: 0, t2: 0 };
 // A match's stats by seat, from its setup and step log replayed (a match's worth of shots on the engine) and the decision
-// times the match server kept: [seat, ms] a shot.
+// times the match server kept: [seat, ms] a shot; one that is not a number is left out.
 export function aimOf(m: Setup, log: Step[], times: [number, number][] = []): [Aim, Aim] {
   const out: [Aim, Aim] = [{ ...NONE }, { ...NONE }];
   let t = begin(m);
@@ -50,7 +50,7 @@ export function aimOf(m: Setup, log: Step[], times: [number, number][] = []): [A
     t = play(m, t, p, counted ? w.see : undefined);
     if (counted) { seat.shots++; seat.pots += w.misses.length; for (const x of w.misses) { seat.off += x; seat.off2 += x * x; } }
   }
-  for (const [k, ms] of times) { const a = out[k], x = ms / 1000; a.n++; a.t += x; a.t2 += x * x; }
+  for (const [k, ms] of times) if (Number.isFinite(ms)) { const a = out[k], x = ms / 1000; a.n++; a.t += x; a.t2 += x * x; } // NaN: a start the server did not keep
   return out;
 }
 
