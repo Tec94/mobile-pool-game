@@ -23,12 +23,12 @@ export function Gallery() {
       {[undefined, 0, 1, 2, 3].map(r => { const t = r as Rarity | undefined;
         return <Row key={r ?? 'piece'} name={t === undefined ? 'piece' : `wild ${RARITY[t].name}`}>{SIZES.map(s => <Piece key={s} size={s} rarity={t} />)}
           {[CREAM[0], C.gold].map(bg => <Swatch key={bg} bg={bg}>{s => <Piece key={s} size={s} rarity={t} ring />}</Swatch>)}</Row>; })}
-      {IDS.map(id => <Row key={id} name={CASES[id].name}>
-        <CaseArt id={id} size={132} /><CaseArt id={id} size={132} open />
-        {(['inside', 'base', 'lid', 'latch0', 'latch1'] as const).map(l => { const p = caseLayer(id, l, 66);
-          return p && <Image key={l} source={{ uri: p.uri }} style={[styles.layer, { width: p.width, height: p.height }]} />; })}
-        <CaseArt id={id} size={44} /><CaseArt id={id} size={44} open />
-      </Row>)}
+      {IDS.map(id => <View key={id} style={styles.group}>
+        <Row name={CASES[id].name}><CaseArt id={id} size={132} /><CaseArt id={id} size={132} open /><CaseArt id={id} size={44} /><CaseArt id={id} size={44} open /></Row>
+        {/* each layer on the whole box, as a case that moves its layers apart lays them out */}
+        <Row name="layers">{(['inside', 'base', 'lid', 'latch0', 'latch1'] as const).map(l => { const p = caseLayer(id, l, 66);
+          return p && <Image key={l} source={{ uri: p.uri }} style={[styles.layer, { width: p.width, height: p.height }]} />; })}</Row>
+      </View>)}
       <Row name="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(id => <TabIcon key={id} id={id} size={24} color={C.chalk} />)}</Row>
       <Row name="venues">{VENUES.map((v, i) => <VenueMark key={v.name} i={i} size={48} color={C.chalk} />)}</Row>
     </ScrollView>
@@ -36,6 +36,7 @@ export function Gallery() {
 }
 const styles = StyleSheet.create({
   page: { padding: 16, gap: 10 },
+  group: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   name: { width: 110 },
   swatch: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderRadius: 4 },
