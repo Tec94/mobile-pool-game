@@ -160,12 +160,12 @@ function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: St
   );
 }
 
-// The end of the rack (v7 design, playResults): an opaque sheet, a screen of its own. A tall slab says who won and why
+// The end of the rack (the design's playResults): an opaque sheet, a screen of its own. A tall slab says who won and why
 // (gold when the player at the phone won, or anyone in pass and play; dark when the AI won), with the frame score as a
 // scoreboard in a race; beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
 // children: notes and the buttons. foot = a last line on the slab (the Rival's rating).
 // pay = the rows as shown (Fresh Chalk's ×2 already in) and their total; level = the player's whole XP before and after
-// the pay; drops = what the match dropped (a level tile follows them on a level-up; at most 4 tiles).
+// the pay; drops = what the match dropped, real drops only: a level-up adds its own level tile, last (4 tiles at most).
 // A gold sheet with pay plays the win (src/ui/loot/timeline.ts results): the slab lands, the pay deals in, coins fly to the
 // total and start the one count, which the totals and the XP bar ride; a tap skips to its end. Anything else is the quiet
 // sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
@@ -175,8 +175,8 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
   const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
-  const tiles: TileDrop[] = drops && b ? [...drops.slice(0, up ? 3 : 4), ...(up ? [{ kind: 'level' as const, n: b.level }] : [])] : [];
-  const [p] = useState(() => results({ win: gold && rows.length > 0, rows: rows.length, level: !!b, up, tiles: tiles.length, levelTile: up && tiles.length > 0, reduced: calm }));
+  const tiles: TileDrop[] = [...(drops ?? []).slice(0, up ? 3 : 4), ...(up ? [{ kind: 'level' as const, n: b.level }] : [])];
+  const [p] = useState(() => results({ win: gold && rows.length > 0, rows: rows.length, level: !!b, up, tiles: tiles.length, levelTile: up, reduced: calm })); // the plan is read at mount: later props do not replay it
   const w = p.kind === 'move' ? p : null; // the moving win; null = everything at its end from frame 0
   const t = useClock(Math.max(p.end, p.dead)), skipped = useSharedValue(false), liveAt = useSharedValue<number>(p.dead), faded = useSharedValue<number>(p.sheet.d);
   const live = useReached(t, liveAt), still = useReached(t, faded);
@@ -190,9 +190,10 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
     skipped.set(true); liveAt.set(J + r); jump(t, J, J + r);
   });
   const sheet = useAnimatedStyle(() => ({ opacity: seg(t.get(), 0, p.sheet.d, EZ.out) }));
-  const slab = useAnimatedStyle(() => ({ transform: [{ translateY: w ? mix(seg(t.get(), w.slab.at, w.slab.d, EZ.fall), -24, 0) : p.kind === 'calm' ? 0 : mix(seg(t.get(), 0, 200, EZ.out), 8, 0) }] }));
+  const q = p.kind === 'quiet' ? p.slab : null; // the quiet slab settles; reduced or calm, it does not move
+  const slab = useAnimatedStyle(() => ({ transform: [{ translateY: w ? mix(seg(t.get(), w.slab.at, w.slab.d, EZ.fall), -24, 0) : q ? mix(seg(t.get(), q.at, q.d, EZ.out), 8, 0) : 0 }] }));
   const press = useAnimatedStyle(() => ({ transform: [{ translateY: w ? pressY(t.get(), w.land) : 0 }] }));
-  const tx = pay?.total.xp ?? 0, tc = pay?.total.coins ?? 0;
+  const tx = pay?.total.xp ?? 0, tc = pay?.total.coins ?? 0, cell = { width: Math.max(74, 15.5 * Math.max(fmt(tx).length, fmt(tc).length)) }; // the end value fits: about 15.5 pt a figure at 24 pt
   const counted = (n: number) => { return (x: number) => { 'worklet'; return fmt(w ? n * eo(seg(x, w.count.at, w.count.d)) : n); }; };
   // the XP bar and its label ride the count. A level-up: the bar fills to its end in the first 160 ms, the ball and the
   // level swap on that frame, and the rest of the XP runs into the new bar in the last 200 ms
@@ -205,16 +206,17 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
     return ms < F ? [mix(eo(ms / F), a.into, a.need), a.need] : [b.into * eo((ms - F) / (w.count.d - F)), b.need];
   };
   const bar = useAnimatedStyle(() => { const [x, of] = xp(t.get()); return { transform: [{ scaleX: of ? Math.min(1, x / of) : 1 }] }; });
-  const xpText = (x: number) => { 'worklet'; const [v, of] = xp(x); return of ? `${fmt(v)} / ${of} XP` : 'Top level'; };
+  const xpText = (x: number) => { 'worklet'; const [v, of] = xp(x); return of ? `${fmt(v)} / ${fmt(of)} XP` : 'Top level'; };
+  const xpW = { width: Math.max(104, 7.5 * xpText(Infinity).length) }; // sized for the end value: about 7.5 pt a character at 12.5 pt
   const swapped = (x: number) => { 'worklet'; return !w || x >= w.swap; };
   const oldBall = useAnimatedStyle(() => ({ opacity: up && !swapped(t.get()) ? 1 : 0 })), newBall = useAnimatedStyle(() => ({ opacity: up && !swapped(t.get()) ? 0 : 1 }));
   const ballBump = useAnimatedStyle(() => ({ transform: [{ scale: w && up ? bump(t.get(), [w.swap]) : 1 }] }));
   const coinBump = useAnimatedStyle(() => ({ transform: [{ scale: w ? bump(t.get(), w.bumps) : 1 }] }));
   const cells = (n: number, mark: 'xp' | 'coin', big?: boolean, text?: (x: number) => string, style?: object) => <>
-    {text ? <Num t={t} text={text} style={[styles.cell, styles.bigNum]} /> : <Txt maxFontSizeMultiplier={1} style={[styles.cell, styles.rowNum]}>{num(n)}</Txt>}
+    {text ? <Num t={t} text={text} style={[styles.cell, cell, styles.bigNum]} /> : <Txt maxFontSizeMultiplier={1} style={[styles.cell, cell, styles.rowNum]}>{num(n)}</Txt>}
     {style ? <Animated.View style={[styles.mark, style]}><Mark id={mark} size={20} /></Animated.View> : <View style={styles.mark}><Mark id={mark} size={big ? 20 : 13} /></View>}
   </>;
-  const deal = (i: number) => w ? w.deal[i] : -1; // -1: no deal, there from frame 0
+  const deal = (i: number) => w ? w.deal[i] : -1, dd = w?.dealD ?? 0; // -1: no deal, there from frame 0
   return (
     <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} onResponderRelease={p.kind === 'quiet' ? undefined : skip}>{/* the catcher: never on a view that fades from 0 */}
       <Animated.View style={[StyleSheet.absoluteFill, styles.sheet, sheet]} needsOffscreenAlphaCompositing={!still} renderToHardwareTextureAndroid={!still}>
@@ -227,7 +229,7 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
                 {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{rules.note}</Txt>}
                 <View style={styles.spacer} />
                 {score && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
-                  {[0, 1].map(i => <View key={i} style={[styles.scoreCol, { opacity: score[i] > score[1 - i] ? 1 : 0.68 }]}>
+                  {[0, 1].map(i => <View key={i} style={[styles.scoreCol, { opacity: score[i] >= score[1 - i] ? 1 : 0.68 }]}>
                     <Txt numberOfLines={1} style={[TYPE.body, { color: ink }]}>{names[i]}</Txt>
                     <Txt maxFontSizeMultiplier={1} style={[styles.score, { color: ink }]}>{score[i]}</Txt>
                   </View>)}
@@ -237,20 +239,20 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
               {w && <Dust t={t} at={w.land} n={9} far={16} color={C.chalk} style={styles.slabDust} />}
             </Animated.View>
             <View style={[styles.pay, land && { flex: 1 }]}>
-              {rows.map((r, i) => <Deal key={r.label} t={t} at={deal(i)}>
+              {rows.map((r, i) => <Deal key={r.label} t={t} at={deal(i)} d={dd}>
                 <View style={[styles.payRow, { paddingHorizontal: side }]} accessible accessibilityLabel={`${r.label}: ${r.xp} XP, ${r.coins} coins${r.twice ? ', doubled by Fresh Chalk' : ''}`}>
                   <Txt style={[TYPE.body, styles.label]}>{r.label}</Txt>
                   {r.twice && <Slab paint={[DARK[0], MODE.daily[1]]} lip={LIP} radius={3} face={styles.twice}><Mark id="chalk" size={13} /><Txt maxFontSizeMultiplier={1} style={styles.twiceText}>×2</Txt></Slab>}
                   <View style={styles.flex} />{cells(r.xp, 'xp')}{cells(r.coins, 'coin')}
                 </View>
               </Deal>)}
-              {rows.length > 0 && <Deal t={t} at={deal(rows.length)}>{/* a match that paid nothing shows no total */}
+              {rows.length > 0 && <Deal t={t} at={deal(rows.length)} d={dd}>{/* a match that paid nothing shows no total */}
                 <Slab paint={DARK} face={[styles.total, { paddingHorizontal: side }]} accessible accessibilityLabel={`Total: ${tx} XP, ${tc} coins`}>
                   <Txt style={[TYPE.body, styles.label, { opacity: 0.7 }]}>Total</Txt><View style={styles.flex} />
                   {cells(tx, 'xp', true, counted(tx))}{cells(tc, 'coin', true, counted(tc), coinBump)}
                 </Slab>
               </Deal>}
-              {a && b && <Deal t={t} at={deal(rows.length + 1)}>
+              {a && b && <Deal t={t} at={deal(rows.length + 1)} d={dd}>
                 <View style={[styles.level, { paddingHorizontal: side }]} accessible accessibilityLabel={`Level ${b.level}${b.need ? `, ${b.into} of ${b.need} XP` : ', top level'}`}>
                   <Animated.View style={ballBump}>
                     {up && <Animated.View style={[styles.stack, oldBall]}><BallArt n={a.level} size={26} /></Animated.View>}
@@ -261,14 +263,14 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
                     <Animated.View style={newBall}><Txt maxFontSizeMultiplier={1} style={styles.levelText}>{`Level ${b.level}`}</Txt></Animated.View>
                   </View>
                   <View style={styles.track}><Animated.View style={[styles.fill, bar]} /></View>
-                  <Num t={t} text={xpText} style={styles.xpText} />
+                  <Num t={t} text={xpText} style={[styles.xpText, xpW]} />
                 </View>
               </Deal>}
               {tiles.length > 0 && <View style={[styles.drops, { paddingHorizontal: side, gap: narrow ? 4 : 6 }]}>
-                <Deal t={t} at={w ? w.dropsAt : -1} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt></Deal>
-                {tiles.map((d, i) => w?.lv && i === tiles.length - 1 ? <LevelTile key={i} t={t} lv={w.lv} drop={d} /> : <Deal key={i} t={t} at={w ? w.starts[i] : -1} y><DropTile drop={d} size={68} /></Deal>)}
+                <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt></Deal>
+                {tiles.map((d, i) => w?.lv && i === tiles.length - 1 ? <LevelTile key={i} t={t} lv={w.lv} drop={d} /> : <Deal key={i} t={t} at={w ? w.starts[i] : -1} d={w?.tileD ?? 0} y><DropTile drop={d} size={68} /></Deal>)}
               </View>}
-              <View style={land && styles.acts} pointerEvents={live ? 'auto' : 'none'}>{children}</View>
+              <View style={[styles.kids, land && styles.acts]} pointerEvents={live ? 'auto' : 'none'}>{children}</View>
               {w && tc > 0 && w.coins.map((at, i) => <Coin key={i} t={t} at={at} d={w.flight} right={side + 4} dy={rows.length * (ROW + 8) + 8.5} />)}
             </View>
           </View>
@@ -279,9 +281,9 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
 }
 const ROW = 28; // a pay row's height: the coins' flight to the total is laid out from it
 // A pay row, the total or the level row dealt in: translateX 12 to 0 (y: translateY 8 to 0, a drop tile) and its
-// opacity to `to`, 180 ms from at. at -1: still.
-function Deal({ t, at, to = 1, y, children }: { t: SharedValue<number>; at: number; to?: number; y?: boolean; children: ReactNode }) {
-  const st = useAnimatedStyle(() => { const k = at < 0 ? 1 : seg(t.get(), at, 180, EZ.out); return { opacity: to * k, transform: [y ? { translateY: 8 * (1 - k) } : { translateX: 12 * (1 - k) }] }; });
+// opacity to `to`, d ms from at. at -1: still.
+function Deal({ t, at, d, to = 1, y, children }: { t: SharedValue<number>; at: number; d: number; to?: number; y?: boolean; children: ReactNode }) {
+  const st = useAnimatedStyle(() => { const k = at < 0 ? 1 : seg(t.get(), at, d, EZ.out); return { opacity: to * k, transform: [y ? { translateY: 8 * (1 - k) } : { translateX: 12 * (1 - k) }] }; });
   return <Animated.View style={st}>{children}</Animated.View>;
 }
 // The level tile: one 10 pt fall (it shows in its first 26 ms), lands with the press and gold dust: the Success.
@@ -358,7 +360,8 @@ const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill, backgroundColor: C.gold, transformOrigin: 'left' }, // fills by scaleX from the left
   xpText: { width: 104, textAlign: 'right', fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 17, height: 17, color: C.chalk, opacity: 0.8 },
   drops: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', paddingTop: 2 },
-  acts: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 6, gap: 8 }, // the buttons at the foot of the pay
+  kids: { gap: 8 }, // the notes and the buttons
+  acts: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 6 }, // landscape: the buttons at the foot of the pay
   coin: { position: 'absolute', top: (ROW - 13) / 2 },
   slabDust: { left: 14, right: 14, bottom: 1 },
   tileDust: { left: 4, right: 4, top: 79 },
