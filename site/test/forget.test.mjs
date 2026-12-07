@@ -50,7 +50,7 @@ test('forget deletes every row of the account in every table, and none of anothe
     ins("INSERT INTO clears VALUES (?, 'scen', 's1')", pid); ins('INSERT INTO zones VALUES (?, 0, 1)', pid);
     ins('INSERT INTO ratings VALUES (?, 8, 1500, 200, 0.06, 1500, 1)', pid); ins('INSERT INTO badges VALUES (?, 8, 1, 1500)', pid);
   }
-  ins("INSERT INTO rated VALUES (?, ?, '2026-12-01', 'MATCH001')", ...[p, q].sort());
+  ins("INSERT INTO rated (a, b, game, day, code) VALUES (?, ?, 8, '2026-12-01', 'MATCH001')", ...[p, q].sort());
   const match = (code, host, guest, more = '') => ins(`INSERT INTO matches (code, host, guest, game, race, call_all, seed, created${more ? ', accepted, winner, ended' : ''}) VALUES (?, ?, ?, 8, 1, 0, 1, ?${more})`, code, host, guest, Date.now());
   match('MATCH001', p, q, ', 1, 0, 2'); match('MATCH002', q, p); // a match played, and an open invite to the player
   match('MATCH003', q, 'R'.repeat(12), ', 1, 0, 2'); // between two others

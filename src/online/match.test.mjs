@@ -289,3 +289,9 @@ test('a ranked match (#256): both season points from the sync, then the result\'
   assert.deepStrictEqual(feed(feed(net, { t: 'rated', pts: [1490, 1730] }).net, ranked).net.rated, [1490, 1730], 'a sync again keeps the result');
   assert.deepStrictEqual([foePts(net), foePts(feed(start(hello), { ...ranked, unrated: true }).net), foePts(feed(start(hello), sync(LIVE, 1)).net)], [1500, undefined, undefined], 'pay by the opponent only in a match that counts');
 });
+
+test('a ranked 9-ball match (#264) reads as a ranked 8-ball one: its season points, its result, and pay by the opponent', () => {
+  const { net } = feed(start(hello), { ...sync(NINE, 1), ranked: [1650, 1500] });
+  assert.deepStrictEqual([net.setup.game, net.ranked, net.rated, foePts(net)], [9, [1650, 1500], null, 1650]);
+  assert.deepStrictEqual(feed(net, { t: 'rated', pts: [1640, 1515] }).net.rated, [1640, 1515]);
+});

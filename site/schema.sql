@@ -170,13 +170,14 @@ CREATE INDEX IF NOT EXISTS cup_players_pid ON cup_players (pid);
 -- Ranked (#256). ratings: a player's hidden Glicko-2 rating a game type (src/online/rating.ts: r, rd, vol), written by the
 -- match server when a ranked match ends; pts = the season points the visible tier is read from, and season = the season
 -- they are for. The weekly cron (worker.js scheduled) rolls a row on to a new season: its pts go into badges, then halve
--- their distance from 1500, and the ranked board's score with them. A player with no row is on START.
+-- their distance from 1500, and the ranked board's score with them. A player with no row is on START; with no 9-ball
+-- row, on their 8-ball row (#264), until their first rated 9-ball game writes one.
 CREATE TABLE IF NOT EXISTS ratings (pid TEXT NOT NULL, game INTEGER NOT NULL, r REAL NOT NULL, rd REAL NOT NULL, vol REAL NOT NULL, pts REAL NOT NULL, season INTEGER NOT NULL, PRIMARY KEY (pid, game)) WITHOUT ROWID;
 -- A season's badge: the season points a player ended it on (the tier is read from them).
 CREATE TABLE IF NOT EXISTS badges (pid TEXT NOT NULL, game INTEGER NOT NULL, season INTEGER NOT NULL, pts REAL NOT NULL, PRIMARY KEY (pid, game, season)) WITHOUT ROWID;
--- The pair rated on a UTC day (a < b, public ids) and the match that was: a pair counts once a day, so a later match that
--- day is played and kept unrated.
-CREATE TABLE IF NOT EXISTS rated (a TEXT NOT NULL, b TEXT NOT NULL, day TEXT NOT NULL, code TEXT NOT NULL, PRIMARY KEY (a, b, day)) WITHOUT ROWID;
+-- The pair rated at a game on a UTC day (a < b, public ids) and the match that was: a pair counts once a day in each game
+-- (#264), so a later match of that game that day is played and kept unrated.
+CREATE TABLE IF NOT EXISTS rated (a TEXT NOT NULL, b TEXT NOT NULL, game INTEGER NOT NULL, day TEXT NOT NULL, code TEXT NOT NULL, PRIMARY KEY (a, b, game, day)) WITHOUT ROWID;
 -- ratings, badges and rated are not on the live DB yet: run this file as above (with matches) before deploying the
 -- worker that writes them. Until then a ranked match's result is not written (its alarm tries again every 10 s), the
 -- ranked queue refuses every player (down), and the ranked board answers 503.
