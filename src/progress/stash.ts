@@ -8,10 +8,11 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 // The cue state (levels.ts): levels = each cue's level, 2 to 10 (absent = 1); pieces = its own pieces; wild = the wild
 // pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved = the mastery
 // of the old tuning was moved into cue levels (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
-// has not said so yet. later: the fields of a later app, kept as read and written back, so this app never wipes them.
+// has not said so yet; wait = born on this device with no file while its account was linked, so it waits for the server's
+// (settled). later: the fields of a later app, kept as read and written back, so this app never wipes them.
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
-  wild: number[]; meter: Partial<Record<CueId, number>>; moved: boolean; notice: boolean; [later: string]: unknown;
+  wild: number[]; meter: Partial<Record<CueId, number>>; moved: boolean; notice: boolean; wait: boolean; [later: string]: unknown;
 }
 
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
@@ -38,7 +39,23 @@ export function readStash(text: string | null): Stash {
     meter: per(o.meter, (n, id) => Math.min(MIGRATION.xpPerPiece[CUE_LEVELS[id].rarity] - 1, n), 0),
     moved: o.moved === true,
     notice: o.notice === true,
+    wait: o.wait === true,
   };
+}
+// A waiting stash (wait: progress.ts boot) meets the server's (null: none) at the next pull (src/account/account.ts settle):
+// the server's, with this one's gains on top: its pieces, wild pieces and play meter. Its levels and the move wait with it,
+// so it has none of its own; its diamonds are not added, as the server's paid mark pays them again at the next pay
+// (levelPay). No stash there: this one, no longer waiting.
+// shortcut: pieces past what a cue can use at the server's level stay pieces instead of paying coins (levels.ts addPieces); route them through addPieces if players hold many.
+export function settled(server: Stash | null, born: Stash): Stash {
+  if (!server) return { ...born, wait: false };
+  const pieces = { ...server.pieces }, meter = { ...server.meter };
+  for (const id of CUE_IDS) {
+    const per = MIGRATION.xpPerPiece[CUE_LEVELS[id].rarity], m = (meter[id] ?? 0) + (born.meter[id] ?? 0), n = (pieces[id] ?? 0) + (born.pieces[id] ?? 0) + Math.floor(m / per);
+    if (n) pieces[id] = Math.min(1e9, n);
+    if (m % per) meter[id] = m % per; else delete meter[id];
+  }
+  return { ...server, pieces, wild: server.wild.map((w, r) => Math.min(1e9, w + born.wild[r])), meter, wait: false };
 }
 
 // The stash after a pay that took the profile to level `to`: the diamonds of every level up to `to` not yet paid (an

@@ -632,6 +632,27 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([c.noticeSeen(), readStash(disk.get('stash.json')).notice, c.stash().notice], [true, false, false], 'said once: saved as said');
   ok('the move from tuning: once, at launch, never over a damaged file');
 }
+{ // a linked device with no stash file (an update from before the stash): its stash waits for the server's (account.ts settle)
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?wait${++fresh}`); a.profile(); return a; };
+  const { settled } = await import('./stash.ts');
+  const linked = () => disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true }));
+  const tuned = { ...NEW, xp: 1950, coins: 2000, owned: ['house', 'ironwood'], mastery: { house: { xp: 6000, paid: 4, power: 1, spin: 1, aim: 2 } } };
+  disk.set('profile.json', JSON.stringify(tuned)); linked();
+  const a = await app();
+  eq([a.stash().wait, disk.has('stash.json'), readProfile(disk.get('profile.json')).coins], [true, false, 2000], 'waiting: the tuning does not move, nothing written');
+  disk.set('stash.json', JSON.stringify({ ...readStash(null), pieces: { ironwood: 20 }, wait: true })); // pieces from play while waiting
+  const b = await app();
+  eq([b.levelUpCue('ironwood'), b.profile().coins, readProfile(disk.get('profile.json')).coins, b.stash().levels], [false, 2000, 2000, {}], 'a level-up waits too: no coins taken');
+  const g = b.award({ xp: 650, coins: 10 }, 'house');
+  eq([g.saved, readStash(disk.get('stash.json')).wait, readStash(disk.get('stash.json')).pieces.house, readProfile(disk.get('profile.json')).xp], [true, true, 2, 2600], 'play saves while waiting, its pieces with it (offline)');
+  disk.set('stash.json', JSON.stringify(settled(null, readStash(disk.get('stash.json'))))); // the pull met a server with no stash
+  const before = readProfile(disk.get('profile.json')).coins, c = await app();
+  eq([c.stash().wait, c.stash().moved, c.stash().levels.house, c.profile().coins], [false, true, 6, before], 'the wait over: the tuning moves at the next launch (4 paid steps: no coins back)');
+  disk.clear(); disk.set('profile.json', JSON.stringify(tuned));
+  eq((await app()).stash().moved, true, 'not linked: no wait, the tuning moves at once');
+  ok('a linked device born with no stash waits for the server\'s: no move, no level-up, play still saves');
+}
 { // a cue level-up and an unlock by pieces change both files: saved together, or neither, across any one failed write
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts');

@@ -4,6 +4,7 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { adopt, B32, clean, FILES, forget, link, load, makeId, pull, push, readAccount, redeem, refused } from './account.ts';
 import { CUE_IDS } from '../progress/cues.ts';
+import { readStash } from '../progress/stash.ts';
 import { FEATS, NEW } from '../progress/profile.ts';
 import { SCENARIOS } from '../scenarios/data.ts';
 import { LESSONS } from '../learn/lessons.ts';
@@ -320,4 +321,30 @@ test('a server answer whose data is not an object is refused, never read', async
     const p = phone({ profile: prof(10) }, {}, [{ status: 200, body: { rev: 5, data } }]);
     eq([await pull(p.io).catch(e => e.name), p.writes, p.s.a.rev], [null, [], 3], JSON.stringify(data));
   }
+});
+
+// A stash born on this device with no file while linked waits (src/progress.ts boot): an update at the same rev as the
+// server never pulls the server's stash (same rev: nothing new), so its push must not replace the one another device filled.
+const born = o => JSON.stringify({ diamonds: 25, paid: 6, ...o, wait: true });
+const theirs = JSON.stringify({ diamonds: 20, paid: 5, levels: { ironwood: 5 }, pieces: { ironwood: 3 }, meter: { house: 250 }, moved: true });
+test('a waiting stash is never pushed: the server keeps its own', async () => {
+  const p = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }) }, { dirty: true }, [{ status: 200, body: { rev: 4 } }]);
+  await push(p.io);
+  eq([p.calls[0][1].data.stash, p.s.a.dirty], [null, false], 'pushed with no stash, which keeps the server\'s');
+});
+test('a waiting stash meets the server\'s at the next pull, same rev too: the server\'s, with the gains of this one on top', async () => {
+  // (a) the server has a stash, (c) after play offline: pieces and meter added, nothing lost; a meter past a piece makes one
+  const p = phone({ profile: prof(10), stash: born({ pieces: { house: 2, ironwood: 1 }, meter: { house: 100 } }) }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
+  eq(await pull(p.io), true, 'the stash here was written: the app reads it again');
+  eq(readStash(p.disk.stash), readStash(JSON.stringify({ diamonds: 20, paid: 5, levels: { ironwood: 5 }, pieces: { ironwood: 4, house: 3 }, meter: { house: 50 }, moved: true })),
+    'the server\'s levels, mark and diamonds (the paid mark pays the rest at the next pay); 2 + 1 House pieces, 250 + 100 XP = a piece and 50');
+  eq(p.s.a.dirty, true, 'dirty: the next push sends it');
+  const q = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }) }, {}, [{ status: 200, body: { rev: 7, data: bundle({ profile: prof(40), stash: theirs }) } }]);
+  eq([await pull(q.io), JSON.parse(q.disk.stash).pieces, q.disk.profile, q.s.a.rev, q.s.a.dirty, 'profile.lost' in q.disk], [true, { ironwood: 3, house: 2 }, prof(40), 7, true, false], 'a newer rev: the server\'s files taken, its stash with these gains, dirty, nothing to .lost');
+  // (b) the server has none: the flag clears, and the stash is this one (the app then moves the tuning: progress.test)
+  const n = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }) }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10) }) } }]);
+  eq([await pull(n.io), readStash(n.disk.stash), n.s.a.dirty], [true, readStash(JSON.stringify({ diamonds: 25, paid: 6, pieces: { house: 2 } })), true], 'no stash there: this one, no longer waiting, to be pushed');
+  const f = phone({ profile: prof(10), stash: born({}) }, {}, [{ status: 200, body: { rev: 3, data: bundle({ profile: prof(10), stash: theirs }) } }]);
+  f.s.nokeep = true;
+  eq([await pull(f.io), f.disk.stash], [false, born({})], 'the account cannot be marked dirty: nothing written, still waiting');
 });

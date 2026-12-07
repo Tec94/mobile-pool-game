@@ -1,6 +1,7 @@
 // Progress between devices with no login (crossplatform spec, sections 1 and 3): the account, the save files (FILES) as one
 // bundle, and the push, pull and link flows. Pure, with the files, the server and the screen passed in (src/account/sync.ts
 // gives the real ones), so every data-safety rule has a test in account.test.mjs.
+import { readStash, settled } from '../progress/stash.ts';
 
 // Crockford base32 (no I L O U), as the server (site/worker.js) takes ids and codes.
 export const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -71,6 +72,8 @@ const shaped = (b: any): b is { rev: number; data: Bundle } => !!b && Number.isS
 // The kind the game reads (src/progress/jsonfile.ts good): the lessons are a list, the rest objects.
 const fits = (k: string, t: string) => { try { const o = JSON.parse(t); return !!o && typeof o === 'object' && Array.isArray(o) === (k === 'learn'); } catch { return false; } };
 
+// A stash born here while linked, not yet met with the server's (src/progress/stash.ts wait).
+const waits = (t: string | null) => t !== null && readStash(t).wait;
 // The losing bundle goes to <name>.lost.json as one set (.bak is overwritten by the next save, so it is no backup). Decided
 // once: none of it when the .lost there already has more XP, so a bigger earlier loss is kept. false = a write failed.
 function lose(b: Bundle, io: Io) {
@@ -94,18 +97,24 @@ const replace = (data: Bundle, io: Io, ks: Name[]) => ks.every(k => (data[k] ===
 // shortcut: whole-bundle pick loses the other device's session, upgrade to per-file merge when online play needs it
 // true = files were written (the app reloads them).
 function settle(s: { rev: number; data: Bundle }, io: Io) {
-  const a = io.acc(), { data: local, damaged } = readBundle(io.load), rev = damaged ? 0 : s.rev;
+  const { data: local, damaged } = readBundle(io.load), rev = damaged ? 0 : s.rev;
+  // A waiting stash (progress.ts boot) takes the server's with its own gains on top (stash.ts settled), same rev too: the
+  // account dirty first, so the merged stash is pushed even if a write after it fails; then read as the server's here.
+  const was = io.acc().dirty, met = !damaged && waits(local.stash) ? JSON.stringify(settled(s.data.stash === null ? null : readStash(s.data.stash), readStash(local.stash))) : null;
+  if (met && !(io.keep({ ...io.acc(), dirty: true }) && io.write('stash', met))) return false;
+  if (met) { local.stash = met; s = { ...s, data: { ...s.data, stash: met } }; }
+  const a = { ...io.acc(), dirty: was }; // the rules below as before; the merged stash keeps it dirty at the end
   // Same rev: nothing new, but a damaged file still lets go of the rev, so the push after Start again gets a 409.
-  if (s.rev === a.rev) { if (damaged && a.rev) io.keep({ ...a, rev: 0, dirty: true }); return false; }
+  if (s.rev === a.rev) { if (damaged && a.rev) io.keep({ ...a, rev: 0, dirty: true }); return !!met; }
   // This phone's own push, its answer lost: the server holds what was sent (a null file keeps what it had, so at least one
   // file must be the same). Take the rev and push again.
   const sent = io.last; io.last = null;
-  if (a.dirty && sent && FILES.some(k => sent[k] !== null && sent[k] === s.data[k]) && FILES.every(k => sent[k] === null || sent[k] === s.data[k])) { io.keep({ ...a, rev }); return false; }
-  if (a.dirty && xpOf(local.profile) > xpOf(s.data.profile)) { if (lose(s.data, io)) io.keep({ ...a, rev }); return false; } // still dirty: the next push wins
+  if (a.dirty && sent && FILES.some(k => sent[k] !== null && sent[k] === s.data[k]) && FILES.every(k => sent[k] === null || sent[k] === s.data[k])) { io.keep({ ...a, rev }); return !!met; }
+  if (a.dirty && xpOf(local.profile) > xpOf(s.data.profile)) { if (lose(s.data, io)) io.keep({ ...a, rev }); return !!met; } // still dirty: the next push wins
   const ks = changes(s.data, io);
-  if (ks.length && ((a.dirty && !lose(local, io)) || !replace(s.data, io, ks))) return ks.length > 0;
-  io.keep({ ...a, rev, dirty: damaged });
-  return ks.length > 0;
+  if (ks.length && ((a.dirty && !lose(local, io)) || !replace(s.data, io, ks))) return true;
+  io.keep({ ...a, rev, dirty: damaged || !!met });
+  return ks.length > 0 || !!met;
 }
 // 413: the save is over the server's cap; 400: the server will not take it. Neither gets better by trying again.
 // 410: the id was dropped at a sign-in (sync.ts marks this account merged when the id was its own).
@@ -128,15 +137,17 @@ export async function push(io: Io): Promise<boolean | Fail> {
   if (!a.sync || !io.menu()) return false;
   if (local.damaged) { if (a.rev) io.keep({ ...a, rev: 0, dirty: true }); return false; } // as in settle
   if (!a.dirty) return false;
-  io.last ??= local.data;
-  const send = (data: object) => io.api('/api/save', { id: a.id, rev: a.rev, data });
-  let r = await send(local.data);
+  // A waiting stash stays here: a null keeps the server's, which the next pull meets (settle).
+  const data = waits(local.data.stash) ? { ...local.data, stash: null } : local.data;
+  io.last ??= data;
+  const send = (d: object) => io.api('/api/save', { id: a.id, rev: a.rev, data: d });
+  let r = await send(data);
   // A server from before the stash takes exactly the five files it knows and refuses the bundle's shape (400 body): it goes
   // again without the stash, which stays here. As a 400 changed nothing there, the second push is the first that may land.
   // shortcut: every push to such a server is tried twice; drop this once no server before the stash is left.
   if (r?.status === 400 && r.body?.error === 'body' && io.acc().id === a.id) {
-    const { stash, ...five } = local.data;
-    if (io.last === local.data) io.last = { ...local.data, stash: null };
+    const { stash, ...five } = data;
+    if (io.last === data) io.last = { ...data, stash: null };
     r = await send(five);
   }
   const b = io.acc();

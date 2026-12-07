@@ -3,7 +3,8 @@ import { cupOwe, type FeatId, gain, matchEnd, passPlay, routed, runOwe, unlock, 
 import { type CueId, CUES } from './progress/cues';
 import { cueBonus, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
 import type { Stat } from './progress/cues';
-import { loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
+import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
+import { readAccount } from './account/account';
 import { levelPay, type Stash } from './progress/stash';
 import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
@@ -18,7 +19,9 @@ let me: Profile | null = null, damaged = false, bag: Stash | null = null, bagHur
 function boot() {
   if (me && bag) return;
   const l = loadProfile(), t = loadStash();
-  me = l.data; damaged = l.damaged; bag = t.data; bagHurt = t.damaged;
+  // No stash file on a linked device (an update from before the stash, at the server's rev): the server may hold one
+  // another device filled, so this one waits to meet it at the next pull (src/account/account.ts settle).
+  me = l.data; damaged = l.damaged; bag = t.none && readAccount(loadJson('account'), () => '').sync ? { ...t.data, wait: true } : t.data; bagHurt = t.damaged;
   move();
 }
 export const profile = () => (boot(), me!);
@@ -45,10 +48,10 @@ export function resetProfile() {
 }
 // The move from tuning into cue levels (levels.ts migrate), once: first the profile with the coins back and its moved
 // receipt, then the stash with its moved mark. A failed write or a crash between the two leaves the receipt, so the next
-// launch writes the stash only and the coins never come twice. Never over a damaged file.
+// launch writes the stash only and the coins never come twice. Never over a damaged file, nor while the stash waits.
 // shortcut: an app from before cue levels drops the receipt when it saves the profile, so its save (a pull from an old device) between a crash after the profile write and the next launch pays the coins twice; move the receipt into the stash's paid mark if that shows up.
 function move() {
-  const p = profile(), r = profileDamaged() ? null : migrate(p, stash());
+  const p = profile(), r = profileDamaged() || stash().wait ? null : migrate(p, stash());
   if (r && (p.moved || keep({ ...r.profile, moved: true }))) keepStash(r.stash);
 }
 // The Cues screen said the move's notice (a stat came out lower): saved, so it says it once. false = not saved: it says it again.
@@ -129,7 +132,7 @@ export function payCup(code: string, prize: Pay) {
 // two failed writes in a row can leave them that without its price, never the price paid for nothing. false = not
 // saved: memory stays as on disk.
 function keepBoth(both: { profile: Profile; stash: Stash } | null, stashFirst: boolean) {
-  if (!both) return false;
+  if (!both || stash().wait) return false; // a waiting stash spends nothing: the server's may hold these pieces already
   const p = profile(), s = stash();
   return stashFirst ? payOnce(both.stash, s, keepStash, () => ({ saved: keep(both.profile) })).saved
     : payOnce(both.profile, p, keep, () => ({ saved: keepStash(both.stash) })).saved;

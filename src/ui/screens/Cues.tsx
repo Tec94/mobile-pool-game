@@ -47,10 +47,11 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   // The pieces it can spend (its own and wild), and what the next level costs (null at 10) or what unlocks it.
   const have = piecesOf(p, s, id), next = owned ? nextLevel(s, id) : null, can = !!next && have >= next.pieces, opens = !owned && have >= unlockPieces(id);
   // The one button: in use, its next level once it has the pieces (Use comes first on a cue not in use); not owned, an
-  // unlock by pieces once there are enough; else Use, Buy or what gets it, as before.
+  // unlock by pieces once there are enough; else Use, Buy or what gets it, as before. A waiting stash (progress.ts boot)
+  // holds the first two off until the cloud save meets it.
   const cta = use && can ? { label: `Level up · ${next!.coins.toLocaleString('en-US')}`, name: p.coins < next!.coins ? `Level ${cueLevel(s, id) + 1} costs ${next!.coins} coins, ${next!.coins - p.coins} more than you have` : `Level up ${c.name} for ${next!.pieces} pieces and ${next!.coins} coins`,
-      off: p.coins < next!.coins, slim: p.coins < next!.coins, onPress: () => both(levelUpCue(id)) }
-    : opens ? { label: `Unlock ${have}/${unlockPieces(id)}`, name: `Unlock ${c.name} for ${unlockPieces(id)} pieces`, onPress: () => both(unlockByPieces(id)) }
+      off: s.wait || p.coins < next!.coins, slim: s.wait || p.coins < next!.coins, onPress: () => both(levelUpCue(id)) }
+    : opens ? { label: `Unlock ${have}/${unlockPieces(id)}`, name: `Unlock ${c.name} for ${unlockPieces(id)} pieces`, off: s.wait, slim: s.wait, onPress: () => both(unlockByPieces(id)) }
     : owned ? { label: use ? 'In use' : 'Use', name: use ? `${c.name}, in use` : `Use ${c.name}`, off: use, slim: use, onPress: () => put(select(p, id)) }
     : c.price !== undefined ? { label: p.coins < c.price ? `${c.price.toLocaleString('en-US')} · ${(c.price - p.coins).toLocaleString('en-US')} short` : `Buy ${c.price.toLocaleString('en-US')}`, name: p.coins < c.price ? `${c.name} costs ${c.price} coins, ${c.price - p.coins} more than you have` : `Buy ${c.name} for ${c.price} coins`, off: p.coins < c.price, slim: p.coins < c.price, quiet: true,
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
@@ -73,6 +74,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
           picture={land || height < 700 ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={PIC} whole />}
           foot={<View style={{ gap: 7 }}>
             {unsaved && <Txt accessibilityRole="alert" style={[TYPE.small, styles.bold]}>Not saved, so nothing changed.</Txt>}
+            {s.wait && ((use && can) || opens) && <Txt style={[TYPE.small, styles.bold]}>Syncing your cues: level-ups wait for the cloud save.</Txt>}
             {said && <Txt accessibilityRole="alert" style={[TYPE.small, { color: C.gold }]}>{MIGRATION.notice}</Txt>}
             {rest.length > 0 && <Txt style={[TYPE.small, styles.bold, { color: C.gold }]}>{rest.join(' · ')}</Txt>}
             <View style={{ gap: 3 }}>
