@@ -22,8 +22,9 @@ function boot() {
   // No stash file on a linked device (an update from before the stash, at the server's rev): the server may hold one
   // another device filled, so this one waits to meet it at the next pull (src/account/account.ts settle). Sync off (signed
   // out, merged, deleted) no pull comes, so the wait ends here. Offline it waits: play saves, level-ups and the move wait.
+  // A damaged one waits too: Start again writes it waiting, so the server's levels meet it instead of being pushed over.
   const sync = readAccount(loadJson('account'), () => '').sync;
-  me = l.data; damaged = l.damaged; bag = { ...t.data, wait: sync && (t.none || t.data.wait) }; bagHurt = t.damaged;
+  me = l.data; damaged = l.damaged; bag = { ...t.data, wait: sync && (t.none || t.damaged || t.data.wait) }; bagHurt = t.damaged;
   move();
 }
 export const profile = () => (boot(), me!);

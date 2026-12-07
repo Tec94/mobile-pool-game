@@ -697,6 +697,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.set('profile.json', JSON.stringify(tuned)); disk.set('stash.json', JSON.stringify({ ...readStash(null), wait: true })); linked();
   disk.set('account.json', JSON.stringify({ ...JSON.parse(disk.get('account.json')), sync: false })); // signed out, merged or deleted: no pull will come
   eq([(await app()).stash().wait, readStash(disk.get('stash.json')).moved], [false, { house: 4 }], 'sync off: the wait ends at launch and the tuning moves');
+  disk.set('profile.json', JSON.stringify(tuned)); disk.set('stash.json', '{oops'); disk.set('stash.bak.json', '{oops'); linked(); // a damaged stash on a linked device
+  const h = await app();
+  eq([h.damagedSaves().stash, h.resetProfile(), readStash(disk.get('stash.json')).wait, readStash(disk.get('stash.json')).moved], [true, true, true, {}], 'Start again writes a waiting stash: the server\'s meets it (account.ts settle), none of its levels is pushed over');
   const server = { ...readStash(null), levels: { house: 6 }, pieces: { house: 5 }, moved: { house: 4 }, movedXp: { house: 6000 } }; // another device moved it
   disk.set('profile.json', JSON.stringify(tuned)); disk.set('stash.json', JSON.stringify(settled(server, { ...readStash(null), pieces: { house: 2 }, wait: true }))); linked();
   const d = await app();

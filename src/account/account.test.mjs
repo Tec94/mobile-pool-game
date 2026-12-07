@@ -339,6 +339,14 @@ test('a server answer whose data is not an object is refused, never read', async
 // server never pulls the server's stash (same rev: nothing new), so its push must not replace the one another device filled.
 const born = o => JSON.stringify({ diamonds: 25, paid: 6, ...o, wait: true });
 const theirs = JSON.stringify({ diamonds: 20, paid: 5, levels: { ironwood: 5 }, pieces: { ironwood: 3 }, meter: { house: 250 }, moved: true });
+test('Start again over a damaged stash on a linked device: a 409 with this profile ahead keeps the server\'s levels', async () => {
+  const server = JSON.stringify({ diamonds: 40, paid: 5, levels: { house: 9, ironwood: 8 }, pieces: { house: 30 } });
+  const p = phone({ profile: prof(500), stash: born({}) }, { dirty: true }, [{ status: 409, body: { rev: 4, data: bundle({ profile: prof(100), stash: server }) } }, { status: 200, body: { rev: 5 } }]);
+  eq(await push(p.io), true, 'files written here');
+  eq([p.calls[0][1].data.stash, readStash(p.disk.stash).levels, readStash(p.disk.stash).pieces, readStash(p.disk.stash).diamonds, p.disk.profile], [null, { house: 9, ironwood: 8 }, { house: 30 }, 40, prof(500)], 'this profile wins, the server\'s stash is kept here');
+  await push(p.io);
+  eq(readStash(p.calls[1][1].data.stash).levels, { house: 9, ironwood: 8 }, 'and pushed back: no level lost');
+});
 test('a waiting stash is never pushed: the server keeps its own', async () => {
   const p = phone({ profile: prof(10), stash: born({ pieces: { house: 2 } }) }, { dirty: true }, [{ status: 200, body: { rev: 4 } }]);
   await push(p.io);
