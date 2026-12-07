@@ -536,6 +536,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([hurt.damagedSaves(), hurt.profileDamaged(), hurt.profile().xp], [{ profile: false, stash: true }, true, 900], 'a damaged stash: the saves count as damaged, the profile reads');
   eq([hurt.keep({ ...hurt.profile(), coins: 9 }), disk.get('profile.json'), disk.get('stash.json')], [false, JSON.stringify({ ...NEW, xp: 900, coins: 40 }), '{"diamonds":7'], 'play saves nothing over it, the profile neither (the Home alert says so)');
   eq([hurt.resetProfile(), hurt.damagedSaves(), readStash(disk.get('stash.json')), readProfile(disk.get('profile.json')).xp], [true, { profile: false, stash: false }, readStash(null), 900], 'start again: a new stash, the good profile kept');
+  eq(disk.has('profile.bak.json'), false, 'and not written again (a write would leave a backup)');
   eq(hurt.keep({ ...hurt.profile(), coins: 9 }), true, 'and saves go ahead');
   disk.set('stash.json', JSON.stringify({ diamonds: 12, paid: 4 })); hurt.reloadProfile();
   eq(hurt.stash().diamonds, 12, 'a pull wrote the files: the stash is read again with the profile');
@@ -544,7 +545,8 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', good); globalThis.__fail = 'stash.new.json';
   const p = await app();
   eq([p.damagedSaves(), p.resetProfile(), p.damagedSaves(), readProfile(disk.get('profile.json')), disk.get('stash.json'), p.stash().diamonds], [{ profile: true, stash: false }, true, { profile: false, stash: false }, readProfile(null), good, 30], 'the profile new, the good stash kept as it is');
-  globalThis.__fail = undefined;
+  globalThis.__fail = undefined; eq(p.resetProfile(), true, 'nothing damaged now: nothing to do');
+  eq(disk.has('stash.bak.json'), false, 'the good stash was never written again (a write would leave a backup)');
   eq([p.award({ xp: 250, coins: 0 }).to, p.stash()], [2, { diamonds: 30, paid: 9 }], 'started again: level 2 was paid before, so its diamonds do not pay twice');
   // a Start again whose write fails: the file is still unreadable, so it stays damaged and the Home alert stays
   disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', '{oops'); globalThis.__fail = n => n.endsWith('.new.json');
