@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BackHandler, PanResponder, PixelRatio, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Canvas, Circle, Picture, Skia } from '@shopify/react-native-skia';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +40,7 @@ import { LiveChat } from '../ui/LiveChat';
 import { Act, hudHeight, MatchHud, PayRow, PayTotal, Results, ShotClock } from '../ui/MatchHud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
+import { FADE, POP } from '../ui/motion';
 import { feel } from '../ui/slab';
 import { CLIP, fullGame, update } from '../clip';
 import { ended as visited, points, weekKey } from '../online/week';
@@ -464,10 +465,11 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
         {net && <Btn label="Chat" name="Chat, mute, report or block" onPress={() => { if (!noTalk) { setTalk(!talk); setSheet(false); } }} />}
       </MatchHud>}
-      {/* A lesson's verdict on the last shot, and where to go from it. */}
+      {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
+          the banner do (src/ui/motion.ts). */}
       {L && said && !paused && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <View style={styles.card} accessibilityViewIsModal>
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
             <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, said.say.startsWith('+') && styles.pay]}>{said.say}</Text>
             {S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={`Back to ${back}`} onPress={onQuit} /></>
@@ -476,31 +478,31 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
               : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label="Back to Learn" onPress={onQuit} /></>
               : stage === 'guided' ? <>{said.ok && <Act paint={CREAM} label="Next: solo" onPress={() => { setRun(0); reset('solo'); }} />}<Act paint={said.ok ? undefined : CREAM} label={said.ok ? 'Again' : 'Retry'} onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
               : <Act paint={CREAM} label={said.ok ? 'Next shot' : 'Retry'} onPress={() => reset('solo')} />}
-          </View>
+          </Animated.View>
         </View>
       )}
       {/* The Hindsight's question, before the ruling on the shot goes on the table. */}
       {stay.current && !paused && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <View style={styles.card} accessibilityViewIsModal>
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Take it back?</Text>
             <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${stay.current.note || 'No pot: your turn ends.'}\nOnce a rack. The shot in its place has the guide off.`}</Text>
             <Act paint={CREAM} label="Take it back" onPress={takeBack} />
             <Act label="Let it stand" onPress={letStand} />
-          </View>
+          </Animated.View>
         </View>
       )}
       {/* A decision the rules hand to a player: a card over the table, and play waits for it. */}
       {rules.choice && !paused && !(vs && rules.turn === 1) && !(net && bot()) && !wk && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <View style={styles.card} accessibilityViewIsModal>
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{`${names[rules.turn]}, your call`}</Text>
             {!!rules.note && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{rules.note}</Text>}
             {rules.choice.map((o, i) => <Act key={o.label} label={o.label} onPress={() => {
               if (net) { stepping.current = net.now().steps.length; net.feed({ t: 'mine', step: { t: 'pick', turn: 0, i } }); }
               apply.current(choose(rules, i));
             }} />)}
-          </View>
+          </Animated.View>
         </View>
       )}
       {/* The shot controls sit inside the safe area where shotLayout puts them. */}
@@ -572,8 +574,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {net && <LiveChat live={net} open={talk} close={() => setTalk(false)} hide={noTalk} table={{ top: view.oy + 8, left: view.ox, width: (view.land ? P.L : P.W) * view.s }} at={cardAt} />}
       {/* Paused: drawn last, so the card and its ground take every touch and no control or aim works behind them. Leaving ends the match. */}
       {paused && (
-        <View style={[styles.sheet, styles.dim]} onStartShouldSetResponder={() => true}>
-          <View style={styles.card} accessibilityViewIsModal>
+        <View style={styles.sheet} onStartShouldSetResponder={() => true}>
+          {/* The ground fades in as its own layer: the catcher above is there from the first frame (iOS gives no touch to a clear view). */}
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
+          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Paused</Text>
             {!L && (race > 1 || tour) && (
               <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>
@@ -593,7 +597,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
             </>
               : CLIP ? <Act label="Get the full game" onPress={fullGame} />
               : <Act label={tour ? 'Bracket' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : 'Leave match'} onPress={() => { if (vs && !tour) matchLeft(); onQuit(); }} />}
-          </View>
+          </Animated.View>
         </View>
       )}
     </View>
