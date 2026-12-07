@@ -23,8 +23,8 @@ const inside = (parts, w, h, name, y = 0) => parts.forEach((q, i) => {
 const wild = r => piece([RARITY[r].face, RARITY[r].lip], true);
 { for (const [id, parts] of Object.entries(MARKS)) { inside(parts, 48, 48, id); inside(ringed(id, parts), 48, 48, 'ringed ' + id); }
   inside(piece(), 48, 48, 'piece'); inside(ringed('piece', piece()), 48, 48, 'ringed piece');
-  RARITY.forEach((_, r) => inside(wild(r), 48, 48, 'wild ' + r));
-  ok('marks, ringed marks, the cue piece and the wild pieces fit 48 x 48'); }
+  RARITY.forEach((R, r) => { inside(wild(r), 48, 48, 'wild ' + r); inside(ringed('piece', wild(r), R.lip, 6.4), 48, 48, 'ringed wild ' + r); });
+  ok('marks, ringed marks, the cue piece and the wild pieces, plain and ringed, fit 48 x 48'); }
 { assert.deepStrictEqual(RARITY.map(r => r.name), ['Common', 'Rare', 'Epic', 'Legendary'], 'four tiers');
   for (const r of RARITY) for (const k of ['face', 'lip', 'ink']) assert.match(r[k], /^#[0-9A-F]{6}$/i, `${r.name} ${k}`);
   ok('rarity has four tiers with name, face, lip and ink'); }

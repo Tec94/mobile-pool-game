@@ -17,10 +17,10 @@ export const Mark = ({ id, size, ring }: { id: keyof typeof MARKS; size: number;
   <Pic uri={uriOf(`${id} ${ring ? 'ring' : ''}`, size, ring ? ringed(id, MARKS[id]) : MARKS[id])} w={size} />;
 // Piece, caseLayer and CaseArt: only the gallery uses them today; the rarity slot, drop tiles and the case reveal will.
 // No rarity: the plain cue piece; 0 to 3: the wild piece of that tier. ring: true = ringed in its own lip (a wild
-// piece: its tier's lip), a colour = ringed in that colour.
+// piece: its tier's lip, 6.4 wide to show outside its chalk keyline), a colour = ringed in that colour.
 export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; ring?: boolean | string }) => {
   const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], true) : piece();
-  return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring || ''}`, size, ring ? ringed('piece', parts, typeof ring === 'string' ? ring : r?.lip) : parts)} w={size} />;
+  return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring || ''}`, size, ring ? ringed('piece', parts, typeof ring === 'string' ? ring : r?.lip, r ? 6.4 : undefined) : parts)} w={size} />;
 };
 // The tier as four cue points, size pt wide (a 26 x 12 box): chalk on a dark plate, the tier's ink on its band.
 export const Points = ({ rarity, color, size = 26 }: { rarity: Rarity; color: string; size?: number }) =>

@@ -10,7 +10,7 @@ import { BLUE, CASES, GOLD } from './marks';
 // What a tile shows: a drop, or a level reached (display only: Drop is shared with the economy, so it stays as it is).
 export type TileDrop = Drop | { kind: 'level'; n: number };
 
-const LABEL = { coins: 'Coins', diamonds: 'Diamonds', xp: 'XP', chalk: 'Fresh Chalk', wild: 'Wild piece', cue: 'New cue', level: 'New level' } as const;
+const LABEL = { coins: 'Coins', diamonds: 'Diamonds', xp: 'XP', chalk: 'Fresh Chalk', wild: 'Wild piece', cue: 'New cue', level: '\u00a0' } as const; // a level tile: the ball carries the number, and the level row beside it says Level n
 const MARK = { coins: 'coin', diamonds: 'diamond', xp: 'xp', chalk: 'chalk' } as const;
 
 // A drop as a tile (proto5.src.html, dropTile): a dark slab on the lip of what it is (gold for coins, XP and a level,
@@ -31,11 +31,11 @@ export function DropTile({ drop: d, size }: { drop: TileDrop; size: 96 | 68 }) {
     : d.kind === 'wild' ? <Piece size={ic} rarity={rarity} /> : d.kind === 'level' ? <BallArt n={d.n} size={ic} />
     : d.kind === 'case' ? d.case && <CaseArt id={d.case} size={size - (big ? 14 : 8)} /> : art(isCue ? 1.2 : 1.1);
   const label = d.kind === 'piece' ? cue : d.kind === 'case' ? cs?.name ?? '' : LABEL[d.kind];
-  const count = d.kind === 'level' ? `Level ${d.n}` : isCue ? cue : `${d.kind === 'coins' || d.kind === 'xp' || d.kind === 'diamonds' ? '' : '×'}${num(d.n)}`;
+  const count = d.kind === 'level' ? 'Level up' : isCue ? cue : `${d.kind === 'coins' || d.kind === 'xp' || d.kind === 'diamonds' ? '' : '×'}${num(d.n)}`;
   // a cue's name is the count: at 96, 13 pt when longer than 10 letters; at 68, 13 pt would clip most names, so a long one
   // shrinks to the tile (Bricolage is about 0.6 em a letter), down to 10 pt
   const fs = !isCue ? (big ? 17 : 13) : big ? (cue.length > 10 ? 13 : 15) : Math.max(10, Math.min(13, (size - 2) / (0.6 * cue.length)));
-  const said = [d.kind === 'level' ? count : isCue ? `New cue, ${cue}` : d.kind === 'case' ? label : `${num(d.n)} ${d.kind === 'piece' ? `${cue} pieces` : label}`, R?.name].filter(Boolean).join(', ');
+  const said = [d.kind === 'level' ? `Level up, level ${d.n}` : isCue ? `New cue, ${cue}` : d.kind === 'case' ? label : `${num(d.n)} ${d.kind === 'piece' ? `${cue} pieces` : label}`, R?.name].filter(Boolean).join(', ');
   return (
     <Slab paint={[isCue ? CREAM[0] : DARK[0], lip]} lip={big ? 5 : 3} radius={big ? 5 : 3} style={{ width: size, height: big ? 119 : 80 }}
       face={[styles.face, { paddingTop: big ? 6 : 4, paddingBottom: big ? 21 : 15 }]} accessible accessibilityRole="text" accessibilityLabel={said}>

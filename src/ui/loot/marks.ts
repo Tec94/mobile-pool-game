@@ -1,4 +1,4 @@
-// The loot kit v5 (/mnt/project-files/loot-kit/proto/v5/kit.mjs): every mark as flat SVG path parts. Pure data, so
+// The loot kit v7 (/mnt/project-files/loot-kit/proto/v7/kit.mjs): every mark as flat SVG path parts. Pure data, so
 // src/ui/loot/marks.test.mjs and scripts/ball-frames.mjs read it; src/ui/loot/icons.tsx draws it.
 // A part = [d, fill (null = the colour asked for), stroke width (0 = filled), [dx, dy] shift, min size, max size]:
 // drawn when min <= size in pt < max.
@@ -67,7 +67,8 @@ export const points = (t: Rarity, col: string) =>
 export const UP: Part[] = [['M1.5 6.5 6 2l4.5 4.5', null, 2.6]];
 // On a light face (cream, gold) a mark's own lip is not enough: ringed() puts a darker ink all round it (3:1 or more).
 const EDGE = { coin: [DISC, GOLD_INK], diamond: [SIGHT, NAVY], chalk: [CUBE, NAVY], xp: [chev(0) + chev(13), GOLD_INK], piece: [pieceBar, '#6B4A22'] };
-export const ringed = (id: keyof typeof EDGE, parts: readonly Part[], lip = EDGE[id][1]): Part[] => [[EDGE[id][0], lip, 3.4], ...parts];
+// w: a wild piece has a chalk keyline of its own, so its ring is 6.4 wide to show outside it.
+export const ringed = (id: keyof typeof EDGE, parts: readonly Part[], lip = EDGE[id][1], w = 3.4): Part[] => [[EDGE[id][0], lip, w], ...parts];
 
 // Cue cases (the chests), seen from above in a 96 x 76 box (CASE). A cue case is long and thin: the body is 88 x 18.
 // It lies at y 40 to 58 with its handle on the long front edge; the open lid lies back above the hinge (y 16 to 34).
@@ -112,7 +113,7 @@ export function caseParts(id: CaseId): { inside: Part[]; base: Part[]; lid: Part
       ...(id === 'tour' ? [[rr(30, BY, 4, BH, 0), c.trim] as const, [rr(62, BY, 4, BH, 0), c.trim] as const] : []), // two bands
     ],
     // what holds it shut: the zip's pull (it runs along the zip) or two latches on the front edge (each flips up)
-    latch: id === 'soft' ? [[[rr(72, BY + BH - 5.4, 8, 6, 2), c.trim, 0, , 24]]]
+    latch: id === 'soft' ? [[[rr(73.5, BY + BH - 6.4, 5, 8, 1.6), c.trim, 0, , 24]]]
       : [id === 'tour' ? 15 : 24, id === 'tour' ? 74 : 65].map((x): Part[] => [[rr(x, BY + BH - 5, 7, 7, 1.5), INK, 0, , 24], [`M${x + 2} ${BY + BH - 1}h3`, id === 'tour' ? CREAM[0] : c.face, 1.4, , 48]]),
   };
 }
