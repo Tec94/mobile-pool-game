@@ -1,0 +1,67 @@
+// Cases (economy.json cases, generated into economy.ts CASES): what a case holds, rolled from the stash's seed and the
+// count opened, so the same case always holds the same things; the band a case opens at; buying one.
+import { rng } from '../ai/shot-ai.ts';
+import { hash } from '../daily/daily.ts';
+import { CUE_IDS, type CueId } from './cues.ts';
+import { CASES, CUE_LEVELS, LEVELS, type Slot } from './economy.ts';
+import { addPieces } from './levels.ts';
+import { levelOf, type Profile } from './profile.ts';
+import type { Cases, Stash } from './stash.ts';
+import type { CaseId, Drop, Rarity } from './loot.ts';
+
+// The band (1 to 5) of a player level, and so of the player.
+export const bandOf = (level: number) => CASES.bands.findIndex(b => level <= b.levels[1]) + 1; // the last band ends at the level cap
+export const playerBand = (p: Pick<Profile, 'xp'>) => bandOf(levelOf(p.xp).level);
+
+// A cue of a rarity, drawn by weight (cases.pick): never an Heirloom not owned; none (0) once its bank covers level 10,
+// so a piece more would pay coins (levels.ts addPieces). null = every weight is 0.
+function pick(p: Profile, s: Stash, r: Rarity, x: number): CueId | null {
+  const W = CASES.pick, w = CUE_IDS.filter(id => CUE_LEVELS[id].rarity === r).map(id => {
+    const owned = p.owned.includes(id);
+    return [id, id === 'heirloom' && !owned ? 0 : addPieces(s, id, 1, owned).coins ? W.stocked : owned ? W.owned : W.notOwned] as const;
+  });
+  let at = x * w.reduce((a, [, n]) => a + n, 0);
+  for (const [id, n] of w) if (n && (at -= n) < 0) return id;
+  return null;
+}
+
+// What case `id` holds, opened at `band` (a bought case: the player's band), or else the first held one at the band it
+// was earned in, and the cases after it: the count opened moves on, the held one is gone, a Tour Case moves its pity.
+// null = none held. The stash must have its seed (progress.ts draws it). The rolls (cases.seed.rule): mulberry32 seeded
+// with the hash of `${seed}:${case}:${opened}`, in slot order: coins, then per slot the rarity, the cue, the size.
+// Sizes (cases.sizeRule): pieces and wild pieces max(1, round(roll x size)), coins round(roll x size / 10) x 10, Fresh
+// Chalk and diamonds as rolled. Pieces of a rarity with no cue to take them pay coins at levels.maxedPieceCoins.
+// shortcut: each pick weighs the stash before this case, so two slots can fill the same cue past level 10 (the extra pays coins through addPieces).
+export function open(p: Profile, s: Stash, id: CaseId, band?: number): { drops: Drop[]; cases: Cases } | null {
+  const c = s.cases, held = c.held[id];
+  if (c.seed === null) throw new Error('open: the stash has no case seed');
+  if (band === undefined && !held.length) return null;
+  const at = band ?? held[0], size = CASES.bands[at - 1].size, r = rng(hash(`${c.seed}:${id}:${c.opened[id]}`));
+  const roll = ([a, b]: number[]) => a + Math.floor(r() * (b - a + 1)), scale = (n: number) => Math.max(1, Math.round(n * size));
+  let legend = false;
+  const pieces = (rarity: Rarity, range: number[]): Drop => {
+    const cue = pick(p, s, rarity, r()), n = scale(roll(range));
+    legend ||= rarity === 3;
+    return cue ? { kind: 'piece', id: cue, n, rarity } : { kind: 'coins', n: n * LEVELS.maxedPieceCoins[rarity] };
+  };
+  const slot = (t: Slot): Drop => {
+    if (t.kind === 'coins') return { kind: 'coins', n: Math.round(roll(t.range) * size / 10) * 10 };
+    if (t.kind === 'pieces') {
+      const odds = t.odds[at - 1], x = r() * 100;
+      let rarity = odds.findIndex((_, i) => x < odds.slice(0, i + 1).reduce((a, b) => a + b, 0)) as Rarity;
+      if (rarity < 0) rarity = odds.findLastIndex(o => o > 0) as Rarity; // a sum a hair under 100
+      if (t.sure && c.dry >= CASES.pity - 1) rarity = 3;
+      return pieces(rarity, t.stack[rarity]);
+    }
+    let x = r() * 100;
+    const b = t.table.find(row => (x -= row.p) < 0) ?? t.table[t.table.length - 1];
+    if (b.give === 'pieces') return pieces(b.rarity!, b.range);
+    if (b.give === 'wild') { legend ||= b.rarity === 3; return { kind: 'wild', rarity: b.rarity!, n: scale(roll(b.range)) }; }
+    return { kind: b.give, n: roll(b.range) };
+  };
+  const drops = CASES[id].slots.map(slot);
+  return {
+    drops,
+    cases: { ...c, opened: { ...c.opened, [id]: c.opened[id] + 1 }, held: band === undefined ? { ...c.held, [id]: held.slice(1) } : c.held, dry: id === 'tour' ? (legend ? 0 : c.dry + 1) : c.dry },
+  };
+}

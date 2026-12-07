@@ -1,0 +1,87 @@
+// Run: npm test   (cases: seeded contents, bands, pity, the cue pick, buying, and give's drops)
+import assert from 'node:assert';
+import test from 'node:test';
+import { bandOf, open, playerBand } from './cases.ts';
+import { CASES, LEVELS } from './economy.ts';
+import { CUE_IDS } from './cues.ts';
+import { CUE_LEVELS } from './economy.ts';
+import { readStash } from './stash.ts';
+import { NEW } from './profile.ts';
+
+const at = (o = {}) => readStash(JSON.stringify(o)), seeded = (o = {}) => at({ ...o, cases: { seed: 7, ...o.cases } });
+
+test('the same seed and opened count give the same contents, in slot order', () => {
+  const s = seeded({ cases: { opened: { hard: 3 } } }), a = open(NEW, s, 'hard', 2);
+  assert.deepStrictEqual(open(NEW, s, 'hard', 2), a, 'opened again before the save: the same case');
+  assert.deepStrictEqual(a.drops.map(d => d.kind)[0], 'coins', 'coins come first');
+  assert.strictEqual(a.drops.length, 4, 'one drop per slot');
+  assert.strictEqual(a.cases.opened.hard, 4, 'and the count moves on');
+  assert.notDeepStrictEqual(open(NEW, { ...s, cases: a.cases }, 'hard', 2).drops, a.drops, 'the next one holds other things');
+  assert.notDeepStrictEqual(open(NEW, seeded({ cases: { seed: 8, opened: { hard: 3 } } }), 'hard', 2).drops, a.drops, 'another seed, other things');
+});
+
+// n cases of a kind opened one after another (each at the band given, or the held one's), the stash moving on as a save would.
+function run(p, s, id, n, band) {
+  const out = [];
+  for (let i = 0; i < n; i++) { const o = open(p, s, id, band); out.push(o); s = { ...s, cases: o.cases }; }
+  return out;
+}
+
+test('a held case opens at the band it was earned in; a bought one at the player\'s band', () => {
+  const s = seeded({ cases: { held: { soft: [5, 1] } } }), o = open(NEW, s, 'soft');
+  assert.deepStrictEqual(o.drops, open(NEW, s, 'soft', 5).drops, 'the first held case: band 5, whatever the player\'s band now');
+  assert.notDeepStrictEqual(o.drops, open(NEW, s, 'soft', 1).drops, 'not band 1');
+  assert.deepStrictEqual(o.cases.held.soft, [1], 'and it is no longer held');
+  assert.deepStrictEqual(open(NEW, s, 'soft', 3).cases.held.soft, [5, 1], 'a bought case leaves the held ones');
+  assert.strictEqual(open(NEW, seeded(), 'soft'), null, 'none held: nothing to open');
+  assert.throws(() => open(NEW, at({ cases: { held: { soft: [1] } } }), 'soft'), /seed/, 'no seed drawn: the caller must draw it first');
+  assert.deepStrictEqual(CASES.bands.map(b => [bandOf(b.levels[0]), bandOf(b.levels[1])]), CASES.bands.map((_, i) => [i + 1, i + 1]), 'each band from its first level to its last');
+  assert.deepStrictEqual([playerBand(NEW), playerBand({ xp: 1e9 })], [1, CASES.bands.length], 'a new player is band 1, the cap the last band');
+});
+
+test('every amount follows cases.sizeRule; Fresh Chalk and diamonds are not scaled', () => {
+  for (const id of ['soft', 'hard', 'tour']) for (let band = 1; band <= CASES.bands.length; band++) {
+    const size = CASES.bands[band - 1].size, slots = CASES[id].slots;
+    for (const { drops } of run(NEW, seeded(), id, 150, band)) drops.forEach((d, i) => {
+      const t = slots[i], ins = (n, [a, b], f) => { for (let k = a; k <= b; k++) if (f(k) === n) return true; return false; };
+      const piece = d.kind === 'piece' || d.kind === 'wild', scaled = k => Math.max(1, Math.round(k * size));
+      if (t.kind === 'coins') assert.ok(ins(d.n, t.range, k => Math.round(k * size / 10) * 10), `${id} ${band} coins ${d.n}`);
+      else if (t.kind === 'pieces' && piece) assert.ok(ins(d.n, t.stack[d.rarity], scaled), `${id} ${band} pieces ${d.n}`);
+      else if (t.kind === 'bonus') {
+        const rows = t.table.filter(r => (r.give === 'pieces' ? 'piece' : r.give) === d.kind && (r.rarity === undefined || r.rarity === d.rarity));
+        assert.ok(rows.some(r => ins(d.n, r.range, piece ? scaled : k => k)), `${id} ${band} bonus ${d.kind} ${d.n}`);
+      }
+    });
+  }
+});
+
+test('a Tour Case\'s sure slot is never under Epic, and Legendary after pity - 1 with none; a Legendary piece resets the count', () => {
+  const sure = CASES.tour.slots.findIndex(t => t.sure), legend = drops => drops.some(d => d.rarity === 3);
+  let s = seeded(), dry = 0, forced = 0;
+  for (let i = 0; i < 400; i++) {
+    const o = open(NEW, s, 'tour', 1 + (i % 5));
+    assert.ok(o.drops[sure].rarity >= 2, 'Epic or better');
+    if (dry === CASES.pity - 1) { assert.strictEqual(o.drops[sure].rarity, 3, `after ${dry} with no Legendary: Legendary`); forced++; }
+    dry = legend(o.drops) ? 0 : dry + 1;
+    assert.strictEqual(o.cases.dry, dry, 'the count: reset by any Legendary piece, else one more');
+    s = { ...s, cases: o.cases };
+  }
+  assert.ok(forced > 0, 'the pity was reached');
+  assert.strictEqual(open(NEW, seeded({ cases: { dry: 9 } }), 'soft', 1).cases.dry, 9, 'other cases leave the count');
+});
+
+test('the cue pick: never an Heirloom not owned, never a cue whose bank covers level 10; none left pays coins', () => {
+  const legendaries = CUE_IDS.filter(id => CUE_LEVELS[id].rarity === 3), full = id => LEVELS.unlockPieces[3] + LEVELS.piecesToLevel[3].reduce((a, b) => a + b, 0);
+  const got = s => new Set(run(NEW, s, 'tour', 200, 5).flatMap(o => o.drops.filter(d => d.kind === 'piece' && d.rarity === 3).map(d => d.id)));
+  const all = got(seeded());
+  assert.ok(!all.has('heirloom'), 'no Heirloom piece while it is not owned');
+  assert.deepStrictEqual([...all].sort(), legendaries.filter(id => id !== 'heirloom').sort(), 'every other Legendary can come');
+  assert.ok(got(seeded()).size && [...run({ ...NEW, owned: ['house', 'heirloom'] }, seeded(), 'tour', 200, 5)].some(o => o.drops.some(d => d.id === 'heirloom')), 'an owned Heirloom can');
+  const stocked = legendaries[0];
+  assert.ok(!got(seeded({ pieces: { [stocked]: full(stocked) } })).has(stocked), 'a cue with every piece it can take: weight 0');
+  const pieces = Object.fromEntries(legendaries.map(id => [id, full(id)]));
+  const coins = run(NEW, seeded({ pieces }), 'tour', 50, 5).flatMap(o => o.drops.filter((d, i) => i > 0 && d.kind === 'coins'));
+  assert.ok(coins.length, 'every Legendary stocked: its pieces come as coins');
+  for (const d of coins) assert.strictEqual(d.n % LEVELS.maxedPieceCoins[3], 0, `at ${LEVELS.maxedPieceCoins[3]} a piece`);
+  assert.ok(run(NEW, seeded({ pieces }), 'tour', 50, 5).every(o => !o.drops.some(d => d.kind === 'piece' && d.rarity === 3)), 'and no Legendary piece');
+});
