@@ -113,3 +113,22 @@ test('the page loads when events cannot be written', async () => {
   const env = { ...fresh(), DB: undefined, ELIMIT: undefined };
   assert.equal(await (await get(env, '/')).text(), 'page');
 });
+test('the web game\'s funnel posts what the endpoint stores: its steps with the tab\'s Ref and the load\'s id; the apps post nothing', async () => {
+  const env = fresh(), sent = [], was = globalThis.fetch;
+  Object.assign(globalThis, { document: {}, location: { search: '' }, sessionStorage: { getItem: k => (k === 'ref' ? 'bio' : null) }, fetch: async (url, init) => { sent.push([url, init]); return new Response(null, { status: 204 }); } });
+  try {
+    const { funnel } = await import('../../src/account/funnel.ts');
+    for (const k of ['load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel']) funnel(k);
+    assert.ok(sent.every(([url, init]) => url === '/api/e' && init.method === 'POST' && init.keepalive));
+    for (const [, init] of sent.slice(0, 5)) assert.equal((await beacon(env, init.body)).status, 204);
+    for (const [, init] of sent.slice(5)) assert.equal((await beacon(env, init.body, { 'cf-connecting-ip': 'b' })).status, 204); // 6 posts a minute from one address
+    const rows = events(env);
+    assert.deepEqual(rows.map(r => [r.name, r.k, r.v, r.ref]), ['load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel'].map(k => ['game', k, null, 'bio']));
+    assert.ok(/^[0-9a-f-]{36}$/.test(rows[0].pid) && rows.every(r => r.pid === rows[0].pid));
+    await beacon(env, { e: [['game', 'quit']] }, { 'cf-connecting-ip': 'c' });
+    assert.equal(events(env).length, 8);
+    delete globalThis.document; sent.length = 0;
+    (await import('../../src/account/funnel.ts?app')).funnel('load'); // React Native has no document
+    assert.equal(sent.length, 0);
+  } finally { globalThis.fetch = was; delete globalThis.document; delete globalThis.location; delete globalThis.sessionStorage; }
+});
