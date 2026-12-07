@@ -62,3 +62,7 @@ test('os.js runs in <head> before the stylesheet', () => {
   assert.ok(head.includes('<script src="/os.js"></script>'));
   assert.ok(head.indexOf('/os.js') < head.indexOf('/style.css'));
 });
+test('the close offers the free match first, Buy second', () => {
+  const close = page.match(/<section class="last"[\s\S]*?<\/section>/)[0];
+  assert.match(close, /<a class="slab go gold" href="\/play\/"><b>Play free now<\/b><\/a>\s*<a class="slab go buy" href="\/play\/\?checkout">/);
+});
