@@ -22,7 +22,7 @@ export const BUMP = 140; // a mark that takes a hit: scale 1.15 to 1
 // level = a level row is shown; up = it levels up; tiles = drop tiles, the level tile last when levelTile.
 export function results({ win, rows, level, up, tiles, levelTile, reduced }: { win: boolean; rows: number; level: boolean; up: boolean; tiles: number; levelTile: boolean; reduced: boolean }) {
   const sheet = { at: 0, d: 180 };
-  if (!win) return { kind: 'quiet', sheet, slab: { at: 0, d: 200 }, dead: 250, end: 200, beats: [] as Beat[] } as const;
+  if (!win) return { kind: 'quiet', sheet, slab: reduced ? null : { at: 0, d: 200 }, dead: 250, end: 200, beats: [] as Beat[] } as const; // reduced: the sheet's fade only
   if (reduced) return { kind: 'calm', sheet, dead: 350, end: 180, beats: [{ at: up ? 180 : 100, kind: up ? 'success' : 'medium' }] as Beat[] } as const; // one fade, end values
   const land = 180, slab = { at: land - 150, d: 150 };
   const deal = Array.from({ length: rows + 1 + (level ? 1 : 0) }, (_, i) => 200 + i * 60), dealD = 180; // rows, total, level: 60 ms apart
@@ -40,7 +40,7 @@ export function results({ win, rows, level, up, tiles, levelTile, reduced }: { w
 
 // The case reveal. tiers = the drops in the order they deal (lowest tier first, a new cue last): each one's rarity
 // (-1 = none) and whether it is a new cue. Soft is the quiet case, Tour the loud one.
-export type Deal = { rarity: number; cue: boolean };
+type Deal = { rarity: number; cue: boolean };
 export const LIFT = { rise: 200, show: 60, drop: 90, gap: 80, wait: 300 }; // a tile: 200 ms up to 14 pt over its slot, 90 ms down; the best waits 300 ms
 export const CUE = { rise: 200, hold: 650, glide: 950, end: 1040, heavy: 150 }; // a new cue: up to 1.3x by 200, held to 650, over its slot by 950, down by 1040
 export const DIM = [0, 0.16, CUE.hold / CUE.end, CUE.glide / CUE.end, 1]; // the others dim to 50% while a new cue is shown
@@ -49,20 +49,20 @@ export function reveal({ id, tiers, reduced }: { id: 'soft' | 'hard' | 'tour'; t
   const land = { d: 150, show: 30 }, shake = soft ? null : { at: land.d + 60, d: 340 };
   const latch = soft ? land.d + 80 : shake!.at + shake!.d + 20, lid = { at: latch + (soft ? 220 : 180), d: 100 }, inside = { at: lid.at + 95, d: 170 };
   const impact = lid.at + 165, deal = lid.at + 190; // the lid all but flat 70 ms into its fall back
-  const latches = soft ? [{ at: latch, d: 200, gone: latch + 200 }] : [0, 1].map(i => ({ at: latch + i * 60, d: 110, gone: latch + i * 60 + 110 })); // gone: a 20 ms fade
+  const latches = soft ? [{ at: latch, d: 200, gone: latch + 200, fade: 20 }] : [0, 1].map(i => ({ at: latch + i * 60, d: 110, gone: latch + i * 60 + 110, fade: 20 })); // gone: a 20 ms fade from there
   const RS = 120, fadeD = 150; // reduced: the shut case is seen 120 ms, then shut and open cross-fade
   const tiles = tiers.map((d, i) => {
-    const last = n > 1 && i === n - 1, best = last && top >= 2, cue = last && d.cue;
+    const last = i === n - 1, cue = last && d.cue, best = last && (top >= 2 || cue); // the best: last, and Epic or better or a new cue
     const at = reduced ? RS + fadeD + i * 40 + (best ? 80 : 0) : deal + i * LIFT.gap + (best ? LIFT.wait : 0);
     const hit = reduced ? at : at + (cue ? CUE.end : LIFT.rise + LIFT.drop);
     return { at, hit, best, cue, show: reduced ? 120 : LIFT.show, success: best ? (reduced ? at + (cue ? 450 : 60) : hit) : -1, heavy: cue ? at + (reduced ? 60 : CUE.heavy) : -1 };
   });
   const cue = tiles.find(t => t.cue), dim = cue ? { at: cue.at, d: reduced ? 500 : CUE.end } : null;
-  const lastAt = RS + fadeD + (n - 1) * 40 + (top >= 2 ? 80 : 0), lastHit = Math.max(deal, ...tiles.map(t => t.hit));
+  const lastAt = tiles[n - 1]?.at ?? RS + fadeD, lastHit = Math.max(deal, ...tiles.map(t => t.hit));
   const lit = reduced ? lastAt + (tiers[n - 1]?.cue ? 530 : 140) : lastHit + 120, light = 160; // Claim lights, and is live from the first frame of it; 80 ms clear of a Success
   const beats: Beat[] = [{ at: reduced ? RS + 60 : impact, kind: 'medium' }, ...tiles.filter(t => t.cue).map(t => ({ at: t.heavy, kind: 'heavy' as const })), ...tiles.filter(t => t.best).map(t => ({ at: t.success, kind: 'success' as const }))];
   const end = reduced ? Math.max(RS + fadeD, ...tiles.map(t => t.at + t.show), dim ? dim.at + dim.d : 0)
-    : Math.max(lid.at + lid.d, inside.at + inside.d, id === 'tour' ? impact + DUST.d : 0, shake ? shake.at + shake.d : 0, land.d + PRESS.d, ...latches.map(l => l.gone + 20),
+    : Math.max(lid.at + lid.d, inside.at + inside.d, id === 'tour' ? impact + DUST.d : 0, shake ? shake.at + shake.d : 0, land.d + PRESS.d, ...latches.map(l => l.gone + l.fade),
       ...tiles.map(t => t.hit + (t.best ? DUST.d : PRESS.d)), dim ? dim.at + dim.d : 0);
   return { id, reduced, n, top, land, shake, latches, lid, inside, impact, deal, RS, fadeD, tiles, dim, lit, light, beats, end } as const;
 }
@@ -72,5 +72,5 @@ export function reveal({ id, tiers, reduced }: { id: 'soft' | 'hard' | 'tour'; t
 export function claim({ fly, reduced }: { fly: boolean[]; reduced: boolean }) {
   const out = { at: 0, d: 150 }, bump = 160, count = reduced ? 0 : 300; // reduced: the wallet takes its end value at once
   const tiles = fly.map((f, i) => f && !reduced ? { at: i * 40, d: 280, gone: i * 40 + 240, arrive: 260 + i * 40 } : { at: 0, d: out.d, gone: 0, arrive: f ? 0 : -1 });
-  return { out, bump, count, tiles, end: 600 } as const;
+  return { out, bump, count, tiles, end: Math.max(600, ...tiles.map(t => t.arrive + count)) } as const; // over when the last count is
 }

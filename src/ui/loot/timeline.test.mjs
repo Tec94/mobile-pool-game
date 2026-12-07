@@ -28,6 +28,7 @@ const rising = (xs, name) => xs.forEach((x, i) => i && assert.ok(x > xs[i - 1], 
   assert.deepStrictEqual(results({ win: true, rows: 1, level: false, up: false, tiles: 0, levelTile: false, reduced: true }).beats, [{ at: 100, kind: 'medium' }], 'else the impact at 100');
   const q = results({ win: false, rows: 2, level: true, up: false, tiles: 0, levelTile: false, reduced: false });
   assert.deepStrictEqual([q.slab, q.dead, q.beats.length], [{ at: 0, d: 200 }, 250, 0], 'quiet: the slab 200 ms, live at 250, no haptic');
+  assert.strictEqual(results({ win: false, rows: 0, level: false, up: false, tiles: 0, levelTile: false, reduced: true }).slab, null, 'reduced quiet: the slab does not move');
   ok('reduced and quiet results'); }
 { assert.ok(!('drop' in CURVE), 'a drop is a fall: one gravity curve for falls');
   assert.deepStrictEqual([relight(0, false), relight(0, true), relight(30, true), relight(50, false), relight(120, false)], [90, 90, 110, 90, 120],
@@ -36,7 +37,7 @@ const rising = (xs, name) => xs.forEach((x, i) => i && assert.ok(x > xs[i - 1], 
 const LOOT = { soft: [[-1, false], [0, false], [1, false]], hard: [[-1, false], [-1, false], [1, false], [2, false]], tour: [[-1, false], [-1, false], [2, false], [3, false], [3, true]] };
 const tiers = id => LOOT[id].map(([rarity, cue]) => ({ rarity, cue }));
 { const s = reveal({ id: 'soft', tiers: tiers('soft'), reduced: false }), h = reveal({ id: 'hard', tiers: tiers('hard'), reduced: false }), t = reveal({ id: 'tour', tiers: tiers('tour'), reduced: false });
-  assert.strictEqual(s.shake, null, 'Soft does not shake'); assert.deepStrictEqual(s.latches, [{ at: 230, d: 200, gone: 430 }], 'the zip pull runs from 230');
+  assert.strictEqual(s.shake, null, 'Soft does not shake'); assert.deepStrictEqual(s.latches, [{ at: 230, d: 200, gone: 430, fade: 20 }], 'the zip pull runs from 230');
   assert.deepStrictEqual([s.lid.at, s.impact, s.deal], [450, 615, 640]); assert.deepStrictEqual([s.lid.at + 95 + 170], [715], 'Soft lid flat at 715');
   assert.deepStrictEqual(h.shake, { at: 210, d: 340 }); assert.deepStrictEqual(h.latches.map(l => l.at), [570, 630]);
   assert.deepStrictEqual([h.lid.at, h.inside.at + h.inside.d, h.impact, h.deal], [750, 1015, 915, 940], 'Hard lid flat at 1,015');
@@ -58,8 +59,20 @@ const tiers = id => LOOT[id].map(([rarity, cue]) => ({ rarity, cue }));
   for (const x of [t, h]) assert.ok(x.lit >= Math.max(...x.beats.map(b => b.at)) + 80, `${x.id}: Claim lights 80 ms clear of the last haptic`);
   assert.deepStrictEqual(t.dim, { at: 510, d: 500 });
   ok('reduced reveal'); }
+{ const one = (tiers, reduced = false) => reveal({ id: 'soft', tiers: tiers.map(([rarity, cue]) => ({ rarity, cue })), reduced });
+  const rare = one([[-1, false], [0, false], [1, true]]);
+  assert.ok(rare.tiles[2].best && rare.tiles[2].at === rare.tiles[1].at + 80 + 300, 'a Rare new cue last is the best: it waits 300 ms');
+  assert.deepStrictEqual(rare.beats.filter(b => b.kind === 'success'), [{ at: rare.tiles[2].hit, kind: 'success' }], 'and lands with the Success');
+  assert.ok(one([[2, false]]).tiles[0].best && one([[3, true]]).tiles[0].best, 'a single Epic or new cue is the best');
+  assert.ok(!one([[1, false]]).tiles[0].best && !one([[1, false]]).beats.some(b => b.kind === 'success'), 'a single Rare piece is not');
+  const none = one([]), noneR = one([], true);
+  assert.ok(Number.isFinite(none.lit) && none.lit > none.lid.at && Number.isFinite(noneR.lit), 'no drops: Claim lights after the lid');
+  ok('the best drop: a new cue of any tier, a single drop'); }
 { const c = claim({ fly: [true, true, false, false, false], reduced: false });
   assert.deepStrictEqual(c.tiles[1], { at: 40, d: 280, gone: 280, arrive: 300 }, 'a flight: 280 ms, gone in its last 40, the chip counts as it arrives');
   assert.deepStrictEqual(c.tiles[2], { at: 0, d: 150, gone: 0, arrive: -1 }); assert.strictEqual(c.end, 600);
   assert.strictEqual(claim({ fly: [true], reduced: true }).count, 0, 'reduced: the wallet at its end value at once');
+  for (const fly of [[false, false, true], [false, false, false, true, true], [true, true, true, true, true]]) { const x = claim({ fly, reduced: false });
+    assert.ok(x.tiles.every(t => t.arrive + x.count <= x.end), `every count ends by the claim's end (${fly})`); }
+  assert.strictEqual(claim({ fly: [false, false, true], reduced: false }).end, 640, 'a coin tile at index 2 counts to 640');
   ok('claim'); }
