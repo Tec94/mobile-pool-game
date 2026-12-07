@@ -51,7 +51,7 @@ export const MARKS = { coin, diamond, chalk, xp };
 // A wild piece (any cue of a tier) takes the tier's colours and two more signs that are not colour: a chalk keyline
 // all round it and a chalk band where the plain piece has a dark one.
 const pieceBar = poly([5.76, 33.76], [11.42, 32.34], [10.71, 36.59], [16.01, 35.53], [15.65, 40.83], [42.24, 14.24], [33.76, 5.76]);
-export const MAPLE = ['#E3BE85', '#B08A52'] as const;
+const MAPLE = ['#E3BE85', '#B08A52'] as const;
 export const piece = ([face, lip]: readonly [string, string] = MAPLE, wild = false): Part[] => [
   [pieceBar, lip, 0, D], ...(wild ? [[pieceBar, PEARL, 3] as const] : []), [pieceBar, face],
   [poly([14.16, 25.36], [19.76, 19.76], [28.24, 28.24], [22.64, 33.84]), wild ? PEARL : C.sight, 0, , 14],
@@ -59,7 +59,7 @@ export const piece = ([face, lip]: readonly [string, string] = MAPLE, wild = fal
 ];
 // The tier as four cue points (the spear inlays of a butt) in a 26 x 12 box: tier + 1 filled, the rest outlines at 70%.
 // Colour is never the only sign of a tier: this is the other. col (#RRGGBB) = chalk on a dark plate, the tier's ink on
-// a band of its colour. From the design page (proto5.src.html), not kit.mjs.
+// a band of its colour. From the design page, not kit.mjs.
 const spear = (i: number) => `M${i * 7 + 2.5} .8 ${i * 7 + 4.6} 11.4H${i * 7 + .4}z`;
 export const points = (t: Rarity, col: string) =>
   [0, 1, 2, 3].flatMap((i): Part[] => i <= t ? [[spear(i), col], [spear(i), col, 0.9]] : [[spear(i), col + 'B3', 0.9]]);

@@ -13,7 +13,7 @@ export type TileDrop = Drop | { kind: 'level'; n: number };
 const LABEL = { coins: 'Coins', diamonds: 'Diamonds', xp: 'XP', chalk: 'Fresh Chalk', wild: 'Wild piece', cue: 'New cue', level: '\u00a0' } as const; // a level tile: the ball carries the number, and the level row beside it says Level n
 const MARK = { coins: 'coin', diamonds: 'diamond', xp: 'xp', chalk: 'chalk' } as const;
 
-// A drop as a tile (proto5.src.html, dropTile): a dark slab on the lip of what it is (gold for coins, XP and a level,
+// A drop as a tile (the design page's dropTile): a dark slab on the lip of what it is (gold for coins, XP and a level,
 // blue for Diamonds and chalk, the case's face for a case, the tier's lip for a piece, a wild piece and a cue), the mark,
 // the count and the name. A cue is a cream tile. A drop with a tier gets a band in its colour with its points. One grid
 // for every tile: the mark in the space on top, then the count and the name on fixed lines over the band zone, so a row
@@ -41,8 +41,8 @@ export function DropTile({ drop: d, size, zoom: z = 1, move }: { drop: TileDrop;
     <Slab paint={[isCue ? CREAM[0] : DARK[0], lip]} lip={(big ? 5 : 3) * z} radius={(big ? 5 : 3) * z} style={{ width: size * z, height: (big ? 119 : 80) * z }} move={move}
       face={[styles.face, { paddingTop: (big ? 6 : 4) * z, paddingBottom: (big ? 21 : 15) * z, paddingHorizontal: z }]} accessible accessibilityRole="text" accessibilityLabel={said}>
       <View style={styles.mark}>{mark}</View>
-      <Txt numberOfLines={1} style={[styles.count, { color: isCue ? C.ink : C.chalk, fontSize: fs * z, lineHeight: (big ? 19 : 14) * z }, !big && count.length > 8 && { letterSpacing: -0.4 * z }]}>{count}</Txt>
-      <Txt numberOfLines={1} style={[styles.label, { color: isCue ? C.ink : C.chalk, fontSize: 11 * z, lineHeight: 13 * z }, label.length > 10 && { letterSpacing: -0.3 * z }]}>{label}</Txt>
+      <Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.count, { color: isCue ? C.ink : C.chalk, fontSize: fs * z, lineHeight: (big ? 19 : 14) * z }, !big && count.length > 8 && { letterSpacing: -0.4 * z }]}>{count}</Txt>
+      <Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.label, { color: isCue ? C.ink : C.chalk, fontSize: 11 * z, lineHeight: 13 * z }, label.length > 10 && { letterSpacing: -0.3 * z }]}>{label}</Txt>
       {R && rarity !== undefined && <View style={[styles.band, { height: (big ? 16 : 12) * z, backgroundColor: R.face }]}><Points rarity={rarity} color={R.ink} size={22 * z} /></View>}
     </Slab>
   );
