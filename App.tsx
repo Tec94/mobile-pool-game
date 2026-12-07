@@ -64,8 +64,8 @@ function Root({ full }: { full: boolean }) {
   };
   const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
-  // The web's quick match result offers the whole game, as the old one-match demo did: the paywall, then Home.
-  const more = Platform.OS === 'web' && !full ? () => { gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
+  // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
+  const more = !full ? () => { gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
   const [learnFile] = useState(loadDone), [done, setDone] = useState(learnFile.data), [lesson, setLesson] = useState(0);
   const learn = (i: number) => open({ lesson: i }, () => { setLesson(i); show('lesson'); });
   const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
