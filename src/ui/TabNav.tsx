@@ -34,9 +34,11 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
     return (
       <Slab key={id} paint={on ? DARK : OFF} lip={on ? 4 : 0} radius={4} onPress={() => { if (!on) { feel(Haptics.selectionAsync); go(id); } }}
         accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={mark ? `${name}, a case to open` : name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
-        <View style={!on && styles.dim}><TabIcon id={icon} size={24} color={C.chalk} /></View>
+        <View>
+          <View style={!on && styles.dim}><TabIcon id={icon} size={24} color={C.chalk} /></View>
+          {mark && <View style={styles.dot} />}
+        </View>
         <Txt numberOfLines={1} style={[styles.label, !on && styles.dim]}>{name}</Txt>
-        {mark && <View style={styles.dot} />}
       </Slab>
     );
   });
@@ -65,5 +67,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   label: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk },
   dim: { opacity: 0.6 },
-  dot: { position: 'absolute', top: 7, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: CREAM[0] },
+  dot: { position: 'absolute', top: -3, right: -7, width: 8, height: 8, borderRadius: 4, backgroundColor: CREAM[0] }, // at the icon's corner, so it reads on a tab with no face too
 });
