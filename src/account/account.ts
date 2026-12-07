@@ -72,8 +72,9 @@ const shaped = (b: any): b is { rev: number; data: Bundle } => !!b && Number.isS
 // The kind the game reads (src/progress/jsonfile.ts good): the lessons are a list, the rest objects.
 const fits = (k: string, t: string) => { try { const o = JSON.parse(t); return !!o && typeof o === 'object' && Array.isArray(o) === (k === 'learn'); } catch { return false; } };
 
-// A stash born here while linked, not yet met with the server's (src/progress/stash.ts wait).
-const waits = (t: string | null) => t !== null && readStash(t).wait;
+// A stash born here while linked, not yet met with the server's (src/progress/stash.ts wait). No file waits too: boot marks
+// that wait in memory only (src/progress.ts), so the first pull, same rev too, must end it.
+const waits = (t: string | null) => t === null || readStash(t).wait;
 // The losing bundle goes to <name>.lost.json as one set (.bak is overwritten by the next save, so it is no backup). Decided
 // once: none of it when the .lost there already has more XP, so a bigger earlier loss is kept. false = a write failed.
 function lose(b: Bundle, io: Io) {
