@@ -166,3 +166,8 @@ CREATE TABLE IF NOT EXISTS accuracy (pid TEXT PRIMARY KEY, shots INTEGER NOT NUL
 -- identifier kept), or a login's provider ('apple', 'google', 'email') with its subject. A player whose id, or a login of
 -- it, is here is refused online play and the boards (worker.js banned). at = ms since 1970.
 CREATE TABLE IF NOT EXISTS bans (kind TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, key)) WITHOUT ROWID;
+-- costs, accuracy and bans are not on the live DB yet: run this file as above before deploying the worker that writes
+-- them. Until then the cron's guard fails (the run is marked failed, the queues keep their state), a ranked result is not
+-- written (its alarm tries again every 10 s), and every hello, invite and score answers 503 or down (they look up bans).
+-- shortcut: account deletion (#259) must also delete the player's accuracy row (by pid). Whether a ban outlives a deleted
+-- account (its rows hold the secret id and the login's subject, an email address for email logins) is #259's call.

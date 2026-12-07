@@ -56,10 +56,11 @@ export function aimOf(m: Setup, log: Step[], times: [number, number][] = []): [A
 
 // The flag rule's thresholds. The repo is public, so these are safe defaults only: the match server reads the real ones
 // from the FLAG_RULE secret (JSON, any of these keys), and a person reviews every flag (npm run flags in site/).
-// pots, miss: at least pots clean pots, their mean miss under miss mm (Legend, the best AI tier a player meets, misses
-// by MISS_LEGEND mm on average: accuracy.calib.mjs). times, quick, even: at least times decisions, their mean under quick
-// s or their spread (standard deviation) under even s.
-export const RULE = { pots: 50, miss: 2, times: 50, quick: 1, even: 0.25 };
+// pots, miss: at least pots clean pots, their mean miss under miss mm. On 400 seeded tables (accuracy.calib.mjs) Legend,
+// the best AI tier a player meets, missed by 5.7 mm on average (355 pots, median 3.7) and the Chinese Masters, aim all but
+// perfect, by 3.1 (298 pots, median 1.5): the default is under both. times, quick, even: at least times decisions, their
+// mean under quick s or their spread (standard deviation) under even s.
+export const RULE = { pots: 50, miss: 3, times: 50, quick: 1, even: 0.25 };
 export type Rule = typeof RULE;
 // RULE with what json sets over it; a key that is not RULE's or not a number is left out, and JSON that does not parse
 // to an object is no override at all.

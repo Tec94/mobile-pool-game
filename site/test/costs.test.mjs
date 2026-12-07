@@ -33,8 +33,9 @@ const call = async (env, path, body) => (await worker.fetch(new Request(`https:/
 const hello = id => ({ t: 'hello', v: PROTOCOL, golden: GOLDEN, id });
 const say = (ws, m) => ws.send(JSON.stringify(m));
 const msgs = ws => ws.got.filter(s => s !== 'pong').map(s => JSON.parse(s)).filter(m => m.t !== 'clock');
-// GraphQL's answer for this usage, one group a dataset (no dimensions asked).
-const answer = (u = {}) => ({ data: { viewer: { accounts: [{ w: [{ sum: { requests: u.requests ?? 0, cpuTimeUs: 0 } }], o: [{ sum: { requests: 0 } }],
+// GraphQL's answer for this usage, one group a dataset (no dimensions asked). messages = Durable Object requests as the
+// analytics count them, every WebSocket message one.
+const answer = (u = {}) => ({ data: { viewer: { accounts: [{ w: [{ sum: { requests: u.requests ?? 0, cpuTimeUs: 0 } }], o: [{ sum: { requests: u.messages ?? 0 } }],
   p: [{ sum: { duration: 0, rowsRead: 0, rowsWritten: 0 } }], d: [{ sum: { rowsRead: 0, rowsWritten: 0 } }] }] } } });
 // Mid-December: 50 M requests projects to $33.20, 25 M to $17.60, 1 M to the $5 base.
 const MID = Date.parse('2026-12-16T00:00:00Z'), OVER = { requests: 50e6 }, ALERTED = { requests: 25e6 }, LOW = { requests: 1e6 };
@@ -95,7 +96,9 @@ test('while the queues are paused a friend invite is made, taken and played', as
 test('past $15 one email goes to support, once a month for each line crossed; the projection is kept a row a day', async t => {
   const s = await setup(t, ALERTED), DAY = 864e5;
   await s.cron();
+  await s.cron(); // the same day's cron again (a retry)
   assert.equal(s.mail.length, 1);
+  assert.deepEqual(msgs(await s.join(A)), [], 'an alert alone pauses nothing');
   assert.equal(s.mail[0].to, 'support@runout.win');
   assert.match(s.mail[0].subject, /\$17\.60/);
   await s.cron(MID + DAY);
@@ -120,6 +123,13 @@ test('ALERT_TO sends the alert elsewhere; a failed send is tried again the next 
   s.env.EMAIL.send = send;
   await s.cron(MID + 864e5);
   assert.deepEqual(s.mail.map(m => m.to), ['jack@example.com']);
+});
+
+test('Durable Object requests are billed at one for every 20 WebSocket messages the analytics count', async t => {
+  // 200 M messages in 15 days of December: 10 M requests, 20.7 M for the month, 20 M billable past the 1 M included at $0.15.
+  const s = await setup(t, { messages: 200e6 });
+  await s.cron();
+  assert.equal(s.DB.db.prepare('SELECT round(usd, 2) AS usd FROM costs').get().usd, 8);
 });
 
 test('the GraphQL call carries the token and the account, for the month so far', async t => {

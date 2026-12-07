@@ -86,3 +86,9 @@ test('turn by turn (#254): an invite says so, the Games list and a push token se
   eq(await invites(server({ status: 200, body: { invites: [{ ...inv, async: true }] } }).api, ID), [{ ...inv, async: true }]);
   eq(await invites(server({ status: 200, body: { invites: [{ ...inv, async: 'yes' }] } }).api, ID), OFFLINE);
 });
+
+test('a banned player is told so when inviting, taking or listing invites, not that they are offline', async () => {
+  const s = server({ status: 403, body: { error: 'banned' } });
+  for (const r of [await invite(s.api, ID, { to: bob.pid, game: 8, race: 1, callAll: true, stats: 'equal' }), await invite(s.api, ID, { accept: 'AB12CD34' }), await invites(s.api, ID)])
+    assert.match(r, /support@runout\.win/);
+});

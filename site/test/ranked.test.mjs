@@ -214,8 +214,9 @@ test('a queue that is not there is refused', async t => {
   assert.deepEqual([r.status, await r.json()], [400, { error: 'queue' }]);
 });
 
-// LIVE's steps in a ranked match on its seed: Alice breaks, Bob picks, then shoots after `bob` ms, then Alice after `alice` ms.
-async function played(s, bob = 4000, alice = 2000) {
+// LIVE's steps in a ranked match on its seed: Alice breaks, Bob picks, then shoots after `bob` ms, then Alice after `alice` ms
+// (Bob's balls roll for 6.1 s of it: her clock starts when they stop).
+async function played(s, bob = 4000, alice = 8000) {
   const m = await s.made(A, B, 0, 1, LIVE.setup.seed), [brk, pick, shot, last] = LIVE.log;
   await say(m.x, brk); await say(m.y, pick);
   await m.h.advance(bob); await say(m.y, shot);
@@ -230,6 +231,8 @@ test('a ranked match\'s end adds each player\'s shots, pots and decision times t
   assert.deepEqual([stats(s, A), stats(s, B)], [{ shots: 1, n: 1, flagged: null }, { shots: 1, n: 1, flagged: null }], 'the break is no shot here');
   const t2 = s.DB.db.prepare('SELECT t FROM accuracy WHERE pid = ?').get(s.pid(B)).t;
   assert.ok(t2 >= 4 && t2 < 5, `Bob took ${t2} s from the end of the pick`);
+  const ta = s.DB.db.prepare('SELECT t FROM accuracy WHERE pid = ?').get(s.pid(A)).t;
+  assert.ok(ta > 1.8 && ta < 1.9, `Alice took ${ta} s from when Bob's balls stopped, not from his shot`);
   await m.h.storage.delete(['ended', 'rated']); // the write again, as when the object lost that D1 took it
   await m.sock(A);
   assert.equal(stats(s, A).shots, 1, 'not counted twice');
@@ -243,5 +246,5 @@ test('the match server flags a player by the FLAG_RULE secret\'s thresholds', as
   s.env.FLAG_RULE = JSON.stringify({ times: 1, quick: 3, even: 0 }); // one decision is enough, under 3 s is too quick, and one alone is no spread
   const m = await played(s);
   await say(m.y, { t: 'concede' });
-  assert.deepEqual([stats(s, A).flagged > 0, stats(s, B).flagged], [true, null], 'Alice took 2 s, Bob 4');
+  assert.deepEqual([stats(s, A).flagged > 0, stats(s, B).flagged], [true, null], 'Alice took 1.9 s, Bob 4');
 });
