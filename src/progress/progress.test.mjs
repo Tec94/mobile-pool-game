@@ -39,6 +39,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     ...readdirSync(src, { recursive: true }).filter(f => /\.tsx?$/.test(f) && !/test/.test(f)).map(f => readFileSync(new URL(f, src), 'utf8'))].join('\n');
   for (const id of cueRack([])) { const c = CUES[id]; assert(id === 'house' || c.price !== undefined || (c.feat && FEATS[c.feat]?.cue === id) || (c.level && c.level <= MAX_LEVEL) || (c.get && app.includes(`unlockCue('${id}')`)), `${id}: on the rack with no way to get it`); }
   eq([cueRack([]).includes('heirloom'), cueRack(['house', 'heirloom']).includes('heirloom'), cueRack([]).length], [false, true, 25], 'the Heirloom shows only to a save that owns it (the Golden Cue)');
+  eq(['house', 'performative', 'marquise', 'heirloom'].map(id => CUES[id].rarity), [0, 1, 2, 3], 'rarity from the economy data: Common, Rare (the Performative moved up), Epic, Legendary');
   ok('cue stats give the engine cue');
   eq(specLine(specs('house')), 'Power: 3.88 m/s top shot, 10.3 m/s break\nSpin: tip up to 10.5 mm off centre\nAim: guide 32 cm past contact', 'House Cue in real units');
   eq(specs('ram').shot.toFixed(2) + ' ' + specs('ram').brk.toFixed(1), '4.50 12.0', 'Ram: Power 10');
