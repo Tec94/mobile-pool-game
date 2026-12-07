@@ -38,6 +38,7 @@ import { Btn } from '../ui/Btn';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, hudHeight, MatchHud, PayRow, PayTotal, Results, ShotClock } from '../ui/MatchHud';
+import { FIRST_SHOT } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
@@ -144,6 +145,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   };
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
+  const [green, setGreen] = useState(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke
   const plays = useRef<Play[]>([]), closed = useRef(false); // the weekly table: the visit's plays, for the server's replay; its week ended before the visit did
   useEffect(() => setSure(false), [paused]); // closing the card disarms it
   useEffect(() => { if (tour && !snap0) snap(); }, []); // a new rack (the first, or one in place of a save that did not fit) is saved before its break, so a relaunch never re-racks it
@@ -318,7 +320,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     feel(() => Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light));
     if (vs || net) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
     const sh = shotOf(power); if (wk || net) sh.ang = wrap(sh.ang); // the server takes an angle of -7 to 7 (protocol.ts), and a long drag swings the aim past it
-    snap(sh); opened(); last.current = sh;
+    snap(sh); opened(); last.current = sh; setGreen(false);
     if (wk) plays.current.push({ shot: sh, ...(t.rules.hand && { at: [t.B[0].x, t.B[0].y] }), ...(t.rules.call >= 0 && { call: t.rules.call }) });
     if (net) { // a live match: the step goes to the server as the table plays it; a ball in hand lies exactly where it is sent
       const r = t.rules, c = t.B[0];
@@ -460,7 +462,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         {S && <Btn label={guideOff ? 'Guide off' : 'Guide on'} name="Aim guide" on={!guideOff} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
-      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait} tag={opening} score={race > 1 ? score.current : undefined}
+      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} score={race > 1 ? score.current : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
