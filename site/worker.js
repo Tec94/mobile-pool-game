@@ -256,7 +256,8 @@ async function saves(req, env, ctx) {
 // there lost now and each later one as it is made.
 // shortcut: a live match being played keeps the account's open socket to its end (the match server takes no new hello
 // from it: no players row, and rated() writes nothing back for it), and the opponent coming back to it is told it is
-// gone; close its sockets from here if players report it.
+// gone; close its sockets from here if players report it. Its storage (names, log) stays at rest, read by nobody once
+// the matches row is gone, and the opponent's shot stats for that match are not written (tally needs the row).
 // shortcut: the RevenueCat customer (the id is its app user id) is kept: it holds the purchase records, and a restore
 // from the store finds the unlock again; delete it through RevenueCat's API if a player asks for that too.
 const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 'pid', 'by'], ['rated', 'a', 'b']];
@@ -1158,11 +1159,12 @@ const pairDay = async (DB, pids, game, ms) => {
 // day is played and kept, unrated). A pair taken by this match already (an earlier write that D1 took, whose 'ended'
 // the object then lost) answers the points as they are. Any end counts: played out, conceded, or forfeit (a player gone
 // past the grace, or closed out by refused steps); a match never ended is never rated.
+// A player still there (#259): rows of one who deleted their account mid-match are not written back.
+const HERE = p => `EXISTS (SELECT 1 FROM players WHERE pid = ${p})`;
 // A player may hold a ranked 8-ball and a ranked 9-ball match at once (#264): safe, as each writes its own (pid, game)
 // row under its own game's pair cap; a concurrent 8-ball result only changes which valid seed a first 9-ball game reads.
 // shortcut: two ranked matches of one player in one game that end at the same moment both rate from the same row, and
 // the later write wins; read and write the row in one statement if players ever hold two such matches at once.
-const HERE = p => `EXISTS (SELECT 1 FROM players WHERE pid = ${p})`;
 async function rated(DB, code, pids, game, winner, now) {
   const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, game, now), ratingsOf(DB, pids, game, now)]);
   if (had) return { list: [], pts: had === code ? was.map(x => Math.round(x.pts)) : undefined };

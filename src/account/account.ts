@@ -116,7 +116,7 @@ export async function pull(io: Io) {
   const { id, sync } = io.acc();
   if (!sync || !io.menu()) return null;
   const r = await io.api('/api/load', { id });
-  if (r?.status === 404) return false; // nothing stored (deleted from another device): the next push stores it again
+  if (r?.status === 404) return false; // nothing stored: the next push stores it (or, the account deleted, answers 410 deleted and signs this device out)
   if (r?.status !== 200 || !shaped(r.body) || !io.menu() || io.acc().id !== id) return null;
   return settle(r.body, io);
 }
