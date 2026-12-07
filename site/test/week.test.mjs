@@ -90,9 +90,9 @@ test('the daily cron drops the weekly boards older than last week on Monday, the
   assert.deepEqual(conf.triggers.crons, ['0 0 * * *'], 'every day at 00:00 UTC, so Monday\'s run is when weekKey turns (the cost guard is daily, #260)');
   const { env, db } = setup(), put = db.prepare('INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?)');
   for (const [board, pid] of [['week:2026-11-09', 'P1'], ['week:2026-11-16', 'P1'], ['week:2026-11-16', 'P2'], ['week:2026-11-23', 'P1'], ['week:2026-11-30', 'P2'], ['daily', 'P1'], ['scen', 'P1']]) put.run(board, pid, 297, -1);
-  await worker.scheduled({ cron: '0 0 * * *', scheduledTime: Date.parse('2026-11-29T00:00:00Z') }, env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * *', scheduledTime: Date.parse('2026-11-29T00:00:00Z') }, env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   assert.deepEqual(db.prepare("SELECT DISTINCT board FROM scores WHERE board LIKE 'week:%' ORDER BY board").all().map(r => r.board), ['week:2026-11-16', 'week:2026-11-23', 'week:2026-11-30'], 'Sunday: the week of the 16th is still last week');
-  await worker.scheduled({ cron: '0 0 * * *', scheduledTime: Date.parse('2026-11-30T00:00:00Z') }, env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * *', scheduledTime: Date.parse('2026-11-30T00:00:00Z') }, env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   assert.deepEqual(db.prepare('SELECT DISTINCT board FROM scores ORDER BY board').all().map(r => r.board), ['daily', 'scen', 'week:2026-11-23', 'week:2026-11-30']);
   assert.deepEqual(db.prepare('SELECT DISTINCT board FROM buckets ORDER BY board').all().map(r => r.board), ['daily', 'scen', 'week:2026-11-23', 'week:2026-11-30']);
 });

@@ -155,7 +155,7 @@ test('the Monday cron rolls the season over once: season points soft-reset and t
   await say(m.y, { t: 'concede' });
   s.DB.db.prepare('UPDATE ratings SET season = 1').run();
   const was = s.rating(A), turn = Date.parse('2027-02-15T00:00:00Z');
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   const now = s.rating(A);
   assert.deepEqual([now.r, now.rd, now.season], [was.r, was.rd, 2]);
   assert.ok(Math.abs(now.pts - (1500 + (was.pts - 1500) / 2)) < 1e-9);
@@ -163,7 +163,7 @@ test('the Monday cron rolls the season over once: season points soft-reset and t
   t.mock.timers.setTime(turn + 1000);
   const [, me] = await call(s.env, '/api/board', { id: A, board: 'ranked8', view: 'me', n: 1 });
   assert.equal(me.badge, Math.round(was.pts), 'season 1 ended on these points');
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   assert.deepEqual(s.rating(A), now, 'once a season');
 });
 
@@ -202,7 +202,7 @@ test('a first rated game is in the season it was played: that season\'s cron lea
   await say(m.y, { t: 'concede' });
   const was = s.rating(A);
   assert.equal(was.season, 2);
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   assert.deepEqual(s.rating(A), was);
 });
 
@@ -268,7 +268,7 @@ test('the ranked 9-ball board: its own rows, rolled by the Monday cron, and its 
   assert.deepEqual(top.rows.map(r => [r.name, r.score]), [['Alice', Math.round(s.rating(A, 9).pts)], ['Bob', Math.round(s.rating(B, 9).pts)]]);
   s.DB.db.prepare('UPDATE ratings SET season = 1').run();
   const was = s.rating(A, 9), turn = Date.parse('2027-02-15T00:00:00Z');
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   t.mock.timers.setTime(turn + 1000);
   const [, me] = await call(s.env, '/api/board', { id: A, board: 'ranked9', view: 'me', n: 1 });
   assert.deepEqual([me.badge, me.rows[0].score], [Math.round(was.pts), Math.round(1500 + (was.pts - 1500) / 2)]);

@@ -1424,10 +1424,18 @@ const gap = ms => (ms >= WIDE_MS ? Infinity : 3 + ms / 2000);
 // from WIDE_MS (research r3: a window from both players' RD that widens to anyone over 30-45 s).
 const near = (x, y, ms) => Math.abs(x.r - y.r) <= (ms >= WIDE_MS ? Infinity : 1 + ms / 10_000) * Math.hypot(x.rd, y.rd);
 const taken = a => Date.now() - (a?.taken || -Infinity) < TAKEN_MS;
-const QERR = { ...ERR, replaced: 'Your search is open on another screen.', down: 'The queue could not answer. Trying again…' };
+const QERR = { ...ERR, paused: 'Random and ranked matches are paused for now. Friend games still work.', replaced: 'Your search is open on another screen.', down: 'The queue could not answer. Trying again…' };
 export class Queue {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong')); }
   async fetch(req) {
+    // The cost guard's call (guard): no socket, as only the Worker reaches a Durable Object and its /api/queue route
+    // takes upgrades only. Searches already waiting are paired as before.
+    // Answers whether it was paused, so the guard knows when it pauses them anew.
+    if (req.headers.get('upgrade') !== 'websocket') {
+      const was = !!(await this.ctx.storage.get('paused'));
+      await this.ctx.storage.put('paused', !!(await req.json()).pause);
+      return Response.json({ was });
+    }
     this.sweep();
     // Open ones only: a closed one is listed until the app answers.
     if (this.ctx.getWebSockets().filter(w => w.readyState === OPEN).length >= CAP) return Response.json({ error: 'full' }, { status: 429, headers: API });
@@ -1465,6 +1473,7 @@ export class Queue {
     if (at?.pid || at?.hello) return; // in already, or its hello is being checked
     ws.serializeAttachment({ ...at, hello: Date.now() }); // before the first wait: another hello meanwhile changes nothing
     if (!current(m)) return m.v > PROTOCOL ? no('later', 1011) : no('version');
+    if (await this.ctx.storage.get('paused')) return no('paused'); // 4400: the app shows the sentence and offers the AI match, with no retry every 3 s
     const id = upper(m.id, ID);
     if (!id) return no('bad');
     let me, mine, since;
@@ -1591,6 +1600,83 @@ const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget':
 
 const PAGES = ['/', '/play/'];
 
+// The cost guard (#260), run by the daily cron (scheduled). The month measured is the one the cron's day closes: at 00:00
+// UTC on the 1st, the whole month just ended. [start, end) in ms.
+const monthOf = now => { const d = new Date(now - 1), y = d.getUTCFullYear(), m = d.getUTCMonth(); return [Date.UTC(y, m, 1), Date.UTC(y, m + 1, 1)]; };
+// Workers Paid: [usage, included a month, dollars a million past it], https://developers.cloudflare.com/workers/platform/pricing/
+// (Workers, Durable Objects, D1 sections) and https://developers.cloudflare.com/durable-objects/platform/pricing/, read
+// 2026-12-06. Durable Object SQLite rows are priced as D1's, with their own inclusions.
+// shortcut: storage (D1 past 5 GB, Durable Object data) and Email Sending are not priced; they are cents at this size.
+// shortcut: the inclusions reset on the subscription's renewal day, not the 1st; the calendar month is close enough for a guard.
+const PRICES = [['requests', 10e6, 0.3], ['cpuMs', 30e6, 0.02], ['doRequests', 1e6, 0.15], ['doGbs', 400e3, 12.5],
+  ['rowsRead', 25e9, 0.001], ['rowsWritten', 50e6, 1], ['doRowsRead', 25e9, 0.001], ['doRowsWritten', 50e6, 1]];
+// The month's bill in dollars, from its usage so far scaled to the whole month: the $5 base and each overage, rounded up
+// to the next million units as Cloudflare bills it.
+export function project(usage, now) {
+  // at least a day's share: a run fired by hand minutes into the month must not scale those minutes up to a whole month
+  const [start, end] = monthOf(now), part = Math.max(now - start, DAY) / (end - start);
+  return 5 + PRICES.reduce((usd, [k, free, price]) => usd + Math.ceil(Math.max(0, (usage[k] ?? 0) / part - free) / 1e6) * price, 0);
+}
+// The month's usage so far, account-wide, from Cloudflare's GraphQL Analytics API
+// (https://developers.cloudflare.com/analytics/graphql-api/, the Workers, Durable Objects and D1 metrics pages).
+// CF_API_TOKEN (a secret: an API token with Account Analytics Read) and CF_ACCOUNT (the account id). Throws when either
+// is unset or the API fails.
+// durableObjectsPeriodicGroups' duration is the billed GB-s. Durable Object requests are counted as Cloudflare's metrics
+// show them, one an incoming WebSocket message, and billed at 20:1: nearly every request here is one (hibernation).
+// shortcut: alarms and socket upgrades are priced at the WebSocket rate too, a few cents low; split by dimension if they grow.
+// Field names as Cloudflare's docs give them (requests on both invocation datasets, D1's rowsRead and rowsWritten) and as
+// public code reading the bill uses them (workersInvocationsAdaptive cpuTimeUs, durableObjectsPeriodicGroups duration,
+// rowsRead, rowsWritten), 2026-12-07; not yet run against the live API: the first cron with the token checks them.
+const USAGE = `query ($a: string!, $from: Time!, $to: Time!, $d0: Date!, $d1: Date!) { viewer { accounts(filter: { accountTag: $a }) {
+  w: workersInvocationsAdaptive(limit: 10, filter: { datetime_geq: $from, datetime_lt: $to }) { sum { requests cpuTimeUs } }
+  o: durableObjectsInvocationsAdaptiveGroups(limit: 10, filter: { date_geq: $d0, date_leq: $d1 }) { sum { requests } }
+  p: durableObjectsPeriodicGroups(limit: 10, filter: { date_geq: $d0, date_leq: $d1 }) { sum { duration rowsRead rowsWritten } }
+  d: d1AnalyticsAdaptiveGroups(limit: 10, filter: { date_geq: $d0, date_leq: $d1 }) { sum { rowsRead rowsWritten } } } } }`;
+// One span [from, to) of the month, each bound a UTC midnight or now.
+async function span(env, from, to) {
+  const iso = ms => new Date(ms).toISOString();
+  const r = await fetch('https://api.cloudflare.com/client/v4/graphql', { method: 'POST', signal: AbortSignal.timeout(10_000),
+    headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ query: USAGE, variables: { a: env.CF_ACCOUNT, from: iso(from), to: iso(to), d0: iso(from).slice(0, 10), d1: iso(to - 1).slice(0, 10) } }) });
+  const body = await r.json().catch(() => null), acct = body?.data?.viewer?.accounts?.[0];
+  if (!r.ok || body?.errors?.length || !acct) throw Error(`graphql ${r.status} ${JSON.stringify(body?.errors ?? null).slice(0, 300)}`);
+  const sum = (set, k) => (acct[set] ?? []).reduce((n, g) => n + (Number(g?.sum?.[k]) || 0), 0);
+  return { requests: sum('w', 'requests'), cpuMs: sum('w', 'cpuTimeUs') / 1000, doRequests: sum('o', 'requests') / 20, doGbs: sum('p', 'duration'),
+    doRowsRead: sum('p', 'rowsRead'), doRowsWritten: sum('p', 'rowsWritten'), rowsRead: sum('d', 'rowsRead'), rowsWritten: sum('d', 'rowsWritten') };
+}
+// The month so far in two spans, its first 16 days and the rest: an adaptive dataset answers up to 30 days a query
+// (Cloudflare's changelog of 2026-10-02, "30 days of analytics data on every plan"), and a month has up to 31.
+async function usage(env, now) {
+  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT) throw Error('CF_API_TOKEN or CF_ACCOUNT unset');
+  const [start] = monthOf(now), cut = Math.min(now, start + 16 * DAY);
+  const parts = await Promise.all([[start, cut], ...(now > cut ? [[cut, now]] : [])].map(([from, to]) => span(env, from, to)));
+  return Object.fromEntries(Object.keys(parts[0]).map(k => [k, parts.reduce((n, p) => n + p[k], 0)]));
+}
+const ALERT = 15, PAUSE = 25; // dollars projected for the month
+// The guard: every queue (quick8, ranked8, ranked9) paused above PAUSE and unpaused at or below it, first, so a failed
+// alert or write cannot keep them open. Not paused on the 1st, whose run measures the month just ended: the new month's
+// inclusions start again.
+// Then the projection kept in costs (a row a day), and an email to ALERT_TO when it first passes ALERT, and again PAUSE,
+// in a month, and whenever the queues go from open to paused. No usage (the token unset, the API down): logged and the
+// run fails, so it is seen; the queues keep their last state.
+async function guard(env, now) {
+  let usd;
+  try { usd = project(await usage(env, now), now); } catch (e) { console.error('cost guard: no usage, the queues are left as they are:', e?.message); throw e; }
+  const pause = usd > PAUSE && now < monthOf(now)[1];
+  const said = await Promise.allSettled([QUEUE, ...Object.values(RANKED).map(g => `ranked${g}`)].map(async n => (await (await env.QUEUE.get(env.QUEUE.idFromName(n)).fetch(new Request('https://queue/pause', { method: 'POST', body: JSON.stringify({ pause }) }))).json()).was));
+  const anew = pause && said.some(r => r.status === 'fulfilled' && !r.value);
+  const DB = env.DB, day = new Date(now - 1).toISOString().slice(0, 10), level = usd > PAUSE ? PAUSE : usd >= ALERT ? ALERT : 0;
+  // The alert, unless this month already sent one at this level and nothing was paused anew. Its own failure is logged
+  // and not counted, so the next day tries again.
+  const told = await DB.prepare('SELECT MAX(alerted) AS k FROM costs WHERE day >= ?').bind(`${day.slice(0, 7)}-01`).first('k') ?? 0;
+  const money = `$${usd.toFixed(2)}`, alerted = level <= told && !anew ? 0 : await env.EMAIL.send({ to: env.ALERT_TO || 'support@runout.win', from: { email: 'alerts@runout.win', name: 'Runout' },
+    subject: `Runout: Cloudflare projected at ${money} this month`,
+    text: `The month's Cloudflare bill is projected at ${money}, from the usage up to ${day}. Alert at $${ALERT}; above $${PAUSE} random and ranked matches are paused (friend games keep running) until it is back under.${pause ? '\n\nRandom and ranked matches are paused now.' : ''}\n\nEvery day's projection: npm run costs in site/.` })
+    .then(() => level, e => { console.error('cost guard: alert not sent:', e?.message); return 0; });
+  await run(DB.prepare('INSERT INTO costs (day, usd, alerted) VALUES (?, ?, ?) ON CONFLICT (day) DO UPDATE SET usd = excluded.usd, alerted = MAX(alerted, excluded.alerted)').bind(day, usd, alerted));
+  for (const r of said) if (r.status === 'rejected') throw r.reason;
+}
+
 export default {
   // The daily cron (wrangler.jsonc triggers, 00:00 UTC). The weekly boards older than last week go, their scores first
   // (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
@@ -1598,14 +1684,15 @@ export default {
   // season has its points kept as that season's badge, then soft-reset to half as far from 1500, the ranked board's
   // score first, while the row still has its old points. The rating itself is kept. Both only change anything on a
   // Monday (on other days nothing is that old), so they run every day: a Monday missed heals the next day, once.
-  // Each in its own transaction, run whether or not the other fails; a failure of either fails the run, so it is seen.
+  // And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
+  // a failure of any fails the run, so it is seen.
   async scheduled(controller, env) {
     const DB = env.DB, now = controller.scheduledTime, last = `week:${weekKey(now - WEEK)}`, season = seasonOf(now);
     const old = "FROM ratings r WHERE r.pid = scores.pid AND scores.board = 'ranked' || r.game AND r.season < ?1";
     const done = await Promise.allSettled([batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
       batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
       DB.prepare(`UPDATE scores SET score = (SELECT round(1500 + (r.pts - 1500) / 2) ${old}) WHERE board LIKE 'ranked%' AND EXISTS (SELECT 1 ${old})`).bind(season),
-      DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)])]);
+      DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)]), guard(env, now)]);
     for (const r of done) if (r.status === 'rejected') throw r.reason;
   },
   async fetch(req, env, ctx) {
