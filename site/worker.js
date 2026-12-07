@@ -155,6 +155,14 @@ const isJson = s => { try { JSON.parse(s); return true; } catch { return false; 
 // forget still deletes its save: the player may remove progress nobody can reach any more.
 const gone = (DB, id) => DB.prepare('SELECT 1 AS k FROM merged WHERE id = ?').bind(id).first('k');
 const MERGED = { error: 'merged' };
+// Banned by Jack (#260, site/scripts/admin.mjs ban): the id, or a login that now signs in to it (a banned player who signs
+// in on a new install and keeps that install's progress moves the login to the new id, and stays banned). Online play
+// (the queues, invites, the match server) and the boards refuse it.
+// An invitee or a cup's friend who is banned is left out as a stranger is (the answer 'none'), as a block hides the two.
+// shortcut: a banned player already seated in a running match plays it out (the match server checks at the first hello
+// only); close their sockets at the ban if that is abused.
+const BANNED = id => `EXISTS (SELECT 1 FROM bans WHERE (kind, key) IN (SELECT 'id', ${id} UNION ALL SELECT provider, subject FROM logins WHERE id = ${id}))`;
+const banned = (DB, id) => DB.prepare(`SELECT ${BANNED('?1')} AS k`).bind(id).first('k');
 const LIMITS = { '/api/redeem': 'REDEEM', '/api/code': 'SEND', '/api/signin': 'SIGNIN' };
 const run = async stmt => { const r = await stmt.run(); if (r?.success === false) throw Error('db'); return r; };
 const batch = async (DB, list) => { if (!list.length) return []; const r = await DB.batch(list); if (r.some(x => x?.success === false)) throw Error('db'); return r; }; // one transaction
@@ -554,6 +562,7 @@ async function invites(path, body, env, ip, say, ctx) {
     && [undefined, true, false].includes(body.async))) return say({ error: 'body' }, 400);
   if (act === 'to' && !(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429); // an invite makes a row (and a push), as a new player does
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no invites, its devices are asked to sign in
+  if (await banned(DB, id)) return say({ error: 'banned' }, 403);
   const me = await DB.prepare('SELECT pid, terms, name, band FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
   const now = Date.now();
@@ -564,7 +573,7 @@ async function invites(path, body, env, ip, say, ctx) {
     // friendship, so no blocked pair is one). The 40-bit code clashing with another match's throws: a 503 the app tries again.
     const code = random(8), seed = crypto.getRandomValues(new Int32Array(1))[0];
     const [, made] = await batch(DB, [DB.prepare('DELETE FROM matches WHERE host = ? AND accepted IS NULL AND (async = 0 OR guest = ?)').bind(me.pid, them),
-      DB.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, async) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends WHERE a = ? AND b = ?)')
+      DB.prepare(`INSERT INTO matches (code, host, guest, game, race, call_all, stats, seed, created, async) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM friends f WHERE a = ? AND b = ? AND NOT ${BANNED('(SELECT id FROM players WHERE pid = f.b)')})`)
         .bind(code, me.pid, them, body.game, body.race, +body.callAll, statsFor('friend', body.stats), seed, now, +!!body.async, me.pid, them)]);
     if (!made.meta.changes) return say({ error: 'none' }, 404);
     await later(ctx, notify(env, them, me.pid, `${shown(me)} invites you to ${body.game}-ball${body.async ? ', turn by turn' : ''}.`, code));
@@ -634,6 +643,7 @@ async function cups(path, body, env, ip, say, ctx) {
     && to && to.length >= CUP_MIN - 1 && to.length <= CUP_MAX - 1 && to.every(Boolean) && new Set(to).size === to.length)) return say({ error: 'body' }, 400);
   if (act === 'make' && !(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429); // a cup makes rows and pushes, as an invite does
   if (await gone(DB, id)) return say(MERGED, 410);
+  if (await banned(DB, id)) return say({ error: 'banned' }, 403);
   const me = await DB.prepare('SELECT pid, terms, name, band FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
   const now = Date.now(), open = 'EXISTS (SELECT 1 FROM cups WHERE code = ?1 AND started IS NULL)';
@@ -641,7 +651,7 @@ async function cups(path, body, env, ip, say, ctx) {
   if (act === 'make') {
     if (to.includes(me.pid)) return say({ error: 'self' }, 400);
     // Only the host's friends (a block ends a friendship, so no blocked pair): any other is the answer a stranger gets.
-    const { results: fr } = await DB.prepare(`SELECT b FROM friends WHERE a = ? AND b IN (${to.map(() => '?').join()})`).bind(me.pid, ...to).all();
+    const { results: fr } = await DB.prepare(`SELECT b FROM friends f WHERE a = ? AND b IN (${to.map(() => '?').join()}) AND NOT ${BANNED('(SELECT id FROM players WHERE pid = f.b)')}`).bind(me.pid, ...to).all();
     if (fr.length !== to.length) return say({ error: 'none' }, 404);
     made = random(8); // a clash with another cup's code throws: a 503 the app tries again
     // One open cup a host, as one open invite (/api/invite): a new one replaces theirs. Any cup past its day unstarted goes
@@ -854,6 +864,7 @@ async function boards(path, body, env, say) {
   // shortcut: as /api/profile, the server does not ask RevenueCat whether this player has the unlock; the queue and match
   // servers check it when they take a player (#249, #255), and the boards should check it then too.
   if (await gone(DB, id)) return say(MERGED, 410); // as friends: a dropped id has no boards, its devices are asked to sign in
+  if (path === '/api/score' && await banned(DB, id)) return say({ error: 'banned' }, 403); // the ban took their scores off: none go back
   const me = await DB.prepare('SELECT pid, terms FROM players WHERE id = ?').bind(id).first();
   if (me?.terms !== TERMS) return say({ error: 'terms' }, 403);
   if (path === '/api/week') { const week = weekKey(now); return say({ week, seed: weekSeed(week) }); }
@@ -988,7 +999,7 @@ const ERR = { bad: 'That message is not part of this game.', hello: 'Say hello f
   turn: 'It is not your turn.', on: 'The match is still on.', step: 'That shot cannot be played. The table is set back.', over: 'This match is over.',
   version: 'This copy of Runout is out of date. Update it to play online.', later: 'Online play is being updated. Try again in a few minutes.',
   down: 'The match server could not answer. Trying again…', gone: 'The invite was turned down or ran out.', refused: 'Too many shots failed. Leave the match.', // two lines of the portrait banner
-  replaced: 'This match is open on another screen.', locked: 'Online play needs the full game.', terms: 'Accept the online terms to play online.',
+  replaced: 'This match is open on another screen.', banned: 'This account cannot play online. To appeal, write to support@runout.win.', locked: 'Online play needs the full game.', terms: 'Accept the online terms to play online.',
   words: 'That message was not sent. Say it another way.', cup: 'A cup match has no rematch.', chat: 'Only quick chat is on in this match.', slow: 'Wait a moment before the next message.', muted: 'Your typed chat is off. Quick chat still works.', merged: 'This progress moved to a signed-in account. Sign in to play.' };
 // gone, for a friend cup's match (#262): the cup tells its result.
 const cupGone = w => { send(w, { t: 'error', error: 'gone', message: 'This cup match is over. See the cup for the result.' }); w.close(4400, 'gone'); };
@@ -1136,6 +1147,7 @@ export class Match {
           checked = Date.now();
         }
         if (!had && await gone(this.env.DB, upper(m.id, ID) ?? '')) { err(ws, 'merged'); return ws.close(4400, 'merged'); } // as /api/invite
+        if (!had && await banned(this.env.DB, upper(m.id, ID) ?? '')) { err(ws, 'banned'); return ws.close(4400, 'banned'); }
         let late = false;
         if (!had) [seat, took, late] = await this.seat(st, m.id);
         if (late) return cupGone(ws);
@@ -1506,6 +1518,7 @@ export class Queue {
     let me, mine, since;
     try {
       if (await gone(this.env.DB, id)) return no('merged');
+      if (await banned(this.env.DB, id)) return no('banned');
       me = await this.env.DB.prepare("SELECT p.pid, p.terms, json_extract(s.data, '$.profile') AS profile FROM players p LEFT JOIN saves s ON s.id = p.id WHERE p.id = ?").bind(id).first();
       if (me?.terms !== TERMS) return no('terms');
       if (!(await unlocked(this.env, id))) return no('locked');
