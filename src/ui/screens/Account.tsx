@@ -123,6 +123,8 @@ export function Account({ go }: Pick<Props, 'go'>) {
     <Shell title="Account" back={() => go('settings')}>
       <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
         <View style={[styles.cols, land && { flexDirection: 'row' }]}>{linkCol}{keyCol}</View>
+        {/* the CC BY 4.0 licence of the table sounds asks for this credit */}
+        <Txt style={[TYPE.small, { opacity: 0.6 }]}>Table sounds: KVV_Audio, freesound.org, CC BY 4.0</Txt>
       </View>
     </Shell>
   );

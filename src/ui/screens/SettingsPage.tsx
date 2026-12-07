@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { type GestureResponderEvent, Linking, StyleSheet, View } from 'react-native';
 import { C, CLOTHS, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
@@ -7,93 +7,104 @@ import { Scroll, Shell, useFrame } from '../shell';
 import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 
-// A setting: its name, an optional line on what it does, and its keys. Landscape: one row, every key group on one left
-// edge. Portrait: a column, so name, note and keys each start at the gutter.
-function Line({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
-  const { land } = useFrame();
-  if (!land) return (
-    <View style={styles.col}>
-      <Txt style={styles.label}>{label}</Txt>
-      {note && <Txt style={[styles.note, { flex: 0, minWidth: 0 }]}>{note}</Txt>}
-      {children}
-    </View>
-  );
-  return (
-    <View style={styles.line}>
-      <Txt style={[styles.label, styles.lift]}>{label}</Txt>
-      <Txt style={[styles.note, styles.lift]}>{note ?? ''}</Txt>
-      <View style={styles.keys}>{children}</View>
-    </View>
-  );
+const ABOVE = 728; // pt the nine rows take with their names above them, at text size 1 (727 measured, with the links' overhang)
+// Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
+function useAbove() {
+  const { land, height, pad, fs } = useFrame();
+  return !land && height - pad.top - pad.bottom - 56 >= ABOVE * fs;
+}
+// A setting: its name, then its keys. Landscape (and a portrait phone without the room): the name in a set width, so
+// every key group of a column starts on one left edge. Else the name above its keys.
+function Line({ label, children }: { label: string; children: ReactNode }) {
+  const { width } = useFrame();
+  if (useAbove()) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
+  return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{children}</View>;
 }
 
-// A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it. Let go and it plays at that volume.
-const BAR = 160;
+// A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it, and so do the arrow keys once
+// it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
+const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -10, End: 10 }; // Home: Off, End: 100%
+const BAR = 160, LEVEL = 212; // the bar, and the bar with its readout: the widest control
+const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
 function Level({ label, value, pick, hear }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
-  const at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / BAR * 10))); // past the bar's end is 10
-  const done = (to: number) => { setV(to); pick(to); hear(to); };
+  const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / scale / BAR * 10))); // past the bar's end is 10; the web's locationX is in window px, not stage points
+  const done = (to: number) => { setV(to); pick(to); hear(to); }, step = (d: number) => done(Math.max(0, Math.min(10, v + d)));
   return (
     <View style={styles.level}
       onStartShouldSetResponder={() => true} onResponderTerminationRequest={() => false}
       onResponderGrant={e => setV(at(e))} onResponderMove={e => setV(at(e))} onResponderRelease={e => done(at(e))}
-      accessible accessibilityRole="adjustable" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 10, now: v, text: v ? `${v * 10}%` : 'Off' }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => done(Math.max(0, Math.min(10, v + (e.nativeEvent.actionName === 'increment' ? 1 : -1))))}>
+      accessible focusable accessibilityRole="adjustable" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={10} aria-valuenow={v} aria-valuetext={v ? `${v * 10}%` : 'Off'}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+      onKeyDown={e => { const d = KEYS[e.nativeEvent.key]; if (d) { e.preventDefault(); step(d); } }}>
       <View pointerEvents="none" style={styles.levelRow}><Blocks value={v} width={BAR} /><Txt style={[TYPE.small, TYPE.num, styles.levelNum]}>{v ? `${v * 10}%` : 'Off'}</Txt></View>
     </View>
   );
 }
 
 export function SettingsPage({ set, change, go }: Props) {
-  const { land, side, pad } = useFrame();
+  const { land, side, pad, width, fs } = useFrame(), above = useAbove();
+  // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
+  const two = land && width - 2 * side >= 2 * ((width < 700 ? SMALL : NAME) + LEVEL) * fs;
+  const call = <Line key="call" label="Calling">
+    <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
+  </Line>;
+  const bank = <Line key="bank" label="Bank shots">
+    <Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
+  </Line>;
+  const felt = <Line key="felt" label="Table felt"><Keys label="Table felt" value={set.cloth} pick={cloth => change({ cloth })} options={CLOTHS.map((c, i) => [c.name, i])} /></Line>;
+  const menus = <Line key="menus" label="Menus">
+    <Keys<Settings['menus']> label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
+  </Line>;
+  const match = <Line key="match" label="Match">
+    <Keys<Settings['orient']> label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
+  </Line>;
+  const zones = <Line key="zones" label="Angle zones">
+    <Keys label="Cue angle zones" value={set.zones} pick={zones => change({ zones })} options={[['Colours', true], ['One colour', false]]} />
+  </Line>;
+  // the recording's credit (CC BY 4.0) is on the Account screen
+  const table = <Line key="table" label="Table sounds">
+    <Level label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
+  </Line>;
+  const taps = <Line key="taps" label="Taps">
+    <Level label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
+  </Line>;
+  // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
+  const support = <Line key="support" label="Support">
+    <View style={styles.links}>
+      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>support@runout.win</Txt>
+      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>
+    </View>
+  </Line>;
+  // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and Support under both. One list
+  // (no room for the names above): nine 44 pt rows. The space between rows grows to 28 pt (one list: 20), then the rows centre.
+  const pair = (a: ReactNode, b: ReactNode) => <View style={styles.pair}><View style={styles.half}>{a}</View><View style={styles.half}>{b}</View></View>;
+  const list = [call, bank, felt, menus, match, zones, table, taps, support], rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), support] : list;
   return (
-    // The account sits in the strip: the settings rows fill a landscape phone.
+    // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit.
     <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
-      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 10, gap: land ? 8 : 20 }}>
-        <Line label="Calling">
-          <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
-        </Line>
-        <Line label="Bank shots">
-          <Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
-        </Line>
-        <Line label="Table felt"><Keys label="Table felt" value={set.cloth} pick={cloth => change({ cloth })} options={CLOTHS.map((c, i) => [c.name, i])} /></Line>
-        <Line label="Menu orientation">
-          <Keys<Settings['menus']> label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
-        </Line>
-        <Line label="Match orientation" note="Auto follows the phone, even mid-match.">
-          <Keys<Settings['orient']> label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
-        </Line>
-        <Line label="Cue angle zones" note="Colours on the cue angle ring. One colour: learn the angles yourself.">
-          <Keys label="Cue angle zones" value={set.zones} pick={zones => change({ zones })} options={[['Colours', true], ['One colour', false]]} />
-        </Line>
-        <Line label="Table sounds" note="Recorded by KVV_Audio, freesound.org, CC BY 4.0.">
-          <Level label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
-        </Line>
-        <Line label="Taps" note="Menu presses and the shot controls' ticks.">
-          <Level label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
-        </Line>
-        {/* #252: no one reads chat or reports; an appeal or a problem with a player is an email. */}
-        <Line label="Support" note="Questions, appeals and problems with a player.">
-          <View style={styles.links}>
-            <Txt accessibilityRole="link" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>support@runout.win</Txt>
-            <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>
-          </View>
-        </Line>
+      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, above ? { gap: 18 } : styles.fill]}>
+        {above ? list : rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, !two && { maxHeight: 20 }]} />}{r}</Fragment>)}
       </Scroll>
     </Shell>
   );
 }
 
 const styles = StyleSheet.create({
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6, minHeight: 42 },
-  label: { fontFamily: FONT.display, fontSize: 16, color: C.chalk, width: 160 },
-  note: { ...TYPE.body, flex: 1, minWidth: 180, opacity: 0.82 },
+  line: { flexDirection: 'row', alignItems: 'center' },
+  row: { height: 44 }, // the 44 pt touch of the links; the keys and the bar, 37 pt as laid out, sit centred in it
+  fill: { flexGrow: 1, justifyContent: 'center' },
+  pair: { flexDirection: 'row' },
+  half: { flex: 1 },
+  space: { flexGrow: 1, minHeight: 4, maxHeight: 28 },
+  label: { fontFamily: FONT.display, fontSize: 16, lineHeight: 20, color: C.chalk },
+  name: { width: NAME, fontSize: 15 },
+  small: { width: SMALL, fontSize: 13, lineHeight: 17, marginTop: 1.25 }, // a 667 pt phone: both columns fit; 0.6 pt down puts the ink on the key face's centre
   lift: { marginBottom: 3 }, // centre on the key face, not face and lip
-  keys: { width: 212, alignItems: 'flex-start' },
   col: { alignItems: 'flex-start', gap: 6 },
-  level: { width: 212, paddingVertical: 12 }, // a 34 pt touch on a 10 pt bar
+  level: { width: LEVEL, paddingVertical: 12, marginTop: -2, marginBottom: 1 }, // a 38 pt touch on a 14 pt row, laid out 37 pt tall like a key on its lip, the bar on the key faces' line: rows keep one pitch
   levelRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  levelNum: { width: 40 },
-  links: { width: 212 },
+  levelNum: { width: 40, marginTop: 1.5 }, // 0.75 pt down: the ink on the bar's centre line
+  links: { flexDirection: 'row', gap: 16, marginTop: -4, marginBottom: -2 }, // laid out 38 pt tall, the ink on the key faces' line; the touch overhangs
   link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.gold }, // a 44 pt touch
 });
