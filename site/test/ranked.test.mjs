@@ -213,17 +213,18 @@ test('a queue that is not there is refused', async t => {
   assert.deepEqual([r.status, await r.json()], [400, { error: 'queue' }]);
 });
 
-test('the ranked 9-ball queue is its own object, paired from the 8-ball ratings: a ranked, equal-stats 9-ball match, race to 1', async t => {
+test('the ranked 9-ball queue is its own object, paired from the 9-ball ratings, else the 8-ball ones: a ranked, equal-stats 9-ball match, race to 1', async t => {
   const s = await setup(t), h = durable(t, Queue, s.env), named = [];
   s.env.QUEUE = { idFromName: n => (named.push(n), n), get: () => ({ fetch: req => h.obj.fetch(req) }) };
   const join = async id => { const w = (await worker.fetch(new Request('https://runout.win/api/queue?q=ranked9', { headers: { upgrade: 'websocket' } }), s.env)).webSocket; await say(w, hello(id)); return w; };
-  s.rate(A, 1500, 50); s.rate(B, 2100, 50); // 8-ball ratings only: the 9-ball window starts from them, deviations 200
+  // Alice has an 8-ball row only: her 9-ball window starts from it, deviation 200. Bob's 9-ball row is not his 8-ball one.
+  s.rate(A, 1500, 50); s.rate(B, 1500, 50); s.rate(B, 2100, 150, 2100, 9);
   const a = await join(A), b = await join(B);
   await wait(h, 8000, a, b);
-  assert.deepEqual([msgs(a), msgs(b)], [[], []], '600 apart with seeded deviations of 200: not yet');
+  assert.deepEqual([msgs(a), msgs(b)], [[], []], '600 apart by the 9-ball rows (deviations 200 and 150): not yet');
   await wait(h, 8000, a, b);
   const [m] = msgs(a);
-  assert.equal(m?.t, 'match', 'the window has grown past 600 by 16 s (deviations of 50 would take 40 s)');
+  assert.equal(m?.t, 'match', 'the window has grown past 600 by 16 s (Alice\'s 8-ball deviation of 50 would take 28 s)');
   assert.deepEqual(msgs(b), [m]);
   const row = s.DB.db.prepare('SELECT game, race, call_all, stats, ranked FROM matches WHERE code = ?').get(m.match);
   assert.deepEqual({ ...row }, { game: 9, race: 1, call_all: 1, stats: 'equal', ranked: 1 });
