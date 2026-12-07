@@ -29,6 +29,7 @@ import { checkoutLink } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { funnel } from './src/account/funnel';
+import { rated } from './src/account/review';
 import { codeOf } from './src/online/friends';
 import { scoreCall, sendClears } from './src/online/device';
 import type { Week } from './src/online/protocol';
@@ -78,8 +79,9 @@ function Root({ full }: { full: boolean }) {
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
   const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [screen, show] = useState<Screen | typeof PLAY[number]>(() => CLIP || intro ? 'ai' : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', 'paywall') : 'home'); // runout.win's Buy starts on the paywall
   useEffect(() => { if (screen !== 'ai') setIntro(null); }, [screen]);
-  // A match against the AI starts (no won) or ends: the web funnel's step. At its end a rematch of the first calls as the player set it.
-  const played = (won?: boolean) => { funnel(won === undefined ? 'match' : won ? 'win' : 'loss'); if (won !== undefined) setIntro(f => f && FIRST); };
+  // A match against the AI starts (no won) or ends: the web funnel's step. At its end a rematch of the first calls as the
+  // player set it, and the apps may ask for a rating (review.ts).
+  const played = (won?: boolean) => { funnel(won === undefined ? 'match' : won ? 'win' : 'loss'); if (won !== undefined) { setIntro(f => f && FIRST); rated(won, Platform.OS); } };
   useEffect(() => { if (screen === 'paywall') funnel('paywall'); }, [screen]);
   // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
   // leave the paywall to. Nothing here stops pay already owed (the tournament's below, at launch).
