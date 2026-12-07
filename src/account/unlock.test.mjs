@@ -18,7 +18,7 @@ function device({ key = 'k', ios = false, store = true, played = false, acc = {}
     sdk: {
       configure: (k, id) => { calls.push(['configure', k, id]); if (sdk.configure) sdk.configure(); }, listen: f => { s.listener = f; },
       info: call('info', info(false)), sync: call('sync', undefined), logIn: call('logIn', info(false)), restore: call('restore', info(false)),
-      offer: call('offer', { price: '1,99 €', pkg: 'lifetime' }), buy: call('buy', info(true)),
+      offer: call('offer', { price: '1,99 €', pkg: 'lifetime' }), buy: call('buy', info(true)), fresh: call('fresh', info(true)),
     },
   });
   u.onChange(f => s.told.push(f));
@@ -126,6 +126,18 @@ test('restore: done unlocks here, none when there is nothing, fail when offline'
   eq(await device({ sdk: { restore: info(true) } }).u.restore(), 'done');
   eq(await device().u.restore(), 'none');
   const off = device({ acc: { full: true }, sdk: { restore: fail } }); eq([await off.u.restore(), off.u.full()], ['fail', true]);
+});
+
+test('a gift code granted: RevenueCat is asked afresh; with no answer, or one from before the grant, the server\'s word unlocks', async () => {
+  const d = device(); await d.u.start();
+  await d.u.gifted();
+  eq([d.u.full(), d.s.a.full, d.s.told, d.calls.at(-1)], [true, true, [true], ['fresh']]);
+  const off = device({ sdk: { fresh: fail } }); await off.u.start(); await off.u.gifted();
+  eq([off.u.full(), off.s.a.full], [true, true], 'no answer (a re-signed build): unlocked, cached');
+  const stale = device({ sdk: { fresh: info(false) } }); await stale.u.start(); await stale.u.gifted();
+  eq(stale.u.full(), true, 'an answer from before the grant');
+  const none = device({ key: '', store: false }); await none.u.gifted();
+  eq([none.u.full(), none.calls], [false, []], 'nothing sells here (no key on the web): nothing to unlock');
 });
 
 test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks the unlock restores', async () => {

@@ -25,7 +25,7 @@ export interface Found { id: string; rev: number; data: Bundle; mine: number; th
 // sign-in (src/account/signin.ts): age = under 13, token = the provider's proof was refused, email = not an address,
 // online = no age group known for this id or sent by this device (the server checks 13 and over), retry = another sign-in
 // changed the logins first, later = that address had its codes for the hour or the day
-export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged' | 'size' | 'bad' | 'merged' | 'age' | 'token' | 'email' | 'online' | 'retry' | 'later';
+export type Fail = 'offline' | 'code' | 'key' | 'slow' | 'full' | 'damaged' | 'size' | 'bad' | 'merged' | 'age' | 'token' | 'email' | 'online' | 'retry' | 'later' | 'gift';
 export interface Io {
   acc: () => Account; keep: (a: Account) => boolean; // the account in memory, and its save (false = not saved: memory stays)
   load: (name: string) => string | null | undefined; // loadJson: undefined = files there, none readable
@@ -42,7 +42,7 @@ export interface Io {
 // 26 chars of 5 random bits: 130 bits. 256 is a multiple of 32, so b & 31 is even.
 export const makeId = (bytes: Uint8Array) => Array.from(bytes.subarray(0, 26), b => B32[b & 31]).join('');
 // What the player typed, as the server takes it: spaces and dashes out, upper case, O read as 0, I and L as 1. null = not one.
-export function clean(typed: unknown, len: 8 | 26) {
+export function clean(typed: unknown, len: 8 | 12 | 26) {
   const t = typeof typed === 'string' ? typed.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1') : '';
   return t.length === len && [...t].every(c => B32.includes(c)) ? t : null;
 }
@@ -168,6 +168,15 @@ export async function redeem(typed: string, io: Io): Promise<string | Fail> {
   const r = await io.api('/api/redeem', { code }), id = clean(r?.body?.id, 26);
   if (r?.status === 404 || r?.status === 400) return 'code';
   return r?.status === 200 && id ? id : fail(r);
+}
+// A gift code (worker.js gift): the server spends it and grants this account the unlock in RevenueCat (unlock.ts gifted
+// then shows it). true = granted; 'gift' = no such code, or another player spent it.
+export async function gift(typed: string, io: Io): Promise<true | Fail> {
+  const code = clean(typed, 12);
+  if (!code) return 'gift';
+  const r = await io.api('/api/gift', { id: io.acc().id, code });
+  if (r?.status === 404 || r?.status === 400) return 'gift';
+  return r?.status === 200 && r.body?.ok === true ? true : fail(r);
 }
 // What an id (from a code, or a recovery key typed) leads to, for the player to confirm (Found) before adopt. theirs = the
 // other id has the unlock if this one had it (a sign-in: the server moved it), so a device with the unlock may take it.
