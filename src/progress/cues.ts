@@ -3,6 +3,7 @@
 import { CUE, P, type Cue } from '../physics/engine.ts';
 import { guideLen } from '../shot/aim.ts';
 import { CUE_LEVELS } from './economy.ts';
+import type { Rarity } from './loot.ts';
 
 export type Stat = 'power' | 'spin' | 'aim';
 export const STATS: Stat[] = ['power', 'spin', 'aim'];
@@ -19,7 +20,7 @@ export interface CueInfo {
   feat?: string;             // the feat that gives it (FEATS)
   level?: number;            // the level that gives it
   get?: string;              // a way to get it that is not a price, a feat or a level
-  rarity: 0 | 1 | 2 | 3;     // Common, Rare, Epic, Legendary: from the economy data (economy.ts)
+  rarity: Rarity;            // Common, Rare, Epic, Legendary: from the economy data (economy.ts)
 }
 const ROSTER = {
   house: { name: 'House Cue', family: 'craft', power: 3, spin: 3, aim: 5, does: 'No trick. Matched games give every cue these stats.', cost: 'No price.' },
