@@ -69,7 +69,7 @@ test('how far a player got: a bye counts as a round come through, never as a mat
 test('a cup match pays as a friend game times the round\'s stakes, as an AI cup\'s', () => {
   assert.deepEqual([0, 3, 4, 6].map(m => cupStakes(8, m)), [1.25, 1.25, 1.5, 2]);
   assert.deepEqual([0, 2].map(m => cupStakes(4, m)), [1.25, 1.5]);
-  assert.deepEqual(online(true, 2), { tier: 3, tour: 1.5 });
+  assert.deepEqual(online(true, 0, 2), { tier: 3, tour: 1.5 });
 });
 
 test('the prize by finish place: the City cup\'s, times 0.75; champion all, runner-up half, a semifinal of 8 a fifth, the first match lost nothing', () => {

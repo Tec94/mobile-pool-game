@@ -118,7 +118,8 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- Friend cups (#262): cup = the cups row a bracket match belongs to (NULL: any other match), slot = its match of the
 -- bracket (src/online/cup.ts), came = the seats that have said hello to the match server (1 the host, 2 the guest, bits),
 -- written by the match server for a cup match only, so a walkover can tell who came.
-CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER, cup TEXT, slot INTEGER, came INTEGER NOT NULL DEFAULT 0);
+-- ranked 1 = made by the ranked queue (#256): its result is rated (ratings below).
+CREATE TABLE IF NOT EXISTS matches (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT NOT NULL, game INTEGER NOT NULL, race INTEGER NOT NULL, call_all INTEGER NOT NULL, stats TEXT NOT NULL DEFAULT 'equal', seed INTEGER NOT NULL, created INTEGER NOT NULL, accepted INTEGER, winner INTEGER, score TEXT, ended INTEGER, async INTEGER NOT NULL DEFAULT 0, turn INTEGER, due INTEGER, ranked INTEGER NOT NULL DEFAULT 0, cup TEXT, slot INTEGER, came INTEGER NOT NULL DEFAULT 0);
 -- If matches is made before #262 ships, its cup, slot and came columns come with:
 -- ALTER TABLE matches ADD COLUMN cup TEXT;
 -- ALTER TABLE matches ADD COLUMN slot INTEGER;
@@ -158,3 +159,19 @@ CREATE INDEX IF NOT EXISTS cup_players_pid ON cup_players (pid);
 -- ALTER). Run before the app uses them (needs Jack's approval):
 -- npx wrangler d1 execute runout-waitlist --remote --file schema.sql   (IF NOT EXISTS: only the missing tables are made)
 -- Until then /api/cup and /api/cups answer 503.
+
+-- Ranked (#256). ratings: a player's hidden Glicko-2 rating a game type (src/online/rating.ts: r, rd, vol), written by the
+-- match server when a ranked match ends; pts = the season points the visible tier is read from, and season = the season
+-- they are for. The weekly cron (worker.js scheduled) rolls a row on to a new season: its pts go into badges, then halve
+-- their distance from 1500, and the ranked board's score with them. A player with no row is on START.
+CREATE TABLE IF NOT EXISTS ratings (pid TEXT NOT NULL, game INTEGER NOT NULL, r REAL NOT NULL, rd REAL NOT NULL, vol REAL NOT NULL, pts REAL NOT NULL, season INTEGER NOT NULL, PRIMARY KEY (pid, game)) WITHOUT ROWID;
+-- A season's badge: the season points a player ended it on (the tier is read from them).
+CREATE TABLE IF NOT EXISTS badges (pid TEXT NOT NULL, game INTEGER NOT NULL, season INTEGER NOT NULL, pts REAL NOT NULL, PRIMARY KEY (pid, game, season)) WITHOUT ROWID;
+-- The pair rated on a UTC day (a < b, public ids) and the match that was: a pair counts once a day, so a later match that
+-- day is played and kept unrated.
+CREATE TABLE IF NOT EXISTS rated (a TEXT NOT NULL, b TEXT NOT NULL, day TEXT NOT NULL, code TEXT NOT NULL, PRIMARY KEY (a, b, day)) WITHOUT ROWID;
+-- ratings, badges and rated are not on the live DB yet: run this file as above (with matches) before deploying the
+-- worker that writes them. Until then a ranked match's result is not written (its alarm tries again every 10 s), the
+-- ranked queue refuses every player (down), and the ranked board answers 503.
+-- shortcut: account deletion (#259) is not built; it must delete a player's ratings, badges and rated rows (by pid) and
+-- their ranked8 scores row with the rest of their data when it lands.

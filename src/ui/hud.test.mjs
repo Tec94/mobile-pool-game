@@ -43,6 +43,9 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner({ ...foul, hand: 'any' }, false, '').hint, '', 'the AI\'s turn, not thinking: no hint for the human');
   eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x').hint, 'x', 'and shows over a decision the AI makes');
   eq(banner(newGame(8), false).hint, 'Ball in hand behind the line: drag the cue ball.', 'the break: in hand behind the head string');
+  eq(banner(newGame(8), false, undefined, false, 'Unrated rematch.').hint, 'Ball in hand behind the line: drag the cue ball. Unrated rematch.', 'a match tag follows the hint, never replaces it');
+  eq(banner(foul, false, 'Reconnecting…', false, 'Unrated rematch.').hint, 'Reconnecting… Unrated rematch.', 'and follows the wait too');
+  eq(banner(foul, false, 'Alice to play', false, 'Unrated rematch.').hint, 'Alice to play. Unrated rematch.', 'a wait with no full stop gets one before the tag');
   eq(banner(play8({ note: 'Solids.' }), false), { note: 'Solids.', foul: false, hint: '' }, 'a ruling that is not a foul');
   const eight = play8({ solids: 0, balls: [8, 9] });
   eq(banner(eight, false), { note: '', foul: false, hint: 'Call a pocket.' }, 'on the 8 with no call: the player must call it');

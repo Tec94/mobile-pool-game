@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Runout: All about Pool</title>
-<meta name="description" content="Runout is a pool game with real physics, jump shots, massé, tournaments and 26 wild cues. Free to try on iPhone and in your browser, then one unlock for the full game. No ads. Android coming soon.">
+<title>Runout: Pool Game with Real Physics, No Ads</title>
+<meta name="description" content="A pool game with real physics, jump shots and massé. Play 8-ball free in your browser or on iPhone, then pay once for the full game. No ads.">
 <meta name="theme-color" content="#0E1B19">
 <meta property="og:title" content="Runout: All about Pool">
 <meta property="og:description" content="Real physics. Jump shots. Massé. 26 wild cues. Free to try on iPhone and in your browser. Pay once, no ads.">
@@ -22,6 +22,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":["VideoGame","SoftwareApplication"],"name":"Runout: All about Pool","url":"https://runout.win/","image":"https://runout.win/og.png","description":"A pool game with real physics, jump shots and massé: 8-ball and 9-ball against an AI that plays banks and combos, tournaments, a Daily Table, scenarios and lessons. No ads.","genre":["Sports","Billiards"],"applicationCategory":"GameApplication","gamePlatform":["iPhone","Web browser"],"operatingSystem":"iOS, Web","playMode":["SinglePlayer","MultiPlayer"],"sameAs":["https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"],"offers":[{"@type":"Offer","name":"Free to play","price":"0","priceCurrency":"USD"},{"@type":"Offer","name":"Full game unlock","price":"4.99","priceCurrency":"USD"}]}
+</script>
 </head>
 <body>
 <header class="hero" data-section="hero">
@@ -30,7 +33,7 @@
   <h1><span>Get the</span> <span>first rack.</span></h1>
   <div class="card">
     <a class="slab go buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
-    <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live (add Google's official badge as /badges/google-play.png) --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
+    <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
     <form class="join" id="join" method="post" action="/api/join" novalidate>
       <label><span>First name <i>optional</i></span><input name="name" autocomplete="given-name" maxlength="60" enterkeyhint="next"></label>
       <label><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required maxlength="254" placeholder="you@example.com" enterkeyhint="send"></label>
@@ -99,7 +102,7 @@
   <h2><span>Pay once.</span> <span>No ads.</span></h2>
   <div class="card">
     <a class="slab go buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
-    <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live (add Google's official badge as /badges/google-play.png) --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
+    <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
     <form class="join" method="post" action="/api/join" novalidate>
       <label><span>First name <i>optional</i></span><input name="name" autocomplete="given-name" maxlength="60" enterkeyhint="next"></label>
       <label><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required maxlength="254" placeholder="you@example.com" enterkeyhint="send"></label>
@@ -117,9 +120,29 @@
     </form>
   </div>
 </section>
+
+<section class="faq">
+  <h2>Questions.</h2>
+  <dl>
+    <dt>What is Runout?</dt>
+    <dd>A pool game with real physics, on iPhone and in your browser. Spin, banks, jump shots and massé behave as they do on a real table. Play 8-ball and 9-ball against an AI that plays banks and combos, win tournaments, take on the Daily Table and earn 324 scenario stars.</dd>
+    <dt>Is it free?</dt>
+    <dd>Free to download on iPhone and free to play in your browser: 8-ball against the AI and the first lessons. One $4.99 unlock opens the whole game.</dd>
+    <dt>Are there ads or things to buy?</dt>
+    <dd>No ads. Nothing else to buy: no coins, no XP, no cue packs. Every cue is won by playing.</dd>
+    <dt>Can I play pool in my browser?</dt>
+    <dd>Yes. <a href="/play/">Play a free 8-ball match</a> on a phone or a computer, with no download.</dd>
+    <dt>Which rules does it use?</dt>
+    <dd>The official WPA rules for <a href="/learn/8-ball-rules">8-ball</a> and <a href="/learn/9-ball-rules">9-ball</a>. In 8-ball you call every shot, or only the 8 if you prefer.</dd>
+    <dt>Can two people play?</dt>
+    <dd>Yes: pass and play puts two players on one phone. Online play is next on the roadmap.</dd>
+    <dt>When is Android out?</dt>
+    <dd>Runout is coming to Google Play. Join the waitlist above and we email you when it is out.</dd>
+  </dl>
+</section>
 </main>
 
-<footer><p>Runout: All about Pool. Free to try on iPhone and in your browser. Android is coming: your name, email and country are kept only to tell you when it is out. <a href="/support">Support</a> · <a href="/privacy">Privacy</a></p></footer>
+<footer><p>Runout: All about Pool. Free to try on iPhone and in your browser. Android is coming: your name, email and country are kept only to tell you when it is out. <a href="/learn/">Learn pool</a> · <a href="/support">Support</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></footer>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script type="module" src="/app.js"></script>
 </body>
