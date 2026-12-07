@@ -1,11 +1,12 @@
-// The case reveal and its claim (v7 design, playReveal), a scene of its own over the whole screen. The case falls onto a
+// The case reveal and its claim (the design's playReveal), a scene of its own over the whole screen. The case falls onto a
 // felt seat, opens (Soft: the zip pull runs along the zip; Hard and Tour: three swings, the latches fold away), its lid
 // folds back about the hinge, and the drops rise out of its mouth into a row of slots, 80 ms apart, lowest tier first;
 // an Epic or better comes last and waits 300 ms; a new cue is lifted to 1.3x over the case and held. Claim is on screen
 // from frame 0 at 35% and lights (live) 120 ms after the last landing. Pressed, Coins and Diamonds fly to the wallet
 // chips, which count up from wallet (the balances before the claim); onDone at the end of that run (600 ms). A tap that is
 // not on Claim skips to the end state (Claim lights 90 ms after it); a tap during the claim ends it. Times: timeline.ts.
-import { useState } from 'react';
+// Only the gallery uses it today.
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, type SharedValue, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
@@ -18,7 +19,7 @@ import { caseLayer, type CaseLayer, Mark } from './icons';
 import { CASE, CASES } from './marks';
 import { bump, buzz, Dust, eo, EZ, held, jump, keys, mix, Num, pressY, run, seg, useBeats, useClock, useReached } from './play';
 import { fmt } from '../count';
-import { claim, CUE, DIM, LIFT, relight, reveal } from './timeline';
+import { claim, CUE, DIM, LIFT, relight, reveal, SKIP_GUARD } from './timeline';
 
 const CW = 240, K = CW / CASE.w, CH = CASE.h * K, ZOOM = 1.3; // the case box; a new cue is laid out at 1.3x, so it is crisp when big
 const rank = (d: Drop) => (d.kind === 'cue' ? 9 : d.rarity ?? -1); // the deal order: lowest tier first, a new cue last
@@ -34,7 +35,7 @@ export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; d
   // The stage, from its size: the 852 and 742 pt landscape phones as the design lays them out (the scene at the middle of
   // a taller one); portrait centres the same scene, the tiles over the case, at 68 when more than 3, 5 a row at most.
   const n = order.length, mid = W / 2, M = land ? (W >= 852 ? 76 : 51) : 16, small = !land && n > 3, tw = small ? 68 : 96, th = small ? 80 : 119, gap = small ? 6 : 10;
-  const per = land ? n : Math.min(n, 5), lines = Math.ceil(n / per), tilesH = lines * th + (lines - 1) * 10;
+  const per = Math.max(1, land ? n : Math.min(n, 5, Math.floor((W - 2 * M + gap) / (tw + gap)))), lines = Math.ceil(n / per), tilesH = Math.max(0, lines * th + (lines - 1) * 10); // portrait: as many a row as fit
   const ty = land ? 56 + Math.max(0, (H - 393) / 2) : (H - tilesH - 1 - CH) / 2, cy = land ? ty + 120 : ty + tilesH + 1, top = land ? 0 : pad.top;
   const slots = order.map((_, i) => { const row = Math.floor(i / per), inRow = row === lines - 1 ? n - row * per : per;
     return { x: mid - (inRow * tw + (inRow - 1) * gap) / 2 + (i % per) * (tw + gap), y: ty + row * (th + 10) }; });
@@ -45,14 +46,14 @@ export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; d
   const icon = { coins: { x: W - M - dChip - 8 - 9 - cw - 5 - 7, y: wy }, diamonds: { x: W - M - 9 - dw - 5 - 7.5, y: wy } };
 
   const t = useClock(Math.max(p.end, p.lit + p.light)), c = useSharedValue(0), skipped = useSharedValue(false), litAt = useSharedValue<number>(p.lit), from = useSharedValue(-1); // from = how lit Claim was when pressed; -1 = not yet
-  const live = useReached(t, litAt), [claimed, setClaimed] = useState(false);
+  const live = useReached(t, litAt), [claimed, setClaimed] = useState(false), pressed = useRef(false);
   useBeats(t, skipped, p.beats);
   useAnimatedReaction(() => c.get() >= cp.end, (now, prev) => { if (now && !prev) scheduleOnRN(onDone); });
   const end = p.end, light = p.light, beats = p.beats;
   const claimOp = (x: number) => { 'worklet'; return 0.35 + 0.65 * seg(x, litAt.get(), light, EZ.out); };
   const tap = () => { const h = held(); scheduleOnUI(() => {
     'worklet';
-    if (from.get() >= 0) { cancelAnimation(c); c.set(run(cp.end, 0)); return; } // claimed: a tap ends the claim
+    if (from.get() >= 0) { if (c.get() >= SKIP_GUARD) { cancelAnimation(c); c.set(run(cp.end, 0)); } return; } // claimed: a tap ends the claim, from 90 ms after the press
     const s = t.get(), at = litAt.get();
     if (skipped.get() || s >= at + light) return;
     const J = Math.max(end, s), success = beats.some(b => b.kind === 'success' && b.at > s); // the skip's own Success
@@ -60,10 +61,11 @@ export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; d
     skipped.set(true); litAt.set(next); jump(t, J, Math.max(J, next + light));
   }); };
   const press = () => {
-    if (claimed) return;
-    setClaimed(true); buzz('light');
+    if (pressed.current) return; // a second press before the render
+    pressed.current = true; setClaimed(true); buzz('light');
     scheduleOnUI(() => {
       'worklet';
+      if (from.get() >= 0) return;
       const lit = claimOp(t.get()), E = Math.max(end, litAt.get() + light);
       skipped.set(true); jump(t, E, E); // every move of the reveal that still runs (a best drop's dust) ends first
       from.set(lit); c.set(run(cp.end, cp.end)); // Claim fades from where it was lit
@@ -77,7 +79,7 @@ export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; d
   const claimSt = useAnimatedStyle(() => ({ opacity: from.get() >= 0 ? from.get() * out(c.get()) : claimOp(t.get()) }));
   const wallets = (['coins', 'diamonds'] as const).map(k => {
     const got = order.map((d, i) => d.kind === k ? { n: d.n, at: cp.tiles[i].arrive } : null).filter(x => x !== null), base = wallet[k], d = cp.count;
-    return { k, got, text: (x: number) => { 'worklet'; return fmt(base + got.reduce((s, g) => s + g.n * (c.get() > 0 ? eo(seg(c.get(), g.at, d)) : 0), 0)); } };
+    return { k, got, text: (x: number) => { 'worklet'; return fmt(base + got.reduce((s, g) => s + g.n * eo(seg(x, g.at, d)), 0)); } };
   });
   const hits = wallets.map(w => w.got.map(g => g.at)); // each chip bumps as a tile arrives
   const coinsBump = useAnimatedStyle(() => ({ transform: [{ scale: calm ? 1 : bump(c.get(), hits[0], 1.12, cp.bump) }] }));
@@ -87,10 +89,8 @@ export function ChestOpen({ case: id, drops, wallet, onDone }: { case: CaseId; d
     <View style={[StyleSheet.absoluteFill, styles.stage]} onStartShouldSetResponder={() => true} onResponderRelease={tap} accessibilityViewIsModal>
       <Txt accessibilityRole="header" style={[styles.title, { left: M, top: top + 14 }]}>{CASES[id].name}</Txt>
       <View style={[styles.wallet, { right: M, top: top + 12 }]}>
-        {wallets.map((w, i) => <Animated.View key={w.k} style={i ? diamondsBump : coinsBump}>
-          <Chip name={`${wallet[w.k]} ${w.k}`}><View style={{ width: i ? 15 : 14 }}><Mark id={i ? 'diamond' : 'coin'} size={i ? 15 : 14} /></View>
-            <Num t={c} text={w.text} style={[styles.count, { width: i ? dw : cw }]} /></Chip>
-        </Animated.View>)}
+        {wallets.map((w, i) => <Chip key={w.k} name={`${wallet[w.k]} ${w.k}`}><Animated.View style={[{ width: i ? 15 : 14 }, i ? diamondsBump : coinsBump]}><Mark id={i ? 'diamond' : 'coin'} size={i ? 15 : 14} /></Animated.View>
+          <Num t={c} text={w.text} style={[styles.count, { width: i ? dw : cw }]} /></Chip>)}{/* the mark bumps; the number does not scale while it counts */}
       </View>
       <Animated.View style={[styles.seat, { left: mid - 140, top: cy + 28 }, seatSt]}>
         <Slab paint={[CLOTHS[0].felt, C.frame]} lip={6} radius={6} style={{ flex: 1 }} move={seatFace} />
@@ -128,7 +128,7 @@ function Layer({ id, layer, t, p, calm }: { id: CaseId; layer: CaseLayer; t: Sha
     if (layer === 'lid') { const q = (x - p.lid.at) / p.lid.d;
       return calm ? { opacity: 1 - fade } : { opacity: keys(q, [0, 0.95, 1], [1, 1, 0]), transform: [{ scaleY: keys(q, [0, 0.95, 1], [1, 0.08, 0.08]) }] }; }
     if (calm) return { opacity: 1 - fade };
-    return { opacity: 1 - seg(x, l.gone, 20), transform: [soft ? { translateX: -58 * K * seg(x, l.at, l.d, EZ.inout) } : { scaleY: mix(seg(x, l.at, l.d, EZ.out), 1, 0.1) }] };
+    return { opacity: 1 - seg(x, l.gone, l.fade), transform: [soft ? { translateX: -58 * K * seg(x, l.at, l.d, EZ.inout) } : { scaleY: mix(seg(x, l.at, l.d, EZ.out), 1, 0.1) }] };
   });
   if (!img) return null;
   const y = layer === 'inside' ? CASE.inside : layer === 'lid' ? CASE.lid : CASE.latch; // the line each turns about
@@ -150,7 +150,7 @@ function Tile({ d, i, t, c, p, cp, calm, slot, tw, th, small, mouth, lift, to }:
       tx = keys(q, o4, [dx, px, px, 0, 0], e4); ty = keys(q, o4, [dy, py, py, -14, 0], e4); s = keys(q, o4, [0.5, ZOOM, ZOOM, 1, 1], e4); }
     else if (!calm) { const q = (x - m.at) / (LIFT.rise + LIFT.drop), o3 = [0, LIFT.rise / (LIFT.rise + LIFT.drop), 1], e3 = [EZ.rise, EZ.fall];
       tx = keys(q, o3, [dx, 0, 0], e3); ty = keys(q, o3, [dy, -14, 0], e3); s = keys(q, o3, [0.5, 1, 1], e3); }
-    if (dim && x >= dim.at) o = keys((x - dim.at) / dim.d, DIM, [1, 0.5, 0.5, 1, 1]);
+    if (dim && x >= dim.at) o = keys((x - dim.at) / dim.d, DIM, [1, 0.5, 0.5, 1, 1], [EZ.out, EZ.lin, EZ.out, EZ.lin]);
     if (cl > 0) {
       if (flies) { const k = seg(cl, f.at, f.d, EZ.inout); tx += fx * k; ty += fy * k; s *= mix(k, 1, 0.3); o *= 1 - seg(cl, f.gone, f.d - (f.gone - f.at)); }
       else { const k = seg(cl, f.at, f.d, EZ.out); o *= 1 - k; if (!calm) s *= mix(k, 1, 0.96); }
