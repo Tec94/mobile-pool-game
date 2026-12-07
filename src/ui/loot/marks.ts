@@ -15,7 +15,7 @@ const rr = (x: number, y: number, w: number, h: number, r: number) => r ? `M${x 
 const poly = (...p: [number, number][]) => 'M' + p.map(([x, y]) => `${x} ${y}`).join('L') + 'z';
 const rhomb = (x: number, y: number, w: number, h: number) => poly([x - w / 2, y], [x, y - h / 2], [x + w / 2, y], [x, y + h / 2]);
 
-const GOLD = [C.gold, '#B8901A'], BLUE = MODE.daily;
+export const GOLD = [C.gold, '#B8901A'], BLUE = MODE.daily;
 const NAVY = '#1D4C8C', PEARL = C.chalk, INK = C.ink, TICK = '#FFFFFFBF', GOLD_INK = '#6E540C';
 const D = [2.5, 2.5] as const; // an object's lip: down-right
 
