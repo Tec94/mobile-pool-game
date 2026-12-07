@@ -60,8 +60,8 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           <Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt>
           {land && xp}
         </>}
-        <View style={{ flex: 1 }} />
-        <Chip name={`Fresh Chalk, ${chalk} ${chalk === 1 ? 'charge' : 'charges'}`} style={styles.lip}><View style={styles.cube} /><Txt style={styles.chipNum}>{chalk}</Txt></Chip>
+        {/* pushed right by its margin, not a spacer, which would cost the title a second 10 pt gap */}
+        <Chip name={`Fresh Chalk, ${chalk} ${chalk === 1 ? 'charge' : 'charges'}`} style={[styles.lip, { marginLeft: 'auto' }]}><View style={styles.cube} /><Txt style={styles.chipNum}>{chalk}</Txt></Chip>
         <Chip name={`${p.coins} coins`} style={styles.lip}><View style={styles.coin} />
           <Txt style={styles.chipNum}>{p.coins >= 1e6 ? `${(p.coins / 1e6).toFixed(2)}M` : num(p.coins)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
