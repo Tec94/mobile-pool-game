@@ -9,10 +9,10 @@ import { join } from 'node:path';
 const src = process.argv[2] ?? join(import.meta.dirname, 'economy.json'), out = process.argv[3] ?? join(import.meta.dirname, '..', 'src', 'progress', 'economy.ts');
 const E = JSON.parse(readFileSync(src, 'utf8')), L = E.levels, M = E.migration;
 
-// A level: a stat point, a pay bonus in percent, or a trick dial (kept for the next slice; it grants nothing yet).
+// A level: a stat point, a pay bonus in percent, or a trick dial with its line for the cue page (cues.ts dial, levelText).
 const step = l => l.type === 'stat' ? { type: 'stat', stat: l.stat, value: l.value }
   : l.type === 'xp' || l.type === 'coins' ? { type: l.type, value: l.value }
-  : (assert.equal(l.type, 'trick', `a level of an unknown type: ${l.type}`), { type: 'trick', constant: l.constant, from: l.from, to: l.to });
+  : (assert.equal(l.type, 'trick', `a level of an unknown type: ${l.type}`), { type: 'trick', constant: l.constant, from: l.from, to: l.to, text: l.text });
 const cues = Object.fromEntries(Object.entries(E.cues).map(([id, c]) => {
   for (let lv = 2; lv <= L.max; lv++) assert(c.levels[lv], `${id}: no level ${lv}`);
   return [id, { rarity: c.rarity, base: c.base, levels: Array.from({ length: L.max - 1 }, (_, i) => step(c.levels[i + 2])) }];
@@ -31,7 +31,7 @@ writeFileSync(out, `// Written by scripts/economy.mjs from economy.json v${E.v} 
 // (piecesToLevel[r][n - 1]), the coins of that level (coinsToLevel[n - 1]), and the coins a piece pays once its cue needs no more.
 export const V = ${E.v};
 export const LEVELS = ${j(levels)};
-export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number } | { type: 'xp' | 'coins'; value: number } | { type: 'trick'; constant: string; from: number; to: number };
+export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number } | { type: 'xp' | 'coins'; value: number } | { type: 'trick'; constant: string; from: number; to: number; text: string };
 // Each cue's rarity, its stats at level 1 and what each of levels 2 to 10 gives (levels[n - 2]).
 export const CUE_LEVELS: Record<string, { rarity: 0 | 1 | 2 | 3; base: { power: number; spin: number; aim: number }; levels: Step[] }> = {
 ${Object.entries(cues).map(([id, c]) => `  ${id}: ${j(c)},`).join('\n')}

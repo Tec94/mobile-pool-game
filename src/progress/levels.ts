@@ -1,7 +1,7 @@
 // Cue levels (the economy rework, economy.ts): each cue climbs levels 1 to 10 with its own pieces and coins; a level
-// gives a stat point, a pay bonus, or a trick dial (the next slice: none of those grants anything yet). The state is in
+// gives a stat point, a pay bonus, or a trick dial (against the AI only: cues.ts dial). The state is in
 // the stash (stash.ts), never in the profile.
-import { CUES, type CueId, STATS } from './cues.ts';
+import { CUES, type CueId, levelText, STATS } from './cues.ts';
 import { CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
 import { maxStats, points } from './mastery.ts';
 import { FEATS, featCount, type Profile, unlock } from './profile.ts';
@@ -16,8 +16,12 @@ export function statsAt(id: CueId, level: number) {
   for (const l of passed(id, level)) if (l.type === 'stat') st[l.stat] += l.value;
   return st;
 }
-// The stats a player's cue plays with and its card shows: its level's, or the Maxxed's last pick.
-export const cueStats = (p: Pick<Profile, 'maxxed'>, s: Pick<Stash, 'levels'>, id: CueId) => (id === 'maxxed' ? maxStats(p.maxxed) : statsAt(id, cueLevel(s, id)));
+// The stats a player's cue plays with and its card shows: its level's, or the Maxxed's last pick. on = its trick dials
+// act (a match against the AI, and the card): the Maxxed's other 2 stats; off, as level 1 (online, levels.equalStats).
+export const cueStats = (p: Pick<Profile, 'maxxed'>, s: Pick<Stash, 'levels'>, id: CueId, on = false) => (id === 'maxxed' ? maxStats(p.maxxed, on ? cueLevel(s, id) : 1) : statsAt(id, cueLevel(s, id)));
+// The levels of a cue that turn a trick dial (cues.ts dial), for its page: each with its line and whether the cue is at it.
+export const tricksOf = (id: CueId, level: number) =>
+  CUE_LEVELS[id].levels.flatMap((l, i) => (l.type === 'trick' ? [{ n: i + 2, text: levelText(id, l.text), earned: level >= i + 2 }] : []));
 
 const rarity = (id: CueId) => CUE_LEVELS[id].rarity;
 // The pieces a cue can spend: its own and the wild ones of its rarity (none for an Heirloom not owned: levels.wild).
