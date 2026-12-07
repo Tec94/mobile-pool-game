@@ -5,18 +5,21 @@
 // up (GameScreen noTalk): the banner still shows, so no line is missed.
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { blockCall, type Live, reportCall } from '../online/device';
 import { CHAT, type Line, PRESETS } from '../online/protocol';
 import { C, CREAM, DARK, FONT } from '../theme';
 import { Act } from './MatchHud';
 import { Field } from './shell';
 import { Chip, Txt } from './slab';
+import { FADE, POP } from './motion';
 
 const SHOW_MS = 4000;
 const lineOf = (l: Line) => l.text ?? PRESETS[l.preset!];
 type Props = { live: Live; open: boolean; close: () => void; hide: boolean; table: ViewStyle; at?: ViewStyle | false }; // table = the felt's top edge and width
 
 export function LiveChat({ live, open, close, hide, table, at }: Props) {
+  const calm = useReducedMotion();
   const { net } = live, them = (1 - net.seat) as 0 | 1, name = net.names[them], last = net.heard;
   const [shown, setShown] = useState<Line | null>(null), seen = useRef(last); // seen: a line from before this screen is not shown again
   const [text, setText] = useState(''), [ask, setAsk] = useState<'report' | 'block' | null>(null), [told, setTold] = useState('');
@@ -38,14 +41,14 @@ export function LiveChat({ live, open, close, hide, table, at }: Props) {
   return <>
     {shown && !open && (
       <View pointerEvents="none" style={[styles.lane, table, { alignItems: them ? 'flex-end' : 'flex-start' }]}>
-        <View style={styles.banner} accessibilityLiveRegion="polite" accessible accessibilityLabel={`${name} says ${lineOf(shown)}`}>
+        <Animated.View style={[styles.banner, calm ? FADE : POP]} accessibilityLiveRegion="polite" accessible accessibilityLabel={`${name} says ${lineOf(shown)}`}>
           <Txt style={styles.bannerText}>{lineOf(shown)}</Txt>
-        </View>
+        </Animated.View>
       </View>
     )}
     {open && !hide && ( // above the keyboard, as Online.tsx: padding on iOS, no behavior elsewhere
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.sheet, at]} pointerEvents="box-none">
-        <View style={styles.card} accessibilityViewIsModal>
+        <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
           <Txt accessibilityRole="header" style={styles.title}>{`Chat with ${name}`}</Txt>
           {ask ? <>
             <Txt style={styles.note}>{ask === 'report' ? `Report ${name}? Enough reports reset their name and turn off their typed chat.`
@@ -67,7 +70,7 @@ export function LiveChat({ live, open, close, hide, table, at }: Props) {
               <Act label="Close" onPress={close} />
             </View>
           </>}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     )}
   </>;

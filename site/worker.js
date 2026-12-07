@@ -33,8 +33,10 @@ export const REFS = ['bio', 'share', 'play'];
 const GRAMMAR = new RegExp(`^(?:${REFS.join('|')}|r-(?:${WORDS.join('|')})|comment-[a-z0-9-]+)$`);
 export const refOf = v => typeof v !== 'string' || !v ? null : v.length <= 40 && GRAMMAR.test(v) ? v : 'other';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// The k each page event may carry (no prototype: the name is anyone's text). v is only a short number.
-const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'] };
+// The k each page event may carry (no prototype: the name is anyone's text). v is only a short number. game: the web
+// game's funnel (src/account/funnel.ts).
+const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'],
+  game: ['load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel'] };
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
 const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups
 const EMAX = 2048;
@@ -52,7 +54,7 @@ async function record(env, rows) {
   } catch { return false; }
 }
 
-// POST /api/e from the page (fetch with keepalive): { pid, ref, e: [[name, k, v?], ...] }. Same origin only, 6 posts a minute from one
+// POST /api/e from the page and the web game (fetch with keepalive): { pid, ref, e: [[name, k, v?], ...] }. Same origin only, 6 posts a minute from one
 // address and 600 from all (a burst guard), at most 2 KB and 5 events; anything outside the allowlists is dropped.
 export async function events(req, env) {
   const say = status => new Response(null, { status, headers: API });
