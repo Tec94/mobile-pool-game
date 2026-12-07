@@ -18,7 +18,7 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
   const days = Array.from({ length: daysBetween(daily.firstDay, today) + 1 }, (_, i) => addDays(daily.firstDay, i));
   const [k, setK] = useState(days.includes(day) ? day : today), run = streak(daily.stars, today).current, n = starCount(daily.stars[k]);
   const { land, side, width } = useFrame(), panel = usePanel(), left = land ? width - 2 * side - panel - 16 : width - 2 * side, cw = (left - 36) / 7;
-  const name = (d: string) => `${DAYS[weekday(d)]} ${+d.slice(8, 10)} ${monthName(d)}`, head = `${DAYS[weekday(k)].slice(0, 3)} ${+k.slice(8, 10)} · ${THEMES[weekday(k)]}`;
+  const lead = (7 - days.length % 7) % 7, name = (d: string) => `${DAYS[weekday(d)]} ${+d.slice(8, 10)} ${monthName(d)}`, head = `${DAYS[weekday(k)].slice(0, 3)} ${+k.slice(8, 10)} · ${THEMES[weekday(k)]}`;
   return (
     <Shell title="Daily Table" back={() => go('home')} extra={run > 0 && <Slab paint={MODE.daily} lip={3} radius={3} accessible accessibilityRole="text" style={{ marginTop: 3 }} face={styles.run}><Txt style={styles.runText}>{`${run}-day run`}</Txt></Slab>}>
       <Split at={Infinity} panel={
@@ -26,8 +26,15 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
           picture={w => <MiniTable width={w} {...tableOf(SCENARIOS[dailyPick(k, SCENARIOS)])} />}
           cta={{ label: 'Play', name: `Play ${name(k)}, ${THEMES[weekday(k)]}`, onPress: () => playDay(k) }} />}>
         <View style={styles.grid}>
-          {/* empty cells first, so each row is a week that ends on today's weekday */}
-          {Array.from({ length: (7 - days.length % 7) % 7 }, (_, i) => <View key={i} style={{ width: cw }} />)}
+          {/* the days before the first one first, faint and silent, so each row is a full week that ends on today's weekday */}
+          {Array.from({ length: lead }, (_, i) => addDays(daily.firstDay, i - lead)).map(d => (
+            <View key={d} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: cw, height: land ? 96 : 76, opacity: 0.35 }}>
+              <Slab paint={DARK} style={{ flex: 1 }} face={[styles.cell, !land && { paddingHorizontal: 4 }]}>
+                <Txt style={[styles.wd, { color: C.chalk }]}>{DAYS[weekday(d)][0]}</Txt>
+                <Txt style={[styles.date, { color: C.chalk }, !land && { fontSize: 18, lineHeight: 21 }]}>{+d.slice(8, 10)}</Txt>
+              </Slab>
+            </View>
+          ))}
           {days.map((d, i) => {
             const got = starCount(daily.stars[d]), paint = d === k ? CREAM : got ? MODE.daily : DARK, ink = { color: inkOn(paint) }, first = i === 0 || d.endsWith('-01');
             return (
@@ -49,7 +56,7 @@ const styles = StyleSheet.create({
   runText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.ink },
   head: { fontFamily: FONT.display, fontSize: 17, lineHeight: 20, color: C.chalk, flexShrink: 1 },
   gold: { fontSize: 14, color: C.gold },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: 13 },
+  grid: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'center', columnGap: 6, rowGap: 13 }, // a short grid sits mid-column
   cell: { paddingVertical: 6, paddingHorizontal: 7 },
   wd: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, opacity: 0.8 },
   date: { fontFamily: FONT.display, fontSize: 24, lineHeight: 27, ...TYPE.num },
