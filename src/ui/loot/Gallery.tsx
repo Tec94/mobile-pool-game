@@ -2,26 +2,31 @@
 // ?loot=kit in a dev or QA web build (scripts/qa-web.sh), never in a release.
 import type { ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
-import { C, RARITY } from '../../theme';
+import { C, CREAM, RARITY } from '../../theme';
 import { Txt, TYPE } from '../slab';
 import { caseLayer, CaseArt, Mark, Piece, TabIcon, VenueMark } from './icons';
 import { CASES, MARKS, TABS, VENUES } from './marks';
 
-const SIZES = [11, 16, 24, 48], IDS = Object.keys(CASES) as (keyof typeof CASES)[];
+const SIZES = [13, 14, 20, 24, 48], IDS = Object.keys(CASES) as (keyof typeof CASES)[];
 const Row = ({ name, children }: { name: string; children: ReactNode }) =>
   <View style={styles.row}><Txt style={[TYPE.body, styles.name]}>{name}</Txt>{children}</View>;
+// Ringed marks at 13 and 20 pt on the light faces they are made for.
+const Swatch = ({ bg, children }: { bg: string; children: (s: number) => ReactNode }) =>
+  <View style={[styles.swatch, { backgroundColor: bg }]}>{[13, 20].map(children)}</View>;
 
 export function Gallery() {
   return (
     <ScrollView style={{ backgroundColor: C.menu }} contentContainerStyle={styles.page}>
-      {(Object.keys(MARKS) as (keyof typeof MARKS)[]).map(id => <Row key={id} name={id}>{SIZES.map(s => <Mark key={s} id={id} size={s} />)}</Row>)}
-      <Row name="piece">{SIZES.map(s => <Piece key={s} size={s} />)}</Row>
-      {RARITY.map((r, i) => <Row key={r.name} name={`wild ${r.name}`}>{SIZES.map(s => <Piece key={s} size={s} rarity={i as 0 | 1 | 2 | 3} />)}</Row>)}
+      {(Object.keys(MARKS) as (keyof typeof MARKS)[]).map(id => <Row key={id} name={id}>{SIZES.map(s => <Mark key={s} id={id} size={s} />)}
+        {[CREAM[0], C.gold].map(bg => <Swatch key={bg} bg={bg}>{s => <Mark key={s} id={id} size={s} ring />}</Swatch>)}</Row>)}
+      {[undefined, 0, 1, 2, 3].map(r => { const t = r as 0 | 1 | 2 | 3 | undefined;
+        return <Row key={r ?? 'piece'} name={t === undefined ? 'piece' : `wild ${RARITY[t].name}`}>{SIZES.map(s => <Piece key={s} size={s} rarity={t} />)}
+          {[CREAM[0], C.gold].map(bg => <Swatch key={bg} bg={bg}>{s => <Piece key={s} size={s} rarity={t} ring />}</Swatch>)}</Row>; })}
       {IDS.map(id => <Row key={id} name={CASES[id].name}>
         <CaseArt id={id} size={132} /><CaseArt id={id} size={132} open />
-        {(['inside', 'base', 'lid', 0, 1] as const).map(l => { const uri = caseLayer(id, l, 66);
+        {(['inside', 'base', 'lid', 'latch0', 'latch1'] as const).map(l => { const uri = caseLayer(id, l, 66);
           return uri && <Image key={l} source={{ uri }} style={styles.layer} />; })}
-        <CaseArt id={id} size={36} />
+        <CaseArt id={id} size={44} /><CaseArt id={id} size={44} open />
       </Row>)}
       <Row name="tabs">{(Object.keys(TABS) as (keyof typeof TABS)[]).map(id => <TabIcon key={id} id={id} size={24} color={C.chalk} />)}</Row>
       <Row name="venues">{VENUES.map((v, i) => <VenueMark key={v.name} i={i} size={48} color={C.chalk} />)}</Row>
@@ -32,5 +37,6 @@ const styles = StyleSheet.create({
   page: { padding: 16, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   name: { width: 110 },
+  swatch: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderRadius: 4 },
   layer: { width: 66, height: 66 * 76 / 96, backgroundColor: '#EEF2EA14' }, // a faint box shows each layer's extent
 });

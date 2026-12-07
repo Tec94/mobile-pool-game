@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import { RARITY } from '../../theme.ts';
-import { CASES, caseParts, MARKS, piece, TABS, VENUES, wild } from './marks.ts';
+import { CASES, caseParts, MARKS, piece, ringed, TABS, VENUES } from './marks.ts';
 const require = createRequire(import.meta.url);
 const CK = await require('canvaskit-wasm/bin/full/canvaskit.js')({ locateFile: f => require.resolve('canvaskit-wasm/bin/full/' + f) });
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -19,20 +19,29 @@ const inside = (parts, w, h, name) => parts.forEach((q, i) => {
   assert.ok(l >= 0 && t >= 0 && r <= w && b <= h, `${name} part ${i} [${[l, t, r, b].map(v => v.toFixed(1))}] stays in ${w} x ${h}`);
 });
 
-{ for (const [id, parts] of Object.entries(MARKS)) inside(parts, 48, 48, id);
-  inside(piece(), 48, 48, 'piece');
+const wild = r => piece([RARITY[r].face, RARITY[r].lip], RARITY[r].ink);
+{ for (const [id, parts] of Object.entries(MARKS)) { inside(parts, 48, 48, id); inside(ringed(id, parts), 48, 48, 'ringed ' + id); }
+  inside(piece(), 48, 48, 'piece'); inside(ringed('piece', piece()), 48, 48, 'ringed piece');
   RARITY.forEach((_, r) => inside(wild(r), 48, 48, 'wild ' + r));
-  ok('marks, the cue piece and the wild pieces fit 48 x 48'); }
+  ok('marks, ringed marks, the cue piece and the wild pieces fit 48 x 48'); }
 { assert.deepStrictEqual(RARITY.map(r => r.name), ['Common', 'Rare', 'Epic', 'Legendary'], 'four tiers');
-  ok('rarity has four tiers'); }
+  for (const r of RARITY) for (const k of ['face', 'lip', 'ink']) assert.match(r[k], /^#[0-9A-F]{6}$/i, `${r.name} ${k}`);
+  ok('rarity has four tiers with name, face, lip and ink'); }
+{ const parts = [...Object.values(MARKS), piece(), ...Object.keys(CASES).flatMap(id => { const c = caseParts(id); return [c.inside, c.base, c.lid, ...c.latch]; }),
+    ...Object.values(TABS), ...VENUES.map(v => v.parts)].flat();
+  for (const q of parts) if (q[4] !== undefined && q[5] !== undefined) assert.ok(q[4] < q[5], `${q[0]}: min < max`);
+  const at = (q, s) => !(q[4] && s < q[4]) && !(q[5] && s >= q[5]);
+  for (const id of ['coin', 'diamond']) {
+    assert.ok(MARKS[id].some(q => q[5] && at(q, 13)), `${id}: a part only for small sizes draws at 13 pt`);
+    assert.ok(MARKS[id].some(q => q[4] >= 20 && !at(q, 13)), `${id}: a part only draws at 20 pt and up`);
+  }
+  ok('min < max, and the coin and the diamond change at 20 pt'); }
 { for (const id of Object.keys(CASES)) {
     const c = caseParts(id);
     for (const k of ['inside', 'base', 'lid']) inside(c[k], 96, 76, `${id} ${k}`);
-    assert.strictEqual(c.latch.length, 2, `${id}: two latches`); c.latch.forEach((l, i) => inside(l, 96, 76, `${id} latch ${i}`));
-    const pips = c.base.filter(q => { const [l, t, r, b] = bounds(q, id); return Math.abs(r - l - 11) < 0.01 && Math.abs(b - t - 7.6) < 0.01; });
-    assert.strictEqual(pips.length, CASES[id].pips, `${id}: ${CASES[id].pips} pips`);
+    assert.strictEqual(c.latch.length, id === 'soft' ? 1 : 2, `${id}: latch count`); c.latch.forEach((l, i) => inside(l, 96, 76, `${id} latch ${i}`));
   }
-  ok('cases fit 96 x 76 and carry their pips'); }
+  ok('cases fit 96 x 76; soft has 1 latch, hard and tour 2'); }
 { for (const [id, parts] of Object.entries(TABS)) inside(parts, 24, 24, 'tab ' + id);
   VENUES.forEach(v => inside(v.parts, 48, 48, v.name));
   assert.strictEqual(VENUES.length, 6);

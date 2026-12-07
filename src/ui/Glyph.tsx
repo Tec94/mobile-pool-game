@@ -22,14 +22,15 @@ const CUP = 'M12 5h24v11a12 12 0 0 1-24 0zM12 8H5.5v3.5A8 8 0 0 0 13.5 19.5v-3.6
 export const MEDALS = [['#EEF2EA33', '#0000'], ['#C8763A', '#8E4F22'], ['#C9D0CF', '#8C9594'], ['#F2C230', '#B8901A']] as const;
 
 const pics = new Map<string, string>(), DPR = 3;
-// box x bh: the path box, drawn size pt wide; a shift is both ways (a number) or [dx, dy]. The loot marks use it too.
-export function draw(key: string, size: number, box: number, parts: [string, number, string, (number | readonly [number, number])?][], bh = box) {
+// box x bh: the path box, drawn size pt wide, from y down (an SVG viewBox 0 y box bh); a shift is both ways (a number)
+// or [dx, dy]. The loot marks use it too.
+export function draw(key: string, size: number, box: number, parts: [string, number, string, (number | readonly [number, number])?][], bh = box, y = 0) {
   let uri = pics.get(key);
   if (uri) return uri;
   const surface = Skia.Surface.Make(Math.ceil(size * DPR), Math.ceil(size * bh / box * DPR));
   if (!surface) return null;
   const c = surface.getCanvas();
-  c.scale((size * DPR) / box, (size * DPR) / box);
+  c.scale((size * DPR) / box, (size * DPR) / box); c.translate(0, -y);
   for (const [d, stroke, color, shift = 0] of parts) {
     const path = Skia.Path.MakeFromSVGString(d), paint = Skia.Paint();
     if (!path) continue;
