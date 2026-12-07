@@ -235,6 +235,9 @@ async function saves(req, env, ctx) {
 // A friend cup already on keeps the account's seat (its public id, which nothing links to anyone once the players row is
 // gone) and its played matches, so the others' bracket stands: the account leaves it as /api/cup leave does, its match
 // there lost now and each later one as it is made.
+// shortcut: a live match being played keeps the account's open socket to its end (the match server takes no new hello
+// from it: no players row, and rated() writes nothing back for it), and the opponent coming back to it is told it is
+// gone; close its sockets from here if players report it.
 // shortcut: the RevenueCat customer (the id is its app user id) is kept: it holds the purchase records, and a restore
 // from the store finds the unlock again; delete it through RevenueCat's API if a player asks for that too.
 const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 'pid', 'by'], ['rated', 'a', 'b']];
@@ -1071,16 +1074,18 @@ const pairDay = async (DB, pids, ms) => {
 // past the grace, or closed out by refused steps); a match never ended is never rated.
 // shortcut: two ranked matches of one player that end at the same moment both rate from the same row, and the later
 // write wins; read and write the row in one statement if players ever hold two ranked matches at once.
+const HERE = p => `EXISTS (SELECT 1 FROM players WHERE pid = ${p})`;
 async function rated(DB, code, pids, game, winner, now) {
   const [{ a, b, day, had }, was] = await Promise.all([pairDay(DB, pids, now), ratingsOf(DB, pids, game)]);
   if (had) return { list: [], pts: had === code ? was.map(x => Math.round(x.pts)) : undefined };
   const next = was.map((me, k) => { const g = glicko(me, [[was[1 - k], +(winner === k)]]); return { ...g, pts: follow(me.pts, me.r, g.r) }; });
   return {
     pts: next.map(x => Math.round(x.pts)),
-    list: [DB.prepare('INSERT INTO rated (a, b, day, code) VALUES (?, ?, ?, ?)').bind(a, b, day, code), ...next.flatMap((x, k) => [
-      DB.prepare('INSERT INTO ratings (pid, game, r, rd, vol, pts, season) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (pid, game) DO UPDATE SET r = excluded.r, rd = excluded.rd, vol = excluded.vol, pts = excluded.pts')
+    // Only rows of a player still there: one who deleted their account mid-match (#259, forget) gets none back.
+    list: [DB.prepare(`INSERT INTO rated (a, b, day, code) SELECT ?1, ?2, ?3, ?4 WHERE ${HERE('?1')} AND ${HERE('?2')}`).bind(a, b, day, code), ...next.flatMap((x, k) => [
+      DB.prepare(`INSERT INTO ratings (pid, game, r, rd, vol, pts, season) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE ${HERE('?1')} ON CONFLICT (pid, game) DO UPDATE SET r = excluded.r, rd = excluded.rd, vol = excluded.vol, pts = excluded.pts`)
         .bind(pids[k], game, x.r, x.rd, x.vol, x.pts, seasonOf(now)),
-      DB.prepare('INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t').bind(`ranked${game}`, pids[k], Math.round(x.pts), -now)])],
+      DB.prepare(`INSERT INTO scores (board, pid, score, t) SELECT ?1, ?2, ?3, ?4 WHERE ${HERE('?2')} ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t`).bind(`ranked${game}`, pids[k], Math.round(x.pts), -now)])],
   };
 }
 export class Match {
