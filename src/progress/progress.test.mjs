@@ -747,7 +747,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   // the 10th lesson with the Surveyor owned (the web starter gives it): its pieces, once
   disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'surveyor'] }));
   const c = await app();
-  eq([c.unlockCue('surveyor'), onDisk()[1].pieces], [true, {}], 'at launch (no route passed): nothing');
-  eq([c.unlockCue('surveyor', true), onDisk()[1].pieces], [true, { surveyor: 10 }], 'the 10th lesson passed: 10 Surveyor pieces');
+  eq([c.unlockCue('surveyor'), onDisk()[1].pieces], [true, {}], 'at launch: an owned cue, nothing');
+  globalThis.__fail = 'stash.new.json';
+  eq([c.award({ xp: 25, coins: 25 }, undefined, undefined, ['surveyor']).saved, onDisk()[1].pieces, onDisk()[0].xp], [false, {}, 0], 'the 10th lesson\'s pay not saved: nor its pieces, so the lesson is not passed and passing it again pays both');
+  globalThis.__fail = undefined;
+  eq([c.award({ xp: 25, coins: 25 }, undefined, undefined, ['surveyor']).saved, onDisk()[1].pieces], [true, { surveyor: 10 }], 'saved: 10 Surveyor pieces with the 10th lesson\'s pay');
   ok('a pay brings play pieces and the pieces of a route passed with its cue owned');
 }

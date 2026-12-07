@@ -161,9 +161,10 @@ function Root({ full }: { full: boolean }) {
     if (done.includes(id)) return null;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
     if (hurt.learn || profileDamaged()) return null;
-    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY))); // held only once the pass and its pay are saved
+    // held only once the pass and its pay are saved; the 10th pays an owned Surveyor its pieces in the same save
+    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [])));
     setDone(r.hold);
-    if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor', !free && done.length < PENCIL_AT); // the 10th: an owned Surveyor takes its pieces
+    if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
     return r.saved ? (free ? { xp: 0, coins: 0 } : LESSON_PAY) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.

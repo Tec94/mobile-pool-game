@@ -77,9 +77,10 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
 // A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
-// shortcut: an app killed between the two writes loses that pay's play pieces (no mark holds them); mark them like levelPay if players notice.
-export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
-  const was = profile(), had = stash().diamonds, g = gain(was, pay), q = then(g.profile), i = piecesIn(q, levelPay(stash(), g.to), routed(was, q), cue, pay.xp);
+// also = cues whose route this pay passes that the profile cannot see (the 10th lesson: the Surveyor), paid with it.
+// shortcut: an app killed between the two writes keeps the pay and loses what only the stash held: the play pieces and meter, the unlock pieces of a route passed in it; and the coins of pieces a full cue could not take, already in the profile, are paid again with the meter's next piece. Mark them like levelPay if players notice.
+export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = []) {
+  const was = profile(), had = stash().diamonds, g = gain(was, pay), q = then(g.profile), i = piecesIn(q, levelPay(stash(), g.to), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
   const saved = keepPay(i.profile, was, i.stash);
   return { ...g, pieces: stash() === i.stash ? piecesNote(i) : '', saved, diamonds: stash().diamonds - had }; // diamonds and pieces: those saved, for the card
 }
@@ -91,14 +92,9 @@ export const ownStats = (id: CueId) => cueStats(profile(), stash(), id);
 export const ownBonus = (id: CueId) => cueBonus(stash(), id);
 // The Maxxed's pick, saved when it is made: the next rack, the lessons and the cue's card show it. false = not saved.
 export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === pick || keep({ ...p, maxxed: pick }); }
-// Give a cue and save. Learn calls this with 'surveyor' at 10 lessons (route: the 10th was just passed) and at launch.
-// An owned cue writes nothing, but for its route passed: then it takes its pieces (levels.alreadyOwned). false = not saved.
-export function unlockCue(id: CueId, route = false) {
-  const p = profile(), q = unlock(p, id);
-  if (q !== p) return keep(q);
-  const i = route ? piecesIn(p, stash(), [id]) : null;
-  return !i || keepPay(i.profile, p, i.stash);
-}
+// Give a cue and save. Learn calls this with 'surveyor' at 10 lessons and at launch; an owned cue writes nothing (the
+// pieces of its route come with the 10th lesson's pay: award's also). false = not saved.
+export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); return q === p || keep(q); }
 // A match against the AI is over: count its feats and its part in the Unbeaten streak (profile.ts matchEnd), and save.
 // Gives the names of the cues this gave, for the results card (none when not saved). aura = the Aura's run as the match left it.
 export function featsDone(feats: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
