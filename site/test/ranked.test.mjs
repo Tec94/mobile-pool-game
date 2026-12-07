@@ -9,6 +9,7 @@ import worker, { Match, Queue } from '../worker.js';
 import { d1 } from './d1.mjs';
 import { GOLDEN, isStanding, PROTOCOL, TERMS, WIDE_MS } from '../../src/online/protocol.ts';
 import { follow, glicko, START } from '../../src/online/rating.ts';
+import { LIVE } from '../../src/online/fixtures.ts';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 const A = 'A'.repeat(26), B = 'B'.repeat(26), C = 'C'.repeat(26), DAY = 864e5;
@@ -30,9 +31,9 @@ async function setup(t) {
   env.MATCH = { idFromName: n => n, get: n => ({ fetch: req => objs[n].obj.fetch(req) }) };
   // A ranked match row of game between host and guest, as the ranked queue makes it (ranked 0: as the quick queue does),
   // and its object (its clock at `later` ms on); both players in.
-  const made = async (host, guest, later = 0, ranked = 1, game = 8) => {
+  const made = async (host, guest, later = 0, ranked = 1, game = 8, seed = 1) => {
     const code = `R${Object.keys(objs).length}`.padEnd(8, '2');
-    DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, ?, 1, 1, 1, 1, 1, ?)').run(code, pid(host), pid(guest), game, ranked);
+    DB.db.prepare('INSERT INTO matches (code, host, guest, game, race, call_all, seed, created, accepted, ranked) VALUES (?, ?, ?, ?, 1, 1, ?, 1, 1, ?)').run(code, pid(host), pid(guest), game, seed, ranked);
     t.mock.timers.reset(); objs[code] = durable(t, Match, env); await objs[code].advance(later);
     const sock = async id => { const w = (await worker.fetch(new Request(`https://runout.win/api/match?m=${code}`, { headers: { upgrade: 'websocket' } }), env)).webSocket; await say(w, hello(id)); return w; };
     return { code, h: objs[code], x: await sock(host), y: await sock(guest), sock };
@@ -133,7 +134,7 @@ test('a ranked match under way when a player deletes their account (#259) rates 
   assert.deepEqual(await call(s.env, '/api/forget', { id: B }), [200, { ok: true }]);
   await say(y, { t: 'concede' }); // the socket it had plays on to the end
   const count = (t, where) => s.DB.db.prepare(`SELECT COUNT(*) n FROM ${t} WHERE ${where}`).get(b).n;
-  assert.deepEqual([count('ratings', 'pid = ?'), count('scores', 'pid = ?'), count('rated', 'a = ?1 OR b = ?1')], [0, 0, 0], 'nothing of the deleted account comes back');
+  assert.deepEqual([count('ratings', 'pid = ?'), count('scores', 'pid = ?'), count('rated', 'a = ?1 OR b = ?1'), count('accuracy', 'pid = ?')], [0, 0, 0, 0], 'nothing of the deleted account comes back');
   assert.ok(s.rating(A).r > START.r, 'the winner is rated');
   assert.ok(msgs(x).at(-1).t === 'rated');
 });
@@ -165,7 +166,7 @@ test('the Monday cron rolls the season over once: season points soft-reset and t
   await say(m.y, { t: 'concede' });
   s.DB.db.prepare('UPDATE ratings SET season = 1').run();
   const was = s.rating(A), turn = Date.parse('2027-02-15T00:00:00Z');
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   const now = s.rating(A);
   assert.deepEqual([now.r, now.rd, now.season], [was.r, was.rd, 2]);
   assert.ok(Math.abs(now.pts - (1500 + (was.pts - 1500) / 2)) < 1e-9);
@@ -173,7 +174,7 @@ test('the Monday cron rolls the season over once: season points soft-reset and t
   t.mock.timers.setTime(turn + 1000);
   const [, me] = await call(s.env, '/api/board', { id: A, board: 'ranked8', view: 'me', n: 1 });
   assert.equal(me.badge, Math.round(was.pts), 'season 1 ended on these points');
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   assert.deepEqual(s.rating(A), now, 'once a season');
 });
 
@@ -212,7 +213,7 @@ test('a first rated game is in the season it was played: that season\'s cron lea
   await say(m.y, { t: 'concede' });
   const was = s.rating(A);
   assert.equal(was.season, 2);
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn + 7 * DAY }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   assert.deepEqual(s.rating(A), was);
 });
 
@@ -221,6 +222,64 @@ test('a queue that is not there is refused', async t => {
   s.env.QUEUE = { idFromName: n => n, get: () => assert.fail('no queue object') };
   const r = await worker.fetch(new Request('https://runout.win/api/queue?q=ranked10', { headers: { upgrade: 'websocket' } }), s.env);
   assert.deepEqual([r.status, await r.json()], [400, { error: 'queue' }]);
+});
+
+// LIVE's steps in a ranked match on its seed: Alice breaks, Bob picks, then shoots after `bob` ms, then Alice after `alice` ms
+// (Bob's balls roll for 6.1 s of it: her clock starts when they stop).
+async function played(s, bob = 4000, alice = 8000) {
+  const m = await s.made(A, B, 0, 1, 8, LIVE.setup.seed), [brk, pick, shot, last] = LIVE.log;
+  await say(m.x, brk); await say(m.y, pick);
+  await m.h.advance(bob); await say(m.y, shot);
+  await m.h.advance(alice); await say(m.x, last);
+  return m;
+}
+const stats = (s, id) => ({ ...s.DB.db.prepare('SELECT shots, n, flagged FROM accuracy WHERE pid = ?').get(s.pid(id)) });
+
+test('a ranked 9-ball match\'s end adds to the same stats', async t => {
+  const s = await setup(t), m = await s.made(A, B, 0, 1, 9);
+  await say(m.x, { t: 'shot', turn: 0, shot: { ang: 0, speed: 8, a: 0, b: 0 } }); // the break, no shot here
+  await say(m.y, { t: 'concede' });
+  assert.deepEqual([stats(s, A), stats(s, B)], [{ shots: 0, n: 0, flagged: null }, { shots: 0, n: 0, flagged: null }]);
+});
+
+test('a ranked match\'s end adds each player\'s shots, pots and decision times to their stats, once', async t => {
+  const s = await setup(t), m = await played(s);
+  await say(m.y, { t: 'concede' });
+  assert.deepEqual([stats(s, A), stats(s, B)], [{ shots: 1, n: 1, flagged: null }, { shots: 1, n: 1, flagged: null }], 'the break is no shot here');
+  const t2 = s.DB.db.prepare('SELECT t FROM accuracy WHERE pid = ?').get(s.pid(B)).t;
+  assert.ok(t2 >= 4 && t2 < 5, `Bob took ${t2} s from the end of the pick`);
+  const ta = s.DB.db.prepare('SELECT t FROM accuracy WHERE pid = ?').get(s.pid(A)).t;
+  assert.ok(ta > 1.8 && ta < 1.9, `Alice took ${ta} s from when Bob's balls stopped, not from his shot`);
+  await m.h.storage.delete(['ended', 'rated']); // the write again, as when the object lost that D1 took it
+  await m.sock(A);
+  assert.equal(stats(s, A).shots, 1, 'not counted twice');
+  const quick = await s.made(A, C, 0, 0);
+  await say(quick.y, { t: 'concede' });
+  assert.equal(stats(s, C).shots, undefined, 'a quick match keeps no stats');
+});
+
+test('the match server flags a player by the FLAG_RULE secret\'s thresholds', async t => {
+  const s = await setup(t);
+  s.env.FLAG_RULE = JSON.stringify({ times: 1, quick: 3, even: 0 }); // one decision is enough, under 3 s is too quick, and one alone is no spread
+  const m = await played(s);
+  await say(m.y, { t: 'concede' });
+  assert.deepEqual([stats(s, A).flagged > 0, stats(s, B).flagged], [true, null], 'Alice took 1.9 s, Bob 4');
+});
+
+test('a ranked match in flight when the server started keeping clock starts (a deploy) keeps no time for that shot, and still ends', async t => {
+  const s = await setup(t), m = await s.made(A, B, 0, 1, 8, LIVE.setup.seed), [brk, pick, shot, last] = LIVE.log;
+  await say(m.x, brk); await say(m.y, pick);
+  await m.h.storage.delete('since'); // as a match the server before this one ran
+  await m.h.advance(4000); await say(m.y, shot);
+  await m.h.advance(8000); await say(m.x, last);
+  await say(m.y, { t: 'concede' });
+  assert.deepEqual([stats(s, A), stats(s, B)], [{ shots: 1, n: 1, flagged: null }, { shots: 1, n: 0, flagged: null }]);
+});
+
+test('a shot sent before the server reckons the last one\'s balls stopped counts as no time, not less', async t => {
+  const s = await setup(t), m = await played(s, 4000, 1000); // Bob's balls roll for 6.1 s
+  await say(m.y, { t: 'concede' });
+  assert.equal(s.DB.db.prepare('SELECT t FROM accuracy WHERE pid = ?').get(s.pid(A)).t, 0);
 });
 
 test('the ranked 9-ball queue is its own object, paired from the 9-ball ratings, else the 8-ball ones: a ranked, equal-stats 9-ball match, race to 1', async t => {
@@ -278,7 +337,7 @@ test('the ranked 9-ball board: its own rows, rolled by the Monday cron, and its 
   assert.deepEqual(top.rows.map(r => [r.name, r.score]), [['Alice', Math.round(s.rating(A, 9).pts)], ['Bob', Math.round(s.rating(B, 9).pts)]]);
   s.DB.db.prepare('UPDATE ratings SET season = 1').run();
   const was = s.rating(A, 9), turn = Date.parse('2027-02-15T00:00:00Z');
-  await worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {});
+  await assert.rejects(worker.scheduled({ cron: '0 0 * * MON', scheduledTime: turn }, s.env, {}), /CF_API_TOKEN/); // no token for the cost guard here: the run fails, the rest of it runs
   t.mock.timers.setTime(turn + 1000);
   const [, me] = await call(s.env, '/api/board', { id: A, board: 'ranked9', view: 'me', n: 1 });
   assert.deepEqual([me.badge, me.rows[0].score], [Math.round(was.pts), Math.round(1500 + (was.pts - 1500) / 2)]);

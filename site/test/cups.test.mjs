@@ -9,6 +9,7 @@ import { d1 } from './d1.mjs';
 import { namespace } from './do.mjs';
 import { GOLDEN, isCupView, PROTOCOL, TERMS, TURN_MS } from '../../src/online/protocol.ts';
 import { levelOf } from '../../src/progress/profile.ts';
+import { sql } from '../scripts/admin.mjs';
 
 const open = () => ({ limit: async () => ({ success: true }) });
 // Every cup the Worker answers is one the app reads (protocol.ts isCupView), so the views here are the app's.
@@ -347,4 +348,13 @@ test('a player who deleted their account (#259): the match server no longer serv
   const names = async () => msgs(await join(s, r.code, h)).find(m => m.t === 'sync').names;
   assert.deepEqual(await names(), [`Pl${h}`, '']);
   assert.deepEqual(await names(), [`Pl${h}`, ''], 'and on the next visit');
+});
+
+test('a banned player (#260) has no cups: the list and every change are refused, and a host is told of them as of a stranger', async t => {
+  const s = await setup(t);
+  s.DB.db.exec(sql('ban', s.p.B.pid));
+  assert.deepEqual(await call(s.env, '/api/cups', { id: ID('B') }), [403, { error: 'banned' }]);
+  assert.deepEqual(await cup(s, 'B', { accept: 'ABCD2345' }), [403, { error: 'banned' }]);
+  assert.deepEqual(await cup(s, 'A', { make: { ...RULES, to: ['B', 'C', 'D'].map(k => s.p[k].pid) } }), [404, { error: 'none' }]);
+  assert.equal((await cup(s, 'A', { make: { ...RULES, to: ['C', 'D', 'E'].map(k => s.p[k].pid) } }))[0], 200, 'without them');
 });

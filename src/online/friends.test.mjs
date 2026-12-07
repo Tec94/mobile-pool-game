@@ -87,6 +87,12 @@ test('turn by turn (#254): an invite says so, the Games list and a push token se
   eq(await invites(server({ status: 200, body: { invites: [{ ...inv, async: 'yes' }] } }).api, ID), OFFLINE);
 });
 
+test('a banned player is told so when inviting, taking or listing invites, not that they are offline', async () => {
+  const s = server({ status: 403, body: { error: 'banned' } });
+  for (const r of [await invite(s.api, ID, { to: bob.pid, game: 8, race: 1, callAll: true, stats: 'equal' }), await invite(s.api, ID, { accept: 'AB12CD34' }), await invites(s.api, ID)])
+    assert.match(r, /support@runout\.win/);
+  for (const act of [undefined, { accept: 'AB12CD34' }]) assert.match(await cups(s.api, ID, act), /support@runout\.win/, 'cups too');
+});
 const open = { cup: 'AB12CD34', host: bob.pid, game: 8, best: 3, callAll: true, async: false, state: 'open', entrants: [{ pid: bob.pid, name: 'Bob', in: true }] };
 const on = { ...open, state: 'on', size: 4, res: [{ w: 0 }, null, null], play: { slot: 1, match: 'XY12CD34' } };
 test('cups (#262): the list and each change send the secret id in the body and answer the list; a make its new code too', async () => {

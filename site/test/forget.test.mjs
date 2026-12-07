@@ -21,11 +21,12 @@ const X = 'X'.repeat(26), Y = 'Y'.repeat(26);
 const BY = {
   saves: ['id'], codes: ['id'], push: ['id'], logins: ['id'], players: ['id', 'pid'], email_codes: ['email'],
   friends: ['a', 'b'], blocks: ['pid', 'blocked'], reports: ['pid', 'by'], scores: ['pid'], clears: ['pid'], zones: ['pid'],
-  ratings: ['pid'], badges: ['pid'], rated: ['a', 'b'], matches: ['host', 'guest'], cups: ['host'], cup_players: ['pid'],
+  ratings: ['pid'], badges: ['pid'], accuracy: ['pid'], rated: ['a', 'b'], matches: ['host', 'guest'], cups: ['host'], cup_players: ['pid'],
 };
 // The waitlist and site events (no link to a player), merged (a dropped id, which names no kept one), deleted (the id
-// only, so the player's other devices cannot bring the account back) and buckets (counts).
-const KEPT = ['signups', 'events', 'event_days', 'merged', 'deleted', 'buckets'];
+// only, so the player's other devices cannot bring the account back), buckets (counts), costs (the bill) and bans (#260: a
+// deleted account must not undo its ban).
+const KEPT = ['signups', 'events', 'event_days', 'merged', 'deleted', 'buckets', 'costs', 'bans'];
 const tables = db => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name).sort();
 // The rows of each table that name one of these values.
 const holding = (db, ...v) => Object.fromEntries(Object.entries(BY).map(([t, cols]) =>
@@ -51,6 +52,7 @@ test('forget deletes every row of the account in every table, and none of anothe
     for (const board of ['daily', 'scen', 'streak', 'ranked8', 'cups', 'week:2026-11-30']) ins(`INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, -1)`, board, pid, s);
     ins("INSERT INTO clears VALUES (?, 'scen', 's1')", pid); ins('INSERT INTO zones VALUES (?, 0, 1)', pid);
     ins('INSERT INTO ratings VALUES (?, 8, 1500, 200, 0.06, 1500, 1)', pid); ins('INSERT INTO badges VALUES (?, 8, 1, 1500)', pid);
+    ins('INSERT INTO accuracy VALUES (?, 10, 9, 1, 1, 10, 5, 3, NULL)', pid);
   }
   ins("INSERT INTO rated (a, b, game, day, code) VALUES (?, ?, 8, '2026-12-01', 'MATCH001')", ...[p, q].sort());
   const match = (code, host, guest, more = '') => ins(`INSERT INTO matches (code, host, guest, game, race, call_all, seed, created${more ? ', accepted, winner, ended' : ''}) VALUES (?, ?, ?, 8, 1, 0, 1, ?${more})`, code, host, guest, Date.now());
@@ -59,6 +61,7 @@ test('forget deletes every row of the account in every table, and none of anothe
   ins('INSERT INTO cups (code, host, game, race, call_all, seed, created) VALUES (?, ?, 8, 1, 0, 1, ?)', 'CUP00001', p, Date.now());
   ins('INSERT INTO cups (code, host, game, race, call_all, seed, created) VALUES (?, ?, 8, 1, 0, 1, ?)', 'CUP00002', q, Date.now());
   for (const [cup, pid] of [['CUP00001', p], ['CUP00001', q], ['CUP00002', q], ['CUP00002', p]]) ins('INSERT INTO cup_players (cup, pid, accepted) VALUES (?, ?, 1)', cup, pid);
+  ins("INSERT INTO bans VALUES ('id', ?, 1)", X);
   const theirs = holding(db, Y, q, 'y@example.com');
 
   assert.deepEqual(await call(env, '/api/forget', { id: X.toLowerCase() }), [200, { ok: true }]);
@@ -66,6 +69,7 @@ test('forget deletes every row of the account in every table, and none of anothe
   assert.deepEqual(holding(db, Y, q, 'y@example.com'), { ...theirs, friends: 0, reports: 0, rated: 0, matches: 1, cup_players: 1 },
     'the other player keeps theirs; only what they shared with the account goes (and the cup it hosted)');
   assert.deepEqual(db.prepare("SELECT score, n FROM buckets WHERE board = 'daily' ORDER BY score").all().map(r => ({ ...r })), [{ score: 3, n: 1 }, { score: 5, n: 0 }], 'the ranks count it out');
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM bans WHERE key = ?").get(X).n, 1, 'a ban outlives the account');
   assert.equal((await call(env, '/api/player', { pid: p }))[0], 404, 'the public profile is gone');
   assert.deepEqual((await call(env, '/api/friends', { id: Y }))[1], { friends: [] });
   assert.deepEqual(await call(env, '/api/forget', { id: X }), [200, { ok: true }], 'again: nothing left, still ok');

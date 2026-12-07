@@ -187,3 +187,23 @@ CREATE TABLE IF NOT EXISTS rated (a TEXT NOT NULL, b TEXT NOT NULL, game INTEGER
 -- ratings, badges and rated are not on the live DB yet: run this file as above (with matches) before deploying the
 -- worker that writes them. Until then a ranked match's result is not written (its alarm tries again every 10 s), the
 -- ranked queue refuses every player (down), and the ranked board answers 503.
+
+-- The cost guard (#260): the daily cron's projection of the month's Cloudflare bill, a row for the day it measured up to
+-- (worker.js guard). usd = the projection in dollars; alerted = the line an alert email went out for that day (15 or 25),
+-- 0 for none. npm run costs (site/scripts/admin.mjs) lists them.
+CREATE TABLE IF NOT EXISTS costs (day TEXT PRIMARY KEY, usd REAL NOT NULL, alerted INTEGER NOT NULL) WITHOUT ROWID;
+
+-- Cheat flags (#260). accuracy: a player's ranked shot stats (src/online/accuracy.ts Aim), summed over their ranked
+-- matches by the match server when each ends: shots after the break, clean pots, the sum and sum of squares of how far
+-- each pot's line passed from the pocket's centre (mm), and the n decision times' sum and sum of squares (s). flagged =
+-- ms since 1970 the stats first looked too perfect (accuracy.ts suspect, thresholds from the FLAG_RULE secret), NULL
+-- before. Jack reviews them (npm run flags in site/) and may wipe the rating or ban (site/scripts/admin.mjs).
+CREATE TABLE IF NOT EXISTS accuracy (pid TEXT PRIMARY KEY, shots INTEGER NOT NULL, pots INTEGER NOT NULL, off REAL NOT NULL, off2 REAL NOT NULL, n INTEGER NOT NULL, t REAL NOT NULL, t2 REAL NOT NULL, flagged INTEGER) WITHOUT ROWID;
+-- Bans (#260, site/scripts/admin.mjs ban): kind 'id' with a secret id (saves id: the install's account, the only device
+-- identifier kept), or a login's provider ('apple', 'google', 'email') with its subject. A player whose id, or a login of
+-- it, is here is refused online play and the boards (worker.js banned). at = ms since 1970.
+CREATE TABLE IF NOT EXISTS bans (kind TEXT NOT NULL, key TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (kind, key)) WITHOUT ROWID;
+-- costs, accuracy and bans are not on the live DB yet: run this file as above before deploying the worker that writes
+-- them. Until then the cron's guard fails (the run is marked failed, the queues keep their state), a ranked result is not
+-- written (its alarm tries again every 10 s), and every hello, invite and score answers 503 or down (they look up bans).
+-- Account deletion (#259) deletes the accuracy row; a ban outlives it (a deleted account must not undo its ban).
