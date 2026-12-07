@@ -7,7 +7,7 @@ import { BALLS, C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { tap } from '../sound/play';
 
 const PRESS = 3; // pt the face moves down when pressed
-const SLOP = { top: 9, bottom: 9, left: 6, right: 6 }; // a 34 x 36 pt key or a 26 pt chip still takes a 44 pt touch each way
+const SLOP = { top: 9, bottom: 9, left: 7, right: 7 }; // a 34 x 36 pt key or a 26 x 30 pt chip (the back chip) still takes a 44 pt touch each way
 
 // A haptic, never on the web (the QA build): feel(Haptics.selectionAsync) when a choice changes. A haptic that fails
 // (no engine, low power mode) is not worth a red screen.
@@ -21,19 +21,19 @@ export { num, short } from './count'; // pure, so src/ui/count.test.mjs checks t
 type A11y = Pick<React.ComponentProps<typeof Pressable>, 'accessible' | 'accessibilityLabel' | 'accessibilityRole' | 'accessibilityState' | 'accessibilityHint' | 'accessibilityValue' | 'aria-checked' | 'hitSlop'>;
 export interface SlabProps extends A11y {
   paint: Paint; lip?: number; radius?: number;
-  onPress?: () => void; onLongPress?: () => void; disabled?: boolean;
+  onPress?: () => void; onLongPress?: () => void; disabled?: boolean; down?: boolean; // down = a static slab drawn pressed (a parent takes the press)
   style?: StyleProp<ViewStyle>;     // the outer box: size, margins, position
   face?: StyleProp<ViewStyle>;      // the face: padding, layout of the children
   children?: ReactNode;
 }
 // A face on a lip. Static without onPress. Disabled = 40% opacity. A press taps (src/sound/play.ts).
-export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, style, face: faceStyle, children, ...a11y }: SlabProps) {
+export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, down, style, face: faceStyle, children, ...a11y }: SlabProps) {
   const body = (down: boolean) => <>
     <View style={[StyleSheet.absoluteFill, { top: h, backgroundColor: lip, borderRadius: radius }]} />
     <View style={[{ flexGrow: 1, marginBottom: h, backgroundColor: face, borderRadius: radius, overflow: 'hidden' }, faceStyle, down && { transform: [{ translateY: PRESS }] }]}>{children}</View>
   </>;
   const box = [disabled && { opacity: 0.4 }, style]; // a style's own opacity wins: the stage button shows off as dark, not dim
-  if (!onPress) return <View style={box} {...a11y}>{body(false)}</View>;
+  if (!onPress) return <View style={box} {...a11y}>{body(!!down)}</View>;
   return (
     <Pressable onPress={() => { tap(); onPress(); }} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" pressRetentionOffset={16} {...a11y}
       accessibilityState={{ disabled: !!disabled, ...a11y.accessibilityState }} style={box}>

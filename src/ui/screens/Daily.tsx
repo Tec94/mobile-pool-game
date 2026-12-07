@@ -29,7 +29,7 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
         <View style={[styles.grid, !land && { alignContent: 'flex-end' }]}>
           {/* the days before the first one first, faint and silent, so each row is a full week that ends on today's weekday */}
           {Array.from({ length: lead }, (_, i) => addDays(daily.firstDay, i - lead)).map(d => (
-            <View key={d} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: cw, height: land ? 96 : 76, opacity: 0.35 }}>
+            <View key={d} aria-hidden style={{ width: cw, height: land ? 96 : 76, opacity: 0.35 }}>
               <Slab paint={DARK} style={{ flex: 1 }} face={[styles.cell, !land && { paddingHorizontal: 4 }]}>
                 <Txt style={[styles.wd, { color: C.chalk }]}>{DAYS[weekday(d)][0]}</Txt>
                 <Txt style={[styles.date, { color: C.chalk }, !land && { fontSize: 18, lineHeight: 21 }]}>{+d.slice(8, 10)}</Txt>

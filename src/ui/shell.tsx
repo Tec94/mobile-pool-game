@@ -3,10 +3,11 @@
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
 import { type ReactNode, type RefObject, useRef, useState } from 'react';
-import { Platform, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
+import { tap } from '../sound/play';
 import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
@@ -55,7 +56,7 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           {extra}
         </> : <>
           {/* the web game (runout.win/play) is a page of the site: its way back there */}
-          {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><Txt style={styles.chipNum}>{land ? '‹ runout.win' : '‹ Site'}</Txt></Chip>}
+          {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><View style={styles.mark}><Glyph id="back" size={14} color={C.chalk} /></View><Txt style={styles.chipNum}>{land ? 'runout.win' : 'Site'}</Txt></Chip>}
           <BallArt n={level} size={30} label={level} />
           <Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt>
           {land && xp}
@@ -88,8 +89,10 @@ export function Split({ children, panel, at, wide }: { children: ReactNode; pane
 }
 
 // A ScrollView that says when it holds more: while content lies past its far edge, that edge fades into bg and a
-// small "More" slab sits in its own strip beyond it, so it never covers content (a press pages on). Scrolled to the
-// end, the slab reads "Top"; scrolled at all, the near edge fades too. The strip stays while the content overflows, so the view never jumps. Menus fit their screen; this is for what cannot.
+// small "More" slab sits in its own strip beyond it, so it never covers content. A press on the strip, or up to 12 pt
+// past its far edge (never into the list), pages on. Scrolled to the end, the slab reads "Top"; scrolled at all, the
+// near edge fades too. The strip stays while the content overflows, so the view never jumps. It is hidden from screen
+// readers, which scroll on their own. Menus fit their screen; this is for what cannot.
 export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null> }) {
   const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: 0, box: 0, size: 0, at: 0 }), [more, setMore] = useState(false), [over, setOver] = useState(false), [top, setTop] = useState(false), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
@@ -110,9 +113,9 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, on
           {[0.92, 0.75, 0.55, 0.35, 0.15].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
       </View>
-      {over && <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={horizontal ? styles.moreSide : styles.moreFoot}>
-        <Slab paint={[C.chalk, CREAM[1]]} lip={3} radius={3} onPress={page} hitSlop={12} face={styles.more}><Txt style={styles.moreText}>{horizontal ? (more ? '›' : '‹') : more ? 'More ▾' : 'Top ▴'}</Txt></Slab>
-      </View>}
+      {over && <Pressable onPress={() => { tap(); page(); }} hitSlop={horizontal ? { right: 12 } : { bottom: 12 }} aria-hidden focusable={false} style={horizontal ? styles.moreSide : styles.moreFoot}>
+        {({ pressed }) => <Slab paint={[C.chalk, CREAM[1]]} lip={3} radius={3} down={pressed} face={styles.more}><Txt style={styles.moreText}>{horizontal ? (more ? '›' : '‹') : more ? 'More ▾' : 'Top ▴'}</Txt></Slab>}
+      </Pressable>}
     </View>
   );
 }
@@ -203,7 +206,7 @@ const styles = StyleSheet.create({
   fade: { position: 'absolute' },
   moreFoot: { height: 24, alignItems: 'center', justifyContent: 'flex-end' },
   moreSide: { width: 26, alignItems: 'flex-end', justifyContent: 'center' },
-  more: { height: 18, paddingHorizontal: 8, justifyContent: 'center' }, // the face of a small chalk slab: 21 pt with its lip, 45 with the hit slop
+  more: { height: 18, paddingHorizontal: 8, justifyContent: 'center' }, // the face of a small chalk slab: 21 pt with its lip, in the 24 pt strip that takes the press
   moreText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
   tileTitle: { fontFamily: FONT.display, fontSize: 19, lineHeight: 21 },
   lock: { position: 'absolute', top: 6, right: 6 },
