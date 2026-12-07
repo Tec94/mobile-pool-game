@@ -54,6 +54,7 @@ export function resetProfile() {
 // its own write, so a failed write or a crash between the two redoes only the stash's part. Never over a damaged file,
 // nor while the stash waits.
 // shortcut: an app from before cue levels drops the profile's receipt when it saves, so its save landing between a crash after the profile write and the next launch pays that move's coins back twice; and its profile winning a sync after this app moved loses the coins this app gave back then (the stash's record says paid). Both need two devices on two builds; a receipt an old app keeps would close them.
+// shortcut: coins back can be taken again on purpose with an installed old app plus an account deletion and a relink (no record survives): up to 250 per cue with stats a round, a no-stat cue's steps in full, accepted; a record kept on the server would close it.
 function move() {
   const p = profile(), r = profileDamaged() || stash().wait ? null : migrate(p, stash());
   if (r && (r.profile === p || keep(r.profile))) keepStash(r.stash);
