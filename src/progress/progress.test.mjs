@@ -544,6 +544,8 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', good); globalThis.__fail = 'stash.new.json';
   const p = await app();
   eq([p.damagedSaves(), p.resetProfile(), p.damagedSaves(), readProfile(disk.get('profile.json')), disk.get('stash.json'), p.stash().diamonds], [{ profile: true, stash: false }, true, { profile: false, stash: false }, readProfile(null), good, 30], 'the profile new, the good stash kept as it is');
+  globalThis.__fail = undefined;
+  eq([p.award({ xp: 250, coins: 0 }).to, p.stash()], [2, { diamonds: 30, paid: 9 }], 'started again: level 2 was paid before, so its diamonds do not pay twice');
   // a Start again whose write fails: the file is still unreadable, so it stays damaged and the Home alert stays
   disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', '{oops'); globalThis.__fail = n => n.endsWith('.new.json');
   const f = await app();

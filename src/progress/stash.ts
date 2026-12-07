@@ -19,10 +19,11 @@ export function readStash(text: string | null): Stash {
   };
 }
 
-// The stash after a pay that took the profile from level `from` to `to`: the diamonds of every level up to `to` not yet
-// paid (an older app, or a crash before the stash was saved, can leave some owed), and the mark at `to`.
-// A profile behind the mark (started again over a damaged one) pays from its own level, and the mark comes down to it.
-export function levelPay(s: Stash, from: number, to: number): Stash {
-  const n = to - Math.min(s.paid, from);
-  return n > 0 || s.paid !== to ? { ...s, diamonds: Math.min(1e9, s.diamonds + Math.max(0, n) * LEVEL_DIAMONDS), paid: to } : s;
+// The stash after a pay that took the profile to level `to`: the diamonds of every level up to `to` not yet paid (an
+// older app, or a crash before the stash was saved, can leave some owed), and the mark at `to`. The mark only rises:
+// a profile behind it (started again, or beside an older stash after a sign-in) earns none until it passes it, so no
+// level ever pays twice.
+export function levelPay(s: Stash, to: number): Stash {
+  const n = to - s.paid;
+  return n > 0 ? { ...s, diamonds: Math.min(1e9, s.diamonds + n * LEVEL_DIAMONDS), paid: to } : s;
 }

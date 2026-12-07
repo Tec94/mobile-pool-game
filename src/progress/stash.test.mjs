@@ -15,12 +15,13 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
 
 { // a level-up pays diamonds, by the paid mark, so a crash between the profile and the stash never pays twice or loses them
   const s = { diamonds: 10, paid: 4 };
-  eq(levelPay(s, 4, 6), { diamonds: 20, paid: 6 }, 'two levels passed: 5 each, and the mark moves');
-  eq(levelPay(s, 4, 4), s, 'no level passed: the same stash, nothing to save');
-  eq(levelPay({ diamonds: 20, paid: 6 }, 6, 6), { diamonds: 20, paid: 6 }, 'paid already: nothing again');
-  eq(levelPay(s, 6, 6), { diamonds: 20, paid: 6 }, 'the profile saved and the stash not (a crash, or an older app levelled up): the rest is paid at the next pay');
-  eq(levelPay({ diamonds: 30, paid: 9 }, 1, 2), { diamonds: 35, paid: 2 }, 'a profile behind the mark (started again): its new level pays, and the mark follows it');
-  eq(levelPay({ diamonds: 30, paid: 9 }, 3, 3), { diamonds: 30, paid: 3 }, 'and with no level passed, only the mark comes down');
-  eq(levelPay({ diamonds: 1e9, paid: 1 }, 1, 2).diamonds, 1e9, 'held at 1e9');
+  eq(levelPay(s, 6), { diamonds: 20, paid: 6 }, 'two levels passed: 5 each, and the mark moves');
+  eq(levelPay(s, 4), s, 'no level passed: the same stash, nothing to save');
+  eq(levelPay({ diamonds: 20, paid: 6 }, 6), { diamonds: 20, paid: 6 }, 'paid already: nothing again');
+  eq(levelPay(s, 6), { diamonds: 20, paid: 6 }, 'the profile saved and the stash not (a crash, or an older app levelled up): the rest is paid at the next pay');
+  const ahead = { diamonds: 30, paid: 9 }; // a profile behind the mark: started again, or an older stash beside it after a sign-in
+  eq([levelPay(ahead, 2), levelPay(ahead, 3), levelPay(ahead, 9)], [ahead, ahead, ahead], 'a level paid once never pays again, and the mark never comes down');
+  eq(levelPay(ahead, 10), { diamonds: 35, paid: 10 }, 'past the mark, only the new level pays');
+  eq(levelPay({ diamonds: 1e9, paid: 1 }, 2).diamonds, 1e9, 'held at 1e9');
   ok('levelPay: the diamonds of the levels passed, once');
 }

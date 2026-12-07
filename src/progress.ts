@@ -45,7 +45,7 @@ export function resetProfile() {
 // A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p) {
-  const was = profile(), g = gain(was, pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null, s = levelPay(stash(), g.from, g.to);
+  const was = profile(), g = gain(was, pay), m = cue ? cueGain(g.profile, cue, pay.xp) : null, s = levelPay(stash(), g.to);
   // saved = the pay is held: when the profile cannot go back either, it is on disk, and its caller must not pay its record again.
   const saved = payOnce(then(m ? m.profile : g.profile), was, keep, () => (s === stash() ? null : { saved: keepStash(s) })).hold !== was;
   return { ...g, mastery: m && cue ? masteryNote(cue, m) : '', saved };
