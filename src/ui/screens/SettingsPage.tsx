@@ -7,11 +7,12 @@ import { Scroll, Shell, useFrame } from '../shell';
 import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 
+const TALL = 780; // the nine rows with their names above them fit a portrait window this tall
 // A setting: its name, then its keys. Landscape (and a short portrait phone): the name in a set width, so every key
 // group of a column starts on one left edge. Portrait: the name above its keys.
 function Line({ label, children }: { label: string; children: ReactNode }) {
   const { land, height, width } = useFrame();
-  if (!land && height >= 700) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
+  if (!land && height >= TALL) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
   return <View style={styles.line}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{children}</View>;
 }
 
@@ -33,7 +34,7 @@ function Level({ label, value, pick, hear }: { label: string; value: number; pic
 }
 
 export function SettingsPage({ set, change, go }: Props) {
-  const { land, side, pad, height } = useFrame(), gap = land ? 14 : height >= 700 ? 18 : 10;
+  const { land, side, pad, height } = useFrame(), gap = land ? 14 : height >= TALL ? 18 : 10;
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns.
     <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
