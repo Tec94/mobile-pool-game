@@ -1,6 +1,6 @@
 // The Shop's figures (src/ui/screens/Shop.tsx), every one read from the generated case data (economy.ts CASES): the
 // odds sheet's rows at a band, the panel's bar, why a buy is refused, and the Daily Case card's state.
-import { buy, due } from './cases.ts';
+import { buy, due, playerBand } from './cases.ts';
 import { CASES, type Slot } from './economy.ts';
 import type { CaseId } from './loot.ts';
 import type { Profile } from './profile.ts';
@@ -44,3 +44,18 @@ export function untilTomorrow(now: Date) {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), m = Math.max(1, Math.floor((+next - +now) / 60000));
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 }
+// A card of the Shop: the Daily Case is a held Soft Case under its own name.
+export type Card = 'daily' | CaseId;
+// The Shop's one key for a card: the case it opens, how many of it are held, the band it opens at, and why it cannot be
+// pressed (null = it can). A held case opens free, at the band it was earned in, before one is bought. The Soft card only
+// buys, and the Daily card only opens: a held Soft Case is the Daily card's. wait = the stash waits for the cloud save
+// (progress.ts give refuses), play and taken = the Daily card with none held (daily), the rest = a refused buy (refusal).
+export function offer(p: Profile, s: Stash, card: Card, today: string) {
+  const id: CaseId = card === 'daily' ? 'soft' : card, held = card === 'soft' ? [] : s.cases.held[id], none = card === 'daily' ? daily(s, today) : refusal(p, s, id, today);
+  return { id, held: held.length, band: held[0] ?? playerBand(p), why: s.wait ? 'wait' as const : held.length ? null : none as Exclude<typeof none, 'ready'> };
+}
+// A case waits to be opened (the Shop tab's dot): one of any kind is held. The Daily Case ready is a held Soft Case.
+export const waits = (s: Stash) => Object.values(s.cases.held).some(h => h.length > 0);
+// The Tour card's pity count: the Tour Cases until one surely holds a Legendary (cases.ts open: the sure drop, after
+// pity - 1 with none), 1 = the next one, and never less.
+export const pityLeft = (s: Stash) => Math.max(1, CASES.pity - s.cases.dry);

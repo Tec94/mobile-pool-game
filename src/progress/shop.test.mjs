@@ -4,12 +4,13 @@ import test from 'node:test';
 import { CASES } from './economy.ts';
 import { readStash } from './stash.ts';
 import { NEW } from './profile.ts';
-import { bar, daily, refusal, sheet, untilTomorrow } from './shop.ts';
+import { open } from './cases.ts';
+import { bar, daily, offer, pityLeft, refusal, sheet, untilTomorrow, waits } from './shop.ts';
 
 const at = (o = {}) => readStash(JSON.stringify(o));
 const sized = ([a, b], k) => [Math.max(1, Math.round(a * k)), Math.max(1, Math.round(b * k))];
 
-for (const band of [1, 5]) test(`the odds sheet's rows at band ${band} are the generated data's`, () => {
+for (const band of CASES.bands.map((_, i) => i + 1)) test(`the odds sheet's rows at band ${band} are the generated data's`, () => {
   const k = CASES.bands[band - 1].size;
   for (const id of ['soft', 'hard', 'tour']) {
     const slots = CASES[id].slots, rows = sheet(id, band), pieces = slots.filter(s => s.kind === 'pieces');
@@ -23,6 +24,7 @@ for (const band of [1, 5]) test(`the odds sheet's rows at band ${band} are the g
     assert.strictEqual(rows.rest, rest.length);
     const c = slots.find(s => s.kind === 'coins').range;
     assert.deepStrictEqual(rows.coins, c.map(n => Math.round(n * k / 10) * 10), `${id}: the coin slot`);
+    assert.ok(rows.coins.every(n => n % 10 === 0), `${id}: coins in 10s, as a case pays them`);
     const b = slots.find(s => s.kind === 'bonus').table;
     assert.deepStrictEqual(rows.bonus, b.map(r => ({ p: r.p, give: r.give, rarity: r.rarity, n: r.give === 'pieces' || r.give === 'wild' ? sized(r.range, k) : r.range })), `${id}: the bonus table`);
     assert.strictEqual(rows.pity, sure ? CASES.pity - 1 : null, `${id}: the pity line`);
@@ -43,6 +45,7 @@ test('a refused buy says why: coins short, the day\'s cap, diamonds short', () =
   assert.strictEqual(refusal({ ...NEW, coins: price - 1 }, at(), 'soft', day), 'coins');
   assert.strictEqual(refusal(rich, at({ buyDay: day, softBought: CASES.soft.perDay }), 'soft', day), 'cap');
   assert.strictEqual(refusal(rich, at({ buyDay: '2026-12-06', softBought: CASES.soft.perDay }), 'soft', day), null, 'the next day the cap starts again');
+  assert.strictEqual(refusal({ ...NEW, coins: price - 1 }, at({ buyDay: '2026-12-06', softBought: CASES.soft.perDay }), 'soft', day), 'coins', 'short of coins the day after a full day: the coins, not the cap');
   assert.strictEqual(refusal(rich, at({ diamonds: CASES.hard.price.diamonds - 1 }), 'hard', day), 'diamonds');
   assert.strictEqual(refusal(rich, at({ diamonds: CASES.tour.price.diamonds }), 'tour', day), null);
 });
@@ -55,4 +58,32 @@ test('the Daily Case card: ready while a Soft Case is held, else taken today, el
   assert.strictEqual(daily(at({ matchDay: '2026-12-06' }), day), 'play');
   assert.strictEqual(untilTomorrow(new Date(2026, 11, 7, 20, 18, 30)), '3h 41m');
   assert.strictEqual(untilTomorrow(new Date(2026, 11, 7, 23, 59, 50)), '1m');
+  assert.strictEqual(untilTomorrow(new Date(2026, 11, 7, 23, 0, 0)), '1h 0m', 'a whole hour');
+});
+
+test('the key of a card: a held case opens free at the band it was earned in, before one is bought', () => {
+  const day = '2026-12-07', poor = { ...NEW, xp: 30000 }; // no coins, past band 1
+  assert.deepStrictEqual(offer(poor, at({ cases: { held: { hard: [2, 4] } } }), 'hard', day), { id: 'hard', held: 2, band: 2, why: null }, 'held: no diamonds needed, the first one\'s band');
+  assert.deepStrictEqual(offer(poor, at(), 'hard', day), { id: 'hard', held: 0, band: 4, why: 'diamonds' }, 'none held: bought at the player\'s band, refused as a buy is');
+  const rich = { ...NEW, coins: 1e6 }, softHeld = at({ cases: { held: { soft: [3] } }, matchDay: day });
+  assert.deepStrictEqual(offer(rich, softHeld, 'soft', day), { id: 'soft', held: 0, band: 1, why: null }, 'the Soft card only buys, at the player\'s band: a held Soft Case is the Daily card\'s');
+  assert.deepStrictEqual(offer(rich, softHeld, 'daily', day), { id: 'soft', held: 1, band: 3, why: null }, 'the Daily card opens it');
+  assert.strictEqual(offer(rich, at({ matchDay: day }), 'daily', day).why, 'taken', 'the Daily card is never bought: given today');
+  assert.strictEqual(offer(rich, at({ matchDay: '2026-12-06' }), 'daily', day).why, 'play', 'not given yet today: a finished match gives it');
+  for (const card of ['daily', 'soft', 'hard']) assert.strictEqual(offer(rich, at({ wait: true, diamonds: 999, cases: { held: { soft: [1], hard: [1] } } }), card, day).why, 'wait', `${card}: a waiting stash opens and buys nothing`);
+});
+
+test('a case waits in the Shop (the tab\'s dot) while one of any kind is held: the Daily Case ready is one', () => {
+  assert.strictEqual(waits(at({ cases: { held: { tour: [1] } } })), true);
+  assert.strictEqual(waits(at({ cases: { held: { soft: [2] } }, matchDay: '2026-12-07' })), true, 'the Daily Case ready');
+  assert.strictEqual(waits(at({ diamonds: 999, matchDay: '2026-12-06' })), false, 'none held: no dot, whatever could be bought or earned');
+});
+
+test('the Tour card\'s pity count: the Tour Cases to the sure Legendary, 1 = the next one', () => {
+  const last = CASES.pity - 1, dryAfter = (dry, seed) => open(NEW, at({ cases: { seed, dry, held: { tour: [1] } } }), 'tour').cases.dry; // 0 = it held a Legendary
+  assert.strictEqual(pityLeft(at({ cases: { dry: last } })), 1);
+  for (let seed = 1; seed <= 40; seed++) assert.strictEqual(dryAfter(last, seed), 0, 'at 1 the next Tour Case holds a Legendary, whatever the roll');
+  assert.strictEqual(pityLeft(at({ cases: { dry: last - 1 } })), 2);
+  assert.ok(Array.from({ length: 40 }, (_, i) => dryAfter(last - 1, i + 1)).some(d => d === last), 'at 2 the next one need not');
+  assert.strictEqual(pityLeft(at({ cases: { dry: 99 } })), 1, 'a count past the pity (a save from elsewhere) still says the next one');
 });
