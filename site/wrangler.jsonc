@@ -41,6 +41,8 @@
   // with two values set by `wrangler secret put` (not here: the repo is public): CF_API_TOKEN, an API token with Account
   // Analytics Read only, and CF_ACCOUNT, the account id. Unset, the guard fails each run (the queues keep their state). ALERT_TO (a var,
   // unset: support@runout.win) gets its alert emails, through EMAIL below.
+  // FLAG_RULE (a secret, optional): the cheat flag rule's thresholds as JSON (src/online/accuracy.ts RULE keys), kept
+  // out of the public repo; unset, the defaults in accuracy.ts, and every cron run and ranked result logs an error saying so.
   "triggers": { "crons": ["0 0 * * *"] },
   "build": { "command": "npm run build" },
   // TURNSTILE "off" skips the Turnstile check in worker.js (signups are stored either way; the check only sets signups.human).

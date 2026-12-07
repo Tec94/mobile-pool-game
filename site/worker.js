@@ -5,6 +5,7 @@ import { BANDS } from '../src/online/age.ts';
 import { clears, cueOf, heldOf } from '../src/online/clear.ts';
 import { run as visit, weekKey, weekSeed } from '../src/online/week.ts';
 import { follow, glicko, seasonOf, START } from '../src/online/rating.ts';
+import { aimOf, NONE, ruleOf, suspect } from '../src/online/accuracy.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
 import { dailyPick, isDay } from '../src/daily/daily.ts';
 import { CUPS } from '../src/tournament/bracket.ts';
@@ -1021,7 +1022,9 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // already that UTC day when it was laid (the result says for sure: rated() reads the day the match ends); rated = the
 // result's 'rated' message.
 // over = when the match ended (ms), kept with end: the result is written, and rated, as of then, however late the write.
-const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'cup', 'wo', 'ranked', 'unrated', 'rated', 'over'];
+// Ranked only (#260): since = when the step owed now could first be played (its clock's start, once the last shot's balls
+// rest); times = each player's decision times, [seat, ms] a shot after the break, for their stats (tally).
+const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'cup', 'wo', 'ranked', 'unrated', 'rated', 'over', 'since', 'times'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 // A sign of life from the socket in the last STALE_MS: a ping the runtime answered, or its last hello (attachment at). A
 // phone off its network keeps its socket open here, with no close, for minutes. ctx = the Durable Object's (Match, Queue).
@@ -1066,6 +1069,23 @@ async function rated(DB, code, pids, game, winner, now) {
         .bind(pids[k], game, x.r, x.rd, x.vol, x.pts, seasonOf(now)),
       DB.prepare('INSERT INTO scores (board, pid, score, t) VALUES (?, ?, ?, ?) ON CONFLICT (board, pid) DO UPDATE SET score = excluded.score, t = excluded.t').bind(`ranked${game}`, pids[k], Math.round(x.pts), -now)])],
   };
+}
+// The flag rule's thresholds from the FLAG_RULE secret; unset, the public defaults, which a cheat can read in the repo: said
+// loudly here and at each cron run.
+const flagRule = env => { if (!env.FLAG_RULE) console.error('FLAG_RULE is unset: cheat flags use the public default thresholds (wrangler secret put FLAG_RULE)'); return ruleOf(env.FLAG_RULE); };
+// A ranked match's stats (src/online/accuracy.ts) added to each player's accuracy row, flagged the first time they look
+// too perfect by the rule from the FLAG_RULE secret. Statements for the result's batch, before its matches update: each
+// holds only while the match is not ended in D1, so a result written again counts nothing twice. Any end counts, rated
+// or not (the stats are of the shots).
+// shortcut: as rated(), two ranked matches of one player ending at once both add to the same row read, and the later wins.
+async function tally(env, code, pids, aims, now) {
+  const DB = env.DB, rule = flagRule(env), keys = Object.keys(NONE);
+  const { results } = await DB.prepare('SELECT * FROM accuracy WHERE pid IN (?, ?)').bind(...pids).all();
+  return pids.map((pid, k) => {
+    const was = results.find(r => r.pid === pid) ?? { ...NONE, flagged: null }, a = Object.fromEntries(keys.map(f => [f, was[f] + aims[k][f]]));
+    return DB.prepare(`INSERT INTO accuracy (pid, ${keys}, flagged) SELECT ?, ${keys.map(() => '?')}, ? WHERE EXISTS (SELECT 1 FROM matches WHERE code = ? AND ended IS NULL)
+      ON CONFLICT (pid) DO UPDATE SET ${keys.map(f => `${f} = excluded.${f}`)}, flagged = excluded.flagged`).bind(pid, ...keys.map(f => a[f]), was.flagged ?? (suspect(a, rule) ? now : null), code);
+  });
 }
 export class Match {
   // The runtime answers the app's 'ping' itself (no wake, no bill): the app knows its socket still works (device.ts).
@@ -1187,9 +1207,13 @@ export class Match {
   // both) before it is played, then played and its ruling sent to both, and the next step's clock started. false = refused.
   async step(st, m, seat) {
     for (const w of this.seated()) if (seatOf(w) !== seat) send(w, m);
+    const timed = st.ranked && seat >= 0 && m.t === 'shot' && st.table.s.phase === 'play'; // a shot of the player's own after the break
     let next; try { next = play(st.setup, st.table, m); } catch { return false; }
     st.log.push(m); st.table = next;
-    await this.ctx.storage.put({ log: st.log, table: next });
+    // none for a match whose clock start was not kept (one in flight at the deploy that added it); a shot sent before the
+    // server reckons the last one's balls stopped is 0, not less
+    if (timed && Number.isFinite(st.since)) (st.times ??= []).push([seat, Math.max(0, Date.now() - st.since)]);
+    await this.ctx.storage.put({ log: st.log, table: next, ...(timed && st.times && { times: st.times }) });
     for (const w of this.seated()) send(w, { t: 'turn', turn: m.turn, stateHash: stateHash(next.B, next.s), nextPlayer: toPlay(next.s), fouls: next.s.fouls });
     if (!matchOver(st.setup, next)) await this.clock(st);
     else { const [x, y] = next.score; await this.end(st, x > y ? 0 : 1, 'played'); }
@@ -1199,6 +1223,7 @@ export class Match {
   // away (present). A table kept before roll was counted has none: 0. Turn by turn, TURN_MS.
   async clock(st) {
     st.shot = 0; st.left = (st.async ? TURN_MS : SHOT_MS) + (st.table.roll ?? 0);
+    if (st.ranked) await this.ctx.storage.put('since', st.since = Date.now() + (st.table.roll ?? 0));
     await this.tick(this.present(st));
     if (st.async) await this.turned(st);
   }
@@ -1376,11 +1401,13 @@ export class Match {
   // only); add one when match history shows how matches ended.
   // A ranked match (#256) is rated in the same transaction, and both players are told their season points ('rated').
   async write() {
-    const { code, table, end, ranked, pids, setup, over } = await this.read();
+    const { code, table, end, ranked, pids, setup, over, log, times } = await this.read();
     if (!end) return;
     const [x, y] = table.score, DB = this.env.DB, now = over ?? Date.now(); // none: a match that ended before 'over' was kept
     const rate = ranked ? await rated(DB, code, pids, setup.game, end.winner, now) : { list: [] };
-    const [{ results: [hit] = [] }] = await batch(DB, [DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ? AND ended IS NULL RETURNING cup').bind(end.winner, `${x}-${y}`, now, code), ...rate.list]);
+    const stats = ranked ? await tally(this.env, code, pids, aimOf(setup, log, times), now) : []; // replays the match once more: ranked only
+    // the stats go first: they are written only while the row is not ended yet
+    const { results: [hit] = [] } = (await batch(DB, [...stats, DB.prepare('UPDATE matches SET winner = ?, score = ?, ended = ? WHERE code = ? AND ended IS NULL RETURNING cup').bind(end.winner, `${x}-${y}`, now, code), ...rate.list]))[stats.length];
     const said = ranked && { t: 'rated', ...(rate.pts && { pts: rate.pts }) };
     await this.ctx.storage.put({ ended: true, ...(said && { rated: said }) }); // in D1 now: a later hello writes nothing
     if (said) for (const w of this.seated()) send(w, said);
@@ -1689,6 +1716,7 @@ export default {
   // a failure of any fails the run, so it is seen.
   async scheduled(controller, env) {
     const DB = env.DB, now = controller.scheduledTime, last = `week:${weekKey(now - WEEK)}`, season = seasonOf(now);
+    flagRule(env); // said in the cron's log too when unset
     const old = "FROM ratings r WHERE r.pid = scores.pid AND scores.board = 'ranked' || r.game AND r.season < ?1";
     const done = await Promise.allSettled([batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
       batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),

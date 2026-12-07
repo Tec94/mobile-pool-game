@@ -49,7 +49,7 @@ const MID = Date.parse('2026-12-16T00:00:00Z'), OVER = { requests: 50e6 }, ALERT
 // month's so far, which Cloudflare's GraphQL API answers a share of for each span asked, by its length (an Error: it
 // fails); mail = the alerts sent.
 async function setup(t, usage = LOW) {
-  const DB = d1(), mail = [], env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', CF_API_TOKEN: 'tok', CF_ACCOUNT: 'acct', EMAIL: { send: async m => { mail.push(m); } } };
+  const DB = d1(), mail = [], env = { DB, SAVES: open(), CREATE: open(), REDEEM: open(), RC_SECRET: 'off', CF_API_TOKEN: 'tok', CF_ACCOUNT: 'acct', FLAG_RULE: '{}', EMAIL: { send: async m => { mail.push(m); } } };
   for (const id of [A, B]) await call(env, '/api/profile', { id, terms: TERMS, band: 'adult' });
   await call(env, '/api/friend', { id: A, add: (await call(env, '/api/profile', { id: B })).code });
   const queues = {};
@@ -204,6 +204,14 @@ test('the month is asked in two spans, as GraphQL answers up to 30 days a query 
     { a: 'acct', from: '2026-12-17T00:00:00.000Z', to: '2027-01-01T00:00:00.000Z', d0: '2026-12-17', d1: '2026-12-31' }]);
   // 16 M requests and 15 M: 31 M, 21 M past the inclusion at $0.30 a million.
   assert.equal(s.DB.db.prepare('SELECT round(usd, 2) AS usd FROM costs').get().usd, 11.3);
+});
+
+test('with no FLAG_RULE secret the cron says so loudly: the flag rule is then the public defaults', async t => {
+  const s = await setup(t);
+  delete s.env.FLAG_RULE;
+  const said = t.mock.method(console, 'error', () => {});
+  await s.cron();
+  assert.ok(said.mock.calls.some(c => /FLAG_RULE/.test(c.arguments.join(' '))));
 });
 
 test('the daily cron drops the rated pairs of days before yesterday: only today\'s and a result written late for yesterday read them', async t => {
