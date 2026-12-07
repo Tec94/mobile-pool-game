@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
 import { LESSONS } from '../../learn/lessons';
 import { C, CREAM, DARK, FONT, inkOn, MODE } from '../../theme';
@@ -16,12 +16,12 @@ import { short } from './Home';
 // it (a tap opens the paywall). Landscape: the largest tiles that fit the screen, rows top-anchored, else two rows that
 // run off the right edge.
 export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps & Pick<UnlockProps, 'full'>) {
-  const { land, side, pad, width } = useFrame(), next = LESSONS.findIndex(l => !done.includes(l.id)), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land); // scroll to the next lesson on each layout until the player drags
+  const { land, side, pad, width, fs } = useFrame(), next = LESSONS.findIndex(l => !done.includes(l.id)), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land); // scroll to the next lesson on each layout until the player drags
   if (seen.current !== land) { seen.current = land; dragged.current = false; }
   // Landscape: the grid with the largest tiles at least 84 pt wide that fits the room (a tile: padding, table, name on two
   // lines, lip), its spare height in the tiles (a quarter more, 160 pt at most) and the row gaps (20 pt at most); else 150 pt
   // tiles in two rows that scroll. Portrait: three across.
-  const [room, setRoom] = useState(0), fs = Math.min(1.3, useWindowDimensions().fontScale), th = (t: number) => 16 + miniH(t - 16) + 7 + (t < 130 ? 33 : 37) * fs + 5;
+  const [room, setRoom] = useState(0), th = (t: number) => 16 + miniH(t - 16) + 7 + (t < 130 ? 33 : 37) * fs + 5;
   const g = land && room > 0 ? fitGrid(LESSONS.length, width - 2 * side, room, 8, 13, th, 84) : null, W = g ? g.w : 150;
   const wide = width >= 500; // a portrait stage this wide has room for the progress in the strip, and the rows need its line
   // portrait: the grid that fits under the strip (and the progress line, 30 pt with its gap, on a narrow stage, where the

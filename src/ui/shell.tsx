@@ -21,7 +21,7 @@ import { panelWidth, stage } from './stage';
 export function useFrame() {
   const win = useWindowDimensions(), inset = useSafeAreaInsets(), { scale, width, height } = stage(win.width, win.height, Platform.OS === 'web');
   const pad = { top: inset.top / scale, bottom: inset.bottom / scale, left: inset.left / scale, right: inset.right / scale };
-  return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height, scale };
+  return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height, scale, fs: Math.min(1.3, win.fontScale) }; // fs = the system text size, capped at 1.3 as every label is
 }
 
 // A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.

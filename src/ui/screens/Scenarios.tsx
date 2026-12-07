@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { profile } from '../../progress';
 import { levelOf, PACKS } from '../../progress/profile';
 import { isOpen, SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
@@ -21,7 +21,7 @@ let kept: number | undefined; // the chosen pack outlives the screen, so a table
 // The packs as tabs and the chosen pack's tables as a grid of drawn layouts: a tap on an open table plays it.
 // In a pack a clear opens the next two tables; a pack opens at a level.
 export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps) {
-  const { land, side, pad, width } = useFrame(), { xp } = profile(), { level } = levelOf(xp), open = (i: number) => isOpen(i, stars, xp);
+  const { land, side, pad, width, fs } = useFrame(), { xp } = profile(), { level } = levelOf(xp), open = (i: number) => isOpen(i, stars, xp);
   // The first open table not yet cleared, else the first open one short of three stars.
   const at = SCENARIOS.map((_, i) => i).filter(open);
   const next = at.find(i => !((stars[SCENARIOS[i].id] ?? 0) & 1)) ?? at.find(i => starCount(stars[SCENARIOS[i].id]) < 3);
@@ -30,7 +30,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const size = (p: number) => SCENARIOS.filter(x => x.pack === p).length, total = totalStars(stars);
   // the largest tables that fit the room under the tabs (a tile: padding, table, foot, lip), top-anchored, the spare height
   // in the tiles (a quarter more) and the row gaps (20 pt at most); where none fits, six across (portrait three) that scroll
-  const [box, setBox] = useState(0), [tabsH, setTabsH] = useState(0), fs = Math.min(1.3, useWindowDimensions().fontScale), th = (t: number) => 14 + miniH(t - 14) + 6 + 20 * fs + 5;
+  const [box, setBox] = useState(0), [tabsH, setTabsH] = useState(0), th = (t: number) => 14 + miniH(t - 14) + 6 + 20 * fs + 5;
   const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : [])), body = width - 2 * side, room = box - tabsH - 24;
   const g = box > 0 && tabsH > 0 ? fitGrid(tables.length, body, room, 8, 13, th, 90) : null, cols = g ? g.cols : land ? 6 : 3;
   const tw = g ? g.w : (body - 8 * (cols - 1)) / cols, rows = g && stretch(room, g.rows, th(tw), 13), packOpen = level >= PACKS[pack][1];

@@ -1,7 +1,7 @@
 // Quick match and pass and play set up: one option per row on the left, the table they make and Play on the right.
 // The opponent is the Rival, who adapts between matches, or a fixed AI tier; each mode keeps its own setup.
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import { locked } from '../../account/unlock';
 import { MASTERS, TIERS } from '../../ai/shot-ai';
 import { profile, rivalReset } from '../../progress';
@@ -46,9 +46,9 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const game = quick ? set.aiGame : set.game, rival = set.tier === RIVAL, rating = shown(profile().rival[set.aiGame].rating);
   const opp = quick ? (rival ? `Rival ${rating}` : TIERS[set.tier].name) : names[1].trim() || 'Player 2', me = quick ? 'You' : names[0].trim() || 'Player 1';
   const start = () => { if (quick) return go('ai'); change({ names: names.map((n, i) => n.trim() || `Player ${i + 1}`) as [string, string] }); go('match'); };
-  const { charges, armed } = daily.chalk, { land, height, width, pad } = useFrame(), tight = height < (land ? 380 : 700), il = tight && !land; // an SE-sized phone: labels beside the keys, so the table fits
+  const { charges, armed } = daily.chalk, { land, height, width, pad, fs } = useFrame(), tight = height < (land ? 380 : 700), il = tight && !land; // an SE-sized phone: labels beside the keys, so the table fits
   const sp = <View style={{ flexGrow: 1, minHeight: tight ? 6 : land ? 10 : 14, maxHeight: 32 }} />; // between groups: grows to 32 pt, then the rows centre in their column
-  const narrow = width < NARROW, text = 74 * Math.min(1.3, useWindowDimensions().fontScale); // the sum's text (head, pay line, the strip's title past its 32 pt row) grows with the system text size, capped at 1.3
+  const narrow = width < NARROW, text = 74 * fs; // the sum's text (head, pay line, the strip's title past its 32 pt row) grows with the system text size, capped at 1.3
   // What a Masters win pays, where nothing scrolls: beside the Opponent label on a phone, else at the panel's foot, the table
   // giving up the height in landscape (strip, gutters, panel padding, head on two lines, the line and gaps: 179 pt at text size 1, and the button).
   // Only a win that ran out every rack it took pays that; else it pays as a Legend win (the results card says why).

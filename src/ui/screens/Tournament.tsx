@@ -3,7 +3,7 @@
 // the run ended. The run is the App's: this screen only shows it and asks for a start, a match or an abandon.
 import * as Haptics from 'expo-haptics';
 import { Fragment, type ReactNode, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { profile } from '../../progress';
 import { levelOf } from '../../progress/profile';
 import type { Settings } from '../../settings/settings';
@@ -49,8 +49,8 @@ function Bars({ rating, color, w = 5 }: { rating: number; color: string; w?: num
 function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourProps & { start: (o: Opts) => void; held: boolean }) {
   const me = profile(), level = levelOf(me.xp).level, open = (c: number) => cupOpen(c, me.trophies, level);
   const o: Opts = { ...set.tour, cup: open(set.tour.cup) ? set.tour.cup : 0 }, pick = (x: Partial<Opts>) => change({ tour: { ...o, ...x } });
-  const won = prize(o, rounds(o.size)), { land, height, pad } = useFrame(), short = height < 430; // a landscape phone: the trophy sits beside its notes
-  const il = !land && height - pad.top - pad.bottom < 844 * Math.min(1.3, useWindowDimensions().fontScale); // a portrait phone with less room than a bare 844 pt window: labels beside the keys, so nothing scrolls
+  const won = prize(o, rounds(o.size)), { land, height, pad, fs } = useFrame(), short = height < 430; // a landscape phone: the trophy sits beside its notes
+  const il = !land && height - pad.top - pad.bottom < 844 * fs; // a portrait phone with less room than a bare 844 pt window: labels beside the keys, so nothing scrolls
   return (
     <Shell title="Tournament" back={() => go('home')}>
       <Split panel={
@@ -177,7 +177,7 @@ export function Draw({ size, w, row, of, slot, lit }: { size: number; w: number;
 
 // The panel by the bracket: the next opponent with Play and Abandon, or how the run ended with New cup.
 function Card({ run, next, peek, abandon, play, again }: { run: Run; next: number; peek: number; abandon: () => void; play: () => void; again: () => void }) {
-  const [sure, setSure] = useState(false), { land } = useFrame();
+  const [sure, setSure] = useState(false), { land } = useFrame(), panelW = usePanel(); // read before the early return: a hook runs on every render
   const face = [styles.card, land && { flex: 1 }];
   if (next < 0) {
     const champ = run.state === 'champion', lostAt = run.res.findIndex((r, m) => r && sides(run, m).some((i, s) => i !== null && run.field[i].human && r.w !== s));
@@ -200,7 +200,7 @@ function Card({ run, next, peek, abandon, play, again }: { run: Run; next: numbe
   return (
     <Slab paint={DARK} style={land && { flex: 1 }} face={face}>
       <View style={styles.row}>
-        {usePanel() >= 270 && <Txt style={styles.head}>{roundName(run, next)}</Txt>}<View style={{ flex: 1 }} />{/* a narrow card: the bracket heads already name the round */}
+        {panelW >= 270 && <Txt style={styles.head}>{roundName(run, next)}</Txt>}<View style={{ flex: 1 }} />{/* a narrow card: the bracket heads already name the round */}
         <Chip name={`This round pays times ${stakes(run, next)}`}>{`Pays ×${stakes(run, next)}`}</Chip>
         <Chip>{`Best of ${run.opts.best}`}</Chip>
       </View>

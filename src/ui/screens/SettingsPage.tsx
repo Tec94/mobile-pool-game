@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
-import { type GestureResponderEvent, Linking, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type GestureResponderEvent, Linking, StyleSheet, View } from 'react-native';
 import { C, CLOTHS, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
@@ -10,8 +10,8 @@ import { preview } from '../../sound/play';
 const ABOVE = 721; // pt the nine rows take with their names above them, at text size 1
 // Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
 function useAbove() {
-  const { land, height, pad } = useFrame(), { fontScale } = useWindowDimensions();
-  return !land && height - pad.top - pad.bottom - 56 >= ABOVE * Math.min(1.3, fontScale);
+  const { land, height, pad, fs } = useFrame();
+  return !land && height - pad.top - pad.bottom - 56 >= ABOVE * fs;
 }
 // A setting: its name, then its keys. Landscape (and a portrait phone without the room): the name in a set width, so
 // every key group of a column starts on one left edge. Else the name above its keys.
@@ -43,9 +43,9 @@ function Level({ label, value, pick, hear }: { label: string; value: number; pic
 }
 
 export function SettingsPage({ set, change, go }: Props) {
-  const { land, side, pad, width } = useFrame(), above = useAbove();
+  const { land, side, pad, width, fs } = useFrame(), above = useAbove();
   // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
-  const two = land && width - 2 * side >= 2 * ((width < 700 ? SMALL : NAME) + LEVEL) * Math.min(1.3, useWindowDimensions().fontScale);
+  const two = land && width - 2 * side >= 2 * ((width < 700 ? SMALL : NAME) + LEVEL) * fs;
   const call = <Line key="call" label="Calling">
     <Keys label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
   </Line>;
