@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the web copy for the store captures: scripts/qa-web.sh, plus changes to the COPY only (never the repo):
 # - src/game/GameScreen.tsx exposes the match (table, aim, tip, paint) on globalThis.__g so a script can lay out balls and aim.
-# - Home.tsx loses its Online button: online play is not in the App Store build.
+# - Home.tsx loses its Online button: online play is not in the App Store build. The header loses the web build's '‹ Site'.
 # - react-native-safe-area-context reads the safe area from ?ins=top,right,bottom,left (an iPhone's 62/34 pt).
 # Usage: store/capture/web.sh <scratch-dir>; serve <scratch-dir>/app/dist on port 8765.
 set -euo pipefail
@@ -21,6 +21,9 @@ f = 'src/ui/screens/Home.tsx'; s = open(f).read()
 s, n = re.subn(r'\n *<Slab paint=\{MODE\.online\}.*?</Slab>', '', s, flags=re.S)
 assert n == 1, f + ' changed: find the Online button on Home'
 open(f, 'w').write(s)
+f = 'src/ui/shell.tsx'; s = open(f).read(); a = "{Platform.OS === 'web' && <Chip onPress={() => location.assign('/')}"
+assert a in s, f + " changed: find the web build's way back to the site"
+open(f, 'w').write(s.replace(a, a.replace("Platform.OS === 'web'", 'false')))
 m = open('metro.config.js').read()
 m = m.replace("c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file-system'",
   "c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'react-native-safe-area-context' && !ctx.originModulePath.endsWith('sa-shim.js') ? { type: 'sourceFile', filePath: __dirname + '/sa-shim.js' } : p === 'web' && name === 'expo-file-system'")

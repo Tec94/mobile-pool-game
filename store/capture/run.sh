@@ -6,6 +6,7 @@ here=$(cd "$(dirname "$0")" && pwd); work=$(realpath -m "$1"); out=$(realpath -m
 export NODE_PATH=${NODE_PATH:-$(npm root -g)} # lib.mjs takes playwright from the global install
 ts() { node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$@"; }
 ts "$here/mkrun.mts" > "$work/run.json"; ts "$here/mkstars.mts" > "$work/stars.json"
+ts --input-type=module -e "import { LESSONS } from '$here/../../src/learn/lessons.ts'; console.log(JSON.stringify(LESSONS))" > "$work/lessons.json"
 "$here/web.sh" "$work/web" >/dev/null
 python3 -m http.server 8765 -d "$work/web/app/dist" >/dev/null 2>&1 & srv=$!; trap 'kill $srv' EXIT
 until curl -sf --noproxy '*' -o /dev/null http://localhost:8765/; do kill -0 $srv; sleep 0.5; done
