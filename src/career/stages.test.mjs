@@ -33,7 +33,9 @@ test('stage() gives a defined stage its generated numbers; a stage not built yet
   const one = stage('garage-1'), data = CAREER.chapters[0].stages[0];
   assert.deepStrictEqual([one.c, one.n, one.rating, one.minutes, one.race, one.first], [0, 0, data.rating, data.minutes, data.race, data.first]);
   assert.deepStrictEqual([one.name, one.play.foe.name, one.play.foe.style, one.race], ['First Rack', 'Benji', undefined, 1], 'First Rack: Benji, plain, one rack');
-  assert.deepStrictEqual([stage('garage-9').name, stage('garage-9').play.foe.style, stage('garage-9').n], ['The Cousin', 'banker', 8]);
+  const nine = stage('garage-9'), gate = CAREER.chapters[0].stages[8];
+  assert.deepStrictEqual([nine.name, nine.play.foe.style, nine.n, nine.rating, nine.first], ['The Cousin', 'banker', 8, gate.rating, gate.first], 'The Cousin: Gus, a Banker, with stage 9\'s own numbers');
+  assert.ok(nine.rating > one.rating, 'the gatekeeper is rated over the first match');
   assert.deepStrictEqual([stage('garage-2'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
 });
 

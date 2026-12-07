@@ -59,10 +59,18 @@ test('career: six chapters of ten typed stages, gates that rise, a free first ch
   assert.ok(CAREER.chapters[0].stages.every(s => s.rating <= CAREER.freeTopRating), 'the free chapter stays under the free tier');
   for (const [c, ch] of CAREER.chapters.entries()) {
     assert.ok(ch.reward.length && ch.reward.every(d => d.n > 0), `chapter ${c + 1}: a reward`);
+    assert.strictEqual(ch.reward.find(d => d.kind === 'diamonds')?.n, K.chapters[c].reward.diamonds, `chapter ${c + 1}: the reward's diamonds`);
     assert.deepStrictEqual(ch.stages.map(s => !!s.reward), [...Array(9).fill(false), true], `chapter ${c + 1}: the boss carries the chapter reward`);
     for (const [i, s] of ch.stages.entries()) {
       assert.ok(s.first.length && s.first.every(d => d.n > 0 && ['coins', 'diamonds', 'piece', 'wild', 'case', 'cue'].includes(d.kind)), `${c + 1}-${i + 1}: a first clear of known drops`);
       assert.ok(s.first.every(d => (d.kind !== 'piece' && d.kind !== 'cue') || CUE_IDS.includes(d.id)) && s.first.every(d => d.kind !== 'case' || CASES[d.case]), `${c + 1}-${i + 1}: its cues and cases exist`);
+      // every thing of the json's first clear is there, with its count
+      const f = K.chapters[c].stages[i].firstClear, n = (kind, key) => s.first.find(d => d.kind === kind && (!key || d.id === key || d.case === key))?.n;
+      assert.deepStrictEqual([n('coins'), n('diamonds')], [f.coins, f.diamonds], `${c + 1}-${i + 1}: coins and diamonds`);
+      for (const [id, k] of Object.entries(f.pieces ?? {})) assert.strictEqual(n('piece', id), k, `${c + 1}-${i + 1}: ${id} pieces`);
+      for (const [id, k] of Object.entries(f.cases ?? {})) assert.strictEqual(n('case', id), k, `${c + 1}-${i + 1}: ${id} cases`);
+      assert.deepStrictEqual(s.first.filter(d => d.kind === 'wild').map(d => [d.rarity, d.n]), f.wild ? [f.wild] : [], `${c + 1}-${i + 1}: wild pieces`);
+      assert.strictEqual(s.first.length, Object.keys(f).filter(k => k !== 'chapterReward').reduce((a, k) => a + (typeof f[k] === 'object' && !Array.isArray(f[k]) ? Object.keys(f[k]).length : 1), 0), `${c + 1}-${i + 1}: nothing more`);
       // a match is a race, by its minutes; a solo, arcade or drill try has its own pay
       assert.strictEqual(['match', 'weight', 'boss'].includes(s.type), s.race >= 1, `${c + 1}-${i + 1}: a race only for a match`);
       assert.strictEqual(['solo', 'arcade', 'drill'].includes(s.type), !!s.tryPay, `${c + 1}-${i + 1}: a try pay only for a run`);
