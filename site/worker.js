@@ -203,7 +203,7 @@ async function saves(req, env, ctx) {
     }
     const id = upper(body.id, ID);
     if (!id) return say({ error: 'id' }, 400);
-    if (path === '/api/forget') return await forget(id, env, say);
+    if (path === '/api/forget') return await forget(id, env, say, ctx);
     if (await gone(DB, id)) return say(MERGED, 410);
     if (path === '/api/load') { const row = await stored(id); return row ? say(row) : say({ error: 'none' }, 404); }
     if (path === '/api/link') {
@@ -232,11 +232,14 @@ async function saves(req, env, ctx) {
 // runout.win/delete page sends players to. Every row of the id goes, and of its public id: one batch, one transaction, so
 // no code is left that hands out a deleted id and no half-deleted player shows. A dropped (merged) id too: its row in
 // merged stays, as it names no kept id. Answers { ok: true }, also when there was nothing to delete.
+// A friend cup already on keeps the account's seat (its public id, which nothing links to anyone once the players row is
+// gone) and its played matches, so the others' bracket stands: the account leaves it as /api/cup leave does, its match
+// there lost now and each later one as it is made.
 // shortcut: the RevenueCat customer (the id is its app user id) is kept: it holds the purchase records, and a restore
 // from the store finds the unlock again; delete it through RevenueCat's API if a player asks for that too.
 const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 'pid', 'by'], ['rated', 'a', 'b']];
-async function forget(id, env, say) {
-  const DB = env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(id).first('pid');
+async function forget(id, env, say, ctx) {
+  const DB = env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(id).first('pid'), now = Date.now();
   const open = 'cup IN (SELECT code FROM cups WHERE started IS NULL)';
   await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
     ...['codes', 'saves', 'push', 'logins', 'players'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
@@ -245,7 +248,11 @@ async function forget(id, env, say) {
       DB.prepare('DELETE FROM matches WHERE cup IS NULL AND (host = ?1 OR guest = ?1)').bind(pid),
       // The open cup it hosts goes, as when its host leaves; in another's open cup, its place.
       DB.prepare(`DELETE FROM cup_players WHERE ${open} AND (pid = ?1 OR cup IN (SELECT code FROM cups WHERE host = ?1))`).bind(pid),
-      DB.prepare('DELETE FROM cups WHERE host = ? AND started IS NULL').bind(pid)]]);
+      DB.prepare('DELETE FROM cups WHERE host = ? AND started IS NULL').bind(pid),
+      DB.prepare(`UPDATE cup_players SET quit = 1 WHERE pid = ? AND NOT ${open}`).bind(pid),
+      DB.prepare('UPDATE matches SET winner = (host = ?1), ended = ?2 WHERE cup IS NOT NULL AND ended IS NULL AND (host = ?1 OR guest = ?1)').bind(pid, now)]]);
+  const { results: on } = !pid ? { results: [] } : await DB.prepare('SELECT c.code FROM cup_players m JOIN cups c ON c.code = m.cup WHERE m.pid = ? AND c.started IS NOT NULL AND c.ended IS NULL').bind(pid).all();
+  for (const { code } of on) await advance(env, code, ctx, now);
   return say({ ok: true });
 }
 
@@ -723,7 +730,7 @@ async function cups(path, body, env, ip, say, ctx) {
 // blocks between its players.
 async function load(DB, code) {
   const [{ results: [cup = null] }, { results: ps }, { results: rows }, { results: blocks }] = await batch(DB, [DB.prepare('SELECT * FROM cups WHERE code = ?').bind(code),
-    DB.prepare('SELECT c.pid, c.accepted, c.seat, c.quit, p.name, p.band FROM cup_players c JOIN players p ON p.pid = c.pid WHERE c.cup = ?1 ORDER BY c.seat, c.pid != (SELECT host FROM cups WHERE code = ?1), c.accepted IS NULL, c.accepted, c.pid').bind(code),
+    DB.prepare('SELECT c.pid, c.accepted, c.seat, c.quit, p.name, p.band FROM cup_players c LEFT JOIN players p ON p.pid = c.pid WHERE c.cup = ?1 ORDER BY c.seat, c.pid != (SELECT host FROM cups WHERE code = ?1), c.accepted IS NULL, c.accepted, c.pid').bind(code),
     DB.prepare('SELECT code, slot, host, guest, winner, ended, created, came, async, turn, due FROM matches WHERE cup = ?').bind(code),
     DB.prepare('SELECT b.pid, b.blocked FROM blocks b JOIN cup_players x ON x.cup = ?1 AND x.pid = b.pid JOIN cup_players y ON y.cup = ?1 AND y.pid = b.blocked').bind(code)]); // one round trip
   return { cup, ps, rows, blocks };

@@ -68,3 +68,43 @@ test('forget deletes every row of the account in every table, and none of anothe
   assert.deepEqual((await call(env, '/api/friends', { id: Y }))[1], { friends: [] });
   assert.deepEqual(await call(env, '/api/forget', { id: X }), [200, { ok: true }], 'again: nothing left, still ok');
 });
+
+// A started friend cup of the host Y and X, C, D (#262), each with a push token: Expo's API is a stub of global fetch.
+async function cupOn(t) {
+  const s = setup(), sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => { const body = JSON.parse(init.body); sent.push(...body); return Response.json({ data: body.map(() => ({ status: 'ok' })) }); });
+  const ps = {};
+  for (const k of 'YXCD') {
+    ps[k] = await player(s.env, k.repeat(26), `Pl${k}`);
+    await call(s.env, '/api/push', { id: k.repeat(26), token: `ExponentPushToken[${k}]`, platform: 'ios' });
+    if (k !== 'Y') await call(s.env, '/api/friend', { id: Y, add: ps[k].code });
+  }
+  const [, { cup }] = await call(s.env, '/api/cup', { id: Y, make: { game: 8, best: 1, callAll: false, to: ['X', 'C', 'D'].map(k => ps[k].pid) } });
+  for (const k of 'XCD') await call(s.env, '/api/cup', { id: k.repeat(26), accept: cup });
+  await call(s.env, '/api/cup', { id: Y, start: cup });
+  const rows = () => s.db.prepare('SELECT * FROM matches WHERE cup = ? ORDER BY slot').all(cup).map(r => ({ ...r }));
+  const end = (code, winner) => s.db.prepare('UPDATE matches SET winner = ?, ended = ?, came = 3 WHERE code = ?').run(winner, Date.now(), code);
+  const view = async () => (await call(s.env, '/api/cups', { id: Y }))[1].cups.find(c => c.cup === cup);
+  return { ...s, sent, ps, cup, rows, end, view, x: ps.X.pid };
+}
+
+test('a running cup: the account loses its match there, the cup moves on at once, and its seat stays for the others', async t => {
+  const s = await cupOn(t), rows = s.rows(), mine = rows.find(r => r.host === s.x || r.guest === s.x), other = rows.find(r => r !== mine);
+  s.end(other.code, 0); s.sent.length = 0;
+  assert.deepEqual(await call(s.env, '/api/forget', { id: X }), [200, { ok: true }]);
+  const lost = s.rows().find(r => r.code === mine.code), them = mine.host === s.x ? mine.guest : mine.host;
+  assert.deepEqual([lost.winner, lost.ended !== null], [mine.host === s.x ? 1 : 0, true], 'lost by the account');
+  assert.deepEqual(s.sent.map(m => m.to).sort(), [them, other.host].map(p => `ExponentPushToken[${Object.keys(s.ps).find(k => s.ps[k].pid === p)}]`).sort(), 'the final is made and its two players pushed');
+  const v = await s.view();
+  assert.deepEqual([v.state, v.entrants.length, v.res[mine.slot].w], ['on', 4, mine.host === s.x ? 1 : 0], 'the bracket keeps the seat');
+  assert.ok(!v.entrants.some(e => e.name === 'PlX'), 'with no name of the account');
+});
+
+test('a cup match the account would play later is lost at once when it is made', async t => {
+  const s = await cupOn(t), rows = s.rows(), mine = rows.find(r => r.host === s.x || r.guest === s.x), other = rows.find(r => r !== mine);
+  s.end(mine.code, mine.host === s.x ? 0 : 1); // the account won its first match
+  assert.deepEqual(await call(s.env, '/api/forget', { id: X }), [200, { ok: true }]);
+  s.end(other.code, 0);
+  const v = await s.view(), final = s.rows().find(r => r.slot === 2);
+  assert.deepEqual([v.state, v.res[2]?.w, final.ended !== null], ['over', final.host === s.x ? 1 : 0, true], 'the final is the other player\'s');
+});
