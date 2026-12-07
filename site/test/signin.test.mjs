@@ -84,7 +84,7 @@ function stub(t, { owns = new Set(), rcDown = false, xferDown = false, makeDown 
       if (init.method !== 'POST' || new Headers(init.headers).get('content-type') !== 'application/x-www-form-urlencoded') return Response.json({ error: 'invalid_request' }, { status: 400 });
       return a[1] === 'token' ? Response.json({ access_token: 'at', token_type: 'Bearer', expires_in: 3600, refresh_token: 'rt.1', id_token: 'x' }) : new Response(null, { status: 200 });
     }
-    const m = u.match(/^https:\/\/api\.revenuecat\.com\/v2\/projects\/projd82ae39b\/customers(?:\/(\w+)(\/actions\/transfer)?)?$/);
+    const m = u.match(/^https:\/\/api\.revenuecat\.com\/v2\/projects\/projd82ae39b\/customers(?:\/(\w+)(\/actions\/transfer|\/actions\/grant_entitlement)?)?$/);
     if (!m) throw Error(`unexpected fetch ${u}`);
     const body = init.body && JSON.parse(init.body), known = id => owns.has(id) || others.has(id) || seen.made.includes(id);
     seen.rc.push([init.method ?? 'GET', m[1], body, init.headers?.authorization]);
@@ -94,6 +94,7 @@ function stub(t, { owns = new Set(), rcDown = false, xferDown = false, makeDown 
       if (known(body.id)) return Response.json({ type: 'resource_already_exists' }, { status: 409 });
       seen.made.push(body.id); return Response.json({ object: 'customer', id: body.id }, { status: 201 });
     }
+    if (m[2] === '/actions/grant_entitlement') { seen.granted = [...seen.granted ?? [], m[1]]; owns.add(m[1]); return Response.json({ object: 'customer', id: m[1] }); }
     if (m[2] && xferDown) return new Response('{}', { status: 500 });
     if (m[2] && !known(body.target_customer_id)) return Response.json({ type: 'resource_missing' }, { status: 404 });
     if (others.has(m[1])) return Response.json({ object: 'customer', id: m[1], active_entitlements: { object: 'list', items: [{ object: 'customer.active_entitlement', entitlement_id: 'entlOTHER', expires_at: 1 }] } });
@@ -371,6 +372,14 @@ test('a kept id RevenueCat never saw is created first, then the unlock moves to 
   third.db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
   assert.deepEqual(await signin(third.env, { provider: 'apple', token, keep: 'login' }), [503, { error: 'db' }], 'a create that fails: nothing changed');
   assert.deepEqual([merged(third.db), down.rc.filter(c => c[2]?.target_customer_id)], [[], []]);
+});
+
+test('a gift on the dropped id is granted again on the kept one, its code following it', async t => {
+  const token = await jwt(apple()), seen = stub(t, { owns: new Set([ID]) }), { env, db } = setup({ RC_SECRET: 'sk_test' });
+  db.prepare("INSERT INTO logins (provider, subject, id, created_at) VALUES ('apple', '001234.apple', ?, 'then')").run(ID2);
+  db.prepare("INSERT INTO gifts VALUES ('h', ?, 'then')").run(ID);
+  assert.deepEqual(await signin(env, { provider: 'apple', token, keep: 'login' }), [200, { id: ID2, moved: true }]);
+  assert.deepEqual([seen.granted, db.prepare('SELECT id FROM gifts').get().id], [[ID2], ID2]);
 });
 
 test('the login\'s id is under 13 (its Online band): 403 age, whoever asks', async t => {

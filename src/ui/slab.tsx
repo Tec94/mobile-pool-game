@@ -17,8 +17,7 @@ export const feel = (f: () => Promise<void>) => { if (Platform.OS !== 'web') f()
 // Text with the cap every label in the game has on the system text size.
 export const Txt = (p: TextProps) => <Text maxFontSizeMultiplier={1.3} {...p} />;
 
-// A count with thousands commas: 4,320 XP.
-export const num = (x: number) => x.toLocaleString('en-US');
+export { num, short } from './count'; // pure, so src/ui/count.test.mjs checks them
 
 type A11y = Pick<React.ComponentProps<typeof Pressable>, 'accessible' | 'accessibilityLabel' | 'accessibilityRole' | 'accessibilityState' | 'accessibilityHint' | 'accessibilityValue' | 'aria-checked' | 'hitSlop'>;
 export interface SlabProps extends A11y {
@@ -67,7 +66,7 @@ export function Keys<T>({ label, show, value, pick, options }: { label: string; 
   );
 }
 
-// A chip: a small dark slab for coins, Fresh Chalk, back and small facts. Pressable with onPress.
+// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress.
 export function Chip({ children, onPress, name, style }: { children: ReactNode; onPress?: () => void; name?: string; style?: StyleProp<ViewStyle> }) {
   return (
     // A named fact chip is one element, so a screen reader says its name ("800 coins"), not the bare number.

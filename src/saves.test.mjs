@@ -23,21 +23,32 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 }
 { // start again: lessons or stars reset while the profile keeps their pay are marked in it first, so they never pay twice
   const run = (hurt, whole, fail = '') => { const did = []; const io = k => (...a) => (did.push(a.length ? [k, ...a] : k), k !== fail);
-    return [startAgain(hurt, whole, { reset: io('reset'), mark: io('mark'), learn: io('learn'), stars: io('stars') }), did]; };
+    return [startAgain(hurt, typeof whole === 'boolean' ? { profile: whole, stash: false } : whole, { reset: io('reset'), mark: io('mark'), learn: io('learn'), stars: io('stars') }), did]; };
   eq(run({ learn: true, stars: false }, false), [{ learn: false, stars: false }, [['mark', ['learn']], 'learn']], 'only the lessons damaged: marked, then reset');
   eq(run({ learn: true, stars: true }, false, 'mark'), [{ learn: true, stars: true }, [['mark', ['learn', 'stars']]]], 'the mark not saved: nothing reset, still damaged');
   eq(run({ learn: false, stars: true }, false, 'stars'), [{ learn: false, stars: true }, [['mark', ['stars']], 'stars']], 'the reset not saved: still damaged');
   eq(run({ learn: true, stars: true }, true), [{ learn: false, stars: false }, ['reset', 'learn', 'stars']], 'the profile damaged too: all new, no mark, so play pays');
   eq(run({ learn: false, stars: false }, true), [{ learn: false, stars: false }, ['reset']], 'only the profile damaged');
+  // the stash damaged, the profile kept: the stash is started again first (play saves nothing while it is damaged), then the mark
+  eq(run({ learn: true, stars: false }, { profile: false, stash: true }), [{ learn: false, stars: false }, ['reset', ['mark', ['learn']], 'learn']], 'the stash and the lessons damaged: reset, marked, then the lessons reset');
+  eq(run({ learn: false, stars: false }, { profile: false, stash: true }), [{ learn: false, stars: false }, ['reset']], 'only the stash damaged');
+  eq(run({ learn: true, stars: false }, { profile: false, stash: true }, 'reset'), [{ learn: true, stars: false }, ['reset']], 'the stash reset not saved: no mark, the lessons still damaged');
   console.log('saves: start again');
 }
-{ // the Home alert names what is not saved: all play only when the profile is damaged
-  eq(lostLine(false, false, false), '', 'nothing damaged: no alert');
-  assert.match(lostLine(true, true, false), /play saves nothing/, 'the profile damaged: no play is saved');
-  const learn = lostLine(false, true, false), stars = lostLine(false, false, true), both = lostLine(false, true, true);
+{ // the Home alert names what is not saved: all play only when the profile (or the stash) is damaged
+  const P = { profile: true, stash: false }, none = { profile: false, stash: false }, D = { profile: false, stash: true };
+  eq(lostLine(none, false, false), '', 'nothing damaged: no alert');
+  assert.match(lostLine(P, true, false), /play saves nothing/, 'the profile damaged: no play is saved');
+  eq(lostLine(P, false, false), lostLine({ profile: true, stash: true }, false, false), 'the profile damaged: its line, whatever the stash');
+  const learn = lostLine(none, true, false), stars = lostLine(none, false, true), both = lostLine(none, true, true);
   assert(!/play saves nothing/.test(learn + stars + both), 'the profile intact: other play still saves');
   assert(/lessons/.test(learn) && !/scenario/.test(learn), 'only the lessons'); assert(/scenario/.test(stars) && !/lesson/.test(stars), 'only the stars');
   assert(/lessons/.test(both) && /scenario/.test(both), 'both');
+  // only the stash damaged: the diamonds are named, and the coins, XP and cues are said to be safe, not lost
+  const dia = lostLine(D, false, false);
+  assert(/diamonds could not be read/.test(dia) && /play saves nothing/.test(dia) && /coins, XP and cues are safe/.test(dia) && !/progress/.test(dia), dia);
+  const dia2 = lostLine(D, true, false);
+  assert(/diamonds and lessons could not be read/.test(dia2) && /coins, XP and cues are safe/.test(dia2), dia2);
   console.log('saves: the Home alert');
 }
 { // the Maxxed's pick changes only when saved
