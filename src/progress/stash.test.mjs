@@ -5,7 +5,8 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: {}, movedXp: {}, notice: false, wait: false, // a new stash's cue state
-  cases: { seed: null, opened: { soft: 0, hard: 0, tour: 0 }, held: { soft: [], hard: [], tour: [] }, dry: 0 }, chalk: 0, lastDay: '', matchDay: '', buyDay: '', softBought: 0 }; // its cases and day marks
+  cases: { seed: null, opened: { soft: 0, hard: 0, tour: 0 }, held: { soft: [], hard: [], tour: [] }, dry: 0 }, chalk: 0, lastDay: '', matchDay: '', buyDay: '', softBought: 0, // its cases and day marks
+  career: { stars: {}, fails: {}, out: [] } }; // its Career
 eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8, ...NONE }, 'a saved stash reads back');
 for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), { diamonds: 0, paid: 1, ...NONE }, `no stash or a damaged one (${t}): a new one, no diamonds, and level 1 needs none paid`);
 for (const d of ['5', -1, NaN, null, true, {}]) eq(readStash(JSON.stringify({ diamonds: d, paid: 3 })).diamonds, 0, `diamonds ${JSON.stringify(d)}: none`);
@@ -55,4 +56,20 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   const at = o => readStash(JSON.stringify(o));
   eq(settled(at({ wild: [1, 0, 2, 0] }), at({ wild: [2, 0, 0, 3], wait: true })).wild, [3, 0, 2, 3], 'the born stash\'s wild pieces are added');
   ok('settled: wild pieces added');
+}
+
+{ // the Career (SPEC "Career state in the stash"): the stars of each stage, its fails, the stages sat out and the match in play
+  const at = o => readStash(JSON.stringify(o)).career, EMPTY = { stars: {}, fails: {}, out: [] };
+  const old = { diamonds: 35, paid: 8, levels: { ram: 3 }, pieces: { ram: 2 }, wild: [1, 0, 0, 0], cases: { seed: 4, held: { soft: [2] } }, lastDay: '2026-12-06' };
+  eq(readStash(JSON.stringify(old)), { ...NONE, ...old, cases: { ...NONE.cases, seed: 4, held: { ...NONE.cases.held, soft: [2] } }, career: EMPTY }, 'a save from before the Career: an empty Career, and nothing else lost');
+  const good = { stars: { 'garage-1': 7, 'garage-2': 1 }, fails: { 'garage-3': 2 }, out: ['garage-3'], live: { id: 'garage-4', score: [1, 0], table: { v: 1 } } };
+  eq(at({ career: good }), good, 'a saved Career reads back');
+  eq(at({ career: { stars: { a: 0, b: 8, c: 2.5, d: '3', e: -1, f: 5, g: 6, 'later-3': 3 } } }).stars, { f: 5, 'later-3': 3 }, 'stars: whole bits 1 to 7 with the pass, a later app\'s stage kept');
+  eq(at({ career: { fails: { a: 0, b: -2, c: 2.9, d: 'x', e: 3 } } }).fails, { c: 2, e: 3 }, 'fails: whole counts over 0');
+  eq(at({ career: { out: ['a', 7, null, 'b', 'a'] } }).out, ['a', 'b'], 'out: stage ids, each once');
+  eq([at({ career: { live: { id: 7, score: [0, 0] } } }).live, at({ career: { live: { id: 'a', score: [0] } } }).live, at({ career: { live: { id: 'a', score: [0, -1] } } }).live, at({ career: { live: 'x' } }).live, at({ career: { live: { id: 'a', score: [2, 1] } } }).live],
+    [undefined, undefined, undefined, undefined, { id: 'a', score: [2, 1] }], 'the match in play: a stage id and a score of two counts, else none');
+  for (const bad of [null, 7, 'x', [1]]) eq(at({ career: bad }), EMPTY, `career ${JSON.stringify(bad)}: empty`);
+  eq(at({ career: { stars: { 'garage-1': 1 }, later: [1] } }), { ...EMPTY, stars: { 'garage-1': 1 }, later: [1] }, 'unknown fields in the Career are kept');
+  ok('readStash: the Career, one line per field, empty in an old save');
 }

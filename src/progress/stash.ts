@@ -5,6 +5,7 @@ import { CASES, CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
 import type { CaseId } from './loot.ts';
 import { isDay } from '../daily/daily.ts';
 import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
+import type { Live } from '../tournament/bracket.ts';
 
 // diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
 // The cue state (levels.ts): levels = each cue's level, 2 to 10 (absent = 1); pieces = its own pieces; wild = the wild
@@ -16,12 +17,16 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 // opened, the band it was earned in; dry = Tour Cases opened since the last Legendary piece from one. chalk = Fresh Chalk
 // a case gave, owed to the daily save (progress.ts moveChalk). The day marks (faucets.clock, day keys of daily.ts, '' =
 // never): lastDay = the first win's, matchDay = the day's case's, buyDay = of softBought, the Soft Cases bought that day.
+// career: the Career (src/career/progress.ts): stars = per stage id its star bits, 1 to 7, always with bit 1, the pass; fails =
+// the failed tries of a stage since its last pass; out = the stages sat out and not yet cleared; live = the stage match
+// in play (src/game/useCareerMatch.ts), saved at every strike as a cup match is.
 // later: the fields of a later app, kept as read and written back, so this app never wipes them.
 export type Cases = { seed: number | null; opened: Record<CaseId, number>; held: Record<CaseId, number[]>; dry: number };
+export type Career = { stars: Record<string, number>; fails: Record<string, number>; out: string[]; live?: Live & { id: string }; [later: string]: unknown };
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
   wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean;
-  cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; [later: string]: unknown;
+  cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; career: Career; [later: string]: unknown;
 }
 
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
@@ -44,6 +49,18 @@ function readCases(v: unknown): Cases {
     opened: Object.fromEntries(KINDS.map(k => [k, count(obj(o.opened)[k])])) as Record<CaseId, number>,
     held: Object.fromEntries(KINDS.map(k => [k, Array.isArray(held[k]) ? held[k].filter(band) : []])) as Record<CaseId, number[]>,
     dry: count(o.dry),
+  };
+}
+// The Career as saved: a stage id this app does not know (a later app's) is kept, like an unknown field; a match in play
+// needs its stage's id and a score of two counts (its table is checked when it is picked up: tournament/snap.ts fits).
+function readCareer(v: unknown): Career {
+  const { live, ...o } = obj(v), l = obj(live), per = (m: unknown, fit: (n: unknown) => number) => Object.fromEntries(Object.entries(obj(m)).map(([id, n]) => [id, fit(n)] as const).filter(([, n]) => n > 0));
+  return {
+    ...o,
+    stars: per(o.stars, n => (Number.isInteger(n) && (n as number) <= 7 && (n as number) & 1 ? n as number : 0)),
+    fails: per(o.fails, count),
+    out: Array.isArray(o.out) ? [...new Set<string>(o.out.filter((id: unknown) => typeof id === 'string'))] : [],
+    ...(typeof l.id === 'string' && Array.isArray(l.score) && l.score.length === 2 && l.score.every((n: unknown) => Number.isInteger(n) && (n as number) >= 0) ? { live: l } : {}),
   };
 }
 // The stash from the saved text, like readProfile: a value that is missing, of the wrong type or out of range takes its
@@ -71,6 +88,7 @@ export function readStash(text: string | null): Stash {
     matchDay: day(o.matchDay),
     buyDay: day(o.buyDay),
     softBought: count(o.softBought),
+    career: readCareer(o.career),
   };
 }
 // A waiting stash (wait: progress.ts boot) meets the server's (null: none) at the next pull (src/account/account.ts settle):
