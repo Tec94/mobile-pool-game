@@ -11,28 +11,28 @@ import type { Ledger } from '../progress/pay';
 import { nextSaved } from '../saves';
 import type { CueId, Stat } from '../progress/cues';
 import { maxStats } from '../progress/mastery';
-import { gold, HOLD_MS, STILL as HELD, trickFor } from '../progress/tricks';
+import { gold, HOLD_MS, spendPast, STILL as HELD, trickFor } from '../progress/tricks';
 import type { ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
 import type { Table } from './GameScreen';
 
-// What the tricks read and call in Game: own = the player's cue, in a match (vs) or not. shut, shotOf, dirty and paint
+// What the tricks read and call in Game: own = the player's cue, in a match (vs) or not; lv = its level for its dials (1 unless vs). shut, shotOf, dirty and paint
 // may be called only after the render.
 export interface TrickCtx {
-  vs: boolean; own: CueId; table: RefObject<Table>; moving: RefObject<boolean>; shot: ShotStore; tip: TipStore;
+  vs: boolean; own: CueId; lv: number; table: RefObject<Table>; moving: RefObject<boolean>; shot: ShotStore; tip: TipStore;
   won: RefObject<Ledger>; snooker: RefObject<boolean>; apply: RefObject<(s: State) => void>; redraw: () => void; snap: () => void;
   bot: () => boolean; shut: () => boolean; struck: () => Cue; shotOf: (power: number) => Shot; setStats: (st: ReturnType<typeof maxStats>) => void;
   dirty: () => void; paint: () => void;
 }
 
-export function useCueTricks({ vs, own, table, moving, shot, tip, won, snooker, apply, redraw, snap, bot, shut, struck, shotOf, setStats, dirty, paint }: TrickCtx) {
+export function useCueTricks({ vs, own, lv, table, moving, shot, tip, won, snooker, apply, redraw, snap, bot, shut, struck, shotOf, setStats, dirty, paint }: TrickCtx) {
   // The Maxxed's Statmaxxing: one stat is 10. The pick is free before the break shot of a rack. Once a rack the player may
   // pick again at the start of a turn (visit = the shots of this visit to the table); the pick is spent at the strike,
   // when it is another stat than the turn began with (from), so the button can step through the three.
-  const maxxed = vs && own === 'maxxed', [pick, setPick] = useState<Stat>(() => profile().maxxed ?? 'aim'), tr = useRef(trickFor(vs ? own : undefined, pick, vs && own === 'ram' && !!profile().ram)).current; // the cue's trick in this rack (tricks.ts)
+  const maxxed = vs && own === 'maxxed', [pick, setPick] = useState<Stat>(() => profile().maxxed ?? 'aim'), tr = useRef(trickFor(vs ? own : undefined, pick, vs && own === 'ram' && !!profile().ram, lv)).current; // the cue's trick in this rack (tricks.ts)
   const canPick = () => { const t = table.current; return maxxed && !bot() && !moving.current && !t.rec && !t.rules.choice && (t.rules.phase === 'break' || (t.rules.phase === 'play' && tr.k.again && !tr.k.visit)); };
-  const repick = () => { if (!canPick()) return; const to = nextSaved(pick, maxPick); if (to !== pick) { setPick(to); setStats(maxStats(to)); } };
+  const repick = () => { if (!canPick()) return; const to = nextSaved(pick, maxPick); if (to !== pick) { setPick(to); setStats(maxStats(to, lv)); } };
   const marble = vs && own === 'marble'; // the Marble's Mog
   // The Ram's Overdrive (tricks.ts): the player's pull stands for up to 120% power, and a strike past 100% owes a shot with no guide.
   // The Seer's Omen (tricks.ts). hold = the pull that is held still: the shot it stands for (aim, tip and raise as one
@@ -61,7 +61,7 @@ export function useCueTricks({ vs, own, table, moving, shot, tip, won, snooker, 
   const hind = vs && own === 'hindsight', stay = useRef<State | null>(null);
   const takeBack = () => {
     const w = tr.k.past.was, t = table.current; if (!w || moving.current || t.rec) return;
-    tr.k.past = { left: 0, blind: true, was: null }; stay.current = null;
+    tr.k.past = spendPast(tr.k.past); stay.current = null;
     t.B.splice(0, t.B.length, ...w.B); t.look.m = w.m; t.look.fx = [];
     Object.assign(t, { rules: { ...w.rules, call: -1, hand: false }, rec: null, push: false }); // the call is cleared, and ball in hand is not given again
     won.current = w.ledger; snooker.current = w.snooker; // the shot's pay and feat counts go back too

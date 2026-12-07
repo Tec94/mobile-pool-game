@@ -2,10 +2,11 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { NEW } from './profile.ts';
-import { CUE_IDS, CUES, STATS } from './cues.ts';
+import { CUE_IDS, CUES, dial, STATS } from './cues.ts';
+import { CUE_LEVELS, LEVELS } from './economy.ts';
 import { fit, readOne, tunable } from './mastery.ts';
 import { readStash } from './stash.ts';
-import { addPieces, cueBonus, migrate, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote, playPieces, statsAt } from './levels.ts';
+import { addPieces, cueBonus, migrate, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote, playPieces, statsAt, tricksOf } from './levels.ts';
 const eq = assert.deepStrictEqual;
 const at = (levels, more = {}) => ({ ...readStash(null), levels, ...more });
 
@@ -78,7 +79,7 @@ test('a pay\'s pieces: the routes passed with the cue owned, then the cue in han
   eq([none.profile, piecesNote(none)], [p, ''], 'no cue in hand (a lesson): no pieces');
 });
 
-test('pay bonus: the XP and coins levels up to the cue\'s own add up; a trick level grants nothing yet', () => {
+test('pay bonus: the XP and coins levels up to the cue\'s own add up; a trick level adds no bonus (it turns a dial)', () => {
   eq([cueBonus(at({}), 'house'), cueBonus(at({ house: 4 }), 'house'), cueBonus(at({ house: 10 }), 'house')], [{ xp: 0, coins: 0 }, { xp: 5, coins: 0 }, { xp: 17, coins: 7 }], 'House Cue: +5% XP at 4; 17% XP and 7% coins at 10');
   eq([cueBonus(at({ ironwood: 9 }), 'ironwood'), cueBonus(at({ ironwood: 10 }), 'ironwood')], [{ xp: 7, coins: 7 }, { xp: 17, coins: 7 }], 'the Ironwood\'s level 10: +10% XP, where v1 had its Hammer dial');
   eq([cueBonus(at({ gyro: 6 }), 'gyro'), cueBonus(at({ gyro: 7 }), 'gyro')], [{ xp: 6, coins: 0 }, { xp: 6, coins: 0 }], 'the Gyro\'s level 7 is a trick dial: no bonus');
@@ -131,4 +132,27 @@ test('the move never leaves a player worse: coins, owned cues and each cue\'s st
     }
   console.log(`# migration: ${states} old states checked, ${lower} lose a point on one stat (the total kept)`);
   assert.ok(states > 1000);
+});
+
+test('every trick step: at its level and above the cue plays its "to", below it its "from"; no other dial of the cue moves', () => {
+  const steps = CUE_IDS.flatMap(id => CUE_LEVELS[id].levels.map((l, i) => ({ id, n: i + 2, ...l })).filter(l => l.type === 'trick'));
+  assert.ok(steps.length >= 20, `the trick steps: ${steps.length}`);
+  for (const { id, n, constant, from, to } of steps) {
+    eq([dial(id, constant, n), dial(id, constant, n - 1)], [to, from], `${id} level ${n}: ${constant}`);
+    for (const k of new Set(steps.filter(s => s.id === id && s.constant !== constant).map(s => s.constant))) eq(dial(id, k, n), dial(id, k, n - 1), `${id} level ${n} leaves ${k}`);
+  }
+  assert.throws(() => dial('house', 'OVER', 10), /no dial/, 'a cue without the dial is a bug in the caller');
+});
+
+test('a cue\'s trick milestones: each trick level with its line, earned once the cue is at it', () => {
+  const at7 = tricksOf('whisper', 7);
+  eq(at7.map(m => [m.n, m.earned]), [[7, true], [10, false]], 'the Whisper at level 7: its level 7 earned, its level 10 to come');
+  assert.ok(at7.every(m => m.text.startsWith(`${CUES.whisper.trick}:`)), 'the line names the trick');
+  eq([tricksOf('whisper', 6)[0].earned, tricksOf('house', 10)], [false, []], 'one level short: to come; a cue with no dial has none');
+});
+
+test('the Maxxed\'s other 2 stats follow its level only where its dial acts (against the AI, its card); online they are level 1\'s', () => {
+  const p = { ...NEW, maxxed: 'aim' }, s = at({ maxxed: LEVELS.max }), on = cueStats(p, s, 'maxxed', true), off = cueStats(p, s, 'maxxed');
+  eq([on.aim, off.aim, off.power], [10, 10, cueStats(p, at({}), 'maxxed', true).power], 'off: as a level 1 Maxxed');
+  assert.ok(on.power > off.power, `on: ${on.power} over ${off.power}`);
 });
