@@ -2,7 +2,7 @@
 // from the link that opened the app, and the calls to /api/friends and /api/friend (site/worker.js). Pure, with fetch
 // passed in (device.ts gives the real one). Every failure is a sentence for the player, never a throw.
 import { type Api, OFFLINE, SAY } from './profile.ts';
-import type { Stats } from './protocol.ts';
+import { type CupMake, type CupView, isCupView, type Stats } from './protocol.ts';
 
 export const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/; // Crockford base32, as the Worker makes it
 // A code typed in any case with spaces or dashes, or the one in a runout.win/f/<code> or /play/?f=<code> link anywhere in
@@ -61,3 +61,11 @@ export const games = (api: Api, id: string) => post(api, '/api/games', { id }, b
 export const push = (api: Api, id: string, token: string, platform: 'ios' | 'android') => post(api, '/api/push', { id, token, platform }, b => (b?.ok === true ? true : null), {});
 // Report a player (#252) by public id: true, a second report of the same player too, or what to tell the player.
 export const report = (api: Api, id: string, pid: string) => post(api, '/api/report', { id, pid }, b => (b?.ok === true ? true : null), {});
+
+// Friend cups (#262, POST /api/cups and /api/cup): the player's cups, after the change when act is given. make answers
+// its new cup's code as made.
+export type CupAct = { make: CupMake } | { accept: string } | { decline: string } | { start: string } | { leave: string };
+const CUP_WHY: Record<string, string> = { none: 'That cup is gone.', few: 'A cup needs 4 players in.', retry: 'Someone just joined or left. Try again.', self: 'That is you.' };
+const isCups = (b: any): b is { cups: CupView[]; cup?: string } => Array.isArray(b?.cups) && b.cups.every(isCupView) && (b.cup === undefined || CODE.test(b.cup));
+export const cups = (api: Api, id: string, act?: CupAct) => post(api, act ? '/api/cup' : '/api/cups', { id, ...act }, b => (isCups(b) ? b : null),
+  act && 'make' in act ? { ...CUP_WHY, none: 'Only your friends can be in your cup.' } : CUP_WHY);

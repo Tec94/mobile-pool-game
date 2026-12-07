@@ -16,7 +16,8 @@ export const d1 = () => {
     const q = () => { const n = params(sql); if (args.length !== n) throw Error(`D1_ERROR: Wrong number of parameter bindings for SQL query. (${args.length} for ${n}: ${sql})`); return db.prepare(sql); };
     return {
       bind: (...a) => stmt(sql, a),
-      go: () => q().run(...args),
+      // A batch's statement: the rows of a SELECT or a RETURNING as results, as D1's batch gives them (changes 0 then).
+      go: () => { const p = q(); return p.columns().length ? { results: p.all(...args), changes: 0 } : { results: [], changes: p.run(...args).changes }; },
       run: async () => ({ success: true, meta: { changes: Number(q().run(...args).changes) } }),
       all: async () => ({ success: true, results: q().all(...args) }),
       first: async col => { const r = q().get(...args); return r ? (col ? r[col] : r) : null; },
@@ -27,7 +28,7 @@ export const d1 = () => {
     batch: async list => {
       db.exec('BEGIN');
       let out;
-      try { out = list.map(s => ({ success: true, meta: { changes: Number(s.go().changes) } })); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+      try { out = list.map(s => { const { results, changes } = s.go(); return { success: true, results, meta: { changes: Number(changes) } }; }); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
       return out;
     },
   };

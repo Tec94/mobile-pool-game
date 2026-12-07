@@ -91,55 +91,72 @@ function kv(hasAlarm) {
 // mock of Date (Date.now and new Date()) ends with the test. connect(path) upgrades through the DO's fetch and gives the
 // client end; advance(ms) moves the clock, firing the alarm at its time and retrying it when it throws (each error is
 // kept in alarmErrors) unless that run set or deleted the alarm; hibernate() drops the instance, as eviction does.
-export function durable(t, Class, env = {}) {
-  let now = 1_700_000_000_000, queue = Promise.resolve();
+export const durable = (t, Class, env = {}) => namespace(t, Class, env).get('d0'.repeat(32));
+// namespace(t, Class, env): a class's Durable Objects by name on one clock, as a namespace binding reaches them (one
+// object a name, each with its own storage, alarm, sockets and one-at-a-time events). get(name) gives its harness, as
+// durable() does; advance(ms), on the namespace or any of its objects, fires every object's alarms in time order.
+export function namespace(t, Class, env = {}) {
+  let now = 1_700_000_000_000;
   t.mock.timers.enable({ apis: ['Date'], now });
-  const setNow = v => { now = v; t.mock.timers.setTime(v); };
-  // One event at a time: a message, a close or an alarm waits for the one before to finish.
-  const serial = f => { const p = queue.then(f); queue = p.catch(() => {}); return p; };
-  // Until no event is left: a close the DO made is answered after the event that made it.
-  const idle = async () => { for (let q; q !== queue;) await (q = queue); };
-  const { storage, due, take, ran, failed } = kv(() => typeof Class.prototype.alarm === 'function');
-  const sockets = [], tagsOf = new WeakMap(), closing = new WeakSet(), ID = 'd0'.repeat(32);
-  let auto = null; const answered = new WeakMap(); // each socket's last auto-response
-  const owner = {
-    message: (ws, m) => (auto && m === auto.request ? void (answered.set(ws, new Date()), ws.peer.got.push(auto.response)) : serial(() => h.obj.webSocketMessage(ws, m)).finally(idle)),
-    // The closing socket stays listed, closed, until its own webSocketClose returns.
-    closed: (ws, code, reason, clean) => { closing.add(ws); return serial(() => { ws.readyState = CLOSED; return h.obj.webSocketClose?.(ws, code, reason, clean); }).finally(() => closing.delete(ws)).finally(idle); },
-  };
-  const ctx = {
-    id: { toString: () => ID, equals: o => String(o) === ID },
-    storage,
-    acceptWebSocket: (ws, tags = []) => {
-      if (tags.length > 10 || tags.some(x => typeof x !== 'string' || x.length > 256)) throw Error('acceptWebSocket: at most 10 tags of 256 characters');
-      ws.owner = owner; tagsOf.set(ws, [...tags]); sockets.push(ws);
-    },
-    getWebSockets: tag => sockets.filter(ws => (ws.readyState !== CLOSED || closing.has(ws)) && (tag === undefined || tagsOf.get(ws).includes(tag))),
-    getTags: ws => { if (!tagsOf.has(ws)) throw Error('getTags: not a WebSocket this object accepted'); return [...tagsOf.get(ws)]; },
-    // f starts now, and every later event waits for it.
-    blockConcurrencyWhile: f => { const p = (async () => f())(); queue = queue.then(() => p).catch(() => {}); return p; },
-    waitUntil: () => {}, // no effect in a DO, as on Cloudflare
-    setWebSocketAutoResponse: pair => { auto = pair ?? null; },
-    getWebSocketAutoResponseTimestamp: ws => answered.get(ws) ?? null,
-  };
-  const h = {
-    obj: new Class(ctx, env), storage, alarmErrors: [],
-    async connect(path = '/') {
-      const r = await h.obj.fetch(new Request(`https://do.test${path}`, { headers: { upgrade: 'websocket' } }));
-      if (r.status !== 101) throw Error(`the DO answered ${r.status}, not an upgrade`);
-      return r.webSocket;
-    },
+  const setNow = v => { now = v; t.mock.timers.setTime(v); }, objects = new Map();
+  const ns = {
+    get: name => objects.get(name) ?? objects.set(name, object(name)).get(name),
     async advance(ms) {
       const end = now + ms;
-      for (let at; (at = due(end)) !== null;) {
-        setNow(Math.max(now, at));
-        const info = take();
-        await serial(() => h.obj.alarm(info)).then(ran, e => { h.alarmErrors.push(e); failed(now); });
-        await idle();
+      for (;;) {
+        let next = null;
+        for (const o of objects.values()) { const at = o.due(end); if (at !== null && (!next || at < next.at)) next = { o, at }; }
+        if (!next) break;
+        setNow(Math.max(now, next.at));
+        await next.o.fire();
       }
       setNow(end);
     },
-    hibernate() { h.obj = new Class(ctx, env); },
   };
-  return h;
+  function object(name) {
+    let queue = Promise.resolve();
+    // One event at a time: a message, a close or an alarm waits for the one before to finish.
+    const serial = f => { const p = queue.then(f); queue = p.catch(() => {}); return p; };
+    // Until no event is left: a close the DO made is answered after the event that made it.
+    const idle = async () => { for (let q; q !== queue;) await (q = queue); };
+    const { storage, due, take, ran, failed } = kv(() => typeof Class.prototype.alarm === 'function');
+    const sockets = [], tagsOf = new WeakMap(), closing = new WeakSet();
+    let auto = null; const answered = new WeakMap(); // each socket's last auto-response
+    const owner = {
+      message: (ws, m) => (auto && m === auto.request ? void (answered.set(ws, new Date()), ws.peer.got.push(auto.response)) : serial(() => h.obj.webSocketMessage(ws, m)).finally(idle)),
+      // The closing socket stays listed, closed, until its own webSocketClose returns.
+      closed: (ws, code, reason, clean) => { closing.add(ws); return serial(() => { ws.readyState = CLOSED; return h.obj.webSocketClose?.(ws, code, reason, clean); }).finally(() => closing.delete(ws)).finally(idle); },
+    };
+    const ctx = {
+      id: { toString: () => name, equals: o => String(o) === name },
+      storage,
+      acceptWebSocket: (ws, tags = []) => {
+        if (tags.length > 10 || tags.some(x => typeof x !== 'string' || x.length > 256)) throw Error('acceptWebSocket: at most 10 tags of 256 characters');
+        ws.owner = owner; tagsOf.set(ws, [...tags]); sockets.push(ws);
+      },
+      getWebSockets: tag => sockets.filter(ws => (ws.readyState !== CLOSED || closing.has(ws)) && (tag === undefined || tagsOf.get(ws).includes(tag))),
+      getTags: ws => { if (!tagsOf.has(ws)) throw Error('getTags: not a WebSocket this object accepted'); return [...tagsOf.get(ws)]; },
+      // f starts now, and every later event waits for it.
+      blockConcurrencyWhile: f => { const p = (async () => f())(); queue = queue.then(() => p).catch(() => {}); return p; },
+      waitUntil: () => {}, // no effect in a DO, as on Cloudflare
+      setWebSocketAutoResponse: pair => { auto = pair ?? null; },
+      getWebSocketAutoResponseTimestamp: ws => answered.get(ws) ?? null,
+    };
+    const h = {
+      obj: new Class(ctx, env), storage, alarmErrors: [], due, advance: ns.advance,
+      async connect(path = '/') {
+        const r = await h.obj.fetch(new Request(`https://do.test${path}`, { headers: { upgrade: 'websocket' } }));
+        if (r.status !== 101) throw Error(`the DO answered ${r.status}, not an upgrade`);
+        return r.webSocket;
+      },
+      async fire() {
+        const info = take();
+        await serial(() => h.obj.alarm(info)).then(ran, e => { h.alarmErrors.push(e); failed(now); });
+        await idle();
+      },
+      hibernate() { h.obj = new Class(ctx, env); },
+    };
+    return h;
+  }
+  return ns;
 }
