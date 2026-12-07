@@ -46,7 +46,7 @@ function Field({ value, set, len, name }: { value: string; set: (v: string) => v
   const key = len > 12;
   return <TextInput value={value} onChangeText={t => set(t.replace(/\n/g, '').toUpperCase())} maxLength={len + 8} autoCapitalize="characters" autoCorrect={false} autoComplete="off" spellCheck={false}
     multiline={key} submitBehavior="blurAndSubmit" returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={key ? undefined : 'XXXX XXXX'} placeholderTextColor={C.chalk + '40'}
-    style={[styles.input, key ? { width: 262, height: 64, paddingVertical: 9, lineHeight: 22 } : { width: len > 8 ? 180 : 124 }]} />;
+    style={[styles.input, key ? { width: 262, height: 64, paddingVertical: 9, lineHeight: 22 } : { width: 180 }]} />;
 }
 
 export function Account({ go }: Pick<Props, 'go'>) {
@@ -70,7 +70,7 @@ export function Account({ go }: Pick<Props, 'go'>) {
   const take = (at: At) => (f: Found) => { if (f.mine > 0) setFound({ f, at }); else if (!cloud.adopt(f)) setSay({ at, text: SAY.offline }); };
   // The code field also takes a gift code (12 chars, worker.js gift): the full game for free, Jack's friends. One field
   // keeps the screen within a 375 x 667 phone (no scrolling).
-  const gift = !!clean(typed, 12);
+  const gift = unlock.sells && !!clean(typed, 12); // nothing sells here (no key): no gift to unlock
   const enter = () => gift ? call('enter', () => cloud.gift(typed), () => { setTyped(''); unlock.gifted(); setSay({ at: 'enter', text: 'Full game unlocked.', ok: true }); }) : call('enter', async () => {
     const id = held ?? (await cloud.redeem(typed));
     if (id.length !== 26) return id as Fail;

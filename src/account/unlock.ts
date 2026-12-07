@@ -112,6 +112,8 @@ export function unlocker(io: Io) {
     // A gift code was granted (worker.js gift): RevenueCat now holds the entitlement for this id, so its answer is asked
     // afresh. No answer (a build RevenueCat cannot serve, such as Jack's re-signed xtool install) or one from before the
     // grant: the server's word unlocks and is cached, until RevenueCat next answers.
+    // shortcut: the SDK may keep that stale answer a few minutes, so a relaunch in that time locks until its next refresh
+    // (the listener unlocks again); drop the SDK cache at launch too if players see it.
     gifted: async () => {
       if (!io.key) return;
       const c = await safe(io.sdk.fresh);
