@@ -9,6 +9,7 @@ import { buy, FEATS, featCount, type FeatId, featName, type Profile, select } fr
 import { C, CREAM, DARK, FONT } from '../../theme';
 import { CueArt } from '../CuePicture';
 import type { Props } from '../Menus';
+import { Piece } from '../loot/icons';
 import { Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { Blocks, feel, Hatch, Slab, Txt, TYPE } from '../slab';
 
@@ -140,6 +141,7 @@ function Level({ owned, level, have, need }: { owned: boolean; level: number; ha
     <View style={styles.level} accessible accessibilityLabel={`${owned ? `Level ${level}. ` : ''}${what}`}>
       {owned && <Txt style={[TYPE.small, styles.bold, TYPE.num]}>{`Lv ${level}`}</Txt>}
       <View style={{ flex: 1 }}><Hatch share={need ? Math.min(1, have / need) : 1} /></View>
+      {need !== undefined && <Piece size={14} />}
       <Txt style={[TYPE.small, TYPE.num, need !== undefined && have >= need && { color: C.gold, fontFamily: FONT.bold }]}>{what}</Txt>
     </View>
   );
