@@ -17,7 +17,7 @@ export function rated(won: boolean, os: string) {
   if (os !== 'ios' && os !== 'android') return;
   try {
     const { loadJson, saveJson } = require('../progress/save') as typeof import('../progress/save');
-    const version: string = require('expo-constants').default.expoConfig?.version ?? '', was = readReview(loadJson('review'));
+    const version: string = require('../../app.json').expo.version ?? '', was = readReview(loadJson('review')); // the version in the bundle's app.json
     const r = { ...was, n: was.n + 1 }, ask = asks(r, won, version, os);
     if (!saveJson('review', ask ? { ...r, asked: version } : r, false) || !ask) return;
     const S = require('expo-store-review') as typeof import('expo-store-review');
