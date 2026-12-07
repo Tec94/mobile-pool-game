@@ -38,7 +38,7 @@ export function SignIn({ back, title = 'Sign in', lead, done = back }: { back: (
   const apple = async () => {
     setSay('');
     const t = await appleToken().catch(() => undefined);
-    if (t) send({ provider: 'apple', token: t }); else if (t === undefined) fail('token');
+    if (t) send({ provider: 'apple', ...t }); else if (t === undefined) fail('token');
   };
   const mail = async () => { setBusy(true); setSay(''); const r = await cloud.sendCode(email); setBusy(false); if (r === true) { setSent(email.trim()); setCode(''); } else fail(r); };
 

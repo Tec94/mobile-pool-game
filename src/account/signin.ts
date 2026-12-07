@@ -6,7 +6,8 @@ import type { Band } from '../online/age.ts';
 
 // band = this device's age group (online.json, asked on the sign-in screen when Online never asked it): the server checks
 // 13 and over with it when the id has no Online band of its own.
-export type Proof = ({ provider: 'apple' | 'google'; token: string } | { provider: 'email'; email: string; code: string }) & { band?: Band | null };
+// code (Apple only) = its authorization code, which the server swaps for a token to revoke at deletion (#259).
+export type Proof = ({ provider: 'apple'; token: string; code?: string } | { provider: 'google'; token: string } | { provider: 'email'; email: string; code: string }) & { band?: Band | null };
 export interface Choose { mine: number; theirs: number } // both XP totals: this device's and the login's
 export const MOVED = 'This progress moved to your signed-in account. Sign in to keep it.';
 // The same for a device under 13, which cannot sign in: a code or the recovery key in Settings > Account links it back.
