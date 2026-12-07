@@ -5,8 +5,8 @@ export const C = { ground: '#101F1C', frame: '#D9A866', sight: '#16302B', pocket
   call: '#F2463A', // the called pocket: a red that holds on the black of the hole, apart from warn
   // The hand design: menus sit on a darker ground. Gold is for XP and coins only; blue for Fresh Chalk and the Daily ball only.
   menu: '#0E1B19', gold: '#F2C230', blue: '#4B98EE', keyOff: '#EEF2EA1C' };
-// Loot rarity, 0 to 3: [face, lip] and the text on the face (/mnt/project-files/loot-kit/proto/v3/kit.mjs). Colour is never
-// the only sign: a slot also lights rarity + 1 of 4 rising bars. Legendary is red-orange, clear of the gold of coins and XP.
+// Loot rarity, 0 to 3: [face, lip] and the text on the face (the loot kit's kit.mjs). Colour is never
+// the only sign: a slot also shows the tier as four cue points, tier + 1 filled. Legendary is red-orange, clear of the gold of coins and XP.
 export const RARITY = [
   { name: 'Common', face: '#8FA39D', lip: '#5E726C', ink: C.ink }, { name: 'Rare', face: '#3FBF7F', lip: '#2A8C5A', ink: C.ink },
   { name: 'Epic', face: '#8448C8', lip: '#5A2B93', ink: C.chalk }, { name: 'Legendary', face: '#E8552B', lip: '#A83A16', ink: C.ink },
