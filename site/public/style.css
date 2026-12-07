@@ -94,7 +94,7 @@ a.go { display: flex; align-items: center; justify-content: center; text-decorat
 .hero .ctas .store img { display: block; height: 42px; width: auto; }
 .hero .ctas .gold { min-height: 78px; padding: 0 44px; margin-top: -10px; } .hero .ctas .gold b { font-size: 36px; } /* the largest thing to press on the page */
 .card a.go b { white-space: nowrap; font-size: min(24px, 5.6vw); }
-.hero .card .gold { min-height: 70px; } .hero .card .gold b { font-size: min(30px, 7.4vw); } /* above the blue join, and bigger */
+.card a.gold { min-height: 70px; } .card a.gold b { font-size: min(30px, 7.4vw); } /* above the blue join, and bigger */
 @media not all and (max-aspect-ratio: 1/1) { .hero .card .gold, .hero .ctas .store { display: none; } }
 @media (max-aspect-ratio: 1/1), (max-width: 760px) { /* no room by the brand: smaller slabs on the top rail, clear of the headline and the rack */
   .hero .ctas { top: 12px; right: 16px; }
@@ -222,6 +222,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .last { margin-top: clamp(72px, 12vw, 160px); padding: clamp(28px, 5vw, 80px) 0 0; background: var(--blue); box-shadow: 0 10px 0 var(--blue-lip); color: var(--ink); }
 .last h2 { font-size: clamp(60px, 16.5vw, 250px); }
 .last .card { margin: clamp(20px, 3vw, 48px) var(--gut) 0 auto; translate: 0 34%; rotate: -2deg; position: relative; box-shadow: 0 6px 0 var(--cream-lip), 10px 16px 0 #16191A40; }
+.last .card .buy { min-height: 48px; } .last .card .buy b { font-size: min(20px, 5vw); } /* second to the free match */
 @media (max-width: 520px) { .last .card { margin-inline: var(--gut); width: auto; rotate: -1deg; } }
 footer a { color: inherit; text-underline-offset: 3px; }
 footer { padding: clamp(56px, 8vw, 100px) var(--gut) max(40px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; opacity: .6; }
