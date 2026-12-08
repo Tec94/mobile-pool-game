@@ -139,7 +139,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
   const rankOn = quick({ ai, unrated }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
-  const payCut = () => (rankOn ? rankCut(foeRating(), stash().rank, top, rival) : 1), cutLine = useRef(''); // cutLine = the results card's line on the cut
+  const payCut = () => (rankOn ? rankCut(foeRating(), stash().rank, top, rival) : 1), cutLine = useRef(''); // cutLine = the results card's line on the cut, at the slab's foot: as a note under the pay it made the tallest card scroll on a 393 pt landscape phone
   const ranked = net?.now().ranked, foe = (): Vs => (net ? online(friend, foePts(net.now()), stakes) : rival || tour ? { boss: level.current, tour: tour?.stakes, cut: payCut(), cue: own, level: lv } : { tier: ai + 1, cue: own, cut: payCut(), level: lv });
   // The Whisper's Soft hands (tricks.ts): its uses this rack, the pull of the last strike, and whether the player's last shot used it.
   const snooker = useRef(false); // the player came to the table with no straight line to a ball they may hit (Escape Artist)
@@ -223,7 +223,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       if (net && score.current[s.winner] === race && !end.current) payLive(s);
       if (score.current[s.winner] === race && !net) {
       const pp = vs ? null : passPlayPay(dayKey(new Date()), s.early ? 'an early 8' : s.foul ? 'a foul' : ''); // the 8 down early, or the last shot a foul: three in a row, the 8 down or off the table on one
-      const x = payCut(); cutLine.current = x < 1 ? `Pays ${CUT}: rated a full tier or more under your rank, ${stash().rank}.` : '';
+      const x = payCut(); cutLine.current = x < 1 ? `Pays ${CUT}: ${names[1]} is under your rank ${stash().rank}.` : '';
       const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, cut: x, racks: score.current[0], bonus: ownBonus(own) }, chalk) // only an early 8 pays nothing
         : { match: pp!.pay, shots: { xp: 0, coins: 0 }, chalk: null, total: pp!.pay, note: pp!.note };
       // A tournament saves the result, then pays it (with any prize) marked in the profile: tour.done.
@@ -550,7 +550,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && (
         <Results rules={cut ? { ...rules, note: '' } : rules} kind={tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
-          score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? moved.current : ''}
+          score={race > 1 ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? [moved.current, cutLine.current].filter(Boolean).join('\n') : ''}
           pay={paid ? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
           level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined}>
@@ -560,7 +560,6 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
-          {paid && !!cutLine.current && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{cutLine.current}</Text>}
           {!!paid?.got && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}
           {done && gained.current && <Gained g={gained.current} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
