@@ -1,6 +1,7 @@
 // The quick-match rank (economy.json pay.rank, #316): a rank 1 to 6 in the stash, shared by 8-ball and 9-ball. A tier a
 // full tier or more under it pays x RANK.cut and counts nothing; there is no bonus. A counted win is +1, a counted loss -1
 // only when the AI ended the rack on its own shot, and a net of RANK.net moves the rank.
+import { TIERS } from '../ai/shot-ai.ts';
 import { RANK } from './economy.ts';
 import type { State } from '../rules/rules.ts';
 import type { Pay } from './pay.ts';
@@ -8,8 +9,14 @@ import type { Stash } from './stash.ts';
 
 // What the setup and the results card say of a cut tier, e.g. -30%.
 export const CUT = `-${Math.round((1 - RANK.cut) * 100)}%`;
-// The results card's line on the cut (GameScreen): only when the match paid something, as a cut of nothing is noise.
-export const rankNote = (m: { cut: number; foe: string; rank: number; pay: Pay }) => (m.cut < 1 && (m.pay.xp || m.pay.coins) ? `Pays ${CUT}: ${m.foe} is under your rank ${m.rank}.` : '');
+// The results card's line on the rank (GameScreen). from, to = the rank before the match and after its save. A match that
+// moved the rank names the tier whose pay changed with it, so a Rematch at the new rank is no surprise. Else the cut, only
+// when the match paid something, as a cut of nothing is noise. A cut match moves no rank, so the two never meet.
+export function rankNote(m: { cut: number; foe: string; pay: Pay; from: number; to: number }) {
+  if (m.to > m.from) return `Rank ${m.to}: ${TIERS[m.to - 2].name} now pays ${CUT}.`;
+  if (m.to < m.from) return `Rank ${m.to}: ${TIERS[m.to - 1].name} pays in full.`;
+  return m.cut < 1 && (m.pay.xp || m.pay.coins) ? `Pays ${CUT}: ${m.foe} is under your rank ${m.to}.` : '';
+}
 // The rule plays in a quick match against the AI only (Game's ai, a tier or the Rival): not pass and play, a cup or
 // Career match, nor a live match (none has ai), nor an online queue's AI match (unrated).
 export const quick = (g: { ai?: number; unrated?: boolean }) => (g.ai ?? -1) >= 0 && !g.unrated;

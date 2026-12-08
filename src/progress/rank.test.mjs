@@ -67,11 +67,18 @@ test('Rank, counted losses: a rack the AI ends by potting the 8 (or the 9) legal
   // No way to skip the AI's turn: the comment at useAiTurn's call site in GameScreen keeps #323's Skip out of quick match (the ticket takes a comment).
 });
 
-test('Rank, the results card: it names the cut of a match that paid', () => {
-  const note = m => rankNote({ cut: 0.7, foe: 'Hustler', rank: 4, pay: { xp: 7, coins: 3 }, ...m });
+test('Rank, the results card: it names the cut of a match that paid, or the rank a match moved and the tier that changed with it', () => {
+  const note = m => rankNote({ cut: 0.7, foe: 'Hustler', from: 4, to: 4, pay: { xp: 7, coins: 3 }, ...m });
   for (const part of [CUT, 'Hustler', 'rank 4']) assert(note({}).includes(part), `a cut match that paid: the line has "${part}": ${note({})}`);
   eq([note({ cut: 1 }), note({ pay: { xp: 0, coins: 0 } })], ['', ''], 'no line for a match that is not cut, nor for a cut match that paid nothing');
   assert(note({ pay: { xp: 0, coins: 2 } }) && note({ pay: { xp: 3, coins: 0 } }), 'coins alone or XP alone are a pay');
+  // A counted match against Shark moved the rank: the line is about the tier whose pay changed, not the opponent.
+  const moved = (from, to) => rankNote({ cut: 1, foe: 'Shark', from, to, pay: { xp: 0, coins: 0 } }), has = (t, parts) => parts.every(p => t.includes(p));
+  assert(has(moved(3, 4), ['Rank 4', 'Hustler', CUT]) && !moved(3, 4).includes('Shark'), `up to rank 4: Hustler, a full tier under it, is now cut: ${moved(3, 4)}`);
+  assert(has(moved(1, 2), ['Rank 2', 'Rookie', CUT]), `up to rank 2: Rookie is now cut: ${moved(1, 2)}`);
+  assert(has(moved(4, 3), ['Rank 3', 'Hustler']) && !moved(4, 3).includes(CUT), `down to rank 3: Hustler pays in full, no cut named: ${moved(4, 3)}`);
+  assert(has(moved(2, 1), ['Rank 1', 'Rookie']) && !moved(2, 1).includes(CUT), `down to rank 1: Rookie pays in full: ${moved(2, 1)}`);
+  eq(moved(4, 4), '', 'no move and no cut: no line, also when the match paid nothing');
 });
 
 test('Rank, the modes: quick match against the AI only; 8-ball and 9-ball share one rank', () => {
