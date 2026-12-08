@@ -79,7 +79,8 @@ function cuePic(name, S, flip, dpr) {
 function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres the top canvas runs past the table on each side, so a cue can leave it // least = the smallest a ball is drawn, in px across: on a phone-sized table the balls are drawn larger than life so the eye can follow them
   const ctx = top.getContext('2d');
   let s = 1, dpr = 1, least = most, o = 0;
-  const fade = o => { const h = felt.closest('section')?.querySelector('h2'), gap = h ? Math.max(12, felt.getBoundingClientRect().top - h.getBoundingClientRect().bottom) : 22, m = `linear-gradient(transparent ${o - gap + 2}px, #000 ${o - gap * 0.3}px)`; return { maskImage: m, webkitMaskImage: m }; };
+  const above = () => { let e = felt.closest('.rig'); while (e && !e.previousElementSibling) e = e.parentElement; return e?.previousElementSibling; }; // what sits right over the table: a heading, or a row of keys
+  const fade = o => { const h = above(), gap = h ? Math.max(12, felt.getBoundingClientRect().top - h.getBoundingClientRect().bottom) : 22, m = `linear-gradient(transparent ${o - gap + 2}px, #000 ${o - gap * 0.3}px)`; return { maskImage: m, webkitMaskImage: m }; };
   const X = x => o + (RAIL + x) * s, Y = y => o + (RAIL + P.W - y) * s;
   const disc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); };
 
