@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { CUT, cut, quick, ranked } from './rank.ts';
+import { CUT, quick, rankAfter, rankCut } from './rank.ts';
 import { judge, newGame, newRec } from '../rules/rules.ts';
 import { readStash } from './stash.ts';
 import { settle, newLedger, shotPay } from './pay.ts';
@@ -11,8 +11,8 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const at = (rank, rankNet = 0) => ({ ...readStash(null), rank, rankNet });
 const FULL = topTier(true), APP = topTier(false); // the top tier with the unlock (the Masters), and in the app without it (Regular)
 // A finished quick match against rating (a tier, or the Rival's tenth): won or lost, on the AI's own shot (theirs) or the
-// player's. ranked reads both from the states around the last ruling: the player is seat 0, the AI 1.
-const end = (s, rating, won, theirs = false, top = FULL, rival = false) => ranked(s, { rating, rival, top, before: { turn: theirs ? 1 : 0 }, after: { winner: won ? 0 : 1 } });
+// player's. rankAfter reads both from the states around the last ruling: the player is seat 0, the AI 1.
+const end = (s, rating, won, theirs = false, top = FULL, rival = false) => rankAfter(s, { rating, rival, top, before: { turn: theirs ? 1 : 0 }, after: { winner: won ? 0 : 1 } });
 
 test('Rank (pay.rank): a net of three counted wins moves it up and of three counted losses down; a tier a full tier under it pays x0.7 and moves nothing; the top tier the player can pick is never cut; buying the unlock changes no multiplier', () => {
   eq(readStash(null).rank, 1, 'a new save starts at rank 1');
@@ -24,35 +24,35 @@ test('Rank (pay.rank): a net of three counted wins moves it up and of three coun
   eq([end(at(1, -2), 1, false, true).rankNet, end(at(1, -3), 1, false, true)], [-3, at(1, -3)], 'rank 1: held, the net at -3');
   eq([end(at(6, 2), 7, true), end(at(6, 3), 7, true)], [at(6, 3), at(6, 3)], 'rank 6: held, the net at +3, and one more win leaves it there');
 
-  eq([cut(3, 4, FULL, false), cut(4, 4, FULL, false), cut(5, 4, FULL, false), cut(1, 4, FULL, false)], [0.7, 1, 1, 0.7], 'rank 4: Hustler and under pay x0.7, Shark and over x1');
+  eq([rankCut(3, 4, FULL, false), rankCut(4, 4, FULL, false), rankCut(5, 4, FULL, false), rankCut(1, 4, FULL, false)], [0.7, 1, 1, 0.7], 'rank 4: Hustler and under pay x0.7, Shark and over x1');
   eq(end(at(4, 2), 3, true), at(4, 2), 'a cut win counts nothing');
   eq(end(at(4, -2), 3, false, true), at(4, -2), 'nor a cut loss');
-  for (const r of [1, 2, 3, 4, 5, 6, 7]) for (const k of [1, 2, 3, 4, 5, 6]) assert(cut(r, k, FULL, false) <= 1, 'no tier ever pays more than x1');
-  const cutShots = shotPay({ pRef: 0.9, tier: 3, cut: cut(3, 4, FULL, false) }), cutMatch = settle(newLedger(), { tier: 3, won: true, early: false, cut: cut(3, 4, FULL, false) }).match;
+  for (const r of [1, 2, 3, 4, 5, 6, 7]) for (const k of [1, 2, 3, 4, 5, 6]) assert(rankCut(r, k, FULL, false) <= 1, 'no tier ever pays more than x1');
+  const cutShots = shotPay({ pRef: 0.9, tier: 3, cut: rankCut(3, 4, FULL, false) }), cutMatch = settle(newLedger(), { tier: 3, won: true, early: false, cut: rankCut(3, 4, FULL, false) }).match;
   eq([cutShots, cutMatch], [{ xp: 7, coins: 3 }, { xp: 151, coins: 101 }], 'x0.7 on shots (10 and 4) and match pay (216 and 144) alike');
   eq([shotPay({ pRef: 0.9, tier: 3, tour: 1.25, cut: 1 }), settle(newLedger(), { tier: 1.3, won: true, early: false, tour: 1.25, cut: 1 }).match], [{ xp: 13, coins: 5 }, { xp: 117, coins: 78 }], 'a cup match has its tour and no cut: it pays as before the rule');
   eq(CUT, '-30%', 'the setup mark, from the data');
 
-  eq([APP, cut(2, 5, APP, false), cut(1, 5, APP, false)], [2, 1, 0.7], 'a web save at rank 5 in the app without the unlock: Regular, its top tier, pays in full');
+  eq([APP, rankCut(2, 5, APP, false), rankCut(1, 5, APP, false)], [2, 1, 0.7], 'a web save at rank 5 in the app without the unlock: Regular, its top tier, pays in full');
   eq(end(at(5, 0), 2, true, false, APP).rankNet, 1, 'and counts');
   eq(end(at(2, 2), 2, true, false, APP), at(2, 3), 'the rank never passes the top tier the player can pick');
-  for (const r of [1, 2]) eq(cut(r, 2, APP, false), cut(r, 2, FULL, false), `buying the unlock at rank 2: tier ${r} pays the same`);
+  for (const r of [1, 2]) eq(rankCut(r, 2, APP, false), rankCut(r, 2, FULL, false), `buying the unlock at rank 2: tier ${r} pays the same`);
   eq(end(at(2, 3), 3, true), at(3, 0), 'and the rank climbs from there by wins');
   eq([end(at(2, 3), 1, true), end(at(2, 3), 3, false, false), end(at(3, -3), 1, true)], [at(2, 3), at(2, 3), at(3, -3)], 'a match that counts nothing (a cut win, a rack the player ended) moves no rank, also from a net held at 3 before the unlock');
   eq(end(at(2, 3), 3, false, true), at(2, 2), 'only a counted match moves it: a counted loss takes one from the held net');
 });
 
 test('Rank, the Rival: rated by its tenth, and never protected as a tier', () => {
-  eq([cut(3.1, 4, FULL, true), cut(3, 4, FULL, true)], [1, 0.7], 'rank 4: a Rival at 3.1 pays in full, at 3.0 x0.7');
+  eq([rankCut(3.1, 4, FULL, true), rankCut(3, 4, FULL, true)], [1, 0.7], 'rank 4: a Rival at 3.1 pays in full, at 3.0 x0.7');
   eq([end(at(4), 3.1, true, false, FULL, true).rankNet, end(at(4), 3, true, false, FULL, true).rankNet], [1, 0], 'and counts, or not');
-  eq([cut(2, 5, APP, false), cut(2, 5, APP, true)], [1, 0.7], 'rated as the top tier, the Rival is still cut');
+  eq([rankCut(2, 5, APP, false), rankCut(2, 5, APP, true)], [1, 0.7], 'rated as the top tier, the Rival is still cut');
 });
 
 test('Rank, counted losses: a rack the AI ends by potting the 8 (or the 9) legally counts -1. A rack the player ends changes neither stash.rank nor stash.rankNet and pays as today: the 8 potted early, the 8 potted on a foul, the 8 off the table, the 8 in the wrong pocket once the group is cleared, three fouls in a row in 9-ball, a concede, a quit. Quick match has no way to skip the AI\'s turn.', () => {
   const s = at(3, 1);
   eq(end(s, 4, false, true).rankNet, 0, 'the AI potted the 8 or the 9 on its own shot: -1');
   // Who ended it: the shooter of the last shot, read from the state before the ruling (the AI is 1). over = a real shot, ruled by the rules.
-  const over = (before, rec) => ranked(s, { rating: 4, rival: false, top: FULL, before, after: judge(before, rec) });
+  const over = (before, rec) => rankAfter(s, { rating: 4, rival: false, top: FULL, before, after: judge(before, rec) });
   const nine = { ...newGame(9), phase: 'play', hand: false, balls: [9] }, pot9 = { ...newRec(), first: 9, pots: [{ id: 9, pocket: 0 }] };
   eq([judge({ ...nine, turn: 1 }, pot9).winner, over({ ...nine, turn: 1 }, pot9).rankNet], [1, 0], 'the AI pots the 9 legally: its rack, -1');
   const fouled = { ...nine, turn: 0, fouls: [2, 0] }, third = judge(fouled, newRec());

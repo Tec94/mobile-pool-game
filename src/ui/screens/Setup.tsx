@@ -6,7 +6,7 @@ import { locked, topTier } from '../../account/unlock';
 import { MASTERS, TIERS } from '../../ai/shot-ai';
 import { profile, rivalReset, stash } from '../../progress';
 import { matchPay } from '../../progress/pay';
-import { CUT, cut } from '../../progress/rank';
+import { CUT, rankCut } from '../../progress/rank';
 import { MOODS, shown, tenth } from '../../progress/rival';
 import { NAME_MAX, RACES, RIVAL, type Settings } from '../../settings/settings';
 import { C, CREAM, DARK, FONT, SEAL } from '../../theme';
@@ -82,7 +82,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
               <View style={styles.opps} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
                 {[RIVAL, ...TIERS.map((_, i) => i)].map(t => {
                   // A tier the rank cuts (rank.ts) says so in place of its bars or rating, which the panel's head still shows.
-                  const less = cut(t === RIVAL ? tenth(profile().rival[set.aiGame].rating) : t + 1, stash().rank, topTier(full), t === RIVAL) < 1;
+                  const less = rankCut(t === RIVAL ? tenth(profile().rival[set.aiGame].rating) : t + 1, stash().rank, topTier(full), t === RIVAL) < 1;
                   // The Masters chip is off the ladder: seal red (cream on its red lip when picked), set apart, its name on two lines and no bars.
                   const on = set.tier === t, top = t === TOP, ink = { color: on ? (top ? SEAL[1] : C.ink) : C.chalk }, lock = locked({ tier: t }, full);
                   return (

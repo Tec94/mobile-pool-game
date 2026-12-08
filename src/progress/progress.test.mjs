@@ -601,8 +601,8 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
 }
 { // the quick-match rank (#316) moves in the stash write of the match's pay: a failed save moves nothing
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
-  const { readStash } = await import('./stash.ts'), { ranked } = await import('./rank.ts'), a = await import('../progress.ts?rank');
-  const win = s => ranked(s, { rating: 3, rival: false, top: 7, before: { turn: 0 }, after: { winner: 0 } }), paid = (xp = 10) => a.award({ xp, coins: 0 }, undefined, undefined, undefined, win).saved; // a counted win with the pay
+  const { readStash } = await import('./stash.ts'), { rankAfter } = await import('./rank.ts'), a = await import('../progress.ts?rank');
+  const win = s => rankAfter(s, { rating: 3, rival: false, top: 7, before: { turn: 0 }, after: { winner: 0 } }), paid = (xp = 10) => a.award({ xp, coins: 0 }, undefined, undefined, undefined, win).saved; // a counted win with the pay
   const at = () => { const m = a.stash(), d = readStash(disk.get('stash.json') ?? null); return [[m.rank, m.rankNet], [d.rank, d.rankNet], a.profile().xp, readProfile(disk.get('profile.json') ?? null).xp]; }; // in memory and on disk
   eq([paid(), at()], [true, [[1, 1], [1, 1], 10, 10]], 'a counted win: its count is saved with the pay, with no level-up');
   globalThis.__fail = 'stash.new.json';

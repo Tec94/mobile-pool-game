@@ -13,15 +13,15 @@ export const quick = (g: { ai?: number; unrated?: boolean }) => (g.ai ?? -1) >= 
 // The pay multiplier against an opponent of this rating (a tier's number, or the Rival's tenth, frozen for the match).
 // top = the highest tier the player can pick (unlock.ts topTier), never cut, even under a saved rank over it; the Rival
 // is not a tier, so never protected.
-export const cut = (rating: number, rank: number, top: number, rival: boolean) => (rating > rank - RANK.under || (!rival && rating === top) ? 1 : RANK.cut);
+export const rankCut = (rating: number, rank: number, top: number, rival: boolean) => (rating > rank - RANK.under || (!rival && rating === top) ? 1 : RANK.cut);
 // The stash after a finished quick match. before, after = the state around the ruling of its last shot (rules.ts judge);
 // the player is seat 0, the AI 1. A win counts however the rack ended. A loss counts only when the AI's own shot ended
 // the rack (a legal 8 or 9): the shooter is before.turn, as on three fouls in 9-ball the rules pass the turn to the AI as
 // they end the rack. A cut match, or a loss the player's own shot gave away, counts nothing. The rank never rises past
 // top, and where it cannot move the net is held.
 // Only a counted match moves the rank: a net held at the top (or read from a save) waits for one when the unlock raises top.
-export function ranked(s: Stash, m: { rating: number; rival: boolean; top: number; before: Pick<State, 'turn'>; after: Pick<State, 'winner'> }): Stash {
-  const n = cut(m.rating, s.rank, m.top, m.rival) < 1 ? 0 : m.after.winner === 0 ? 1 : m.before.turn === 1 ? -1 : 0;
+export function rankAfter(s: Stash, m: { rating: number; rival: boolean; top: number; before: Pick<State, 'turn'>; after: Pick<State, 'winner'> }): Stash {
+  const n = rankCut(m.rating, s.rank, m.top, m.rival) < 1 ? 0 : m.after.winner === 0 ? 1 : m.before.turn === 1 ? -1 : 0;
   if (!n) return s;
   let rank = s.rank, net = s.rankNet + n;
   if (net >= RANK.net) { if (rank < Math.min(RANK.max, m.top)) { rank++; net = 0; } else net = RANK.net; }
