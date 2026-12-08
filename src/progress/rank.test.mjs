@@ -73,11 +73,13 @@ test('Rank, the results card: it names the cut of a match that paid, or the rank
   eq([note({ cut: 1 }), note({ pay: { xp: 0, coins: 0 } })], ['', ''], 'no line for a match that is not cut, nor for a cut match that paid nothing');
   assert(note({ pay: { xp: 0, coins: 2 } }) && note({ pay: { xp: 3, coins: 0 } }), 'coins alone or XP alone are a pay');
   // A counted match against Shark moved the rank: the line is about the tier whose pay changed, not the opponent.
-  const moved = (from, to) => rankNote({ cut: 1, foe: 'Shark', from, to, pay: { xp: 0, coins: 0 } }), has = (t, parts) => parts.every(p => t.includes(p));
+  const moved = (from, to, top = 6) => rankNote({ cut: 1, foe: 'Shark', from, to, top, pay: { xp: 0, coins: 0 } }), has = (t, parts) => parts.every(p => t.includes(p));
   assert(has(moved(3, 4), ['Rank 4', 'Hustler', CUT]) && !moved(3, 4).includes('Shark'), `up to rank 4: Hustler, a full tier under it, is now cut: ${moved(3, 4)}`);
   assert(has(moved(1, 2), ['Rank 2', 'Rookie', CUT]), `up to rank 2: Rookie is now cut: ${moved(1, 2)}`);
   assert(has(moved(4, 3), ['Rank 3', 'Hustler']) && !moved(4, 3).includes(CUT), `down to rank 3: Hustler pays in full, no cut named: ${moved(4, 3)}`);
   assert(has(moved(2, 1), ['Rank 1', 'Rookie']) && !moved(2, 1).includes(CUT), `down to rank 1: Rookie pays in full: ${moved(2, 1)}`);
+  eq(moved(5, 4, 2), '', 'down to rank 4 with Regular the top tier on this device: Shark is locked, so no line');
+  assert(has(moved(3, 2, 2), ['Rank 2', 'Regular']), `down to rank 2, the top tier on this device: the line is back: ${moved(3, 2, 2)}`);
   eq(moved(4, 4), '', 'no move and no cut: no line, also when the match paid nothing');
 });
 

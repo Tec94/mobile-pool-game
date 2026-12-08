@@ -234,7 +234,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       end.current = got.length ? { ...r, got } : r;
       xp0.current = profile().xp; // a tournament can pay more than this match: what an earlier round left owed
       const g = tour ? tour.done(s.winner === 0, [...score.current], r.total, own) : award(r.total, vs ? own : undefined, pp?.mark, undefined, rankOn ? b => rankAfter(b, { rating: foeRating(), rival, top, before: t.rules, after: s }) : undefined); // quick match played the player's own cue; its rank moves with the pay
-      rankLine.current = rankNote({ cut: x, foe: names[1], pay: r.total, from: rank0, to: stash().rank }); // after the save: a rank not saved did not move
+      rankLine.current = rankNote({ cut: x, foe: names[1], pay: r.total, from: rank0, to: stash().rank, top }); // after the save: a rank not saved did not move
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       dayGot.current = vs && dayCase(dayKey(new Date()), s.winner === 1 && s.early); // a finished match against the AI, won or lost
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.

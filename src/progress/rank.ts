@@ -12,9 +12,10 @@ export const CUT = `-${Math.round((1 - RANK.cut) * 100)}%`;
 // The results card's line on the rank (GameScreen). from, to = the rank before the match and after its save. A match that
 // moved the rank names the tier whose pay changed with it, so a Rematch at the new rank is no surprise. Else the cut, only
 // when the match paid something, as a cut of nothing is noise. A cut match moves no rank, so the two never meet.
-export function rankNote(m: { cut: number; foe: string; pay: Pay; from: number; to: number }) {
+// top = the highest tier the player can pick (rankAfter): a move down to a tier above it names no tier the player cannot pick.
+export function rankNote(m: { cut: number; foe: string; pay: Pay; from: number; to: number; top: number }) {
   if (m.to > m.from) return `Rank ${m.to}: ${TIERS[m.to - 2].name} now pays ${CUT}.`;
-  if (m.to < m.from) return `Rank ${m.to}: ${TIERS[m.to - 1].name} pays in full.`;
+  if (m.to < m.from) return m.to > m.top ? '' : `Rank ${m.to}: ${TIERS[m.to - 1].name} pays in full.`;
   return m.cut < 1 && (m.pay.xp || m.pay.coins) ? `Pays ${CUT}: ${m.foe} is under your rank ${m.to}.` : '';
 }
 // The rule plays in a quick match against the AI only (Game's ai, a tier or the Rival): not pass and play, a cup or
