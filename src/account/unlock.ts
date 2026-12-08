@@ -3,6 +3,7 @@
 // money rules have tests in unlock.test.mjs. Every SDK failure is caught and leaves the cached state.
 import type { Account } from './account.ts';
 import { CAREER } from '../progress/economy.ts';
+import { TIER_COUNT } from '../settings/settings.ts';
 
 export const ENTITLEMENT = 'full';
 // The iOS build number (CFBundleVersion) of the first free build. A buyer of the paid app has a lower original build and
@@ -22,6 +23,8 @@ export function locked(what: What, full: boolean) {
   if (typeof what === 'string') return PAID.includes(what);
   return (what.tier ?? 0) >= freeTiers() || (what.game ?? 8) !== 8 || (what.lesson ?? 0) >= FREE_LESSONS || (what.chapter !== undefined && !CAREER.chapters[what.chapter]?.free);
 }
+// The rating of the highest quick-match tier the player can pick: Regular in the app without the unlock, Pro on the web, the Masters with it.
+export const topTier = (full: boolean) => (full ? TIER_COUNT : freeTiers());
 // The quick match a player without the unlock plays: a locked saved tier falls back to Rookie, 9-ball to 8-ball.
 export const freeMatch = <S extends { tier: number; aiGame: 8 | 9 }>(s: S, full: boolean): S =>
   locked({ tier: s.tier }, full) || locked({ game: s.aiGame }, full) ? { ...s, tier: locked({ tier: s.tier }, full) ? 0 : s.tier, aiGame: 8 } : s;

@@ -42,7 +42,8 @@ function Level({ label, value, pick, hear }: { label: string; value: number; pic
   );
 }
 
-export function SettingsPage({ set, change, go }: Props) {
+// back = to the tab that opened it (Menus.tsx).
+export function SettingsPage({ set, change, go, back }: Props & { back: () => void }) {
   const { land, side, pad, width, fs } = useFrame(), above = useAbove();
   // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
   const two = land && width - 2 * side >= 2 * ((width < 700 ? SMALL : NAME) + LEVEL) * fs;
@@ -82,7 +83,7 @@ export function SettingsPage({ set, change, go }: Props) {
   const list = [call, bank, felt, menus, match, zones, table, taps, support], rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), support] : list;
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit.
-    <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
+    <Shell title="Settings" back={back} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
       <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, above ? { gap: 18 } : styles.fill]}>
         {above ? list : rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, !two && { maxHeight: 20 }]} />}{r}</Fragment>)}
       </Scroll>

@@ -27,6 +27,7 @@ import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
+import type { Tab } from './src/ui/TabNav';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
 import { CLIP, CLIP_TIER } from './src/clip';
@@ -113,6 +114,7 @@ function Root({ full }: { full: boolean }) {
     gated.what = what; // the paywall names it
     show('paywall');
   };
+  const tab = useRef<Tab>('home'); if (screen === 'home' || screen === 'cues' || screen === 'shop') tab.current = screen; // the tab last on show: Settings, which every tab opens, goes back to it
   const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
   // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
@@ -153,6 +155,8 @@ function Root({ full }: { full: boolean }) {
     });
     return () => sub.remove();
   }, [daily]);
+  // The Shop opened a case: the Fresh Chalk it gave moves to the daily save now, as at launch, so Setup shows it at once.
+  const stowChalk = () => { if (dayHurt.current) return; const g = moveChalk(daily, saveDaily); if (g !== daily) setDaily(g); };
   const playDay = (k: string) => open('daily', () => { setDay(k); show('daily'); });
   const arm = (on: boolean) => { const g = armChalk(daily, on); if (g !== daily && saveDaily(g)) setDaily(g); };
   // A quick match ended: an armed charge pays the match pay again on a win, only when its spending is saved. unchalk
@@ -264,8 +268,8 @@ function Root({ full }: { full: boolean }) {
     const sub = Linking.addEventListener('url', e => take(e.url));
     return () => sub.remove();
   }, []);
-  useEffect(() => { // Android back: from a menu page to home
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go('home'); return true; } return false; });
+  useEffect(() => { // Android back: from a menu page to home, from Settings to the tab that opened it (as its back key)
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go(screen === 'settings' ? tab.current : 'home'); return true; } return false; });
     return () => sub.remove();
   }, [screen]);
   return <>
@@ -280,6 +284,6 @@ function Root({ full }: { full: boolean }) {
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
       : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onMatch={played} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen === 'stage' ? 'career' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} playStage={playStage} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen === 'stage' ? 'career' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} playStage={playStage} stowChalk={stowChalk} tab={tab.current} />}
   </>;
 }

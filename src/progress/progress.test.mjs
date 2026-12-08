@@ -600,6 +600,22 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(JSON.parse(disk.get('stash.json')).case, 7, 'all of them');
   ok('a level-up\'s diamonds are saved with its pay, once');
 }
+{ // the quick-match rank (#316) moves in the stash write of the match's pay: a failed save moves nothing
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts'), { rankAfter } = await import('./rank.ts'), a = await import('../progress.ts?rank');
+  const win = s => rankAfter(s, { rating: 3, rival: false, top: 7, before: { turn: 0 }, after: { winner: 0 } }), paid = (xp = 10) => a.award({ xp, coins: 0 }, undefined, undefined, undefined, win).saved; // a counted win with the pay
+  const at = () => { const m = a.stash(), d = readStash(disk.get('stash.json') ?? null); return [[m.rank, m.rankNet], [d.rank, d.rankNet], a.profile().xp, readProfile(disk.get('profile.json') ?? null).xp]; }; // in memory and on disk
+  eq([paid(), at()], [true, [[1, 1], [1, 1], 10, 10]], 'a counted win: its count is saved with the pay, with no level-up');
+  globalThis.__fail = 'stash.new.json';
+  eq([paid(), at()], [false, [[1, 1], [1, 1], 10, 10]], 'the stash not saved: the profile goes back, the rank and its net stay');
+  globalThis.__fail = 'profile.new.json';
+  eq([paid(), at()], [false, [[1, 1], [1, 1], 10, 10]], 'the profile not saved: the stash is not written either');
+  globalThis.__fail = undefined;
+  eq([paid(0), at()], [true, [[1, 2], [1, 2], 10, 10]], 'a match that paid nothing still saves its count');
+  eq([paid(), at()], [true, [[2, 0], [2, 0], 20, 20]], 'the third: the rank is up, saved');
+  eq([a.dayCase('2026-12-07', false), at()[1], readStash(disk.get('stash.json')).matchDay], [true, [2, 0], '2026-12-07'], 'the day\'s case, a later stash write, keeps the rank');
+  ok('the rank is saved with the match\'s pay, or not at all');
+}
 { // the move from tuning into cue levels: at launch, once, across any one failed write or a crash between the two files
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   let fresh = 0; const app = async () => { const a = await import(`../progress.ts?move${++fresh}`); a.profile(); return a; }; // a launch reads the save
@@ -843,6 +859,47 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.set('stash.json', JSON.stringify({ cases: { seed: 5 } }));
   eq([(await app()).buyCase('hard', '2026-12-07'), onDisk()[1].cases.opened.hard], [null, 0], 'too few diamonds: refused, nothing written');
   ok('a case opens once: the same contents until its save, never again after');
+}
+{ // a case's pieces that complete a cue unlock it (slice 2's piece unlock) before the reveal plays, and the reveal shows the cue as new (#313)
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts'), { open } = await import('./cases.ts'), { unlockPieces } = await import('./levels.ts');
+  let fresh = 0; const app = async () => { const a = await import(`../progress.ts?cue${++fresh}`); a.profile(); return a; };
+  const onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
+  // a seed whose first Soft Case holds pieces of a cue not owned, of a rarity past Common
+  let seed = 0, id;
+  do id = open(NEW, readStash(JSON.stringify({ cases: { seed: ++seed, held: { soft: [1] } } })), 'soft').drops.find(d => d.kind === 'piece' && d.rarity > 0 && !NEW.owned.includes(d.id))?.id; while (!id);
+  const need = unlockPieces(id), start = (pieces, more = {}) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, ...more.p })); disk.set('stash.json', JSON.stringify({ cases: { seed, held: { soft: [1] } }, pieces, ...more.s })); };
+  const of = drops => drops.filter(d => d.kind === 'piece' && d.id === id).reduce((n, d) => n + d.n, 0), own = () => onDisk()[1].pieces[id] ?? 0;
+  start({ [id]: need - 1 });
+  const a = await app(), got = a.openCase('soft').drops, n = of(got), shown = a.newCues(got);
+  eq(n > 0 && n < need, true, 'the case alone does not unlock the cue');
+  eq(shown, [...got.filter(d => d.kind !== 'piece' || d.id !== id), { kind: 'cue', id, n: 1, rarity: CUES[id].rarity }], 'the pieces complete the cue: its piece drops become the one cue drop, the others stay');
+  eq([onDisk()[0].owned.includes(id), own(), onDisk()[1].cases.opened.soft], [true, n - 1, 1], 'saved before the reveal plays: the cue owned, its unlock count of pieces spent, the rest kept');
+  const b = await app(); // the app closed in the reveal
+  eq([b.profile().owned.includes(id), b.openCase('soft'), onDisk()[1].cases.opened.soft, own()], [true, null, 1, n - 1], 'a relaunch: the cue and the drops are there, and the case is not rolled again');
+  start({ [id]: need - n });
+  const e = await app(), exact = e.openCase('soft').drops;
+  eq([of(exact), e.newCues(exact).some(x => x.kind === 'cue' && x.id === id), onDisk()[0].owned.includes(id), own()], [n, true, true, 0], 'exactly the unlock count: unlocked, no piece left');
+  // one cue in two drops (a case's piece drop and its bonus): unlocked once, shown once
+  start({ [id]: need - 2 });
+  const g = await app(), bit = { kind: 'piece', id, n: 1, rarity: CUES[id].rarity }, two = [bit, { kind: 'coins', n: 5 }, bit];
+  eq([g.give(two), g.newCues(two), own()], [true, [{ kind: 'coins', n: 5 }, { kind: 'cue', id, n: 1, rarity: CUES[id].rarity }], 0], 'two drops of one cue: one cue drop');
+  // wild pieces are the player's to spend: a cue that only they would complete stays for the Cues screen
+  start({ [id]: need - n - 1 }, { s: { wild: [50, 50, 50, 50] } });
+  const c = await app(), kept = c.openCase('soft').drops, wild = onDisk()[1].wild; // with what the case itself gave
+  eq([c.newCues(kept), onDisk()[0].owned.includes(id), onDisk()[1].wild, own()], [kept, false, wild, need - 1], 'one own piece short with wild pieces to spare: not unlocked, no wild piece spent');
+  // the unlock not saved: the reveal shows the pieces, which stay, and the Cues screen unlocks the cue later
+  start({ [id]: need - 1 });
+  const d = await app(), lost = d.openCase('soft').drops; globalThis.__fail = 'profile.new.json';
+  eq([d.newCues(lost), onDisk()[0].owned.includes(id), own()], [lost, false, need - 1 + n], 'the unlock not saved: no cue shown, the cue not owned, its pieces kept');
+  globalThis.__fail = undefined;
+  eq([d.unlockByPieces(id), onDisk()[0].owned.includes(id)], [true, true], 'and the Cues screen unlocks it');
+  ok('a cue the pieces of a case complete is unlocked for the reveal');
+  // a stash that waits for the cloud save: the Shop's key is off (shop.ts offer), and a press that got through writes nothing
+  start({}, { p: { coins: 99999 }, s: { wait: true, diamonds: 999 } }); disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); // linked, so the wait holds at launch
+  const w = await app(), files = () => [disk.get('profile.json'), disk.get('stash.json')], before = files();
+  eq([w.stash().wait, w.openCase('soft'), w.buyCase('soft', '2026-12-07'), w.buyCase('tour', '2026-12-07'), files()], [true, null, null, null, before], 'a waiting stash: no case opened or bought, nothing written');
+  ok('a waiting stash opens and buys no case');
 }
 { // the day's case: the first finished match of the day against the AI holds a Soft Case, on its own day mark
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;

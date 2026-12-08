@@ -46,6 +46,9 @@ export const CASES: { bands: { levels: number[]; size: number }[]; soft: Box & {
 export const DAY_CASE = {"soft":1};
 // Fresh Chalk from a case: the charges the daily save holds at most, and the coins of each one over that.
 export const CHALK = {"cap":7,"coins":100};
+// The quick-match rank (pay.rank, src/progress/rank.ts): the start, the range, the net of counted matches that moves it, how
+// far under it a tier is cut, and the cut's multiplier.
+export const RANK = {"start":1,"min":1,"max":6,"net":3,"under":1,"cut":0.7};
 // The Career (src/career). star: the diamonds of each new star; replayPay: the share of a try's pay on a cleared stage;
 // sitOut: after fails failed tries a stage can be sat out (boss: a boss too); freeTopRating: no stage of a free chapter is
 // rated over it; margin: a match's third star, the opponent's balls left in a race to 1, the racks ahead in a longer one;

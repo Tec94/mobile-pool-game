@@ -5,6 +5,7 @@ import { breakSpot, CUE, HOLES, P, rack, simulate, step, strike } from '../physi
 import { choose, handCue, judge, legalSpot, moveCue, newGame, newRec, record, setCall, spotBall } from '../rules/rules.ts';
 import { breakShot, callFor, candsFor, choiceFor, comboSpot, groupsOf, holeOf, nextSafeties, onLit, placeCue, potPay, safetiesArg, softMove, think as clocked, trickBreak } from './turn.ts';
 import { aiShot } from './aim.ts';
+import { newLedger, noteShot } from '../progress/pay.ts';
 import { cushionAt } from '../rules/rules.ts';
 import { enumerate, NINE, randomLayout, rng, SOLIDS, STRIPES, TIERS as CLOCKED } from './shot-ai.ts';
 import { TIER_COUNT } from '../settings/settings.ts';
@@ -152,7 +153,9 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   { const N = { tier: 6, cue: 'nonchalant' }, f = { left: 2 }, fluke = (cs = [], vs = N, st = q, aft = after, more = {}) => potPay(cs, rec(1, [[1, h]], more), st, aft, 3, vs, 0.4, undefined, f).pay;
     eq([fluke(), fluke(), f.left, fluke(), f.left], [{ xp: 60, coins: 24 }, { xp: 60, coins: 24 }, 0, potPay([], rec(1, [[1, h]]), q, after, 3, N, 0.4).pay, 0], 'flat at any tier and run, twice; the 3rd fluke is a plain pot again');
     f.left = 2; eq([fluke(easy), fluke([], { tier: 2, cue: 'nonchalant' }).xp, fluke([], N, { ...q, phase: 'break' }).xp === 60, fluke([], N, q, judge(q, rec(1, [[1, h]]))).xp === 60, f.left], [potPay(easy, rec(1, [[1, h]]), q, after, 3, N, 0.4).pay, 12, false, false, 2], 'not a pot with a way found, not below Hustler, not on the break, not a pot that loses the turn');
-    eq([fluke([], N, q, after, { cush: [[0, 0, cut], [0, 2, cut]] }), f.left], [{ xp: 60, coins: 24 }, 1], 'a kick off 2 cushions with no way found pays as the fluke while one is left'); }
+    eq([fluke([], N, q, after, { cush: [[0, 0, cut], [0, 2, cut]] }), f.left], [{ xp: 60, coins: 24 }, 1], 'a kick off 2 cushions with no way found pays as the fluke while one is left');
+    // On a tier the quick-match rank cuts (pay.ts Vs.cut, #316) a flat pay is cut as every other pot is. A cup round's tour never scales it.
+    f.left = 2; eq([fluke([], { ...N, cut: 0.7 }), fluke([], { ...N, tour: 2 }), f.left], [{ xp: 42, coins: 17 }, { xp: 60, coins: 24 }, 0], 'a cut tier pays the fluke x0.7; a cup round leaves it flat'); }
   // The Seer's Omen: once the eye has opened, the shot pays as a plain pot with no run bonus and counts for nothing.
   { const seen = potPay(cands, rec(1, [[1, h]], { cush: [[0, far(h), cut]] }), q, after, 3, { tier: 6 }, 0.4, undefined, undefined, true), usual = potPay(cands, rec(1, [[1, h]], { cush: [[0, far(h), cut]] }), q, after, 3, { tier: 6 }, 0.4);
     eq([seen.pay, seen.run, seen.feats, seen.mine, seen.own], [{ xp: 13, coins: 5 }, 3, [], [], 1], 'a Tough kick on a run of 3 against Legend: a plain pot at Legend\'s rate, the run stays, no feat');
@@ -161,6 +164,9 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   const ss = { tier: 6, cue: 'sixseven' }, pot6 = (ids, vs = ss, st = q) => { const pots = ids.map(id => [id, h]); return potPay(cands, rec(ids[0], pots), st, judge(setCall({ ...st, solids: -1 }, h), rec(ids[0], pots)), 3, vs, 0.4); };
   eq([pot6([6]).pay, pot6([6]).held, pot6([1]).pay, pot6([1]).held], [{ xp: 67, coins: 27 }, true, { xp: 0, coins: 0 }, true], 'the 6 pays flat at any tier, run and difficulty; the 1 pays nothing');
   eq(pot6([6, 7, 2]).pay, { xp: 134, coins: 54 }, 'the 6 and the 7 on one shot: 27 coins each here, the top-up comes with the pair');
+  eq([pot6([6], { ...ss, cut: 0.7 }).pay, pot6([6, 7, 2], { ...ss, cut: 0.7 }).pay, pot6([6], { ...ss, tour: 2 }).pay], [{ xp: 47, coins: 19 }, { xp: 94, coins: 38 }, { xp: 67, coins: 27 }], 'a tier the rank cuts pays the 6 and the 7 x0.7; a cup round leaves them flat');
+  { const pair = x => { const l = newLedger(); noteShot(l, pot6([6, 7], { ...ss, cut: x }), false, false, true); return l.held; }; // the shot as the table notes it (useGameLoop)
+    eq([pair(undefined), pair(0.7)], [{ xp: 134, coins: 134 }, { xp: 94, coins: 94 }], 'the pair in one turn: its top-up is cut with it, 134 x0.7'); }
   eq([pot6([6], { tier: 2, cue: 'sixseven' }).held, pot6([6], ss, { ...q, phase: 'break' }).held, pot6([6], ss, { ...q, phase: 'break' }).pay.xp], [undefined, undefined, 17], 'off below Hustler; on the break the 6 is a plain pot (with the run bonus and Legend\'s rate)');
   eq(potPay(cands, rec(6, [[6, h]]), { ...q, solids: 1 }, judge(setCall({ ...q, solids: 1 }, h), rec(6, [[6, h]])), 0, ss, 0.4).pay, { xp: 0, coins: 0 }, 'stripes in 8-ball: the 6 is the opponent\'s ball');
   const T = [mk(0.6, 0.56), mk(1.1, 0.56), mk(1.6, 0.9)], ids = [0, 1, 10];

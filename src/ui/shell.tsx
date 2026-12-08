@@ -2,7 +2,7 @@
 // the body: a Split (choices left, the Panel with the one cream button right) or a grid of Tiles. Landscape when the
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
@@ -13,14 +13,18 @@ import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
 import { panelWidth, room, stage } from './stage';
+import { inside } from './tabs';
 
+// The room the tabs take of the stage (./tabs.ts tabRoom, set by TabNav.tsx), in its points. Screens inside size from the rest.
+export const Chrome = createContext({ left: 0, right: 0, bottom: 0 });
 // Landscape or not, the side gutter (the safe area plus 12, at least 16), and the stage: the size the menus lay out for.
 // On a big web window the stage is an 852 x 430 (portrait 430 x 844) phone's room scaled up to fill it (./stage.ts); width,
 // height and pad are the stage's, in its points. The /play page also zooms itself (demo/zoom.ts): the two stack.
+// Inside the tabs the stage is what they leave (Chrome), with no safe area on the sides they take (./tabs.ts inside).
 // shortcut: native is always scale 1 (a transform blurs iOS text); tablets need real layout work when iPad ships.
 export function useFrame() {
-  const win = useWindowDimensions(), inset = useSafeAreaInsets(), { scale, width, height } = stage(win.width, win.height, Platform.OS === 'web');
-  const pad = { top: inset.top / scale, bottom: inset.bottom / scale, left: inset.left / scale, right: inset.right / scale };
+  const win = useWindowDimensions(), inset = useSafeAreaInsets(), all = stage(win.width, win.height, Platform.OS === 'web'), { scale } = all;
+  const { pad, width, height } = inside({ top: inset.top / scale, bottom: inset.bottom / scale, left: inset.left / scale, right: inset.right / scale }, all.width, all.height, useContext(Chrome));
   return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height, scale, fs: Math.min(1.3, win.fontScale) }; // fs = the system text size, capped at 1.3 as every label is
 }
 
@@ -43,7 +47,8 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
 export function Strip({ title, back, settings, extra }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode }) {
   const { land, side } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   const xp = <>
-    <Hatch share={need ? into / need : 1} style={land ? { width: 130 } : { flex: 1 }} />
+    {/* landscape: 130 pt, less where the row is short (the web's site chip beside the tabs), so the bar gives way before the level and the XP are cut */}
+    <Hatch share={need ? into / need : 1} style={[{ flex: 1 }, land && { maxWidth: 130 }]} />
     <Txt style={[styles.small, TYPE.num]}>{need ? `${into} / ${need} XP` : 'Top level'}</Txt>
   </>;
   return (

@@ -1,6 +1,6 @@
 // Writes src/progress/economy.ts from the balance package's economy.json, kept beside this script: only what the app
-// reads now (the level tables, each cue's rarity, base stats and levels 2 to 10, the migration from tuning, the cases,
-// the day's case, Fresh Chalk as a drop and the Career). The JSON is
+// reads now (the level tables, each cue's rarity, base stats and levels 2 to 10, the quick-match rank, the migration from
+// tuning, the cases, the day's case, Fresh Chalk as a drop and the Career). The JSON is
 // the source: copy a new one over scripts/economy.json, run this (npm run economy) and commit both; never edit the
 // output (economy.test.mjs checks they match). Usage: node scripts/economy.mjs [economy.json] [out]
 import assert from 'node:assert';
@@ -81,6 +81,8 @@ const career = {
 };
 for (const t of TYPES) assert(K.stars.meaning[t]?.length === 3, `career.stars.meaning: no three lines for ${t}`);
 const levels = { max: L.max, unlockPieces: L.unlockPieces, piecesToLevel: L.piecesToLevel, coinsToLevel: L.coinsToLevel, maxedPieceCoins: L.maxedPieceCoins };
+const R = E.pay.rank, rank = { start: R.start, min: R.min, max: R.max, net: R.net, under: R.under, cut: R.cut };
+for (const [k, v] of Object.entries(rank)) assert.equal(typeof v, 'number', `pay.rank.${k}: not a number`);
 const j = o => JSON.stringify(o);
 writeFileSync(out, `// Written by scripts/economy.mjs from economy.json v${E.v} (${E.made}). Do not edit: run the script on a new economy.json.
 // levels: per rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary) the pieces to unlock a cue and to go from level n to n + 1
@@ -105,6 +107,9 @@ export const CASES: { bands: { levels: number[]; size: number }[]; soft: Box & {
 export const DAY_CASE = ${j({ soft: F.cases.firstMatchOfDay.soft })};
 // Fresh Chalk from a case: the charges the daily save holds at most, and the coins of each one over that.
 export const CHALK = ${j({ cap: +chalk[1], coins: +chalk[2] })};
+// The quick-match rank (pay.rank, src/progress/rank.ts): the start, the range, the net of counted matches that moves it, how
+// far under it a tier is cut, and the cut's multiplier.
+export const RANK = ${j(rank)};
 // The Career (src/career). star: the diamonds of each new star; replayPay: the share of a try's pay on a cleared stage;
 // sitOut: after fails failed tries a stage can be sat out (boss: a boss too); freeTopRating: no stage of a free chapter is
 // rated over it; margin: a match's third star, the opponent's balls left in a race to 1, the racks ahead in a longer one;

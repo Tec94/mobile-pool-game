@@ -4,7 +4,7 @@ import { levelPay, readStash, settled } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
-const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: {}, movedXp: {}, notice: false, wait: false, // a new stash's cue state
+const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: {}, movedXp: {}, notice: false, wait: false, rank: 1, rankNet: 0, // a new stash's cue state and quick-match rank
   cases: { seed: null, opened: { soft: 0, hard: 0, tour: 0 }, held: { soft: [], hard: [], tour: [] }, dry: 0 }, chalk: 0, lastDay: '', matchDay: '', buyDay: '', softBought: 0, // its cases and day marks
   career: { stars: {}, fails: {}, out: [] } }; // its Career
 eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8, ...NONE }, 'a saved stash reads back');
@@ -14,6 +14,8 @@ eq([readStash('{"diamonds":1e12}').diamonds, readStash('{"diamonds":12.7}').diam
 eq([readStash('{"paid":0}').paid, readStash('{"paid":-4}').paid, readStash('{"paid":99}').paid, readStash('{"paid":"7"}').paid], [1, 1, 50, 1], 'the paid level is a level, 1 to 50');
 eq(readStash(JSON.stringify({ diamonds: 3, paid: 2, cue: 'x', more: [1] })), { diamonds: 3, paid: 2, ...NONE, cue: 'x', more: [1] }, 'unknown fields (a later app\'s) are kept as read, so a save writes them back');
 eq(readStash(JSON.stringify({ diamonds: -3, paid: 'x', cue: 'x' })), { diamonds: 0, paid: 1, ...NONE, cue: 'x' }, 'the known ones are still cleaned');
+eq([4, 0, 7, 2.5, '3', -1].map(rank => readStash(JSON.stringify({ rank })).rank), [4, 1, 6, 2, 1, 1], 'the rank: whole, 1 to 6, else 1');
+eq([-2, 5, -9, 1.5, '1'].map(rankNet => readStash(JSON.stringify({ rankNet })).rankNet), [-2, 3, -3, 1, 0], 'its net: whole, -3 to 3, else 0');
 ok('readStash: missing, wrong, negative or huge values take the default or are held');
 
 { // the cue state (cue levels): levels 1 to 10 (absent = 1), pieces, one wild kind per rarity, the play meter, the migration mark
