@@ -57,14 +57,14 @@ function sphere(ctx, id, m, x, y, rad, a, dpr) {
 // shapes (the app records Skia pictures for the same reason: render/cues/index.ts tablePics). flip = mirrored across
 // its length, as the table draws a cue that points left, so its lit edge stays up.
 const pics = new Map(), EDGE = 0.05; // metres of room around the cue for what hangs off it
-function cuePic(name, S, flip, dpr) {
-  const key = `${name} ${S} ${flip} ${dpr}`; if (pics.has(key)) return pics.get(key);
-  const art = ALL.find(c => c.name === name), x = EDGE * S, y = EDGE * S, w = (LENGTH + (art.tail || 0) + 2 * EDGE) * S, h = 2 * EDGE * S;
+function cuePic(name, S, flip, dpr, K = 1) {
+  const key = `${name} ${S} ${flip} ${dpr} ${K}`; if (pics.has(key)) return pics.get(key);
+  const art = ALL.find(c => c.name === name), x = EDGE * S, y = EDGE * S * K, w = (LENGTH + (art.tail || 0) + 2 * EDGE) * S, h = 2 * EDGE * S * K;
   const draw = shade => {
     const cv = document.createElement('canvas'), g2 = cv.getContext('2d'); cv.width = Math.ceil(w * dpr); cv.height = Math.ceil(h * dpr);
     g2.fillText = (str, tx, ty, px) => { g2.font = `800 ${px}px "Bricolage Grotesque", sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; CanvasRenderingContext2D.prototype.fillText.call(g2, str, tx, ty); }; // the drawings ask for text as (str, x, y, px), as the app's canvas does
     g2.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
-    const g = G(g2, art, S, 1, 1.3, 0, 0, flip); // 1.3 s: the time every still picture of a cue is drawn at
+    const g = G(g2, art, S, K, 1.3, 0, 0, flip); // 1.3 s: the time every still picture of a cue is drawn at
     if (shade) { g.body(); g2.fillStyle = 'rgba(6,18,15,0.45)'; g2.fill(); if (art.silhouette) { art.silhouette(g); g2.fill(); } }
     else { art.under?.(g); g2.save(); g.body(); g2.clip(); art.paint(g); g2.restore(); art.over?.(g); }
     return cv;
@@ -82,6 +82,7 @@ function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres the top c
   const above = () => { let e = felt.closest('.rig'); while (e && !e.previousElementSibling) e = e.parentElement; return e?.previousElementSibling; }; // what sits right over the table: a heading, or a row of keys
   const fade = o => { const h = above(), gap = h ? Math.max(12, felt.getBoundingClientRect().top - h.getBoundingClientRect().bottom) : 22, m = `linear-gradient(transparent ${o - gap + 2}px, #000 ${o - gap * 0.3}px)`; return { maskImage: m, webkitMaskImage: m }; };
   const X = x => o + (RAIL + x) * s, Y = y => o + (RAIL + P.W - y) * s;
+  const fat = () => Math.max(1, least / 2 / (P.R * s)); // how much larger than life the balls are drawn: the cue is drawn as much thicker
   const disc = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); };
 
   function size() {
@@ -161,7 +162,7 @@ function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres the top c
   // cue's name. A raised cue is seen from above, so it is shorter by cos(elev), and its shadow falls further from it.
   function drawCue(c) {
     const ux = Math.cos(c.ang), uy = Math.sin(c.ang), gap = P.R + 0.0015 + c.back, turn = Math.atan2(uy, -ux), flip = Math.cos(turn) < 0; // turn: the tip to the butt on the screen (y down)
-    const p = cuePic(c.art || 'House Cue', s, flip, dpr), off = 2 + 0.12 * s * Math.sin(c.elev);
+    const p = cuePic(c.art || 'House Cue', s, flip, dpr, fat()), off = 2 + 0.12 * s * Math.sin(c.elev);
     for (const [img, d] of [[p.shade, off], [p.cue, 0]]) {
       ctx.save(); ctx.translate(X(c.x - ux * gap) + d, Y(c.y - uy * gap) + d); ctx.rotate(turn); ctx.scale(Math.max(0.6, Math.cos(c.elev)), flip ? -1 : 1);
       ctx.globalAlpha = c.a; ctx.drawImage(img, -p.x, -p.y, img.width / dpr, img.height / dpr); ctx.restore();
@@ -185,7 +186,7 @@ function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres the top c
   }
   const toTable = e => { const q = felt.getBoundingClientRect(), k = q.width / felt.clientWidth || 1; return [(e.clientX - q.left) / k / s - RAIL, P.W - ((e.clientY - q.top) / k / s - RAIL)]; }; // the cloth takes the pointer: the top canvas runs past it and lets the pointer through
   size();
-  return { size, draw, toTable, canvas: top, felt, fat: () => Math.max(1, least / 2 / (P.R * s)) };
+  return { size, draw, toTable, canvas: top, felt, fat };
 }
 
 // The stroke. The game has no stroke yet (the stick leaves the table on the frame of the strike), so this one is the
