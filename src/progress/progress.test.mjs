@@ -946,9 +946,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([a.careerDone('garage-1', 7, PAY, 'house').saved, [disk.get('profile.json'), disk.get('stash.json')]], [false, files], 'a waiting stash: no pay and nothing written (as give)'); }
   { start(); const a = await app();
     eq([a.careerLive(live), onDisk()[1].career.live, a.stash().career.live], [true, live, live], 'the match in play is saved in the stash, beside the record');
-    eq([a.careerLive({ ...live, score: [1, 0] }), onDisk()[1].career.live.score, a.careerLive(null), onDisk()[1].career, a.stash().career], [true, [1, 0], true, { stars: {}, fails: {}, out: [] }, { stars: {}, fails: {}, out: [] }], 'saved again at each strike, and dropped');
+    eq([a.careerLive({ ...live, score: [1, 0] }), onDisk()[1].career.live.score, a.stash().career.live.score], [true, [1, 0], [1, 0]], 'saved again at each strike');
     globalThis.__fail = 'stash.new.json';
-    eq([a.careerLive(live), a.stash().career.live, onDisk()[1].career.live], [false, undefined, undefined], 'not saved: memory stays as on disk');
+    eq([a.careerLive(live), a.stash().career.live.score, onDisk()[1].career.live.score], [false, [1, 0], [1, 0]], 'not saved: memory stays as on disk');
     globalThis.__fail = undefined; }
   ok('a Career try: one pay, the stash first; the first clear once, across a failed first save, a failed second save and a crash between them');
 }

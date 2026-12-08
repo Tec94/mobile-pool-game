@@ -209,9 +209,8 @@ export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
   return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], paid: t.pay };
 }
 // A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):
-// in the stash beside the record, so the pay that ends the match also drops it, in one write. null = dropped.
+// in the stash beside the record, so the pay that ends the match also drops it, in one write (careerDone).
 // false = not saved: memory stays as on disk, and a relaunch picks the match up from the last save.
-export function careerLive(live: Career['live'] | null) {
-  const { live: _, ...k } = stash().career;
-  return keepStash({ ...stash(), career: live ? { ...k, live } : k });
+export function careerLive(live: NonNullable<Career['live']>) {
+  return keepStash({ ...stash(), career: { ...stash().career, live } });
 }
