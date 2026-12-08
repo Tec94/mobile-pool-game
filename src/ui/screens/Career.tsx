@@ -90,8 +90,8 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
                   <View style={{ opacity: done || now ? 1 : 0.4 }}><TypeMark type={s.type} size={Math.round(node * 0.5)} color={now ? C.ink : C.chalk} /></View>
                 </Slab>
               </View>
-              {/* a milestone's case sits on its node: tilted, over the corner, and takes no touch */}
-              {box && <View pointerEvents="none" style={[styles.box, !open && { opacity: 0.4 }]}><CaseArt id={box.case!} size={30} /></View>}
+              {/* a milestone's case sits on its node: tilted, over the corner, and takes no touch. On the last node of a row it hangs on the left corner: on the right the pane's edge cuts it */}
+              {box && <View pointerEvents="none" style={[styles.box, j === 4 ? styles.boxLeft : styles.boxRight, !open && { opacity: 0.4 }]}><CaseArt id={box.case!} size={30} /></View>}
               {done ? <Stars n={starCount(b)} size={9} /> : <Txt style={[styles.small, { opacity: now ? 1 : 0.5 }]}>{i + 1}</Txt>}
             </View>
           </View>
@@ -200,7 +200,9 @@ const styles = StyleSheet.create({
   nodes: { flexDirection: 'row', alignItems: 'flex-start' },
   link: { flex: 1, height: 3, backgroundColor: C.chalk },
   ring: { padding: 2, borderWidth: 2 },
-  box: { position: 'absolute', top: -7, right: -13, transform: [{ rotate: '-12deg' }] },
+  box: { position: 'absolute', top: -7 },
+  boxRight: { right: -13, transform: [{ rotate: '-12deg' }] },
+  boxLeft: { left: -13, transform: [{ rotate: '12deg' }] },
   gateAt: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   gate: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14 },
   gateText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
