@@ -161,7 +161,7 @@ function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: num
   }, [close]);
   const cols = [r.sure && ['Sure drop', r.sure] as const, r.each && [r.sure ? `${r.rest} more, each` : r.rest > 1 ? `${r.rest} drops, each` : 'Chance', r.each] as const].filter(x => !!x);
   const cell = (c: { p: number; n: number[] } | null, i: number) => <View key={i} style={styles.cell}>
-    <Txt style={[styles.num, TYPE.num]}>{c ? pct(c.p) : '–'}</Txt><Txt style={[styles.amount, TYPE.num]}>{c ? `×${span(c.n)}` : ''}</Txt>
+    <Txt style={[styles.num, TYPE.num]}>{c ? pct(c.p) : '–'}</Txt><Txt numberOfLines={1} style={[styles.amount, TYPE.num]}>{c ? `×${span(c.n)}` : ''}</Txt>
   </View>;
   const pieces = <View style={{ gap: 2 }}>
     <View style={row}><Txt numberOfLines={1} style={[styles.label, { flex: 1 }]}>{`Cue pieces · ${r.pieces} ${r.pieces === 1 ? 'drop' : 'drops'}`}</Txt>
@@ -244,9 +244,11 @@ const styles = StyleSheet.create({
   rowTight: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 20 },
   swatchBig: { width: 14, height: 14, borderRadius: 2 },
   rarity: { flex: 1, fontFamily: FONT.bold, fontSize: 15, lineHeight: 18, color: C.chalk },
-  cell: { width: 96, flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
+  // a cell: the chance (14.5%, 38 pt) and the amount (×12–20 at bands 4 and 5, 47 pt), in 96 pt, so a Tour row keeps 78 pt
+  // for "Legendary" (77 pt) at 667 x 375; at a larger text size the amount ends in "…", never on a second line
+  cell: { width: 96, flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
   cellHead: { width: 96, textAlign: 'right' },
   num: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk },
-  amount: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: C.chalk, opacity: 0.7, width: 46, textAlign: 'right' },
+  amount: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 18, color: C.chalk, opacity: 0.7, width: 50, textAlign: 'right' },
   note: { fontFamily: FONT.semi, fontSize: 12, lineHeight: 15, color: C.chalk, opacity: 0.8, marginTop: 2 },
 });
