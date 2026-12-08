@@ -62,7 +62,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 .web { display: none; align-items: center; justify-content: center; min-height: 48px; font: 700 18px/1 var(--ui); color: inherit; text-underline-offset: 4px; touch-action: manipulation; }
 /* <html data-os> (os.js): Android has no App Store. iPhone and iPad: the App Store badge leads, the browser game under
    it, no waitlist and no Buy (the app sells the unlock). */
-[data-os=android] .store { display: none; }
+[data-os=android] .store, [data-os=android] .bar .chip { display: none; }
 [data-os=ios] .card :is(.gold, .buy, .join) { display: none; }
 [data-os=ios] .stores img { height: 64px; }
 [data-os=ios] .web { display: flex; }
