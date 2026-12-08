@@ -19,12 +19,14 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
   const [k, setK] = useState(days.includes(day) ? day : today), run = streak(daily.stars, today).current, n = starCount(daily.stars[k]);
   const { land, side, width, height, pad } = useFrame(), panel = usePanel(), left = land ? width - 2 * side - panel - 16 : width - 2 * side, cw = (left - 36) / 7;
   const lead = (7 - days.length % 7) % 7, name = (d: string) => `${DAYS[weekday(d)]} ${+d.slice(8, 10)} ${monthName(d)}`, head = `${DAYS[weekday(k)].slice(0, 3)} ${+k.slice(8, 10)} · ${THEMES[weekday(k)]}`;
+  // The run: in the strip, or under 430 pt wide, where the strip cannot hold it beside the title, in the panel's head (12 pt taller with it).
+  const narrow = width < 430, chip = run > 0 && <Slab paint={MODE.daily} lip={3} radius={3} accessible accessibilityRole="text" style={{ marginTop: 3 }} face={styles.run}><Txt style={styles.runText}>{`${run}-day run`}</Txt></Slab>;
   return (
-    <Shell title="Daily Table" back={() => go('home')} extra={run > 0 && <Slab paint={MODE.daily} lip={3} radius={3} accessible accessibilityRole="text" style={{ marginTop: 3 }} face={styles.run}><Txt style={styles.runText}>{`${run}-day run`}</Txt></Slab>}>
+    <Shell title="Daily Table" back={() => go('home')} extra={!narrow && chip}>
       <Split at={Infinity} panel={
-        <Panel always head={<><Txt numberOfLines={1} style={styles.head}>{head}</Txt><View style={{ flex: 1 }} /><Txt style={styles.gold} accessibilityLabel={`${n} of 3 stars`}>{starLine(n)}</Txt></>}
+        <Panel always head={<><Txt numberOfLines={1} style={styles.head}>{head}</Txt>{narrow && chip}<View style={{ flex: 1 }} /><Txt style={styles.gold} accessibilityLabel={`${n} of 3 stars`}>{starLine(n)}</Txt></>}
           // portrait: no wider than lets the panel (head, gaps, button: 136 pt with the table) keep to its 60% of the body (strip and gutters: 52 pt)
-          picture={w => <MiniTable width={land ? w : Math.min(w, (0.6 * (height - pad.top - 52 - Math.max(pad.bottom, 16)) - 136) / 0.56)} {...tableOf(SCENARIOS[dailyPick(k, SCENARIOS)])} />}
+          picture={w => <MiniTable width={land ? w : Math.min(w, (0.6 * (height - pad.top - 52 - Math.max(pad.bottom, 16)) - 136 - (narrow && chip ? 12 : 0)) / 0.56)} {...tableOf(SCENARIOS[dailyPick(k, SCENARIOS)])} />}
           cta={{ label: 'Play', name: `Play ${name(k)}, ${THEMES[weekday(k)]}`, onPress: () => playDay(k) }} />}>
         <View style={[styles.grid, !land && { alignContent: 'flex-end' }]}>
           {/* the days before the first one first, faint and silent, so each row is a full week that ends on today's weekday */}

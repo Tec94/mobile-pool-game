@@ -44,7 +44,8 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const fits = (n: string, pt: number) => [...n].reduce((w, ch) => w + (/[iljtfr ]/.test(ch) ? 4.5 : /[mw]/.test(ch) ? 12.4 : /[A-Z0-9]/.test(ch) ? 9 : 7.7), 0) * (pt / 13) * fs <= tabW - 8;
   const tabName = (n: string): [string, number] => { const s = n.split(' and ')[0]; return fits(n, 13) ? [n, 13] : fits(s, 13) ? [s, 13] : [s, 11]; };
   return (
-    <Shell title="Scenarios" back={() => go('home')} extra={<Txt style={styles.total}>{`★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
+    // under 430 pt wide the strip has no room for the total beside "Scenarios" and a coins chip of five characters: each tab has its own "n/36"
+    <Shell title="Scenarios" back={() => go('home')} extra={<Txt numberOfLines={1} accessibilityLabel={`${total} of ${3 * SCENARIOS.length} stars`} style={styles.total}>{width < 430 ? `★ ${total}` : `★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} onLayout={e => setBox(e.nativeEvent.layout.height)}>
         {/* every pack in view: one row of nine in landscape, rows of three in portrait */}
         <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs" onLayout={e => setTabsH(e.nativeEvent.layout.height)}>

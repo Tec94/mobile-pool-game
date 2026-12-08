@@ -52,7 +52,8 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
       <View style={[styles.row, { minHeight: 32 }]}>
         {back ? <>
           <Chip back onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
-          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: 1 }]}>{title}</Txt>
+          {/* beside a fact the title stays whole and the fact gives way; alone it is cut before a chip leaves the strip */}
+          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: extra ? 0 : 1 }]}>{title}</Txt>
           {extra}
         </> : <>
           {/* the web game (runout.win/play) is a page of the site: its way back there */}

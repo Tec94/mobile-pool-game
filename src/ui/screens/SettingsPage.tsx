@@ -81,8 +81,9 @@ export function SettingsPage({ set, change, go }: Props) {
   const pair = (a: ReactNode, b: ReactNode) => <View style={styles.pair}><View style={styles.half}>{a}</View><View style={styles.half}>{b}</View></View>;
   const list = [call, bank, felt, menus, match, zones, table, taps, support], rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), support] : list;
   return (
-    // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit.
-    <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3 }}>Account ›</Chip>}>
+    // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit. Under 390 pt
+    // wide its chevron goes and its padding gives the last point, so "Settings" is whole beside a coins chip of five characters.
+    <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3, flexShrink: 1 }}>{width < 390 ? 'Account' : 'Account ›'}</Chip>}>
       <Scroll style={{ flex: 1, marginBottom: pad.bottom + 16 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10 }, above ? { gap: 18 } : styles.fill]}>
         {above ? list : rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, !two && { maxHeight: 20 }]} />}{r}</Fragment>)}
       </Scroll>
