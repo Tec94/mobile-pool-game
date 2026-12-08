@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, clockText, FIRST_SHOT, fresh, plates, strip } from './hud.ts';
+import { banner, clockText, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -69,6 +69,14 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(fresh(last, 'Push out.', balls), false, 'the same note back after a decision card closes does not pop again');
   eq([fresh(last, 'Solids.', balls), fresh(last, 'Push out.', [1, 2])], [true, true], 'a new ruling or a new shot pops');
   ok('banner pop');
+}
+{ // the table's haptic at a ruling: a foul warns; a finished rack has none here, as the results sheet owns it (a win only)
+  const onEight = play8({ solids: 0, balls: [8, 9, 10] });
+  const won = judge({ ...onEight, call: 0 }, rec(8, [[8, 0]])), lost = judge({ ...onEight, call: 0 }, rec(8, [[8, 0], [0, 1]]));
+  eq([won.phase, won.winner, lost.phase, lost.winner, lost.foul], ['over', 0, 'over', 1, true], 'the 8 in: a win; the 8 in with a scratch: a loss on a foul');
+  eq([warns(won), warns(lost)], [false, false], 'a finished rack, won or lost, buzzes nothing on the table');
+  eq([warns(judge(play8(), rec(-1))), warns(judge(play8(), rec(1, [[1, 0]])))], [true, false], 'a foul with the rack still on warns; a clean pot does not');
+  ok('ruling haptic');
 }
 { // the clock chip
   const at = s => { const c = clockText(s); return [c.text, c.red]; };
