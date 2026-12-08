@@ -140,7 +140,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .modes li b { font-size: clamp(30px, 7vw, 62px); line-height: .95; }
 
 /* 04 The cues: all 26 on a shelf (two shelves on a phone). The picked one steps up and its place on the shelf turns gold. */
-.pick { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.pick { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; } .pick > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 #cue-name { font-size: clamp(36px, 8vw, 88px); color: var(--gold); white-space: nowrap; }
 #cue-trick { display: inline-block; min-height: 26px; }
 .bars { display: grid; grid-template-columns: auto minmax(150px, 280px); gap: 8px 12px; align-items: center; font: 700 14px/1 var(--ui); }
