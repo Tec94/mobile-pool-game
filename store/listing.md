@@ -79,7 +79,6 @@ Runout is made by an independent developer. Questions or ideas: support@runout.w
 ```whatsnew
 • Online play: quick matches, ranked 8-ball and 9-ball, cups and turn-by-turn games with friends, and leaderboards
 • Sign in with Apple or an email code to keep your progress in the cloud
-• Got a gift code? Enter it in Settings > Account
 • New players get a tip on how to shoot before their first stroke
 • Menus fit better on every screen, in portrait and landscape
 
