@@ -213,6 +213,7 @@ footer { width: min(var(--spine), 100%); margin-inline: auto; padding: 36px var(
   .join { gap: 8px; } .join label { gap: 4px; }
   .join input:not([type=hidden]) { height: 46px; }
 }
+@media (max-width: 420px) and (max-height: 700px) { .spine { padding-top: 12px; gap: 12px; } .hero h1 { font-size: 39px; } }
 
 /* Reduced motion keeps the fades and drops the travel. */
 @media (prefers-reduced-motion: reduce) {
