@@ -124,11 +124,14 @@ test('a try\'s stars are judged from the score, the ledger and the balls left on
   assert.deepStrictEqual([stageResult(play, m.racks + 1, [m.racks + 1, 1], table(0, [])), stageResult(play, m.racks + 1, [m.racks + 1, 2], table(0, many))], [5, 1], 'a longer race: the margin is the racks ahead, the player\'s less the opponent\'s');
 });
 
-test('a saved match is picked up by its own stage only', () => {
-  const live = { id: 'garage-1', score: [0, 0], table: {} };
-  assert.strictEqual(picked(live, 'garage-1'), live);
-  assert.strictEqual(picked(live, 'garage-9'), null, 'another stage starts a new match');
-  assert.strictEqual(picked(undefined, 'garage-1'), null, 'none saved');
+test('a saved match is picked up by its own stage only, and only while it is still in play', () => {
+  const live = { id: 'garage-1', score: [0, 0], table: {} }, at = score => ({ ...live, score });
+  assert.strictEqual(picked(live, 'garage-1', 1), live);
+  assert.strictEqual(picked(live, 'garage-9', 1), null, 'another stage starts a new match');
+  assert.strictEqual(picked(undefined, 'garage-1', 1), null, 'none saved');
+  assert.deepStrictEqual([picked(live, 'garage-1', undefined), picked(at([1, 0]), 'garage-1', undefined)], [live, null], 'a stage with no race of its own is one rack');
+  assert.deepStrictEqual([picked(at([1, 0]), 'garage-1', 1), picked(at([0, 1]), 'garage-1', 1), picked(at([5, 0]), 'garage-1', 1)], [null, null, null], 'a score at or over the race is a match that is over: it could never end and be paid');
+  assert.deepStrictEqual([picked(at([1, 1]), 'garage-1', 2)?.score, picked(at([2, 1]), 'garage-1', 2), picked(at([1, 2]), 'garage-1', 2)], [[1, 1], null, null], 'a longer race: every score under it');
 });
 
 test('a stage is behind the unlock when its chapter is not in the free slice', () => {

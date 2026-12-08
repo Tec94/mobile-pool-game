@@ -124,7 +124,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     </Slab>
   );
 
-  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!picked(k.live, id), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
+  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!picked(k.live, id, st.race), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }

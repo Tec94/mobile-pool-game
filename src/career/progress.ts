@@ -35,9 +35,10 @@ export function next(k: Career): { c: number; n: number } | null {
 export const payable = (s: { wait: boolean }) => !s.wait;
 // What the free slice checks before a stage plays (account/unlock.ts locked, App.tsx open): its chapter.
 export const wallOf = (st: { c: number }) => ({ chapter: st.c });
-// The match in play that stage id picks up (App.tsx playStage, Career.tsx Resume): the saved one when it is that stage's.
-// null = it starts a new match.
-export const picked = (live: Career['live'], id: string) => (live?.id === id ? live : null);
+// The match in play that stage id picks up (App.tsx playStage, Career.tsx Resume): the saved one when it is that stage's
+// and no score has reached the stage's race. A score at the race (a damaged save, or a race made shorter while the match
+// was in play) could never end the match and pay it. race = the stage's (none = one rack). null = it starts a new match.
+export const picked = (live: Career['live'], id: string, race: number | undefined) => (live?.id === id && live.score.every(n => n < (race ?? 1)) ? live : null);
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first

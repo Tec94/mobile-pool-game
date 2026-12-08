@@ -206,7 +206,7 @@ function Root({ full }: { full: boolean }) {
   // not held back: the next strike saves the table again, and the pay at the end checks its own save.
   const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
   const playStage = (id: string) => { const st = careerStage(id); if (st && payable(stash())) open(wallOf(st), () => {
-    career.current = { stage: st, live: picked(stash().career.live, id), save: l => careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
+    career.current = { stage: st, live: picked(stash().career.live, id, st.race), save: l => careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
     setTries(n => n + 1); show('stage');
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
