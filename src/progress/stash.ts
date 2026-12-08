@@ -82,6 +82,7 @@ export function readStash(text: string | null): Stash {
 // so it has none of its own; its diamonds are not added, as the server's paid mark pays them again at the next pay
 // (levelPay). No stash there: this one, no longer waiting.
 // shortcut: pieces past what a cue can use at the server's level stay pieces instead of paying coins (levels.ts addPieces); route them through addPieces if players hold many.
+// shortcut: a waiting stash reads rank 1, so every tier pays in full until the pull, and its rank moves are dropped for the server's rank and net; keep the born moves on top if a linked device plays long with no stash.
 export function settled(server: Stash | null, born: Stash): Stash {
   if (!server) return { ...born, wait: false };
   const pieces = { ...server.pieces }, meter = { ...server.meter };
