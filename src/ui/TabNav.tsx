@@ -50,7 +50,8 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
         {land && nav}
         <View style={[styles.body, { marginRight: cut.right * scale }]}><Chrome.Provider value={cut}>{children}</Chrome.Provider></View>
         {!land && nav}
-        {cover && <View style={StyleSheet.absoluteFill}><Part w={width} h={height} scale={scale}>{cover}</Part></View>}
+        {/* modal here, where it has siblings to hide from a screen reader: the tabs and the screen under the scene */}
+        {cover && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal><Part w={width} h={height} scale={scale}>{cover}</Part></View>}
       </View>
     </Cover.Provider>
   );

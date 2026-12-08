@@ -6,7 +6,7 @@
 // before the reveal plays (the loot kit's ChestOpen, over the tabs): closing the app in it loses nothing.
 import * as Haptics from 'expo-haptics';
 import { type ReactNode, useContext, useEffect, useReducer, useRef, useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { dayKey } from '../../daily/daily';
 import { buyCase, newCues, openCase, profile, stash } from '../../progress';
@@ -150,6 +150,14 @@ const Bar = ({ odds, h }: { odds: number[]; h: number }) =>
 function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: number; at: number; close: () => void }) {
   const { land, height } = useFrame(), calm = useReducedMotion(), [band, setBand] = useState(at), r = sheet(id, band), tight = land ? height < 430 : height < 700;
   const row = tight ? styles.rowTight : styles.row;
+  // The web: Escape closes the sheet, as its close key does.
+  // shortcut: the focus stays on the key under the sheet, so Tab still reaches the Shop; move and hold it in the sheet when the web game has keyboard players.
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [close]);
   const cols = [r.sure && ['Sure drop', r.sure] as const, r.each && [r.sure ? `${r.rest} more, each` : r.rest > 1 ? `${r.rest} drops, each` : 'Chance', r.each] as const].filter(x => !!x);
   const cell = (c: { p: number; n: number[] } | null, i: number) => <View key={i} style={styles.cell}>
     <Txt style={[styles.num, TYPE.num]}>{c ? pct(c.p) : '–'}</Txt><Txt style={[styles.amount, TYPE.num]}>{c ? `×${span(c.n)}` : ''}</Txt>
@@ -172,8 +180,9 @@ function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: num
       {r.bonus.map((b, i) => <View key={i} style={row}>{icon(b)}<Txt numberOfLines={1} style={styles.rarity}>{give(b)}</Txt><Txt style={[styles.num, TYPE.num]}>{pct(b.p)}</Txt></View>)}</>}
   </View>;
   return (
-    <View style={styles.cover}>
-      <Animated.View style={[styles.sheet, tight && { padding: 10 }, calm ? FADE : POP]} accessibilityViewIsModal>
+    // modal on the cover, which has siblings to hide from a screen reader: the cards and the panel under the sheet
+    <View style={styles.cover} accessibilityViewIsModal>
+      <Animated.View style={[styles.sheet, tight && { padding: 10 }, calm ? FADE : POP]}>
         <View style={styles.head}>
           <View style={{ flex: 1 }}>
             <Txt numberOfLines={1} accessibilityRole="header" style={styles.title}>{name}</Txt>
