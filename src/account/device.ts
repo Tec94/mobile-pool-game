@@ -29,6 +29,8 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   window.addEventListener('runout:stale', tab.stale); document.addEventListener('visibilitychange', tab.shown);
 }
 export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); };
+// The other /play tab saved since this one loaded (never on a phone): what this tab holds of the files is old.
+export const tabOld = () => tab.old();
 
 // shortcut: the web checkout shows Apple Pay only in Safari unless the SDK's internal flag forceEnableWalletMethods is on
 // (then Stripe's wallets are "always": Apple Pay's QR code in Chrome, Jack 2026-12-06); react-native-purchases can't pass

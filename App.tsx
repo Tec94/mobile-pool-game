@@ -29,7 +29,7 @@ import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
 import { CLIP, CLIP_TIER } from './src/clip';
-import { atMenu, cloud, unlock } from './src/account/device';
+import { atMenu, cloud, tabOld, unlock } from './src/account/device';
 import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
 import { codeOf } from './src/online/friends';
@@ -203,10 +203,13 @@ function Root({ full }: { full: boolean }) {
   // match in play of that stage is picked up, saved in the stash at every strike, and its try is paid by careerDone.
   // A chapter outside the free slice opens the paywall, and no stage starts while the stash waits for its first pull
   // (career/progress.ts payable). tries = a new table for each start. A strike's save that fails is
-  // not held back: the next strike saves the table again, and the pay at the end checks its own save.
+  // not held back: the next strike saves the table again, and the pay at the end checks its own save. On the web a tab
+  // whose files are old (the other /play tab saved since: account/tab.ts) saves no strike: each would write its old stash
+  // over what the other tab saved (a cue level-up, an opened case).
+  // shortcut: that tab's pay at the end of the match still writes its old stash, as every match's pay in a stale tab does; read the stash again before a pay, or lock the second tab, if players keep /play open in two windows.
   const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
   const playStage = (id: string) => { const st = careerStage(id); if (st && payable(stash())) open(wallOf(st), () => {
-    career.current = { stage: st, live: picked(stash().career.live, id, st.race), save: l => careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
+    career.current = { stage: st, live: picked(stash().career.live, id, st.race), save: l => !tabOld() && careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
     setTries(n => n + 1); show('stage');
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
