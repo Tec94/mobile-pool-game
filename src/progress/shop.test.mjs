@@ -6,7 +6,7 @@ import { readStash } from './stash.ts';
 import { NEW } from './profile.ts';
 import { dayKey } from '../daily/daily.ts';
 import { open } from './cases.ts';
-import { bar, daily, offer, pityLeft, refusal, sheet, untilTomorrow, waits } from './shop.ts';
+import { bar, daily, offer, pityLeft, refusal, sheet, sheetText, untilTomorrow, waits } from './shop.ts';
 
 const at = (o = {}) => readStash(JSON.stringify(o));
 const sized = ([a, b], k) => [Math.max(1, Math.round(a * k)), Math.max(1, Math.round(b * k))];
@@ -30,6 +30,26 @@ for (const band of CASES.bands.map((_, i) => i + 1)) test(`the odds sheet's rows
     assert.deepStrictEqual(rows.bonus, b.map(r => ({ p: r.p, give: r.give, rarity: r.rarity, n: r.give === 'pieces' || r.give === 'wild' ? sized(r.range, k) : r.range })), `${id}: the bonus table`);
     assert.strictEqual(rows.pity, sure ? CASES.pity - 1 : null, `${id}: the pity line`);
   }
+});
+
+// The text the odds sheet prints at band 1 and band 5, from the generated data: when economy.json changes these figures, change them here too.
+test('the odds sheet prints its piece table at band 1 and band 5: heads, chance and amount per rarity, the pity line', () => {
+  const table = (id, band) => { const t = sheetText(id, band); return [t.title, t.heads, t.rows.map(x => [x.name, ...x.cells]), t.pity]; };
+  assert.deepStrictEqual(table('soft', 1), ['Cue pieces · 1 drop', ['Chance'],
+    [['Common', ['80%', '×3–5']], ['Rare', ['18%', '×2–3']], ['Epic', ['2%', '×1–2']], ['Legendary', ['–', '']]], null]);
+  assert.deepStrictEqual(table('soft', 5), ['Cue pieces · 1 drop', ['Chance'],
+    [['Common', ['64%', '×6–10']], ['Rare', ['28%', '×4–6']], ['Epic', ['7%', '×2–4']], ['Legendary', ['1%', '×2']]], null]);
+  assert.deepStrictEqual(table('hard', 1), ['Cue pieces · 2 drops', ['2 drops, each'],
+    [['Common', ['40%', '×6–10']], ['Rare', ['44%', '×4–6']], ['Epic', ['14.5%', '×2–3']], ['Legendary', ['1.5%', '×1']]], null]);
+  assert.deepStrictEqual(table('hard', 5), ['Cue pieces · 2 drops', ['2 drops, each'],
+    [['Common', ['24%', '×12–20']], ['Rare', ['46%', '×8–12']], ['Epic', ['26%', '×4–6']], ['Legendary', ['4%', '×2']]], null]);
+  const pity = 'After 4 Tour Cases with no Legendary, the next sure drop is Legendary.';
+  assert.deepStrictEqual(table('tour', 1), ['Cue pieces · 3 drops', ['Sure drop', '2 more, each'],
+    [['Common', ['–', ''], ['–', '']], ['Rare', ['–', ''], ['50%', '×6–9']], ['Epic', ['88%', '×3–5'], ['42%', '×2–4']], ['Legendary', ['12%', '×2–3'], ['8%', '×1–2']]], pity]);
+  assert.deepStrictEqual(table('tour', 5), ['Cue pieces · 3 drops', ['Sure drop', '2 more, each'],
+    [['Common', ['–', ''], ['–', '']], ['Rare', ['–', ''], ['42%', '×12–18']], ['Epic', ['84%', '×6–10'], ['46%', '×4–8']], ['Legendary', ['16%', '×4–6'], ['12%', '×2–4']]], pity]);
+  assert.strictEqual(sheetText('tour', 5).rows[3].said, 'Legendary: Sure drop, 16%, 4–6 pieces; 2 more, each, 12%, 2–4 pieces', 'a screen reader: no ×, the word pieces');
+  assert.strictEqual(sheetText('tour', 1).rows[0].said, 'Common: Sure drop, none; 2 more, each, none');
 });
 
 test('a case has one coin drop and one bonus drop, as the odds sheet prints them ("Coins · 1 drop" at 100%, "Bonus · 1 drop")', () => {

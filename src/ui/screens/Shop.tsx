@@ -14,7 +14,7 @@ import { playerBand } from '../../progress/cases';
 import { CASES } from '../../progress/economy';
 import type { CaseId, Drop, Rarity } from '../../progress/loot';
 import { levelOf } from '../../progress/profile';
-import { bar, type Card, daily, offer, pityLeft, sheet, untilTomorrow } from '../../progress/shop';
+import { bar, type Card, daily, offer, pct, pityLeft, sheet, sheetText, span, untilTomorrow } from '../../progress/shop';
 import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
 import { ChestOpen } from '../loot/ChestOpen';
 import { CaseArt, Mark, Piece } from '../loot/icons';
@@ -27,8 +27,6 @@ import { Cover } from '../TabNav';
 
 const CARDS: Card[] = ['daily', 'soft', 'hard', 'tour'];
 const nameOf = (c: Card) => (c === 'daily' ? 'Daily Case' : CASES[c].name);
-const pct = (x: number) => `${+x.toFixed(1)}%`;
-const span = ([a, b]: (number | string)[]) => (a === b ? `${a}` : `${a}–${b}`);
 const ART = CASE.shut[1] / CASE.w; // a shut case's height over its width
 const start = (band: number) => CASES.bands[band - 1].levels[0];
 const art = (size: number) => Math.max(24, Math.floor(size / 8) * 8); // a case picture's width, in steps: every size is an image kept for good (icons.tsx)
@@ -159,17 +157,17 @@ function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: num
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [close]);
-  const cols = [r.sure && ['Sure drop', r.sure] as const, r.each && [r.sure ? `${r.rest} more, each` : r.rest > 1 ? `${r.rest} drops, each` : 'Chance', r.each] as const].filter(x => !!x);
-  const cell = (c: { p: number; n: number[] } | null, i: number) => <View key={i} style={styles.cell}>
-    <Txt style={[styles.num, TYPE.num]}>{c ? pct(c.p) : '–'}</Txt><Txt numberOfLines={1} style={[styles.amount, TYPE.num]}>{c ? `×${span(c.n)}` : ''}</Txt>
-  </View>;
+  const t = sheetText(id, band); // the piece table's text (shop.ts, where its tests are)
   const pieces = <View style={{ gap: 2 }}>
-    <View style={row}><Txt numberOfLines={1} style={[styles.label, { flex: 1 }]}>{`Cue pieces · ${r.pieces} ${r.pieces === 1 ? 'drop' : 'drops'}`}</Txt>
-      {cols.map(([t], i) => <Txt key={i} numberOfLines={1} style={[styles.label, styles.cellHead]}>{t}</Txt>)}</View>
-    {RARITY.map((R, i) => <View key={R.name} style={row} accessible accessibilityLabel={`${R.name}: ${cols.map(([t, c]) => `${t}, ${c[i] ? `${pct(c[i]!.p)}, ${span(c[i]!.n)} pieces` : 'none'}`).join('; ')}`}>
-      <View style={[styles.swatchBig, { backgroundColor: R.face }]} /><Txt numberOfLines={1} style={styles.rarity}>{R.name}</Txt>{cols.map(([, c], j) => cell(c[i], j))}
+    <View style={row}><Txt numberOfLines={1} style={[styles.label, { flex: 1 }]}>{t.title}</Txt>
+      {t.heads.map((h, i) => <Txt key={i} numberOfLines={1} style={[styles.label, styles.cellHead]}>{h}</Txt>)}</View>
+    {t.rows.map((x, i) => <View key={x.name} style={row} accessible accessibilityLabel={x.said}>
+      <View style={[styles.swatchBig, { backgroundColor: RARITY[i].face }]} /><Txt numberOfLines={1} style={styles.rarity}>{x.name}</Txt>
+      {x.cells.map(([chance, amount], j) => <View key={j} style={styles.cell}>
+        <Txt style={[styles.num, TYPE.num]}>{chance}</Txt><Txt numberOfLines={1} style={[styles.amount, TYPE.num]}>{amount}</Txt>
+      </View>)}
     </View>)}
-    {r.pity !== null && <Txt style={styles.note}>{`After ${r.pity} Tour Cases with no Legendary, the next sure drop is Legendary.`}</Txt>}
+    {t.pity !== null && <Txt style={styles.note}>{t.pity}</Txt>}
   </View>;
   const give = (b: (typeof r.bonus)[number]) => b.give === 'pieces' ? `${RARITY[b.rarity!].name} pieces ×${span(b.n)}` : b.give === 'wild' ? `${RARITY[b.rarity!].name} wild ×${span(b.n)}`
     : b.give === 'chalk' ? `Fresh Chalk ×${span(b.n)}` : `Diamonds ×${span(b.n)}`;

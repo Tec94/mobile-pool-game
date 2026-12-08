@@ -5,6 +5,7 @@ import { CASES, type Slot } from './economy.ts';
 import type { CaseId } from './loot.ts';
 import type { Profile } from './profile.ts';
 import type { Stash } from './stash.ts';
+import { RARITY } from '../theme.ts';
 
 type Pieces = Extract<Slot, { kind: 'pieces' }>;
 // Amounts at a band's size (cases.sizeRule, as cases.ts open rolls them): pieces and wild pieces max(1, round(n x size)).
@@ -25,6 +26,24 @@ export function sheet(id: CaseId, band: number) {
     coins: coins ? coins.range.map(n => Math.round(n * k / 10) * 10) : null,
     bonus: (bonus?.table ?? []).map(r => ({ p: r.p, give: r.give, rarity: r.rarity, n: r.give === 'pieces' || r.give === 'wild' ? sized(r.range, k) : r.range })),
     pity: sure ? CASES.pity - 1 : null,
+  };
+}
+// How the Shop prints a chance and a range: 14.5%, and 12–20 (one number where both ends are the same).
+export const pct = (x: number) => `${+x.toFixed(1)}%`;
+export const span = ([a, b]: (number | string)[]) => (a === b ? `${a}` : `${a}–${b}`);
+// The odds sheet's piece table at a band, as Odds in Shop.tsx prints it: the title, a head per column (the sure drop, then
+// the others), and per rarity its name, a [chance, amount] cell per column ('–' and '' where it cannot drop) and what a
+// screen reader says; then the Tour Case's pity line.
+export function sheetText(id: CaseId, band: number) {
+  const r = sheet(id, band), cols = [r.sure && ['Sure drop', r.sure] as const, r.each && [r.sure ? `${r.rest} more, each` : r.rest > 1 ? `${r.rest} drops, each` : 'Chance', r.each] as const].filter(x => !!x);
+  return {
+    title: `Cue pieces · ${r.pieces} ${r.pieces === 1 ? 'drop' : 'drops'}`,
+    heads: cols.map(([t]) => t),
+    rows: RARITY.map(({ name }, i) => ({
+      name, cells: cols.map(([, c]) => (c[i] ? [pct(c[i]!.p), `×${span(c[i]!.n)}`] : ['–', '']) as [string, string]),
+      said: `${name}: ${cols.map(([t, c]) => `${t}, ${c[i] ? `${pct(c[i]!.p)}, ${span(c[i]!.n)} pieces` : 'none'}`).join('; ')}`,
+    })),
+    pity: r.pity === null ? null : `After ${r.pity} Tour Cases with no Legendary, the next sure drop is Legendary.`,
   };
 }
 // The panel's bar: per rarity, the chance that a piece drop of the case is of it (the mean over its piece drops).
