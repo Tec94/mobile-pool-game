@@ -57,20 +57,26 @@ test('career: six chapters of ten typed stages, gates that rise, a free first ch
   assert.strictEqual(gates[0], 0, 'chapter 1 has no gate'); assert.ok(gates.every((g, i) => !i || g > gates[i - 1]), `the gates rise: ${gates}`);
   assert.deepStrictEqual(CAREER.chapters.map(c => c.free), [true, false, false, false, false, false], 'only chapter 1 is free');
   assert.ok(CAREER.chapters[0].stages.every(s => s.rating <= CAREER.freeTopRating), 'the free chapter stays under the free tier');
+  // Every thing of a json reward (a first clear, a chapter reward) is in its drops, with its count, and nothing more;
+  // a piece or a cue carries its cue's rarity.
+  const same = (drops, f, at) => {
+    const n = (kind, key) => drops.find(d => d.kind === kind && (!key || d.id === key || d.case === key))?.n, cued = drops.filter(d => d.kind === 'piece' || d.kind === 'cue');
+    assert.deepStrictEqual([n('coins'), n('diamonds')], [f.coins, f.diamonds], `${at}: coins and diamonds`);
+    for (const [id, k] of Object.entries(f.pieces ?? {})) assert.strictEqual(n('piece', id), k, `${at}: ${id} pieces`);
+    for (const [id, k] of Object.entries(f.cases ?? {})) assert.strictEqual(n('case', id), k, `${at}: ${id} cases`);
+    assert.deepStrictEqual(drops.filter(d => d.kind === 'wild').map(d => [d.rarity, d.n]), f.wild ? [f.wild] : [], `${at}: wild pieces`);
+    assert.deepStrictEqual(drops.filter(d => d.kind === 'cue').map(d => [d.id, d.n]), f.cue ? [[f.cue, 1]] : [], `${at}: its cue`);
+    assert.deepStrictEqual(cued.map(d => d.rarity), cued.map(d => J.cues[d.id].rarity), `${at}: a piece or a cue has its cue's rarity`);
+    assert.strictEqual(drops.length, Object.keys(f).filter(k => k !== 'chapterReward').reduce((a, k) => a + (typeof f[k] === 'object' && !Array.isArray(f[k]) ? Object.keys(f[k]).length : 1), 0), `${at}: nothing more`);
+  };
   for (const [c, ch] of CAREER.chapters.entries()) {
     assert.ok(ch.reward.length && ch.reward.every(d => d.n > 0), `chapter ${c + 1}: a reward`);
-    assert.strictEqual(ch.reward.find(d => d.kind === 'diamonds')?.n, K.chapters[c].reward.diamonds, `chapter ${c + 1}: the reward's diamonds`);
+    same(ch.reward, K.chapters[c].reward, `chapter ${c + 1}'s reward`);
     assert.deepStrictEqual(ch.stages.map(s => !!s.reward), [...Array(9).fill(false), true], `chapter ${c + 1}: the boss carries the chapter reward`);
     for (const [i, s] of ch.stages.entries()) {
       assert.ok(s.first.length && s.first.every(d => d.n > 0 && ['coins', 'diamonds', 'piece', 'wild', 'case', 'cue'].includes(d.kind)), `${c + 1}-${i + 1}: a first clear of known drops`);
       assert.ok(s.first.every(d => (d.kind !== 'piece' && d.kind !== 'cue') || CUE_IDS.includes(d.id)) && s.first.every(d => d.kind !== 'case' || CASES[d.case]), `${c + 1}-${i + 1}: its cues and cases exist`);
-      // every thing of the json's first clear is there, with its count
-      const f = K.chapters[c].stages[i].firstClear, n = (kind, key) => s.first.find(d => d.kind === kind && (!key || d.id === key || d.case === key))?.n;
-      assert.deepStrictEqual([n('coins'), n('diamonds')], [f.coins, f.diamonds], `${c + 1}-${i + 1}: coins and diamonds`);
-      for (const [id, k] of Object.entries(f.pieces ?? {})) assert.strictEqual(n('piece', id), k, `${c + 1}-${i + 1}: ${id} pieces`);
-      for (const [id, k] of Object.entries(f.cases ?? {})) assert.strictEqual(n('case', id), k, `${c + 1}-${i + 1}: ${id} cases`);
-      assert.deepStrictEqual(s.first.filter(d => d.kind === 'wild').map(d => [d.rarity, d.n]), f.wild ? [f.wild] : [], `${c + 1}-${i + 1}: wild pieces`);
-      assert.strictEqual(s.first.length, Object.keys(f).filter(k => k !== 'chapterReward').reduce((a, k) => a + (typeof f[k] === 'object' && !Array.isArray(f[k]) ? Object.keys(f[k]).length : 1), 0), `${c + 1}-${i + 1}: nothing more`);
+      same(s.first, K.chapters[c].stages[i].firstClear, `${c + 1}-${i + 1}`);
       // a match is a race, by its minutes; a solo, arcade or drill try has its own pay
       assert.strictEqual(['match', 'weight', 'boss'].includes(s.type), s.race >= 1, `${c + 1}-${i + 1}: a race only for a match`);
       assert.strictEqual(['solo', 'arcade', 'drill'].includes(s.type), !!s.tryPay, `${c + 1}-${i + 1}: a try pay only for a run`);
@@ -79,5 +85,6 @@ test('career: six chapters of ten typed stages, gates that rise, a free first ch
   assert.deepStrictEqual([CAREER.chapters[0].stages[0].race, CAREER.chapters[1].stages[9].race], [1, 2], 'a 7 minute match is one rack, a 13 minute boss a race to 2 (career.pay)');
   assert.deepStrictEqual(Object.keys(CAREER.meaning).sort(), ['arcade', 'boss', 'drill', 'match', 'solo', 'weight'], 'three star lines per stage type');
   assert.ok(Object.values(CAREER.meaning).every(m => m.length === 3 && m.every(Boolean)));
-  assert.deepStrictEqual([CAREER.star, CAREER.replayPay, CAREER.sitOut, CAREER.margin], [J.faucets.diamonds.careerStar, K.replayPay, { fails: K.sitOut.fails, boss: K.sitOut.boss }, { balls: 3, racks: 2 }], 'a star\'s diamonds, the replay share, the sit-out rule and the margin of star 3');
+  assert.deepStrictEqual(CAREER.meaning, K.stars.meaning, 'the star lines as the json words them');
+  assert.deepStrictEqual([CAREER.star, CAREER.replayPay, CAREER.sitOut, CAREER.freeTopRating, CAREER.margin], [J.faucets.diamonds.careerStar, K.replayPay, { fails: K.sitOut.fails, boss: K.sitOut.boss }, K.freeTopRating, { balls: 3, racks: 2 }], 'a star\'s diamonds, the replay share, the sit-out rule, the free tier\'s top rating and the margin of star 3');
 });

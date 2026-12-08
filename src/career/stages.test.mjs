@@ -25,6 +25,8 @@ test('chapter 1 holds no 9-ball and no rating above the free tier', () => {
   assert.ok(garage.length >= 2, 'chapter 1 has its two plain matches');
   for (const s of garage) {
     assert.strictEqual(s.play.game, 8, `${s.id}: 8-ball`);
+    assert.strictEqual(s.play.callAll, false, `${s.id}: calls the 8 only, as a new player's first match does`);
+    assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
     assert.ok(stage(s.id).rating <= CAREER.freeTopRating && stage(s.id).rating <= FREE_TIERS, `${s.id}: rated ${stage(s.id).rating}, over the free tier`);
   }
 });

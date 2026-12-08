@@ -904,6 +904,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([a.profile(), a.stash()], [p, s], 'memory is what the disk holds');
     const again = a.careerDone('garage-1', 3, PAY, 'house');
     eq(again.paid, half, 'the card gets the pay as paid: the replay\'s share');
+    eq([r.replay, again.replay], [false, true], 'and whether the try was a replay, for its pay row and Next');
     eq([again.saved, again.stars, again.first, again.drops, onDisk()[0].xp, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].pieces.house], [true, 0, false, [], 40 + half.xp, 20 + coins + half.coins, 2 * star, pieces], 'the same try again: the replay share of the pay (career.replayPay), no star and no first clear twice');
     const more = a.careerDone('garage-1', 7, PAY, 'house');
     eq([more.stars, onDisk()[1].diamonds, onDisk()[1].career.stars], [1, 3 * star, { 'garage-1': 7 }], 'the third star on a later try: its diamonds once');
@@ -935,6 +936,11 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([b.stash().career, b.stash().diamonds, b.profile().coins, b.profile().xp], [{ stars: { 'garage-1': 7 }, fails: {}, out: [] }, 1 + 3 * star, 5, 0], 'after the crash: the record and the diamonds are held and the match is not in play again; the coins and XP of that try are lost');
     const r = b.careerDone('garage-1', 7, PAY, 'house');
     eq([r.first, r.stars, r.drops, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].pieces.house], [false, 0, [], 5 + half.coins, 1 + 3 * star, pieces], 'the next try is a replay: nothing is paid twice'); }
+  { const { LEVELS } = await import('./economy.ts');
+    start({ xp: 1950, owned: ['house', 'ratchet'] }); const a = await app(), r = a.careerDone('garage-2', 0, { xp: 500, coins: 0 }); // level 7 to 8, where the Ratchet comes, owned already
+    eq([r.saved, onDisk()[1].pieces.ratchet > 0, /Ratchet \+\d+ piece/.test(r.pieces)], [true, true, true], 'a try that passes an owned cue\'s level pays that cue\'s pieces, as award does (levels.alreadyOwned)');
+    start({ coins: 5 }, { levels: { house: 10 }, meter: { house: 290 } }); const b = await app(), full = b.careerDone('garage-2', 0, { xp: 40, coins: 0 }, 'house'); // a play piece for a cue at level 10
+    eq([full.saved, onDisk()[0].coins, full.pieces], [true, 5 + LEVELS.maxedPieceCoins[0], `+${LEVELS.maxedPieceCoins[0]} coins for pieces`], 'a piece its cue cannot take is paid in coins, saved with the try'); }
   { const was = start({ coins: 5 }, { career: { live } }); disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); disk.set('stash.json', JSON.stringify({ ...was[1], wait: true }));
     const a = await app(), files = [disk.get('profile.json'), disk.get('stash.json')];
     eq([a.careerDone('garage-1', 7, PAY, 'house').saved, [disk.get('profile.json'), disk.get('stash.json')]], [false, files], 'a waiting stash: no pay and nothing written (as give)'); }

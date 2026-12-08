@@ -51,6 +51,8 @@ test('a failed try earns nothing but its pay and raises fails; a pass resets it'
   assert.deepStrictEqual([b.career.fails, b.career.stars, b.stars], [{ 'garage-1': 2 }, {}, 0], 'goals met without the win are no stars: star 1 is the pass');
   const c = tried({ ...b.career, out: ['garage-1', 'garage-2'] }, 'garage-1', 1, PAY);
   assert.deepStrictEqual([c.career.fails, c.career.out, c.first], [{}, ['garage-2'], true], 'the pass: fails start again, the stage is no longer sat out, and its first clear comes');
+  const d = tried({ ...NONE, fails: { 'garage-2': 3 } }, 'garage-1', 0, PAY);
+  assert.deepStrictEqual([d.career.fails, tried(d.career, 'garage-1', 1, PAY).career.fails], [{ 'garage-2': 3, 'garage-1': 1 }, { 'garage-2': 3 }], 'a try counts and resets its own stage only: the fails of the others stay');
 });
 
 test('a replay of a cleared stage pays the replay share, won or lost', () => {

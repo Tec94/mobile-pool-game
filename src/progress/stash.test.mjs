@@ -67,6 +67,8 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   eq(at({ career: { stars: { a: 0, b: 8, c: 2.5, d: '3', e: -1, f: 5, g: 6, h: 9, 'later-3': 3 } } }).stars, { f: 5, 'later-3': 3 }, 'stars: whole bits 1 to 7 with the pass, a later app\'s stage kept');
   eq(at({ career: { fails: { a: 0, b: -2, c: 2.9, d: 'x', e: 3 } } }).fails, { c: 2, e: 3 }, 'fails: whole counts over 0');
   eq(at({ career: { out: ['a', 7, null, 'b', 'a'] } }).out, ['a', 'b'], 'out: stage ids, each once');
+  const out = v => { try { return at({ career: { out: v } }).out; } catch (e) { return `threw ${e.name}`; } };
+  eq([out(7), out('ab'), out({ a: 1 }), out(true)], [[], [], [], []], 'out: a value that is no list reads as none, and never throws');
   eq([at({ career: { live: { id: 7, score: [0, 0] } } }).live, at({ career: { live: { id: 'a', score: [0] } } }).live, at({ career: { live: { id: 'a', score: [0, -1] } } }).live, at({ career: { live: 'x' } }).live, at({ career: { live: { id: 'a', score: [0.5, 0] } } }).live, at({ career: { live: { id: 'a', score: [2, 1] } } }).live],
     [undefined, undefined, undefined, undefined, undefined, { id: 'a', score: [2, 1] }], 'the match in play: a stage id and a score of two whole counts, else none');
   for (const bad of [null, 7, 'x', [1]]) eq(at({ career: bad }), EMPTY, `career ${JSON.stringify(bad)}: empty`);
