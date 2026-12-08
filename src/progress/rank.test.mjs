@@ -1,7 +1,7 @@
 // Run: npm test   (the quick-match rank, economy.json pay.rank: what a tier pays and what a match counts)
 import assert from 'node:assert';
 import test from 'node:test';
-import { CUT, quick, rankAfter, rankCut } from './rank.ts';
+import { CUT, quick, rankAfter, rankCut, rankNote } from './rank.ts';
 import { judge, newGame, newRec } from '../rules/rules.ts';
 import { readStash } from './stash.ts';
 import { settle, newLedger, shotPay } from './pay.ts';
@@ -65,6 +65,13 @@ test('Rank, counted losses: a rack the AI ends by potting the 8 (or the 9) legal
   const lost = { ...newLedger(), own: 4 }, pay = { tier: 4, won: false, early: false };
   eq([settle(lost, pay).match, settle(lost, { ...pay, cut: 1 }).match], [{ xp: 46, coins: 23 }, { xp: 46, coins: 23 }], 'a counted rack pays as today: a loss to Shark with 4 own balls potted, with the rule\'s x1 and with no rule');
   // No way to skip the AI's turn: the comment at useAiTurn's call site in GameScreen keeps #323's Skip out of quick match (the ticket takes a comment).
+});
+
+test('Rank, the results card: it names the cut of a match that paid', () => {
+  const note = m => rankNote({ cut: 0.7, foe: 'Hustler', rank: 4, pay: { xp: 7, coins: 3 }, ...m });
+  for (const part of [CUT, 'Hustler', 'rank 4']) assert(note({}).includes(part), `a cut match that paid: the line has "${part}": ${note({})}`);
+  eq([note({ cut: 1 }), note({ pay: { xp: 0, coins: 0 } })], ['', ''], 'no line for a match that is not cut, nor for a cut match that paid nothing');
+  assert(note({ pay: { xp: 0, coins: 2 } }) && note({ pay: { xp: 3, coins: 0 } }), 'coins alone or XP alone are a pay');
 });
 
 test('Rank, the modes: quick match against the AI only; 8-ball and 9-ball share one rank', () => {

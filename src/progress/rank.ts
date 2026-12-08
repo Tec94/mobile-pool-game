@@ -3,10 +3,13 @@
 // only when the AI ended the rack on its own shot, and a net of RANK.net moves the rank.
 import { RANK } from './economy.ts';
 import type { State } from '../rules/rules.ts';
+import type { Pay } from './pay.ts';
 import type { Stash } from './stash.ts';
 
 // What the setup and the results card say of a cut tier, e.g. -30%.
 export const CUT = `-${Math.round((1 - RANK.cut) * 100)}%`;
+// The results card's line on the cut (GameScreen): only when the match paid something, as a cut of nothing is noise.
+export const rankNote = (m: { cut: number; foe: string; rank: number; pay: Pay }) => (m.cut < 1 && (m.pay.xp || m.pay.coins) ? `Pays ${CUT}: ${m.foe} is under your rank ${m.rank}.` : '');
 // The rule plays in a quick match against the AI only (Game's ai, a tier or the Rival): not pass and play, a cup or
 // Career match, nor a live match (none has ai), nor an online queue's AI match (unrated).
 export const quick = (g: { ai?: number; unrated?: boolean }) => (g.ai ?? -1) >= 0 && !g.unrated;

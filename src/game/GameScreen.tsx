@@ -26,7 +26,7 @@ import { fits, type Snap } from '../tournament/snap';
 import { type TourMatch as TM } from '../tournament/match';
 import { DRAG, nearest, rollOut, swing, TAP_MS, tapAim, wrap } from '../shot/aim';
 import { award, awardLive, dayCase, featsDone, matchLeft, matchOpen, ownBonus, ownLevel, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone, stash } from '../progress';
-import { CUT, quick, rankAfter, rankCut } from '../progress/rank';
+import { quick, rankAfter, rankCut, rankNote } from '../progress/rank';
 import { topTier } from '../account/unlock';
 import { unlock } from '../account/device';
 import { shown, tenth } from '../progress/rival';
@@ -223,9 +223,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       if (net && score.current[s.winner] === race && !end.current) payLive(s);
       if (score.current[s.winner] === race && !net) {
       const pp = vs ? null : passPlayPay(dayKey(new Date()), s.early ? 'an early 8' : s.foul ? 'a foul' : ''); // the 8 down early, or the last shot a foul: three in a row, the 8 down or off the table on one
-      const x = payCut(); cutLine.current = x < 1 ? `Pays ${CUT}: ${names[1]} is under your rank ${stash().rank}.` : '';
+      const x = payCut();
       const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, cut: x, racks: score.current[0], bonus: ownBonus(own) }, chalk) // only an early 8 pays nothing
         : { match: pp!.pay, shots: { xp: 0, coins: 0 }, chalk: null, total: pp!.pay, note: pp!.note };
+      cutLine.current = rankNote({ cut: x, foe: names[1], rank: stash().rank, pay: r.total });
       // A tournament saves the result, then pays it (with any prize) marked in the profile: tour.done.
       if (tour) { const p = tour.prize(s.winner === 0); prize.current = p && (p.xp || p.coins) ? p : null; }
       // The feats of the match and the streak are saved before the pay; a cue they gave shows on the results card. An
