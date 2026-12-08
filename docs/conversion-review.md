@@ -109,7 +109,7 @@ IDs: `pw1066eb8c31b64373` (Slabs), `pw3ff66924fa984aea` (Loot case). The $119.99
 ## Decisions (Jack, 2026-12-08)
 
 1. **Success metric:** all four: first buyers, a higher conversion rate on web and mobile, total revenue, and proof that the $4.99 one-time unlock converts.
-2. **Where buying happens first:** web `/play/` via Web Billing first. This overrides recommendation 3: the landing keeps "Play free in browser" first on phones. Revisit if the iOS sales lead holds.
+2. **Where buying happens first:** web `/play/` via Web Billing first, so recommendation 3 is dropped. Today the landing already leads with "Play free now" on Android and desktop; on iPhone it leads with the App Store badge, with "Play in your browser" under it. That iPhone order stays until Jack says to flip it (the only sale so far came from the App Store).
 3. **RevenueCat Paywalls:** later. Keep the in-app paywall. **To do:** switch to RevenueCat Paywalls (option B, wiring above) once paywall views pass ~100 a week and the conversion rate is up, so copy and layout can be A/B tested from the dashboard.
 4. **Free slice and paywall timing:** open to change; price fixed. Do recommendation 1 (soft paywall after the first win) and read the numbers before tightening the web free slice.
 
