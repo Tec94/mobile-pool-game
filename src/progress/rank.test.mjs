@@ -28,8 +28,9 @@ test('Rank (pay.rank): a net of three counted wins moves it up and of three coun
   eq(end(at(4, 2), 3, true), at(4, 2), 'a cut win counts nothing');
   eq(end(at(4, -2), 3, false, true), at(4, -2), 'nor a cut loss');
   for (const r of [1, 2, 3, 4, 5, 6, 7]) for (const k of [1, 2, 3, 4, 5, 6]) assert(cut(r, k, FULL, false) <= 1, 'no tier ever pays more than x1');
-  const cutShots = shotPay({ pRef: 0.9, tier: 3, tour: cut(3, 4, FULL, false) }), cutMatch = settle(newLedger(), { tier: 3, won: true, early: false, tour: cut(3, 4, FULL, false) }).match;
+  const cutShots = shotPay({ pRef: 0.9, tier: 3, cut: cut(3, 4, FULL, false) }), cutMatch = settle(newLedger(), { tier: 3, won: true, early: false, cut: cut(3, 4, FULL, false) }).match;
   eq([cutShots, cutMatch], [{ xp: 7, coins: 3 }, { xp: 151, coins: 101 }], 'x0.7 on shots (10 and 4) and match pay (216 and 144) alike');
+  eq([shotPay({ pRef: 0.9, tier: 3, tour: 1.25, cut: 1 }), settle(newLedger(), { tier: 1.3, won: true, early: false, tour: 1.25, cut: 1 }).match], [{ xp: 13, coins: 5 }, { xp: 117, coins: 78 }], 'a cup match has its tour and no cut: it pays as before the rule');
   eq(CUT, '-30%', 'the setup mark, from the data');
 
   eq([APP, cut(2, 5, APP, false), cut(1, 5, APP, false)], [2, 1, 0.7], 'a web save at rank 5 in the app without the unlock: Regular, its top tier, pays in full');

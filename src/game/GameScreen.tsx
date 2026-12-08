@@ -137,10 +137,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
-  // A quick match's rank cut (rank.ts) rides as tour, on shots and match pay alike; the Rival is rated by its frozen tenth.
+  // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
   const ranks = quick({ ai, unrated }), top = topTier(unlock.full()), rated = () => (rival ? tenth(level.current) : ai + 1);
   const lean = () => (ranks ? cutOf(rated(), stash().rank, top, rival) : 1), leaned = useRef(''); // leaned = the results card's line on the cut
-  const ranked = net?.now().ranked, foe = (): Vs => (net ? online(friend, foePts(net.now()), stakes) : rival || tour ? { boss: level.current, tour: tour?.stakes ?? lean(), cue: own, level: lv } : { tier: ai + 1, cue: own, tour: lean(), level: lv });
+  const ranked = net?.now().ranked, foe = (): Vs => (net ? online(friend, foePts(net.now()), stakes) : rival || tour ? { boss: level.current, tour: tour?.stakes, cut: lean(), cue: own, level: lv } : { tier: ai + 1, cue: own, cut: lean(), level: lv });
   // The Whisper's Soft hands (tricks.ts): its uses this rack, the pull of the last strike, and whether the player's last shot used it.
   const snooker = useRef(false); // the player came to the table with no straight line to a ball they may hit (Escape Artist)
   const opened = () => { if (vs && !tour && !unrated && hustler(foe())) matchOpen(); }; // at a strike: the first one of a match marks it as in play (progress.ts matchOpen)
@@ -224,7 +224,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       if (score.current[s.winner] === race && !net) {
       const pp = vs ? null : passPlayPay(dayKey(new Date()), s.early ? 'an early 8' : s.foul ? 'a foul' : ''); // the 8 down early, or the last shot a foul: three in a row, the 8 down or off the table on one
       const x = lean(); leaned.current = x < 1 ? `Pays ${CUT}: rated a full tier or more under your rank, ${stash().rank}.` : '';
-      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour ? tour.stakes * race : x, racks: score.current[0], bonus: ownBonus(own) }, chalk) // only an early 8 pays nothing
+      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, cut: x, racks: score.current[0], bonus: ownBonus(own) }, chalk) // only an early 8 pays nothing
         : { match: pp!.pay, shots: { xp: 0, coins: 0 }, chalk: null, total: pp!.pay, note: pp!.note };
       // A tournament saves the result, then pays it (with any prize) marked in the profile: tour.done.
       if (tour) { const p = tour.prize(s.winner === 0); prize.current = p && (p.xp || p.coins) ? p : null; }

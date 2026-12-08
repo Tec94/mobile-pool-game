@@ -7,7 +7,9 @@ export interface Pay { xp: number; coins: number }
 export type ShotType = 'direct' | 'bank' | 'combo' | 'kick';
 // The opponent: an AI tier 1 Rookie to 6 Legend and 7, the Chinese Masters, or a boss and its rating. Neither = not an AI match, x1.
 // level = the cue's level, for its trick dials (cues.ts dial): left out (1) in every match not against the AI.
-export interface Vs { tier?: number; boss?: number; cue?: CueId; tour?: number; level?: number } // tour = a tournament round's multiplier (src/tournament/bracket.ts stakes), or a quick match's rank cut (rank.ts), after the x12 cap
+// tour = a tournament round's multiplier (src/tournament/bracket.ts stakes), after the x12 cap. cut = a quick match's rank
+// cut (rank.ts), 1 or under: x the shot pay after tour, and x the flat pays of the tricks, which tour never scales.
+export interface Vs { tier?: number; boss?: number; cue?: CueId; tour?: number; cut?: number; level?: number }
 export interface Pot extends Vs {
   pRef: number | null;  // the average player's chance to make the shot; null = a fluke (no matching candidate)
   type?: ShotType;
@@ -35,7 +37,7 @@ const show = (key: string, lv?: number) => dial('performative', `shotPay(): For 
 // The opponent's rating, on the scale of the tiers. Tricks that change pay and some feats need Hustler (3) or harder.
 export const rated = (v: Vs) => v.boss ?? v.tier ?? 0;
 export const hustler = (v: Vs) => rated(v) >= 3;
-const paid = (mult: number, tour = 1, cap = 12): Pay => ({ xp: Math.round(10 * Math.min(cap, mult) * tour), coins: Math.round(4 * Math.min(cap, mult) * tour) });
+const paid = (mult: number, { tour = 1, cut = 1 }: Vs, cap = 12): Pay => ({ xp: Math.round(10 * Math.min(cap, mult) * tour * cut), coins: Math.round(4 * Math.min(cap, mult) * tour * cut) });
 
 export function shotPay(p: Pot): Pay {
   if (p.foul || p.theirs) return { xp: 0, coins: 0 };
@@ -43,8 +45,8 @@ export function shotPay(p: Pot): Pay {
   const type = plain || p.hand ? 1 : TYPE[p.type ?? 'direct'];
   const usual = (p.hand ? Math.min(b, 1.5) : b) * type * (p.aura ? 1 + auraStep(p.level) * (p.aura - 1) : 1 + Math.min(0.7, 0.1 * (p.run ?? 0))) * vs(p);
   // For show: the type is what happened, so with ball in hand the 2 times is paid though the type's own bonus is not. A fluke and a break pot pay half. Up to 16 times a plain pot.
-  if (p.show) return !plain && (p.type ?? 'direct') !== 'direct' ? paid(show('"2 * usual"', p.level) * usual, p.tour, 16) : paid(Math.min(12, usual) * show('other pots "/ 2"', p.level), p.tour);
-  return paid(usual, p.tour, p.aura ? dial('aura', 'shotPay(): Aura cap 20', p.level) : 12); // the Aura's pay tops out at 20 times a plain pot (a dial)
+  if (p.show) return !plain && (p.type ?? 'direct') !== 'direct' ? paid(show('"2 * usual"', p.level) * usual, p, 16) : paid(Math.min(12, usual) * show('other pots "/ 2"', p.level), p);
+  return paid(usual, p, p.aura ? dial('aura', 'shotPay(): Aura cap 20', p.level) : 12); // the Aura's pay tops out at 20 times a plain pot (a dial)
 }
 
 // Safety pay (a safety pays as Tough, at most 2 a game) is planned: it needs the AI's reply, which src/game does not track yet.
@@ -54,13 +56,13 @@ export function shotPay(p: Pot): Pay {
 // or a win with a rack they did not run out (lucky), pays as against Legend, so losing is no way to farm.
 // A loss pays for the share of own balls potted; a loss by an early 8, a concede or a quit pays nothing.
 // shortcut: no break-and-run x2 (held in the design).
-export interface Match { tier: number; won: boolean; fouls: number; ownPotted?: number; early?: boolean; tour?: number; lucky?: boolean } // tour = a tournament match: its round's multiplier x the frames it takes to win (bracket.ts)
+export interface Match { tier: number; won: boolean; fouls: number; ownPotted?: number; early?: boolean; tour?: number; cut?: number; lucky?: boolean } // tour = a tournament match: its round's multiplier x the frames it takes to win (bracket.ts); cut = a quick match's rank cut (rank.ts)
 const MASTERS_WIN = 60; // a Masters win's factor where Legend's is 6
 export function matchPay(m: Match): Pay {
   if (!(m.tier > 0 && m.tier <= MASTERS)) throw new Error(`AI tier ${m.tier} is not over 0 and at most 7`); // a rating (Rival, tour) may be a tenth, as low as 0.5
   const k = m.won ? (m.fouls ? 1 : 1.2) : m.early ? 0 : Math.min(7, m.ownPotted ?? 0) / 7;
-  const [xp, coins] = m.won ? [60, 40] : [20, 10], f = m.tier < MASTERS ? m.tier : m.won && !m.lucky ? MASTERS_WIN : 6, t = m.tour ?? 1;
-  return { xp: Math.round(xp * f * k * t), coins: Math.round(coins * f * k * t) }; // this order, or a cup's pay moves by 1
+  const [xp, coins] = m.won ? [60, 40] : [20, 10], f = m.tier < MASTERS ? m.tier : m.won && !m.lucky ? MASTERS_WIN : 6, t = m.tour ?? 1, c = m.cut ?? 1;
+  return { xp: Math.round(xp * f * k * t * c), coins: Math.round(coins * f * k * t * c) }; // this order, or a cup's pay moves by 1
 }
 
 // An online match (#253) pays as one against Hustler (3, the mid tier) x1.5, on shots and match pay alike (tour); a
@@ -89,15 +91,15 @@ export interface Aura { run: number; owed: boolean }
 export const newLedger = (): Ledger => ({ shots: { xp: 0, coins: 0 }, run: 0, fouls: 0, own: 0 });
 const count = (l: Ledger, id: FeatId, n = 1) => { if (n) (l.feats ??= {})[id] = (l.feats[id] ?? 0) + n; };
 // p = what potPay gave: feats = the feats its pots count for; mine = the player's own balls potted to keep the turn
-// (none on the break). hard = the opponent is Hustler or harder; lost = this shot lost the rack.
-export function noteShot(l: Ledger, p: { pay: Pay; run: number; own: number; feats?: FeatId[]; mine?: number[]; held?: boolean }, foul: boolean, brkWin = false, hard = false, lost = false) {
+// (none on the break); cut = the rank cut of a held pay (Vs.cut). hard = the opponent is Hustler or harder; lost = this shot lost the rack.
+export function noteShot(l: Ledger, p: { pay: Pay; run: number; own: number; feats?: FeatId[]; mine?: number[]; held?: boolean; cut?: number }, foul: boolean, brkWin = false, hard = false, lost = false) {
   const to = p.held ? l.held ??= { xp: 0, coins: 0 } : l.shots;
   to.xp += p.pay.xp; to.coins += p.pay.coins; l.run = p.run; l.own += p.own; l.fouls += +foul;
   if (brkWin) l.brk = (l.brk ?? 0) + 1;
   for (const f of p.feats ?? []) count(l, f);
   const t = l.turn ??= { ids: [] }; t.ids.push(...(p.mine ?? []));
   if (hard && !t.hot && t.ids.length >= 7) { t.hot = true; count(l, 'heater'); }                               // Heater: 7 of your balls in one turn
-  if (hard && !t.pair && t.ids.includes(6) && t.ids.includes(7)) { t.pair = true; l.pairs = (l.pairs ?? 0) + 1; if (p.held) to.coins += 80; } // Thirteen: the 6 and the 7 in one turn. With the Six Seven each of the two is topped up from 27 to 67 coins
+  if (hard && !t.pair && t.ids.includes(6) && t.ids.includes(7)) { t.pair = true; l.pairs = (l.pairs ?? 0) + 1; if (p.held) to.coins += Math.round(80 * (p.cut ?? 1)); } // Thirteen: the 6 and the 7 in one turn. With the Six Seven each of the two is topped up from 27 to 67 coins, x the rank cut
   if (!p.run) delete l.turn; // the turn is over
   if (lost) { l.pairs = 0; delete l.held; }
 }
@@ -130,7 +132,7 @@ export interface Settled { match: Pay; shots: Pay; chalk: Pay | null; cue?: Pay;
 export const BREAK_ONLY = 'Won on the break: no match pay.', NOT_RUN = 'A rack was handed to you, or the 9 fell early: pays as a Legend win.', RAN_OUT = 'You finished every rack on your own shot: pays ×10.';
 // bonus = the percent XP and coins the player's cue levels add (levels.ts cueBonus) to the whole pay, floored: a match
 // against the AI only (levels.bonusRule), never matched, ranked or online play.
-export function settle(l: Ledger, m: { tier: number; won: boolean; early: boolean; tour?: number; racks?: number; bonus?: Pay }, chalk?: (won: boolean, match: Pay) => Pay): Settled {
+export function settle(l: Ledger, m: { tier: number; won: boolean; early: boolean; tour?: number; cut?: number; racks?: number; bonus?: Pay }, chalk?: (won: boolean, match: Pay) => Pay): Settled {
   const dry = m.won && !!m.racks && (l.brk ?? 0) >= m.racks;
   const match = dry ? { xp: 0, coins: 0 } : matchPay({ ...m, fouls: l.fouls, ownPotted: l.own, lucky: l.lucky }), x = chalk && !dry ? chalk(m.won, match) : null, c = x && (x.xp || x.coins) ? x : null;
   const sum = { xp: match.xp + l.shots.xp + (c?.xp ?? 0), coins: match.coins + l.shots.coins + (c?.coins ?? 0) };
