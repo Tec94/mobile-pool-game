@@ -47,7 +47,8 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
 export function Strip({ title, back, settings, extra }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode }) {
   const { land, side } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   const xp = <>
-    <Hatch share={need ? into / need : 1} style={land ? { width: 130 } : { flex: 1 }} />
+    {/* landscape: 130 pt, less where the row is short (the web's site chip beside the tabs), so the bar gives way before the level and the XP are cut */}
+    <Hatch share={need ? into / need : 1} style={[{ flex: 1 }, land && { maxWidth: 130 }]} />
     <Txt style={[styles.small, TYPE.num]}>{need ? `${into} / ${need} XP` : 'Top level'}</Txt>
   </>;
   return (
