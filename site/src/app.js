@@ -233,7 +233,7 @@ function frame(now) {
   for (const sc of scenes) if (sc.on) sc.tick(ms, sc);
   requestAnimationFrame(frame);
 }
-document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); // ball numbers drawn before the font came
+document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirty = true; }); // ball numbers drawn before the font came
 
 // ---- Hero: a break, again and again. With reduced motion it is a still rack. ----
 {
