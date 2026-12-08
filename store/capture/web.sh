@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the web copy for the store captures: scripts/qa-web.sh, plus changes to the COPY only (never the repo):
 # - src/game/GameScreen.tsx exposes the match (table, aim, tip, paint) on globalThis.__g so a script can lay out balls and aim.
-# - Home.tsx loses its Online button: online play is not in the App Store build. The header loses the web build's '‹ Site'.
+# - The header loses the web build's '‹ Site'.
 # - react-native-safe-area-context reads the safe area from ?ins=top,right,bottom,left (an iPhone's 62/34 pt).
 # Usage: store/capture/web.sh <scratch-dir>; serve <scratch-dir>/app/dist on port ${PORT:-8765}.
 set -euo pipefail
@@ -16,10 +16,6 @@ a = re.search(r'^  const tip = useRef\(tipStore\(\)\)\.current, \[sheet, setShee
 assert a, f + ' changed: put the __g line back after the line that makes tip and setSheet (grep tipStore in src/game)'
 # getters: dirty and paint come from useGameLoop, a few lines below
 s = s[:a.end()] + "  (globalThis as any).__g = { table, shot, tip, view, lay, redraw, setSheet, get dirty() { return dirty; }, get paint() { return paint; } };\n" + s[a.end():]
-open(f, 'w').write(s)
-f = 'src/ui/screens/Home.tsx'; s = open(f).read()
-s, n = re.subn(r'\n *<Slab paint=\{MODE\.online\}.*?</Slab>', '', s, flags=re.S)
-assert n == 1, f + ' changed: find the Online button on Home'
 open(f, 'w').write(s)
 f = 'src/ui/shell.tsx'; s = open(f).read(); a = "{Platform.OS === 'web' && <Chip onPress={() => location.assign('/')}"
 assert a in s, f + " changed: find the web build's way back to the site"
