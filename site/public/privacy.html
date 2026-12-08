@@ -18,19 +18,27 @@
 <header><a class="brand" href="/"><img src="/icon.png" alt="" width="36" height="36"> Runout</a></header>
 <main>
 <h1>Privacy</h1>
-<p class="when">Updated 6 December 2026</p>
+<p class="when">Updated 7 December 2026</p>
 
 <h2>The game</h2>
-<p>Runout: All about Pool is a free download on iPhone, Android and the web, with a one-time unlock. It has no login, no ads and no tracking, and it never asks for your name or email. The iPhone and Android apps have no analytics; the web version counts visits to its page and a few steps of play, as below.</p>
+<p>Runout: All about Pool is a free download on iPhone, Android and the web, with a one-time unlock. It has no ads and no tracking. You can play without an account: a name is asked only to play online, and an email address only if you choose to sign in with an emailed code. The iPhone and Android apps have no analytics; the web version counts visits to its page and a few steps of play, as below.</p>
 <p>Your settings, cues and progress are saved on your device (on the web, in this browser). Delete the app to delete them there. On first launch the game makes a random account id, 26 letters and numbers that say nothing about you. Settings &gt; Account shows it as your recovery key. Keep it private: anyone who has it can load your progress.</p>
 <p>The App Clip plays one match with no purchases, and iOS removes it and its data after a while if you do not use it.</p>
 <p>If you send a crash report or rate the app, Apple or Google handles that under its own privacy policy and shares only anonymous reports with us.</p>
 
 <h2>Cloud save</h2>
 <p>Only when you link a second device or buy the unlock does the game send your progress to our server on Cloudflare, under your random id, so it follows you between devices. That is your XP, coins, diamonds, cues, lessons, scenario stars, Daily Table and tournament results. Settings stay on each device. A link code works once and for 10 minutes. To stop abuse, the server counts requests per IP address for one minute.</p>
-<p>We keep the cloud save until you delete it. Settings &gt; Account &gt; Delete cloud save removes it and any link codes at once; your progress stays on the device. Deleting the app does not delete the cloud save, so delete it in the game first, or email <a href="mailto:support@runout.win">support@runout.win</a> with your recovery key.</p>
+<p>We keep the cloud save until you delete it. Settings &gt; Account &gt; Delete account removes it, any link codes and everything under Online play below at once; your progress stays on the device. Deleting the app does not delete the cloud save, so delete it in the game first, or email <a href="mailto:support@runout.win">support@runout.win</a> with your recovery key.</p>
 
-<p>If you allow notifications, the app sends our server your device's push token, kept under your random id and used only to tell you about friend invites and turn-by-turn games, through <a href="https://expo.dev/privacy">Expo</a>'s push service. Delete cloud save deletes it too; turning notifications off stops them.</p>
+<p>If you allow notifications, the app sends our server your device's push token, kept under your random id and used only to tell you about friend invites and turn-by-turn games, through <a href="https://expo.dev/privacy">Expo</a>'s push service. Delete account deletes it too; turning notifications off stops them.</p>
+
+<h2>Online play</h2>
+<p>Online play needs the unlock. Before you first play online the game asks you to accept the <a href="/terms">terms</a> and reads your age band (from your App Store or Google Play account, or from a birth year it asks once and does not keep). Our server then keeps, under your random id: a random public id and friend code, the display name you pick (never one for a player under 13, who gets a made-up name), the age band, the version of the terms you accepted and when you were last online, so friends can see it.</p>
+<p>It also keeps what online play needs to work: your friends and the players you block, your matches (players, rules and result) and turn-by-turn games, friend cups, ranked ratings, and your scores on the boards with the Daily Table days and scenarios behind them and your time zone offset. Chat lines pass through our server to the other player and are never stored. A report keeps who reported whom and when. For fair play, ranked matches keep statistics of your shots (how close each pot was to the middle of the pocket and how long you took to shoot), so a person can review players who look like they cheat. A ban keeps the banned id and the sign-in ids of its logins.</p>
+
+<h2>Sign-in</h2>
+<p>Signing in is optional, and not offered to players under 13. It lets you get your progress back on a new device. With Sign in with Apple or Google, we keep that provider's account id for you (and, for Apple, a token used only to revoke the sign-in when you delete your account). With an emailed code, we keep your email address as your sign-in, and send the 6-digit code through Cloudflare's email service; the code lasts 10 minutes. We never send you other email for a sign-in.</p>
+<p>Settings &gt; Account &gt; Delete account (or <a href="/delete">runout.win/delete</a>) deletes your online profile, friends, boards, sign-ins and cloud save at once. Your progress stays on the device.</p>
 
 <h2>Purchases</h2>
 <p>The unlock is sold by Apple (App Store), Google (Google Play) or, on the web, Stripe, and <a href="https://www.revenuecat.com/privacy">RevenueCat</a> handles it for us. When the game starts it gives RevenueCat your random id. RevenueCat keeps your purchase history and the device and store details its SDK sends, and tells the game if the unlock is yours. Your payment details go only to Apple, Google or Stripe. We keep no email address: on the web, Stripe sends the receipt.</p>
@@ -41,10 +49,10 @@
 <p>To be removed from the list, or to see what we hold about you, email <a href="mailto:support@runout.win">support@runout.win</a> from the address you signed up with and we will do it within 30 days.</p>
 
 <h2>Children</h2>
-<p>The game asks no one for personal details, children included: a cloud save holds only game progress under a random id. The waitlist is not meant for children under 13.</p>
+<p>Players under 13 play online with a made-up name, cannot type chat and cannot sign in, so the game keeps no name or email address for them: only game progress and online play under a random id, and their age band. The waitlist is not meant for children under 13.</p>
 
 <h2>Changes</h2>
-<p>If this changes, for example when online play arrives, we will update this page and the store privacy labels before the new version ships.</p>
+<p>If this changes, we will update this page and the store privacy labels before the new version ships.</p>
 </main>
 <footer><p><a href="/">Home</a> · <a href="/learn/">Learn</a> · <a href="/support">Support</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p></footer>
 </body>
