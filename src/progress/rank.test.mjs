@@ -36,6 +36,8 @@ test('Rank (pay.rank): a net of three counted wins moves it up and of three coun
   eq(end(at(2, 2), 2, true, false, APP), at(2, 3), 'the rank never passes the top tier the player can pick');
   for (const r of [1, 2]) eq(cut(r, 2, APP, false), cut(r, 2, FULL, false), `buying the unlock at rank 2: tier ${r} pays the same`);
   eq(end(at(2, 3), 3, true), at(3, 0), 'and the rank climbs from there by wins');
+  eq([end(at(2, 3), 1, true), end(at(2, 3), 3, false, false), end(at(3, -3), 1, true)], [at(2, 3), at(2, 3), at(3, -3)], 'a match that counts nothing (a cut win, a rack the player ended) moves no rank, also from a net held at 3 before the unlock');
+  eq(end(at(2, 3), 3, false, true), at(2, 2), 'only a counted match moves it: a counted loss takes one from the held net');
 });
 
 test('Rank, the Rival: rated by its tenth, and never protected as a tier', () => {

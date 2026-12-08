@@ -18,8 +18,10 @@ export const cut = (rating: number, rank: number, top: number, rival: boolean) =
 export const aiEnded = (shooter: number) => shooter === 1;
 // The stash after a finished quick match: theirs = it was lost on the AI's own shot (aiEnded). A cut match, or a loss the
 // player's own shot gave away, counts nothing. The rank never rises past top, and where it cannot move the net is held.
+// Only a counted match moves the rank: a net held at the top (or read from a save) waits for one when the unlock raises top.
 export function ranked(s: Stash, m: { rating: number; rival: boolean; top: number; won: boolean; theirs: boolean }): Stash {
   const n = cut(m.rating, s.rank, m.top, m.rival) < 1 ? 0 : m.won ? 1 : m.theirs ? -1 : 0;
+  if (!n) return s;
   let rank = s.rank, net = s.rankNet + n;
   if (net >= RANK.net) { if (rank < Math.min(RANK.max, m.top)) { rank++; net = 0; } else net = RANK.net; }
   else if (net <= -RANK.net) { if (rank > RANK.min) { rank--; net = 0; } else net = -RANK.net; }
