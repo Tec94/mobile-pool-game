@@ -208,7 +208,7 @@ function stroke(v, table, shot, power, hit) {
       if (!struck) {
         struck = true; hit(); v.puff = { x: c.x, y: c.y, age: 0 };
         // The table takes the hit: a short shove along the shot that springs back.
-        if (!calm) { const k = (4 + 6 * power) * Math.min(1.2, table.felt.clientWidth / 400); for (const el of [table.canvas, table.felt]) el.animate([{ translate: `${Math.cos(shot.ang) * k}px ${-Math.sin(shot.ang) * k}px` }, { translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(.2,1.8,.4,1)' }); }
+        if (!calm) { const k = (4 + 6 * power) * Math.min(1.2, table.felt.clientWidth / 400); for (const el of [table.canvas, table.felt]) el.animate([{ translate: `${Math.cos(shot.ang) * k}px ${-Math.sin(shot.ang) * k}px` }, { translate: '0 0' }], { duration: 260, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
       }
       const q = t - T1 - HOLD - T2; v.puff.age = q;
       c.back = -through * (1 - (1 - Math.min(1, q / 140)) ** 3) + spring * Math.sin(Math.min(1, q / 180) * Math.PI);
