@@ -22,7 +22,7 @@ test('Rank (pay.rank): a net of three counted wins moves it up and of three coun
   s = end(at(4, -2), 4, false, true); eq([s.rank, s.rankNet], [3, 0], 'a third counted loss: down one');
   eq([end(at(3, 1), 4, false, true).rankNet, end(at(3, -1), 4, true).rankNet], [0, 0], 'a win and a counted loss cancel');
   eq([end(at(1, -2), 1, false, true).rankNet, end(at(1, -3), 1, false, true)], [-3, at(1, -3)], 'rank 1: held, the net at -3');
-  eq(end(at(6, 2), 7, true), at(6, 3), 'rank 6: held, the net at +3');
+  eq([end(at(6, 2), 7, true), end(at(6, 3), 7, true)], [at(6, 3), at(6, 3)], 'rank 6: held, the net at +3, and one more win leaves it there');
 
   eq([cut(3, 4, FULL, false), cut(4, 4, FULL, false), cut(5, 4, FULL, false), cut(1, 4, FULL, false)], [0.7, 1, 1, 0.7], 'rank 4: Hustler and under pay x0.7, Shark and over x1');
   eq(end(at(4, 2), 3, true), at(4, 2), 'a cut win counts nothing');
@@ -60,10 +60,11 @@ test('Rank, counted losses: a rack the AI ends by potting the 8 (or the 9) legal
   assert.strictEqual(over(fouled, newRec()), s, 'so the shooter is read before the ruling: the player ended it, it counts nothing');
   const eight = { ...newGame(8), phase: 'play', hand: false }, pot8 = { ...newRec(), first: 1, pots: [{ id: 8, pocket: 0 }] };
   eq([judge(eight, pot8).winner, over(eight, pot8)], [1, s], 'the player pots the 8 early: their own shot lost it, the same stash');
-  eq([end(s, 4, true).rankNet, end(s, 2, true)], [2, s], 'a win counts however the rack ended (the AI\'s early 8 or its foul on the 8), unless cut');
+  eq([end(s, 4, true).rankNet, end(s, 4, true, true).rankNet, over({ ...eight, turn: 1 }, pot8).rankNet, end(s, 2, true)], [2, 2, 2, s], 'a win counts however the rack ended (the player\'s shot, or the AI\'s own: its early 8 or its foul on the 8), unless cut');
   assert.strictEqual(end(s, 4, false, false), s, 'the player\'s own shot lost the rack (early 8, a foul on the 8, the 8 off or in the wrong pocket, three fouls): the same stash');
   // A concede and a quit never reach ranked: quick match has no concede, and Leave match pays nothing and saves no rank (GameScreen).
-  const pay = { tier: 4, won: false, early: true }; eq(settle(newLedger(), pay).match, settle(newLedger(), { ...pay, tour: 1 }).match, 'a counted rack pays as today');
+  const lost = { ...newLedger(), own: 4 }, pay = { tier: 4, won: false, early: false };
+  eq([settle(lost, pay).match, settle(lost, { ...pay, cut: 1 }).match], [{ xp: 46, coins: 23 }, { xp: 46, coins: 23 }], 'a counted rack pays as today: a loss to Shark with 4 own balls potted, with the rule\'s x1 and with no rule');
   const src = ['../game/GameScreen.tsx', '../game/useAiTurn.ts', '../ui/MatchHud.tsx'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   assert(!/label=\{?["'`]Skip/i.test(src), 'no Skip key on the quick-match table (#323 adds one for Career only)');
 });
