@@ -37,6 +37,7 @@ import { RIVAL, type Settings } from '../settings/settings';
 import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
+import { theirsLeft } from '../career/progress';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
@@ -236,7 +237,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       dayGot.current = vs && dayCase(dayKey(new Date()), s.winner === 1 && s.early); // a finished match against the AI, won or lost
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
-      if (rival) { const lose = 1 - s.winner, left = s.solids < 0 ? 7 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === lose)).length, r2 = rivalDone(game, s.winner === 0, left, set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
+      if (rival) { const r2 = rivalDone(game, s.winner === 0, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(s.winner === 0);
     } }
     if (s.phase === 'break') { table.current = live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; clearTimeout(hold.current.timer); tr.rack(pick); }

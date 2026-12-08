@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { chapterOpen, chapterStars, idOf, matchStars, next, payable, picked, place, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { chapterOpen, chapterStars, dropWords, gateStars, idOf, matchStars, next, payable, picked, place, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -75,6 +75,7 @@ test('a chapter opens at its gate, on the stars of the chapters before it', () =
   assert.strictEqual(chapterStars(at(gate), 0), gate); assert.strictEqual(chapterStars(at(gate - 1), 0), gate - 1);
   assert.deepStrictEqual([chapterOpen(NONE, 0), chapterOpen(at(gate - 1), 1), chapterOpen(at(gate), 1)], [true, false, true], `chapter 2 at ${gate} stars, not one fewer`);
   assert.strictEqual(chapterOpen({ ...NONE, stars: { [idOf(1, 0)]: 7, [idOf(1, 1)]: 7, [idOf(1, 2)]: 7, [idOf(1, 3)]: 7, [idOf(1, 4)]: 7 } }, 1), false, 'its own stars do not open it');
+  assert.deepStrictEqual([gateStars(at(gate - 1), 1), gateStars(full(2), 2), gateStars(full(2), 1), gateStars(full(2), 0)], [gate - 1, 60, 30, 0], 'the stars that count for a gate: every chapter before it, not its own');
   assert.strictEqual(stageOpen(at(gate - 1), 1, 0), false, 'no stage of a shut chapter is open'); assert.strictEqual(stageOpen(at(gate), 1, 0), true);
   assert.deepStrictEqual(CAREER.chapters.map((_, c) => chapterOpen(full(c), c)), Array(6).fill(true), 'every chapter opens with the ones before it at three stars');
   assert.deepStrictEqual(next(full(1)), { c: 1, n: 0 }, 'chapter 1 done: the next stage is chapter 2\'s first');
@@ -97,6 +98,7 @@ test('the opponent\'s balls left: their group still on the table, 7 while the ta
   assert.strictEqual(theirsLeft(0, [8, 9, 10]), 2, 'the player has the solids: the stripes are theirs');
   assert.strictEqual(theirsLeft(1, [1, 2, 3, 8, 9]), 3, 'the opponent has the solids');
   assert.strictEqual(theirsLeft(0, [1, 2, 8]), 0, 'none of theirs left');
+  assert.deepStrictEqual([theirsLeft(0, [1, 2, 8, 9], 0), theirsLeft(1, [1, 2, 8, 9], 0), theirsLeft(-1, [1], 0)], [2, 1, 7], 'the player\'s own, for a match the player lost (the Rival\'s rating)');
 });
 
 test('no stage starts while the stash waits for its first pull: its try could not be paid', () => {
@@ -138,4 +140,10 @@ test('a stage is behind the unlock when its chapter is not in the free slice', (
   assert.deepStrictEqual(CAREER.chapters.map((_, c) => locked(wallOf({ c }), false)), [false, true, true, true, true, true], 'chapter 1 plays in a locked build; chapters 2 to 6 open the paywall');
   assert.strictEqual(locked(wallOf(stage('garage-9')), false), false, 'a stage is gated by its own chapter');
   assert.deepStrictEqual(CAREER.chapters.map((_, c) => locked(wallOf({ c }), true)), Array(6).fill(false), 'the full game: every chapter');
+});
+
+test('a drop in words: a count and what it counts, or a cue by its name', () => {
+  assert.deepStrictEqual([{ kind: 'coins', n: 100 }, { kind: 'diamonds', n: 1 }, { kind: 'piece', id: 'house', n: 6, rarity: 0 }, { kind: 'piece', id: 'house', n: 1, rarity: 0 }, { kind: 'wild', rarity: 2, n: 3 }, { kind: 'case', case: 'tour', n: 1 }, { kind: 'cue', id: 'house', n: 1, rarity: 0 }].map(d => dropWords(d)),
+    ['100 coins', '1 diamond', '6 House Cue pieces', '1 House Cue piece', '3 wild Epic pieces', '1 Tour Case', 'the House Cue']);
+  assert.deepStrictEqual([{ kind: 'coins', n: 100 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'cue', id: 'house', n: 1, rarity: 0 }].map(d => dropWords(d, '+')), ['+100 coins', '+1 Soft Case', 'the House Cue'], 'on the results a count has its sign; a cue has none');
 });

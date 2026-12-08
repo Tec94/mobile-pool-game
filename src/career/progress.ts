@@ -3,11 +3,13 @@
 // the chapters before it; a try pays its pay, each new star's diamonds once and, with the first pass, the first clear.
 // The numbers are the generated CAREER (economy.ts). progress.ts careerDone saves what tried() gives. What starts a
 // stage and what judges its try are here too (payable, wallOf, picked, stageResult), so the app's glue only calls them.
-import { CAREER } from '../progress/economy.ts';
+import { CUES } from '../progress/cues.ts';
+import { CAREER, CASES } from '../progress/economy.ts';
 import type { Drop } from '../progress/loot.ts';
 import type { Pay } from '../progress/pay.ts';
 import type { Career } from '../progress/stash.ts';
 import { starCount } from '../scenarios/scenarios.ts';
+import { RARITY } from '../theme.ts';
 import type { MatchPlay } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
@@ -19,8 +21,10 @@ export function place(id: string): { c: number; n: number } | null {
 }
 const ids = (c: number) => CAREER.chapters[c].stages.map((_, n) => idOf(c, n));
 export const chapterStars = (k: Career, c: number) => ids(c).reduce((a, id) => a + starCount(k.stars[id]), 0);
+// The stars that count for chapter c's gate: those of the chapters before it.
+export const gateStars = (k: Career, c: number) => CAREER.chapters.slice(0, c).reduce((a, _, b) => a + chapterStars(k, b), 0);
 // A chapter opens on its star count alone (career.gate): the stars of the chapters before it, its boss or not.
-export const chapterOpen = (k: Career, c: number) => CAREER.chapters.slice(0, c).reduce((a, _, b) => a + chapterStars(k, b), 0) >= CAREER.chapters[c].gate;
+export const chapterOpen = (k: Career, c: number) => gateStars(k, c) >= CAREER.chapters[c].gate;
 // Passed = cleared (bit 1), or sat out (career.sitOut): the next stage opens either way.
 const passed = (k: Career, id: string) => !!((k.stars[id] ?? 0) & 1) || k.out.includes(id);
 export const stageOpen = (k: Career, c: number, n: number) => chapterOpen(k, c) && ids(c).slice(0, n).every(id => passed(k, id));
@@ -55,13 +59,22 @@ export function tried(k: Career, id: string, bits: number, pay: Pay) {
   };
 }
 
+// A drop of a first clear or a chapter reward in words, for the results' rows and the Career screen's labels: a count
+// and what it counts, or a cue by its name. sign = what goes before the count ('+' on the results).
+export function dropWords(d: Drop, sign = '') {
+  const some = (one: string) => `${sign}${d.n} ${one}${d.n === 1 ? '' : 's'}`;
+  return d.kind === 'piece' ? some(`${CUES[d.id!].name} piece`) : d.kind === 'wild' ? some(`wild ${RARITY[d.rarity!].name} piece`)
+    : d.kind === 'case' ? `${sign}${d.n} ${CASES[d.case!].name}` : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.kind.replace(/s$/, ''));
+}
+
 // A match stage's bits (career.stars.meaning.match): the win; the win with the stage's themed goal; the win by the
 // margin: in a race to 1, the opponent's balls left on the table, in a longer race the racks ahead.
 export const matchStars = (race: number, r: { won: boolean; goal: boolean; left: number; ahead: number }) =>
   !r.won ? 0 : 1 | (r.goal ? 2 : 0) | ((race === 1 ? r.left >= CAREER.margin.balls : r.ahead >= CAREER.margin.racks) ? 4 : 0);
 // The opponent's balls left on an 8-ball table, for the margin: solids = who has balls 1 to 7 (rules.ts State.solids: the
-// player is 0, -1 = the table is open, where all 7 count), on = the object balls still on the table.
-export const theirsLeft = (solids: number, on: number[]) => (solids < 0 ? 7 : on.filter(id => id !== 8 && (id < 8) === (solids === 1)).length);
+// player is 0, -1 = the table is open, where all 7 count), on = the object balls still on the table. who = whose balls:
+// the opponent's, or the loser's for the Rival's rating (GameScreen.tsx).
+export const theirsLeft = (solids: number, on: number[], who = 1) => (solids < 0 ? 7 : on.filter(id => id !== 8 && (id < 8) === (solids === who)).length);
 // The stars of a try of a match stage (useCareerMatch.ts), from the table as Game holds it when the match ends. score =
 // the racks won, the player's first: the try is won when the player has the race, so a forfeit, whose score is short of
 // it, is a failed try. t = the balls after the last shot, the rules before its ruling goes on (it changes no group), and

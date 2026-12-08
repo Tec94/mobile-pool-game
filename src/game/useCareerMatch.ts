@@ -5,16 +5,14 @@
 // A Career match is never a quick match: Game's ai stays -1 and the match is its `tour`, so the quick-match rank rule
 // (#316, rank.quick) does not count it, and it is no part of the Unbeaten streak's open match (progress.ts matchOpen).
 import { useRef } from 'react';
-import { stageResult } from '../career/progress';
+import { dropWords, stageResult } from '../career/progress';
 import type { Stage } from '../career/stages';
 import type { Ball } from '../physics/engine';
 import type { careerDone } from '../progress';
-import { CUES, type CueId } from '../progress/cues';
-import { CAREER, CASES } from '../progress/economy';
-import type { Drop } from '../progress/loot';
+import type { CueId } from '../progress/cues';
+import { CAREER } from '../progress/economy';
 import type { Ledger, Pay, Settled } from '../progress/pay';
 import type { State } from '../rules/rules';
-import { RARITY } from '../theme';
 import type { Live } from '../tournament/bracket';
 import type { PayLines } from '../ui/MatchHud';
 import type { TourMatch } from './GameScreen';
@@ -26,11 +24,6 @@ export interface CareerMatch { stage: Stage; live: Live | null; save: (l: Live) 
 // The table as Game holds it when a match ends: the balls after the last shot, the rules before its ruling goes on, the
 // ledger with that shot noted, and the cue in play.
 type Seen = () => { B: Ball[]; ids: number[]; rules: State; ledger: Ledger; cue: CueId };
-
-const some = (n: number, one: string) => `+${n} ${one}${n > 1 ? 's' : ''}`;
-// A first clear's drop in words, for its plain row of the results (the drops row comes with #314).
-const said = (d: Drop) => (d.kind === 'piece' ? some(d.n, `${CUES[d.id!].name} piece`) : d.kind === 'wild' ? some(d.n, `wild ${RARITY[d.rarity!].name} piece`)
-  : d.kind === 'case' ? `+${d.n} ${CASES[d.case!].name}` : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.n, d.kind.replace(/s$/, '')));
 
 export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | undefined, seen: Seen) {
   const end = useRef<{ bits: number; paid: Paid } | null>(null), kept = useRef(!!c?.live); // the try that just ended, for the results; kept = the match in play is in the stash, as of its last strike
@@ -52,9 +45,9 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   // The pay rows of the try as it was paid: a replay's share on one row, else the match's own rows.
   const lines = (r: Settled): PayLines | undefined => (!p ? undefined : p.replay ? { rows: [{ label: 'Replay, half pay', ...p.paid }], total: p.paid }
     : { rows: [{ label: won ? 'Match win' : 'Match', ...r.match }, { label: 'Shots', ...r.shots }, ...(r.cue ? [{ label: 'Cue level', ...r.cue }] : [])], total: r.total });
-  // What the try gave beside its pay, as plain rows: each new star's diamonds, and the first clear (with a boss, the chapter reward).
-  const clear = p?.first ? [...st.first, ...(st.reward ? CAREER.chapters[st.c].reward : [])].map(said).join(', ') : '';
-  const notes = !p?.saved ? [] : [p.stars && `${p.stars > 1 ? `${p.stars} new stars` : 'A new star'}: ${some(p.stars * CAREER.star, 'diamond')}`, clear && `First clear: ${clear}`].filter((t): t is string => !!t);
+  // What the try gave beside its pay, as plain rows (the drops row comes with #314): each new star's diamonds, and the first clear (with a boss, the chapter reward).
+  const clear = p?.first ? [...st.first, ...(st.reward ? CAREER.chapters[st.c].reward : [])].map(d => dropWords(d, '+')).join(', ') : '';
+  const notes = !p?.saved ? [] : [p.stars && `${p.stars > 1 ? `${p.stars} new stars` : 'A new star'}: ${dropWords({ kind: 'diamonds', n: p.stars * CAREER.star }, '+')}`, clear && `First clear: ${clear}`].filter((t): t is string => !!t);
   return {
     tour,
     // For the results: cleared = the stage is passed, so Next goes on; bits = this try's stars; saved = the try is paid and

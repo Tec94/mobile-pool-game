@@ -5,15 +5,15 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
-import { chapterOpen, chapterStars, idOf, next, payable, picked, place, stageOpen } from '../../career/progress';
+import { chapterOpen, chapterStars, dropWords, gateStars, idOf, next, payable, picked, place, stageOpen } from '../../career/progress';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS } from '../../career/tells';
 import { stash } from '../../progress';
 import { CUES } from '../../progress/cues';
-import { CAREER, CASES } from '../../progress/economy';
+import { CAREER } from '../../progress/economy';
 import type { Drop } from '../../progress/loot';
 import { starCount } from '../../scenarios/scenarios';
-import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
+import { C, CREAM, DARK, FONT } from '../../theme';
 import { Star, StarLines, Stars, TypeMark } from '../CareerMarks';
 import { Glyph } from '../Glyph';
 import { CaseArt, Mark, Piece } from '../loot/icons';
@@ -26,11 +26,10 @@ const SYNC = 'Syncing your save: stages wait for the cloud save.'; // as Cues na
 
 // What a first clear or a chapter reward gives, as small chips: the mark, then the count.
 function Drops({ drops, dim }: { drops: Drop[]; dim?: boolean }) {
-  const name = (d: Drop) => (d.kind === 'piece' ? `${d.n} ${CUES[d.id!].name} pieces` : d.kind === 'wild' ? `${d.n} wild ${RARITY[d.rarity!].name} pieces` : d.kind === 'case' ? `${d.n} ${CASES[d.case!].name}` : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : `${d.n} ${d.kind}`);
   return (
     <View style={[styles.drops, dim && { opacity: 0.5 }]}>
       {drops.map((d, i) => (
-        <View key={i} style={styles.drop} accessible accessibilityRole="text" accessibilityLabel={name(d)}>
+        <View key={i} style={styles.drop} accessible accessibilityRole="text" accessibilityLabel={dropWords(d)}>
           {d.kind === 'case' ? <CaseArt id={d.case!} size={30} /> : d.kind === 'coins' ? <Mark id="coin" size={14} /> : d.kind === 'diamonds' ? <Mark id="diamond" size={14} /> : <Piece size={14} rarity={d.kind === 'wild' ? d.rarity : undefined} />}
           <Txt style={styles.dropText}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'coins' || d.kind === 'diamonds' ? d.n : `×${d.n}`}</Txt>
         </View>
@@ -50,7 +49,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // Opens on the match in play, else on the next stage to play.
   const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || { c: 0, n: 0 });
   const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
-  const before = CAREER.chapters.slice(0, c).reduce((a, _, b) => a + chapterStars(k, b), 0); // the stars that count for this chapter's gate
+  const before = gateStars(k, c);
   const paid = locked({ chapter: c }, full), open = chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
   // A chapter opens on its furthest open stage.
   const pick = (to: number) => { if (to !== c) feel(Haptics.selectionAsync); setAt({ c: to, n: Math.max(0, CAREER.chapters[to].stages.findLastIndex((_, i) => stageOpen(k, to, i))) }); };
