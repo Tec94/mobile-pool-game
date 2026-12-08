@@ -53,6 +53,27 @@ function sphere(ctx, id, m, x, y, rad, a, dpr) {
   ctx.globalAlpha = 1;
 }
 
+// A cue drawn once for each size, lying along x from its tip, and replayed every frame: a cue is some hundreds of
+// shapes (the app records Skia pictures for the same reason: render/cues/index.ts tablePics). flip = mirrored across
+// its length, as the table draws a cue that points left, so its lit edge stays up.
+const pics = new Map(), EDGE = 0.05; // metres of room around the cue for what hangs off it
+function cuePic(name, S, flip, dpr) {
+  const key = `${name} ${S} ${flip} ${dpr}`; if (pics.has(key)) return pics.get(key);
+  const art = ALL.find(c => c.name === name), x = EDGE * S, y = EDGE * S, w = (LENGTH + (art.tail || 0) + 2 * EDGE) * S, h = 2 * EDGE * S;
+  const draw = shade => {
+    const cv = document.createElement('canvas'), g2 = cv.getContext('2d'); cv.width = Math.ceil(w * dpr); cv.height = Math.ceil(h * dpr);
+    g2.fillText = (str, tx, ty, px) => { g2.font = `800 ${px}px "Bricolage Grotesque", sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle'; CanvasRenderingContext2D.prototype.fillText.call(g2, str, tx, ty); }; // the drawings ask for text as (str, x, y, px), as the app's canvas does
+    g2.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
+    const g = G(g2, art, S, 1, 1.3, 0, 0, flip); // 1.3 s: the time every still picture of a cue is drawn at
+    if (shade) { g.body(); g2.fillStyle = 'rgba(6,18,15,0.45)'; g2.fill(); if (art.silhouette) { art.silhouette(g); g2.fill(); } }
+    else { art.under?.(g); g2.save(); g.body(); g2.clip(); art.paint(g); g2.restore(); art.over?.(g); }
+    return cv;
+  };
+  const p = { cue: draw(false), shade: draw(true), x, y };
+  if (pics.size > 24) pics.clear(); // a resize makes a new size: the old ones go
+  pics.set(key, p); return p;
+}
+
 // A table on two canvases: `felt` holds the empty table, `top` the balls, the guide and the cue. They are two so that
 // a page can put type between them, printed on the cloth with the balls rolling over it.
 function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres the top canvas runs past the table on each side, so a cue can leave it // least = the smallest a ball is drawn, in px across: on a phone-sized table the balls are drawn larger than life so the eye can follow them
@@ -133,21 +154,17 @@ function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres the top c
     ctx.globalAlpha = 1;
   }
 
-  // The cue, as stick in the app's render/cue.ts, but 0.7 m long (0.48 m looks stubby on a table this wide). c = { x, y, ang, elev, back, a }: (x, y) = the ball it
-  // strikes, back = metres from the ball's edge to the tip (negative = through where the ball was). A raised cue is
-  // seen from above, so it is shorter by cos(elev), and its shadow falls further from it the higher the butt is.
+  // The cue, as drawCue in the app's render/cue.ts with a cue's art (render/cues/art.ts): 1.10 m from its tip, life-size
+  // across (K = 1), its shadow 2 px down and right on the screen. c = { x, y, ang, elev, back, a, art }: (x, y) = the
+  // ball it strikes, back = metres from the ball's edge to the tip (negative = through where the ball was), art = the
+  // cue's name. A raised cue is seen from above, so it is shorter by cos(elev), and its shadow falls further from it.
   function drawCue(c) {
-    const ux = Math.cos(c.ang), uy = Math.sin(c.ang), gap = P.R + 0.0015 + c.back, len = 0.7 * Math.max(0.6, Math.cos(c.elev));
-    const ax = X(c.x - ux * gap), ay = Y(c.y - uy * gap), bx = X(c.x - ux * (gap + len)), by = Y(c.y - uy * (gap + len));
-    const fat = Math.sqrt(Math.max(1, least / 2 / (P.R * s))), w0 = Math.max(2, 0.012 * s * fat), w1 = Math.max(3, 0.026 * s * fat), // a thicker cue for the larger balls
-      px = -(by - ay), py = bx - ax, n = Math.hypot(px, py), h = Math.sin(c.elev) * 0.7 * s;
-    const quad = (f, t, col, ox, oy) => {
-      const at = (q, side) => { const hw = side * (w0 + (w1 - w0) * q) / 2, o = q * h * 0.45 / (P.R * s); return [ax + (bx - ax) * q + px / n * hw + ox * (1 + o), ay + (by - ay) * q + py / n * hw + oy * (1 + o)]; };
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(...at(f, 1)); ctx.lineTo(...at(t, 1)); ctx.lineTo(...at(t, -1)); ctx.lineTo(...at(f, -1)); ctx.fill();
-    };
-    ctx.globalAlpha = 0.4 * c.a; quad(0, 1, C.shade, 0.28 * P.R * s, 0.36 * P.R * s);
-    ctx.globalAlpha = c.a;
-    for (const [f, t, col] of [[0.6, 1, C.ink], [0.035, 0.6, C.frame], [0.015, 0.035, C.white], [0, 0.015, C.accent]]) quad(f, t, col, 0, 0);
+    const ux = Math.cos(c.ang), uy = Math.sin(c.ang), gap = P.R + 0.0015 + c.back, turn = Math.atan2(uy, -ux), flip = Math.cos(turn) < 0; // turn: the tip to the butt on the screen (y down)
+    const p = cuePic(c.art || 'House Cue', s, flip, dpr), off = 2 + 0.12 * s * Math.sin(c.elev);
+    for (const [img, d] of [[p.shade, off], [p.cue, 0]]) {
+      ctx.save(); ctx.translate(X(c.x - ux * gap) + d, Y(c.y - uy * gap) + d); ctx.rotate(turn); ctx.scale(Math.max(0.6, Math.cos(c.elev)), flip ? -1 : 1);
+      ctx.globalAlpha = c.a; ctx.drawImage(img, -p.x, -p.y, img.width / dpr, img.height / dpr); ctx.restore();
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -165,7 +182,7 @@ function makeTable(top, felt, most = 0, bleed = 0) { // bleed = metres the top c
     }
     if (v.cue && v.cue.a > 0) drawCue(v.cue);
   }
-  const toTable = e => { const q = top.getBoundingClientRect(), k = q.width / top.clientWidth || 1; return [((e.clientX - q.left) / k - o) / s - RAIL, P.W - (((e.clientY - q.top) / k - o) / s - RAIL)]; };
+  const toTable = e => { const q = felt.getBoundingClientRect(), k = q.width / felt.clientWidth || 1; return [(e.clientX - q.left) / k / s - RAIL, P.W - ((e.clientY - q.top) / k / s - RAIL)]; }; // the cloth takes the pointer: the top canvas runs past it and lets the pointer through
   size();
   return { size, draw, toTable, canvas: top, felt, fat: () => Math.max(1, least / 2 / (P.R * s)) };
 }
@@ -218,14 +235,14 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
 
 // ---- Hero: a break, again and again. With reduced motion it is a still rack. ----
 {
-  const table = makeTable($('hero'), $('hero-felt')), v = { B: [], ids: [], look: null, cue: null };
+  const table = makeTable($('hero'), $('hero-felt'), 0, 0.5), v = { B: [], ids: [], look: null, cue: null }; // 0.5 m past the table: room for the cue's butt
   let state, t, swing;
   const AIM = [0, 0.006, -0.008]; let n = 0; // three breaks, a hair apart, so the loop does not look like a film
   function set() {
     const r = rack(8), [cx, cy] = breakSpot();
     v.B = [ball(cx, cy), ...r.map(q => ball(q[1], q[2]))]; v.ids = [0, ...r.map(q => q[0])]; v.look = newLook(v.B); v.puff = null;
     const shot = { ang: Math.atan2(r[0][2] - cy, r[0][1] - cx) + AIM[n++ % 3], speed: 0.9 * CUE.breakSpeed, a: 0, b: 0 };
-    v.cue = { x: cx, y: cy, ang: shot.ang, elev: CUE.minElev, back: 0.02, a: 0 }; state = 'aim'; t = 0;
+    v.cue = { x: cx, y: cy, ang: shot.ang, elev: CUE.minElev, back: 0.02, a: 0, art: 'Daybreak' }; state = 'aim'; t = 0;
     swing = stroke(v, table, shot, 1, () => { strike(v.B[0], shot); state = 'run'; });
   }
   set();
@@ -244,7 +261,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
 
 // ---- The practice table ----
 {
-  const table = makeTable($('table'), $('table-felt')), v = { B: [], ids: [], look: null, ring: POCKET }, say = $('say');
+  const table = makeTable($('table'), $('table-felt'), 0, 0.5), v = { B: [], ids: [], look: null, ring: POCKET }, say = $('say');
   const inp = { elev: $('elev'), aim: $('aim'), power: $('power') }, shoot = $('shoot'), dot = $('dot'), side = $('side').getContext('2d');
   const AIM_STAT = CUES.house.aim; // the guide is as long as the House Cue's in the game
   let p = PRESETS[1], st, state = 'aim', t = 0, sc, swing, acc = 0, pace = 1, down = [];
@@ -286,8 +303,8 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
     const [x, y] = table.toTable(e), c = v.B[0], off = (Math.atan2(y - c.y, x - c.x) - st.base) * 180 / Math.PI;
     change('off', ((off + 540) % 360) - 180); inp.aim.value = st.off;
   };
-  table.canvas.addEventListener('click', aimAt);
-  table.canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.buttons & 1) aimAt(e); });
+  table.felt.addEventListener('click', aimAt);
+  table.felt.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.buttons & 1) aimAt(e); });
 
   // Spin: drag the dot on the cue ball. 1 = the miscue limit.
   const pad = $('spin'), spin = e => {
@@ -325,7 +342,7 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
 // pointer, the finger or the arrow keys steps forward and its name, trick and stats show large. ----
 {
   const rackEl = $('rack'), name = $('cue-name'), trick = $('cue-trick'), bars = $('cue-bars'), ids = Object.keys(CUES);
-  const W = 64, H = 420, K = 2.6, D = 2, room = c => Math.max(0.012, (c.tail || 0) * K + 0.006), art = id => ALL.find(c => c.name === CUES[id].name);
+  const W = 64, H = 420, K = 1.8, D = 2, room = c => Math.max(0.012, (c.tail || 0) * K + 0.006), art = id => ALL.find(c => c.name === CUES[id].name);
   const S = (H - 8) / (LENGTH + Math.max(...ids.map(id => room(art(id))))); // one scale for all: a cue with something on its end stands taller
   let at = -1, keyAt = 0, from = null;
   const pick = i => {
