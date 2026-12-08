@@ -69,8 +69,8 @@ export function Account({ go }: Pick<Props, 'go'>) {
   // A save with progress is replaced only when the player says so, seeing both totals. Adopting remounts the app (App.tsx).
   const take = (at: At) => (f: Found) => { if (f.mine > 0) setFound({ f, at }); else if (!cloud.adopt(f)) setSay({ at, text: SAY.offline }); };
   // The code field also takes a gift code (12 chars, worker.js gift): the full game for free, Jack's friends. One field
-  // keeps the screen within a 375 x 667 phone (no scrolling).
-  const gift = unlock.sells && !!clean(typed, 12); // nothing sells here (no key): no gift to unlock
+  // keeps the screen within a 375 x 667 phone (no scrolling). Not where nothing sells, nor on iOS (unlock.ts gifts).
+  const gift = unlock.gifts && !!clean(typed, 12), label = unlock.gifts ? 'Code from your other device, or a gift code' : 'Code from your other device';
   const enter = () => gift ? call('enter', () => cloud.gift(typed), () => { setTyped(''); unlock.gifted(); setSay({ at: 'enter', text: 'Full game unlocked.', ok: true }); }) : call('enter', async () => {
     const id = held ?? (await cloud.redeem(typed));
     if (id.length !== 26) return id as Fail;
@@ -92,8 +92,8 @@ export function Account({ go }: Pick<Props, 'go'>) {
     );
   }
   const linkCol = <View style={[styles.col, land && { flex: 1 }]}>
-    <Line label="Code from your other device, or a gift code" say={line('enter')} ok={say?.at === 'enter' && say.ok}>
-      <Field value={typed} set={t => { setTyped(t); setHeld(null); }} len={12} name="Code from your other device, or a gift code" />
+    <Line label={label} say={line('enter')} ok={say?.at === 'enter' && say.ok}>
+      <Field value={typed} set={t => { setTyped(t); setHeld(null); }} len={12} name={label} />
       <Act label={gift ? 'Redeem' : 'Link'} off={busy || (!typed.trim() && !held)} onPress={enter} />
     </Line>
     <Line label="Code for your other device" say={line('make') ?? (stuck ? SAY[stuck] : undefined)}>
