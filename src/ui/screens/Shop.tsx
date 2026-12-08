@@ -21,7 +21,7 @@ import { CaseArt, Mark, Piece } from '../loot/icons';
 import { CASE } from '../loot/marks';
 import type { Props } from '../Menus';
 import { FADE, POP } from '../motion';
-import { Shell, useFrame, usePanel } from '../shell';
+import { Scroll, Shell, useFrame, usePanel } from '../shell';
 import { BallArt, Chip, feel, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
 import { Cover } from '../TabNav';
 
@@ -141,7 +141,8 @@ const Bar = ({ odds, h }: { odds: number[]; h: number }) =>
   <View style={[styles.bar, { height: h }]}>{odds.map((x, r) => x > 0 && <View key={r} style={{ flex: x, backgroundColor: RARITY[r].face }} />)}</View>;
 
 // The odds sheet over the Shop: the case's chances and amounts at a band (at = the one it opens at first; the player's
-// is marked "you"): the piece drops per rarity, the coin drop, the bonus table, and the Tour Case's pity line.
+// is marked "you"): the piece drops per rarity, the coin drop, the bonus table, and the Tour Case's pity line. It fits a
+// phone at the default text size; where it cannot, its rows scroll (shell.tsx Scroll) and never end cut off.
 function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: number; at: number; close: () => void }) {
   const { land, height } = useFrame(), calm = useReducedMotion(), [band, setBand] = useState(at), r = sheet(id, band), tight = land ? height < 430 : height < 700;
   const row = tight ? styles.rowTight : styles.row;
@@ -178,7 +179,10 @@ function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: num
         </View>
         <Keys label="Level band" show="Level" value={band} pick={setBand}
           options={CASES.bands.map((_, i) => [`${start(i + 1)}+${i + 1 === you ? ' · you' : ''}`, i + 1, `Level ${start(i + 1)} and up${i + 1 === you ? ', your band' : ''}`] as [string, number, string])} />
-        {land ? <View style={styles.two}><View style={{ flex: 1.25 }}>{pieces}</View><View style={{ flex: 1 }}>{rest}</View></View> : <>{pieces}{rest}</>}
+        {/* the rows take their own height; where that is more than the screen has (a small phone, large system text) they scroll, with the More key */}
+        <Scroll bg={C.panel} style={{ flexShrink: 1 }} contentContainerStyle={land ? styles.two : { gap: 8 }}>
+          {land ? <><View style={{ flex: 1.25 }}>{pieces}</View><View style={{ flex: 1 }}>{rest}</View></> : <>{pieces}{rest}</>}
+        </Scroll>
       </Animated.View>
     </View>
   );
