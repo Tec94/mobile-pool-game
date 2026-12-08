@@ -58,6 +58,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
     setFailed(!r);
     if (!r) return;
     shown.current = true;
+    // shortcut: a Fresh Chalk drop over the cap shows as chalk, and its coins (progress.ts moveChalk) are in the wallet before the reveal counts; show them as a coin drop if players ask.
     stowChalk();
     const drops = newCues(r.drops), got = (kind: Drop['kind']) => drops.reduce((n, d) => n + (d.kind === kind ? d.n : 0), 0);
     // The wallet as it was before these drops: the reveal's claim counts them in.
