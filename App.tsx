@@ -26,7 +26,7 @@ import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
-import { nudge } from './src/ui/screens/gate';
+import { softWall } from './src/ui/screens/gate';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { funnel } from './src/account/funnel';
@@ -88,16 +88,16 @@ function Root({ full }: { full: boolean }) {
   // player set it, and the apps may ask for a rating (review.ts).
   // The soft paywall (docs/conversion-review.md): a quick-match win by a player without the unlock (nudge: the session's
   // first, then every third) shows the paywall as the player leaves the result, by Rematch or Menu, never over it.
-  const wins = useRef(0), nudged = useRef(false);
+  const [wall] = useState(softWall);
   const soft = (back: Screen | typeof PLAY[number]) => {
-    if (!nudged.current) return false;
-    nudged.current = false; gate.current = { back, then: () => {} }; gated.what = 'won'; show('paywall');
+    if (!wall.due(full)) return false;
+    gate.current = { back, then: () => {} }; gated.what = 'won'; show('paywall');
     return true;
   };
   const played = (won?: boolean) => {
     funnel(won === undefined ? 'match' : won ? 'win' : 'loss');
     if (won === undefined) { soft('ai'); return; }
-    if (won && !full && !CLIP && screen === 'ai' && nudge(++wins.current)) nudged.current = true;
+    if (won && !full && !CLIP && screen === 'ai') wall.won();
     setIntro(f => f && FIRST); rated(won, Platform.OS);
   };
   useEffect(() => { if (screen === 'paywall') funnel('paywall'); }, [screen]);
@@ -113,7 +113,7 @@ function Root({ full }: { full: boolean }) {
   const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
   // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
-  const more = !full ? () => { gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
+  const more = !full ? () => { wall.shown(); gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
   const [learnFile] = useState(loadDone), [done, setDone] = useState(learnFile.data), [lesson, setLesson] = useState(0);
   const learn = (i: number) => open({ lesson: i }, () => { setLesson(i); show('lesson'); });
   const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
