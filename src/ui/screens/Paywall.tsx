@@ -136,6 +136,8 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
       {/* true of the game whatever the store says, so it holds its place while the price comes */}
       {!keyed && !restored && !wait && <Txt style={styles.once}>Pay once. No ads. No subscription.</Txt>}
       {!keyed && line('buy')}
+      {/* the soft paywall after a win (App.tsx) says plainly that the free game goes on */}
+      {!keyed && it === named('won') && <Quiet label="" go="Keep playing free" name="Keep playing free" off={!!busy} onPress={() => leave(false)} />}
       {/* one quiet way back for a buyer; the web has no store to restore from: its purchase comes back by the recovery key */}
       {!keyed && !restored && !wait && (web
         ? <Quiet label="Already bought? " go="Enter your key" name="Already bought? Enter your recovery key" off={!!busy} onPress={() => go('account')} />
