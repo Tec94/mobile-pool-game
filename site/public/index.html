@@ -29,10 +29,12 @@
 </head>
 <body>
 <header class="hero" data-section="hero">
-  <div class="rig"><canvas id="hero-felt" aria-hidden="true"></canvas><canvas id="hero" role="img" aria-label="A pool table: the cue ball breaks a rack of fifteen balls."></canvas></div>
-  <p class="brand"><img src="/icon.png" alt="" width="36" height="36"> Runout <span class="chip">Free on iPhone</span></p>
-  <h1><span>Real pool.</span> <span>Free to play.</span></h1>
-  <div class="card">
+  <div class="bar"><p class="brand"><img src="/icon.png" alt="" width="36" height="36"> Runout</p><span class="chip">Free on iPhone</span></div>
+  <div class="rail" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="spine">
+    <h1><span>Real pool.</span> <span>Free to play.</span></h1>
+    <div class="mat"><div class="rig"><canvas id="hero-felt" aria-hidden="true"></canvas><canvas id="hero" role="img" aria-label="A pool table: the cue ball breaks a rack of fifteen balls."></canvas></div></div>
+    <div class="card">
     <a class="slab go gold" href="/play/"><b>Play free now</b></a>
     <div class="stores"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="144" height="48"></a><!-- Android: remove hidden when the Play listing is live --><a class="store gp" href="https://play.google.com/store/apps/details?id=com.tec94.pool" hidden><img src="/badges/google-play.png" alt="Get it on Google Play" width="162" height="48"></a></div>
     <a class="web" href="/play/">Play in your browser</a>
@@ -43,7 +45,7 @@
       <input type="hidden" name="ref">
       <input type="hidden" name="pid">
       <div class="cf-turnstile" data-sitekey="0x4AAAAAAGRURNK0vnhq-N0-" data-action="join"></div>
-      <button class="slab go"><b>Join the Android waitlist</b></button>
+      <button class="slab go blue"><b>Join the Android waitlist</b></button>
       <p class="note" role="alert"></p>
       <div class="done" hidden>
         <p class="got"><span class="ball b8" aria-hidden="true"><i>8</i></span><b>You are on the list.</b></p>
@@ -51,13 +53,14 @@
         <div class="next"><a class="slab" href="/play/"><b>Play free</b></a><button type="button" class="slab share" hidden><b>Share</b></button></div>
       </div>
     </form>
+    </div>
   </div>
-  <div class="ctas"><a class="store" href="https://apps.apple.com/us/app/runout-all-about-pool/id6833853680"><img src="/badges/app-store.svg" alt="Download on the App Store" width="126" height="42"></a><a class="slab gold" href="/play/"><b>Play free now</b></a></div>
 </header>
 
 <main>
-<section class="lab" id="lab" data-section="demo">
-  <h2>Tilt the cue.</h2>
+<section class="act felt lab" id="lab" data-section="demo">
+  <div class="wrap">
+  <div class="head"><span class="num">01</span><h2>Tilt the cue.</h2></div>
   <div class="keys" role="radiogroup" aria-label="Shot" id="presets"></div>
   <div class="rig"><canvas id="table-felt" aria-hidden="true"></canvas><canvas id="table" role="img" aria-label="Practice table. Tap the table to aim, then press Shoot."></canvas></div>
   <div class="console slab">
@@ -68,40 +71,61 @@
     <button class="slab cream go" id="shoot"><b>Shoot</b></button>
   </div>
   <p class="sr" id="say" role="status" aria-live="polite"></p>
+  </div>
 </section>
 
-<section class="modes">
-  <h2>In the box.</h2>
+<section class="act cream shots">
+  <div class="wrap">
+  <div class="head"><span class="num">02</span><h2>Every win pays.</h2></div>
+  <div class="plates">
+    <picture class="plate"><source media="(max-width: 600px)" srcset="/shots/win-tall.webp" width="780" height="910"><img src="/shots/win-wide.webp" width="1704" height="530" alt="The results screen after a won match: the gold You win the match slab, the score 3 to 1, the XP and coins the match paid, and the level bar." loading="lazy" decoding="async"></picture>
+    <picture class="plate"><source media="(max-width: 600px)" srcset="/shots/setup-tall.webp" width="780" height="1582"><img src="/shots/setup-wide.webp" width="1704" height="690" alt="The Quick match setup screen: 8-ball or 9-ball, race to 1, 3 or 5, eight opponents from Rival to Master, the call and bank rules, and the Play button." loading="lazy" decoding="async"></picture>
+  </div>
+  </div>
+</section>
+
+<section class="act modes">
+  <div class="rail" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap">
+  <div class="head"><span class="num">03</span><h2>In the box.</h2></div>
   <ul>
-    <li class="slab cream"><b>Quick match</b><span>8-ball and 9-ball</span><i class="ball b8"><i>8</i></i></li>
-    <li class="slab m2"><b>Daily Table</b><span>New every day</span><i class="ball b2"><i>2</i></i></li>
-    <li class="slab m3"><b>Scenarios</b><span>324 stars to win</span><i class="ball b3"><i>3</i></i></li>
-    <li class="slab m4"><b>Learn</b><span>Ghost ball to massé</span><i class="ball b4"><i>4</i></i></li>
-    <li class="slab m5"><b>Pass and play</b><span>Two on one phone</span><i class="ball b5"><i>5</i></i></li>
-    <li class="slab m6"><b>Tournaments</b><span>Four cups to win</span><i class="ball b6"><i>6</i></i></li>
+    <li><i class="ball b8" aria-hidden="true"><i>8</i></i><b>Quick match</b></li>
+    <li><i class="ball b2" aria-hidden="true"><i>2</i></i><b>Daily Table</b></li>
+    <li><i class="ball b3" aria-hidden="true"><i>3</i></i><b>Scenarios</b></li>
+    <li><i class="ball b4" aria-hidden="true"><i>4</i></i><b>Learn</b></li>
+    <li><i class="ball b5" aria-hidden="true"><i>5</i></i><b>Pass and play</b></li>
+    <li><i class="ball b6" aria-hidden="true"><i>6</i></i><b>Tournaments</b></li>
   </ul>
+  </div>
 </section>
 
-<section class="cues">
-  <h2>26 wild cues.</h2>
+<section class="act felt cues">
+  <div class="wrap">
+  <div class="head"><span class="num">04</span><h2>26 wild cues.</h2></div>
   <div class="pick"><div><b id="cue-name"></b><span class="chip" id="cue-trick"></span></div>
     <div class="bars" id="cue-bars"><span>Power</span><u role="img"></u><span>Spin</span><u role="img"></u><span>Aim</span><u role="img"></u></div>
   </div>
   <div class="rack" id="rack" role="group" aria-label="The cues"></div>
+  </div>
 </section>
 
-<section class="road">
-  <h2>The runout.</h2>
+<section class="act road">
+  <div class="rail" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap">
+  <div class="head"><span class="num">05</span><h2>The runout.</h2></div>
   <div class="stand">
     <div class="rig"><canvas id="road-felt" aria-hidden="true"></canvas><canvas id="road" role="img" aria-label="A nine-ball table: the cue pots the balls of the finished steps and waits on the ball of the step in hand. The steps are in the list below."></canvas></div>
     <ol class="steps" id="steps" role="list" aria-label="The roadmap"></ol>
     <p class="sr" id="road-say" role="status" aria-live="polite"></p>
     <div class="keys"><button type="button" id="again" aria-label="Play the run again" hidden>Again</button></div>
   </div>
+  </div>
 </section>
 
-<section class="last" data-section="join">
-  <h2><span>Pay once.</span> <span>No ads.</span></h2>
+<section class="act cream last" data-section="join">
+  <div class="rail" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap">
+  <div class="head"><span class="num">06</span><h2><span>Pay once.</span> <span>No ads.</span></h2></div>
   <div class="card">
     <a class="slab go gold" href="/play/"><b>Play free now</b></a>
     <a class="slab go buy" href="/play/?checkout"><b>Buy the full game · $4.99</b></a>
@@ -114,7 +138,7 @@
       <input type="hidden" name="ref">
       <input type="hidden" name="pid">
       <div class="cf-turnstile" data-sitekey="0x4AAAAAAGRURNK0vnhq-N0-" data-action="join"></div>
-      <button class="slab go"><b>Join the Android waitlist</b></button>
+      <button class="slab go blue"><b>Join the Android waitlist</b></button>
       <p class="note" role="alert"></p>
       <div class="done" hidden>
         <p class="got"><span class="ball b8" aria-hidden="true"><i>8</i></span><b>You are on the list.</b></p>
@@ -123,10 +147,12 @@
       </div>
     </form>
   </div>
+  </div>
 </section>
 
-<section class="faq">
-  <h2>Questions.</h2>
+<section class="act faq">
+  <div class="wrap">
+  <div class="head"><span class="num">07</span><h2>Questions.</h2></div>
   <dl>
     <dt>What is Runout?</dt>
     <dd>A pool game with real physics, on iPhone and in your browser. Spin, banks, jump shots and massé behave as they do on a real table. Play 8-ball and 9-ball against an AI that plays banks and combos, win tournaments, take on the Daily Table and earn 324 scenario stars.</dd>
@@ -143,6 +169,7 @@
     <dt>When is Android out?</dt>
     <dd>Runout is coming to Google Play. Join the waitlist above and we email you when it is out.</dd>
   </dl>
+  </div>
 </section>
 </main>
 

@@ -42,7 +42,7 @@ test('every Buy goes to /play/?checkout, and every App Store badge is the offici
   const buys = [...page.matchAll(/<a class="slab[^"]*\bbuy\b[^"]*" href="([^"]*)"/g)].map(m => m[1]);
   assert.ok(buys.length >= 1); for (const h of buys) assert.equal(h, '/play/?checkout');
   const stores = [...page.matchAll(/<a class="store" href="([^"]*)"><img src="([^"]*)"/g)];
-  assert.ok(stores.length >= 3);
+  assert.ok(stores.length >= 2); // the hero's card and the close
   for (const [, href, src] of stores) { assert.match(href, /^https:\/\/apps\.apple\.com\/.*id6833853680$/); assert.equal(src, '/badges/app-store.svg'); }
   assert.match(readFileSync(new URL('../public/badges/app-store.svg', import.meta.url), 'utf8'), /^<svg[^>]*viewBox="0 0 119\.66407 40"/);
 });
@@ -52,7 +52,7 @@ const hero = page.match(/<header class="hero"[\s\S]*?<\/header>/)[0];
 test('the hero has no Buy, and every Play free now and Play in your browser opens /play/', () => {
   assert.doesNotMatch(hero, /\bbuy\b|checkout|\$4\.99/);
   const plays = [...hero.matchAll(/<a class="([^"]*)" href="([^"]*)">(?:<b>)?(Play free now|Play in your browser)</g)];
-  assert.deepEqual(plays.map(m => m[3]).sort(), ['Play free now', 'Play free now', 'Play in your browser']);
+  assert.deepEqual(plays.map(m => m[3]).sort(), ['Play free now', 'Play in your browser']); // one card: the gold slab, and on iPhone the browser link
   for (const [, cls, href] of plays) assert.equal(href, '/play/', cls); // app.js counts a[href="/play/"] as cta play
   assert.match(hero, /<a class="slab go gold" href="\/play\/">/);
 });
@@ -64,7 +64,7 @@ test('os.js runs in <head> before the stylesheet', () => {
 });
 // The close: the free match first, Buy second; on iPhone (style.css, data-os) the App Store badge, then the browser game.
 test('the close offers the free match first, Buy second, and has the iPhone browser link after the badge', () => {
-  const close = page.match(/<section class="last"[\s\S]*?<\/section>/)[0];
+  const close = page.match(/<section class="[^"]*\blast\b[^"]*"[\s\S]*?<\/section>/)[0];
   assert.match(close, /<a class="slab go gold" href="\/play\/"><b>Play free now<\/b><\/a>\s*<a class="slab go buy" href="\/play\/\?checkout">/);
   assert.match(close, /<div class="stores">.*<\/div>\s*<a class="web" href="\/play\/">Play in your browser<\/a>\s*<form class="join"/);
 });

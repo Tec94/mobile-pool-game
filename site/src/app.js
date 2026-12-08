@@ -364,21 +364,21 @@ document.fonts.ready.then(() => { for (const sc of scenes) sc.dirty = true; }); 
     const q = CUES[id]; b.type = 'button'; b.setAttribute('aria-label', `${q.name}: ${q.trick || 'no trick'}. Power ${q.power}, spin ${q.spin}, aim ${q.aim} of 10`); cv.width = W * D; cv.height = H * D;
     // the drawings ask for text as (str, x, y, px), centred: the app's canvas does that, a browser's wants a font
     ctx.fillText = (str, x, y, px) => { ctx.font = `800 ${px}px "Bricolage Grotesque", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; CanvasRenderingContext2D.prototype.fillText.call(ctx, str, x, y); };
-    b.append(cv); b.onfocus = b.onclick = () => pick(i); b.onpointerenter = () => { if (performance.now() - keyAt > 500) pick(i); }; // a pointer at rest over the rack does not take the pick back from the keys
+    b.append(cv); b.onfocus = b.onclick = () => pick(i); b.onpointerenter = () => { if (performance.now() - keyAt > 500) { rackEl.classList.remove('keyed'); pick(i); } }; // a pointer at rest over the rack does not take the pick back from the keys
     rackEl.append(b);
   });
   document.fonts.ready.then(paint); // the numbers on three cues need the font
   // A finger slid along the rack picks the cue under it (pointerenter does not fire for a touch that moves); a finger
   // that moves up or down is scrolling the page, and picks nothing.
-  rackEl.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY]; });
+  rackEl.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY]; rackEl.classList.remove('keyed'); });
   rackEl.addEventListener('pointermove', e => {
     if (performance.now() - keyAt < 500 || (e.pointerType === 'touch' && from && Math.abs(e.clientY - from[1]) > Math.abs(e.clientX - from[0]))) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('button'); if (el?.parentElement === rackEl) pick([...rackEl.children].indexOf(el));
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('button'); if (el?.parentElement === rackEl) { rackEl.classList.remove('keyed'); pick([...rackEl.children].indexOf(el)); }
   });
   rackEl.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const row = rackEl.children[13].offsetTop > rackEl.children[0].offsetTop ? 13 : 0, d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: row, ArrowUp: -row, Home: -at, End: ids.length - 1 - at }[e.key]; // on a phone the rack is two shelves
-    if (d || e.key === 'Home' || e.key === 'End') { e.preventDefault(); keyAt = performance.now(); const i = (at + d + ids.length) % ids.length; pick(i); rackEl.children[i].focus(); }
+    if (d || e.key === 'Home' || e.key === 'End') { e.preventDefault(); keyAt = performance.now(); rackEl.classList.add('keyed'); const i = (at + d + ids.length) % ids.length; pick(i); rackEl.children[i].focus(); }
   });
   pick(ids.indexOf('hindsight'));
 }
