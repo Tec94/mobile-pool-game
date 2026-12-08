@@ -1,7 +1,7 @@
 // Run: npm test. The paywall's headline and tile order for each thing the gate stops (src/ui/screens/gate.ts).
 import assert from 'node:assert';
 import test from 'node:test';
-import { GIVE, headline, named, order } from './gate.ts';
+import { GIVE, headline, named, nudge, order } from './gate.ts';
 
 test('the headline names what was tapped, with the right verb', () => {
   assert.strictEqual(headline(named('tour'), false), 'Tournament is\nin the full game');
@@ -28,4 +28,14 @@ test('every lead keeps the two red tiles apart in both grids', () => {
     if (lead) assert.strictEqual(o[0], lead);
     assert.ok(!near(o, 2) && !near(o, 3), `lead ${lead}: ${o}`);
   }
+});
+
+test('a win the paywall follows says so, and leads with tougher opponents', () => {
+  assert.strictEqual(headline(named('won'), false), 'Nice win.\nKeep going.');
+  assert.strictEqual(headline(named('won'), true), 'Nice win. Keep going.');
+  assert.strictEqual(named('won')[1], 'tiers');
+});
+
+test('the soft paywall follows the first win of a session, then every third', () => {
+  assert.deepStrictEqual([1, 2, 3, 4, 5, 6, 7].filter(nudge), [1, 4, 7]);
 });

@@ -141,3 +141,16 @@ test('the web game\'s funnel batches its steps into posts the endpoint stores, a
     mock.timers.tick(1000); assert.equal(sent.length, 0);
   } finally { mock.timers.reset(); globalThis.fetch = was; for (const k of ['document', 'addEventListener', 'location', 'sessionStorage']) delete globalThis[k]; }
 });
+test('the web game\'s boot step is stored, and a browser without crypto.randomUUID still sends a page load id', async () => {
+  const env = fresh(), sent = [], was = { fetch: globalThis.fetch, crypto: globalThis.crypto }, on = {};
+  Object.assign(globalThis, { document: { visibilityState: 'visible', addEventListener: () => {} }, addEventListener: (n, f) => { on[n] = f; }, location: { search: '' }, sessionStorage: { getItem: () => null }, fetch: async (url, init) => { sent.push(init); return new Response(null, { status: 204 }); } });
+  Object.defineProperty(globalThis, 'crypto', { value: { getRandomValues: a => was.crypto.getRandomValues(a) }, configurable: true }); // an old iPhone browser
+  try {
+    (await import('../../src/account/funnel.ts?norandom')).funnel('boot');
+    on.pagehide();
+    assert.equal((await beacon(env, sent[0].body)).status, 204);
+    const [r] = events(env);
+    assert.deepEqual([r.name, r.k], ['game', 'boot']);
+    assert.match(r.pid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  } finally { globalThis.fetch = was.fetch; Object.defineProperty(globalThis, 'crypto', { value: was.crypto, configurable: true }); for (const k of ['document', 'addEventListener', 'location', 'sessionStorage']) delete globalThis[k]; }
+});
