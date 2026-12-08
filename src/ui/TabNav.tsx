@@ -32,7 +32,7 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
     const on = id === tab, mark = id === 'shop' && dot;
     return (
       <Slab key={id} paint={on ? DARK : OFF} lip={on ? 4 : 0} radius={4} onPress={() => { if (!on) { feel(Haptics.selectionAsync); go(id); } }}
-        accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={mark ? `${name}, a case to open` : name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
+        accessibilityRole="tab" aria-selected={on} accessibilityLabel={mark ? `${name}, a case to open` : name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
         <View>
           <View style={!on && styles.dim}><TabIcon id={icon} size={24} color={C.chalk} /></View>
           {mark && <View style={styles.dot} />}
