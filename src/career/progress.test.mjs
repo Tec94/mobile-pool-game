@@ -8,6 +8,7 @@ import { chapterOpen, chapterStars, dropWords, gateStars, idOf, matchStars, next
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
+const share = n => Math.round(n * CAREER.replayPay); // a replay's part of a pay (career.replayPay), to the nearest
 const first = id => { const { c, n } = place(id), s = CAREER.chapters[c].stages[n]; return [...s.first, ...(s.reward ? CAREER.chapters[c].reward : [])]; };
 // every stage of the chapters before c at three stars
 const full = c => ({ ...NONE, stars: Object.fromEntries(CAREER.chapters.slice(0, c).flatMap((_, k) => Array.from({ length: 10 }, (_, n) => [idOf(k, n), 7]))) });
@@ -54,9 +55,10 @@ test('a failed try earns nothing but its pay and raises fails; a pass resets it'
 
 test('a replay of a cleared stage pays the replay share, won or lost', () => {
   const k = { ...NONE, stars: { 'garage-1': 1 } };
-  assert.deepStrictEqual(tried(k, 'garage-1', 1, PAY).pay, { xp: 51, coins: 21 }, 'half of 101 and 41, to the nearest');
-  assert.deepStrictEqual(tried(k, 'garage-1', 1, { xp: 100, coins: 40 }).pay, { xp: 50, coins: 20 }, 'half');
-  assert.deepStrictEqual(tried(k, 'garage-1', 0, { xp: 100, coins: 40 }).pay, { xp: 50, coins: 20 }, 'a lost replay too');
+  assert.ok(CAREER.replayPay > 0 && CAREER.replayPay < 1 && share(101) < 101 && share(41) < 41, 'a replay pays a part of the pay');
+  assert.deepStrictEqual(tried(k, 'garage-1', 1, PAY).pay, { xp: share(101), coins: share(41) }, 'the share of 101 and 41, to the nearest');
+  assert.deepStrictEqual(tried(k, 'garage-1', 1, { xp: 100, coins: 40 }).pay, { xp: share(100), coins: share(40) }, 'the share');
+  assert.deepStrictEqual(tried(k, 'garage-1', 0, { xp: 100, coins: 40 }).pay, { xp: share(100), coins: share(40) }, 'a lost replay too');
   assert.deepStrictEqual(tried(k, 'garage-2', 1, PAY).pay, PAY, 'another stage, not cleared: the whole pay');
   assert.strictEqual(tried(k, 'garage-1', 1, PAY).replay, true); assert.strictEqual(tried(NONE, 'garage-1', 1, PAY).replay, false);
 });

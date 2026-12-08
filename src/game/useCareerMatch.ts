@@ -42,8 +42,8 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
     forfeit: (score = [0, 0]) => { const s = seen(); finish(score, { ...s.ledger.shots }, s.cue); }, // short of the race, a failed try: the shots still pay
   };
   const e = end.current, p = e?.paid, won = !!e && !!(e.bits & 1);
-  // The pay rows of the try as it was paid: a replay's share on one row, else the match's own rows.
-  const lines = (r: Settled): PayLines | undefined => (!p ? undefined : p.replay ? { rows: [{ label: 'Replay, half pay', ...p.paid }], total: p.paid }
+  // The pay rows of the try as it was paid: a replay's share (career.replayPay) on one row, else the match's own rows.
+  const lines = (r: Settled): PayLines | undefined => (!p ? undefined : p.replay ? { rows: [{ label: 'Replay pay', ...p.paid }], total: p.paid }
     : { rows: [{ label: won ? 'Match win' : 'Match', ...r.match }, { label: 'Shots', ...r.shots }, ...(r.cue ? [{ label: 'Cue level', ...r.cue }] : [])], total: r.total });
   // What the try gave beside its pay, as plain rows (the drops row comes with #314): each new star's diamonds, and the first clear (with a boss, the chapter reward).
   const clear = p?.first ? [...st.first, ...(st.reward ? CAREER.chapters[st.c].reward : [])].map(d => dropWords(d, '+')).join(', ') : '';
