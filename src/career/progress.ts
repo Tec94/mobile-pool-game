@@ -6,11 +6,11 @@
 import { CUES } from '../progress/cues.ts';
 import { CAREER, CASES } from '../progress/economy.ts';
 import type { Drop } from '../progress/loot.ts';
-import type { Pay } from '../progress/pay.ts';
+import type { Pay, Settled } from '../progress/pay.ts';
 import type { Career } from '../progress/stash.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
-import type { MatchPlay } from './stages.ts';
+import type { MatchPlay, Stage } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
 export const idOf = (c: number, n: number) => `${CAREER.chapters[c].id}-${n + 1}`;
@@ -65,6 +65,18 @@ export function dropWords(d: Drop, sign = '') {
   const some = (one: string) => `${sign}${d.n} ${one}${d.n === 1 ? '' : 's'}`;
   return d.kind === 'piece' ? some(`${CUES[d.id!].name} piece`) : d.kind === 'wild' ? some(`wild ${RARITY[d.rarity!].name} piece`)
     : d.kind === 'case' ? `${sign}${d.n} ${CASES[d.case!].name}` : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.kind.replace(/s$/, ''));
+}
+
+// The results card of a try (useCareerMatch.ts), from what progress.ts careerDone paid. Its pay rows: a replay's share
+// (career.replayPay) on one row, else the match's own rows from its settled pay r. won = the try passed.
+export const payLines = (p: { replay: boolean; paid: Pay }, won: boolean, r: Settled) => (p.replay ? { rows: [{ label: 'Replay pay', ...p.paid }], total: p.paid }
+  : { rows: [{ label: won ? 'Match win' : 'Match', ...r.match }, { label: 'Shots', ...r.shots }, ...(r.cue ? [{ label: 'Cue level', ...r.cue }] : [])], total: r.total });
+// What the try gave beside its pay, as plain rows (the drops row comes with #314): each new star's diamonds, and the
+// first clear (with a boss, the chapter reward). None when the try was not saved.
+export function tryNotes(p: { saved: boolean; stars: number; first: boolean }, st: Pick<Stage, 'c' | 'first' | 'reward'>) {
+  if (!p.saved) return [];
+  const clear = p.first ? [...st.first, ...(st.reward ? CAREER.chapters[st.c].reward : [])].map(d => dropWords(d, '+')).join(', ') : '';
+  return [p.stars && `${p.stars > 1 ? `${p.stars} new stars` : 'A new star'}: ${dropWords({ kind: 'diamonds', n: p.stars * CAREER.star }, '+')}`, clear && `First clear: ${clear}`].filter((t): t is string => !!t);
 }
 
 // A match stage's bits (career.stars.meaning.match): the win; the win with the stage's themed goal; the win by the

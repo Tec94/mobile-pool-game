@@ -1,11 +1,11 @@
 // A Career stage's match (SPEC "Stage types and their engines"): it plays through Game's cup-match seam (GameScreen.tsx
 // TourMatch): an injected opponent at the stage's rating, the stage's rules, the player to break, the saved table and
-// done(). What is the Career's own stays in this file: its pay rows and its notes for the results. The stars of a try
-// are judged in career/progress.ts stageResult.
+// done(). The stars of a try are judged in career/progress.ts stageResult, and its pay rows and notes for the results
+// come from there too (payLines, tryNotes).
 // A Career match is never a quick match: Game's ai stays -1 and the match is its `tour`, so the quick-match rank rule
 // (#316, rank.quick) does not count it, and it is no part of the Unbeaten streak's open match (progress.ts matchOpen).
 import { useRef } from 'react';
-import { dropWords, stageResult } from '../career/progress';
+import { payLines, stageResult, tryNotes } from '../career/progress';
 import type { Stage } from '../career/stages';
 import type { Ball } from '../physics/engine';
 import type { careerDone } from '../progress';
@@ -42,12 +42,7 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
     forfeit: (score = [0, 0]) => { const s = seen(); finish(score, { ...s.ledger.shots }, s.cue); }, // short of the race, a failed try: the shots still pay
   };
   const e = end.current, p = e?.paid, won = !!e && !!(e.bits & 1);
-  // The pay rows of the try as it was paid: a replay's share (career.replayPay) on one row, else the match's own rows.
-  const lines = (r: Settled): PayLines | undefined => (!p ? undefined : p.replay ? { rows: [{ label: 'Replay pay', ...p.paid }], total: p.paid }
-    : { rows: [{ label: won ? 'Match win' : 'Match', ...r.match }, { label: 'Shots', ...r.shots }, ...(r.cue ? [{ label: 'Cue level', ...r.cue }] : [])], total: r.total });
-  // What the try gave beside its pay, as plain rows (the drops row comes with #314): each new star's diamonds, and the first clear (with a boss, the chapter reward).
-  const clear = p?.first ? [...st.first, ...(st.reward ? CAREER.chapters[st.c].reward : [])].map(d => dropWords(d, '+')).join(', ') : '';
-  const notes = !p?.saved ? [] : [p.stars && `${p.stars > 1 ? `${p.stars} new stars` : 'A new star'}: ${dropWords({ kind: 'diamonds', n: p.stars * CAREER.star }, '+')}`, clear && `First clear: ${clear}`].filter((t): t is string => !!t);
+  const lines = (r: Settled): PayLines | undefined => p && payLines(p, won, r), notes = p ? tryNotes(p, st) : [];
   return {
     tour,
     // For the results: cleared = the stage is passed, so Next goes on; bits = this try's stars; saved = the try is paid and
