@@ -58,6 +58,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 .mat { width: var(--mw); padding: 10px; background: var(--felt); border-radius: 10px; box-shadow: 0 6px 0 var(--dark-lip); }
 .card { position: relative; z-index: 3; width: var(--mw, min(560px, 100%)); background: var(--panel); color: var(--chalk); border: 1px solid var(--hair); border-radius: 6px; box-shadow: 0 6px 0 var(--dark-lip); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .stores { display: flex; justify-content: center; gap: 10px; } .stores img { display: block; height: 52px; width: auto; }
+.store { display: block; color: var(--chalk); border-radius: 8px; } .store:focus-visible { box-shadow: 0 6px 0 0 currentColor; }
 .web { display: none; align-items: center; justify-content: center; min-height: 48px; font: 700 18px/1 var(--ui); color: inherit; text-underline-offset: 4px; touch-action: manipulation; }
 /* <html data-os> (os.js): Android has no App Store. iPhone and iPad: the App Store badge leads, the browser game under
    it, no waitlist and no Buy (the app sells the unlock). */
@@ -116,7 +117,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 #side { width: 104px; height: 75px; flex: none; }
 .spin { width: 76px; height: 76px; border-radius: 50%; background: #F6F4EC; box-shadow: 4px 5px 0 #06120F99; position: relative; touch-action: none; cursor: grab; }
 .spin i { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--red); }
-input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; cursor: pointer; display: block; }
+input[type=range] { color: var(--chalk); -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: none; cursor: pointer; display: block; }
 input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 2px; background: #EEF2EA38; }
 input[type=range]::-moz-range-track { height: 8px; border-radius: 2px; background: #EEF2EA38; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 26px; margin-top: -9px; border-radius: 3px; background: var(--cream); box-shadow: 0 3px 0 var(--cream-lip); }
