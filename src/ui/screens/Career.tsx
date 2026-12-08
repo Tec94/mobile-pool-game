@@ -128,7 +128,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
-    : !can ? { label: 'Locked', sub: `Clear stage ${n} first`, onPress: () => {}, off: true }
+    : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
     : { label, sub: `${def.play.game}-ball · Race to ${def.race}`, onPress: () => playStage(id) };
   const panel = (
