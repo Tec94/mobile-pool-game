@@ -436,7 +436,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const cut = net?.net.end?.why === 'played' ? null : net?.net.end; // a live match conceded or forfeit: over off the table
   const win = cut ? cut.winner : rules.winner === -1 ? 0 : rules.winner, done = !!cut || (over && score.current[win] >= race); // the match is over
   const paid = done ? end.current : null;
-  const dayLine = `The day's case: +${DAY_CASE.soft} ${CASES.soft.name}`, more = stg && done ? [...stg.notes, ...(dayGot.current ? [dayLine] : [])].join('\n') : ''; // a stage's rows beside its pay
+  // A stage's plain rows beside its pay, in one wrapped block: a line each does not fit a 393 pt landscape phone.
+  // shortcut: a first clear with a level-up, a levelled cue's pay row and a play piece fits 852x393 with 32 pt to spare (4 pt over at 667x375); a boss's first clear, with its chapter reward in the block, will not: the drops row (#314) takes these rows before a boss plays (#322).
+  const dayLine = `The day's case: +${DAY_CASE.soft} ${CASES.soft.name}`;
+  const more = stg && done ? [...stg.notes, paid?.why, paid?.got && `New cue: ${paid.got.join(', ')}`, gained.current?.pieces, dayGot.current && dayLine].filter(Boolean).join(' · ') : '';
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const rerack = (breaker = over ? 1 - rules.breaker : rules.breaker) => {
     if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
@@ -552,19 +555,19 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           score={race > 1 || (stg && done) ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? moved.current : ''}
           pay={paid ? stg?.lines(paid) ?? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
-          level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined}>
-          {stg && done && <StarLines goals={stg.goals} bits={stg.bits} />}{/* the three goals, ticked by this try */}
-          {!!more && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{more}</Text>}{/* plain rows until the drops row (#314), in one block: the sheet is short on a landscape phone */}
+          level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined}
+          onSlab={stg && done && <View style={styles.goals}><StarLines goals={stg.goals} bits={stg.bits} color={win === 0 ? C.ink : C.chalk} /></View>}>{/* the three goals, ticked by this try */}
+          {!!more && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{more}</Text>}{/* plain rows until the drops row (#314) */}
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
           {net && !done && <ShotClock clock={net.net.clock} async={net.net.async} />}{/* the break's clock runs while this card is up */}
           {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat, game)}</Text>}{/* the season points (#256) once the server has rated it */}
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
-          {!!paid?.why && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
-          {!!paid?.got && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}
+          {!!paid?.why && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
+          {!!paid?.got && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}
           {done && gained.current && <Gained g={gained.current} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
-          {done && !!gained.current?.pieces && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.pieces}</Text>}
+          {done && !!gained.current?.pieces && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.pieces}</Text>}
           {done && dayGot.current && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{dayLine}</Text>}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
@@ -646,6 +649,7 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: C.menu + 'B3' },
   pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
   left: { textAlign: 'left' },
+  goals: { marginTop: 8 }, // a stage's three goals on the results slab
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }, // wraps: three results on a narrow phone
   flip: { flexDirection: 'row-reverse' }, // landscape results: right-aligned, the first (cream) at the far right
   rates: { position: 'absolute', color: C.chalk, fontSize: 10, lineHeight: 13, fontVariant: ['tabular-nums'] },

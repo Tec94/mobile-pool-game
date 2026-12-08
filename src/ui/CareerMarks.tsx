@@ -22,14 +22,14 @@ export function Stars({ n, size, color = C.chalk }: { n: number; size: number; c
   );
 }
 // A stage's three star lines: line i shows i + 1 stars and its goal, with a tick when its bit is in bits.
-export function StarLines({ goals, bits, row = 17 }: { goals: readonly string[]; bits: number; row?: number }) {
+export function StarLines({ goals, bits, row = 17, color = C.chalk }: { goals: readonly string[]; bits: number; row?: number; color?: string }) {
   return (
     <View>
       {goals.map((g, i) => (
         <View key={g} style={[styles.line, { height: row }]} accessible accessibilityRole="text" accessibilityLabel={`${i + 1} ${i ? 'stars' : 'star'}: ${g}${bits >> i & 1 ? ', done' : ''}`}>
-          <Stars n={i + 1} size={10} />
-          <Txt numberOfLines={1} style={styles.goal}>{g}</Txt>
-          {!!(bits >> i & 1) && <Pic id="tick" parts={TICK} size={13} color={C.chalk} />}
+          <Stars n={i + 1} size={10} color={color} />
+          <Txt numberOfLines={1} style={[styles.goal, { color }]}>{g}</Txt>
+          {!!(bits >> i & 1) && <Pic id="tick" parts={TICK} size={13} color={color} />}
         </View>
       ))}
     </View>
@@ -39,5 +39,5 @@ export function StarLines({ goals, bits, row = 17 }: { goals: readonly string[];
 const styles = StyleSheet.create({
   stars: { flexDirection: 'row', gap: 1 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  goal: { flex: 1, fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16, color: C.chalk },
+  goal: { flex: 1, fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16 },
 });
