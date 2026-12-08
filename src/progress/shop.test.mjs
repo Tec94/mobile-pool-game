@@ -6,7 +6,7 @@ import { readStash } from './stash.ts';
 import { NEW } from './profile.ts';
 import { dayKey } from '../daily/daily.ts';
 import { open } from './cases.ts';
-import { bar, daily, offer, pityLeft, refusal, sheet, sheetText, untilTomorrow, waits } from './shop.ts';
+import { bar, daily, nextBand, offer, pityLeft, refusal, sheet, sheetText, untilTomorrow, waits } from './shop.ts';
 
 const at = (o = {}) => readStash(JSON.stringify(o));
 const sized = ([a, b], k) => [Math.max(1, Math.round(a * k)), Math.max(1, Math.round(b * k))];
@@ -123,6 +123,12 @@ test('the key of a card: a held case opens free at the band it was earned in, be
   assert.strictEqual(offer(rich, at({ matchDay: day }), 'daily', day).why, 'taken', 'the Daily card is never bought: given today');
   assert.strictEqual(offer(rich, at({ matchDay: '2026-12-06' }), 'daily', day).why, 'play', 'not given yet today: a finished match gives it');
   for (const card of ['daily', 'soft', 'hard']) assert.strictEqual(offer(rich, at({ wait: true, diamonds: 999, cases: { held: { soft: [1], hard: [1] } } }), card, day).why, 'wait', `${card}: a waiting stash opens and buys nothing`);
+});
+
+test('the next-band row under a held case is the band after the case\'s, not after the player\'s', () => {
+  const k = offer({ ...NEW }, at({ cases: { held: { hard: [3, 1] } } }), 'hard', '2026-12-07'); // player band 1, Hard Case held at band 3
+  assert.strictEqual(nextBand(k.band), 4);
+  assert.strictEqual(nextBand(CASES.bands.length), 0, 'none after the top band');
 });
 
 test('a case waits in the Shop (the tab\'s dot) while one of any kind is held: the Daily Case ready is one', () => {

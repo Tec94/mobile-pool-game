@@ -14,7 +14,7 @@ import { playerBand } from '../../progress/cases';
 import { CASES } from '../../progress/economy';
 import type { CaseId, Drop, Rarity } from '../../progress/loot';
 import { levelOf } from '../../progress/profile';
-import { bar, type Card, daily, offer, pct, pityLeft, sheet, sheetText, span, untilTomorrow } from '../../progress/shop';
+import { bar, type Card, daily, nextBand, offer, pct, pityLeft, sheet, sheetText, span, untilTomorrow } from '../../progress/shop';
 import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
 import { ChestOpen } from '../loot/ChestOpen';
 import { CaseArt, Mark, Piece } from '../loot/icons';
@@ -80,7 +80,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
       </Slab>
     );
   });
-  const top = you < CASES.bands.length ? you + 1 : 0; // the next band, 0 at the top one
+  const top = nextBand(you); // the player's next band, 0 at the top one
   const strip = (
     <Slab paint={DARK} style={{ height: 44 }} face={styles.strip} accessible accessibilityLabel={top ? `Level ${level}. Better cases at level ${start(top)}` : `Level ${level}. The best cases`}>
       <BallArt n={level} size={26} label={level} />
@@ -89,7 +89,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
       <Txt numberOfLines={1} style={styles.stripText}>{top ? 'Better cases' : 'Best cases'}</Txt>
     </Slab>
   );
-  const rows = sheet(k.id, k.band), odd = bar(k.id, k.band), name = nameOf(card);
+  const rows = sheet(k.id, k.band), odd = bar(k.id, k.band), name = nameOf(card), after = nextBand(k.band); // after: the band past the one this case opens at, not the player's
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1, minHeight: 0 }} face={styles.panel} aria-hidden={odds}>
       <View style={styles.head}>
@@ -106,8 +106,8 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
           {odd.map((x, r) => <View key={r} style={styles.figure}><View style={[styles.swatch, { backgroundColor: RARITY[r].face }]} /><Txt style={styles.figText}>{pct(x)}</Txt></View>)}
         </View>
       </View>
-      {!!top && <View style={styles.next} accessible accessibilityLabel={`At level ${start(top)}: ${bar(k.id, top).map((x, r) => `${RARITY[r].name} ${pct(x)}`).join(', ')}`}>
-        <BallArt n={start(top)} size={18} label={start(top)} /><View style={{ flex: 1 }}><Bar odds={bar(k.id, top)} h={6} /></View>
+      {!!after && <View style={styles.next} accessible accessibilityLabel={`At level ${start(after)}: ${bar(k.id, after).map((x, r) => `${RARITY[r].name} ${pct(x)}`).join(', ')}`}>
+        <BallArt n={start(after)} size={18} label={start(after)} /><View style={{ flex: 1 }}><Bar odds={bar(k.id, after)} h={6} /></View>
       </View>}
       {failed && <Txt accessibilityRole="alert" style={styles.fail}>Not saved, so nothing changed.</Txt>}
       <Slab paint={why ? DARK : CREAM} onPress={open} disabled={!!why} accessibilityLabel={why ? `${name}: ${why}` : k.held ? `Open the ${name}, free` : `Open the ${name} for ${price.n} ${price.unit}`}

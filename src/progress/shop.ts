@@ -46,6 +46,8 @@ export function sheetText(id: CaseId, band: number) {
     pity: r.pity === null ? null : `After ${r.pity} Tour Cases with no Legendary, the next sure drop is Legendary.`,
   };
 }
+// The band after a band, 0 after the top one: the Shop's next-band row under a case's odds, and the level strip.
+export const nextBand = (band: number) => (band < CASES.bands.length ? band + 1 : 0);
 // The panel's bar: per rarity, the chance that a piece drop of the case is of it (the mean over its piece drops).
 export const bar = (id: CaseId, band: number) => [0, 1, 2, 3].map(r => piecesOf(id).reduce((x, s) => x + s.odds[band - 1][r], 0) / piecesOf(id).length);
 
