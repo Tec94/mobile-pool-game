@@ -99,7 +99,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 .cream.act { background: var(--cream); color: var(--ink); }
 .head { display: flex; align-items: baseline; gap: clamp(12px, 2vw, 24px); padding-bottom: 14px; margin-bottom: clamp(20px, 3vw, 36px); border-bottom: 2px solid currentColor; }
 .head .num { font: 800 clamp(18px, 3vw, 28px)/1 var(--display); letter-spacing: .04em; opacity: .72; flex: none; }
-.head h2 { font-size: clamp(42px, 9.4vw, 92px); text-wrap: balance; }
+.head h2 { font-size: clamp(42px, 9.4vw, 92px); letter-spacing: -.028em; text-wrap: balance; }
 
 /* 01 The practice table: the shots, the table, the console under it. */
 .keys { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
