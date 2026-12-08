@@ -113,14 +113,15 @@ const won = (run: Run, m: number) => { const r = run.res[m]; return r ? sides(ru
 const ROW = 34, GAP = 2, LINE = 2;
 
 function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { run: Run; again: () => void }) {
-  const { land, side, width, height } = useFrame(), panelW = usePanel(), next = nextMatch(run), [total, setTotal] = useState(0); // total = portrait: the bracket's room and what the card took of the spare, measured
+  const { land, side, width, height, pad } = useFrame(), panelW = usePanel(), next = nextMatch(run), [total, setTotal] = useState(0); // total = portrait: the bracket's room and what the card took of the spare, measured
   // A tap on a computer player shows how it plays on the card; the card starts on the next opponent.
   const nextFoe = next < 0 ? -1 : sides(run, next).find(i => i !== null && !run.field[i].human) ?? -1, [pick, setPick] = useState<number | null>(null), peek = pick ?? nextFoe;
-  // Landscape: short rows so eight players fit a phone. Portrait: the matches of the first round share the room the card leaves (measured):
-  // a slot grows from 28 pt to 46, then the card takes up to 40 pt, then the spare spreads over, between and under the matches (../stage spread).
-  const blocks = run.opts.size / 2, hi = 2 * 46 + GAP;
+  // The matches of the first round share the room (landscape: the column under the strip, 54 pt with its gutter; portrait: what the card
+  // leaves, measured): a slot grows from 28 pt to 34 (portrait: 46), then the card takes up to 40 pt (portrait), then the spare spreads
+  // over, between and under the matches (../stage spread).
+  const blocks = run.opts.size / 2, hi = 2 * (land ? ROW : 46) + GAP, room = land ? height - pad.top - 54 - Math.max(pad.bottom, 16) : total;
   const more = !land && next >= 0 && total ? Math.max(0, Math.min(40, total - 24 - blocks * hi - (blocks - 1) * 6)) : 0;
-  const fit = !land && total ? spread(total - more - 24, blocks, 2 * 28 + GAP, 6, hi) : { th: 2 * (land && height < 430 ? 28 : ROW) + GAP, gap: 8 }, row = (fit.th - GAP) / 2;
+  const fit = room ? spread(room - more - 24, blocks, 2 * 28 + GAP, 6, hi) : { th: 2 * ROW + GAP, gap: 8 }, row = (fit.th - GAP) / 2;
   const areaW = land ? width - 2 * side - panelW - 16 : width - 2 * side;
   const slot = (m: number, s: number, i: number) => {
     // A forfeit ends short of the race: the winner's box says W/O (walkover), the loser's is blank.
