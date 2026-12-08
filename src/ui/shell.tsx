@@ -13,20 +13,19 @@ import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
 import { panelWidth, room, stage } from './stage';
+import { inside } from './tabs';
 
-// The room the tabs take of the stage (TabNav.tsx), in its points: a rail on the left in landscape, a bar at the foot in
-// portrait, each with the safe area on its side; right = the safe area on the right in landscape, which the tabs keep
-// clear, so a screen inside has the same gutter on both sides. Screens inside size from the rest.
+// The room the tabs take of the stage (./tabs.ts tabRoom, set by TabNav.tsx), in its points. Screens inside size from the rest.
 export const Chrome = createContext({ left: 0, right: 0, bottom: 0 });
 // Landscape or not, the side gutter (the safe area plus 12, at least 16), and the stage: the size the menus lay out for.
 // On a big web window the stage is an 852 x 430 (portrait 430 x 844) phone's room scaled up to fill it (./stage.ts); width,
 // height and pad are the stage's, in its points. The /play page also zooms itself (demo/zoom.ts): the two stack.
-// Inside the tabs the stage is what they leave (Chrome), with no safe area on the sides they take.
+// Inside the tabs the stage is what they leave (Chrome), with no safe area on the sides they take (./tabs.ts inside).
 // shortcut: native is always scale 1 (a transform blurs iOS text); tablets need real layout work when iPad ships.
 export function useFrame() {
-  const win = useWindowDimensions(), inset = useSafeAreaInsets(), cut = useContext(Chrome), { scale, width, height } = stage(win.width, win.height, Platform.OS === 'web');
-  const pad = { top: inset.top / scale, bottom: cut.bottom ? 0 : inset.bottom / scale, left: cut.left ? 0 : inset.left / scale, right: cut.right ? 0 : inset.right / scale };
-  return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width: width - cut.left - cut.right, height: height - cut.bottom, scale, fs: Math.min(1.3, win.fontScale) }; // fs = the system text size, capped at 1.3 as every label is
+  const win = useWindowDimensions(), inset = useSafeAreaInsets(), all = stage(win.width, win.height, Platform.OS === 'web'), { scale } = all;
+  const { pad, width, height } = inside({ top: inset.top / scale, bottom: inset.bottom / scale, left: inset.left / scale, right: inset.right / scale }, all.width, all.height, useContext(Chrome));
+  return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height, scale, fs: Math.min(1.3, win.fontScale) }; // fs = the system text size, capped at 1.3 as every label is
 }
 
 // A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.

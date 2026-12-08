@@ -11,10 +11,11 @@ import { C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { TabIcon } from './loot/icons';
 import { Chrome, useFrame } from './shell';
 import { feel, Slab, Txt } from './slab';
+import { tabRoom } from './tabs';
 
 export type Tab = 'home' | 'cues' | 'shop';
 const TABS = [['home', 'play', 'Play'], ['cues', 'cues', 'Cues'], ['shop', 'shop', 'Shop']] as const;
-const OFF: Paint = ['transparent', 'transparent'], BAR = 56; // a tab not on: no face; the portrait bar's height above the safe area
+const OFF: Paint = ['transparent', 'transparent']; // a tab not on: no face
 // A scene over the whole stage, the tabs too (the Shop's case reveal): cover(node) shows it, cover(null) ends it.
 export const Cover = createContext<(scene: ReactNode) => void>(() => {});
 
@@ -26,9 +27,7 @@ function Part({ w, h, scale, children }: { w: number; h: number; scale: number; 
 
 export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; children: ReactNode }) {
   const { land, pad, width, height, scale } = useFrame(), [cover, setCover] = useState<ReactNode>(null); // the whole stage: this is outside Chrome
-  // The rail: 8% of the width, 56 pt at least, after the safe area; the right safe area stays clear of the screen inside.
-  const cut = land ? { left: pad.left + Math.max(56, Math.round(0.08 * width)), right: pad.right, bottom: 0 } : { left: 0, right: 0, bottom: pad.bottom + BAR };
-  const dot = waits(stash());
+  const cut = tabRoom(land, pad, width), dot = waits(stash());
   const keys = TABS.map(([id, icon, name]) => {
     const on = id === tab, mark = id === 'shop' && dot;
     return (
