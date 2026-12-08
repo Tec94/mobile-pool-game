@@ -32,6 +32,25 @@ for (const band of CASES.bands.map((_, i) => i + 1)) test(`the odds sheet's rows
   }
 });
 
+// What cases.ts open pays, against what the Shop prints: 600 seeded cases of each kind at each band (a new profile, so
+// every rarity has a cue to take its pieces).
+test('the drops of opened cases are the odds sheet\'s: each amount in its printed range, each rarity near the bar\'s share', () => {
+  const within = (n, [a, b]) => n >= a && n <= b, N = 600;
+  for (const id of ['soft', 'hard', 'tour']) for (let band = 1; band <= CASES.bands.length; band++) {
+    const rows = sheet(id, band), slots = CASES[id].slots, seen = [0, 0, 0, 0];
+    for (let seed = 1; seed <= N; seed++) open(NEW, at({ cases: { seed } }), id, band).drops.forEach((d, i) => {
+      const t = slots[i], col = t.kind === 'pieces' && (t.sure ? rows.sure : rows.each);
+      const on = t.kind === 'coins' ? d.kind === 'coins' && within(d.n, rows.coins)
+        : col ? d.kind === 'piece' && !!col[d.rarity] && within(d.n, col[d.rarity].n)
+        : rows.bonus.some(b => d.kind === (b.give === 'pieces' ? 'piece' : b.give) && d.rarity === b.rarity && within(d.n, b.n));
+      assert.ok(on, `${id} at band ${band}, seed ${seed}, drop ${i + 1}: ${JSON.stringify(d)} is not on the sheet`);
+      if (col) seen[d.rarity]++;
+    });
+    const drops = seen.reduce((a, b) => a + b, 0);
+    bar(id, band).forEach((x, r) => assert.ok(Math.abs(x - 100 * seen[r] / drops) < 8, `${id} at band ${band}, rarity ${r}: the bar says ${x}%, ${N} cases gave ${100 * seen[r] / drops}%`));
+  }
+});
+
 test('the panel bar: per rarity the mean chance of a piece drop, summing to 100', () => {
   for (const id of ['soft', 'hard', 'tour']) for (let band = 1; band <= CASES.bands.length; band++) {
     const b = bar(id, band), pieces = CASES[id].slots.filter(s => s.kind === 'pieces');
