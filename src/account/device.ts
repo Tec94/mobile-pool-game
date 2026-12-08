@@ -35,8 +35,12 @@ export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); };
 // it, so it is set on the instance. An SDK update that drops it only loses the button again (wallets.test.mjs fails first).
 const wallets = () => { const f = (PurchasesCommon.getInstance() as unknown as { purchases?: { _flags?: Record<string, unknown> } }).purchases?._flags; if (f) f.forceEnableWalletMethods = true; };
 
+// The web visit's ref (demo/index.ts keeps it, e.g. comment-break) as RevenueCat's $campaign, so a sale traces back to its
+// reel. setCampaign is not on the web SDK; a failure only loses the tag.
+const campaign = () => { let ref: string | null = null; try { ref = sessionStorage.getItem('ref'); } catch {} if (ref) Purchases.setAttributes({ $campaign: ref }).catch(() => {}); };
+
 const sdk: Sdk = {
-  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') wallets(); }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
+  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') { wallets(); campaign(); } }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
   info: () => Purchases.getCustomerInfo(), fresh: async () => { await Purchases.invalidateCustomerInfoCache(); return Purchases.getCustomerInfo(); }, sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
   // The offering marked current in the dashboard ("default"), its lifetime package.
