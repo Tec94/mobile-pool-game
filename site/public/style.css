@@ -52,7 +52,7 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 .hero { overflow-x: clip; padding-bottom: clamp(48px, 7vw, 88px); }
 .bar, .spine, .wrap { width: min(var(--spine), 100%); margin-inline: auto; padding-inline: var(--gut); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
-.spine { --mw: min(100%, max(480px, (100svh - 440px) * 1.8), 760px); display: flex; flex-direction: column; gap: clamp(16px, 2.4vw, 26px); padding-top: clamp(20px, 3.4vw, 40px); }
+.spine { --mw: min(100%, max(480px, (100svh - 440px) * 1.8)); display: flex; flex-direction: column; gap: clamp(16px, 2.4vw, 26px); padding-top: clamp(20px, 3.4vw, 40px); }
 .hero h1 { font-size: clamp(44px, 7.4vw, 84px); letter-spacing: -.04em; }
 .hero h1 span:last-child { color: var(--maple); }
 .mat { width: var(--mw); padding: 10px; background: var(--felt); border-radius: 10px; box-shadow: 0 6px 0 var(--dark-lip); }
@@ -156,7 +156,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 
 /* 05 The roadmap: a nine-ball table, and under it the steps, each with its ball: the done ones fold into one row, the plans show. */
 #road { pointer-events: none; }
-.stand { width: min(100%, max(520px, (100svh - 420px) * 1.8)); position: relative; container-type: inline-size; }
+.stand { width: 100%; position: relative; container-type: inline-size; }
 .steps { list-style: none; padding: 0; margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); }
 .steps button, .steps .later { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 2px 12px 2px 8px; border: 0; border-radius: 5px; background: none; color: var(--chalk); text-align: left; }
 .steps button[aria-pressed=true], .steps button.now { background: var(--dark); box-shadow: 0 4px 0 var(--dark-lip); }
@@ -194,7 +194,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 @media (max-width: 360px) { .steps button { gap: 8px; } .steps .ball { width: 30px; } .steps .tray .ball { width: 22px; } .steps .plan { padding-left: 46px; } .steps .also .plan { padding-left: 12px; } }
 
 /* 06 The close: a cream poster, and on it a slate ticket. Buy is second to the free match. */
-.last .card { background: var(--page); box-shadow: 0 8px 0 var(--cream-lip); }
+.last .card { width: 100%; background: var(--page); box-shadow: 0 8px 0 var(--cream-lip); }
 .last .buy { --face: var(--cream); --lip: var(--cream-lip); color: var(--ink); min-height: 50px; } .last .buy b { font-size: clamp(18px, 5vw, 22px); }
 
 /* 07 The questions. */
