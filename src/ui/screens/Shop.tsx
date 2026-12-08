@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   tag: { backgroundColor: '#FFFFFF14', borderRadius: 3, paddingHorizontal: 8, paddingVertical: 4 },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk },
   oddsRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  small: { minWidth: 34 }, // a small key: 44 pt wide with its hit slop (slab.tsx Chip)
+  small: { minWidth: 44, height: 47 }, // the info and close keys: a 44 pt face on its lip, as the web takes no hit slop (slab.tsx Chip)
   bar: { flexDirection: 'row', borderRadius: 2, overflow: 'hidden', gap: 2, backgroundColor: '#0004' },
   figures: { flexDirection: 'row', justifyContent: 'space-between' },
   figure: { flexDirection: 'row', alignItems: 'center', gap: 4 },
