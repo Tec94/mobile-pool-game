@@ -44,7 +44,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   // The one key: what it does, or why it cannot be pressed (shop.ts offer).
   const k = offer(p, s, card, today), price = priceOf(card);
   const why = k.why === null ? null : k.why === 'wait' ? SYNC : k.why === 'play' ? 'Finish a match against the AI to get it' : k.why === 'taken' ? `Next Daily Case in ${left}`
-    : k.why === 'cap' ? `${CASES.soft.perDay} bought today. More tomorrow.` : `${num(price.n - price.have)} ${price.unit} short`;
+    : k.why === 'cap' ? `${CASES.soft.perDay} bought today. More tomorrow.` : `${num(price.n - price.have)} ${price.n - price.have === 1 ? price.unit.slice(0, -1) : price.unit} short`;
   const shown = useRef(false); // a reveal is up: a second press before it is drawn must not open a case nobody sees
   const open = () => {
     if (shown.current) return;
