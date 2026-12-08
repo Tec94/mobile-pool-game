@@ -81,6 +81,7 @@ export function unlocker(io: Io) {
   return {
     full, onChange: (f: (full: boolean) => void) => { told = f; },
     sells: !!io.key, // false: purchases off here (on the web the paywall leads to the waitlist)
+    gifts: !!io.key && !io.ios, // a gift code unlocks here (Account.tsx); never on iOS, where the unlock is sold by In-App Purchase only (App Review 3.1.1)
     // At launch. iOS, once: RevenueCat gets the receipt (syncPurchases), so a buyer of the paid app is grandfathered. A
     // sync or answer that fails tries again at the next launch; once answered (account.json synced), never again.
     start: async () => {
