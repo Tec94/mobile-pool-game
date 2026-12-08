@@ -317,7 +317,10 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
   }, spin = e => { const q = pad.getBoundingClientRect(); spinTo((e.clientX - q.left - q.width / 2) / 26, -(e.clientY - q.top - q.height / 2) / 26); };
   pad.addEventListener('keydown', e => { // the keys move the dot a quarter of the way to the edge; Home puts it back in the middle
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], Home: [0, 0] }[e.key]; if (!d) return;
-    e.preventDefault(); if (e.key === 'Home') spinTo(0, 0); else spinTo(st.x + d[0] * 0.25, st.y + d[1] * 0.25);
+    e.preventDefault(); if (e.key === 'Home') return spinTo(0, 0);
+    let x = Math.max(-1, Math.min(1, st.x + d[0] * 0.25)), y = Math.max(-1, Math.min(1, st.y + d[1] * 0.25)), r = (n, m) => Math.sign(n) * Math.sqrt(Math.max(0, 1 - m * m));
+    if (Math.hypot(x, y) > 1) { if (d[1]) x = r(x, y); else y = r(y, x); } // at the rim the key moves the dot along its own axis: the other gives way
+    spinTo(x, y);
   });
   pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); spin(e); });
   pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) spin(e); });
