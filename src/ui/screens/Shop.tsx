@@ -50,14 +50,18 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   const shown = useRef(false); // a reveal is up: a second press before it is drawn must not open a case nobody sees
   const open = () => {
     if (shown.current) return;
-    const r = k.held ? openCase(k.id) : buyCase(k.id, today);
+    // The saves and the day as they are at the press, not as last drawn: the day turns, and a save can change, between the two.
+    const at = new Date(), day = dayKey(at), live = offer(profile(), stash(), card, day);
+    setNow(at); // draw from the same moment: a key that cannot be pressed any more shows its reason
+    if (live.why) return;
+    const r = live.held ? openCase(live.id) : buyCase(live.id, day);
     setFailed(!r);
     if (!r) return;
     shown.current = true;
     stowChalk();
     const drops = newCues(r.drops), got = (kind: Drop['kind']) => drops.reduce((n, d) => n + (d.kind === kind ? d.n : 0), 0);
     // The wallet as it was before these drops: the reveal's claim counts them in.
-    cover(<ChestOpen case={k.id} drops={drops} wallet={{ coins: profile().coins - got('coins'), diamonds: stash().diamonds - got('diamonds') }} onDone={() => { shown.current = false; cover(null); redraw(); }} />);
+    cover(<ChestOpen case={live.id} drops={drops} wallet={{ coins: profile().coins - got('coins'), diamonds: stash().diamonds - got('diamonds') }} onDone={() => { shown.current = false; cover(null); redraw(); }} />);
     redraw();
   };
   const pick = (c: Card) => { if (c === card) return; feel(Haptics.selectionAsync); setCard(c); setFailed(false); };
