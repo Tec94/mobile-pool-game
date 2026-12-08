@@ -69,9 +69,10 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
     <Shell title={quick ? 'Quick match' : 'Pass and play'} back={() => go('home')}>
       <Split wide={wide} panel={
         <Panel always wide={wide} head={<>
-          <BallArt n={1} size={26} label={quick ? undefined : me.slice(0, 2)} /><Txt numberOfLines={1} style={[styles.name, quick && { flexShrink: 0 }]}>{me}</Txt>
+          {/* two typed names share the head on one line each: a phone shrinks the text to 80% first, then both are cut alike */}
+          <BallArt n={1} size={26} label={quick ? undefined : me.slice(0, 2)} /><Txt numberOfLines={1} adjustsFontSizeToFit={!quick} minimumFontScale={0.8} style={[styles.name, quick && { flexShrink: 0 }]}>{me}</Txt>
           <View style={{ flex: 1 }} />
-          <Txt numberOfLines={2} style={[styles.name, { textAlign: 'right' }]}>{opp}</Txt><BallArt n={8} size={26} label={opp[0]} />
+          <Txt numberOfLines={quick ? 2 : 1} adjustsFontSizeToFit={!quick} minimumFontScale={0.8} style={[styles.name, { textAlign: 'right' }]}>{opp}</Txt><BallArt n={8} size={26} label={opp[0]} />
         </>} picture={w => <MiniTable width={!land ? fit.table : pays ? Math.min(w, (height - pad.top - Math.max(pad.bottom, 16) - 105 - text - cta) / 0.56) : w} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} />}
           cta={{ label: 'Play', name: quick ? 'Play quick match' : 'Play pass and play', onPress: start }} foot={!narrow && pays} />}>
         <View style={styles.rows}>
