@@ -80,10 +80,10 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
                 {CUPS.map((c, i) => {
                   const on = o.cup === i, ok = open(i), ink = on ? C.ink : C.chalk;
                   return (
-                    <Slab key={c.name} paint={on ? CREAM : [ok ? C.keyOff : '#EEF2EA0D', 'transparent']} lip={on ? 3 : 0} radius={3} onPress={ok ? () => pick({ cup: i }) : undefined} disabled={!ok}
+                    <Slab key={c.name} paint={on ? CREAM : [ok ? C.keyOff : C.keyLock, 'transparent']} lip={on ? 3 : 0} radius={3} onPress={ok ? () => pick({ cup: i }) : undefined} disabled={!ok}
                       accessibilityRole="radio" accessibilityLabel={ok ? cupName(i) : `${cupName(i)}, opens at level ${c.level}, or with a gold in the ${cupName(i - 1)}`} accessibilityState={{ checked: on, disabled: !ok }} aria-checked={on}
-                      hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, marginBottom: on ? 0 : 3 }} face={styles.cupKey}>
-                      <View style={styles.row}>{!ok && <Glyph id="lock" size={12} color={C.chalk + 'B3'} />}<Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.cupKeyName, { color: ink, opacity: ok ? 1 : 0.7 }]}>{c.name}</Txt></View>
+                      hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, marginBottom: on ? 0 : 3, opacity: 1 }} face={styles.cupKey}>{/* a locked key is not dimmed whole: its face and lock are faint, its text can be read */}
+                      <View style={styles.row}>{!ok && <Glyph id="lock" size={12} color={C.chalk + '47'} />}<Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.cupKeyName, { color: ink, opacity: ok ? 1 : C.lockText }]}>{c.name}</Txt></View>
                       {ok ? <Bars rating={c.hi} color={ink} /> : <Txt style={styles.lockText}>{`Level ${c.level}\nor a gold`}</Txt>}
                     </Slab>
                   );
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   cups: { flexDirection: 'row', gap: 4, maxWidth: 416 },
   cupKey: { height: 44, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 2 },
   cupKeyName: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15 },
-  lockText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.chalk, opacity: 0.7, textAlign: 'center' },
+  lockText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.chalk, opacity: C.lockText, textAlign: 'center' },
   head: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, textTransform: 'uppercase', color: C.chalk, opacity: 0.75 },
   prizeNote: { fontFamily: FONT.semi, fontSize: 11.5, lineHeight: 15, color: C.chalk, opacity: 0.75, textAlign: 'center' },
   chev: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 16, opacity: 0.55 },

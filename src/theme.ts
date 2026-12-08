@@ -4,7 +4,8 @@ export const C = { ground: '#101F1C', frame: '#D9A866', sight: '#16302B', pocket
   // warn = a shot that loses the cue ball; panel = sheets over the ground
   call: '#F2463A', // the called pocket: a red that holds on the black of the hole, apart from warn
   // The hand design: menus sit on a darker ground. Gold is for XP and coins only; blue for Fresh Chalk and the Daily ball only.
-  menu: '#0E1B19', gold: '#F2C230', blue: '#4B98EE', keyOff: '#EEF2EA1C' };
+  menu: '#0E1B19', gold: '#F2C230', blue: '#4B98EE', keyOff: '#EEF2EA1C',
+  keyLock: '#EEF2EA0D', lockText: 0.6 }; // a locked key: a fainter face, and its text (what opens it) at 60% chalk, 5.7 : 1 on that face
 // Loot rarity, 0 to 3: [face, lip] and the text on the face (the loot kit's kit.mjs). Colour is never
 // the only sign: a slot also shows the tier as four cue points, tier + 1 filled. Legendary is red-orange, clear of the gold of coins and XP.
 export const RARITY = [
