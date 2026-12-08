@@ -167,7 +167,7 @@ function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: num
     {t.rows.map((x, i) => <View key={x.name} style={row} accessible accessibilityLabel={x.said}>
       <View style={[styles.swatchBig, { backgroundColor: RARITY[i].face }]} /><Txt numberOfLines={1} style={styles.rarity}>{x.name}</Txt>
       {x.cells.map(([chance, amount], j) => <View key={j} style={styles.cell}>
-        <Txt style={[styles.num, TYPE.num]}>{chance}</Txt><Txt numberOfLines={1} style={[styles.amount, TYPE.num]}>{amount}</Txt>
+        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.num, TYPE.num]}>{chance}</Txt><Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.amount, TYPE.num]}>{amount}</Txt>
       </View>)}
     </View>)}
     {t.pity !== null && <Txt style={styles.note}>{t.pity}</Txt>}
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   swatchBig: { width: 14, height: 14, borderRadius: 2 },
   rarity: { flex: 1, fontFamily: FONT.bold, fontSize: 15, lineHeight: 18, color: C.chalk },
   // a cell: the chance (14.5%, 38 pt) and the amount (×12–20 at bands 4 and 5, 47 pt), in 96 pt, so a Tour row keeps 78 pt
-  // for "Legendary" (77 pt) at 667 x 375; at a larger text size the amount ends in "…", never on a second line
+  // for "Legendary" (77 pt) at 667 x 375; at a larger text size the chance and the amount shrink (native) or end in "…" (web), never on a second line
   cell: { width: 96, flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
   cellHead: { width: 96, textAlign: 'right' },
   num: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.chalk },
