@@ -2,6 +2,7 @@
 import { registerRootComponent } from 'expo';
 import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
 import { zoomPage } from './zoom';
+import { funnel } from '../src/account/funnel';
 
 zoomPage(); // a desktop window draws the match at a big phone's proportions
 
@@ -12,6 +13,7 @@ try {
   if (ref && !sessionStorage.getItem('ref')) sessionStorage.setItem('ref', ref);
 } catch {} // storage blocked: the page counts the visit as play
 
+funnel('boot'); // the JavaScript runs: a boot with no load after it left while CanvasKit downloaded
 LoadSkiaWeb({ locateFile: (f: string) => '/play/' + f }).then(() => registerRootComponent(require('../App').default), () => {
   // No WebAssembly or WebGL here (an old phone, Lockdown Mode, a failed download): say so, in place of the loading mark.
   const root = document.getElementById('root')!;

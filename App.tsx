@@ -26,6 +26,7 @@ import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
+import { nudge } from './src/ui/screens/gate';
 import { CLIP, CLIP_TIER } from './src/clip';
 import { atMenu, cloud, unlock } from './src/account/device';
 import { funnel } from './src/account/funnel';
@@ -85,11 +86,24 @@ function Root({ full }: { full: boolean }) {
   useEffect(() => { if (screen !== 'ai') setIntro(null); }, [screen]);
   // A match against the AI starts (no won) or ends: the web funnel's step. At its end a rematch of the first calls as the
   // player set it, and the apps may ask for a rating (review.ts).
-  const played = (won?: boolean) => { funnel(won === undefined ? 'match' : won ? 'win' : 'loss'); if (won !== undefined) { setIntro(f => f && FIRST); rated(won, Platform.OS); } };
+  // The soft paywall (docs/conversion-review.md): a quick-match win by a player without the unlock (nudge: the session's
+  // first, then every third) shows the paywall as the player leaves the result, by Rematch or Menu, never over it.
+  const wins = useRef(0), nudged = useRef(false);
+  const soft = (back: Screen | typeof PLAY[number]) => {
+    if (!nudged.current) return false;
+    nudged.current = false; gate.current = { back, then: () => {} }; gated.what = 'won'; show('paywall');
+    return true;
+  };
+  const played = (won?: boolean) => {
+    funnel(won === undefined ? 'match' : won ? 'win' : 'loss');
+    if (won === undefined) { soft('ai'); return; }
+    if (won && !full && !CLIP && screen === 'ai' && nudge(++wins.current)) nudged.current = true;
+    setIntro(f => f && FIRST); rated(won, Platform.OS);
+  };
   useEffect(() => { if (screen === 'paywall') funnel('paywall'); }, [screen]);
   // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
   // leave the paywall to. Nothing here stops pay already owed (the tournament's below, at launch).
-  const gate = useRef({ back: 'home' as Screen, then: () => {} });
+  const gate = useRef({ back: 'home' as Screen | typeof PLAY[number], then: () => {} });
   const open = (what: What, then: () => void) => {
     if (!locked(what, full)) return then();
     gate.current = { back: screen === 'lesson' ? 'learn' : (PLAY as readonly string[]).includes(screen) || screen === 'paywall' ? 'home' : screen as Screen, then };
@@ -238,7 +252,7 @@ function Root({ full }: { full: boolean }) {
   }, [screen]);
   return <>
     <StatusBar style="light" />
-    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={{ ...set, ...intro }} change={change} ai={screen === 'ai' ? intro?.tier ?? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onMatch={screen === 'ai' ? played : undefined} onQuit={() => go('home')} />
+    {screen === 'match' || screen === 'ai' ? <Game key={screen} set={{ ...set, ...intro }} change={change} ai={screen === 'ai' ? intro?.tier ?? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onMatch={screen === 'ai' ? played : undefined} onQuit={() => soft('home') || go('home')} />
       : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onMatch={played} onQuit={() => { setRun(runRef.current); go('tour'); }} />
