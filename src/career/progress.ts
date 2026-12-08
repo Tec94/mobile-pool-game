@@ -1,12 +1,14 @@
 // The Career's progress (SPEC "Stars, gates, rewards"), pure: the stars of a stage are three bits, the best of every try
 // (bit 1 the pass, 2 and 4 the stage's two goals); stages go in order inside a chapter; a chapter opens on the stars of
 // the chapters before it; a try pays its pay, each new star's diamonds once and, with the first pass, the first clear.
-// The numbers are the generated CAREER (economy.ts). progress.ts careerDone saves what tried() gives.
+// The numbers are the generated CAREER (economy.ts). progress.ts careerDone saves what tried() gives. What starts a
+// stage and what judges its try are here too (payable, wallOf, picked, stageResult), so the app's glue only calls them.
 import { CAREER } from '../progress/economy.ts';
 import type { Drop } from '../progress/loot.ts';
 import type { Pay } from '../progress/pay.ts';
 import type { Career } from '../progress/stash.ts';
 import { starCount } from '../scenarios/scenarios.ts';
+import type { MatchPlay } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
 export const idOf = (c: number, n: number) => `${CAREER.chapters[c].id}-${n + 1}`;
@@ -31,6 +33,11 @@ export function next(k: Career): { c: number; n: number } | null {
 // nothing then, and that pull keeps the server's Career (stash.ts settled), so a match played before it would be lost:
 // no stage starts until the stash has met the server's (Career.tsx, App.tsx playStage).
 export const payable = (s: { wait: boolean }) => !s.wait;
+// What the free slice checks before a stage plays (account/unlock.ts locked, App.tsx open): its chapter.
+export const wallOf = (st: { c: number }) => ({ chapter: st.c });
+// The match in play that stage id picks up (App.tsx playStage, Career.tsx Resume): the saved one when it is that stage's.
+// null = it starts a new match.
+export const picked = (live: Career['live'], id: string) => (live?.id === id ? live : null);
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first
@@ -54,3 +61,11 @@ export const matchStars = (race: number, r: { won: boolean; goal: boolean; left:
 // The opponent's balls left on an 8-ball table, for the margin: solids = who has balls 1 to 7 (rules.ts State.solids: the
 // player is 0, -1 = the table is open, where all 7 count), on = the object balls still on the table.
 export const theirsLeft = (solids: number, on: number[]) => (solids < 0 ? 7 : on.filter(id => id !== 8 && (id < 8) === (solids === 1)).length);
+// The stars of a try of a match stage (useCareerMatch.ts), from the table as Game holds it when the match ends. score =
+// the racks won, the player's first: the try is won when the player has the race, so a forfeit, whose score is short of
+// it, is a failed try. t = the balls after the last shot, the rules before its ruling goes on (it changes no group), and
+// the match's ledger with that shot noted. The themed goal 'bank' = the player potted a bank (ai/turn.ts potPay counts it).
+export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number }; ledger: { feats?: { bank?: number } } }) {
+  const goal = play.star2 === 'bank' && (t.ledger.feats?.bank ?? 0) > 0;
+  return matchStars(race, { won: score[0] >= race, goal, left: theirsLeft(t.rules.solids, t.ids.filter((id, i) => id !== 0 && t.B[i].on)), ahead: score[0] - score[1] });
+}

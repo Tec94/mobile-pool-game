@@ -1,10 +1,11 @@
 // A Career stage's match (SPEC "Stage types and their engines"): it plays through Game's cup-match seam (GameScreen.tsx
 // TourMatch): an injected opponent at the stage's rating, the stage's rules, the player to break, the saved table and
-// done(). What is the Career's own stays in this file: the stars of a try, its pay rows and its notes for the results.
+// done(). What is the Career's own stays in this file: its pay rows and its notes for the results. The stars of a try
+// are judged in career/progress.ts stageResult.
 // A Career match is never a quick match: Game's ai stays -1 and the match is its `tour`, so the quick-match rank rule
 // (#316, rank.quick) does not count it, and it is no part of the Unbeaten streak's open match (progress.ts matchOpen).
 import { useRef } from 'react';
-import { matchStars, theirsLeft } from '../career/progress';
+import { stageResult } from '../career/progress';
 import type { Stage } from '../career/stages';
 import type { Ball } from '../physics/engine';
 import type { careerDone } from '../progress';
@@ -34,21 +35,18 @@ const said = (d: Drop) => (d.kind === 'piece' ? some(d.n, `${CUES[d.id!].name} p
 export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | undefined, seen: Seen) {
   const end = useRef<{ bits: number; paid: Paid } | null>(null), kept = useRef(!!c?.live); // the try that just ended, for the results; kept = the match in play is in the stash, as of its last strike
   if (!c) return { tour: cup, stage: undefined };
-  const st = c.stage, { foe, game, callAll, star2 } = st.play, race = st.race ?? 1;
+  const st = c.stage, { foe, game, callAll } = st.play, race = st.race ?? 1;
   // shortcut: a try whose pay is not saved is picked up and ended again, and Game counts its feats again then (GameScreen.tsx featsDone runs before the pay); mark the saved match as counted if a feat count is seen to jump.
-  const finish = (won: boolean, score: [number, number], pay: Pay, cue: CueId) => {
-    const { B, ids, rules, ledger } = seen();
-    const left = theirsLeft(rules.solids, ids.filter((id, i) => id !== 0 && B[i].on)); // read after the last shot: its ruling changes no group
-    const goal = star2 === 'bank' && (ledger.feats?.bank ?? 0) > 0; // the chapter's theme: the player potted a bank (ai/turn.ts potPay counts it)
-    const bits = matchStars(race, { won, goal, left, ahead: score[0] - score[1] }), paid = c.done(bits, pay, cue);
+  const finish = (score: [number, number], pay: Pay, cue: CueId) => {
+    const bits = stageResult(st.play, race, score, seen()), paid = c.done(bits, pay, cue);
     end.current = { bits, paid };
     return paid;
   };
   // The player breaks every new match; the opponent plays at the stage's rating, and the pay is at that rating (career.pay).
   const tour: TourMatch = {
     level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: 0, breaker: 0, live: c.live, save: l => { kept.current = c.save(l); },
-    next: null, stakes: 1, prize: () => null, done: finish,
-    forfeit: (score = [0, 0]) => { const s = seen(); finish(false, score, { ...s.ledger.shots }, s.cue); }, // a failed try: the shots still pay
+    next: null, stakes: 1, prize: () => null, done: (_won, score, pay, cue) => finish(score, pay, cue), // the score says who won
+    forfeit: (score = [0, 0]) => { const s = seen(); finish(score, { ...s.ledger.shots }, s.cue); }, // short of the race, a failed try: the shots still pay
   };
   const e = end.current, p = e?.paid, won = !!e && !!(e.bits & 1);
   // The pay rows of the try as it was paid: a replay's share on one row, else the match's own rows.

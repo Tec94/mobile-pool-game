@@ -2,8 +2,10 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
+import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { chapterOpen, chapterStars, idOf, matchStars, next, payable, place, stageOpen, theirsLeft, tried } from './progress.ts';
+import { chapterOpen, chapterStars, idOf, matchStars, next, payable, picked, place, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
 const first = id => { const { c, n } = place(id), s = CAREER.chapters[c].stages[n]; return [...s.first, ...(s.reward ? CAREER.chapters[c].reward : [])]; };
@@ -101,4 +103,36 @@ test('no stage starts while the stash waits for its first pull: its try could no
   assert.strictEqual(payable(readStash(null)), true, 'a new save on a device that is not linked');
   assert.strictEqual(payable(readStash('{"wait":true}')), false, 'a linked device before its first pull');
   assert.strictEqual(payable({ ...readStash('{"wait":true}'), career: { stars: { 'garage-1': 7 }, fails: {}, out: [] } }), false, 'whatever its Career holds');
+});
+
+// The table as Game holds it at the end of a match: the cue ball and the object balls in `on` are on it.
+const table = (solids, on, feats) => ({ ids: Array.from({ length: 16 }, (_, id) => id), B: Array.from({ length: 16 }, (_, id) => ({ on: id === 0 || on.includes(id) })), rules: { solids }, ledger: { shots: { xp: 9, coins: 4 }, ...(feats && { feats }) } });
+const stripes = n => Array.from({ length: n }, (_, i) => 9 + i);
+
+test('a try\'s stars are judged from the score, the ledger and the balls left on the table', () => {
+  const play = stage('garage-1').play, m = CAREER.margin, few = stripes(m.balls - 1), many = stripes(m.balls);
+  assert.strictEqual(stageResult(play, 1, [1, 0], table(0, few)), 1, 'the rack won: the pass');
+  assert.strictEqual(stageResult(play, 1, [1, 0], table(0, few, { bank: 1 })), 3, 'with a bank potted: the themed goal');
+  assert.strictEqual(stageResult(play, 1, [1, 0], table(0, few, { kick: 2, bank: 0 })), 1, 'another feat is not the theme');
+  assert.strictEqual(stageResult(play, 1, [1, 0], table(0, many)), 5, 'their balls on the table at the margin: the third star');
+  assert.strictEqual(stageResult(play, 1, [1, 0], table(0, [...few, 1, 2, 3, 8])), 1, 'the player\'s own balls and the 8 are not theirs');
+  assert.strictEqual(stageResult(play, 1, [1, 0], table(1, Array.from({ length: m.balls - 1 }, (_, i) => 1 + i))), 1, 'the opponent on solids: the cue ball is not one of theirs');
+  assert.strictEqual(stageResult(play, 1, [1, 0], table(-1, [], { bank: 1 })), 7, 'an open table: all seven of theirs count');
+  assert.strictEqual(stageResult(play, 1, [0, 1], table(0, many, { bank: 1 })), 0, 'the rack lost: no star, whatever else');
+  assert.strictEqual(stageResult(play, 1, [0, 0], table(0, many, { bank: 1 })), 0, 'a forfeit: its score is short of the race, a failed try');
+  assert.strictEqual(stageResult(play, 3, [2, 0], table(0, many, { bank: 1 })), 0, 'a forfeit while ahead in a longer race is a failed try too');
+  assert.deepStrictEqual([stageResult(play, m.racks + 1, [m.racks + 1, 1], table(0, [])), stageResult(play, m.racks + 1, [m.racks + 1, 2], table(0, many))], [5, 1], 'a longer race: the margin is the racks ahead, the player\'s less the opponent\'s');
+});
+
+test('a saved match is picked up by its own stage only', () => {
+  const live = { id: 'garage-1', score: [0, 0], table: {} };
+  assert.strictEqual(picked(live, 'garage-1'), live);
+  assert.strictEqual(picked(live, 'garage-9'), null, 'another stage starts a new match');
+  assert.strictEqual(picked(undefined, 'garage-1'), null, 'none saved');
+});
+
+test('a stage is behind the unlock when its chapter is not in the free slice', () => {
+  assert.deepStrictEqual(CAREER.chapters.map((_, c) => locked(wallOf({ c }), false)), [false, true, true, true, true, true], 'chapter 1 plays in a locked build; chapters 2 to 6 open the paywall');
+  assert.strictEqual(locked(wallOf(stage('garage-9')), false), false, 'a stage is gated by its own chapter');
+  assert.deepStrictEqual(CAREER.chapters.map((_, c) => locked(wallOf({ c }), true)), Array(6).fill(false), 'the full game: every chapter');
 });
