@@ -13,6 +13,7 @@ import { Glyph, Trophy } from '../Glyph';
 import { Mark } from '../loot/icons';
 import type { Props } from '../Menus';
 import { Cta, Gap, Panel, Shell, Split, useFrame, usePanel } from '../shell';
+import { spread } from '../stage';
 import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
 import { LABEL, Line } from './Setup';
 
@@ -112,11 +113,14 @@ const won = (run: Run, m: number) => { const r = run.res[m]; return r ? sides(ru
 const ROW = 34, GAP = 2, LINE = 2;
 
 function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { run: Run; again: () => void }) {
-  const { land, side, width, height } = useFrame(), panelW = usePanel(), next = nextMatch(run);
+  const { land, side, width, height } = useFrame(), panelW = usePanel(), next = nextMatch(run), [total, setTotal] = useState(0); // total = portrait: the bracket's room and what the card took of the spare, measured
   // A tap on a computer player shows how it plays on the card; the card starts on the next opponent.
   const nextFoe = next < 0 ? -1 : sides(run, next).find(i => i !== null && !run.field[i].human) ?? -1, [pick, setPick] = useState<number | null>(null), peek = pick ?? nextFoe;
-  // short rows so eight players fit a landscape phone; in portrait taller ones fill the room above the card, title bar and safe area (about 520 pt)
-  const row = land ? (height < 430 ? 28 : ROW) : Math.min(56, Math.max(ROW, ((height - 520) / (run.opts.size / 2) - 10) / 2));
+  // Landscape: short rows so eight players fit a phone. Portrait: the matches of the first round share the room the card leaves (measured):
+  // a slot grows from 28 pt to 46, then the card takes up to 40 pt, then the spare spreads over, between and under the matches (../stage spread).
+  const blocks = run.opts.size / 2, hi = 2 * 46 + GAP;
+  const more = !land && next >= 0 && total ? Math.max(0, Math.min(40, total - 24 - blocks * hi - (blocks - 1) * 6)) : 0;
+  const fit = !land && total ? spread(total - more - 24, blocks, 2 * 28 + GAP, 6, hi) : { th: 2 * (land && height < 430 ? 28 : ROW) + GAP, gap: 8 }, row = (fit.th - GAP) / 2;
   const areaW = land ? width - 2 * side - panelW - 16 : width - 2 * side;
   const slot = (m: number, s: number, i: number) => {
     // A forfeit ends short of the race: the winner's box says W/O (walkover), the loser's is blank.
@@ -140,9 +144,9 @@ function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { ru
   };
   return (
     <Shell title={cupName(run.opts.cup)} back={() => go('home')} extra={<Trophy medal={medalOf(run)} size={24} />}>
-      <Split panel={<Card run={run} next={next} peek={peek} abandon={abandon} play={playTour} again={again} />}>
+      <Split onRoom={h => setTotal(Math.floor(h) + more)} panel={<Card run={run} next={next} peek={peek} more={more} abandon={abandon} play={playTour} again={again} />}>
         <View style={styles.mid}>{/* the spare height above and below the bracket alike */}
-          <Draw size={run.opts.size} w={areaW} row={row} of={m => sides(run, m)} slot={slot} lit={m => { const w = won(run, m); return w !== null && !!run.field[w].human; }} />
+          <Draw size={run.opts.size} w={areaW} row={row} gap={fit.gap} of={m => sides(run, m)} slot={slot} lit={m => { const w = won(run, m); return w !== null && !!run.field[w].human; }} />
         </View>
       </Split>
     </Shell>
@@ -152,10 +156,11 @@ function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { ru
 // A bracket's boxes and the lines between rounds, in width w: the round names on top (short in portrait), then each match's two sides,
 // slot(m, s, i) drawing side s of match m (i = its entrant; one not known yet is a dashed box), of(m) giving them.
 // lit(m) = the line on from match m is the player's (cream). The AI cup's and a friend cup's (Cups.tsx) both draw here.
-export function Draw({ size, w, row, of, slot, lit }: { size: number; w: number; row: number; of: (m: number) => (number | null)[]; slot: (m: number, s: number, i: number) => ReactNode; lit: (m: number) => boolean }) {
-  const { land } = useFrame(), R = rounds(size), gapX = land ? 20 : 12, BLOCK = 2 * row + GAP, UNIT = BLOCK + 8, colW = (w - (R - 1) * gapX) / R;
+// gap = the space between two matches of the first round.
+export function Draw({ size, w, row, gap = 8, of, slot, lit }: { size: number; w: number; row: number; gap?: number; of: (m: number) => (number | null)[]; slot: (m: number, s: number, i: number) => ReactNode; lit: (m: number) => boolean }) {
+  const { land } = useFrame(), R = rounds(size), gapX = land ? 20 : 12, BLOCK = 2 * row + GAP, UNIT = BLOCK + gap, colW = (w - (R - 1) * gapX) / R;
   const names = R === 3 ? (land ? ['Quarterfinal', 'Semifinal', 'Final'] : ['Quarters', 'Semis', 'Final']) : ['Semifinal', 'Final'];
-  const x = (r: number) => r * (colW + gapX), mid = (r: number, k: number) => (k + 0.5) * (1 << r) * UNIT - 7;
+  const x = (r: number) => r * (colW + gapX), mid = (r: number, k: number) => (k + 0.5) * (1 << r) * UNIT - gap / 2; // the first match starts at the top, the last ends at the foot
   const line = (on: boolean) => ({ backgroundColor: on ? CREAM[0] : C.chalk + '33' });
   const parts = [];
   for (let r = 0; r < R; r++) for (let k = 0; k < size >> (r + 1); k++) {
@@ -172,12 +177,13 @@ export function Draw({ size, w, row, of, slot, lit }: { size: number; w: number;
   }
   return <>
     <View style={{ height: 14, marginBottom: 10 }}>{names.map((t, r) => <Txt key={t} style={[styles.head, styles.abs, { left: x(r) }]}>{t}</Txt>)}</View>
-    <View style={{ height: (size / 2) * UNIT }}>{parts}</View>
+    <View style={{ height: (size / 2) * UNIT - gap }}>{parts}</View>
   </>;
 }
 
 // The panel by the bracket: the next opponent with Play and Abandon, or how the run ended with New cup.
-function Card({ run, next, peek, abandon, play, again }: { run: Run; next: number; peek: number; abandon: () => void; play: () => void; again: () => void }) {
+// more = pt of spare height the opponent's card takes (portrait): half in its two gaps, half round the opponent, whose ball grows to 72 pt.
+function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next: number; peek: number; more: number; abandon: () => void; play: () => void; again: () => void }) {
   const [sure, setSure] = useState(false), { land } = useFrame(), panelW = usePanel(); // read before the early return: a hook runs on every render
   if (next < 0) {
     const champ = run.state === 'champion', lostAt = run.res.findIndex((r, m) => r && sides(run, m).some((i, s) => i !== null && run.field[i].human && r.w !== s));
@@ -196,17 +202,17 @@ function Card({ run, next, peek, abandon, play, again }: { run: Run; next: numbe
   const [a, b] = sides(run, next), foe = run.field[a!].human ? b! : a!, e = run.field[peek >= 0 ? peek : foe];
   // a scouted player: still in the cup, or out of it
   const tag = peek === foe || peek < 0 ? 'Next opponent' : run.res.some((r, m) => r && sides(run, m).some((i, s) => i === peek && r.w !== s)) ? 'Knocked out' : 'Still in';
-  const sc = run.live?.score; // a match left part way: its frames so far, yours first
+  const sc = run.live?.score, gap = 12 + more / 4; // a match left part way: its frames so far, yours first; the space between the card's parts
   return (
-    <Slab paint={DARK} style={land && styles.shrink} face={[styles.card, land && styles.shrink]}>{/* a short column squeezes the Gaps, not Play off the foot */}
+    <Slab paint={DARK} style={land && styles.shrink} face={[styles.card, { gap }, land && styles.shrink]}>{/* a short column squeezes the Gaps, not Play off the foot */}
       <View style={styles.row}>
         {panelW >= 270 && <Txt style={styles.head}>{roundName(run, next)}</Txt>}<View style={{ flex: 1 }} />{/* a narrow card: the bracket heads already name the round */}
         <Chip name={`This round pays times ${stakes(run, next)}`}>{`Pays ×${stakes(run, next)}`}</Chip>
         <Chip>{`Best of ${run.opts.best}`}</Chip>
       </View>
-      <Gap gap={12} />
-      <View style={[styles.row, { gap: 14, paddingVertical: land ? 0 : 6 }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${tag}: ${e.name}${e.style ? `, ${NICK[e.style]}: ${TELL[e.style]}` : ''}, rating ${e.rating.toFixed(1)}, race to ${raceOf(run.opts.best)}`}>
-        <BallArt n={7} size={land ? 64 : 60} label={e.name[0]} />
+      <Gap gap={gap} />
+      <View style={[styles.row, { gap: 14, paddingVertical: land ? 0 : 6 + more / 4 }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${tag}: ${e.name}${e.style ? `, ${NICK[e.style]}: ${TELL[e.style]}` : ''}, rating ${e.rating.toFixed(1)}, race to ${raceOf(run.opts.best)}`}>
+        <BallArt n={7} size={land ? 64 : 60 + 0.3 * more} label={e.name[0]} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt style={[styles.head, tag !== 'Next opponent' && { color: C.gold, opacity: 1 }]}>{tag}</Txt>
           <View style={styles.row}><Txt numberOfLines={1} style={styles.foe}>{e.name}</Txt>{e.style && <Glyph id={e.style} size={20} color={C.chalk} />}</View>
@@ -215,7 +221,7 @@ function Card({ run, next, peek, abandon, play, again }: { run: Run; next: numbe
           <Bars rating={e.rating} color={C.chalk} w={12} />
         </View>
       </View>
-      <Gap gap={12} />
+      <Gap gap={gap} />
       <View style={[styles.row, { gap: 8 }]}>
         <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) abandon(); setSure(!sure); }} accessibilityLabel={sure ? 'Tap again to abandon: a loss' : 'Abandon the tournament'}
           style={{ height: 58 }} face={styles.abandon}><Txt style={[styles.abandonText, sure && { color: C.ink }]}>{sure ? 'Tap again:\na loss' : 'Abandon'}</Txt></Slab>
