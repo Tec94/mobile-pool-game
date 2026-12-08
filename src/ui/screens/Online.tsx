@@ -15,7 +15,7 @@ import { DELETED, step, type Local } from '../../online/profile';
 import { type Me, TERMS, type Week } from '../../online/protocol';
 import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
-import { Cta, type Action, Field, Shell, useFrame } from '../shell';
+import { Cta, type Action, Field, Scroll, Shell, useFrame } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
 import { SignIn } from './SignIn';
 
@@ -35,7 +35,7 @@ const ems = (s: string) => [...s].reduce((w, c) => w + (/[MWmw]/.test(c) ? 1 : /
 // screen opens the weekly table; weekly = open on the Weekly board, where the weekly table returns. quickAi = play a
 // queue's unrated AI match, in that queue's game (8-ball when none is given). cupped = open on Cups, where a friend cup's match returns (#262).
 export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi }: Pick<Props, 'go'> & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void }) {
-  const { land, side, pad, width } = useFrame();
+  const { land, side, pad, width, height } = useFrame();
   const [local, setLocal] = useState(loadLocal), [me, setMe] = useState<Me | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState('');
   const [typed, setTyped] = useState(''), [agreed, setAgreed] = useState(false), at = step(local, me, Platform.OS === 'web');
   const keep = (l: Local) => { saveLocal(l); setLocal(l); }; // a failed save holds in memory for this visit
@@ -59,12 +59,13 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
   const body = { flex: 1, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) };
   // A question: its title and lines on the left (on top in portrait), the field and the one button on the right. Above
   // the keyboard (an iPhone in landscape has room for little else): padding on iOS, no behavior elsewhere, as RN advises.
+  // A window too short for the lines scrolls them (Scroll, with its More key), and under 340 pt the title is 24 pt, not 34.
   const ask = (title: string, lines: ReactNode, cta: Action, field?: ReactNode) => (
     <Shell title="Online" back={() => go('home')}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={[body, styles.ask, land && { flexDirection: 'row', alignItems: 'center' }]}>
+        <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} keyboardShouldPersistTaps="handled" contentContainerStyle={[{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }, styles.ask, land && { flexDirection: 'row', alignItems: 'center' }]}>
           <View style={[styles.lines, land && { flex: 1 }]}>
-            <Txt accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={TYPE.title}>{title}</Txt>
+            <Txt accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[TYPE.title, height < 340 && { fontSize: 24, lineHeight: 28 }]}>{title}</Txt>
             {lines}
           </View>
           <View style={[styles.side, land && { width: 300 }]}>
@@ -72,7 +73,7 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
             {!!say && <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt>}
             <Cta {...cta} />
           </View>
-        </View>
+        </Scroll>
       </KeyboardAvoidingView>
     </Shell>
   );

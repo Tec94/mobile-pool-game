@@ -6,7 +6,7 @@ import { cloud, unlock } from '../../account/device';
 import { C, CREAM, DARK, FONT } from '../../theme';
 import { Act, SAY, Versus, WARN } from '../acts';
 import type { Props } from '../Menus';
-import { Shell, useFrame } from '../shell';
+import { Scroll, Shell, useFrame } from '../shell';
 import { num, Txt, TYPE } from '../slab';
 import { CLIP } from '../../clip';
 import { MOVED } from '../../account/signin';
@@ -14,7 +14,7 @@ import { loadLocal } from '../../online/device';
 import { SignIn } from './SignIn';
 
 // Settings > Account: progress between devices with no login (crossplatform spec, section 1). Everything fits the screen,
-// two columns in landscape. The fields come first in each column, so the keyboard of a 667 x 375 phone leaves them in sight.
+// two columns in landscape; a window too short for it scrolls, with the More key (Scroll). The fields come first in each column, so the keyboard of a 667 x 375 phone leaves them in sight.
 const NAMES = { apple: 'Apple', google: 'Google', email: 'email' } as const;
 type At = 'make' | 'enter' | 'key' | 'delete'; // the row a line belongs to
 // 4 by 4, easier to read out; typing takes the spaces back out (account.ts clean).
@@ -121,17 +121,17 @@ export function Account({ go }: Pick<Props, 'go'>) {
   </View>;
   return (
     <Shell title="Account" back={() => go('settings')}>
-      <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
+      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={[styles.body, { paddingHorizontal: side }]} keyboardShouldPersistTaps="handled">
         <View style={[styles.cols, land && { flexDirection: 'row' }]}>{linkCol}{keyCol}</View>
         {/* the CC BY 4.0 licence of the table sounds asks for this credit */}
         <Txt style={[TYPE.small, { opacity: 0.6 }]}>Table sounds: KVV_Audio, freesound.org, CC BY 4.0</Txt>
-      </View>
+      </Scroll>
     </Shell>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, paddingTop: 10, gap: 14 },
+  body: { paddingTop: 10, gap: 14 },
   cols: { gap: 20 },
   col: { gap: 14, minWidth: 0 },
   line: { gap: 6, alignItems: 'flex-start' },
