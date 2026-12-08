@@ -18,8 +18,8 @@ export function rankNote(m: { cut: number; foe: string; pay: Pay; from: number; 
   return m.cut < 1 && (m.pay.xp || m.pay.coins) ? `Pays ${CUT}: ${m.foe} is under your rank ${m.to}.` : '';
 }
 // The rule plays in a quick match against the AI only (Game's ai, a tier or the Rival): not pass and play, a cup or
-// Career match, nor a live match (none has ai), nor an online queue's AI match (unrated).
-export const quick = (g: { ai?: number; unrated?: boolean }) => (g.ai ?? -1) >= 0 && !g.unrated;
+// Career match, nor a live match (none has ai, and tour and net are checked as well), nor an online queue's AI match (unrated).
+export const quick = (g: { ai?: number; unrated?: boolean; tour?: unknown; net?: unknown }) => (g.ai ?? -1) >= 0 && !g.unrated && !g.tour && !g.net;
 // The pay multiplier against an opponent of this rating (a tier's number, or the Rival's tenth, frozen for the match).
 // top = the highest tier the player can pick (unlock.ts topTier), never cut, even under a saved rank over it; the Rival
 // is not a tier, so never protected.

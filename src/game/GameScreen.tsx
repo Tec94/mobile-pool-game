@@ -138,7 +138,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
-  const rankOn = quick({ ai, unrated }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
+  const rankOn = quick({ ai, unrated, tour, net }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
   const payCut = () => (rankOn ? rankCut(foeRating(), stash().rank, top, rival) : 1), rankLine = useRef(''); // rankLine = the results card's line on the rank (rank.ts rankNote), at the slab's foot: as a note under the pay it made the tallest card scroll on a 393 pt landscape phone
   const ranked = net?.now().ranked, foe = (): Vs => (net ? online(friend, foePts(net.now()), stakes) : rival || tour ? { boss: level.current, tour: tour?.stakes, cut: payCut(), cue: own, level: lv } : { tier: ai + 1, cue: own, cut: payCut(), level: lv });
   // The Whisper's Soft hands (tricks.ts): its uses this rack, the pull of the last strike, and whether the player's last shot used it.

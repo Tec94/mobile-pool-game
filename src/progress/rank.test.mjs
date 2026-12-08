@@ -83,6 +83,6 @@ test('Rank, the results card: it names the cut of a match that paid, or the rank
 
 test('Rank, the modes: quick match against the AI only; 8-ball and 9-ball share one rank', () => {
   eq([quick({ ai: 0 }), quick({ ai: 7 })], [true, true], 'quick match, Rookie to the Rival');
-  eq([quick({ ai: -1 }), quick({ tour: {} }), quick({ ai: 2, unrated: true }), quick({ net: {} })], [false, false, false, false], 'pass and play, a cup or Career match (its own match), an online queue\'s AI match, a live match: untouched');
+  eq([quick({ ai: -1 }), quick({ ai: 2, tour: {} }), quick({ ai: 2, unrated: true }), quick({ ai: 2, net: {} })], [false, false, false, false], 'pass and play, a cup or Career match (its own match), an online queue\'s AI match, a live match: untouched');
   eq(end(end(at(1, 1), 1, true), 1, true), at(2, 0), 'one rank, whatever the game: the match carries only the rating');
 });
