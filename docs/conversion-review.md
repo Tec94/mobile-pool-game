@@ -79,7 +79,7 @@ Target: 1 to 2% of players who load the game. Price: keep $4.99 (Pro Pool $12.99
 |---|---|---|---|
 | 1 | **Soft paywall after the first win** on web and in the apps: the existing paywall, headline "Nice win. Keep going.", a clear "Keep playing free" back. Once per session, again after match 3. | Paywall reach is ~0 now; day-0 and post-progress moments convert best [1][7]; soft keeps reviews safe [9][10]. | Small: `played(won)` in `App.tsx` opens `paywall` once. |
 | 2 | **Fix the `/play/` wait**: text + progress on the wait screen ("Racking the table… 2.1 / 4.3 MB"), prefetch `canvaskit.wasm` from the landing page when Play is shown, hashed wasm name with `immutable` cache. | ~70% leave during 4.3 MB download (n small). | Small to medium: `site/public/play/index.html`, `scripts/demo-web.mjs`. |
-| 3 | **On iPhone, lead with the App Store**; keep "Play in browser" second. Android: Play Store when listed. | The only sale is iOS; web checkout in Instagram's browser is the weakest path [3][4]. Contradicts "web first" (Q2 below): the data so far says native first on phones, web for desktop. | Small: landing CTA order by device. |
+| 3 | **On iPhone, lead with the App Store**; keep "Play in browser" second. Android: Play Store when listed. | The only sale is iOS; web checkout in Instagram's browser is the weakest path [3][4]. Dropped for now: Jack chose web first (Decisions, 2). | Small: landing CTA order by device. |
 | 4 | **Funnel blind spots**: a `boot` event from the HTML before the wasm (splits "left during download" from "never ran JS"); a `pid` fallback when `crypto.randomUUID` is missing; drop scanner triples in analysis; send the `ref` to RevenueCat as a subscriber attribute (`$campaign`) so a sale traces back to its reel. | Today a sale cannot be tied to a reel; scanner rows look like players. | Small. |
 | 5 | **Reels**: keep comment-to-DM on every reel, one `ref` per reel (already done). Put "free in your browser" and "pay once, no ads" on screen. | DM links click 18 to 48% vs 1 to 3% bio [5][6]. | Content only. |
 | 6 | **Paywall polish, later**: add a rating or player count once real ones exist; price anchor ("less than one rack at the bar"). No timers, no fake discounts. | Top paywalls: one highlighted price, value list, social proof; timers are under 1.4% adoption [2][20]. | Only once #1 to #3 bring >100 paywall views a week. |
@@ -106,12 +106,14 @@ IDs: `pw1066eb8c31b64373` (Slabs), `pw3ff66924fa984aea` (Loot case). The $119.99
 - Web: `@revenuecat/purchases-js` `presentPaywall({ htmlTarget, offering })` (the game ships `purchases-js-hybrid-mappings` 19.17.4; check its purchases-js supports `presentPaywall`). Web paywalls cap at 968 px wide and hide Restore. The recovery-key step after a web purchase must stay.
 - Worth it only when the paywall gets enough views to A/B (hundreds a week). Until then the in-app paywall is fine: it already has one CTA, a value grid, a localized price and a risk-reducer line.
 
-## Open questions for Jack
+## Decisions (Jack, 2026-12-08)
 
-1. Success metric for the next 30 days (recommended: first 10 buyers, and whether the model converts at all).
-2. Where buying happens first (data now says: phones to the stores, desktop to web).
-3. RevenueCat Paywalls now or later (recommended: later).
-4. Can the free slice / paywall timing change (recommended: yes, soft paywall after a win; price fixed).
+1. **Success metric:** all four: first buyers, a higher conversion rate on web and mobile, total revenue, and proof that the $4.99 one-time unlock converts.
+2. **Where buying happens first:** web `/play/` via Web Billing first. This overrides recommendation 3: the landing keeps "Play free in browser" first on phones. Revisit if the iOS sales lead holds.
+3. **RevenueCat Paywalls:** later. Keep the in-app paywall. **To do:** switch to RevenueCat Paywalls (option B, wiring above) once paywall views pass ~100 a week and the conversion rate is up, so copy and layout can be A/B tested from the dashboard.
+4. **Free slice and paywall timing:** open to change; price fixed. Do recommendation 1 (soft paywall after the first win) and read the numbers before tightening the web free slice.
+
+Next: recommendations 1, 2 and 4, in that order.
 
 ## Sources
 
