@@ -216,6 +216,7 @@ footer { width: min(var(--spine), 100%); margin-inline: auto; padding: 36px var(
   .join { gap: 8px; } .join label { gap: 4px; }
   .join input:not([type=hidden]) { height: 46px; }
 }
+@media (min-width: 900px) and (max-height: 860px) { .spine { --mw: min(100%, max(480px, (100svh - 290px) * 1.8)); padding-top: 16px; gap: 14px; } .hero h1 { font-size: 56px; } .hero h1 span { display: inline; } } /* a short laptop: the type gives way, not the table */
 @media (max-width: 420px) and (max-height: 700px) { .spine { padding-top: 12px; gap: 12px; } .hero h1 { font-size: 39px; } }
 
 /* Reduced motion keeps the fades and drops the travel. */
