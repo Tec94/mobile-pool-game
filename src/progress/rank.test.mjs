@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { aiEnded, CUT, cut, quick, ranked } from './rank.ts';
+import { CUT, cut, quick, ranked } from './rank.ts';
 import { judge, newGame, newRec } from '../rules/rules.ts';
 import { readStash } from './stash.ts';
 import { settle, newLedger, shotPay } from './pay.ts';
@@ -10,8 +10,9 @@ import { topTier } from '../account/unlock.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const at = (rank, rankNet = 0) => ({ ...readStash(null), rank, rankNet });
 const FULL = topTier(true), APP = topTier(false); // the top tier with the unlock (the Masters), and in the app without it (Regular)
-// A finished quick match: won, or lost on the AI's own shot (theirs), against rating (a tier, or the Rival's tenth).
-const end = (s, rating, won, theirs = false, top = FULL, rival = false) => ranked(s, { rating, rival, top, won, theirs });
+// A finished quick match against rating (a tier, or the Rival's tenth): won or lost, on the AI's own shot (theirs) or the
+// player's. ranked reads both from the states around the last ruling: the player is seat 0, the AI 1.
+const end = (s, rating, won, theirs = false, top = FULL, rival = false) => ranked(s, { rating, rival, top, before: { turn: theirs ? 1 : 0 }, after: { winner: won ? 0 : 1 } });
 
 test('Rank (pay.rank): a net of three counted wins moves it up and of three counted losses down; a tier a full tier under it pays x0.7 and moves nothing; the top tier the player can pick is never cut; buying the unlock changes no multiplier', () => {
   eq(readStash(null).rank, 1, 'a new save starts at rank 1');
@@ -49,12 +50,15 @@ test('Rank, the Rival: rated by its tenth, and never protected as a tier', () =>
 test('Rank, counted losses: a rack the AI ends by potting the 8 (or the 9) legally counts -1. A rack the player ends changes neither stash.rank nor stash.rankNet and pays as today: the 8 potted early, the 8 potted on a foul, the 8 off the table, the 8 in the wrong pocket once the group is cleared, three fouls in a row in 9-ball, a concede, a quit. Quick match has no way to skip the AI\'s turn.', () => {
   const s = at(3, 1);
   eq(end(s, 4, false, true).rankNet, 0, 'the AI potted the 8 or the 9 on its own shot: -1');
-  // Who ended it: the shooter of the last shot, read before the ruling (the AI is 1).
+  // Who ended it: the shooter of the last shot, read from the state before the ruling (the AI is 1). over = a real shot, ruled by the rules.
+  const over = (before, rec) => ranked(s, { rating: 4, rival: false, top: FULL, before, after: judge(before, rec) });
   const nine = { ...newGame(9), phase: 'play', hand: false, balls: [9] }, pot9 = { ...newRec(), first: 9, pots: [{ id: 9, pocket: 0 }] };
-  const theirs = judge({ ...nine, turn: 1 }, pot9); eq([theirs.winner, aiEnded(1)], [1, true], 'the AI pots the 9 legally: its rack');
+  eq([judge({ ...nine, turn: 1 }, pot9).winner, over({ ...nine, turn: 1 }, pot9).rankNet], [1, 0], 'the AI pots the 9 legally: its rack, -1');
   const fouled = { ...nine, turn: 0, fouls: [2, 0] }, third = judge(fouled, newRec());
   eq([third.phase, third.winner, third.turn], ['over', 1, 1], 'three fouls in a row in 9-ball: the rules pass the turn to the AI as they end the rack');
-  eq([aiEnded(fouled.turn), end(s, 4, false, aiEnded(fouled.turn))], [false, s], 'so the shooter is read before the ruling: the player ended it, it counts nothing');
+  assert.strictEqual(over(fouled, newRec()), s, 'so the shooter is read before the ruling: the player ended it, it counts nothing');
+  const eight = { ...newGame(8), phase: 'play', hand: false }, pot8 = { ...newRec(), first: 1, pots: [{ id: 8, pocket: 0 }] };
+  eq([judge(eight, pot8).winner, over(eight, pot8)], [1, s], 'the player pots the 8 early: their own shot lost it, the same stash');
   eq([end(s, 4, true).rankNet, end(s, 2, true)], [2, s], 'a win counts however the rack ended (the AI\'s early 8 or its foul on the 8), unless cut');
   assert.strictEqual(end(s, 4, false, false), s, 'the player\'s own shot lost the rack (early 8, a foul on the 8, the 8 off or in the wrong pocket, three fouls): the same stash');
   // A concede and a quit never reach ranked: quick match has no concede, and Leave match pays nothing and saves no rank (GameScreen).

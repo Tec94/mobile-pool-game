@@ -2,6 +2,7 @@
 // full tier or more under it pays x RANK.cut and counts nothing; there is no bonus. A counted win is +1, a counted loss -1
 // only when the AI ended the rack on its own shot, and a net of RANK.net moves the rank.
 import { RANK } from './economy.ts';
+import type { State } from '../rules/rules.ts';
 import type { Stash } from './stash.ts';
 
 // What the setup and the results card say of a cut tier, e.g. -30%.
@@ -13,14 +14,14 @@ export const quick = (g: { ai?: number; unrated?: boolean }) => (g.ai ?? -1) >= 
 // top = the highest tier the player can pick (unlock.ts topTier), never cut, even under a saved rank over it; the Rival
 // is not a tier, so never protected.
 export const cut = (rating: number, rank: number, top: number, rival: boolean) => (rating > rank - RANK.under || (!rival && rating === top) ? 1 : RANK.cut);
-// A lost rack was ended by the AI's own shot (a legal 8 or 9: a shot of the AI's that lost it would be the player's win).
-// shooter = whose shot was ruled, read before the ruling: on three fouls in 9-ball the rules pass the turn to the AI as they end the rack.
-export const aiEnded = (shooter: number) => shooter === 1;
-// The stash after a finished quick match: theirs = it was lost on the AI's own shot (aiEnded). A cut match, or a loss the
-// player's own shot gave away, counts nothing. The rank never rises past top, and where it cannot move the net is held.
+// The stash after a finished quick match. before, after = the state around the ruling of its last shot (rules.ts judge);
+// the player is seat 0, the AI 1. A win counts however the rack ended. A loss counts only when the AI's own shot ended
+// the rack (a legal 8 or 9): the shooter is before.turn, as on three fouls in 9-ball the rules pass the turn to the AI as
+// they end the rack. A cut match, or a loss the player's own shot gave away, counts nothing. The rank never rises past
+// top, and where it cannot move the net is held.
 // Only a counted match moves the rank: a net held at the top (or read from a save) waits for one when the unlock raises top.
-export function ranked(s: Stash, m: { rating: number; rival: boolean; top: number; won: boolean; theirs: boolean }): Stash {
-  const n = cut(m.rating, s.rank, m.top, m.rival) < 1 ? 0 : m.won ? 1 : m.theirs ? -1 : 0;
+export function ranked(s: Stash, m: { rating: number; rival: boolean; top: number; before: Pick<State, 'turn'>; after: Pick<State, 'winner'> }): Stash {
+  const n = cut(m.rating, s.rank, m.top, m.rival) < 1 ? 0 : m.after.winner === 0 ? 1 : m.before.turn === 1 ? -1 : 0;
   if (!n) return s;
   let rank = s.rank, net = s.rankNet + n;
   if (net >= RANK.net) { if (rank < Math.min(RANK.max, m.top)) { rank++; net = 0; } else net = RANK.net; }

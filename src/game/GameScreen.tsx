@@ -26,7 +26,7 @@ import { fits, type Snap } from '../tournament/snap';
 import { type TourMatch as TM } from '../tournament/match';
 import { DRAG, nearest, rollOut, swing, TAP_MS, tapAim, wrap } from '../shot/aim';
 import { award, awardLive, dayCase, featsDone, matchLeft, matchOpen, ownBonus, ownLevel, ownStats, passPlayPay, payRun, profile, ramOwed, rivalDone, stash } from '../progress';
-import { aiEnded, CUT, cut as cutOf, quick, ranked as rankAfter } from '../progress/rank';
+import { CUT, cut as cutOf, quick, ranked as rankAfter } from '../progress/rank';
 import { topTier } from '../account/unlock';
 import { unlock } from '../account/device';
 import { shown, tenth } from '../progress/rival';
@@ -233,7 +233,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       const got = vs ? featsDone(matchFeats(won.current, { vs: foe(), won: s.winner === 0, cue: own, dry: !!r.note, pure: pure.current }), hard && !r.note && !unrated ? s.winner === 0 : undefined, won.current.aura).got : [];
       end.current = got.length ? { ...r, got } : r;
       xp0.current = profile().xp; // a tournament can pay more than this match: what an earlier round left owed
-      const g = tour ? tour.done(s.winner === 0, [...score.current], r.total, own) : award(r.total, vs ? own : undefined, pp?.mark, undefined, ranks ? b => rankAfter(b, { rating: rated(), rival, top, won: s.winner === 0, theirs: aiEnded(t.rules.turn) }) : undefined); // quick match played the player's own cue; its rank moves with the pay
+      const g = tour ? tour.done(s.winner === 0, [...score.current], r.total, own) : award(r.total, vs ? own : undefined, pp?.mark, undefined, ranks ? b => rankAfter(b, { rating: rated(), rival, top, before: t.rules, after: s }) : undefined); // quick match played the player's own cue; its rank moves with the pay
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       dayGot.current = vs && dayCase(dayKey(new Date()), s.winner === 1 && s.early); // a finished match against the AI, won or lost
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
