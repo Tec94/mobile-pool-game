@@ -3,8 +3,8 @@
 // opened (shop.ts waits): the Daily Case ready is one. The tabs are part of the stage (shell.tsx useFrame), so on the web
 // they scale with it, and the screen inside sizes from the room they leave (shell.tsx Chrome).
 import * as Haptics from 'expo-haptics';
-import { createContext, type ReactNode, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { createContext, type ReactNode, useEffect, useState } from 'react';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import { stash } from '../progress';
 import { waits } from '../progress/shop';
 import { C, CREAM, DARK, FONT, type Paint } from '../theme';
@@ -28,6 +28,9 @@ function Part({ w, h, scale, children }: { w: number; h: number; scale: number; 
 export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; children: ReactNode }) {
   const { land, pad, width, height, scale } = useFrame(), [cover, setCover] = useState<ReactNode>(null); // the whole stage: this is outside Chrome
   const cut = tabRoom(land, pad, width), dot = waits(stash());
+  // Android back during a scene does nothing: the case reveal a player paid for plays to its end. Added after App.tsx's, so it runs first.
+  const up = !!cover;
+  useEffect(() => { if (!up || Platform.OS === 'web') return; const sub = BackHandler.addEventListener('hardwareBackPress', () => true); return () => sub.remove(); }, [up]);
   const keys = TABS.map(([id, icon, name]) => {
     const on = id === tab, mark = id === 'shop' && dot;
     return (

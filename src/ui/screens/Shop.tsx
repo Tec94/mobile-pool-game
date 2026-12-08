@@ -6,7 +6,7 @@
 // before the reveal plays (the loot kit's ChestOpen, over the tabs): closing the app in it loses nothing.
 import * as Haptics from 'expo-haptics';
 import { type ReactNode, useContext, useEffect, useReducer, useRef, useState } from 'react';
-import { type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { dayKey } from '../../daily/daily';
 import { buyCase, newCues, openCase, profile, stash } from '../../progress';
@@ -151,10 +151,10 @@ const Bar = ({ odds, h }: { odds: number[]; h: number }) =>
 function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: number; at: number; close: () => void }) {
   const { land, height } = useFrame(), calm = useReducedMotion(), [band, setBand] = useState(at), r = sheet(id, band), tight = land ? height < 430 : height < 700;
   const row = tight ? styles.rowTight : styles.row;
-  // The web: Escape closes the sheet, as its close key does.
+  // Android back and, on the web, Escape close the sheet, as its close key does (back is added after App.tsx's, so it runs first).
   // shortcut: the focus stays on the key under the sheet, so Tab still reaches the Shop; move and hold it in the sheet when the web game has keyboard players.
   useEffect(() => {
-    if (Platform.OS !== 'web') return;
+    if (Platform.OS !== 'web') { const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; }); return () => sub.remove(); }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
