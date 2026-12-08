@@ -1,7 +1,7 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
 import { cupOwe, type FeatId, FEATS, featCount, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
-import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote } from './progress/levels';
+import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote, unlockPieces } from './progress/levels';
 import type { Stat } from './progress/cues';
 import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { readAccount } from './account/account';
@@ -176,6 +176,14 @@ export function openCase(id: CaseId) {
 export function buyCase(id: CaseId, today: string) {
   const b = buy(profile(), seeded(stash()), id, today), o = b && open(b.profile, b.stash, id, playerBand(b.profile));
   return o && give(o.drops, () => ({ ...b!.stash, cases: o.cases }), () => b!.profile) ? { drops: o.drops } : null;
+}
+// The drops of an opened case as its reveal shows them (the Shop, #313): each cue the pieces complete is unlocked for
+// them (unlockByPieces: slice 2's piece unlock), saved before the reveal plays, and its piece drops become the one cue
+// drop. Its own pieces must cover the unlock count: wild pieces are the player's to spend, on the Cues screen. A cue not
+// saved keeps its pieces and shows as them: the Cues screen unlocks it.
+export function newCues(drops: Drop[]): Drop[] {
+  const got = drops.filter(d => d.kind === 'piece').map(d => d.id!).filter(id => (stash().pieces[id] ?? 0) >= unlockPieces(id) && unlockByPieces(id));
+  return [...drops.filter(d => d.kind !== 'piece' || !got.includes(d.id!)), ...got.map(id => ({ kind: 'cue' as const, id, n: 1, rarity: CUES[id].rarity }))];
 }
 // The first finished match of the day against the AI, won or lost (faucets.cases.firstMatchOfDay): the day's Soft Case,
 // held, on its own day mark (stash.matchDay). lostEarly = lost by an early 8, which is no finished match: no case.
