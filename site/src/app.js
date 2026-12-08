@@ -264,7 +264,7 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
 // ---- The practice table ----
 {
   const table = makeTable($('table'), $('table-felt'), 0, 0.5), v = { B: [], ids: [], look: null, ring: POCKET }, say = $('say');
-  const inp = { elev: $('elev'), aim: $('aim'), power: $('power') }, shoot = $('shoot'), dot = $('dot'), side = $('side').getContext('2d');
+  const inp = { elev: $('elev'), aim: $('aim'), power: $('power') }, shoot = $('shoot'), dot = $('dot'), pad = $('spin'), side = $('side').getContext('2d');
   const AIM_STAT = CUES.house.aim; // the guide is as long as the House Cue's in the game
   let p = PRESETS[1], st, state = 'aim', t = 0, sc, swing, acc = 0, pace = 1, down = [];
 
@@ -278,6 +278,8 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
   function show() { // the controls' pictures and labels
     $('zone').textContent = `${st.elev}° ${zone(st.elev)}`;
     dot.style.transform = `translate(${st.x * 26}px, ${-st.y * 26}px)`;
+    const way = (n, lo, hi) => (n > 0.05 ? hi : n < -0.05 ? lo : ''); pad.setAttribute('aria-valuenow', Math.round(st.y * 100) / 100);
+    pad.setAttribute('aria-valuetext', [way(st.y, 'Low', 'High'), way(st.x, 'left', 'right')].filter(Boolean).join(' ') || 'Center');
     const g = side, e = st.elev * Math.PI / 180, bx = 150, by = 112, r = 22, cx = bx - Math.cos(e) * r, cy = by - Math.sin(e) * r;
     g.clearRect(0, 0, 208, 150);
     g.strokeStyle = C.chalk + '66'; g.lineWidth = 2; g.beginPath(); g.moveTo(8, by + r + 1); g.lineTo(200, by + r + 1); g.stroke();
@@ -309,11 +311,14 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
   table.felt.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && e.buttons & 1) aimAt(e); });
 
   // Spin: drag the dot on the cue ball. 1 = the miscue limit.
-  const pad = $('spin'), spin = e => {
-    const q = pad.getBoundingClientRect(); let x = (e.clientX - q.left - q.width / 2) / 26, y = -(e.clientY - q.top - q.height / 2) / 26;
+  const spinTo = (x, y) => {
     const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } if (m < 0.12) x = y = 0;
     st.x = x; st.y = y; show(); if (state === 'aim') guide();
-  };
+  }, spin = e => { const q = pad.getBoundingClientRect(); spinTo((e.clientX - q.left - q.width / 2) / 26, -(e.clientY - q.top - q.height / 2) / 26); };
+  pad.addEventListener('keydown', e => { // the keys move the dot a quarter of the way to the edge; Home puts it back in the middle
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], Home: [0, 0] }[e.key]; if (!d) return;
+    e.preventDefault(); if (e.key === 'Home') spinTo(0, 0); else spinTo(st.x + d[0] * 0.25, st.y + d[1] * 0.25);
+  });
   pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); spin(e); });
   pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) spin(e); });
 
