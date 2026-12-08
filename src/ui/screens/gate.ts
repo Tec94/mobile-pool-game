@@ -22,3 +22,12 @@ export const headline = (it: [string, Give?] | undefined, land: boolean) =>
 export const order = (lead?: Give): Give[] => !lead ? GIVE : lead === 'learn' ? ['learn', ...GIVE.slice(1, 5), 'tour'] : [lead, ...GIVE.filter(g => g !== lead)];
 // The soft paywall: after the first win of a session, then every third (wins counted from 1).
 export const nudge = (wins: number) => wins % 3 === 1;
+// The soft paywall's debt (App.tsx): a nudged win owes one, shown as the player leaves the result.
+export function softWall() {
+  let wins = 0, owed = false;
+  return {
+    won: () => { if (nudge(++wins)) owed = true; },
+    shown: () => { owed = false; }, // the paywall came another way (the result's Full game): it pays the debt
+    due: (full: boolean) => { const d = owed && !full; owed = false; return d; }, // a player who bought since is owed none
+  };
+}

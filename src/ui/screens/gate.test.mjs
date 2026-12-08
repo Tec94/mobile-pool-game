@@ -1,7 +1,7 @@
 // Run: npm test. The paywall's headline and tile order for each thing the gate stops (src/ui/screens/gate.ts).
 import assert from 'node:assert';
 import test from 'node:test';
-import { GIVE, headline, named, nudge, order } from './gate.ts';
+import { GIVE, headline, named, nudge, order, softWall } from './gate.ts';
 
 test('the headline names what was tapped, with the right verb', () => {
   assert.strictEqual(headline(named('tour'), false), 'Tournament is\nin the full game');
@@ -38,4 +38,15 @@ test('a win the paywall follows says so, and leads with tougher opponents', () =
 
 test('the soft paywall follows the first win of a session, then every third', () => {
   assert.deepStrictEqual([1, 2, 3, 4, 5, 6, 7].filter(nudge), [1, 4, 7]);
+});
+
+test('a nudged win owes one soft paywall: none to a player who bought since, none after Full game on the result', () => {
+  const w = softWall(); w.won(); // the session's first win
+  assert.deepStrictEqual([w.due(false), w.due(false)], [true, false], 'once, as the player leaves the result');
+  const bought = softWall(); bought.won();
+  assert.deepStrictEqual([bought.due(true), bought.due(false)], [false, false], 'bought by Full game: the next match starts with no paywall');
+  const shown = softWall(); shown.won(); shown.shown();
+  assert.strictEqual(shown.due(false), false, 'Full game showed the paywall: closed without buying, no second one');
+  const second = softWall(); second.won(); second.due(false); second.won();
+  assert.strictEqual(second.due(false), false, 'the second win of the session owes none');
 });

@@ -146,6 +146,11 @@ test('a gift code granted: RevenueCat is asked afresh; with no answer, or one fr
   eq([none.u.full(), none.calls], [false, []], 'nothing sells here (no key on the web): nothing to unlock');
 });
 
+test('iOS takes no gift code (App Review 3.1.1: the unlock is sold by In-App Purchase only); Android and the web do', () => {
+  eq([device({ ios: true }).u.gifts, device().u.gifts, device({ store: false }).u.gifts], [false, true, true], 'iOS, Android, the web');
+  eq(device({ key: '', store: false }).u.gifts, false, 'nothing sells here: no gift to unlock');
+});
+
 test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks the unlock restores', async () => {
   const d = device({ acc: { full: true }, sdk: { info: info(true) } }); await d.u.start(); // bought on this id
   d.s.a = { ...d.s.a, id: ID2 }; await d.u.adopted(ID2);
