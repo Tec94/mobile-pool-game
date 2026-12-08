@@ -198,9 +198,9 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .last .buy { --face: var(--cream); --lip: var(--cream-lip); color: var(--ink); min-height: 50px; } .last .buy b { font-size: clamp(18px, 5vw, 22px); }
 
 /* 07 The questions. */
-.faq dl { display: flex; flex-direction: column; gap: 24px; max-width: 68ch; }
+.faq dl { display: flex; flex-direction: column; gap: 0; max-width: 68ch; }
 .faq dt { font: 800 clamp(22px, 4vw, 30px)/1.1 var(--display); letter-spacing: -.02em; }
-.faq dd { font: 500 17px/1.5 var(--ui); color: #D4DCD6; margin-top: 8px; }
+.faq dd { font: 500 17px/1.5 var(--ui); color: #D4DCD6; margin-top: 10px; } .faq dd + dt { margin-top: 32px; }
 .faq a, footer a { color: inherit; text-underline-offset: 3px; }
 footer { width: min(var(--spine), 100%); margin-inline: auto; padding: 36px var(--gut) max(40px, env(safe-area-inset-bottom)); font-size: 13px; font-weight: 500; color: #A8B8B3; border-top: 1px solid var(--hair); }
 
