@@ -1,6 +1,7 @@
 // The screens around a match, one file each in src/ui/screens: home, the shop, the setup of quick match and pass and play,
 // settings, the account and sign-in, cues, learn, scenarios, the Daily Table, the tournament, online and the paywall. This file only routes.
 // Home (Play), Cues and the Shop are the three tabs (TabNav.tsx).
+import { useRef } from 'react';
 import type { What } from '../account/unlock';
 import type { Daily } from '../daily/daily';
 import type { Stars } from '../scenarios/scenarios';
@@ -19,7 +20,7 @@ import { Shop } from './screens/Shop';
 import { SignIn } from './screens/SignIn';
 import { Setup } from './screens/Setup';
 import { Tournament, type TourProps } from './screens/Tournament';
-import { Tabs } from './TabNav';
+import { type Tab, Tabs } from './TabNav';
 
 export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'shop'; // setup = quick match, pass = pass and play
 // match = pass and play, ai = quick match against the AI
@@ -40,8 +41,9 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; screen: Screen };
 export function Menus(p: All) {
   const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
+  const tab = useRef<Tab>('home'); // the tab last on show: Settings, which every tab opens, goes back to it
   if (screen === 'tour') return <Tournament {...p} />;
-  if (screen === 'settings') return <SettingsPage set={set} change={change} go={go} />;
+  if (screen === 'settings') return <SettingsPage set={set} change={change} go={go} back={() => go(tab.current)} />;
   if (screen === 'account') return <Account go={go} />;
   if (screen === 'signin') return <SignIn back={() => go('account')} />;
   if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
@@ -50,7 +52,8 @@ export function Menus(p: All) {
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} full={full} />;
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;
   if (screen === 'calendar') return <Calendar go={go} daily={daily} today={today} day={day} playDay={playDay} />;
-  return <Tabs tab={screen === 'cues' || screen === 'shop' ? screen : 'home'} go={go}>
+  tab.current = screen === 'cues' || screen === 'shop' ? screen : 'home';
+  return <Tabs tab={tab.current} go={go}>
     {screen === 'cues' ? <Cues go={go} done={done} /> : screen === 'shop' ? <Shop go={go} stowChalk={p.stowChalk} />
       : <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} diamondsOnly={diamondsOnly} full={full} />}
   </Tabs>;
