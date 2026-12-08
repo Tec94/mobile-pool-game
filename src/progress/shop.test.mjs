@@ -32,6 +32,11 @@ for (const band of CASES.bands.map((_, i) => i + 1)) test(`the odds sheet's rows
   }
 });
 
+test('a case has one coin drop and one bonus drop, as the odds sheet prints them ("Coins · 1 drop" at 100%, "Bonus · 1 drop")', () => {
+  for (const id of ['soft', 'hard', 'tour']) for (const kind of ['coins', 'bonus'])
+    assert.strictEqual(CASES[id].slots.filter(s => s.kind === kind).length, 1, `${id}: its ${kind} slots. With more, Odds in Shop.tsx and sheet in shop.ts must show each`);
+});
+
 // What cases.ts open pays, against what the Shop prints: 600 seeded cases of each kind at each band (a new profile, so
 // every rarity has a cue to take its pieces).
 test('the drops of opened cases are the odds sheet\'s: each amount in its printed range, each rarity near the bar\'s share', () => {
