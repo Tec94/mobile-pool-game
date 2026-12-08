@@ -66,7 +66,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : 'locked'}`} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, on && styles.chosen]}>
             <Txt style={[styles.num, !ok && !on && { opacity: 0.6 }]}>{i + 1}</Txt>
             <View style={land ? { flex: 1 } : { alignItems: 'center' }}>
-              {land && <Txt numberOfLines={2} style={[styles.chapterName, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}
+              {land && <Txt numberOfLines={2} style={[styles.chapterName, listW < 124 && styles.chapterNameSmall, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}
               {ok ? <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${got}/${3 * x.stages.length}`}</Txt></View> : <View style={{ opacity: 0.6 }}><Glyph id="lock" size={11} color={C.chalk} /></View>}
             </View>
           </Slab>
@@ -187,6 +187,8 @@ const styles = StyleSheet.create({
   chosen: { borderColor: C.chalk },
   num: { fontFamily: FONT.display, fontSize: 18, lineHeight: 21, color: C.chalk, ...TYPE.num },
   chapterName: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 14, color: C.chalk },
+  // a narrow list (667x375): a step smaller, so "Tournament" breaks between words. shortcut: under about 640 pt wide it breaks inside the word again; fit the size to listW if such a phone is supported.
+  chapterNameSmall: { fontSize: 11.5, lineHeight: 13 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
   pane: { flex: 1, padding: 12 },
