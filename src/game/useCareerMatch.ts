@@ -19,9 +19,9 @@ import type { PayLines } from '../ui/MatchHud';
 import type { TourMatch } from './GameScreen';
 
 type Paid = ReturnType<typeof careerDone>;
-// What App gives Game to play a stage: the match in play as saved (null = a new one), save() at every strike and ruling,
-// done() at the end of a try (progress.ts careerDone: the stars it earned, its pay, the cue played), home() from the result.
-export interface CareerMatch { stage: Stage; live: Live | null; save: (l: Live) => void; done: (bits: number, pay: Pay, cue: CueId) => Paid; home: () => void }
+// What App gives Game to play a stage: the match in play as saved (null = a new one), save() at every strike and ruling
+// (false = not saved), done() at the end of a try (progress.ts careerDone: the stars it earned, its pay, the cue played), home() from the result.
+export interface CareerMatch { stage: Stage; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue: CueId) => Paid; home: () => void }
 // The table as Game holds it when a match ends: the balls after the last shot, the rules before its ruling goes on, the
 // ledger with that shot noted, and the cue in play.
 type Seen = () => { B: Ball[]; ids: number[]; rules: State; ledger: Ledger; cue: CueId };
@@ -32,9 +32,10 @@ const said = (d: Drop) => (d.kind === 'piece' ? some(d.n, `${CUES[d.id!].name} p
   : d.kind === 'case' ? `+${d.n} ${CASES[d.case!].name}` : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.n, d.kind.replace(/s$/, '')));
 
 export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | undefined, seen: Seen) {
-  const end = useRef<{ bits: number; paid: Paid } | null>(null); // the try that just ended, for the results
+  const end = useRef<{ bits: number; paid: Paid } | null>(null), kept = useRef(!!c?.live); // the try that just ended, for the results; kept = the match in play is in the stash, as of its last strike
   if (!c) return { tour: cup, stage: undefined };
   const st = c.stage, { foe, game, callAll, star2 } = st.play, race = st.race ?? 1;
+  // shortcut: a try whose pay is not saved is picked up and ended again, and Game counts its feats again then (GameScreen.tsx featsDone runs before the pay); mark the saved match as counted if a feat count is seen to jump.
   const finish = (won: boolean, score: [number, number], pay: Pay, cue: CueId) => {
     const { B, ids, rules, ledger } = seen();
     const left = theirsLeft(rules.solids, ids.filter((id, i) => id !== 0 && B[i].on)); // read after the last shot: its ruling changes no group
@@ -45,7 +46,7 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   };
   // The player breaks every new match; the opponent plays at the stage's rating, and the pay is at that rating (career.pay).
   const tour: TourMatch = {
-    level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: 0, breaker: 0, live: c.live, save: c.save,
+    level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: 0, breaker: 0, live: c.live, save: l => { kept.current = c.save(l); },
     next: null, stakes: 1, prize: () => null, done: finish,
     forfeit: (score = [0, 0]) => { const s = seen(); finish(false, score, { ...s.ledger.shots }, s.cue); }, // a failed try: the shots still pay
   };
@@ -58,7 +59,9 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   const notes = !p?.saved ? [] : [p.stars && `${p.stars > 1 ? `${p.stars} new stars` : 'A new star'}: ${some(p.stars * CAREER.star, 'diamond')}`, clear && `First clear: ${clear}`].filter((t): t is string => !!t);
   return {
     tour,
-    // For the results: cleared = the stage is passed, so Next goes on; bits = this try's stars.
-    stage: { name: st.name, kind: `${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`, goals: st.goals, bits: e?.bits ?? 0, cleared: won || !!p?.replay, lines, notes, home: c.home },
+    // For the results: cleared = the stage is passed, so Next goes on; bits = this try's stars; saved = the try is paid and
+    // on record; unsaved = what to say when it is not: its match in play is still in the stash when its last strike was saved.
+    stage: { name: st.name, kind: `${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`, goals: st.goals, bits: e?.bits ?? 0, cleared: won || !!p?.replay, saved: !!p?.saved,
+      unsaved: kept.current ? 'Not saved. Resume this stage from Career to be paid.' : 'This try could not be saved.', lines, notes, home: c.home },
   };
 }

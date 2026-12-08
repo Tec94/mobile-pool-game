@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
-import { chapterOpen, chapterStars, idOf, next, place, stageOpen } from '../../career/progress';
+import { chapterOpen, chapterStars, idOf, next, payable, place, stageOpen } from '../../career/progress';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS } from '../../career/tells';
 import { stash } from '../../progress';
@@ -22,6 +22,7 @@ import { Cta, Shell, useFrame } from '../shell';
 import { BallArt, Chip, feel, Slab, Txt, TYPE } from '../slab';
 
 const DONE = ['#2C4F49', '#0A1513'] as const, SHUT = ['#142622', '#0A1513'] as const; // a cleared node, and one not open yet
+const SYNC = 'Syncing your save: stages wait for the cloud save.'; // as Cues names its keys while the stash waits
 
 // What a first clear or a chapter reward gives, as small chips: the mark, then the count.
 function Drops({ drops, dim }: { drops: Drop[]; dim?: boolean }) {
@@ -45,7 +46,7 @@ const Pips = ({ rating }: { rating: number }) => (
 );
 
 export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string) => void }) {
-  const { land, side, pad, width, height, fs } = useFrame(), k = stash().career;
+  const { land, side, pad, width, height, fs } = useFrame(), bag = stash(), k = bag.career;
   // Opens on the match in play, else on the next stage to play.
   const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || { c: 0, n: 0 });
   const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
@@ -123,12 +124,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     </Slab>
   );
 
-  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = k.live?.id === id, need = ch.gate - before;
+  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = k.live?.id === id, need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
+  // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !can ? { label: 'Locked', sub: `Clear stage ${n} first`, onPress: () => {}, off: true }
-    : { label: live ? 'Resume' : bits & 1 ? 'Replay' : 'Play', sub: `${def.play.game}-ball · Race to ${def.race}`, onPress: () => playStage(id) };
+    : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
+    : { label, sub: `${def.play.game}-ball · Race to ${def.race}`, onPress: () => playStage(id) };
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight ? 6 : 8 }]}>
       {!open ? <>

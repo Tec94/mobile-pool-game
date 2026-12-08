@@ -27,6 +27,10 @@ export function next(k: Career): { c: number; n: number } | null {
   for (const c of CAREER.chapters.keys()) { const n = ids(c).findIndex(id => !passed(k, id)); if (n >= 0) return chapterOpen(k, c) ? { c, n } : null; }
   return null;
 }
+// A try can be paid: not while the stash waits for its first pull on a linked device (progress.ts boot). give() pays
+// nothing then, and that pull keeps the server's Career (stash.ts settled), so a match played before it would be lost:
+// no stage starts until the stash has met the server's (Career.tsx, App.tsx playStage).
+export const payable = (s: { wait: boolean }) => !s.wait;
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first

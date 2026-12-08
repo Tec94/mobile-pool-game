@@ -13,6 +13,7 @@ import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
 import { award, careerDone, careerLive, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
+import { payable } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
@@ -200,12 +201,13 @@ function Root({ full }: { full: boolean }) {
   const match = useRef<TourMatch | undefined>(undefined); // fixed while the match screen is up: the run changes under it
   // A Career stage's match (src/career, src/game/useCareerMatch.ts), fixed while its table is up, as a cup match is: the
   // match in play of that stage is picked up, saved in the stash at every strike, and its try is paid by careerDone.
-  // A chapter outside the free slice opens the paywall. tries = a new table for each start. A strike's save that fails is
+  // A chapter outside the free slice opens the paywall, and no stage starts while the stash waits for its first pull
+  // (career/progress.ts payable). tries = a new table for each start. A strike's save that fails is
   // not held back: the next strike saves the table again, and the pay at the end checks its own save.
   const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
-  const playStage = (id: string) => { const st = careerStage(id); if (st) open({ chapter: st.c }, () => {
+  const playStage = (id: string) => { const st = careerStage(id); if (st && payable(stash())) open({ chapter: st.c }, () => {
     const live = stash().career.live;
-    career.current = { stage: st, live: live?.id === id ? live : null, save: l => { careerLive({ ...l, id }); }, done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
+    career.current = { stage: st, live: live?.id === id ? live : null, save: l => careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
     setTries(n => n + 1); show('stage');
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));

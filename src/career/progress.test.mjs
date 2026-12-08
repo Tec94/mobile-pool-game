@@ -2,7 +2,8 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
-import { chapterOpen, chapterStars, idOf, matchStars, next, place, stageOpen, theirsLeft, tried } from './progress.ts';
+import { readStash } from '../progress/stash.ts';
+import { chapterOpen, chapterStars, idOf, matchStars, next, payable, place, stageOpen, theirsLeft, tried } from './progress.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
 const first = id => { const { c, n } = place(id), s = CAREER.chapters[c].stages[n]; return [...s.first, ...(s.reward ? CAREER.chapters[c].reward : [])]; };
@@ -94,4 +95,10 @@ test('the opponent\'s balls left: their group still on the table, 7 while the ta
   assert.strictEqual(theirsLeft(0, [8, 9, 10]), 2, 'the player has the solids: the stripes are theirs');
   assert.strictEqual(theirsLeft(1, [1, 2, 3, 8, 9]), 3, 'the opponent has the solids');
   assert.strictEqual(theirsLeft(0, [1, 2, 8]), 0, 'none of theirs left');
+});
+
+test('no stage starts while the stash waits for its first pull: its try could not be paid', () => {
+  assert.strictEqual(payable(readStash(null)), true, 'a new save on a device that is not linked');
+  assert.strictEqual(payable(readStash('{"wait":true}')), false, 'a linked device before its first pull');
+  assert.strictEqual(payable({ ...readStash('{"wait":true}'), career: { stars: { 'garage-1': 7 }, fails: {}, out: [] } }), false, 'whatever its Career holds');
 });
