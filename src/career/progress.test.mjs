@@ -149,7 +149,7 @@ test('a stage is behind the unlock when its chapter is not in the free slice', (
 test('a drop in words: a count and what it counts, or a cue by its name', () => {
   assert.deepStrictEqual([{ kind: 'coins', n: 100 }, { kind: 'diamonds', n: 1 }, { kind: 'piece', id: 'house', n: 6, rarity: 0 }, { kind: 'piece', id: 'house', n: 1, rarity: 0 }, { kind: 'wild', rarity: 2, n: 3 }, { kind: 'case', case: 'tour', n: 1 }, { kind: 'cue', id: 'house', n: 1, rarity: 0 }].map(d => dropWords(d)),
     ['100 coins', '1 diamond', '6 House Cue pieces', '1 House Cue piece', '3 wild Epic pieces', '1 Tour Case', 'the House Cue']);
-  assert.deepStrictEqual([{ kind: 'coins', n: 100 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'cue', id: 'house', n: 1, rarity: 0 }].map(d => dropWords(d, '+')), ['+100 coins', '+1 Soft Case', 'the House Cue'], 'on the results a count has its sign; a cue has none');
+  assert.deepStrictEqual([{ kind: 'coins', n: 100 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'case', case: 'soft', n: 2 }, { kind: 'cue', id: 'house', n: 1, rarity: 0 }].map(d => dropWords(d, '+')), ['+100 coins', '+1 Soft Case', '+2 Soft Cases', 'the House Cue'], 'on the results a count has its sign; a cue has none');
 });
 
 test('a try on the results card: its pay rows and what it gave beside them', () => {

@@ -64,7 +64,7 @@ export function tried(k: Career, id: string, bits: number, pay: Pay) {
 export function dropWords(d: Drop, sign = '') {
   const some = (one: string) => `${sign}${d.n} ${one}${d.n === 1 ? '' : 's'}`;
   return d.kind === 'piece' ? some(`${CUES[d.id!].name} piece`) : d.kind === 'wild' ? some(`wild ${RARITY[d.rarity!].name} piece`)
-    : d.kind === 'case' ? `${sign}${d.n} ${CASES[d.case!].name}` : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.kind.replace(/s$/, ''));
+    : d.kind === 'case' ? some(CASES[d.case!].name) : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.kind.replace(/s$/, ''));
 }
 
 // The results card of a try (useCareerMatch.ts), from what progress.ts careerDone paid. Its pay rows: a replay's share
