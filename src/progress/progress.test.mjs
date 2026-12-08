@@ -599,6 +599,22 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(JSON.parse(disk.get('stash.json')).case, 7, 'all of them');
   ok('a level-up\'s diamonds are saved with its pay, once');
 }
+{ // the quick-match rank (#316) moves in the stash write of the match's pay: a failed save moves nothing
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const { readStash } = await import('./stash.ts'), { rankAfter } = await import('./rank.ts'), a = await import('../progress.ts?rank');
+  const win = s => rankAfter(s, { rating: 3, rival: false, top: 7, before: { turn: 0 }, after: { winner: 0 } }), paid = (xp = 10) => a.award({ xp, coins: 0 }, undefined, undefined, undefined, win).saved; // a counted win with the pay
+  const at = () => { const m = a.stash(), d = readStash(disk.get('stash.json') ?? null); return [[m.rank, m.rankNet], [d.rank, d.rankNet], a.profile().xp, readProfile(disk.get('profile.json') ?? null).xp]; }; // in memory and on disk
+  eq([paid(), at()], [true, [[1, 1], [1, 1], 10, 10]], 'a counted win: its count is saved with the pay, with no level-up');
+  globalThis.__fail = 'stash.new.json';
+  eq([paid(), at()], [false, [[1, 1], [1, 1], 10, 10]], 'the stash not saved: the profile goes back, the rank and its net stay');
+  globalThis.__fail = 'profile.new.json';
+  eq([paid(), at()], [false, [[1, 1], [1, 1], 10, 10]], 'the profile not saved: the stash is not written either');
+  globalThis.__fail = undefined;
+  eq([paid(0), at()], [true, [[1, 2], [1, 2], 10, 10]], 'a match that paid nothing still saves its count');
+  eq([paid(), at()], [true, [[2, 0], [2, 0], 20, 20]], 'the third: the rank is up, saved');
+  eq([a.dayCase('2026-12-07', false), at()[1], readStash(disk.get('stash.json')).matchDay], [true, [2, 0], '2026-12-07'], 'the day\'s case, a later stash write, keeps the rank');
+  ok('the rank is saved with the match\'s pay, or not at all');
+}
 { // the move from tuning into cue levels: at launch, once, across any one failed write or a crash between the two files
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   let fresh = 0; const app = async () => { const a = await import(`../progress.ts?move${++fresh}`); a.profile(); return a; }; // a launch reads the save
