@@ -244,7 +244,7 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
     const r = rack(8), [cx, cy] = breakSpot();
     v.B = [ball(cx, cy), ...r.map(q => ball(q[1], q[2]))]; v.ids = [0, ...r.map(q => q[0])]; v.look = newLook(v.B); v.puff = null;
     const shot = { ang: Math.atan2(r[0][2] - cy, r[0][1] - cx) + AIM[n++ % 3], speed: 0.9 * CUE.breakSpeed, a: 0, b: 0 };
-    v.cue = { x: cx, y: cy, ang: shot.ang, elev: CUE.minElev, back: 0.02, a: 0, art: 'Daybreak' }; state = 'aim'; t = 0;
+    v.cue = { x: cx, y: cy, ang: shot.ang, elev: CUE.minElev, back: 0.02, a: 0 }; state = 'aim'; t = 0;
     swing = stroke(v, table, shot, 1, () => { strike(v.B[0], shot); state = 'run'; });
   }
   set();
