@@ -163,6 +163,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .steps button[aria-pressed=true], .steps button.now { background: var(--dark); box-shadow: 0 4px 0 var(--dark-lip); }
 .steps button.now[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--gold), 0 4px 0 var(--dark-lip); }
 .steps button:focus-visible { box-shadow: inset 0 -4px 0 0 currentColor, 0 4px 0 var(--dark-lip); }
+.steps button.now[aria-pressed=true]:focus-visible { box-shadow: inset 0 0 0 2px var(--gold), inset 0 -4px 0 0 currentColor, 0 4px 0 var(--dark-lip); }
 .steps .ball { width: 36px; }
 .steps .in .ball, .tray .ball.in { animation: drop .24s var(--out); }
 @keyframes drop { from { scale: 1.35; opacity: .4; } } /* lands in its row, no bounce */
