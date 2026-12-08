@@ -14,17 +14,18 @@ function useAbove() {
   return !land && height - pad.top - pad.bottom - 56 >= ABOVE * fs;
 }
 // A setting: its name, then its keys. Landscape (and a portrait phone without the room): the name in a set width, so
-// every key group of a column starts on one left edge. Else the name above its keys, which then take the body's width.
-function Line({ label, children }: { label: string; children: ReactNode }) {
+// every key group of a column starts on one left edge; w = the width its keys share. Else the name above its keys, which then take the body's width.
+function Line({ label, w, children }: { label: string; w?: number; children: ReactNode }) {
   const { width } = useFrame();
   if (useAbove()) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
-  return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{children}</View>;
+  return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{w ? <View style={{ width: w }}>{children}</View> : children}</View>;
 }
 
 // A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it, and so do the arrow keys once
 // it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
 const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -10, End: 10 }; // Home: Off, End: 100%
 const BAR = 160, READ = 52, LEVEL = BAR + READ; // the bar, its readout with the gap, and both: the widest control
+const FOOT = 6; // pt the body starts lower where its last row is a line of text in a 44 pt row
 const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
 function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void; bar?: number }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
@@ -43,24 +44,29 @@ function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: 
 }
 
 export function SettingsPage({ set, change, go }: Props) {
-  const { land, side, pad, width, fs } = useFrame(), above = useAbove(), bar = above ? width - 2 * side - READ : BAR; // names above: the bars run to the body's right edge, as the key groups do
+  const { land, side, pad, width, fs } = useFrame(), above = useAbove(), body = width - 2 * side, name = width < 700 ? SMALL : NAME;
   // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
-  const two = land && width - 2 * side >= 2 * ((width < 700 ? SMALL : NAME) + LEVEL) * fs;
-  const call = <Line key="call" label="Calling">
-    <Keys fill={above} label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
+  const two = land && body >= 2 * (name + LEVEL) * fs;
+  // a bar with its readout ends on the body's right edge, as the strip does (one list: no longer than on an 852 pt stage)
+  const bar = above ? body - READ : two ? body / 2 - name - READ : Math.min(244, body - name - READ);
+  // Two columns with the room: the keys of a group share its column, the left one to 24 pt before the right column's names, the right one to the
+  // body's edge, so no key group ends short. shortcut: the room is three keys of 82 pt ("8-ball only", measured on the web, and 3 pt); measure the keys if a label changes
+  const wide = two && (body / 2 - name - 24 - 8) / 3 >= 82 * fs, fill = above || wide, lw = wide ? body / 2 - name - 24 : undefined, rw = wide ? body / 2 - name : undefined;
+  const call = <Line key="call" label="Calling" w={lw}>
+    <Keys fill={fill} label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
   </Line>;
-  const bank = <Line key="bank" label="Bank shots">
-    <Keys<Settings['bank']> fill={above} label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
+  const bank = <Line key="bank" label="Bank shots" w={lw}>
+    <Keys<Settings['bank']> fill={fill} label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
   </Line>;
-  const felt = <Line key="felt" label="Table felt"><Keys fill={above} label="Table felt" value={set.cloth} pick={cloth => change({ cloth })} options={CLOTHS.map((c, i) => [c.name, i])} /></Line>;
-  const menus = <Line key="menus" label="Menus">
-    <Keys<Settings['menus']> fill={above} label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
+  const felt = <Line key="felt" label="Table felt" w={lw}><Keys fill={fill} label="Table felt" value={set.cloth} pick={cloth => change({ cloth })} options={CLOTHS.map((c, i) => [c.name, i])} /></Line>;
+  const menus = <Line key="menus" label="Menus" w={rw}>
+    <Keys<Settings['menus']> fill={fill} label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
   </Line>;
-  const match = <Line key="match" label="Match">
-    <Keys<Settings['orient']> fill={above} label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
+  const match = <Line key="match" label="Match" w={rw}>
+    <Keys<Settings['orient']> fill={fill} label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
   </Line>;
-  const zones = <Line key="zones" label="Angle zones">
-    <Keys fill={above} label="Cue angle zones" value={set.zones} pick={zones => change({ zones })} options={[['Colours', true], ['One colour', false]]} />
+  const zones = <Line key="zones" label="Angle zones" w={lw}>
+    <Keys fill={fill} label="Cue angle zones" value={set.zones} pick={zones => change({ zones })} options={[['Colours', true], ['One colour', false]]} />
   </Line>;
   // the recording's credit (CC BY 4.0) is on the Account screen
   const table = <Line key="table" label="Table sounds">
@@ -70,22 +76,24 @@ export function SettingsPage({ set, change, go }: Props) {
     <Level bar={bar} label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
   </Line>;
   // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
-  const support = <Line key="support" label="Support">
-    <View style={[styles.links, above && { marginBottom: -12 }]}>{/* names above: the last line of text ends the body, its touch reaches into the foot gap */}
-      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>support@runout.win</Txt>
-      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>
-    </View>
-  </Line>;
-  // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and Support under both. One list
-  // (no room for the names above): nine 44 pt rows. The space between rows grows to 28 pt (names above: from 12 pt to 42), then the rows centre.
+  const mail = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>support@runout.win</Txt>;
+  const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>;
+  // names above: the last line of text ends the body, its touch reaches into the foot gap
+  const links = (a: ReactNode, b?: ReactNode) => <View style={[styles.links, above && { marginBottom: -12 }]}>{a}{b}</View>;
+  const support = <Line key="support" label="Support">{links(mail, terms)}</Line>;
+  // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and a fifth with a link in each: the
+  // mail under the left controls, the terms under the right ones. One list (no room for the names above): nine 44 pt rows.
+  // The space between rows grows to 40 pt (names above: from 12 pt), then the rows centre. The last row is text:
+  // 12 pt of its touch is in the foot gap, and the body starts FOOT pt lower, so the ink has the same room over and under it.
   const pair = (a: ReactNode, b: ReactNode) => <View style={styles.pair}><View style={styles.half}>{a}</View><View style={styles.half}>{b}</View></View>;
-  const list = [call, bank, felt, menus, match, zones, table, taps, support], rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), support] : list;
+  const list = [call, bank, felt, menus, match, zones, table, taps, support];
+  const rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), pair(<Line label="Support">{links(mail)}</Line>, <Line label="">{links(terms)}</Line>)] : list;
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit. Under 390 pt
     // wide its chevron goes and its padding gives the last point, so "Settings" is whole beside a coins chip of five characters.
     <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3, flexShrink: 1 }}>{width < 390 ? 'Account' : 'Account ›'}</Chip>}>
-      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 4 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: 10, paddingBottom: 12 }, styles.fill]}>{/* 12 pt of the 16 pt foot gap is the content's: a link's touch may reach into it */}
-        {rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, above && { minHeight: 12, maxHeight: 42 }]} />}{r}</Fragment>)}
+      <Scroll style={{ flex: 1, marginBottom: pad.bottom + 4 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: above ? 10 : 10 + FOOT, paddingBottom: 12 }, styles.fill]}>{/* 12 pt of the 16 pt foot gap is the content's: a link's touch may reach into it */}
+        {rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, above && { minHeight: 12 }]} />}{!above && i === rows.length - 1 ? <View style={styles.last}>{r}</View> : r}</Fragment>)}
       </Scroll>
     </Shell>
   );
@@ -97,7 +105,8 @@ const styles = StyleSheet.create({
   fill: { flexGrow: 1, justifyContent: 'center' },
   pair: { flexDirection: 'row' },
   half: { flex: 1 },
-  space: { flexGrow: 1, minHeight: 4, maxHeight: 28 },
+  space: { flexGrow: 1, minHeight: 4, maxHeight: 40 },
+  last: { marginTop: -9, marginBottom: -12 }, // a line of text in a 44 pt row: as far from the keys over it as two rows of keys are apart, and its foot in the foot gap
   label: { fontFamily: FONT.display, fontSize: 16, lineHeight: 20, color: C.chalk },
   name: { width: NAME, fontSize: 15 },
   small: { width: SMALL, fontSize: 13, lineHeight: 17, marginTop: 1.25 }, // a 667 pt phone: both columns fit; 0.6 pt down puts the ink on the key face's centre
