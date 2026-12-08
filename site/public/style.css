@@ -192,7 +192,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .steps .c7 { --face: #A8323F; --lip: #6E1C26; --t: var(--chalk); }
 .c8 { --face: var(--cream); --lip: var(--cream-lip); } .c9 { --face: var(--gold); --lip: var(--gold-lip); }
 .steps .ahead.c8, .steps .ahead.c9 { --face: var(--panel); --lip: transparent; --t: var(--chalk); border: 1px solid var(--hair); } /* cream and gold mean press: a plan is not a key */
-.steps .also { --face: #8448C8; --lip: #5A2B93; --t: var(--chalk); }
+.steps .also { --face: var(--panel); --lip: transparent; --t: var(--chalk); border: 1px solid var(--hair); }
 .road .keys { justify-content: flex-end; margin: 12px 0 0; min-height: 47px; } .road .keys:has(> [hidden]) { min-height: 0; margin: 0; }
 @media (max-width: 360px) { .steps button { gap: 8px; } .steps .ball { width: 30px; } .steps .tray .ball { width: 22px; } .steps .plan { padding-left: 46px; } .steps .also .plan { padding-left: 12px; } }
 
