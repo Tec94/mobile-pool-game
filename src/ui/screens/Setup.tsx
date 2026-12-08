@@ -27,9 +27,10 @@ const TOP = MASTERS - 1, WIN = matchPay({ tier: MASTERS, won: true, fouls: 0 });
 // A row: its label, centred on the key face, then its keys. Up to 430 pt wide the label goes above, and note at its right.
 // The keys' box has a set width and stretches its child: on a phone, Yoga sizes a wrapping row that shrinks to its
 // keys a fraction too narrow, so the last key wraps, and gives the row one line's height, so rows overlap.
-// inline = keep the label beside the keys on a narrow window too (a short phone, where the rows must give up height).
-export function Line({ label, inline, note, children }: { label: string; inline?: boolean; note?: ReactNode; children: ReactNode }) {
-  const { width, side, land } = useFrame(), narrow = width <= NARROW && !inline, panel = usePanel();
+// inline = keep the label beside the keys on a narrow window too (a short phone, where the rows must give up height);
+// wide = the screen's panel is the wide one.
+export function Line({ label, inline, note, wide, children }: { label: string; inline?: boolean; note?: ReactNode; wide?: boolean; children: ReactNode }) {
+  const { width, side, land } = useFrame(), narrow = width <= NARROW && !inline, panel = usePanel(wide);
   return (
     <View style={[styles.line, narrow && { flexDirection: 'column', alignItems: 'stretch', gap: 4 }]}>
       {narrow && note ? <View style={styles.line}><Txt numberOfLines={1} style={[styles.label, { width: 'auto', marginRight: 8 }]}>{label}</Txt>{note}</View>
@@ -42,14 +43,14 @@ export function Line({ label, inline, note, children }: { label: string; inline?
 let typed: [string, string] | undefined; // the names being typed outlive a page change
 // A locked opponent or game (src/account/unlock.ts) shows a lock and opens the paywall; a purchase then picks it.
 export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: Props & Pick<DailyProps, 'daily' | 'arm'> & Pick<UnlockProps, 'full' | 'wall'> & { mode: 'quick' | 'pass' }) {
-  const quick = mode === 'quick', [sure, setSure] = useState(false), [names, setTyped] = useState(typed ?? set.names), [least, setLeast] = useState(0); // least = portrait: the rows' height with their spaces at the least, measured
+  const quick = mode === 'quick', [sure, setSure] = useState(false), [names, setTyped] = useState(typed ?? set.names), [least, setLeast] = useState(0); // least = the rows' height with their spaces at the least, measured where the spaces do not flex
   const change = (p: Partial<Settings>) => { setSure(false); save(p); }; // any change disarms a reset, so one tap never resets another game
   const reset = () => { if (sure) rivalReset(set.aiGame); setSure(!sure); }; // a reset throws the rating away: a second tap (no Alert: it does nothing on web)
   const setNames = (v: [string, string]) => { typed = v; setTyped(v); };
   const game = quick ? set.aiGame : set.game, rival = set.tier === RIVAL, rating = shown(profile().rival[set.aiGame].rating);
   const opp = quick ? (rival ? `Rival ${rating}` : TIERS[set.tier].name) : names[1].trim() || 'Player 2', me = quick ? 'You' : names[0].trim() || 'Player 1';
   const start = () => { if (quick) return go('ai'); change({ names: names.map((n, i) => n.trim() || `Player ${i + 1}`) as [string, string] }); go('match'); };
-  const { charges, armed } = daily.chalk, { land, height, width, pad, fs } = useFrame(), inner = usePanel() - 24, tight = land ? height < 380 : room(height, pad.top, pad.bottom) < ROOMY, il = tight && !land; // a short phone: labels beside the keys and a small table, so nothing scrolls
+  const { charges, armed } = daily.chalk, { land, height, width, pad, fs } = useFrame(), wide = !quick, inner = usePanel(wide) - 24, tight = land ? height < 380 : room(height, pad.top, pad.bottom) < ROOMY, il = tight && !land; // a short phone: labels beside the keys and a small table, so nothing scrolls
   const narrow = width <= NARROW, text = 74 * fs; // the sum's text (head, pay line, the strip's title past its 32 pt row) grows with the system text size, capped at 1.3
   // What a Masters win pays, where nothing scrolls: beside the Opponent label on a phone, else at the panel's foot, the table
   // giving up the height in landscape (strip, gutters, panel padding, head on two lines, the line and gaps: 179 pt at text size 1, and the button).
@@ -57,29 +58,33 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const pays = quick && set.tier === TOP && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.note, { textAlign: narrow ? 'right' : 'center' }, narrow && { flex: 1 }]}>Clean win pays up to{narrow ? ' ' : '\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></Txt>;
   // Portrait: the body (the stage under the strip and over the foot gap: 52 pt) less the rows at their least, the gap to the panel and the
   // panel round a table of the least width (padding, head, gaps and lip: 71 pt, the pay line, the button) is spare: ../stage tableFit shares it out.
-  const spMin = tight ? 6 : land ? 10 : 14, spaces = 1 + +(game === 8) + +(quick && charges > 0), cap = tight ? 150 : 280;
-  const fit = tableFit(least ? height - pad.top - 52 - Math.max(pad.bottom, 16) - least - 16 - 71 - (!narrow && pays ? 8 + 28 * fs : 0) - (height >= 430 ? 64 : 58) - 0.56 * cap : 0, spaces, spMin, tight ? 12 : 18, inner, cap);
-  const sp = <View style={land ? { flexGrow: 1, minHeight: spMin, maxHeight: 32 } : { height: fit.sp }} />; // between groups: landscape, it grows to 32 pt, then the rows centre in their column
+  const spMin = tight ? 6 : land ? 10 : 14, spaces = 1 + +(game === 8) + +(quick && charges > 0), cap = tight ? 150 : 280, cta = height >= 430 ? 64 : 58;
+  const fit = tableFit(least ? height - pad.top - 52 - Math.max(pad.bottom, 16) - least - 16 - 71 - (!narrow && pays ? 8 + 28 * fs : 0) - cta - 0.56 * cap : 0, spaces, spMin, tight ? 12 : 18, inner, cap);
+  // Landscape pass and play: its few rows span the panel, first row on its top and last on its bottom. The panel is its content with
+  // two full Gaps (padding, head, Gaps and lip: 135 pt, the table, the button), or the column where that is less (strip and gutter: 54 pt over it).
+  const span = Math.min(height - pad.top - 54 - Math.max(pad.bottom, 16), 135 + 0.56 * inner + cta);
+  const flex = land && quick, spH = !land ? fit.sp : least ? spMin + Math.max(0, (span - least) / spaces) : spMin;
+  const sp = <View style={flex ? { flexGrow: 1, minHeight: spMin, maxHeight: 32 } : { height: spH }} />; // between groups: a landscape quick match, it grows to 32 pt, then the rows centre in their column
   return (
     <Shell title={quick ? 'Quick match' : 'Pass and play'} back={() => go('home')}>
-      <Split panel={
-        <Panel always head={<>
+      <Split wide={wide} panel={
+        <Panel always wide={wide} head={<>
           <BallArt n={1} size={26} label={quick ? undefined : me.slice(0, 2)} /><Txt numberOfLines={1} style={[styles.name, quick && { flexShrink: 0 }]}>{me}</Txt>
           <View style={{ flex: 1 }} />
           <Txt numberOfLines={2} style={[styles.name, { textAlign: 'right' }]}>{opp}</Txt><BallArt n={8} size={26} label={opp[0]} />
-        </>} picture={w => <MiniTable width={!land ? fit.table : pays ? Math.min(w, (height - pad.top - Math.max(pad.bottom, 16) - 105 - text - (height >= 430 ? 64 : 58)) / 0.56) : w} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} />}
+        </>} picture={w => <MiniTable width={!land ? fit.table : pays ? Math.min(w, (height - pad.top - Math.max(pad.bottom, 16) - 105 - text - cta) / 0.56) : w} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} />}
           cta={{ label: 'Play', name: quick ? 'Play quick match' : 'Play pass and play', onPress: start }} foot={!narrow && pays} />}>
         <View style={styles.rows}>
-          {/* landscape: the spaces flex in the column; portrait: the rows at their own height, measured less what the spaces grew */}
-          <View style={land && styles.rows} onLayout={land ? undefined : e => setLeast(Math.ceil(e.nativeEvent.layout.height - spaces * (fit.sp - spMin)))}>
+          {/* a landscape quick match: the spaces flex in the column; else the rows at their own height, measured less what the spaces grew */}
+          <View style={flex && styles.rows} onLayout={flex ? undefined : e => setLeast(Math.ceil(e.nativeEvent.layout.height - spaces * (spH - spMin)))}>
           <View style={[styles.group, tight && { gap: 6 }]}>
-            <Line label="Game" inline={il}>
+            <Line label="Game" inline={il} wide={wide}>
               <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Game">
                 {GAMES.map(([t, g]) => <Key key={t} label={t} name={quick && locked({ game: g }, full) ? `${t}, locked` : t} on={game === g} icon={quick && locked({ game: g }, full) && <Glyph id="lock" size={13} color={C.chalk} />}
                   onPress={() => (quick ? wall({ game: g }, () => change({ aiGame: g })) : change({ game: g }))} />)}
               </View>
             </Line>
-            <Line label="Race to" inline={il}><Keys label="Race to" value={quick ? set.aiRace : set.race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></Line>
+            <Line label="Race to" inline={il} wide={wide}><Keys label="Race to" value={quick ? set.aiRace : set.race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></Line>
           </View>
           {sp}
           {quick ? <View style={[styles.group, tight && { gap: 6 }]}>
@@ -108,16 +113,16 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             </View></Line>}
           </View> : <View style={[styles.group, tight && { gap: 6 }]}>
             {names.map((n, i) => (
-              <Line key={i} label={`Player ${i + 1}`} inline={il}>
+              <Line key={i} label={`Player ${i + 1}`} inline={il} wide>
                 <TextInput value={n} onChangeText={t => setNames(i ? [names[0], t] : [t, names[1]])} maxLength={NAME_MAX} autoCorrect={false} autoCapitalize="words" autoComplete="off" returnKeyType="done" maxFontSizeMultiplier={1.3}
-                  selectTextOnFocus accessibilityLabel={`Player ${i + 1} name`} placeholder={`Player ${i + 1}`} placeholderTextColor={C.chalk + '80'} style={styles.input} />
+                  selectTextOnFocus accessibilityLabel={`Player ${i + 1} name`} placeholder={`Player ${i + 1}`} placeholderTextColor={C.chalk + '80'} style={[styles.input, land && { width: 280 }]} />
               </Line>
             ))}
           </View>}
           {game === 8 && sp}
           {game === 8 && <View style={[styles.group, tight && { gap: 6 }]}>
-            <Line label="Call" inline={il}><Keys label="Call" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
-            <Line label="Banks" inline={il}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
+            <Line label="Call" inline={il} wide={wide}><Keys label="Call" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
+            <Line label="Banks" inline={il} wide={wide}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
           </View>}
           {quick && charges > 0 && sp}
           {quick && charges > 0 && <Line label="Chalk" inline={il}>
