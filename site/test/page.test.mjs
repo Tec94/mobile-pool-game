@@ -68,3 +68,11 @@ test('the close offers the free match first, Buy second, and has the iPhone brow
   assert.match(close, /<a class="slab go gold" href="\/play\/"><b>Play free now<\/b><\/a>\s*<a class="slab go buy" href="\/play\/\?checkout">/);
   assert.match(close, /<div class="stores">.*<\/div>\s*<a class="web" href="\/play\/">Play in your browser<\/a>\s*<form class="join"/);
 });
+// The FAQPage data is the questions on the page, word for word: a search result must not answer differently.
+test('the FAQ structured data matches the questions on the page', () => {
+  const ld = [...page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])).find(d => d['@type'] === 'FAQPage');
+  const txt = h => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const dl = [...page.match(/<dl>([\s\S]*?)<\/dl>/)[1].matchAll(/<dt>([\s\S]*?)<\/dt>\s*<dd>([\s\S]*?)<\/dd>/g)].map(m => [txt(m[1]), txt(m[2])]);
+  assert.ok(dl.length >= 6);
+  assert.deepEqual(ld.mainEntity.map(q => [q.name, q.acceptedAnswer.text]), dl);
+});
