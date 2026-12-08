@@ -45,6 +45,9 @@ export const CASES: { bands: { levels: number[]; size: number }[]; soft: Box & {
 export const DAY_CASE = {"soft":1};
 // Fresh Chalk from a case: the charges the daily save holds at most, and the coins of each one over that.
 export const CHALK = {"cap":7,"coins":100};
+// The quick-match rank (pay.rank, src/progress/rank.ts): the start, the range, the net of counted matches that moves it, how
+// far under it a tier is cut, and the cut's multiplier.
+export const RANK = {"start":1,"min":1,"max":6,"net":3,"under":1,"cut":0.7};
 // From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
 // levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
 export const MIGRATION: { level: number[]; back: number[]; noStatBack: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice: string } = {"level":[1,2,3,5,6],"back":[0,150,250,0,0],"noStatBack":[0,300,900,2100,4500],"xpPerPiece":[300,500,1200,3000],"feat":{"cues":3,"level":6},"notice":"Cues now gain stats in a set order, so some of your tuning points moved to another stat, and none were lost."};

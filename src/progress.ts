@@ -86,9 +86,10 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 // A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
 // also = cues whose route this pay passes that the profile cannot see (the 10th lesson: the Surveyor), paid with it.
+// rank = the quick-match rank's move (rank.ts rankAfter), saved in the pay's stash write, so a failed save moves nothing.
 // shortcut: an app killed between the two writes keeps the pay and loses what only the stash held: the play pieces and meter, the unlock pieces of a route passed in it; and the coins of pieces a full cue could not take, already in the profile, are paid again with the meter's next piece. Mark them like levelPay if players notice.
-export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = []) {
-  const was = profile(), had = stash().diamonds, g = gain(was, pay), q = then(g.profile), i = piecesIn(q, levelPay(stash(), g.to), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
+export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = [], rank = (s: Stash) => s) {
+  const was = profile(), had = stash().diamonds, g = gain(was, pay), q = then(g.profile), i = piecesIn(q, rank(levelPay(stash(), g.to)), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
   const saved = keepPay(i.profile, was, i.stash);
   return { ...g, pieces: stash() === i.stash ? piecesNote(i) : '', saved, diamonds: stash().diamonds - had }; // diamonds and pieces: those saved, for the card
 }

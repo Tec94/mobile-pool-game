@@ -1,7 +1,7 @@
 // The economy's own save file, stash.json, apart from profile.json: an app build from before it reads and writes only the
 // profile, so a field here survives that build's push (the server keeps a file a push leaves out, site/worker.js MERGE).
 import { CUE_IDS, type CueId } from './cues.ts';
-import { CASES, CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
+import { CASES, CUE_LEVELS, LEVELS, MIGRATION, RANK } from './economy.ts';
 import type { CaseId } from './loot.ts';
 import { isDay } from '../daily/daily.ts';
 import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
@@ -11,7 +11,8 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 // pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved, movedXp = the paid
 // steps and cue XP of each cue's old tuning moved into cue levels so far (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
 // has not said so yet; wait = born on this device with no file while its account was linked, so it waits for the server's
-// (settled). The cases (cases.ts, economy.json cases.seed.saved): seed = drawn once, by the first give, open or buy (null =
+// (settled). rank, rankNet = the quick-match rank and its counted wins less losses since it last moved (rank.ts).
+// The cases (cases.ts, economy.json cases.seed.saved): seed = drawn once, by the first give, open or buy (null =
 // not yet), then never changed; opened = per kind, the count opened so far; held = per kind, one entry per case owned and not
 // opened, the band it was earned in; dry = Tour Cases opened since the last Legendary piece from one. chalk = Fresh Chalk
 // a case gave, owed to the daily save (progress.ts moveChalk). The day marks (faucets.clock, day keys of daily.ts, '' =
@@ -20,10 +21,11 @@ import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
 export type Cases = { seed: number | null; opened: Record<CaseId, number>; held: Record<CaseId, number[]>; dry: number };
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
-  wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean;
+  wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; rank: number; rankNet: number;
   cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; [later: string]: unknown;
 }
 
+const whole = (v: unknown, lo: number, hi: number, none: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.trunc(v as number))) || 0 : none);
 const count = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
 // A count per cue: each cue of the roster fitted (fit) and left out when it is the default (none); a cue this app does not
 // know (a later app's) is kept as read, like an unknown field.
@@ -65,6 +67,8 @@ export function readStash(text: string | null): Stash {
     movedXp: per(o.movedXp, n => n, 0),
     notice: o.notice === true,
     wait: o.wait === true,
+    rank: whole(o.rank, RANK.min, RANK.max, RANK.start),
+    rankNet: whole(o.rankNet, -RANK.net, RANK.net, 0),
     cases: readCases(o.cases),
     chalk: count(o.chalk),
     lastDay: day(o.lastDay),
@@ -78,6 +82,7 @@ export function readStash(text: string | null): Stash {
 // so it has none of its own; its diamonds are not added, as the server's paid mark pays them again at the next pay
 // (levelPay). No stash there: this one, no longer waiting.
 // shortcut: pieces past what a cue can use at the server's level stay pieces instead of paying coins (levels.ts addPieces); route them through addPieces if players hold many.
+// shortcut: a waiting stash reads rank 1, so every tier pays in full until the pull, and its rank moves are dropped for the server's rank and net; keep the born moves on top if a linked device plays long with no stash.
 export function settled(server: Stash | null, born: Stash): Stash {
   if (!server) return { ...born, wait: false };
   const pieces = { ...server.pieces }, meter = { ...server.meter };
