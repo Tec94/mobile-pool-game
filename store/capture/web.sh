@@ -3,7 +3,7 @@
 # - src/game/GameScreen.tsx exposes the match (table, aim, tip, paint) on globalThis.__g so a script can lay out balls and aim.
 # - Home.tsx loses its Online button: online play is not in the App Store build. The header loses the web build's '‹ Site'.
 # - react-native-safe-area-context reads the safe area from ?ins=top,right,bottom,left (an iPhone's 62/34 pt).
-# Usage: store/capture/web.sh <scratch-dir>; serve <scratch-dir>/app/dist on port 8765.
+# Usage: store/capture/web.sh <scratch-dir>; serve <scratch-dir>/app/dist on port ${PORT:-8765}.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 if [ "${1:-}" != --patch ]; then # build: qa-web.sh copies, calls this script back with --patch in the copy, and exports
