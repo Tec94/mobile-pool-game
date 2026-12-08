@@ -105,9 +105,9 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 /* 01 The practice table: the shots, the table, the console under it. */
 .keys { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .keys button { height: 44px; padding: 0 18px; border: 0; border-radius: 4px; background: var(--dark); color: var(--chalk); font: 700 15px var(--ui); box-shadow: 0 4px 0 var(--dark-lip); }
-.keys button[aria-checked=true] { background: var(--cream); color: var(--ink); box-shadow: 0 4px 0 var(--cream-lip); }
+.keys button[aria-pressed=true] { background: var(--cream); color: var(--ink); box-shadow: 0 4px 0 var(--cream-lip); }
 .keys button:focus-visible { box-shadow: 0 4px 0 var(--dark-lip), inset 0 -4px 0 0 currentColor; }
-.keys button[aria-checked=true]:focus-visible { box-shadow: 0 4px 0 var(--cream-lip), inset 0 -4px 0 0 currentColor; }
+.keys button[aria-pressed=true]:focus-visible { box-shadow: 0 4px 0 var(--cream-lip), inset 0 -4px 0 0 currentColor; }
 .keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dark-lip); }
 #table-felt { cursor: crosshair; }
 .console { position: relative; z-index: 3; margin-top: 18px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1.7fr) auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px 22px; align-items: center; }

@@ -290,11 +290,11 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
   function load(q, keep) {
     p = q; if (!keep) st = { ...q };
     inp.elev.value = st.elev; inp.aim.value = st.off; inp.power.value = st.power;
-    for (const k of $('presets').children) k.setAttribute('aria-checked', k.textContent === p.name);
+    for (const k of $('presets').children) k.setAttribute('aria-pressed', k.textContent === p.name);
     say.textContent = ''; show(); rackUp();
   }
   for (const q of PRESETS) {
-    const k = document.createElement('button'); k.type = 'button'; k.textContent = q.name; k.setAttribute('role', 'radio');
+    const k = document.createElement('button'); k.type = 'button'; k.textContent = q.name;
     k.onclick = () => load(q); $('presets').append(k);
   }
   const change = (k, val) => { if (state !== 'aim') return; st[k] = val; show(); guide(); };
