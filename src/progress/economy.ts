@@ -1,6 +1,7 @@
 // Written by scripts/economy.mjs from economy.json v4 (2026-12-07). Do not edit: run the script on a new economy.json.
 // levels: per rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary) the pieces to unlock a cue and to go from level n to n + 1
 // (piecesToLevel[r][n - 1]), the coins of that level (coinsToLevel[n - 1]), and the coins a piece pays once its cue needs no more.
+import type { Drop } from './loot.ts';
 export const V = 4;
 export const LEVELS = {"max":10,"unlockPieces":[10,15,15,30],"piecesToLevel":[[6,10,15,22,32,46,66,95,138],[5,8,12,17,24,34,48,70,100],[4,6,8,11,16,23,32,46,66],[3,4,6,8,11,16,22,31,45]],"coinsToLevel":[150,500,900,1400,2000,3000,4500,6500,9500],"maxedPieceCoins":[5,15,50,150]};
 export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number } | { type: 'xp' | 'coins'; value: number } | { type: 'trick'; constant: string; from: number; to: number; text: string };
@@ -48,6 +49,93 @@ export const CHALK = {"cap":7,"coins":100};
 // The quick-match rank (pay.rank, src/progress/rank.ts): the start, the range, the net of counted matches that moves it, how
 // far under it a tier is cut, and the cut's multiplier.
 export const RANK = {"start":1,"min":1,"max":6,"net":3,"under":1,"cut":0.7};
+// The Career (src/career). star: the diamonds of each new star; replayPay: the share of a try's pay on a cleared stage;
+// sitOut: after fails failed tries a stage can be sat out (boss: a boss too); freeTopRating: no stage of a free chapter is
+// rated over it; margin: a match's third star, the opponent's balls left in a race to 1, the racks ahead in a longer one;
+// meaning: the three star lines of each stage type. A chapter: gate = the stars that open it, reward = what its boss's
+// first clear adds. A stage: race = the racks to win (a match, weight or boss stage), tryPay = a solo, arcade or drill
+// try's pay, first = its first clear, reward = it carries the chapter reward.
+export type StageType = 'match' | 'solo' | 'arcade' | 'drill' | 'weight' | 'boss';
+export type CareerStage = { type: StageType; rating: number; minutes: number; race?: number; tryPay?: Record<'pass' | 'fail', { xp: number; coins: number }>; first: Drop[]; reward?: true };
+export const CAREER: { star: number; replayPay: number; sitOut: { fails: number; boss: boolean }; freeTopRating: number; margin: { balls: number; racks: number }; meaning: Record<StageType, string[]>;
+  chapters: { id: string; name: string; free: boolean; gate: number; reward: Drop[]; stages: CareerStage[] }[] } = {
+  star: 1, replayPay: 0.5, sitOut: {"fails":3,"boss":false}, freeTopRating: 2, margin: {"balls":3,"racks":2},
+  meaning: {"match":["win","win and the stage's themed goal","win by the margin: 8-ball race to 1 with 3 or more of the opponent's balls left, a longer race by 2 racks or more"],"weight":["win with the full spot","win with half the spot","win even"],"solo":["the pass score: most players within three tries","a good score","an expert score"],"drill":["3 of 5","4 of 5","5 of 5, or all on the first try"],"arcade":["the target score","the target with a life left","a higher score with no life lost"],"boss":["win","win and meet the boss's dare","win without losing a rack (race to 1: without a foul)"]},
+  chapters: [
+    { id: "garage", name: "Garage", free: true, gate: 0, reward: [{"kind":"piece","id":"banker","n":15,"rarity":1},{"kind":"wild","rarity":2,"n":3},{"kind":"diamonds","n":20}], stages: [
+      {"type":"match","rating":0.6,"minutes":7,"race":1,"first":[{"kind":"coins","n":100},{"kind":"piece","id":"house","n":6,"rarity":0}]},
+      {"type":"solo","rating":0.7,"minutes":2,"tryPay":{"pass":{"xp":39,"coins":19},"fail":{"xp":7,"coins":3}},"first":[{"kind":"coins","n":100},{"kind":"piece","id":"house","n":10,"rarity":0}]},
+      {"type":"match","rating":0.8,"minutes":7,"race":1,"first":[{"kind":"coins","n":100}]},
+      {"type":"arcade","rating":0.9,"minutes":2,"tryPay":{"pass":{"xp":44,"coins":22},"fail":{"xp":8,"coins":3}},"first":[{"kind":"coins","n":100},{"kind":"case","case":"soft","n":1},{"kind":"diamonds","n":5}]},
+      {"type":"match","rating":1,"minutes":7,"race":1,"first":[{"kind":"coins","n":100}]},
+      {"type":"drill","rating":1.1,"minutes":2,"tryPay":{"pass":{"xp":48,"coins":25},"fail":{"xp":8,"coins":3}},"first":[{"kind":"coins","n":100}]},
+      {"type":"weight","rating":1.9,"minutes":7,"race":1,"first":[{"kind":"coins","n":100},{"kind":"case","case":"hard","n":1},{"kind":"wild","rarity":0,"n":3}]},
+      {"type":"arcade","rating":1.3,"minutes":2,"tryPay":{"pass":{"xp":53,"coins":28},"fail":{"xp":9,"coins":3}},"first":[{"kind":"coins","n":100}]},
+      {"type":"match","rating":1.5,"minutes":7,"race":1,"first":[{"kind":"coins","n":100}]},
+      {"type":"boss","rating":1.7,"minutes":7,"race":1,"first":[{"kind":"coins","n":100},{"kind":"case","case":"tour","n":1}],"reward":true},
+    ] },
+    { id: "bar", name: "Corner Bar", free: false, gate: 15, reward: [{"kind":"piece","id":"ram","n":15,"rarity":2},{"kind":"diamonds","n":30}], stages: [
+      {"type":"match","rating":1.9,"minutes":7,"race":1,"first":[{"kind":"coins","n":200}]},
+      {"type":"solo","rating":2,"minutes":2,"tryPay":{"pass":{"xp":70,"coins":38},"fail":{"xp":10,"coins":4}},"first":[{"kind":"coins","n":200}]},
+      {"type":"match","rating":2.1,"minutes":7,"race":1,"first":[{"kind":"coins","n":200}]},
+      {"type":"arcade","rating":2.2,"minutes":2,"tryPay":{"pass":{"xp":75,"coins":41},"fail":{"xp":10,"coins":4}},"first":[{"kind":"coins","n":200},{"kind":"case","case":"soft","n":1},{"kind":"diamonds","n":10}]},
+      {"type":"match","rating":2.3,"minutes":7,"race":1,"first":[{"kind":"coins","n":200}]},
+      {"type":"drill","rating":2.4,"minutes":2,"tryPay":{"pass":{"xp":80,"coins":44},"fail":{"xp":11,"coins":4}},"first":[{"kind":"coins","n":200}]},
+      {"type":"weight","rating":2.9,"minutes":7,"race":1,"first":[{"kind":"coins","n":200},{"kind":"case","case":"hard","n":1},{"kind":"wild","rarity":1,"n":3}]},
+      {"type":"arcade","rating":2.6,"minutes":2,"tryPay":{"pass":{"xp":84,"coins":47},"fail":{"xp":11,"coins":5}},"first":[{"kind":"coins","n":200}]},
+      {"type":"match","rating":2.7,"minutes":7,"race":1,"first":[{"kind":"coins","n":200}]},
+      {"type":"boss","rating":3.2,"minutes":13,"race":2,"first":[{"kind":"coins","n":200},{"kind":"case","case":"tour","n":1}],"reward":true},
+    ] },
+    { id: "club", name: "Social Club", free: false, gate: 30, reward: [{"kind":"piece","id":"coil","n":15,"rarity":2},{"kind":"diamonds","n":40}], stages: [
+      {"type":"match","rating":2.6,"minutes":7,"race":1,"first":[{"kind":"coins","n":300}]},
+      {"type":"solo","rating":2.7,"minutes":2,"tryPay":{"pass":{"xp":87,"coins":49},"fail":{"xp":11,"coins":5}},"first":[{"kind":"coins","n":300}]},
+      {"type":"match","rating":2.8,"minutes":7,"race":1,"first":[{"kind":"coins","n":300}]},
+      {"type":"arcade","rating":2.9,"minutes":2,"tryPay":{"pass":{"xp":92,"coins":52},"fail":{"xp":12,"coins":5}},"first":[{"kind":"coins","n":300},{"kind":"case","case":"soft","n":1},{"kind":"diamonds","n":15}]},
+      {"type":"match","rating":3,"minutes":7,"race":1,"first":[{"kind":"coins","n":300}]},
+      {"type":"drill","rating":3.1,"minutes":2,"tryPay":{"pass":{"xp":96,"coins":55},"fail":{"xp":12,"coins":5}},"first":[{"kind":"coins","n":300}]},
+      {"type":"weight","rating":3.7,"minutes":7,"race":1,"first":[{"kind":"coins","n":300},{"kind":"case","case":"hard","n":1},{"kind":"wild","rarity":1,"n":4}]},
+      {"type":"arcade","rating":3.3,"minutes":2,"tryPay":{"pass":{"xp":101,"coins":58},"fail":{"xp":13,"coins":5}},"first":[{"kind":"coins","n":300}]},
+      {"type":"match","rating":3.4,"minutes":7,"race":1,"first":[{"kind":"coins","n":300}]},
+      {"type":"boss","rating":3.9,"minutes":13,"race":2,"first":[{"kind":"coins","n":300},{"kind":"case","case":"tour","n":1}],"reward":true},
+    ] },
+    { id: "hall", name: "Pool Hall", free: false, gate: 45, reward: [{"kind":"piece","id":"plumb","n":15,"rarity":2},{"kind":"wild","rarity":3,"n":4},{"kind":"diamonds","n":50}], stages: [
+      {"type":"match","rating":3.4,"minutes":7,"race":1,"first":[{"kind":"coins","n":400}]},
+      {"type":"solo","rating":3.5,"minutes":2,"tryPay":{"pass":{"xp":106,"coins":61},"fail":{"xp":13,"coins":6}},"first":[{"kind":"coins","n":400}]},
+      {"type":"match","rating":3.6,"minutes":7,"race":1,"first":[{"kind":"coins","n":400}]},
+      {"type":"arcade","rating":3.7,"minutes":2,"tryPay":{"pass":{"xp":111,"coins":64},"fail":{"xp":13,"coins":6}},"first":[{"kind":"coins","n":400},{"kind":"case","case":"soft","n":1},{"kind":"diamonds","n":20}]},
+      {"type":"match","rating":3.8,"minutes":7,"race":1,"first":[{"kind":"coins","n":400}]},
+      {"type":"drill","rating":3.9,"minutes":2,"tryPay":{"pass":{"xp":116,"coins":67},"fail":{"xp":14,"coins":6}},"first":[{"kind":"coins","n":400}]},
+      {"type":"weight","rating":4.6,"minutes":7,"race":1,"first":[{"kind":"coins","n":400},{"kind":"case","case":"hard","n":1},{"kind":"wild","rarity":2,"n":2}]},
+      {"type":"arcade","rating":4.1,"minutes":2,"tryPay":{"pass":{"xp":120,"coins":70},"fail":{"xp":14,"coins":6}},"first":[{"kind":"coins","n":400}]},
+      {"type":"match","rating":4.2,"minutes":7,"race":1,"first":[{"kind":"coins","n":400}]},
+      {"type":"boss","rating":4.7,"minutes":13,"race":2,"first":[{"kind":"coins","n":400},{"kind":"case","case":"tour","n":1}],"reward":true},
+    ] },
+    { id: "floor", name: "Tournament Floor", free: false, gate: 60, reward: [{"kind":"piece","id":"hindsight","n":30,"rarity":3},{"kind":"diamonds","n":60}], stages: [
+      {"type":"match","rating":4.3,"minutes":7,"race":1,"first":[{"kind":"coins","n":500}]},
+      {"type":"solo","rating":4.4,"minutes":2,"tryPay":{"pass":{"xp":128,"coins":74},"fail":{"xp":15,"coins":6}},"first":[{"kind":"coins","n":500}]},
+      {"type":"match","rating":4.5,"minutes":7,"race":1,"first":[{"kind":"coins","n":500}]},
+      {"type":"arcade","rating":4.6,"minutes":2,"tryPay":{"pass":{"xp":132,"coins":77},"fail":{"xp":15,"coins":7}},"first":[{"kind":"coins","n":500},{"kind":"case","case":"soft","n":1},{"kind":"diamonds","n":25}]},
+      {"type":"match","rating":4.7,"minutes":7,"race":1,"first":[{"kind":"coins","n":500}]},
+      {"type":"drill","rating":4.8,"minutes":2,"tryPay":{"pass":{"xp":137,"coins":80},"fail":{"xp":16,"coins":7}},"first":[{"kind":"coins","n":500}]},
+      {"type":"weight","rating":5,"minutes":7,"race":1,"first":[{"kind":"coins","n":500},{"kind":"case","case":"hard","n":1},{"kind":"wild","rarity":2,"n":3}]},
+      {"type":"arcade","rating":5,"minutes":2,"tryPay":{"pass":{"xp":142,"coins":83},"fail":{"xp":16,"coins":7}},"first":[{"kind":"coins","n":500}]},
+      {"type":"match","rating":5.1,"minutes":7,"race":1,"first":[{"kind":"coins","n":500}]},
+      {"type":"boss","rating":5.6,"minutes":13,"race":2,"first":[{"kind":"coins","n":500},{"kind":"case","case":"tour","n":1}],"reward":true},
+    ] },
+    { id: "penthouse", name: "Penthouse", free: false, gate: 75, reward: [{"kind":"cue","id":"heirloom","n":1,"rarity":3},{"kind":"diamonds","n":100},{"kind":"case","case":"tour","n":1}], stages: [
+      {"type":"match","rating":4.7,"minutes":7,"race":1,"first":[{"kind":"coins","n":600}]},
+      {"type":"solo","rating":4.8,"minutes":2,"tryPay":{"pass":{"xp":137,"coins":80},"fail":{"xp":16,"coins":7}},"first":[{"kind":"coins","n":600}]},
+      {"type":"match","rating":4.9,"minutes":7,"race":1,"first":[{"kind":"coins","n":600}]},
+      {"type":"arcade","rating":5,"minutes":2,"tryPay":{"pass":{"xp":142,"coins":83},"fail":{"xp":16,"coins":7}},"first":[{"kind":"coins","n":600},{"kind":"case","case":"soft","n":1},{"kind":"diamonds","n":30}]},
+      {"type":"match","rating":5.1,"minutes":7,"race":1,"first":[{"kind":"coins","n":600}]},
+      {"type":"drill","rating":5.2,"minutes":2,"tryPay":{"pass":{"xp":147,"coins":86},"fail":{"xp":16,"coins":7}},"first":[{"kind":"coins","n":600}]},
+      {"type":"weight","rating":5.8,"minutes":7,"race":1,"first":[{"kind":"coins","n":600},{"kind":"case","case":"hard","n":1},{"kind":"wild","rarity":3,"n":2}]},
+      {"type":"arcade","rating":5.4,"minutes":2,"tryPay":{"pass":{"xp":152,"coins":89},"fail":{"xp":17,"coins":7}},"first":[{"kind":"coins","n":600}]},
+      {"type":"match","rating":5.5,"minutes":7,"race":1,"first":[{"kind":"coins","n":600}]},
+      {"type":"boss","rating":6,"minutes":13,"race":2,"first":[{"kind":"coins","n":600},{"kind":"case","case":"tour","n":1}],"reward":true},
+    ] },
+  ],
+};
 // From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
 // levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
 export const MIGRATION: { level: number[]; back: number[]; noStatBack: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice: string } = {"level":[1,2,3,5,6],"back":[0,150,250,0,0],"noStatBack":[0,300,900,2100,4500],"xpPerPiece":[300,500,1200,3000],"feat":{"cues":3,"level":6},"notice":"Cues now gain stats in a set order, so some of your tuning points moved to another stat, and none were lost."};

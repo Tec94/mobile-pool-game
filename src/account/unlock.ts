@@ -2,6 +2,7 @@
 // gate of the free slice. Pure, with the SDK and the account passed in (src/account/device.ts gives the real ones), so the
 // money rules have tests in unlock.test.mjs. Every SDK failure is caught and leaves the cached state.
 import type { Account } from './account.ts';
+import { CAREER } from '../progress/economy.ts';
 import { TIER_COUNT } from '../settings/settings.ts';
 
 export const ENTITLEMENT = 'full';
@@ -13,13 +14,14 @@ export const FREE_TIERS = 2, WEB_FREE_TIERS = 5, FREE_LESSONS = 5; // Rookie and
 const freeTiers = () => (typeof document === 'undefined' ? FREE_TIERS : WEB_FREE_TIERS);
 // Screens the free slice does not open (Menus' Screen and App's tables). The quick match setup, Learn, Cues and Settings stay open.
 const PAID = ['pass', 'match', 'scenarios', 'scenario', 'calendar', 'daily', 'tour', 'tourMatch', 'online', 'week'];
-export type What = string | { tier?: number; game?: number; lesson?: number };
+export type What = string | { tier?: number; game?: number; lesson?: number; chapter?: number };
 
-// The gate: a screen, or a quick match's tier (the Rival is past the tiers) and game, or a lesson by index.
+// The gate: a screen, or a quick match's tier (the Rival is past the tiers) and game, or a lesson by index, or a Career
+// chapter from 0 (career.freeSlice: the free chapters play without the unlock, on every platform; the Career screen is open).
 export function locked(what: What, full: boolean) {
   if (full) return false;
   if (typeof what === 'string') return PAID.includes(what);
-  return (what.tier ?? 0) >= freeTiers() || (what.game ?? 8) !== 8 || (what.lesson ?? 0) >= FREE_LESSONS;
+  return (what.tier ?? 0) >= freeTiers() || (what.game ?? 8) !== 8 || (what.lesson ?? 0) >= FREE_LESSONS || (what.chapter !== undefined && !CAREER.chapters[what.chapter]?.free);
 }
 // The rating of the highest quick-match tier the player can pick: Regular in the app without the unlock, Pro on the web, the Masters with it.
 export const topTier = (full: boolean) => (full ? TIER_COUNT : freeTiers());

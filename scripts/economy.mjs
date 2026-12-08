@@ -1,6 +1,6 @@
 // Writes src/progress/economy.ts from the balance package's economy.json, kept beside this script: only what the app
 // reads now (the level tables, each cue's rarity, base stats and levels 2 to 10, the quick-match rank, the migration from
-// tuning, the cases, the day's case and Fresh Chalk as a drop). The JSON is
+// tuning, the cases, the day's case, Fresh Chalk as a drop and the Career). The JSON is
 // the source: copy a new one over scripts/economy.json, run this (npm run economy) and commit both; never edit the
 // output (economy.test.mjs checks they match). Usage: node scripts/economy.mjs [economy.json] [out]
 import assert from 'node:assert';
@@ -42,6 +42,44 @@ const cases = {
   bands: C.bands.map(b => ({ levels: b.levels, size: b.size })), soft: { ...box(C.soft), perDay: C.soft.buyCap.perDay }, hard: box(C.hard), tour: box(C.tour),
   pity: C.pity.within, pick: C.pick.weights,
 };
+// The Career (src/career): per chapter its gate, its reward and its ten stages. A reward is a list of drops (loot.ts
+// Drop), so progress.ts give() takes it as it is. The numbers the json has only in words are read from those words, so a
+// reworded rule stops here until the code follows it.
+const K = E.career, RUNS = K.tryPay.types, TYPES = ['match', 'weight', 'boss', ...RUNS];
+const rackMin = /match pay x minutes \/ (\d+)/.exec(K.tryPay.rule), bossRace = /a (\d+)-minute boss is a race to (\d+)/.exec(K.pay);
+const margin = /race to 1 with (\d+) or more of the opponent's balls left, a longer race by (\d+) racks or more/.exec(K.stars.meaning.match[2]);
+assert(rackMin, 'career.tryPay.rule names no minutes of a rack'); assert(bossRace, 'career.pay names no race of a long boss'); assert(margin, 'career.stars.meaning.match: the margin names no balls and racks');
+// A match, weight or boss stage is a race by its minutes (SPEC "Stage table": a stage of 7 minutes is a race to 1, a boss
+// of 13 minutes a race to 2): the racks that fit, at least one. The minutes of a rack are in the json only in words, in
+// career.tryPay.rule. The balance sim (sim.mjs raceOf) races a boss alone by its minutes and plays every other match as
+// one rack, so a match or weight stage whose minutes make a longer race stops below, and so does a boss past the longest
+// race career.pay names: the json must then give that race as a number, and this script must read it.
+const raceOf = min => Math.max(1, Math.round(min / +rackMin[1]));
+assert.equal(raceOf(+bossRace[1]), +bossRace[2], 'career.pay: the race of a long boss is not its minutes over a rack');
+const drops = (o, at) => Object.entries(o).flatMap(([k, v]) => {
+  if (k === 'coins' || k === 'diamonds') return [{ kind: k, n: v }];
+  if (k === 'pieces') return Object.entries(v).map(([id, n]) => (assert(E.cues[id], `${at}: no cue ${id}`), { kind: 'piece', id, n, rarity: E.cues[id].rarity }));
+  if (k === 'cases') return Object.entries(v).map(([id, n]) => (assert(C[id]?.slots, `${at}: no case ${id}`), { kind: 'case', case: id, n }));
+  if (k === 'wild') return [{ kind: 'wild', rarity: v[0], n: v[1] }];
+  if (k === 'cue') return [(assert(E.cues[v], `${at}: no cue ${v}`), { kind: 'cue', id: v, n: 1, rarity: E.cues[v].rarity })];
+  assert.equal(k, 'chapterReward', `${at}: a reward of an unknown kind: ${k}`); return [];
+});
+const career = {
+  star: F.diamonds.careerStar, replayPay: K.replayPay, sitOut: { fails: K.sitOut.fails, boss: K.sitOut.boss }, freeTopRating: K.freeTopRating,
+  margin: { balls: +margin[1], racks: +margin[2] }, meaning: K.stars.meaning,
+  chapters: K.chapters.map((c, i) => {
+    const at = `career chapter ${i + 1}`;
+    assert.equal(c.chapter, i + 1, `${at}: out of order`); assert.equal(c.stages.length, 10, `${at}: not ten stages`); assert.equal(!c.gate, !i, `${at}: only chapter 1 has no gate`);
+    assert(!c.free || c.stages.every(s => s.rating <= K.freeTopRating), `${at}: free, with a stage over career.freeTopRating`);
+    return { id: c.id, name: c.name, free: c.free, gate: c.gate?.stars ?? 0, reward: drops(c.reward, at), stages: c.stages.map((s, j) => {
+      assert.equal(s.stage, j + 1, `${at}: stage ${j + 1} out of order`); assert(TYPES.includes(s.type), `${at}: a stage of an unknown type: ${s.type}`);
+      assert.equal(!!s.tryPay, RUNS.includes(s.type), `${at} stage ${j + 1}: a try pay is for a solo, arcade or drill stage only`);
+      assert(s.tryPay || (s.type === 'boss' ? raceOf(s.minutes) <= +bossRace[2] : raceOf(s.minutes) === 1), `${at} stage ${j + 1}: a ${s.type} of ${s.minutes} minutes is a race to ${raceOf(s.minutes)}: ${s.type === 'boss' ? `career.pay names no race past ${bossRace[2]}` : 'sim.mjs plays it as one rack'}`); assert.equal(!!s.firstClear.chapterReward, j === 9, `${at}: the chapter reward comes with stage 10`);
+      return { type: s.type, rating: s.rating, minutes: s.minutes, ...(s.tryPay ? { tryPay: s.tryPay } : { race: raceOf(s.minutes) }), first: drops(s.firstClear, `${at} stage ${j + 1}`), ...(s.firstClear.chapterReward ? { reward: true } : {}) };
+    }) };
+  }),
+};
+for (const t of TYPES) assert(K.stars.meaning[t]?.length === 3, `career.stars.meaning: no three lines for ${t}`);
 const levels = { max: L.max, unlockPieces: L.unlockPieces, piecesToLevel: L.piecesToLevel, coinsToLevel: L.coinsToLevel, maxedPieceCoins: L.maxedPieceCoins };
 const R = E.pay.rank, rank = { start: R.start, min: R.min, max: R.max, net: R.net, under: R.under, cut: R.cut };
 for (const [k, v] of Object.entries(rank)) assert.equal(typeof v, 'number', `pay.rank.${k}: not a number`);
@@ -49,6 +87,7 @@ const j = o => JSON.stringify(o);
 writeFileSync(out, `// Written by scripts/economy.mjs from economy.json v${E.v} (${E.made}). Do not edit: run the script on a new economy.json.
 // levels: per rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary) the pieces to unlock a cue and to go from level n to n + 1
 // (piecesToLevel[r][n - 1]), the coins of that level (coinsToLevel[n - 1]), and the coins a piece pays once its cue needs no more.
+import type { Drop } from './loot.ts';
 export const V = ${E.v};
 export const LEVELS = ${j(levels)};
 export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number } | { type: 'xp' | 'coins'; value: number } | { type: 'trick'; constant: string; from: number; to: number; text: string };
@@ -71,6 +110,22 @@ export const CHALK = ${j({ cap: +chalk[1], coins: +chalk[2] })};
 // The quick-match rank (pay.rank, src/progress/rank.ts): the start, the range, the net of counted matches that moves it, how
 // far under it a tier is cut, and the cut's multiplier.
 export const RANK = ${j(rank)};
+// The Career (src/career). star: the diamonds of each new star; replayPay: the share of a try's pay on a cleared stage;
+// sitOut: after fails failed tries a stage can be sat out (boss: a boss too); freeTopRating: no stage of a free chapter is
+// rated over it; margin: a match's third star, the opponent's balls left in a race to 1, the racks ahead in a longer one;
+// meaning: the three star lines of each stage type. A chapter: gate = the stars that open it, reward = what its boss's
+// first clear adds. A stage: race = the racks to win (a match, weight or boss stage), tryPay = a solo, arcade or drill
+// try's pay, first = its first clear, reward = it carries the chapter reward.
+export type StageType = 'match' | 'solo' | 'arcade' | 'drill' | 'weight' | 'boss';
+export type CareerStage = { type: StageType; rating: number; minutes: number; race?: number; tryPay?: Record<'pass' | 'fail', { xp: number; coins: number }>; first: Drop[]; reward?: true };
+export const CAREER: { star: number; replayPay: number; sitOut: { fails: number; boss: boolean }; freeTopRating: number; margin: { balls: number; racks: number }; meaning: Record<StageType, string[]>;
+  chapters: { id: string; name: string; free: boolean; gate: number; reward: Drop[]; stages: CareerStage[] }[] } = {
+  star: ${career.star}, replayPay: ${career.replayPay}, sitOut: ${j(career.sitOut)}, freeTopRating: ${career.freeTopRating}, margin: ${j(career.margin)},
+  meaning: ${j(career.meaning)},
+  chapters: [
+${career.chapters.map(c => `    { id: ${j(c.id)}, name: ${j(c.name)}, free: ${c.free}, gate: ${c.gate}, reward: ${j(c.reward)}, stages: [\n${c.stages.map(s => `      ${j(s)},`).join('\n')}\n    ] },`).join('\n')}
+  ],
+};
 // From tuning to cue levels: the level of n paid steps (level[n]), the coins back (back[n]; noStatBack[n] on a cue whose
 // levels give no stat), the cue XP of one piece per rarity, the feat that took Tuningmaxxing's place, and the one-time notice.
 export const MIGRATION: { level: number[]; back: number[]; noStatBack: number[]; xpPerPiece: number[]; feat: { cues: number; level: number }; notice: string } = ${j(migration)};

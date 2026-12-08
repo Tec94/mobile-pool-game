@@ -1,4 +1,4 @@
-// Home only picks a mode: quick match as the big cream slab with the one Play (and Online beside it), every other mode a
+// Home only picks a mode: quick match as the big cream slab with the one Play (and Career and Online beside it), every other mode a
 // tile that opens its screen in one tap and shows its state as a picture.
 import { useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
@@ -7,7 +7,9 @@ import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
 import { addDays, dailyPick, streak, weekday } from '../../daily/daily';
 import { LESSONS } from '../../learn/lessons';
-import { profile } from '../../progress';
+import { chapterStars } from '../../career/progress';
+import { profile, stash } from '../../progress';
+import { CAREER } from '../../progress/economy';
 import { levelOf } from '../../progress/profile';
 import { CUES, cueRack } from '../../progress/cues';
 import { shown } from '../../progress/rival';
@@ -15,6 +17,7 @@ import { isOpen, SCENARIOS, starCount, totalStars } from '../../scenarios/scenar
 import { RIVAL } from '../../settings/settings';
 import { CUPS, cupOpen, nextMatch, roundName, type Run } from '../../tournament/bracket';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
+import { Star } from '../CareerMarks';
 import { CueArt } from '../CuePicture';
 import { Glyph, Trophy } from '../Glyph';
 import { DAYS, dateOf, THEMES } from '../days';
@@ -22,6 +25,7 @@ import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockPro
 import { MiniTable, rackOf, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
+import { heroKeys } from './hero';
 import { MiniBracket } from './Tournament';
 
 type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full'> & { run: Run | null };
@@ -35,12 +39,14 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // The next table to play: the first open one not yet cleared, else the first open one short of three stars.
   const open = SCENARIOS.map((_, i) => i).filter(i => isOpen(i, stars, me.xp));
   const ns = open.find(i => !((stars[SCENARIOS[i].id] ?? 0) & 1)) ?? open.find(i => starCount(stars[SCENARIOS[i].id]) < 3);
+  const won = CAREER.chapters.reduce((a, _, c) => a + chapterStars(stash().career, c), 0); // the Career's stars so far, on its key
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;
   // Sizes: landscape from the body's measured box, portrait from the window.
-  const heroW = land ? Math.min(300, Math.max(240, 0.37 * box.w)) : width - 2 * side, rest = box.w - heroW - 8, rowH = (box.h - 8) / 2;
+  const keys = heroKeys(land ? box.w : width - 2 * side, land), heroW = keys.w, rest = box.w - heroW - 8, rowH = (box.h - 8) / 2; // hero.ts: Play keeps its room, the side keys take what is left
   const dailyW = land ? (rest - 16) / 3 : (width - 2 * side - 8) / 2, smallW = land ? (rest - 16) / 3 : (width - 2 * side - 8) / 2, tileH = land ? rowH - 5 : Math.max(106, Math.min(150, (box.h - 24 - 240) / 3)); // portrait: three tile rows under the hero
   const heroTable = Math.min(heroW - 24, 420, ((land ? box.h : box.h - 3 * (tileH + 8)) - 210) * 2 / 1.12);
   const scenW = Math.min(smallW - 24, (tileH - 88) / 0.56); // a table is 0.56 of its width tall
+  const sideText = { fontSize: keys.font, lineHeight: keys.font + 4 }; // Career and Online: sized to a narrow key, as the web shrinks no label
 
   const hero = (
     <Slab paint={CREAM} style={land ? { width: heroW } : { flex: 1 }} face={[styles.hero, !land && { flex: 1 }]}>
@@ -55,10 +61,15 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
       {/* Online beside Play: the other way to play a match, in the hero's own row so Home still fits without scrolling */}
       <View style={styles.pair}>
         <Slab paint={[C.ink, '#000']} lip={4} radius={4} onPress={() => go('ai')} accessibilityLabel="Play quick match" style={{ height: 60, flex: 1 }} face={styles.center}>
-          <Txt style={styles.play}>Play</Txt>
+          <Txt numberOfLines={1} adjustsFontSizeToFit style={styles.play}>Play</Txt>
         </Slab>
-        <Slab paint={MODE.online} lip={4} radius={4} onPress={() => go('online')} accessibilityLabel={`Online, play other people${locked('online', full) ? ', locked' : ''}`} style={{ height: 60, width: 110 }} face={styles.center}>
-          <Txt style={styles.online}>Online</Txt>
+        {/* Career, in the hero's row until the Play home (#324) makes its next stage the hero: a tile more would not fit every phone */}
+        <Slab paint={DARK} lip={4} radius={4} onPress={() => go('career')} accessibilityLabel={`Career, ${won} stars`} style={{ height: 60, width: keys.career }} face={styles.center}>
+          <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.online, sideText, { color: C.chalk }]}>Career</Txt>
+          <View style={styles.stars}><Star size={9} /><Txt style={styles.starText}>{won}</Txt></View>
+        </Slab>
+        <Slab paint={MODE.online} lip={4} radius={4} onPress={() => go('online')} accessibilityLabel={`Online, play other people${locked('online', full) ? ', locked' : ''}`} style={{ height: 60, width: keys.online }} face={styles.center}>
+          <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.online, sideText]}>Online</Txt>
           {locked('online', full) && <View style={styles.lock}><Glyph id="lock" size={12} color={C.ink} /></View>}
         </Slab>
       </View>
@@ -169,6 +180,8 @@ const styles = StyleSheet.create({
   play: { fontFamily: FONT.display, fontSize: 30, lineHeight: 34, color: CREAM[0] },
   online: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, color: C.ink },
   lock: { position: 'absolute', top: 5, right: 5 },
+  stars: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  starText: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
   line: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.ink, marginTop: 3 },
   week: { flexDirection: 'row', gap: 3 },
   day: { flex: 1, maxWidth: 17, height: 22, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },

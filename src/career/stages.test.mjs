@@ -1,0 +1,53 @@
+// Run: npm test   (the Career's stage data against the generated economy, src/progress/economy.ts CAREER)
+import assert from 'node:assert';
+import test from 'node:test';
+import { FREE_TIERS } from '../account/unlock.ts';
+import { aiParams } from '../ai/shot-ai.ts';
+import { styled } from '../ai/styles.ts';
+import { CAREER } from '../progress/economy.ts';
+import { place } from './progress.ts';
+import { stage, STAGES } from './stages.ts';
+import { TELLS } from './tells.ts';
+
+test('every defined stage is a stage of the economy, of the same type, under an id of its own', () => {
+  assert.ok(STAGES.length >= 2);
+  assert.strictEqual(new Set(STAGES.map(s => s.id)).size, STAGES.length, 'stage ids are unique');
+  for (const s of STAGES) {
+    const at = place(s.id);
+    assert.ok(at, `${s.id}: no such stage in career.chapters`);
+    assert.strictEqual(s.type, CAREER.chapters[at.c].stages[at.n].type, `${s.id}: its type is career.chapters[].stages[].type`);
+    assert.ok(s.name && s.line && s.goals.length === 3 && s.goals.every(Boolean), `${s.id}: a name, a rule line and three star lines`);
+  }
+});
+
+test('chapter 1 holds no 9-ball and no rating above the free tier', () => {
+  const garage = STAGES.filter(s => place(s.id).c === 0);
+  assert.ok(garage.length >= 2, 'chapter 1 has its two plain matches');
+  for (const s of garage) {
+    assert.strictEqual(s.play.game, 8, `${s.id}: 8-ball`);
+    assert.strictEqual(s.play.callAll, false, `${s.id}: calls the 8 only, as a new player's first match does`);
+    assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
+    assert.ok(stage(s.id).rating <= CAREER.freeTopRating && stage(s.id).rating <= FREE_TIERS, `${s.id}: rated ${stage(s.id).rating}, over the free tier`);
+  }
+});
+
+test('stage() gives a defined stage its generated numbers; a stage not built yet is not there', () => {
+  const one = stage('garage-1'), data = CAREER.chapters[0].stages[0];
+  assert.deepStrictEqual([one.c, one.n, one.rating, one.minutes, one.race, one.first], [0, 0, data.rating, data.minutes, data.race, data.first]);
+  assert.deepStrictEqual([one.name, one.play.foe.name, one.play.foe.style, one.race], ['First Rack', 'Benji', undefined, 1], 'First Rack: Benji, plain, one rack');
+  const nine = stage('garage-9'), gate = CAREER.chapters[0].stages[8];
+  assert.deepStrictEqual([nine.name, nine.play.foe.style, nine.n, nine.rating, nine.first], ['The Cousin', 'banker', 8, gate.rating, gate.first], 'The Cousin: Gus, a Banker, with stage 9\'s own numbers');
+  assert.ok(nine.rating > one.rating, 'the gatekeeper is rated over the first match');
+  assert.deepStrictEqual([stage('garage-2'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
+});
+
+test('a scouting card is true of its opponent: the tell is its style\'s, and its dials hold at the stage\'s own rating', () => {
+  const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' ? t.bankAim ?? 1 : t[k]);
+  for (const s of STAGES) {
+    const f = s.play.foe, tell = TELLS[f.tell], r = stage(s.id).rating;
+    assert.ok(tell, `${s.id}: no tell ${f.tell}`); assert.strictEqual(f.tell, f.style ?? 'plain', `${s.id}: the card's tell is the opponent's style`);
+    assert.ok(f.name && f.say.length > 8 && f.say.length <= 40, `${s.id}: a name and what to do`);
+    const plain = aiParams(r, () => 0.5), own = styled(plain, f.style);
+    for (const [dial, way] of tell.why) assert.strictEqual(Math.sign(num(own, dial) - num(plain, dial)), way, `${s.id}: ${f.name}'s ${dial} at ${r}`);
+  }
+});

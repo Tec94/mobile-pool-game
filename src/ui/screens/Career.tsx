@@ -1,0 +1,220 @@
+// Career (SPEC "Career screens"): the six chapters, the chosen chapter's map of ten stages, and the chosen stage's
+// panel with the screen's one cream key. Landscape: three columns; portrait: a row of chapter keys, the map, the panel.
+// Nothing scrolls and nothing animates: a chapter or a stage switches at once. Every size is from useFrame().
+import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { locked } from '../../account/unlock';
+import { chapterOpen, chapterStars, dropWords, gateStars, idOf, next, payable, picked, place, stageOpen } from '../../career/progress';
+import { stage, STAGES } from '../../career/stages';
+import { TELLS } from '../../career/tells';
+import { stash } from '../../progress';
+import { CUES } from '../../progress/cues';
+import { CAREER } from '../../progress/economy';
+import type { Drop } from '../../progress/loot';
+import { starCount } from '../../scenarios/scenarios';
+import { C, CREAM, DARK, FONT } from '../../theme';
+import { Star, StarLines, Stars, TypeMark } from '../CareerMarks';
+import { Glyph } from '../Glyph';
+import { CaseArt, Mark, Piece } from '../loot/icons';
+import type { Props, UnlockProps } from '../Menus';
+import { Cta, Shell, useFrame } from '../shell';
+import { BallArt, Chip, feel, Slab, Txt, TYPE } from '../slab';
+
+const DONE = ['#2C4F49', '#0A1513'] as const, SHUT = ['#142622', '#0A1513'] as const; // a cleared node, and one not open yet
+const SYNC = 'Syncing your save: stages wait for the cloud save.'; // as Cues names its keys while the stash waits
+
+// What a first clear or a chapter reward gives, as small chips: the mark, then the count.
+function Drops({ drops, dim }: { drops: Drop[]; dim?: boolean }) {
+  return (
+    <View style={[styles.drops, dim && { opacity: 0.5 }]}>
+      {drops.map((d, i) => (
+        <View key={i} style={styles.drop} accessible accessibilityRole="text" accessibilityLabel={dropWords(d)}>
+          {d.kind === 'case' ? <CaseArt id={d.case!} size={30} /> : d.kind === 'coins' ? <Mark id="coin" size={14} /> : d.kind === 'diamonds' ? <Mark id="diamond" size={14} /> : <Piece size={14} rarity={d.kind === 'wild' ? d.rarity : undefined} />}
+          <Txt style={styles.dropText}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'coins' || d.kind === 'diamonds' ? d.n : `×${d.n}`}</Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+// Six bars for a rating on the tier scale, a part bar for a part of a tier (as the bracket's card shows one).
+const Pips = ({ rating }: { rating: number }) => (
+  <View style={styles.pips} accessible accessibilityRole="text" accessibilityLabel={`Rating ${rating.toFixed(1)} of 6`}>
+    {Array.from({ length: 6 }, (_, i) => <View key={i} style={[styles.pip, { opacity: rating >= i + 1 ? 1 : rating > i ? 0.6 : 0.22 }]} />)}
+  </View>
+);
+
+export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string) => void }) {
+  const { land, side, pad, width, height, fs } = useFrame(), bag = stash(), k = bag.career;
+  // Opens on the match in play, else on the next stage to play.
+  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || { c: 0, n: 0 });
+  const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
+  const before = gateStars(k, c);
+  const paid = locked({ chapter: c }, full), open = chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
+  // A chapter opens on its furthest open stage.
+  const pick = (to: number) => { if (to !== c) feel(Haptics.selectionAsync); setAt({ c: to, n: Math.max(0, CAREER.chapters[to].stages.findLastIndex((_, i) => stageOpen(k, to, i))) }); };
+  const tight = height < (land ? 390 : 720) * fs; // a short phone (375x667 in portrait), or larger system text: smaller gaps, so the panel fits
+  const gap = tight ? 6 : 10, listW = land ? Math.min(136, 0.17 * width) : 0, panelW = land ? Math.min(300, 0.36 * (width - 2 * side)) : 0;
+  const mapW = land ? width - 2 * side - listW - panelW - 2 * gap : width - 2 * side, node = Math.max(30, Math.min(44, (mapW - 24 - 4 * 10) / 5));
+
+  const chapters = (
+    <View style={land ? { width: listW, gap: 6 } : { flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Chapter">
+      {CAREER.chapters.map((x, i) => {
+        const on = i === c, ok = chapterOpen(k, i) && !locked({ chapter: i }, full), got = chapterStars(k, i);
+        return (
+          <Slab key={x.id} paint={on ? DONE : DARK} lip={4} radius={4} onPress={() => pick(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
+            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : 'locked'}`} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, on && styles.chosen]}>
+            <Txt style={[styles.num, !ok && !on && { opacity: 0.6 }]}>{i + 1}</Txt>
+            <View style={land ? { flex: 1 } : { alignItems: 'center' }}>
+              {land && <Txt numberOfLines={2} style={[styles.chapterName, listW < 124 && styles.chapterNameSmall, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}
+              {ok ? <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${got}/${3 * x.stages.length}`}</Txt></View> : <View style={{ opacity: 0.6 }}><Glyph id="lock" size={11} color={C.chalk} /></View>}
+            </View>
+          </Slab>
+        );
+      })}
+    </View>
+  );
+
+  const row = (from: number) => (
+    <View style={styles.nodes}>
+      {[0, 1, 2, 3, 4].map(j => {
+        const i = from + j, s = ch.stages[i], b = k.stars[idOf(c, i)] ?? 0, done = !!(b & 1), now = !done && open && stageOpen(k, c, i), box = s.first.find(d => d.kind === 'case');
+        return (
+          <View key={i} style={[styles.nodes, j > 0 && { flex: 1 }]}>
+            {j > 0 && <View style={[styles.link, { marginTop: node / 2 + 2, opacity: done || now ? 0.5 : 0.15 }]} />}
+            <View style={{ alignItems: 'center', gap: 3 }}>
+              <View style={[styles.ring, { borderRadius: s.type === 'boss' ? 9 : node, borderColor: i === n ? C.chalk : 'transparent' }]}>
+                <Slab paint={now ? CREAM : done ? DONE : SHUT} lip={3} radius={s.type === 'boss' ? 6 : node / 2} onPress={() => setAt({ c, n: i })} hitSlop={4}
+                  accessibilityLabel={`Stage ${i + 1}, ${s.type}, ${done ? `${starCount(b)} of 3 stars` : now ? 'open' : 'locked'}`} accessibilityState={{ selected: i === n }}
+                  style={{ width: node, height: node + 3 }} face={styles.center}>
+                  <View style={{ opacity: done || now ? 1 : 0.4 }}><TypeMark type={s.type} size={Math.round(node * 0.5)} color={now ? C.ink : C.chalk} /></View>
+                </Slab>
+              </View>
+              {/* a milestone's case sits on its node: tilted, over the corner, and takes no touch. On the last node of a row it hangs on the left corner: on the right the pane's edge cuts it */}
+              {box && <View pointerEvents="none" style={[styles.box, j === 4 ? styles.boxLeft : styles.boxRight, !open && { opacity: 0.4 }]}><CaseArt id={box.case!} size={30} /></View>}
+              {done ? <Stars n={starCount(b)} size={9} /> : <Txt style={[styles.small, { opacity: now ? 1 : 0.5 }]}>{i + 1}</Txt>}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+  const map = (
+    <Slab paint={DARK} style={land ? { flex: 1 } : undefined} face={[styles.pane, { gap: tight ? 8 : 14 }]}>
+      <View style={styles.head}>
+        <View style={{ flexShrink: 1 }}>
+          <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{ch.name}</Txt>
+          <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 3 }}>
+          <Txt style={styles.label}>Chapter reward</Txt>
+          <Drops drops={ch.reward} />
+        </View>
+      </View>
+      <View style={[{ gap: tight ? 10 : 18 }, land && { flex: 1, justifyContent: 'center' }]}>
+        {row(0)}{row(5)}
+        {/* a chapter not open yet: its gate over the map, the stars that count so far of the stars it opens at */}
+        {!open && <View pointerEvents="none" style={styles.gateAt}>
+          <Slab paint={DONE} lip={4} radius={4} face={styles.gate} accessible accessibilityRole="text" accessibilityLabel={`Locked: ${before} of ${ch.gate} stars${paid ? ', and the full game' : ''}`}>
+            <Star size={13} /><Txt style={styles.gateText}>{`${before} / ${ch.gate}`}</Txt><Glyph id="lock" size={14} color={C.chalk} />
+          </Slab>
+        </View>}
+      </View>
+    </Slab>
+  );
+
+  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!picked(k.live, id, st.race), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
+  // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
+  const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
+    : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
+    : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
+    : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
+    : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
+    : { label, sub: `${def.play.game}-ball · Race to ${def.race}`, onPress: () => playStage(id) };
+  const panel = (
+    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight ? 6 : 8 }]}>
+      {!open ? <>
+        <Txt accessibilityRole="header" style={styles.title}>Locked</Txt>
+        <Txt style={TYPE.body}>{paid ? `The ${ch.name} is in the full game. It opens at ${ch.gate} stars.` : `The ${ch.name} opens at ${ch.gate} stars. You have ${before}: replay a stage for the stars you missed.`}</Txt>
+      </> : <>
+        <View style={styles.head}>
+          <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
+          <View style={{ flex: 1 }}>
+            <Txt style={styles.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.name}>{def?.name ?? `Stage ${n + 1}`}</Txt>
+          </View>
+          <Stars n={starCount(bits)} size={12} />
+        </View>
+        {def && foe && tell ? <>
+          <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
+          {/* the scouting card: the name, the rating, the style's tag, then the tell and what to do about it */}
+          <View style={styles.card}>
+            <View style={styles.who}>
+              <BallArt n={foe.name.charCodeAt(0) % 7 + 1} size={24} label={foe.name[0]} />
+              <Txt numberOfLines={1} style={[styles.foe, { flexShrink: 1 }]}>{foe.name}</Txt>
+              <Pips rating={def.rating} />
+              {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
+            </View>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tell.line}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
+          </View>
+          <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
+        </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
+        <View style={styles.first}>
+          <Txt style={styles.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
+          <Drops drops={st.first} dim={!!(bits & 1)} />
+        </View>
+      </>}
+      <View style={{ flex: 1 }} />
+      <Cta {...cta} />
+    </Slab>
+  );
+  // Dev builds only: every defined stage, played at once, whatever is open.
+  const dev = __DEV__ ? <View style={styles.dev}>{STAGES.map(s => <Chip key={s.id} name={`Dev: play ${s.name}`} onPress={() => playStage(s.id)}>{s.id}</Chip>)}</View> : undefined;
+  return (
+    <Shell title="Career" back={() => go('home')} extra={dev}>
+      <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap, paddingHorizontal: side, paddingTop: tight ? 8 : 12, paddingBottom: Math.max(pad.bottom, tight ? 10 : 16) }}>
+        {chapters}{map}{panel}
+      </View>
+    </Shell>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { alignItems: 'center', justifyContent: 'center' },
+  chapter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, borderWidth: 2, borderColor: 'transparent' },
+  chapterTall: { flexDirection: 'column', justifyContent: 'center', gap: 2, paddingHorizontal: 2, height: 50 },
+  chosen: { borderColor: C.chalk },
+  num: { fontFamily: FONT.display, fontSize: 18, lineHeight: 21, color: C.chalk, ...TYPE.num },
+  chapterName: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 14, color: C.chalk },
+  // a narrow list (667x375): a step smaller, so "Tournament" breaks between words. shortcut: under about 640 pt wide it breaks inside the word again; fit the size to listW if such a phone is supported.
+  chapterNameSmall: { fontSize: 11.5, lineHeight: 13 },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
+  pane: { flex: 1, padding: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  title: { fontFamily: FONT.display, fontSize: 22, lineHeight: 25, color: C.chalk, letterSpacing: -0.3 },
+  name: { fontFamily: FONT.display, fontSize: 19, lineHeight: 22, color: C.chalk },
+  label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
+  drops: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  drop: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 6, borderRadius: 3, backgroundColor: '#0A151366' },
+  dropText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk, ...TYPE.num },
+  nodes: { flexDirection: 'row', alignItems: 'flex-start' },
+  link: { flex: 1, height: 3, backgroundColor: C.chalk },
+  ring: { padding: 2, borderWidth: 2 },
+  box: { position: 'absolute', top: -7 },
+  boxRight: { right: -13, transform: [{ rotate: '-12deg' }] },
+  boxLeft: { left: -13, transform: [{ rotate: '12deg' }] },
+  gateAt: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  gate: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14 },
+  gateText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
+  type: { width: 34, height: 34, borderRadius: 17, backgroundColor: DONE[0], alignItems: 'center', justifyContent: 'center' },
+  card: { gap: 2 },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
+  foe: { fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk },
+  pips: { flexDirection: 'row', gap: 2 },
+  pip: { width: 6, height: 11, borderRadius: 1, backgroundColor: C.chalk },
+  tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
+  first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
+  dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
+});

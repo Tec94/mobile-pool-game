@@ -163,7 +163,8 @@ function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: St
 // The end of the rack (the design's playResults): an opaque sheet, a screen of its own. A tall slab says who won and why
 // (gold when the player at the phone won, or anyone in pass and play; dark when the AI won), with the frame score as a
 // scoreboard in a race; beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
-// children: notes and the buttons. foot = a last line on the slab (the Rival's rating).
+// children: notes and the buttons. foot = a last line on the slab (the Rival's rating). onSlab = more on the slab, under
+// its note (a Career stage's three goals: beside the pay they do not fit a 393 pt landscape phone).
 // pay = the rows as shown (Fresh Chalk's ×2 already in) and their total; level = the player's whole XP before and after
 // the pay; drops = what the match dropped, real drops only: with them, a level-up adds its own level tile, last (4 tiles
 // at most). The Drops row is 88 pt: beside it a landscape phone has room for one line of notes before the sheet scrolls.
@@ -172,7 +173,7 @@ function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: St
 // sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
-export function Results({ rules, title, kind = 'Pass and play', gold, score, names, foot, pay, level, drops, children }: { rules: State; title: string; kind?: string; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; children: ReactNode }) {
+export function Results({ rules, title, kind = 'Pass and play', gold, score, names, foot, pay, level, drops, onSlab, children }: { rules: State; title: string; kind?: string; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; onSlab?: ReactNode; children: ReactNode }) {
   const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
@@ -229,6 +230,7 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
                 <Txt style={[TYPE.small, { color: ink }]}>{kind} · {rules.game}-ball</Txt>
                 <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
                 {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{rules.note}</Txt>}
+                {onSlab}
                 <View style={styles.spacer} />
                 {score && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
                   {[0, 1].map(i => <View key={i} style={[styles.scoreCol, { opacity: score[i] >= score[1 - i] ? 1 : 0.68 }]}>

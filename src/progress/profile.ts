@@ -1,6 +1,6 @@
 // The player's progress: total XP (the level comes from it), coins, cues and feat counts (progression design).
 import { CUE_IDS, CUES, type CueId, type CueInfo, plain, type Stat, STATS } from './cues.ts';
-import { MIGRATION } from './economy.ts';
+import { CAREER, MIGRATION } from './economy.ts';
 import { fit, type Mastery, NONE, paidCoins, readMastery, readOne, tunable } from './mastery.ts';
 import type { Stash } from './stash.ts';
 import type { Aura, Pay } from './pay.ts';
@@ -141,9 +141,9 @@ export function passPlay(p: Profile, day: string, lost: string, pay: Pay) {
   return { pay, note: '', mark: (q: Profile): Profile => ({ ...q, pp: { day, n: n + 1 } }) };
 }
 
-// What opens at a level (scenario packs) or a number of stars (venues).
+// What opens at a level (scenario packs) or a number of stars (venues: the Career's chapters and their generated gates).
 export const PACKS: [string, number][] = [['Pots', 1], ['Cut shots', 3], ['Banks', 5], ['Position', 8], ['9-ball', 9], ['Combos', 11], ['Kicks', 14], ['Safeties and escapes', 18], ['Trick shots', 22]];
-export const VENUES: [string, number][] = [['Garage', 0], ['Corner Bar', 8], ['Social Club', 18], ['Pool Hall', 29], ['Tournament Floor', 40], ['Penthouse', 52]];
+export const VENUES: [string, number][] = CAREER.chapters.map(c => [c.name, c.gate]);
 export const opens = (gates: [string, number][], n: number) => gates.filter(g => n >= g[1]).map(g => g[0]);
 
 // The 15 cues of the first roster that retired with the cue redesign (the House Cue and the Twig stayed). to = the
