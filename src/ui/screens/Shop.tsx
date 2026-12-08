@@ -91,7 +91,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   );
   const rows = sheet(k.id, k.band), odd = bar(k.id, k.band), name = nameOf(card);
   const panel = (
-    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1, minHeight: 0 }} face={styles.panel}>
+    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1, minHeight: 0 }} face={styles.panel} aria-hidden={odds}>
       <View style={styles.head}>
         <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{name}</Txt>
         <View style={styles.tag}><Txt style={styles.tagText}>{`${rows.drops} drops`}</Txt></View>
@@ -122,7 +122,8 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   return (
     <Shell settings={() => go('settings')}>
       <View style={[styles.body, { flexDirection: land ? 'row' : 'column', paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
-        <View style={land ? { flex: 1, minWidth: 0, gap: 8 } : { gap: 8 }}>
+        {/* under the odds sheet, hidden from a screen reader: TalkBack and the web do not read the sheet's modal flag */}
+        <View style={land ? { flex: 1, minWidth: 0, gap: 8 } : { gap: 8 }} aria-hidden={odds}>
           {strip}
           <View accessibilityRole="radiogroup" accessibilityLabel="Cases" style={[styles.cards, land ? { flex: 1, minHeight: 0 } : { height: Math.max(120, Math.min(220, 0.3 * height)) }]}>{cards}</View>
         </View>
@@ -150,13 +151,15 @@ function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: num
   const { land, height } = useFrame(), calm = useReducedMotion(), [band, setBand] = useState(at), r = sheet(id, band), tight = land ? height < 430 : height < 700;
   const row = tight ? styles.rowTight : styles.row;
   // Android back and, on the web, Escape close the sheet, as its close key does (back is added after App.tsx's, so it runs first).
-  // shortcut: the focus stays on the key under the sheet, so Tab still reaches the Shop; move and hold it in the sheet when the web game has keyboard players.
   useEffect(() => {
     if (Platform.OS !== 'web') { const sub = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; }); return () => sub.remove(); }
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [close]);
+  // The web: the focus leaves the key under the sheet, as Chrome drops aria-hidden (the Shop under the sheet) over a focused key.
+  // shortcut: the focus is not moved into the sheet, so Tab still reaches the Shop; move and hold it there when the web game has keyboard players.
+  useEffect(() => { if (Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur(); }, []);
   const t = sheetText(id, band); // the piece table's text (shop.ts, where its tests are)
   const pieces = <View style={{ gap: 2 }}>
     <View style={row}><Txt numberOfLines={1} style={[styles.label, { flex: 1 }]}>{t.title}</Txt>

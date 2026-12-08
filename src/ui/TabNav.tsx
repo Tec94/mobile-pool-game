@@ -30,7 +30,11 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
   const cut = tabRoom(land, pad, width), dot = waits(stash());
   // Android back during a scene does nothing: the case reveal a player paid for plays to its end. Added after App.tsx's, so it runs first.
   const up = !!cover;
-  useEffect(() => { if (!up || Platform.OS === 'web') return; const sub = BackHandler.addEventListener('hardwareBackPress', () => true); return () => sub.remove(); }, [up]);
+  useEffect(() => {
+    if (!up) return;
+    if (Platform.OS === 'web') { (document.activeElement as HTMLElement | null)?.blur(); return; } // the focus leaves the hidden screen: Chrome drops aria-hidden over a focused key
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true); return () => sub.remove();
+  }, [up]);
   const keys = TABS.map(([id, icon, name]) => {
     const on = id === tab, mark = id === 'shop' && dot;
     return (
@@ -45,15 +49,15 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
     );
   });
   const nav = land
-    ? <Part w={cut.left} h={height} scale={scale}><View accessibilityRole="tablist" style={[styles.rail, { paddingLeft: pad.left + 6, paddingTop: pad.top + 10, paddingBottom: Math.max(pad.bottom, 16) }]}>{keys}</View></Part>
-    : <Part w={width} h={cut.bottom} scale={scale}><View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: pad.bottom }]}>{keys}</View></Part>;
+    ? <Part w={cut.left} h={height} scale={scale}><View accessibilityRole="tablist" aria-hidden={up} style={[styles.rail, { paddingLeft: pad.left + 6, paddingTop: pad.top + 10, paddingBottom: Math.max(pad.bottom, 16) }]}>{keys}</View></Part>
+    : <Part w={width} h={cut.bottom} scale={scale}><View accessibilityRole="tablist" aria-hidden={up} style={[styles.bar, { paddingBottom: pad.bottom }]}>{keys}</View></Part>;
   return (
     <Cover.Provider value={setCover}>
       <View style={[styles.root, { flexDirection: land ? 'row' : 'column' }]}>
         {land && nav}
-        <View style={[styles.body, { marginRight: cut.right * scale }]}><Chrome.Provider value={cut}>{children}</Chrome.Provider></View>
+        <View style={[styles.body, { marginRight: cut.right * scale }]} aria-hidden={up}><Chrome.Provider value={cut}>{children}</Chrome.Provider></View>
         {!land && nav}
-        {/* modal here, where it has siblings to hide from a screen reader: the tabs and the screen under the scene */}
+        {/* modal here, where it has siblings to hide from a screen reader: the tabs and the screen under the scene (aria-hidden on them: TalkBack and the web, where the modal flag does nothing) */}
         {cover && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal><Part w={width} h={height} scale={scale}>{cover}</Part></View>}
       </View>
     </Cover.Provider>
