@@ -49,7 +49,11 @@ const K = E.career, RUNS = K.tryPay.types, TYPES = ['match', 'weight', 'boss', .
 const rackMin = /match pay x minutes \/ (\d+)/.exec(K.tryPay.rule), bossRace = /a (\d+)-minute boss is a race to (\d+)/.exec(K.pay);
 const margin = /race to 1 with (\d+) or more of the opponent's balls left, a longer race by (\d+) racks or more/.exec(K.stars.meaning.match[2]);
 assert(rackMin, 'career.tryPay.rule names no minutes of a rack'); assert(bossRace, 'career.pay names no race of a long boss'); assert(margin, 'career.stars.meaning.match: the margin names no balls and racks');
-// A match, weight or boss stage is a race by its minutes (sim.mjs raceOf): the racks that fit, at least one.
+// A match, weight or boss stage is a race by its minutes (SPEC "Stage table": a stage of 7 minutes is a race to 1, a boss
+// of 13 minutes a race to 2): the racks that fit, at least one. The minutes of a rack are in the json only in words, in
+// career.tryPay.rule. The balance sim (sim.mjs raceOf) races a boss alone by its minutes and plays every other match as
+// one rack, so a match or weight stage whose minutes make a longer race stops below, and so does a boss past the longest
+// race career.pay names: the json must then give that race as a number, and this script must read it.
 const raceOf = min => Math.max(1, Math.round(min / +rackMin[1]));
 assert.equal(raceOf(+bossRace[1]), +bossRace[2], 'career.pay: the race of a long boss is not its minutes over a rack');
 const drops = (o, at) => Object.entries(o).flatMap(([k, v]) => {
@@ -69,7 +73,8 @@ const career = {
     assert(!c.free || c.stages.every(s => s.rating <= K.freeTopRating), `${at}: free, with a stage over career.freeTopRating`);
     return { id: c.id, name: c.name, free: c.free, gate: c.gate?.stars ?? 0, reward: drops(c.reward, at), stages: c.stages.map((s, j) => {
       assert.equal(s.stage, j + 1, `${at}: stage ${j + 1} out of order`); assert(TYPES.includes(s.type), `${at}: a stage of an unknown type: ${s.type}`);
-      assert.equal(!!s.tryPay, RUNS.includes(s.type), `${at} stage ${j + 1}: a try pay is for a solo, arcade or drill stage only`); assert.equal(!!s.firstClear.chapterReward, j === 9, `${at}: the chapter reward comes with stage 10`);
+      assert.equal(!!s.tryPay, RUNS.includes(s.type), `${at} stage ${j + 1}: a try pay is for a solo, arcade or drill stage only`);
+      assert(s.tryPay || (s.type === 'boss' ? raceOf(s.minutes) <= +bossRace[2] : raceOf(s.minutes) === 1), `${at} stage ${j + 1}: a ${s.type} of ${s.minutes} minutes is a race to ${raceOf(s.minutes)}: ${s.type === 'boss' ? `career.pay names no race past ${bossRace[2]}` : 'sim.mjs plays it as one rack'}`); assert.equal(!!s.firstClear.chapterReward, j === 9, `${at}: the chapter reward comes with stage 10`);
       return { type: s.type, rating: s.rating, minutes: s.minutes, ...(s.tryPay ? { tryPay: s.tryPay } : { race: raceOf(s.minutes) }), first: drops(s.firstClear, `${at} stage ${j + 1}`), ...(s.firstClear.chapterReward ? { reward: true } : {}) };
     }) };
   }),

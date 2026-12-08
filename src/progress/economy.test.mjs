@@ -79,6 +79,7 @@ test('career: six chapters of ten typed stages, gates that rise, a free first ch
       same(s.first, K.chapters[c].stages[i].firstClear, `${c + 1}-${i + 1}`);
       // a match is a race, by its minutes; a solo, arcade or drill try has its own pay
       assert.strictEqual(['match', 'weight', 'boss'].includes(s.type), s.race >= 1, `${c + 1}-${i + 1}: a race only for a match`);
+      assert.ok(s.type === 'boss' ? s.race <= 2 : !s.race || s.race === 1, `${c + 1}-${i + 1}: a ${s.type} that is a race to ${s.race}: a match that is no boss is one rack, as the balance sim plays it, and career.pay names no boss past a race to 2`);
       assert.strictEqual(['solo', 'arcade', 'drill'].includes(s.type), !!s.tryPay, `${c + 1}-${i + 1}: a try pay only for a run`);
     }
   }
