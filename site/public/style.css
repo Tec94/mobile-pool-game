@@ -85,8 +85,9 @@ button.slab[disabled] { opacity: .45; cursor: default; }
 .done .phone, .done .next { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .done .slab { min-height: 48px; display: flex; align-items: center; justify-content: center; padding: 0 10px; text-decoration: none; text-align: center; }
 .done .slab b { font-size: 18px; letter-spacing: -.02em; line-height: 1; }
-.done .phone [aria-pressed=true] { --face: var(--gold); --lip: var(--gold-lip); color: var(--ink); transform: translateY(3px); box-shadow: 0 2px 0 var(--lip); }
-.done .next a { --face: var(--blue); --lip: var(--blue-lip); color: var(--ink); }
+.done .phone [aria-pressed=true] { --face: var(--cream); --lip: var(--cream-lip); color: var(--ink); transform: translateY(3px); box-shadow: 0 2px 0 var(--lip); }
+.done .phone [aria-pressed=true]:focus-visible { box-shadow: 0 2px 0 var(--lip), inset 0 -4px 0 0 currentColor; }
+.done .next a { --face: var(--gold); --lip: var(--gold-lip); color: var(--ink); }
 .done .next > :only-child { grid-column: 1 / -1; }
 .join.sent > :not(.done) { display: none; }
 .join.sent .done { animation: rise .24s var(--out) both; }
