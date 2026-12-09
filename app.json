@@ -137,6 +137,7 @@
         "react-native-audio-api",
         {
           "iosBackgroundMode": false,
+          "iosMicrophonePermission": "Runout never records sound. Its sound library can use the microphone, so Apple asks for this text.",
           "androidForegroundService": false,
           "androidPermissions": []
         }
