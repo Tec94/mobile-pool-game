@@ -11,5 +11,5 @@ ts --input-type=module -e "import { LESSONS } from '$here/../../src/learn/lesson
 "$here/web.sh" "$work/web" >/dev/null
 python3 -m http.server "$PORT" -d "$work/web/app/dist" >/dev/null 2>&1 & srv=$!; trap 'kill $srv' EXIT
 until curl -sf --noproxy '*' -o /dev/null http://localhost:$PORT/; do kill -0 $srv; sleep 0.5; done
-cd "$work" && node "$here/stage.mjs" && node "$here/nine.mjs" all 3.62 && node "$here/menus.mjs"
+cd "$work" && node "$here/stage.mjs" && node "$here/nine.mjs" all 3.62 && node "$here/menus.mjs" && node "$here/online.mjs"
 cd "$here/../.." && python3 store/compose-screenshots.py "$work/raw" "$out"
