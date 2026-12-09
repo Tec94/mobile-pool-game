@@ -39,8 +39,19 @@ const wallets = () => { const f = (PurchasesCommon.getInstance() as unknown as {
 // reel. setCampaign is not on the web SDK; a failure only loses the tag.
 const campaign = () => { let ref: string | null = null; try { ref = sessionStorage.getItem('ref'); } catch {} if (ref) Purchases.setAttributes({ $campaign: ref }).catch(() => {}); };
 
+// shortcut: the web checkout's discount field (a lead's code, e.g. RUNOUT40 from runout.win/?code=RUNOUT40, prefilled)
+// is purchases-js's experimental showDiscountCodeField/discountCode, which react-native-purchases can't pass; so the hybrid
+// SDK's createNativePurchaseParams is wrapped to add them (discounts.test.mjs fails first if an SDK update drops it).
+const discounts = () => {
+  let code: string | null = null;
+  try { code = new URLSearchParams(location.search).get('code'); if (code) sessionStorage.setItem('code', code); else code = sessionStorage.getItem('code'); } catch {}
+  const c = PurchasesCommon.getInstance() as unknown as { createNativePurchaseParams?: (p: unknown) => Promise<object> };
+  const make = c.createNativePurchaseParams?.bind(c);
+  if (make) c.createNativePurchaseParams = async p => ({ ...(await make(p)), showDiscountCodeField: true, ...(code && { discountCode: code }) });
+};
+
 const sdk: Sdk = {
-  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') { wallets(); campaign(); } }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
+  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') { wallets(); campaign(); discounts(); } }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
   info: () => Purchases.getCustomerInfo(), fresh: async () => { await Purchases.invalidateCustomerInfoCache(); return Purchases.getCustomerInfo(); }, sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
   // The offering marked current in the dashboard ("default"), its lifetime package.
