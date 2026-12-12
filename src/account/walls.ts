@@ -25,10 +25,12 @@ export function walls<O>(screens: Screens<O> | null, u: Buyer) {
     return r === 'CANCELLED' ? 'closed' : 'own'; // a screen that failed: the own paywall, with the same offering's price
   };
   const ask = (p: string | null) => screens!.offering(p).catch(() => null);
-  return async (kind: Kind): Promise<Wall> => {
+  // still = the player is still where the paywall was asked for: an offering that came late opens nothing.
+  return async (kind: Kind, still = () => true): Promise<Wall> => {
     // A pass bought before (it ended): the upgrade, never the full price, and never a second pass.
     if (!screens || u.pass()) return 'own';
     const o = await ask(kind === 'tap' ? 'locked_tap' : null);
+    if (!still()) return 'closed';
     if (!o || !screens.sells(o, 'lifetime')) return 'own';
     const w = await show(o);
     // A locked tap said no: the week pass once a session, only after the player's own tap (never after a win, App Review 5.6).

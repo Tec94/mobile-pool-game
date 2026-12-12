@@ -73,10 +73,11 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   };
   const restore = async () => {
     setBusy('restore'); setSay(null); stay.current = true;
-    const r = await unlock.restore(); setBusy(''); stay.current = r === 'done' || r === 'pass';
-    // A restore moves the purchase to this device's id, so devices still on the old one lose it. A week pass is not the
-    // game: it says so and the upgrade stays.
-    setSay({ at: 'restore', ok: r === 'done', calm: r === 'pass', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'pass' ? 'Week pass restored.' : r === 'none' ? NONE : 'No connection. Try again.' });
+    const r = await unlock.restore(); setBusy(''); stay.current = r === 'done';
+    // A running week pass came back: the game is open, on to it (Home's pass tag leads to the upgrade).
+    if (r === 'pass') return goOn();
+    // A restore moves the purchase to this device's id, so devices still on the old one lose it.
+    setSay({ at: 'restore', ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? NONE : 'No connection. Try again.' });
   };
   useEffect(() => { if (offer && offer !== 'offline' && checkoutLink.state === 'buy' && !full) { checkoutLink.state = null; buy(offer); } }, [offer]);
   const restored = say?.ok && unlock.full();

@@ -116,10 +116,10 @@ function Root({ full }: { full: boolean }) {
     selling.current = true;
     const from = native && (PLAY as readonly string[]).includes(screen) ? 'home' : screen;
     if (from !== screen) show(from);
-    sell(kind).then(w => {
-      selling.current = false;
-      if (w !== 'own') leave(w === 'bought'); else if (at.current === from) show('paywall');
-    });
+    sell(kind, () => at.current === from).then(w => {
+      if (at.current !== from) return;
+      if (w !== 'own') leave(w === 'bought'); else show('paywall');
+    }).finally(() => { selling.current = false; });
   };
   // A week pass may have ended since the last menu: the gate asks the clock (and tells App) before it opens anything.
   const open = (what: What, then: () => void) => {

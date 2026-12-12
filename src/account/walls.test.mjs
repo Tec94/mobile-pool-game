@@ -59,3 +59,9 @@ test('a player who bought a week pass gets the own paywall (its upgrade offer), 
 test('the week pass product: its id, or its Play purchase option', () => {
   eq(['week_pass', 'week_pass:buy', 'week_pass_599', 'full_unlock'].map(isPass), [true, true, false, false]);
 });
+
+test('a screen whose offering came after the player moved on (a match started) does not open', async () => {
+  const t = setup({ offerings: ALL });
+  eq(await t.sell('tap', () => false), 'closed');
+  eq(t.calls, [['offering', 'locked_tap']]);
+});
