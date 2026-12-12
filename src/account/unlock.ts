@@ -75,25 +75,28 @@ export function unlocker(io: Io) {
     if (full() !== was) told(full());
     return f;
   };
+  // At launch (the web: at the first shot, App.tsx), and before any other call to RevenueCat, which configures it first.
+  // iOS, once: RevenueCat gets the receipt (syncPurchases), so a buyer of the paid app is grandfathered. A sync or answer
+  // that fails tries again at the next launch; once answered (account.json synced), never again. configure runs before
+  // the first await, so a call right after start() finds the SDK configured.
+  const start = async () => {
+    if (!io.key || started) return;
+    started = true;
+    try { io.sdk.configure(io.key, io.acc().id); io.sdk.listen(c => set(c)); } catch { return; }
+    const c = await safe(io.sdk.info);
+    if (c) set(c);
+    if (unsynced() && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d, true); }
+  };
   return {
     full, onChange: (f: (full: boolean) => void) => { told = f; },
     sells: !!io.key, // false: purchases off here (on the web the paywall leads to the waitlist)
     gifts: !!io.key && !io.ios, // a gift code unlocks here (Account.tsx); never on iOS, where the unlock is sold by In-App Purchase only (App Review 3.1.1)
-    // At launch. iOS, once: RevenueCat gets the receipt (syncPurchases), so a buyer of the paid app is grandfathered. A
-    // sync or answer that fails tries again at the next launch; once answered (account.json synced), never again.
-    start: async () => {
-      if (!io.key || started) return;
-      started = true;
-      try { io.sdk.configure(io.key, io.acc().id); io.sdk.listen(c => set(c)); } catch { return; }
-      const c = await safe(io.sdk.info);
-      if (c) set(c);
-      if (unsynced() && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d, true); }
-    },
+    start,
     // The id changed (a link, src/account/sync.ts): RevenueCat follows it. Custom ids do not merge purchases, so a device
     // that had bought in its store restores, which moves the purchase to this id (spec section 1).
     adopted: async (id: string) => {
       if (!io.key) return;
-      const had = live ?? io.acc().full, c = await safe(() => io.sdk.logIn(id)); // bought, not open while waiting
+      start(); const had = live ?? io.acc().full, c = await safe(() => io.sdk.logIn(id)); // bought, not open while waiting
       if (!c) return;
       // A link or a key: refused() (account.ts) stops a device whose cached unlock is set from adopting an id, so this runs
       // only when the cache save failed. A sign-in adopts with theirs = true (src/account/signin.ts: the server moved the
@@ -102,10 +105,10 @@ export function unlocker(io: Io) {
       if (!set(c) && had && io.store) { const r = await safe(io.sdk.restore); if (r) set(r); }
     },
     // null = the store has no offer to sell; 'offline' = it did not answer (the paywall asks again on a tap).
-    offer: async (): Promise<Offer | null | 'offline'> => (io.key ? io.sdk.offer().then(o => o ?? null, () => 'offline' as const) : null),
+    offer: async (): Promise<Offer | null | 'offline'> => (io.key ? (start(), io.sdk.offer()).then(o => o ?? null, () => 'offline' as const) : null),
     // A purchase: paid, so sync goes on and the first push follows (the player now has a save worth keeping).
     buy: async (o: Offer): Promise<Bought> => {
-      let f: boolean;
+      let f: boolean; start();
       try { f = set(await io.sdk.buy(o)); } catch (e: any) { return e?.code === '1' || e?.userCancelled ? 'cancel' : e?.code === '6' ? 'owned' : e?.code === '20' ? 'pending' : 'fail'; }
       io.keep({ ...io.acc(), sync: true }); io.push();
       return f ? 'done' : 'charged';
@@ -117,11 +120,11 @@ export function unlocker(io: Io) {
     // (the listener unlocks again); drop the SDK cache at launch too if players see it.
     gifted: async () => {
       if (!io.key) return;
-      const c = await safe(io.sdk.fresh);
+      start(); const c = await safe(io.sdk.fresh);
       set(c && fullOf(c, io.ios) ? c : { entitlements: { active: { [ENTITLEMENT]: true } }, originalApplicationVersion: null });
     },
     // done = unlocked here, so devices still on the old id lose it: they link again from this one.
     // No key: nothing was ever sold here, and the SDK is not configured (on the web not even in the bundle).
-    restore: async (): Promise<'done' | 'none' | 'fail'> => { if (!io.key) return 'none'; const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : 'none'; },
+    restore: async (): Promise<'done' | 'none' | 'fail'> => { if (!io.key) return 'none'; start(); const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : 'none'; },
   };
 }

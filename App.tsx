@@ -46,7 +46,9 @@ export default function App() {
   const [pulls, setPulls] = useState(0), [full, setFull] = useState(unlock.full);
   useEffect(() => {
     cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake(); sendClears(); // the board clears a lost connection put off
-    unlock.onChange(setFull); unlock.start();
+    // The web starts RevenueCat at the player's first shot (GameScreen's fire) or at the paywall, not here: a link
+    // scanner or a visitor who leaves before playing is never one of its customers. The cached unlock holds until then.
+    unlock.onChange(setFull); if (Platform.OS !== 'web') unlock.start();
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();
   }, []);
