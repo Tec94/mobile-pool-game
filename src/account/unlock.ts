@@ -61,7 +61,7 @@ export function unlocker(io: Io) {
   // No key: purchases off. In a store app the whole game is open (dev, CI, before the keys are set); on the web nothing
   // sells and the free slice stays locked, as the site is public and an empty key must never give the game away (not even
   // an account.json edited in the browser's storage).
-  // shortcut: on the web the cache is a localStorage key the player can edit, and it holds until RevenueCat answers (for
+  // shortcut: on the web the cache is a localStorage key the player can edit, and it holds until RevenueCat answers, which the web asks only at the first shot or the paywall (and for
   // the whole page load when that answer fails, so a blocked api.revenuecat.com keeps an edited unlock). Upgrade to a
   // cache signed by the server, or to no web cache, if web sales are worth defending against that.
   const full = () => (!io.key ? io.store : waiting() || (live ?? io.acc().full));
@@ -120,7 +120,7 @@ export function unlocker(io: Io) {
     // (the listener unlocks again); drop the SDK cache at launch too if players see it.
     gifted: async () => {
       if (!io.key) return;
-      start(); const c = await safe(io.sdk.fresh);
+      await start(); const c = await safe(io.sdk.fresh); // start's own answer first: it can be from before the grant too
       set(c && fullOf(c, io.ios) ? c : { entitlements: { active: { [ENTITLEMENT]: true } }, originalApplicationVersion: null });
     },
     // done = unlocked here, so devices still on the old id lose it: they link again from this one.

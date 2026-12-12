@@ -187,3 +187,15 @@ test('RevenueCat starts at the first call that needs it (the web starts it at th
   }
   const none = device({ key: '' }); await none.u.offer(); await none.u.restore(); eq(none.calls, [], 'no key: never');
 });
+
+test('a gift code before the first shot: an answer from before the grant never locks it again', async () => {
+  let n = 0; const d = device({ sdk: { info: () => new Promise(r => setTimeout(() => r(info(false)), n++ ? 0 : 5)), fresh: info(false) } });
+  await d.u.gifted(); await new Promise(r => setTimeout(r, 10));
+  eq([d.u.full(), d.s.a.full], [true, true]);
+});
+
+test('the web starts RevenueCat at the first shot, not at launch (App.tsx, GameScreen fire)', () => {
+  const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8'), game = readFileSync(new URL('../game/GameScreen.tsx', import.meta.url), 'utf8');
+  assert.match(app, /if \(Platform\.OS !== 'web'\) unlock\.start\(\)/);
+  assert.match(game, /const fire = [^]*?setTimeout\(unlock\.start\)/);
+});
