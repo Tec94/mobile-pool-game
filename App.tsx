@@ -115,7 +115,7 @@ function Root({ full }: { full: boolean }) {
     if (selling.current) return;
     selling.current = true;
     const from = native && (PLAY as readonly string[]).includes(screen) ? 'home' : screen;
-    if (from !== screen) show(from);
+    if (from !== screen) { show(from); at.current = from; } // not left to the next render: the answer can come first
     sell(kind, () => at.current === from).then(w => {
       if (at.current !== from) return;
       if (w !== 'own') leave(w === 'bought'); else show('paywall');
