@@ -9,6 +9,6 @@ export const screens: Screens<PurchasesOffering> | null = {
   // A placement with no offering set in RevenueCat answers the current one (its fallback).
   offering: async p => (p ? Purchases.getCurrentOfferingForPlacement(p) : (await Purchases.getOfferings()).current),
   sells: (o, what) => (what === 'lifetime' ? !!o.lifetime : o.availablePackages.some(k => isPass(k.product.identifier))),
-  // The screen's own close button: the player can always say no.
+  // Paywalls V2 ignore displayCloseButton: each dashboard screen has its own Close and Restore (checked 2026-12-12).
   present: async offering => (await RevenueCatUI.presentPaywall({ offering, displayCloseButton: true })) as Shown,
 };

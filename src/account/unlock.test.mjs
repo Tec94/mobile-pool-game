@@ -194,6 +194,8 @@ test('the week pass opens the whole game until it ends, then locks again; the un
   const clock = { t: T + DAY }, d = device({ clock, sdk: { fresh: withPass([T + DAY], T + DAY) } });
   await d.u.start(); eq(d.u.full(), false);
   await d.u.refresh(); // RevenueCat's week pass screen sold it (walls.ts)
+  eq([d.s.a.sync, d.s.pushes], [true, 1], 'a sale on RevenueCat’s screen turns sync on and pushes, as a Buy does');
+  await d.u.refresh(); eq(d.s.pushes, 1, 'an answer that changes nothing pushes nothing');
   eq([d.u.full(), d.s.a.full, d.s.a.pass, d.u.pass()], [true, false, T + DAY + WEEK, { on: true, days: 7 }], 'open, the end kept apart from the unlock');
   clock.t = T + 7 * DAY + 1; eq(d.u.pass(), { on: true, days: 1 }, 'the last day says 1');
   clock.t = T + DAY + WEEK; d.u.tick();
@@ -214,7 +216,7 @@ test('the week pass and the unlock: the unlock wins, a restore brings the pass b
   const both = device({ clock: { t: T + DAY }, sdk: { info: withPass([T], T + DAY, true) } });
   await both.u.start(); eq([both.u.full(), both.u.pass()], [true, null]);
   const r = device({ clock: { t: T + DAY }, sdk: { restore: withPass([T], T + DAY) } });
-  await r.u.start(); eq([await r.u.restore(), r.u.full()], ['done', true], 'a restored pass in its week: done');
+  await r.u.start(); eq([await r.u.restore(), r.u.full()], ['pass', true], 'a restored pass in its week: the pass, not the unlock');
   const web = device({ key: '', store: false, clock: { t: T + DAY }, acc: { pass: T + WEEK } });
   eq(web.u.full(), false, 'no key: an edited pass end opens nothing');
 });

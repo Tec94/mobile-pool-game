@@ -65,6 +65,8 @@ export function unlocker(io: Io) {
   let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
   // The pass's end and the latest server time, in memory (a failed cache save still holds) over account.json's.
   let end: number | null = null, seen = 0;
+  // shortcut: offline, a clock set back stops at the last server time, so the pass waits until RevenueCat answers again;
+  // folding the device clock into seen would fix that but cost paid days to a clock once set ahead. Revisit if abused.
   const now = () => Math.max(io.now?.() ?? Date.now(), seen, io.acc().seen ?? 0);
   const ends = () => end ?? io.acc().pass ?? 0, entitled = () => live ?? io.acc().full;
   const passOn = () => !!io.key && now() < ends();
@@ -132,7 +134,12 @@ export function unlocker(io: Io) {
     // null = the store has no offer to sell; 'offline' = it did not answer (the paywall asks again on a tap).
     offer: async (placement?: string): Promise<Offer | null | 'offline'> => (io.key ? io.sdk.offer(placement).then(o => o ?? null, () => 'offline' as const) : null),
     // A RevenueCat paywall sold something (src/account/walls.ts): its answer, asked afresh.
-    refresh: async () => { if (!io.key) return; const c = await safe(io.sdk.fresh); if (c) set(c); },
+    // A sale there turns sync on and pushes, as buy does.
+    refresh: async () => {
+      if (!io.key) return;
+      const was = full(), c = await safe(io.sdk.fresh);
+      if (c && (set(c) || passOn()) && !was) { io.keep({ ...io.acc(), sync: true }); io.push(); }
+    },
     // A purchase: paid, so sync goes on and the first push follows (the player now has a save worth keeping).
     buy: async (o: Offer): Promise<Bought> => {
       let f: boolean;
@@ -152,6 +159,7 @@ export function unlocker(io: Io) {
     },
     // done = unlocked here, so devices still on the old id lose it: they link again from this one.
     // No key: nothing was ever sold here, and the SDK is not configured (on the web not even in the bundle).
-    restore: async (): Promise<'done' | 'none' | 'fail'> => { if (!io.key) return 'none'; const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) || passOn() ? 'done' : 'none'; },
+    // pass = only a running week pass came back: the game is open, but not owned (Paywall.tsx keeps the upgrade).
+    restore: async (): Promise<'done' | 'pass' | 'none' | 'fail'> => { if (!io.key) return 'none'; const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : passOn() ? 'pass' : 'none'; },
   };
 }

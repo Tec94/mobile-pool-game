@@ -1,7 +1,6 @@
 // RevenueCat's paywalls (Jack 2026-12-12): each screen is asked for by placement, never by offering id, so a price
 // experiment shows each group its own offering and price. Pure, with the screens and the unlock passed in (device.ts
 // gives the real ones), so the order of screens has tests in walls.test.mjs.
-import { PASS } from './unlock.ts';
 
 // won = after a quick-match win, and the result's Full game (the current offering); tap = a locked place was tapped.
 export type Kind = 'won' | 'tap';
@@ -35,7 +34,7 @@ export function walls<O>(screens: Screens<O> | null, u: Buyer) {
     // A locked tap said no: the week pass once a session, only after the player's own tap (never after a win, App Review 5.6).
     if (w !== 'closed' || kind !== 'tap' || downsold || u.full()) return w;
     downsold = true;
-    const p = await ask(PASS);
+    const p = await ask('week_pass');
     return p && screens.sells(p, 'pass') ? (await show(p)) === 'bought' ? 'bought' : 'closed' : 'closed';
   };
 }

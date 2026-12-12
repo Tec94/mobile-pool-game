@@ -108,12 +108,23 @@ function Root({ full }: { full: boolean }) {
   // On iOS and Android RevenueCat's own paywall opens over the screen (src/account/walls.ts), and closing it is leaving
   // the paywall; else, or when it cannot sell, the app's paywall screen. A table under it (a rematch just started) goes
   // first, as the paywall screen took its place before: nothing plays behind it, and closing it starts the match afresh.
+  // One at a time (a double tap). Its answer can come late (no offering cached, a slow store): a screen the player went
+  // to by then (a match started) is never replaced by the paywall.
+  const selling = useRef(false), at = useRef(screen); at.current = screen;
   const wallUp = (kind: Kind) => {
-    if (native && (PLAY as readonly string[]).includes(screen)) show('home');
-    sell(kind).then(w => (w === 'own' ? show('paywall') : leave(w === 'bought')));
+    if (selling.current) return;
+    selling.current = true;
+    const from = native && (PLAY as readonly string[]).includes(screen) ? 'home' : screen;
+    if (from !== screen) show(from);
+    sell(kind).then(w => {
+      selling.current = false;
+      if (w !== 'own') leave(w === 'bought'); else if (at.current === from) show('paywall');
+    });
   };
+  // A week pass may have ended since the last menu: the gate asks the clock (and tells App) before it opens anything.
   const open = (what: What, then: () => void) => {
-    if (!locked(what, full)) return then();
+    const now = unlock.full(); if (now !== full) unlock.tick();
+    if (!locked(what, now)) return then();
     gate.current = { back: screen === 'lesson' ? 'learn' : (PLAY as readonly string[]).includes(screen) || screen === 'paywall' ? 'home' : screen as Screen, then };
     gated.what = what; // the paywall names it
     wallUp('tap');

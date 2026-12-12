@@ -37,9 +37,9 @@ const NONE = 'No purchase found on this account';
 // paywall opens the checkout as soon as it has the price, once a page load.
 export const checkoutLink = { state: Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('checkout') ? 'open' as const : null as 'open' | 'buy' | null };
 type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
-const GOLD = MEDALS[3], TALL = 26, SLIM = 16;
+const GOLD = MEDALS[3], TALL = 26, SLIM = 16; // TALL, SLIM: the button's label sizes before it shrinks to fit
 // A label with the store's price; a store that sent none gets no dangling dot.
-const priced = (label: string, price: string, by = ' · ') => (price ? `${label}${by}${price}` : label); // TALL, SLIM: the button's label sizes before it shrinks to fit
+const priced = (label: string, price: string, by = ' · ') => (price ? `${label}${by}${price}` : label);
 
 export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
   const { land, side, pad, width, height } = useFrame(), w = usePanel(width >= 1000), still = useReducedMotion();
@@ -73,9 +73,10 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   };
   const restore = async () => {
     setBusy('restore'); setSay(null); stay.current = true;
-    const r = await unlock.restore(); setBusy(''); stay.current = r === 'done';
-    // A restore moves the purchase to this device's id, so devices still on the old one lose it.
-    setSay({ at: 'restore', ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? NONE : 'No connection. Try again.' });
+    const r = await unlock.restore(); setBusy(''); stay.current = r === 'done' || r === 'pass';
+    // A restore moves the purchase to this device's id, so devices still on the old one lose it. A week pass is not the
+    // game: it says so and the upgrade stays.
+    setSay({ at: 'restore', ok: r === 'done', calm: r === 'pass', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'pass' ? 'Week pass restored.' : r === 'none' ? NONE : 'No connection. Try again.' });
   };
   useEffect(() => { if (offer && offer !== 'offline' && checkoutLink.state === 'buy' && !full) { checkoutLink.state = null; buy(offer); } }, [offer]);
   const restored = say?.ok && unlock.full();
