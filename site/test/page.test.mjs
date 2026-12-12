@@ -65,7 +65,7 @@ test('os.js runs in <head> before the stylesheet', () => {
 // The close: the free match first, Buy second; on iPhone (style.css, data-os) the App Store badge, then the browser game.
 test('the close offers the free match first, Buy second, and has the iPhone browser link after the badge', () => {
   const close = page.match(/<section class="[^"]*\blast\b[^"]*"[\s\S]*?<\/section>/)[0];
-  assert.match(close, /<a class="slab go gold" href="\/play\/"><b>Play free now<\/b><\/a>\s*<a class="slab go buy" href="\/play\/\?checkout">/);
+  assert.match(close, /<a class="slab go gold" href="\/play\/"><b>Play free now<\/b><\/a>\s*<a class="slab go buy" href="\/play\/\?checkout" rel="nofollow">/);
   assert.match(close, /<div class="stores">.*<\/div>\s*<a class="web" href="\/play\/">Play in your browser<\/a>\s*<form class="join"/);
 });
 // The FAQPage data is the questions on the page, word for word: a search result must not answer differently.
