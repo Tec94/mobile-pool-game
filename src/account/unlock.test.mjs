@@ -192,6 +192,9 @@ test('a gift code before the first shot: an answer from before the grant never l
   let n = 0; const d = device({ sdk: { info: () => new Promise(r => setTimeout(() => r(info(false)), n++ ? 0 : 5)), fresh: info(false) } });
   await d.u.gifted(); await new Promise(r => setTimeout(r, 10));
   eq([d.u.full(), d.s.a.full], [true, true]);
+  const shot = device({ sdk: { info: () => new Promise(r => setTimeout(() => r(info(false)), 5)), fresh: info(false) } });
+  shot.u.start(); await shot.u.gifted(); await new Promise(r => setTimeout(r, 10)); // the first shot's answer still on its way
+  eq(shot.u.full(), true, 'started before the gift, answered after it');
 });
 
 test('the web starts RevenueCat at the first shot, not at launch (App.tsx, GameScreen fire)', () => {

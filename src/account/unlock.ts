@@ -48,7 +48,7 @@ export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: 
 export type Bought = 'done' | 'charged' | 'pending' | 'cancel' | 'owned' | 'fail';
 
 export function unlocker(io: Io) {
-  let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
+  let live: boolean | null = null, going: Promise<void> | undefined, told = (_: boolean) => {}, synced = false;
   // iOS before RevenueCat first answered after the receipt sync.
   const unsynced = () => io.ios && !synced && !io.acc().synced;
   // Could this device have bought the paid app? Decided once, at the first launch with a key, and kept in account.json:
@@ -78,15 +78,15 @@ export function unlocker(io: Io) {
   // At launch (the web: at the first shot, App.tsx), and before any other call to RevenueCat, which configures it first.
   // iOS, once: RevenueCat gets the receipt (syncPurchases), so a buyer of the paid app is grandfathered. A sync or answer
   // that fails tries again at the next launch; once answered (account.json synced), never again. configure runs before
-  // the first await, so a call right after start() finds the SDK configured.
-  const start = async () => {
-    if (!io.key || started) return;
-    started = true;
+  // the first await, so a call right after start() finds the SDK configured. Its promise is kept, so every caller can
+  // wait for that first answer (gifted: an answer from before the grant must not land after it).
+  const start = () => (going ??= (async () => {
+    if (!io.key) return;
     try { io.sdk.configure(io.key, io.acc().id); io.sdk.listen(c => set(c)); } catch { return; }
     const c = await safe(io.sdk.info);
     if (c) set(c);
     if (unsynced() && (await io.sdk.sync().then(() => true, () => false))) { const d = await safe(io.sdk.info); if (d) set(d, true); }
-  };
+  })());
   return {
     full, onChange: (f: (full: boolean) => void) => { told = f; },
     sells: !!io.key, // false: purchases off here (on the web the paywall leads to the waitlist)
