@@ -4,6 +4,7 @@
 // Anything that fails (an old build without the native module, a browser without audio) leaves the game silent, never broken.
 import { Image, Platform } from 'react-native';
 import type { Hit, Kind } from './mix';
+import { VOL } from '../settings/settings';
 
 const FILES = {
   cue: [require('../../assets/sfx/cue-1.wav'), require('../../assets/sfx/cue-2.wav'), require('../../assets/sfx/cue-3.wav')],
@@ -20,7 +21,7 @@ const TABLE: Name[] = ['cue', 'clack', 'cluster', 'pocket'];
 let api: any = null; try { api = require('react-native-audio-api'); } catch {}
 let ctx: any = null, buses: { table: any; taps: any } | null = null;
 const bufs: Partial<Record<Name, any[]>> = {};
-let levels = { table: 10, taps: 10 }, muted = false, turn = 0;
+let levels = { table: VOL, taps: VOL }, muted = false, turn = 0;
 
 const uri = (m: any): string => (typeof m === 'string' ? m : m?.uri ?? Image.resolveAssetSource?.(m)?.uri ?? '');
 function start() {
