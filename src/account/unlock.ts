@@ -24,31 +24,50 @@ export function locked(what: What, full: boolean) {
 export const freeMatch = <S extends { tier: number; aiGame: 8 | 9 }>(s: S, full: boolean): S =>
   locked({ tier: s.tier }, full) || locked({ game: s.aiGame }, full) ? { ...s, tier: locked({ tier: s.tier }, full) ? 0 : s.tier, aiGame: 8 } : s;
 
-// What the unlock needs of RevenueCat's CustomerInfo.
-export interface Info { entitlements: { active: Record<string, unknown> }; originalApplicationVersion: string | null }
+// What the unlock needs of RevenueCat's CustomerInfo. requestDate = the server's time of the answer.
+export interface Info {
+  entitlements: { active: Record<string, unknown> }; originalApplicationVersion: string | null;
+  nonSubscriptionTransactions?: { productIdentifier: string; purchaseDate: string }[]; requestDate?: string;
+}
 // iOS: the build the player first got. Only a whole build number counts: null = no receipt known, and the sandbox
 // (App Review, TestFlight) says "1.0", which must still show the paywall.
 export const grandfathered = (v: string | null, first = FIRST_FREE_BUILD) => /^\d+$/.test(v ?? '') && +v! < first;
 export const fullOf = (c: Info, ios: boolean, first = FIRST_FREE_BUILD) => !!c.entitlements.active[ENTITLEMENT] || (ios && grandfathered(c.originalApplicationVersion, first));
 
+// The week pass (Jack 2026-12-12): a one-time purchase (iOS non-renewing, Play consumable) that is not on the entitlement.
+// The stores do not time it, so the app opens the game for 7 days from each purchase. A pass bought while one runs adds
+// its 7 days to the end, so no paid day is lost. Play ids may carry the purchase option ("week_pass:buy").
+export const PASS = 'week_pass', WEEK = 7 * 864e5;
+export const isPass = (id: string) => id === PASS || id.startsWith(`${PASS}:`);
+export const passEnd = (c: Info) => (c.nonSubscriptionTransactions ?? [])
+  .filter(t => isPass(t.productIdentifier))
+  .map(t => Date.parse(t.purchaseDate)).filter(Number.isFinite).sort((a, b) => a - b)
+  .reduce((end, t) => Math.max(end, t) + WEEK, 0);
+
 export interface Offer { price: string; pkg: unknown } // price = the store's localized string, never typed here
 export interface Sdk {
   configure: (key: string, id: string) => void; listen: (f: (c: Info) => void) => void;
   info: () => Promise<Info>; sync: () => Promise<unknown>; logIn: (id: string) => Promise<Info>; restore: () => Promise<Info>;
-  offer: () => Promise<Offer | null>; // the current offering's lifetime package
+  offer: (placement?: string) => Promise<Offer | null>; // the lifetime package of the placement's offering (none: the current one)
   fresh: () => Promise<Info>; // info with RevenueCat's cache dropped first
   buy: (o: Offer) => Promise<Info>; // throws the SDK's error: code '1' cancelled, '6' already bought, '20' payment pending (PURCHASES_ERROR_CODE)
 }
 // key = this platform's public key ('' = purchases off); store = Apple or Google sells (not the web); keep = the account's
 // save (sync.ts); push = saveJson's mark, so a linked account pushes after the usual wait.
 // played = a save exists from before this launch (profile XP > 0).
-export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: () => Account; keep: (a: Account) => boolean; push: () => void; played: () => boolean }
+// now = the device clock (tests set it).
+export interface Io { key: string; ios: boolean; store: boolean; sdk: Sdk; acc: () => Account; keep: (a: Account) => boolean; push: () => void; played: () => boolean; now?: () => number }
 // charged = the store took the payment but the answer has no entitlement yet; pending = it waits for approval (Ask to Buy,
 // a Google pending payment): the listener unlocks when it completes.
 export type Bought = 'done' | 'charged' | 'pending' | 'cancel' | 'owned' | 'fail';
 
 export function unlocker(io: Io) {
   let live: boolean | null = null, started = false, told = (_: boolean) => {}, synced = false;
+  // The pass's end and the latest server time, in memory (a failed cache save still holds) over account.json's.
+  let end: number | null = null, seen = 0;
+  const now = () => Math.max(io.now?.() ?? Date.now(), seen, io.acc().seen ?? 0);
+  const ends = () => end ?? io.acc().pass ?? 0, entitled = () => live ?? io.acc().full;
+  const passOn = () => !!io.key && now() < ends();
   // iOS before RevenueCat first answered after the receipt sync.
   const unsynced = () => io.ios && !synced && !io.acc().synced;
   // Could this device have bought the paid app? Decided once, at the first launch with a key, and kept in account.json:
@@ -64,19 +83,28 @@ export function unlocker(io: Io) {
   // shortcut: on the web the cache is a localStorage key the player can edit, and it holds until RevenueCat answers (for
   // the whole page load when that answer fails, so a blocked api.revenuecat.com keeps an edited unlock). Upgrade to a
   // cache signed by the server, or to no web cache, if web sales are worth defending against that.
-  const full = () => (!io.key ? io.store : waiting() || (live ?? io.acc().full));
+  const full = () => (!io.key ? io.store : waiting() || entitled() || passOn());
   const safe = <T,>(f: () => Promise<T>) => f().then(r => r, () => undefined);
   // What RevenueCat says: in memory at once, and cached for an offline launch (a failed cache save still holds in memory).
   // A refund clears it. after = the answer after the first receipt sync, marked so the sync never runs again.
+  // The pass's end comes from the same answer (none: a refund dropped it), and the server time only ever moves on.
   const set = (c: Info, after = false) => {
     const was = full(), f = fullOf(c, io.ios);
-    live = f; synced ||= after;
-    if (io.acc().full !== f || (after && !io.acc().synced)) io.keep({ ...io.acc(), full: f, ...(synced && { synced: true as const }) });
+    live = f; synced ||= after; end = passEnd(c); seen = Math.max(seen, Date.parse(c.requestDate ?? '') || 0);
+    const a = io.acc(), at = Math.max(seen, a.seen ?? 0);
+    if (a.full !== f || (after && !a.synced) || (a.pass ?? 0) !== end || (a.seen ?? 0) !== at) {
+      const { pass: _, seen: __, ...rest } = a;
+      io.keep({ ...rest, full: f, ...(synced && { synced: true as const }), ...(end && { pass: end }), ...(at && { seen: at }) });
+    }
     if (full() !== was) told(full());
     return f;
   };
   return {
     full, onChange: (f: (full: boolean) => void) => { told = f; },
+    // The pass ends on the clock, not on an answer: App.tsx asks again on a menu and when the app comes back (never mid-match).
+    tick: () => told(full()),
+    // The week pass of a player without the unlock: on = still running; days = whole days left (the last day says 1).
+    pass: () => { const e = ends(); return !e || entitled() ? null : { on: passOn(), days: Math.max(0, Math.ceil((e - now()) / 864e5)) }; },
     sells: !!io.key, // false: purchases off here (on the web the paywall leads to the waitlist)
     gifts: !!io.key && !io.ios, // a gift code unlocks here (Account.tsx); never on iOS, where the unlock is sold by In-App Purchase only (App Review 3.1.1)
     // At launch. iOS, once: RevenueCat gets the receipt (syncPurchases), so a buyer of the paid app is grandfathered. A
@@ -102,7 +130,9 @@ export function unlocker(io: Io) {
       if (!set(c) && had && io.store) { const r = await safe(io.sdk.restore); if (r) set(r); }
     },
     // null = the store has no offer to sell; 'offline' = it did not answer (the paywall asks again on a tap).
-    offer: async (): Promise<Offer | null | 'offline'> => (io.key ? io.sdk.offer().then(o => o ?? null, () => 'offline' as const) : null),
+    offer: async (placement?: string): Promise<Offer | null | 'offline'> => (io.key ? io.sdk.offer(placement).then(o => o ?? null, () => 'offline' as const) : null),
+    // A RevenueCat paywall sold something (src/account/walls.ts): its answer, asked afresh.
+    refresh: async () => { if (!io.key) return; const c = await safe(io.sdk.fresh); if (c) set(c); },
     // A purchase: paid, so sync goes on and the first push follows (the player now has a save worth keeping).
     buy: async (o: Offer): Promise<Bought> => {
       let f: boolean;
@@ -122,6 +152,6 @@ export function unlocker(io: Io) {
     },
     // done = unlocked here, so devices still on the old id lose it: they link again from this one.
     // No key: nothing was ever sold here, and the SDK is not configured (on the web not even in the bundle).
-    restore: async (): Promise<'done' | 'none' | 'fail'> => { if (!io.key) return 'none'; const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) ? 'done' : 'none'; },
+    restore: async (): Promise<'done' | 'none' | 'fail'> => { if (!io.key) return 'none'; const c = await safe(io.sdk.restore); return !c ? 'fail' : set(c) || passOn() ? 'done' : 'none'; },
   };
 }
