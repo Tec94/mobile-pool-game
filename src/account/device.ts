@@ -13,7 +13,7 @@ import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker, WEEK } from './unlock';
 import { screens } from './screens';
 import { walls } from './walls';
-import { funnel } from './funnel';
+import { card, funnel } from './funnel';
 
 export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
 export const cloud = syncer({
@@ -55,8 +55,18 @@ const discounts = () => {
   if (make) c.createNativePurchaseParams = async p => ({ ...(await make(p)), showDiscountCodeField: true, ...(code && { discountCode: code }) });
 };
 
+// shortcut: a card the web checkout refuses (declined, wrong CVC...) shows in its form and never reaches purchasePackage,
+// which ends in a cancel when the player closes it. purchases-js reports it to RevenueCat's own analytics only, through
+// its internal eventsTracker, so that call is wrapped to send the Stripe code to the funnel too (wallets.test.mjs fails
+// first if an SDK update drops it; then only these rows stop).
+const cards = () => {
+  const t = (PurchasesCommon.getInstance() as unknown as { purchases?: { eventsTracker?: { trackSDKEvent?: (e: { eventName?: string; properties?: { errorCode?: unknown } }) => void } } }).purchases?.eventsTracker;
+  const track = t?.trackSDKEvent?.bind(t);
+  if (t && track) t.trackSDKEvent = e => { if (e?.eventName === 'checkout_payment_form_gateway_error') card(e.properties?.errorCode); track(e); };
+};
+
 const sdk: Sdk = {
-  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') { wallets(); campaign(); discounts(); } }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
+  configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') { wallets(); campaign(); discounts(); cards(); } }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
   info: () => Purchases.getCustomerInfo(), fresh: async () => { await Purchases.invalidateCustomerInfoCache(); return Purchases.getCustomerInfo(); }, sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
   // The lifetime package of the placement's offering (Paywall.tsx's upgrade asks for "upgrade"), else of the current one.
@@ -85,9 +95,17 @@ const faked = (full: boolean, q: URLSearchParams): Sdk => {
   };
 };
 // The App Clip plays its one match with no purchases: no key, so nothing is locked.
+// The web funnel (funnel.ts) of what did not sell: a purchase that ended in an error (a cancel is unlock.buy's below), and a
+// paywall with no price. The error's code only: RevenueCat's message can hold the player's email.
+const code = (e: unknown) => Number((e as { code?: unknown })?.code);
+const logged = (s: Sdk): Sdk => ({
+  ...s,
+  buy: o => s.buy(o).catch(e => { if (code(e) !== 1 && !e?.userCancelled) funnel('fail', code(e)); throw e; }),
+  offer: () => s.offer().then(o => { if (!o) funnel('nooffer'); return o; }, e => { funnel('nooffer', code(e)); throw e; }),
+});
 export const unlock = unlocker({
   key: fake ? 'qa' : CLIP ? '' : KEYS[Platform.OS as keyof typeof KEYS] ?? '', ios: Platform.OS === 'ios', store: Platform.OS !== 'web',
-  sdk: fake && qa ? faked(fake === 'full', qa) : sdk, acc: cloud.account, keep: cloud.keep, push: cloud.stale,
+  sdk: logged(fake && qa ? faked(fake === 'full', qa) : sdk), acc: cloud.account, keep: cloud.keep, push: cloud.stale,
   played: () => profile().xp > 0,
 });
 // RevenueCat's paywalls by placement on iOS and Android (walls.ts); the web, the App Clip and the QA fake use Paywall.tsx.

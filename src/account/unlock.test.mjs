@@ -125,7 +125,7 @@ test('buying: done unlocks and turns sync on with a push; cancel is silent; owne
 test('restore: done unlocks here, none when there is nothing, fail when offline', async () => {
   eq(await device({ sdk: { restore: info(true) } }).u.restore(), 'done');
   eq(await device().u.restore(), 'none');
-  const off = device({ acc: { full: true }, sdk: { restore: fail } }); eq([await off.u.restore(), off.u.full()], ['fail', true]);
+  const off = device({ acc: { full: true }, sdk: { restore: fail, info: fail } }); eq([await off.u.restore(), off.u.full()], ['fail', true]);
 });
 
 test('a gift code granted: RevenueCat is asked afresh; with no answer, or one from before the grant, the server\'s word unlocks', async () => {
@@ -149,10 +149,12 @@ test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks 
   const d = device({ acc: { full: true }, sdk: { info: info(true) } }); await d.u.start(); // bought on this id
   d.s.a = { ...d.s.a, id: ID2 }; await d.u.adopted(ID2);
   eq(d.calls.filter(c => c[0] !== 'info').map(c => c[0] === 'logIn' ? c.join(' ') : c[0]), ['configure', `logIn ${ID2}`, 'restore']);
-  const has = device({ sdk: { logIn: info(true) } }); await has.u.adopted(ID2); eq([has.u.full(), has.calls.map(c => c[0])], [true, ['logIn']], 'the id has it: no restore');
-  const web = device({ store: false, acc: { full: true } }); await web.u.adopted(ID2); eq(web.calls.map(c => c[0]), ['logIn'], 'the web sells by id: nothing to restore');
-  const off = device({ acc: { full: true }, sdk: { logIn: fail } }); await off.u.adopted(ID2); eq(off.u.full(), true, 'offline: the cache');
-  const wait = device({ ios: true, played: true }); eq(wait.u.full(), true); await wait.u.adopted(ID2); eq(wait.calls.map(c => c[0]), ['logIn'], 'open only while iOS waits: nothing bought, nothing to restore');
+  // Started at launch, its first answer not in yet: the calls after that.
+  const up = ({ sdk = {}, ...o } = {}) => { const d = device({ ...o, sdk: { info: () => new Promise(() => {}), ...sdk } }); d.u.start(); d.calls.length = 0; return d; };
+  const has = up({ sdk: { logIn: info(true) } }); await has.u.adopted(ID2); eq([has.u.full(), has.calls.map(c => c[0])], [true, ['logIn']], 'the id has it: no restore');
+  const web = up({ store: false, acc: { full: true } }); await web.u.adopted(ID2); eq(web.calls.map(c => c[0]), ['logIn'], 'the web sells by id: nothing to restore');
+  const off = up({ acc: { full: true }, sdk: { logIn: fail } }); await off.u.adopted(ID2); eq(off.u.full(), true, 'offline: the cache');
+  const wait = up({ ios: true, played: true }); eq(wait.u.full(), true); await wait.u.adopted(ID2); eq(wait.calls.map(c => c[0]), ['logIn'], 'open only while iOS waits: nothing bought, nothing to restore');
 });
 
 // App.tsx is React Native, so its wiring is read, not run.
@@ -225,4 +227,29 @@ test('offers by placement: the paywall asks RevenueCat for a placement by name, 
   const d = device();
   await d.u.offer('upgrade'); await d.u.offer();
   eq(d.calls.filter(c => c[0] === 'offer'), [['offer', 'upgrade'], ['offer', undefined]]);
+});
+
+test('RevenueCat starts at the first call that needs it (the web starts it at the first shot): configured first, once', async () => {
+  for (const [what, run] of [['offer', u => u.offer()], ['buy', u => u.buy({ price: '$4.99', pkg: 'lifetime' })], ['restore', u => u.restore()], ['adopted', u => u.adopted(ID2)], ['gifted', u => u.gifted()]]) {
+    const d = device();
+    eq(d.calls.length, 0, `${what}: nothing before`);
+    await run(d.u); await d.u.start();
+    eq([d.calls[0], d.calls.filter(c => c[0] === 'configure').length], [['configure', 'k', ID], 1], what);
+  }
+  const none = device({ key: '' }); await none.u.offer(); await none.u.restore(); eq(none.calls, [], 'no key: never');
+});
+
+test('a gift code before the first shot: an answer from before the grant never locks it again', async () => {
+  let n = 0; const d = device({ sdk: { info: () => new Promise(r => setTimeout(() => r(info(false)), n++ ? 0 : 5)), fresh: info(false) } });
+  await d.u.gifted(); await new Promise(r => setTimeout(r, 10));
+  eq([d.u.full(), d.s.a.full], [true, true]);
+  const shot = device({ sdk: { info: () => new Promise(r => setTimeout(() => r(info(false)), 5)), fresh: info(false) } });
+  shot.u.start(); await shot.u.gifted(); await new Promise(r => setTimeout(r, 10)); // the first shot's answer still on its way
+  eq(shot.u.full(), true, 'started before the gift, answered after it');
+});
+
+test('the web starts RevenueCat at the first shot, not at launch (App.tsx, GameScreen fire)', () => {
+  const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8'), game = readFileSync(new URL('../game/GameScreen.tsx', import.meta.url), 'utf8');
+  assert.match(app, /if \(Platform\.OS !== 'web'\) unlock\.start\(\)/);
+  assert.match(game, /const fire = [^]*?setTimeout\(unlock\.start\)/);
 });
