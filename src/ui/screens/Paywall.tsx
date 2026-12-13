@@ -38,19 +38,33 @@ const NONE = 'No purchase found on this account';
 export const checkoutLink = { state: Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('checkout') ? 'open' as const : null as 'open' | 'buy' | null };
 type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
 const GOLD = MEDALS[3], TALL = 26, SLIM = 16; // TALL, SLIM: the button's label sizes before it shrinks to fit
+// A label with the store's price; a store that sent none gets no dangling dot.
+const priced = (label: string, price: string, by = ' · ') => (price ? `${label}${by}${price}` : label);
 
 export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
   const { land, side, pad, width, height } = useFrame(), w = usePanel(width >= 1000), still = useReducedMotion();
   // offer: undefined = asking the store, null = it has none to sell now, offline = no answer (a tap asks again)
   const [offer, setOffer] = useState<Offer | null | 'offline'>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
-  const ask = () => { setOffer(undefined); unlock.offer().then(setOffer); };
+  // A player who bought a week pass gets the upgrade (Jack 2026-12-12): the "upgrade" placement's lifetime package, its
+  // price lower than the full one; never a second pass. No upgrade on sale here (Play has none yet): the full unlock.
+  // was = the full price beside the upgrade's, both from the store; '' = not known.
+  const [up] = useState(unlock.pass), [was, setWas] = useState('');
+  const ask = () => {
+    setOffer(undefined);
+    if (!up) { unlock.offer().then(setOffer); return; }
+    Promise.all([unlock.offer('upgrade'), unlock.offer()]).then(([u, f]) => {
+      const sold = (o: typeof u): o is Offer => !!o && o !== 'offline';
+      setWas(sold(u) && sold(f) && u.price && f.price && u.price !== f.price ? f.price : ''); setOffer(sold(u) ? u : f);
+    });
+  };
   useEffect(ask, []);
   // Unlocked (a purchase, or a pending one completing while this is open): on to where the player was heading, once. On
   // the web the recovery key shows first, as browser storage can be cleared and the key brings the game back.
   // A restore stays, to say what it means for the other devices. stay = a restore is out or has said so.
   const web = Platform.OS === 'web', left = useRef(false), stay = useRef(false), goOn = () => { if (!left.current) { left.current = true; leave(true); } };
   const [keyed, setKeyed] = useState(false);
-  useEffect(() => { if (full && !stay.current) (web ? setKeyed(true) : goOn()); }, [full]);
+  // A running week pass is open but not owned: its upgrade screen stays until a purchase (buy) or a restore says so.
+  useEffect(() => { if (full && !unlock.pass() && !stay.current) (web ? setKeyed(true) : goOn()); }, [full]);
   const buy = async (o: Offer) => {
     setBusy('buy'); setSay(null);
     const r = await unlock.buy(o); setBusy('');
@@ -60,6 +74,8 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const restore = async () => {
     setBusy('restore'); setSay(null); stay.current = true;
     const r = await unlock.restore(); setBusy(''); stay.current = r === 'done';
+    // A running week pass came back: the game is open, on to it (Home's pass tag leads to the upgrade).
+    if (r === 'pass') return goOn();
     // A restore moves the purchase to this device's id, so devices still on the old one lose it.
     setSay({ at: 'restore', ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? NONE : 'No connection. Try again.' });
   };
@@ -75,12 +91,14 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
   const cta = keyed || restored ? { label: 'Play', onPress: goOn }
     : wait ? { label: 'Join the waitlist', onPress: () => { location.href = '/?ref=play'; } }
     : offer === 'offline' ? { label: 'No connection. Tap to retry.', onPress: ask, slim: true }
-    : offer ? { label: busy === 'buy' ? 'Buying…' : `Unlock everything · ${offer.price}`, name: `Unlock the full game for ${offer.price}`, onPress: () => buy(offer), off: !!busy }
+    : offer ? { label: busy === 'buy' ? 'Buying…' : priced(up ? 'Keep it forever' : 'Unlock everything', offer.price), name: priced('Unlock the full game', offer.price, ' for '), onPress: () => buy(offer), off: !!busy }
     : { label: offer === null ? 'Not on sale now. Try again later.' : 'Getting the price…', onPress: () => {}, off: true, slim: true };
 
   // The headline names what the player tapped, and its tile leads the grid.
   const [it] = useState(() => named(gated.what)); useEffect(() => () => { gated.what = undefined; }, []);
-  const head = keyed || restored ? `The whole game${land ? ' ' : '\n'}is yours` : headline(it, land && w < 300), gives = order(it?.[1]);
+  const head = keyed || restored ? `The whole game${land ? ' ' : '\n'}is yours`
+    : up ? (up.on ? `${up.days} ${up.days === 1 ? 'day' : 'days'} left.\nKeep it for good.` : `Your week is up.\nKeep the whole game.`)
+    : headline(it, land && w < 300), gives = order(it?.[1]);
   // Each picture fits the room its tile leaves under the title (measured, as a long title takes two lines).
   const [room, setRoom] = useState<Partial<Record<Give, { w: number; h: number }>>>({});
   const fit = (g: Give) => (e: LayoutChangeEvent) => { const { width: x, height: y } = e.nativeEvent.layout; setRoom(r => (r[g]?.w === x && r[g]?.h === y ? r : { ...r, [g]: { w: x, h: y } })); };
@@ -132,6 +150,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
         <Txt accessibilityRole="alert" style={styles.note}>Unlocked. Keep this key: it brings the game back if this browser forgets it.</Txt>
         <KeyRow id={cloud.account().id} />
       </>}
+      {!keyed && !restored && was && offer && offer !== 'offline' && <Txt style={styles.once}>{`Your week pass counts: ${offer.price} instead of ${was}.`}</Txt>}
       {button}
       {/* true of the game whatever the store says, so it holds its place while the price comes */}
       {!keyed && !restored && !wait && <Txt style={styles.once}>Pay once. No ads. No subscription.</Txt>}

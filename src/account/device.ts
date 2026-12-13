@@ -1,6 +1,6 @@
 // The cloud save and the unlock on this device: src/account/sync.ts and unlock.ts given the real files, fetch, random
 // bytes, timers and RevenueCat.
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { getRandomBytes } from 'expo-crypto';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { PurchasesCommon } from '@revenuecat/purchases-js-hybrid-mappings';
@@ -10,7 +10,9 @@ import { CLIP } from '../clip';
 import { GOOGLE, KEYS } from './keys';
 import { syncer } from './sync';
 import { staleTab } from './tab';
-import { type Info, type Sdk, unlocker } from './unlock';
+import { type Info, type Sdk, unlocker, WEEK } from './unlock';
+import { screens } from './screens';
+import { walls } from './walls';
 import { card, funnel } from './funnel';
 
 export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
@@ -28,7 +30,10 @@ const tab = staleTab(() => location.reload(), () => document.visibilityState ===
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
   window.addEventListener('runout:stale', tab.stale); document.addEventListener('visibilitychange', tab.shown);
 }
-export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); };
+// The week pass ends on the clock: checked on a menu and when the app comes back to one, never mid-match (unlock.ts tick).
+let menu = true;
+export const atMenu = (on: boolean) => { cloud.onMenu(on); tab.menu(on); menu = on; if (on) unlock.tick(); };
+AppState.addEventListener('change', a => { if (a === 'active' && menu) unlock.tick(); });
 
 // shortcut: the web checkout shows Apple Pay only in Safari unless the SDK's internal flag forceEnableWalletMethods is on
 // (then Stripe's wallets are "always": Apple Pay's QR code in Chrome, Jack 2026-12-06); react-native-purchases can't pass
@@ -64,23 +69,28 @@ const sdk: Sdk = {
   configure: (apiKey, appUserID) => { Purchases.configure({ apiKey, appUserID }); if (Platform.OS === 'web') { wallets(); campaign(); discounts(); cards(); } }, listen: f => Purchases.addCustomerInfoUpdateListener(f),
   info: () => Purchases.getCustomerInfo(), fresh: async () => { await Purchases.invalidateCustomerInfoCache(); return Purchases.getCustomerInfo(); }, sync: () => Purchases.syncPurchases(), restore: () => Purchases.restorePurchases(),
   logIn: async id => (await Purchases.logIn(id)).customerInfo,
-  // The offering marked current in the dashboard ("default"), its lifetime package.
-  offer: async () => {
+  // The lifetime package of the placement's offering (Paywall.tsx's upgrade asks for "upgrade"), else of the current one.
+  // The web has no placements set up: there it is always the current one.
+  offer: async placement => {
     // The paywall is open: on the web the checkout's Stripe script loads now, so a Buy waits less (the SDK asks for it
     // only at the Buy). The address is the SDK's own (purchases-js, loadStripe); if a new SDK changes it this only loads a file nobody uses.
     if (Platform.OS === 'web' && !document.querySelector('link[href*="js.stripe.com"][rel=preload]')) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href: 'https://js.stripe.com/dahlia/stripe.js' }));
-    const p = (await Purchases.getOfferings()).current?.lifetime; return p ? { price: p.product.priceString, pkg: p } : null; },
+    const o = placement && Platform.OS !== 'web' ? await Purchases.getCurrentOfferingForPlacement(placement) : (await Purchases.getOfferings()).current;
+    const p = o?.lifetime; return p ? { price: p.product.priceString, pkg: p } : null; },
   buy: async o => (await Purchases.purchasePackage(o.pkg as PurchasesPackage)).customerInfo,
 };
 // QA only (a dev build, or the web build of scripts/qa-web.sh, which sets EXPO_PUBLIC_QA; never a release): ?unlock=locked
 // or ?unlock=full plays as if this platform had a key, with a store faked here. ?price= is its price (none: the store has
-// no offer; offline: no answer), ?buy=cancel|owned|pending|fail how a Buy ends (else it unlocks).
+// no offer; offline: no answer), ?buy=cancel|owned|pending|fail how a Buy ends (else it unlocks). ?pass=n: a week pass
+// with n days left (0: ended), ?up= the upgrade's price (none: no upgrade offer).
 const qa = (__DEV__ || process.env.EXPO_PUBLIC_QA === '1') && Platform.OS === 'web' ? new URLSearchParams(location.search) : null, fake = qa?.get('unlock');
 const faked = (full: boolean, q: URLSearchParams): Sdk => {
-  const info = (on: boolean): Info => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: null });
+  const left = q.get('pass'), now = Date.now();
+  const info = (on: boolean): Info => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: null, requestDate: new Date(now).toISOString(),
+    ...(left !== null && { nonSubscriptionTransactions: [{ productIdentifier: 'week_pass', purchaseDate: new Date(now - WEEK + +left * 864e5 - 1).toISOString() }] }) });
   return {
     configure: () => {}, listen: () => {}, info: async () => info(full), fresh: async () => info(true), sync: async () => {}, logIn: async () => info(full), restore: async () => info(false),
-    offer: async () => { const p = q.get('price'); if (p === 'offline') throw new Error('offline'); return p ? { price: p, pkg: null } : null; },
+    offer: async placement => { const p = q.get(placement === 'upgrade' ? 'up' : 'price'); if (p === 'offline') throw new Error('offline'); return p ? { price: p, pkg: null } : null; },
     buy: async () => { const b = q.get('buy'); if (b) throw { code: b === 'cancel' ? '1' : b === 'owned' ? '6' : b === 'pending' ? '20' : '2' }; return info(true); },
   };
 };
@@ -98,8 +108,11 @@ export const unlock = unlocker({
   sdk: logged(fake && qa ? faked(fake === 'full', qa) : sdk), acc: cloud.account, keep: cloud.keep, push: cloud.stale,
   played: () => profile().xp > 0,
 });
-const sell = unlock.buy; // the web funnel (funnel.ts): a Buy, and a purchase done or cancelled
-unlock.buy = async o => { funnel('buy'); const r = await sell(o); if (r === 'done' || r === 'charged') funnel('bought'); else if (r === 'cancel') funnel('cancel'); return r; };
+// RevenueCat's paywalls by placement on iOS and Android (walls.ts); the web, the App Clip and the QA fake use Paywall.tsx.
+export const native = unlock.sells && !fake && !!screens; // RevenueCat's paywalls open here
+export const sell = walls(native ? screens : null, unlock);
+const buy = unlock.buy; // the web funnel (funnel.ts): a Buy, and a purchase done or cancelled
+unlock.buy = async o => { funnel('buy'); const r = await buy(o); if (r === 'done' || r === 'charged') funnel('bought'); else if (r === 'cancel') funnel('cancel'); return r; };
 
 // Sign-in tokens (#258): an ID token for /api/signin, or null when the player closed the sheet. The native module is loaded
 // only at its button's press, so a build without it cannot crash at launch; a throw is a failed sign-in.

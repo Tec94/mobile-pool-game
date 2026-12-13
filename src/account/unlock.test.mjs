@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { FIRST_FREE_BUILD, FREE_LESSONS, freeMatch, fullOf, grandfathered, locked, unlocker } from './unlock.ts';
+import { FIRST_FREE_BUILD, FREE_LESSONS, freeMatch, fullOf, grandfathered, locked, passEnd, unlocker, WEEK } from './unlock.ts';
 import { KEYS } from './keys.ts';
 import { RIVAL } from '../settings/settings.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -10,11 +10,11 @@ const ID = 'A'.repeat(26), ID2 = 'B'.repeat(26);
 const info = (on, original = '7') => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: original });
 
 // A device: the account, RevenueCat's answers (a function throws or answers late), and every call it got.
-function device({ key = 'k', ios = false, store = true, played = false, acc = {}, sdk = {} } = {}) {
+function device({ key = 'k', ios = false, store = true, played = false, acc = {}, sdk = {}, clock } = {}) {
   const calls = [], s = { a: { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false, ...acc }, pushes: 0, told: [], listener: null };
   const call = (n, def) => async (...a) => { calls.push([n, ...a]); const r = n in sdk ? sdk[n] : def; return typeof r === 'function' ? r(...a) : r; };
   const u = unlocker({
-    key, ios, store, acc: () => s.a, keep: a => (s.nokeep ? false : ((s.a = a), true)), push: () => { s.pushes++; }, played: () => played,
+    key, ios, store, acc: () => s.a, now: () => clock?.t ?? Date.now(), keep: a => (s.nokeep ? false : ((s.a = a), true)), push: () => { s.pushes++; }, played: () => played,
     sdk: {
       configure: (k, id) => { calls.push(['configure', k, id]); if (sdk.configure) sdk.configure(); }, listen: f => { s.listener = f; },
       info: call('info', info(false)), sync: call('sync', undefined), logIn: call('logIn', info(false)), restore: call('restore', info(false)),
@@ -176,6 +176,57 @@ test('the web game opens Rookie to Pro; Legend, the Master and the Rival stay lo
     for (const tier of [5, 6, RIVAL]) eq(locked({ tier, game: 8 }, false), true, `tier ${tier}`);
     eq(locked({ game: 9 }, false), true, '9-ball stays locked');
   } finally { delete globalThis.document; }
+});
+
+// The week pass (Jack 2026-12-12): $0.99 for 7 days, a one-time purchase the stores cannot time, so the app ends it.
+const T = Date.UTC(2026, 11, 12), DAY = 864e5, iso = t => new Date(t).toISOString();
+const bought = (...ts) => ts.map(t => ({ productIdentifier: 'week_pass', purchaseDate: iso(t) }));
+const withPass = (ts, at = T, on = false) => ({ ...info(on), nonSubscriptionTransactions: bought(...ts), requestDate: iso(at) });
+
+test('a week pass ends 7 days after it was bought; a pass bought while one runs adds its 7 days to the end', () => {
+  eq(passEnd(info(false)), 0, 'none bought');
+  eq(passEnd(withPass([T])), T + WEEK);
+  eq(passEnd(withPass([T + 2 * DAY, T])), T + 2 * WEEK, 'bought again on day 2: no paid day lost, in any order');
+  eq(passEnd(withPass([T, T + 10 * DAY])), T + 10 * DAY + WEEK, 'bought again after the first ended: 7 days from then');
+  eq(passEnd({ ...info(false), nonSubscriptionTransactions: [{ productIdentifier: 'full_unlock', purchaseDate: iso(T) }, { productIdentifier: 'week_pass', purchaseDate: 'x' }] }), 0, 'other products and bad dates do not count');
+  eq(passEnd({ ...info(false), nonSubscriptionTransactions: [{ productIdentifier: 'week_pass:buy', purchaseDate: iso(T) }] }), T + WEEK, 'a Play id with its purchase option counts');
+});
+
+test('the week pass opens the whole game until it ends, then locks again; the unlock itself is never cached for it', async () => {
+  const clock = { t: T + DAY }, d = device({ clock, sdk: { fresh: withPass([T + DAY], T + DAY) } });
+  await d.u.start(); eq(d.u.full(), false);
+  await d.u.refresh(); // RevenueCat's week pass screen sold it (walls.ts)
+  eq([d.s.a.sync, d.s.pushes], [true, 1], 'a sale on RevenueCat’s screen turns sync on and pushes, as a Buy does');
+  await d.u.refresh(); eq(d.s.pushes, 1, 'an answer that changes nothing pushes nothing');
+  eq([d.u.full(), d.s.a.full, d.s.a.pass, d.u.pass()], [true, false, T + DAY + WEEK, { on: true, days: 7 }], 'open, the end kept apart from the unlock');
+  clock.t = T + 7 * DAY + 1; eq(d.u.pass(), { on: true, days: 1 }, 'the last day says 1');
+  clock.t = T + DAY + WEEK; d.u.tick();
+  eq([d.u.full(), d.u.pass(), d.s.told.at(-1)], [false, { on: false, days: 0 }, false], 'ended: locked, and the app is told at the next check');
+});
+
+test('the week pass clock: a launch offline keeps it; a clock set back never stretches it; a refund ends it', async () => {
+  const offline = device({ clock: { t: T + 3 * DAY }, acc: { pass: T + WEEK, seen: T }, sdk: { info: fail } });
+  await offline.u.start(); eq(offline.u.full(), true, 'offline in the week: still open');
+  const back = device({ clock: { t: T + DAY }, sdk: { info: withPass([T], T + 8 * DAY) } });
+  await back.u.start(); eq(back.u.full(), false, 'the server said day 8: a device clock on day 1 does not reopen it');
+  eq(back.s.a.seen, T + 8 * DAY, 'and the server time is kept for an offline launch');
+  const refund = device({ clock: { t: T + DAY }, acc: { pass: T + WEEK }, sdk: { info: info(false) } });
+  await refund.u.start(); eq([refund.u.full(), refund.s.a.pass, refund.u.pass()], [false, undefined, null], 'RevenueCat has no pass any more: locked, end dropped');
+});
+
+test('the week pass and the unlock: the unlock wins, a restore brings the pass back, a buyer of the unlock has no pass to show', async () => {
+  const both = device({ clock: { t: T + DAY }, sdk: { info: withPass([T], T + DAY, true) } });
+  await both.u.start(); eq([both.u.full(), both.u.pass()], [true, null]);
+  const r = device({ clock: { t: T + DAY }, sdk: { restore: withPass([T], T + DAY) } });
+  await r.u.start(); eq([await r.u.restore(), r.u.full()], ['pass', true], 'a restored pass in its week: the pass, not the unlock');
+  const web = device({ key: '', store: false, clock: { t: T + DAY }, acc: { pass: T + WEEK } });
+  eq(web.u.full(), false, 'no key: an edited pass end opens nothing');
+});
+
+test('offers by placement: the paywall asks RevenueCat for a placement by name, never an offering id', async () => {
+  const d = device();
+  await d.u.offer('upgrade'); await d.u.offer();
+  eq(d.calls.filter(c => c[0] === 'offer'), [['offer', 'upgrade'], ['offer', undefined]]);
 });
 
 test('RevenueCat starts at the first call that needs it (the web starts it at the first shot): configured first, once', async () => {
