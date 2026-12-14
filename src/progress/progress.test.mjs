@@ -557,7 +557,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const at = async (xp, career, n) => { disk.set('profile.json', JSON.stringify({ ...NEW, xp, starter: true })); disk.set('stash.json', JSON.stringify({ ...readStash(null), career })); return (await import(`../progress.ts?first${n}`)).firstRun(); };
   const none = { stars: {}, fails: {}, out: [] }, live = { id: 'club-1', score: [0, 0], table: {} };
   eq([await at(0, none, 1), await at(40, none, 2)], [true, false], 'no XP and no Career: the first-run match; XP: not');
-  eq([await at(0, { ...none, live }, 3), await at(0, { ...none, fails: { 'club-1': 1 } }, 4), await at(0, { ...none, out: ['club-1'] }, 5)], [false, false, false], 'a Career match in play, a failed try or a stage sat out: the player is past the first run, so a relaunch goes to Play');
+  eq([await at(0, { ...none, live }, 3), await at(0, { ...none, fails: { 'club-1': 1 } }, 4), await at(0, { ...none, out: ['club-1'] }, 5), await at(0, { ...none, stars: { 'club-1': 1 } }, 6)], [false, false, false, false], 'a Career match in play, a failed try, a stage sat out or passed: the player is past the first run, so a relaunch goes to Play');
   ok('the first-run match only for a fresh player');
 }
 { // the stash on the phone (src/progress/stash.ts): loaded once like the profile, and a damaged one is never saved over unasked
