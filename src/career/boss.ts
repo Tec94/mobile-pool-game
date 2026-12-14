@@ -18,8 +18,9 @@ import type { Sheet } from './sheet.ts';
 // cue = the boss's cue: its trick names the token, and the chapter reward builds it; power = the card's line for what
 // the dial does (40 characters at most); bent = the rule he plays under; clock = the player's clock; dial = the tier's
 // numbers he plays with over his style's; off = an offset on every think's rating (what a power that only helps him costs
-// back, set on the AI bench); blind = the further offset of a blind think; back = a take-back a rack.
-export interface Boss { cue: CueId; power: string; bent?: NonNullable<Sheet['bent']>; clock?: ClockDef; dial: Partial<Tier>; off?: number; blind?: number; back?: boolean }
+// back, set on the AI bench); blind = the further offset of a blind think; back = a take-back a rack. A boss with his
+// rule alone (Juno until her curve, ticket 22) has no power and no dial: no token, no Power row.
+export interface Boss { cue: CueId; power?: string; bent?: NonNullable<Sheet['bent']>; clock?: ClockDef; dial?: Partial<Tier>; off?: number; blind?: number; back?: boolean }
 // blind = the next think plays blind, until the AI's next strike; spent = the take-back is used this rack; early = it was
 // spent before two balls out; all = every rack before this one had it early (Mara's dare); hooked = the player left her
 // hooked at the start of a blind turn (Kit's dare, for the match).
@@ -49,15 +50,19 @@ export const hookedBlind = (w: Wits, was: State, s: State, B: Ball[], ids: numbe
 // The opponent's token (MatchHud.tsx Trick). Rafe: the cue's trick, lit while the shot the AI chose is a bank (kindOf:
 // 'bank', or 'bank2' off two cushions); kind = the AI's move in play; none = it has not chosen one. Kit: "Blind" (short: her plate
 // shares the row with the clock), lit while her next think plays blind. Mara: her take-back's pip, full while it is left, "Locked in" at two balls out.
+// null = a boss with no power.
 export function token(b: Boss, kind?: string, w = sharp(), s?: State) {
+  if (!b.power) return null;
   const name = CUES[b.cue].trick ?? CUES[b.cue].name;
   if (b.back) {
     return !backLeft(b, w) ? { text: '○', dim: true, label: `${name}: spent this rack` } : s && lockedIn(s) ? { text: 'Locked in', dim: false, label: `${name}: Locked in, two balls out` } : { text: '●', dim: false, label: `${name}: her first miss this rack is taken back` };
   }
-  if (b.dial.over) { const blind = thinkAt(b, 0, w) < thinkAt(b, 0, sharp()); return { text: 'Blind', dim: !blind, label: blind ? 'Blind: her next shot plays lower' : `Blind: lights after her ${name}` }; }
+  if (b.dial?.over) { const blind = thinkAt(b, 0, w) < thinkAt(b, 0, sharp()); return { text: 'Blind', dim: !blind, label: blind ? 'Blind: her next shot plays lower' : `Blind: lights after her ${name}` }; }
   const on = !!kind?.startsWith('bank');
   return { text: name, dim: !on, label: on ? `${name}: he lines up a bank` : `${name}: lights when he lines up a bank` };
 }
-// The note on the player's winning card: the rules write a rack lost by an 8 with no bank from the shooter's side, so a
-// bound boss who shot it straight is named instead (rules.ts judge: its note, held by the boss tests).
-export const winNote = (s: State, foe: string) => (s.winner === 0 && s.note.endsWith('went in without a bank.') ? `${foe} shot the 8 straight. The rack is yours.` : s.note);
+// The note on the player's winning card: the rules write a rack lost by an 8 with no bank, and the sheet one by an 8 in
+// another pocket than the last ball's, from the shooter's side, so a bound boss who lost it so is named instead (rules.ts
+// judge, sheet.ts ruled: their notes, held by the boss tests).
+export const winNote = (s: State, foe: string) => (s.winner !== 0 ? s.note : s.note.endsWith('went in without a bank.') ? `${foe} shot the 8 straight. The rack is yours.`
+  : s.note.endsWith('than the last ball\'s.') ? `${foe} put the 8 in the wrong pocket. The rack is yours.` : s.note);

@@ -5,6 +5,7 @@
 import type { Skia, SkCanvas, SkFont, SkPaint, SkRect, SkRuntimeEffect } from '@shopify/react-native-skia';
 import { type Ball, type Ev, HOLES, P, step } from '../physics/engine.ts';
 import { BALLS, C } from '../theme.ts';
+import { golden, hazards, type Mark } from '../career/run.ts';
 import { DIGITS } from './digits.ts';
 import { toScreen, type View } from './table.ts';
 
@@ -88,10 +89,11 @@ export function makeKit(api: typeof Skia): Kit {
 // A ball axis in view space: x right, y down, z towards the eye.
 const axis = (m: number[], i: number, land: boolean, k = 1) => (land ? [k * m[i], -k * m[3 + i], k * m[6 + i]] : [-k * m[3 + i], -k * m[i], k * m[6 + i]]);
 
-// grey = the balls a stage lists as hazards (run.ts Mark 'ball'): drawn grey, a stripe's band too.
-export function drawBalls(kit: Kit, canvas: SkCanvas, B: Ball[], ids: number[], look: Look, v: View, grey?: number[]) {
-  const { fill, line, ball, col, font } = kit, r = P.R * v.s, { land, calm } = v, dpr = v.dpr || 1;
-  const hue = (id: number) => (id === 0 ? C.white : grey?.includes(id) ? C.hazard : BALLS[(id - 1) % 8]);
+// marks = a stage's (run.ts Mark 'ball'): a hazard is drawn grey, a stripe's band too; the gold ball gold, in a gold ring;
+// a fuse as its number on a dark badge at the ball's upper right (red at its last shot).
+export function drawBalls(kit: Kit, canvas: SkCanvas, B: Ball[], ids: number[], look: Look, v: View, marks?: Mark[]) {
+  const { fill, line, ball, col, font } = kit, r = P.R * v.s, { land, calm } = v, dpr = v.dpr || 1, grey = marks && hazards(marks), gold = marks && golden(marks);
+  const hue = (id: number) => (id === 0 ? C.white : grey?.includes(id) ? C.hazard : gold?.includes(id) ? C.gold : BALLS[(id - 1) % 8]);
   const circle = (x: number, y: number, rad: number, hex: string, a: number) => { fill.setColor(col(hex)); fill.setAlphaf(a); canvas.drawCircle(x, y, rad, fill); };
   const stroke = (hex: string, a: number, w: number) => { line.setColor(col(hex)); line.setAlphaf(a); line.setStrokeWidth(w); return line; };
   const lift = (z: number) => 1 + 2.5 * z; // a ball in the air is drawn larger: 10 cm up = 25%
@@ -137,6 +139,14 @@ export function drawBalls(kit: Kit, canvas: SkCanvas, B: Ball[], ids: number[], 
   const order = B.map((_, i) => i).filter(i => B[i].on).sort((a, b) => (B[a].z || 0) - (B[b].z || 0));
   for (const i of order) { const b = B[i], p = toScreen(v, b.x, b.y); shadow(p.x, p.y, b.z || 0); }
   for (const i of order) { const b = B[i], p = toScreen(v, b.x, b.y); sphere(i, p.x, p.y, r * lift(b.z || 0), 1); }
+  for (const m of marks ?? []) { // Fuse Balls: the shots left on each ball's fuse
+    if (m.t !== 'ball' || m.fuse === undefined || !font) continue;
+    const i = ids.indexOf(m.id); if (i < 0 || !B[i].on) continue;
+    const p = toScreen(v, B[i].x, B[i].y), x = p.x + 0.9 * r, y = p.y - 0.9 * r, txt = String(m.fuse), ink = font.measureText(txt), k = 0.7 * r / Math.max(1, ink.height);
+    circle(x, y, 0.72 * r, m.fuse <= 1 ? C.warn : C.ink, 0.95); canvas.drawCircle(x, y, 0.72 * r, stroke(C.chalk, 0.8, Math.max(1, 0.08 * r)));
+    canvas.save(); canvas.translate(x, y); canvas.scale(k, k); fill.setColor(col(C.chalk)); fill.setAlphaf(1); canvas.drawText(txt, -ink.x - ink.width / 2, -ink.y - ink.height / 2, fill, font); canvas.restore();
+  }
+  for (const i of order) if (gold?.includes(ids[i])) { const b = B[i], p = toScreen(v, b.x, b.y); canvas.drawCircle(p.x, p.y, 1.45 * r * lift(b.z || 0), stroke(C.gold, 0.9, Math.max(1.5, 0.16 * r))); } // Golden Ball: a gold ring, so the gold reads apart from a yellow 1
   for (const f of look.fx) if (f.t === 'off') { // carries on over the rail on its arc and fades as it leaves
     const s = f.age / 1000, t = f.age / OFF, z = Math.max(0, f.z + f.vz * s - P.g * s * s / 2), p = toScreen(v, f.x + f.vx * s, f.y + f.vy * s), a = 1 - t * t;
     shadow(p.x, p.y, z, a);

@@ -165,6 +165,24 @@ test('On the Clock, 9-ball: the theme is no foul by the player (a time out is on
   assert.strictEqual(stage('hall-3').goals[2], `Win, Cal pots ${m} or fewer`, 'the card says the margin');
 });
 
+test('Closing Time\'s stars: the 8 that wins in the player\'s last ball\'s pocket (the sheet\'s memo), and a win without a miss (the ledger)', () => {
+  const play = stage('club-3').play;
+  const end = ({ turn = 0, pocket = 0, last = 0, misses = 0 } = {}) => ({ ...table(0, []), rules: { solids: 0, turn }, rec: { first: 8, pots: [{ id: 8, pocket }], cush: [] }, memo: { fouls: [0, 0], last: [last, -1] }, ledger: { shots: { xp: 9, coins: 4 }, fouls: 0, ...(misses && { misses }) } });
+  assert.strictEqual(stageResult(play, 1, [1, 0], end()), 7, 'the 8 in pocket 0, where the player\'s last ball went, and no miss: all three');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ pocket: 3 })), 5, 'the 8 in another pocket: no theme');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ misses: 1 })), 3, 'a miss on the way: the theme, not the third star');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ turn: 1, misses: 1 })), 1, 'won on Arlo\'s shot (his 8 on a foul): no theme, and the player missed');
+  assert.strictEqual(stageResult(play, 1, [1, 0], { ...end(), memo: undefined }), 5, 'no memo: no theme');
+  assert.strictEqual(stageResult(play, 1, [0, 1], end()), 0, 'the rack lost: no star');
+});
+
+test('Juno\'s stars: the pass, her dare (the player hooked her twice in one rack, the ledger\'s hooks) and no rack lost', () => {
+  const play = stage('club-10').play, end = (most = 0, fouls = 0) => ({ ...table(0, []), rules: { solids: 0, turn: 0 }, rec: null, ledger: { shots: { xp: 9, coins: 4 }, fouls, ...(most && { hooks: [0, most] }) } });
+  assert.deepStrictEqual([stageResult(play, 2, [2, 0], end(2)), stageResult(play, 2, [2, 1], end(3)), stageResult(play, 2, [2, 0], end(1)), stageResult(play, 2, [2, 1], end()), stageResult(play, 2, [1, 2], end(2))], [7, 3, 5, 1, 0],
+    'twice in a rack and no rack lost: all three; once in a rack: no dare; a rack lost: no third star; the match lost: none');
+  assert.strictEqual(stageResult(play, 2, [2, 0], end(0, 3)), 5, 'fouls do not touch her stars');
+});
+
 test('a boss try: the pass, the dare (the player banks the 8 that wins) and no foul by the player (a longer race: no rack lost)', () => {
   const play = stage('garage-10').play, BANK = [[8, 1, 1]], STRAIGHT = [[8, 4, 1]]; // the 8 off cushion 1 into pocket 2, or down cushion 4, which ends at pocket 2
   const end = ({ turn = 0, cush = BANK, fouls = 0, pots = [{ id: 8, pocket: 2 }] } = {}) => ({ ...table(0, []), rules: { solids: 0, turn }, rec: { first: 8, pots, cush }, ledger: { shots: { xp: 9, coins: 4 }, fouls } });

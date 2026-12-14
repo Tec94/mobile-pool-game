@@ -5,7 +5,7 @@ import { afterSoft, auraLine, brakeAt, brakeLine, flukeLine, gold, maxLine, newB
 import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
 import { CUE_IDS, CUES, cueRack, specLine, specs, stick } from './cues.ts';
 import { readdirSync, readFileSync } from 'node:fs';
-import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, online, timedOut, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
+import { hustler, matchFeats, matchPay, newLedger, noteHook, noteShot, NOT_RUN, online, timedOut, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { masteryLevel, maxStats, nextPick, readMastery } from './mastery.ts';
 import { cueStats } from './levels.ts';
 import { readStash } from './stash.ts';
@@ -230,11 +230,31 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   ok('old cues are handed over or refunded');
 }
 
+{ // the ledger counts the player's misses, from the ruling: a shot that passes the turn (a miss, a safety, a foul) or
+  // loses the rack (Closing Time's third star: a win without one, career/progress.ts stageResult)
+  const l = newLedger(), shot = run => ({ pay: { xp: 0, coins: 0 }, run, own: 0 });
+  noteShot(l, shot(1), false); noteShot(l, shot(2), false);
+  eq(l.misses ?? 0, 0, 'two pots that keep the turn: no miss');
+  noteShot(l, shot(0), false); eq(l.misses ?? 0, 0, 'a pot with the Seer\'s eye open: no run, but the turn is kept, so no miss');
+  noteShot(l, shot(0), false, false, false, false, true); eq(l.misses, 1, 'a miss: the turn passes');
+  noteShot(l, shot(0), true, false, false, false, true); eq(l.misses, 2, 'a foul');
+  noteShot(l, shot(3), false, false, false, true); eq(l.misses, 3, 'a pot that lost the rack (the 8 in the wrong pocket)');
+  ok('the ledger counts the player\'s misses');
+}
+{ // the ledger counts the opponent left hooked at the start of its turn: this rack's, and the most in one rack (a boss's dare)
+  const l = newLedger();
+  noteHook(l); eq(l.hooks, [1, 1], 'once');
+  rackOver(l, true, false); eq(l.hooks, [0, 1], 'a new rack counts from none, the most is kept');
+  noteHook(l); noteHook(l); eq(l.hooks, [2, 2], 'twice in the second rack');
+  rackOver(l, false, false); noteHook(l); eq(l.hooks, [1, 2], 'once in the third: the most stays two');
+  ok('the ledger counts the hooks the player leaves, by rack');
+}
+
 { // a quick match's ledger: shots add up, fouls and own balls feed matchPay, Fresh Chalk pays the match pay again
   const l = newLedger();
   noteShot(l, { pay: { xp: 10, coins: 5 }, run: 1, own: 1 }, false);
-  noteShot(l, { pay: { xp: 4, coins: 2 }, run: 0, own: 0 }, true);
-  eq(l, { shots: { xp: 14, coins: 7 }, run: 0, fouls: 1, own: 1 }, 'two shots: pay summed, the run is the last, a foul counted');
+  noteShot(l, { pay: { xp: 4, coins: 2 }, run: 0, own: 0 }, true, false, false, false, true); // a foul: the turn passes
+  eq(l, { shots: { xp: 14, coins: 7 }, run: 0, fouls: 1, own: 1, misses: 1 }, 'two shots: pay summed, the run is the last, a foul counted, and a miss');
   const m = matchPay({ tier: 2, won: true, fouls: 1, ownPotted: 1 });
   eq(settle(l, { tier: 2, won: true, early: false }), { match: m, shots: { xp: 14, coins: 7 }, chalk: null, total: { xp: m.xp + 14, coins: m.coins + 7 } }, 'no chalk: match + shots');
   const twice = settle(l, { tier: 2, won: true, early: false }, (won, p) => (won ? p : { xp: 0, coins: 0 }));

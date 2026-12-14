@@ -72,7 +72,9 @@ export const online = (friend: boolean, foe = 0, stakes = 1) => ({ tier: 3, tour
 
 // A quick match's pay so far: what the human's shots earned, the run of pots this visit, and the fouls and own balls
 // potted that matchPay reads at the end. noteShot adds a shot the rules have judged (potPay in src/ai/turn.ts).
-// brk = the racks won on the player's own break shot (not in a ledger saved before it was counted).
+// brk = the racks won on the player's own break shot (not in a ledger saved before it was counted). misses = the player's
+// shots whose ruling passed the turn or lost the rack (a Career stage's win without a miss, career/progress.ts stageResult);
+// hooks = the opponent hooked, this rack and the most in one rack (noteHook).
 // For the feats (profile.ts FEATS), which the match counts and its end saves: feats = the counts so far; turn = the
 // player's own balls potted this turn; pairs = the 6 and the 7 potted in one turn this rack, counted when the rack
 // ends and not when the player's own shot loses it (or the pair and then the 8 on a foul is a loop); behind = this
@@ -87,15 +89,20 @@ export const online = (friend: boolean, foe = 0, stakes = 1) => ({ tier: 3, tour
 // npm run bench:masters 300 <game> <rating> (2026-11-24, at b3d4209), the AI at that rating against the Masters: racks won
 // 9-ball rating 1 3.0%, rating 3 5.0%, 8-ball rating 3 2.7%; x10 wins (its own shot ran the rack out) 9-ball 1 and 6 of
 // 300, 8-ball 5; on 2 balls potted or fewer 9-ball 1 and 1, 8-ball 0.
-export interface Ledger { shots: Pay; run: number; fouls: number; own: number; theirs?: number; brk?: number; feats?: Partial<Record<FeatId, number>>; turn?: { ids: number[]; hot?: boolean; pair?: boolean }; pairs?: number; behind?: boolean; down?: boolean; held?: Pay; aura?: Aura; lucky?: boolean }
+export interface Ledger { shots: Pay; run: number; fouls: number; own: number; theirs?: number; misses?: number; hooks?: [number, number]; brk?: number; feats?: Partial<Record<FeatId, number>>; turn?: { ids: number[]; hot?: boolean; pair?: boolean }; pairs?: number; behind?: boolean; down?: boolean; held?: Pay; aura?: Aura; lucky?: boolean }
 export interface Aura { run: number; owed: boolean }
 export const newLedger = (): Ledger => ({ shots: { xp: 0, coins: 0 }, run: 0, fouls: 0, own: 0 });
+// The opponent left hooked at the start of its turn (rules.ts hooked, GameScreen.tsx apply): hooks = this rack's count and
+// the most in one rack (Juno's dare, career/progress.ts stageResult). A new array: a match picked up shares the saved one.
+export const noteHook = (l: Ledger) => { const [now, most] = l.hooks ?? [0, 0]; l.hooks = [now + 1, Math.max(most, now + 1)]; };
 const count = (l: Ledger, id: FeatId, n = 1) => { if (n) (l.feats ??= {})[id] = (l.feats[id] ?? 0) + n; };
 // p = what potPay gave: feats = the feats its pots count for; mine = the player's own balls potted to keep the turn
-// (none on the break); cut = the rank cut of a held pay (Vs.cut). hard = the opponent is Hustler or harder; lost = this shot lost the rack.
-export function noteShot(l: Ledger, p: { pay: Pay; run: number; own: number; feats?: FeatId[]; mine?: number[]; held?: boolean; cut?: number }, foul: boolean, brkWin = false, hard = false, lost = false) {
+// (none on the break); cut = the rank cut of a held pay (Vs.cut). hard = the opponent is Hustler or harder; lost = this shot lost the rack;
+// passed = the ruling passed the turn (the run says nothing with the Seer's eye open: its pot keeps the turn at run 0).
+export function noteShot(l: Ledger, p: { pay: Pay; run: number; own: number; feats?: FeatId[]; mine?: number[]; held?: boolean; cut?: number }, foul: boolean, brkWin = false, hard = false, lost = false, passed = false) {
   const to = p.held ? l.held ??= { xp: 0, coins: 0 } : l.shots;
   to.xp += p.pay.xp; to.coins += p.pay.coins; l.run = p.run; l.own += p.own; l.fouls += +foul;
+  if (passed || lost) l.misses = (l.misses ?? 0) + 1; // the visit ended (a miss, a safety, a foul) or the rack was lost
   if (brkWin) l.brk = (l.brk ?? 0) + 1;
   for (const f of p.feats ?? []) count(l, f);
   const t = l.turn ??= { ids: [] }; t.ids.push(...(p.mine ?? []));
@@ -114,7 +121,7 @@ export function rackOver(l: Ledger, won: boolean, hard: boolean, ran = true) {
   count(l, 'thirteen', l.pairs ?? 0);
   if (l.held) { l.shots.xp += l.held.xp; l.shots.coins += l.held.coins; delete l.held; }
   if (won && hard && l.behind) count(l, 'lives');
-  l.pairs = 0; l.behind = false; delete l.turn; l.run = 0;
+  l.pairs = 0; l.behind = false; delete l.turn; l.run = 0; if (l.hooks) l.hooks = [0, l.hooks[1]];
 }
 // The feats of a finished match: what its shots and racks counted, and what the result counts. A win on the break
 // alone (settle's note) counts for none. Living Legend: a win against Legend, or a Rival rated 6.0 or more. Giant

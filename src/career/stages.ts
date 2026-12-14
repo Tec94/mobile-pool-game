@@ -1,6 +1,7 @@
 // The Career's stages (SPEC "Stage definition", "Stage table"): what the designer owns. A stage's rating, minutes, race
 // and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
-// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; the run formats of chapters 2 and 4: #325).
+// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; the run formats of chapters 2 and 4: #325;
+// Closing Time and Juno: #327).
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { NINE_MARGIN, place } from './progress.ts';
@@ -14,10 +15,13 @@ import type { TellId } from './tells.ts';
 // mood = a reactive opponent's mood and its sizes (mood.ts), set on the AI bench (src/ai/mood.calib.mjs).
 export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: TellId; say: string }
 // A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank;
-// 'clean' = no foul), or a boss's dare ('bank8' = the player banked the 8 that won; 'hookBlind', 'spendEarly': progress.ts dared). spots = a Getting Weight stage's three sheets (full spot,
+// 'clean' = no foul) or the sheet's memo ('last' = the player's 8 that won went in its last ball's pocket), or a boss's
+// dare ('bank8' = the player banked the 8 that won; 'hook2' = the player hooked the boss twice in one rack, from the
+// ledger; 'hookBlind', 'spendEarly': progress.ts dared); star3 = a third star of the stage's own in place of the margin
+// ('nomiss' = no miss by the player, from the ledger). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
-// the player's cue on loan). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'clean' | 'bank8' | 'hookBlind' | 'spendEarly'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
+// the player's cue on loan; Closing Time: its set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'clean' | 'bank8' | 'last' | 'hook2' | 'hookBlind' | 'spendEarly'; star3?: 'nomiss'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -71,6 +75,29 @@ export const STAGES: StageDef[] = [
   { id: 'bar-10', type: 'boss', name: 'Kit', line: '20 s a shot. A time out is a foul.', goals: ['Win', 'Dare: hook her Blind', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Kit', style: 'gun', tell: 'gun', say: 'When she\'s Blind, leave her long.' }, star2: 'hookBlind',
       boss: { cue: 'ram', power: 'Past full power, then a blind shot.', clock: { shot: 20 }, dial: { over: 1.2 }, off: -0.2, blind: 2 } } },
+  // Chapter 3 (#326, #327): played from the dev stage list only until club-1 is built; club-1 holds the rest locked.
+  // High Run: fifteen balls laid by the seed, each shot called with the match's call (the call ring); three misses
+  // (lives). The score is the longest run (career.stars.meaning.solo: the misses ask no star). Targets from the SPEC table.
+  { id: 'club-2', type: 'solo', name: 'High Run', line: 'Call each pot. Wrong pocket ends the run, not a miss. 3 misses.', goals: ['6 in a row', '8 in a row', '10 in a row'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'high', lives: 3, marks: [], targets: [6, 8, 10] } },
+  // A set start (sheet.from, from.ts): Arlo is on the 8, the player on three and the 8, and shoots. It plays no bent rule:
+  // the theme is the chapter's (the 8 in your last ball's pocket), the third star a win without a miss.
+  { id: 'club-3', type: 'match', name: 'Closing Time', line: 'Arlo needs the 8. You need three and the 8. Your shot.', goals: ['Win', '8 in your last ball\'s pocket', 'Win without a miss'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Arlo', style: 'banker', tell: 'banker', say: 'Miss once and he banks the 8.' }, star2: 'last', star3: 'nomiss',
+      sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', from: 'closing-time' } } },
+  // Six for Six: six balls laid by the seed, one for each pocket; a count (fewer better, career.stars.meaning.solo's
+  // sense with the arcade's lines): twelve shots, one left for star 2, eight for star 3 (SPEC table).
+  { id: 'club-4', type: 'arcade', name: 'Six for Six', line: 'One ball in each pocket. A used pocket closes. Twelve shots.', goals: ['Clear in 12 shots', 'Clear with a shot left', 'Clear in 8 shots'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'six', marks: [], targets: [12, 11, 8] } },
+  // Golden Ball: seven balls laid by the seed, the 1 gold (so no other yellow ball reads as gold), three lives; a miss
+  // costs a life, as Lit Pocket's. Targets are first values: every ball potted (7) passes, the gold last (6 + 5) is 11.
+  { id: 'club-8', type: 'arcade', name: 'Golden Ball', line: 'The gold scores 5, but only last. Miss or scratch: lose a life.', goals: ['Reach 7', '7 and a life left', '11, no life lost'],
+    play: { kind: 'run', table: { rack: 7 }, rule: 'gold', lives: 3, marks: [{ t: 'ball', id: 1, tone: 'gold' }], targets: [7, 7, 11] } },
+  // Juno with her rule alone (SPEC "Boss sheets", ticket 22): no power and no dial until her curve ships, so her card
+  // names none. Her dare and third star as the stage table has them.
+  { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: two hooks in a rack', 'No rack lost'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Juno', style: 'spin', tell: 'spin', say: 'Pick your last ball for the 8.' }, star2: 'hook2',
+      boss: { cue: 'coil', bent: { rule: 'lastPocket', binds: 'both' } } } },
   // On the Clock: a plain 9-ball match against a gun, 90 seconds of aiming a rack on the player (clock.ts bank).
   { id: 'hall-3', type: 'match', name: 'On the Clock', line: '9-ball. A 90 s aiming bank a rack. A time out is a foul.', goals: ['Win', 'Win with no foul', `Win, Cal pots ${NINE_MARGIN} or fewer`],
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Cal', style: 'gun', tell: 'gun', say: 'Leave him long.' }, star2: 'clean', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', clock: { bank: 90 } } } },
@@ -82,6 +109,21 @@ export const STAGES: StageDef[] = [
   // life, as Lit Pocket's. Targets are first values: the six others.
   { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
+  // Chapter 5 (#326): played from the dev stage list only until floor-1 is built; floor-1 holds the rest locked.
+  // Ghost with a Safety (named Safety Ghost: the SPEC's name is cut on the HUD plate and the 667x375 card): The Ghost on two tight racks of seven,
+  // and a dry shot that hides the lowest ball from the cue ball keeps the rack with the ball in hand (run.ts safety; the
+  // lowest, as 9-ball's first ball, as with every ball legal the nearest is always in view). Targets are first values.
+  { id: 'floor-2', type: 'solo', name: 'Safety Ghost', line: 'Two racks of 7. A miss ends a rack unless the lowest is hidden.', goals: ['8 balls', '11 balls', '14 balls'],
+    play: { kind: 'run', table: { rack: 7, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [8, 11, 14] } },
+  // Run It Up: fifteen balls laid by the seed (not racked: a break would pay its pots by luck, and the order is planned
+  // from the first shot), sixteen shots, no lives. Targets are first values: ten pots in rows of two or three with a few
+  // lowest balls make 25; a row of eight in number order (72) clears 60.
+  { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
+    play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
+  // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
+  // or a foul costs a life; a miss does not, as the fuses are the pressure. Targets are first values: four of six pass.
+  { id: 'floor-8', type: 'arcade', name: 'Fuse Balls', line: 'Fuses fall per shot. At 0, or scratch: lose a life. Miss: free.', goals: ['Reach 4', '4 and a life left', '6, no life lost'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'fuse', lives: 3, marks: [4, 5, 6, 8, 10, 12].map((fuse, i) => ({ t: 'ball' as const, id: i + 1, fuse })), targets: [4, 4, 6] } },
   // Chapter 5 (#328). Take back: her first turn-ending miss a rack is taken back and played again two tiers lower, and
   // she plays 0.5 under her rating to pay for it. The player's clock: 30 seconds a shot, one extension a rack (src/ai/mara.calib.mjs:
   // MARACAL; 100 racks: 53.0% with it to the plain tier's 48.0%).

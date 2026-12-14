@@ -62,6 +62,25 @@ test('Rafe: the boss of stage 10, a Banker bound to bank the 8, racing the gener
   assert.ok(st.play.boss.power.length <= 40, 'the power line fits the card');
 });
 
+test('Closing Time: Arlo, a banker, from a set table; the chapter\'s theme and a win without a miss', () => {
+  const st = stage('club-3'), data = CAREER.chapters[2].stages[2];
+  assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first], ['match', 2, 2, 'Closing Time', 'Arlo', 'banker', 'banker', data.rating, data.race, data.first]);
+  assert.strictEqual(st.line, 'Arlo needs the 8. You need three and the 8. Your shot.');
+  assert.deepStrictEqual([st.play.game, st.play.star2, st.play.star3], [8, 'last', 'nomiss']);
+  assert.deepStrictEqual(sheetOf(st), { sides: [{ race: st.race }, { race: st.race }], breaks: 'alternate', from: 'closing-time' }, 'a plain sheet with its set start: no bent rule');
+  assert.deepStrictEqual(st.goals, ['Win', '8 in your last ball\'s pocket', 'Win without a miss']);
+});
+
+test('Juno: the boss of chapter 3 with her rule alone, last pocket for both, on the Coil, and no power named', () => {
+  const st = stage('club-10'), data = CAREER.chapters[2].stages[9], b = st.play.boss;
+  assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first, st.reward], ['boss', 2, 9, 'Juno', 'Juno', 'spin', 'spin', data.rating, data.race, data.first, true]);
+  assert.strictEqual(st.line, 'Last pocket: the 8 goes where your last ball went.');
+  assert.deepStrictEqual(sheetOf(st), { sides: [{ race: st.race }, { race: st.race }], breaks: 'alternate', bent: { rule: 'lastPocket', binds: 'both' } }, 'the 8 in the last ball\'s pocket, for both');
+  assert.deepStrictEqual([b.cue, b.power, b.dial], ['coil', undefined, undefined], 'her cue, and no power: the curve is its own ticket, never faked (SPEC Boss sheets)');
+  assert.ok(CAREER.chapters[2].reward.some(d => d.kind === 'piece' && d.id === b.cue), 'the chapter reward is her cue\'s pieces');
+  assert.deepStrictEqual([st.play.star2, st.goals], ['hook2', ['Win', 'Dare: two hooks in a rack', 'No rack lost']], 'her dare and the third star as the stage table prints them');
+});
+
 test('Getting Weight: Cole, a gun, at three spots of race and break only', () => {
   const w = stage('garage-7'), data = CAREER.chapters[0].stages[6];
   assert.deepStrictEqual([w.type, w.n, w.play.foe.name, w.play.foe.style, w.rating, w.first], ['weight', 6, 'Cole', 'gun', data.rating, data.first]);
@@ -105,10 +124,14 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
   for (const s of STAGES.filter(s => s.play.kind === 'run')) {
     const t = s.play.targets, st = stage(s.id);
     if (s.play.rule === 'lit') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
-    else if (s.play.rule === 'count') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
+    else if (s.play.rule === 'count' || s.play.rule === 'six') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
     else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
     else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
     else if (s.play.rule === 'hazard') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack - s.play.marks.length, `${s.id}: the targets climb, and the balls not grey reach them`);
+    else if (s.play.rule === 'gold') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack + 4, `${s.id}: the targets climb, and every ball with the gold last reaches them`);
+    else if (s.play.rule === 'runup') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1), `${s.id}: the targets climb, and the rack in one row, each the lowest, reaches them`);
+    else if (s.play.rule === 'fuse') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack, `${s.id}: the targets climb, and every ball reaches them`);
+    else if (s.play.rule === 'high') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack, `${s.id}: the runs climb, and the whole rack in one run reaches them`);
     else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
     assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
@@ -155,7 +178,7 @@ test('The Ghost: chapter 2\'s solo, two tight racks of four to break, its rack s
   assert.ok(st.line.includes('Run the four') && st.line.includes('Two racks'), 'the line names the rack size and count');
 });
 
-test('the run stages of chapters 2 and 4 open to no player yet: each stage 1 before them is not built (#330, #331)', () => {
+test('the run stages of chapters 2 to 5 open to no player yet: each stage 1 before them is not built (#330, #331)', () => {
   const all = { stars: Object.fromEntries(STAGES.filter(s => place(s.id).c === 0).map(s => [s.id, 7])), fails: {}, out: [] };
   for (const s of STAGES.filter(s => place(s.id).c > 0)) {
     const { c, n } = place(s.id);
@@ -183,10 +206,10 @@ test('Hazard Balls: chapter 4\'s arcade, three lives, its hazards grey balls of 
   assert.ok(grey.length >= 1 && grey.every(m => m.t === 'ball' && m.tone === 'grey' && m.id >= 1 && m.id <= st.play.table.rack), 'grey ball marks, each a ball of the rack');
 });
 
-test('Hot Felt and Hazard Balls: the line says that a miss costs a life, and fits the card and the banner', () => {
-  for (const id of ['bar-8', 'hall-8']) {
+test('Hot Felt, Hazard Balls and Golden Ball: the line says that a miss costs a life, and fits the card and the banner', () => {
+  for (const id of ['bar-8', 'hall-8', 'club-8']) {
     const { line } = stage(id);
-    assert.ok(/a miss: lose a life/.test(line), `${id}: the line names the miss rule (run.ts step)`);
+    assert.ok(/miss(?: or scratch)?: lose a life/i.test(line), `${id}: the line names the miss rule (run.ts step)`);
     assert.ok(line.length <= 64, `${id}: the line fits the stage panel's four lines at 667x375 (QA 325 qa2: 79 and 85 were cut) (${line.length})`);
   }
 });
@@ -220,4 +243,47 @@ test('Kit and Mara: bosses of chapters 2 and 5, their cues the economy\'s and th
     assert.ok(st.play.boss.power.length <= 40 && !st.play.boss.bent, `${id}: a short power; her rule is the clock, no bent rule`);
     assert.strictEqual(st.goals[2], 'No rack lost', `${id}: a race to ${st.race}: the third star is no rack lost`);
   }
+});
+
+test('High Run: chapter 3\'s solo, fifteen balls laid by the seed, three misses, runs of 6, 8 and 10', () => {
+  const st = stage('club-2');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 2, 1, 'high', { rack: 15 }, 3, [6, 8, 10]]);
+  assert.ok(/call/i.test(st.line) && /miss/.test(st.line), 'the line says each shot is called, and what a miss costs');
+  assert.ok(/Wrong pocket ends the run, not a miss/.test(st.line), 'the line says a pot in another pocket ends the run and costs no miss (run.ts step)');
+});
+
+test('Six for Six: chapter 3\'s arcade, six balls laid by the seed, no lives, a count of twelve shots', () => {
+  const st = stage('club-4');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 2, 3, 'six', { rack: 6 }, undefined, [12, 11, 8]]);
+});
+
+test('Golden Ball: chapter 3\'s arcade, seven balls laid by the seed, one of them gold, three lives', () => {
+  const st = stage('club-8');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 2, 7, 'gold', { rack: 7 }, 3, [7, 7, 11]]);
+  const gold = st.play.marks.filter(m => m.t === 'ball' && m.tone === 'gold');
+  assert.ok(gold.length === 1 && gold[0].id >= 1 && gold[0].id <= 7, 'one gold ball, a ball of the rack');
+});
+
+test('Ghost with a Safety: chapter 5\'s solo, The Ghost with its safety, two tight racks of seven', () => {
+  const st = stage('floor-2');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 4, 1, 'ghost', { rack: 7, racked: true, racks: 2, safety: true }, undefined, [8, 11, 14]]);
+  assert.ok(/miss ends a rack/.test(st.line) && /lowest is hidden/.test(st.line), 'the line says a miss ends a rack, and the safety: the lowest hidden');
+});
+
+test('Run It Up: chapter 5\'s arcade, fifteen balls laid by the seed, sixteen shots, no lives', () => {
+  const st = stage('floor-4');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 4, 3, 'runup', { rack: 15, shots: 16 }, undefined, [25, 40, 60]]);
+  assert.ok(/pays 1 \+ your row/.test(st.line) && /lowest pays double/.test(st.line), 'the line gives the pay: run.ts bonus()');
+});
+
+test('Fuse Balls: chapter 5\'s arcade, six balls laid by the seed, a fuse on each as stage data, three lives', () => {
+  const st = stage('floor-8');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 4, 7, 'fuse', { rack: 6 }, 3, [4, 4, 6]]);
+  assert.deepStrictEqual(st.play.marks.map(m => [m.t, m.id]), [1, 2, 3, 4, 5, 6].map(id => ['ball', id]), 'a fuse on each ball of the rack');
+  assert.ok(st.play.marks.every(m => m.fuse >= 1), 'each fuse a shot or more');
+  assert.ok(/scratch: lose a life/.test(st.line) && /Miss: free/.test(st.line), 'the line says a scratch costs a life and a miss does not (run.ts step)');
+});
+
+test('the six formats of #326: each line fits the stage panel at 667x375 (QA 325: lines over 64 were cut)', () => {
+  for (const id of ['club-2', 'club-4', 'club-8', 'floor-2', 'floor-4', 'floor-8']) assert.ok(stage(id).line.length <= 63, `${id} (${stage(id).line.length})`);
 });

@@ -23,10 +23,12 @@ export const stageHud = (land: boolean) => (land ? 56 : 92);
 
 // hud = Hot Felt's flag (the next pot doubles: a gold ×2 chip), Bank the Run's run (on its Bank key), the plate's line, the score's word (for 1, and for more), the lives of the stage (0: no chip), and the shots chip's number and word
 // (useCareerRun.ts hud).
-export type Hud = { flag?: string; run?: number; sub: string; unit: readonly [string, string]; lives: number; shots: readonly [number, string] };
+// bonus = Run It Up's bonus for the next pot, as run.ts bonus() pays it: a chip of the pay and the ball that pays double.
+// misses = the lives are misses (High Run): the chip says so.
+export type Hud = { flag?: string; run?: number; bonus?: { next: number; low: number }; sub: string; unit: readonly [string, string]; lives: number; misses?: boolean; shots: readonly [number, string] };
 const word = (n: number, unit: Hud['unit']) => unit[n === 1 ? 0 : 1];
 // bank = Bank the Run's Bank key (none between shots without a run, or while one rolls: the key is shown off).
-export function StageHud({ name, hud: { flag, run: worth, sub, unit, lives, shots }, run, line, say, pause, end, bank }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void; bank?: () => void }) {
+export function StageHud({ name, hud: { flag, run: worth, bonus, sub, unit, lives, misses, shots }, run, line, say, pause, end, bank }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void; bank?: () => void }) {
   const { land, pad } = useFrame();
   const banner = (
     <Slab paint={DARK} lip={3} radius={3} style={styles.flex} face={styles.bannerFace}>
@@ -47,14 +49,18 @@ export function StageHud({ name, hud: { flag, run: worth, sub, unit, lives, shot
         </Slab>
         <Txt accessibilityLiveRegion="polite" accessibilityLabel={`${run.score} ${word(run.score, unit)}`} style={styles.score}>{run.score}</Txt>
         {land ? banner : <View style={styles.flex} />}
-        {lives > 0 && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${run.lives} of ${lives} lives`}>
+        {lives > 0 && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${run.lives} of ${lives} ${misses ? 'misses left' : 'lives'}`}>
           <View style={styles.pips}>{Array.from({ length: lives }, (_, i) => <View key={i} style={[styles.pip, i >= run.lives && styles.lost]} />)}</View>
-          <Txt style={styles.chipText}>{`${run.lives} ${run.lives === 1 ? 'life' : 'lives'}`}</Txt>
+          <Txt style={styles.chipText}>{`${run.lives} ${misses ? (run.lives === 1 ? 'miss' : 'misses') : run.lives === 1 ? 'life' : 'lives'}`}</Txt>
         </Slab>}
-        <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${shots[0]} ${shots[1] === 'left' ? 'shots left' : shots[1]}`}>
+        <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${shots[0]} ${shots[1] === 'left' ? `${shots[0] === 1 ? 'shot' : 'shots'} left` : shots[1]}`}>
           <Txt style={styles.chipNum}>{shots[0]}</Txt>
           <Txt style={styles.chipText}>{shots[1]}</Txt>
         </Slab>
+        {bonus && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`The next pot pays ${bonus.next}; the ${bonus.low} pays double`}>
+          <Txt style={[styles.chipNum, styles.gold]}>{`+${bonus.next}`}</Txt>
+          <Txt style={styles.chipText}>{`the ${bonus.low} ×2`}</Txt>
+        </Slab>}
         {!!flag && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`Doubled: the ${flag}`}>
           <Txt style={[styles.chipNum, styles.gold]}>×2</Txt>
           <Txt style={styles.chipText}>{flag}</Txt>

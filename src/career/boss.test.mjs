@@ -11,6 +11,7 @@ import { hooked, judge, newGame, newRec, record } from '../rules/rules.ts';
 import { hookedBlind, kept, nextRack, sharp, struck, takesBack, thinkAt, token, tookBack, winNote, witsOf } from './boss.ts';
 import { stageResult } from './progress.ts';
 import { fresh, plain, ruled } from './sheet.ts';
+import { sheetOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 // The cue ball's line error on a shot (rad): the aim's scatter and the side tip's squirt (aim.ts aimSd, aiShot's strike).
@@ -141,4 +142,12 @@ test('Mara\'s dare: in every rack she spends the take-back before she is two bal
   assert.strictEqual(out(sharp()), 5, 'never spent');
   assert.deepStrictEqual(witsOf(JSON.parse(JSON.stringify(late))), late, 'saved with the match');
   assert.deepStrictEqual(witsOf({ blind: 'x' }), sharp(), 'a bad save: a new rack\'s state');
+});
+
+test('Juno, her rule alone: no token on the HUD, and her 8 in the wrong pocket names her on the player\'s winning card', () => {
+  const st = stage('club-10'), b = st.play.boss, rec = (first, pots = []) => ({ ...newRec(), first, pots: pots.map(([id, pocket]) => ({ id, pocket })), railAfter: true, crossed: true });
+  assert.deepStrictEqual([token(b, 'bank'), token(b)], [null, null], 'no power: no token, lit or dim');
+  const s = { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [8], turn: 1, call: 2 }; // Juno (stripes) on the 8, her last ball in pocket 5
+  const lost = ruled(sheetOf(st), { fouls: [0, 0], last: [3, 5] }, s, rec(8, [[8, 2]])).s, note = winNote(lost, 'Juno');
+  assert.deepStrictEqual([lost.winner, note], [0, 'Juno put the 8 in the wrong pocket. The rack is yours.']);
 });
