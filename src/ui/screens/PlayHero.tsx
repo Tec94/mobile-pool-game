@@ -58,6 +58,8 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   const lines = room >= (rp ? 150 : 170) * fs, card = rp ? 0 : 86 * fs, spare = room - (lines ? 62 * fs : 0);
   const pic = rp ? Math.max(0, Math.min(0.45 * mid.w, (spare - (loan ? 32 : 2)) / 0.56, 180)) : Math.min(0.8 * mid.w, 260, (spare - card - 8) / 0.56);
   const tellOn = (!rp && pic >= 90 ? spare - pic * 0.56 - 8 : spare) + chipH >= card, ruleN = rp ? Math.max(1, Math.min(4, Math.floor((mid.h - 28) / (17 * fs)))) : mid.h >= 70 * fs ? 2 : 1;
+  // A run's rule line comes first: where it would be cut (about 6.6 pt a letter at 13 pt), its chips give it their row.
+  const cpl = (mid.w - (pic >= 70 ? pic + 8 : 0)) / (6.6 * fs), runChips = !!rp && !loan && (def?.line.length ?? 0) <= ruleN * cpl, runN = runChips || loan ? ruleN : Math.max(ruleN + 1, Math.floor(0.56 * pic / (17 * fs))); // as many lines as the table beside it is tall
   const stars = def && lines && <StarLines goals={def.goals} bits={bits} row={18} />;
   const table = !rp && pic >= 90 && <View style={{ alignItems: 'center' }}><MiniTable width={pic} {...rackOf(mp?.game ?? 8)} /></View>;
   // Nothing in the middle until its room is measured: a cue on loan's art needs a width (Skia makes no surface of 0 pt).
@@ -66,8 +68,8 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
       <View style={styles.row}>
         {pic >= 70 && <RunTable play={rp} w={pic} />}
         <View style={{ flex: 1, gap: 6 }}>
-          <Txt numberOfLines={ruleN} style={styles.body}>{def.line}</Txt>
-          {!loan && <RunChips play={rp} />}
+          <Txt numberOfLines={runN} style={styles.body}>{def.line}</Txt>
+          {runChips && <RunChips play={rp} />}
         </View>
       </View>
       {loan && <LoanSlot id={loan} w={mid.w} row />}{/* a drill's cue on loan, across the hero, so its name and trick read whole */}
