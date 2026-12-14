@@ -90,7 +90,7 @@ def cmd_qa(a):
 def cmd_beats(a):
     b = S.beats(S.music_path(a.music))
     if not b.get('bpm'): sys.exit(f'no beat found: {b.get("note")}')
-    print(f'bpm {b["bpm"]} (beat {b["beat_s"]} s), first beat {b["first"]} s, bar phase {b["bar_phase"]}, drift {b["drift_ms"]} ms, '
+    print(f'bpm {b["bpm"]} (beat {b["beat_s"]} s), first beat {b["first"]} s, bar phase {b["bar_phase"]} (margin {b["bar_margin"]:.0%}{", bar start not clear" if b["bar_margin"] < 0.15 else ""}), drift {b["drift_ms"]} ms, '
           f'{"stable" if b["stable"] else "NOT STABLE: set music.beat_locked false, pots will not be held to the beat"}')
     print('bar starts: ' + ', '.join(f'{t:.3f}' for t in b['bars'][:16]) + (' ...' if len(b['bars']) > 16 else ''))
     print('in-point candidates (bar start on an onset): ' + ', '.join(f'{t:.3f}' for t in b['in_points']))
