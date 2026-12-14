@@ -327,26 +327,35 @@ def onset_env(x, hop=0.005, win=0.01):
 
 def onsets(x, hop=0.005):
     """onset times (s): local maxima of the novelty over mean + 2 sd, 50 ms apart; full band and kick band (< 150 Hz)"""
-    out = []
+    out = []; e = np.sqrt(box(x ** 2, int(0.002 * SR)))
     for y in (x, bp(x, 20, 150)):
         nov, _ = onset_env(y, hop); thr = nov.mean() + 2 * nov.std(); r = int(0.05 / hop); got = []
         for i in np.flatnonzero(nov > thr):
             if nov[i] == nov[max(0, i - r):i + r + 1].max() and (not got or i - got[-1] > r): got.append(i)
-        out += got
-    out = np.sort(np.array(out, float)) * hop - hop / 2
+        for i in got:   # to the sample, on the full band: the first sample 10% of the way from the level before to the peak
+            a, b = max(0, int((i * hop - 0.02) * SR)), min(len(e), int((i * hop + 0.02) * SR)); seg = e[a:b]; k = int(np.argmax(seg))
+            base = seg[:k + 1].min(); out.append((a + int(np.argmax(seg > base + 0.1 * (seg[k] - base)))) / SR)
+    out = np.sort(np.array(out, float))
     return out[np.concatenate([[True], np.diff(out) > 0.025])] if len(out) else out      # one onset per hit across the two bands
+
+
+def comb(on, w, period, tol=0.025, step=0.001):
+    """(score, phase): the phase whose grid collects the most onset strength, each onset weighted by (1 - d / tol)+.
+    Non-negative, so an off-beat onset adds nothing to the true phase and nothing is subtracted from it."""
+    ph = np.arange(0, period, step); d = np.abs((on[:, None] - ph[None, :] + period / 2) % period - period / 2)
+    s = (w[:, None] * np.clip(1 - d / tol, 0, None)).sum(0); i = int(np.argmax(s)); return float(s[i]), float(ph[i])
 
 
 def beats(path_or_x, hop=0.005):
     """tempo (BPM, 3 decimals), first beat (s), bar phase, bar starts, in-point candidates, drift and stability"""
     x = load(path_or_x) if isinstance(path_or_x, str) else path_or_x
-    nov, _ = onset_env(x, hop); n = len(nov); nv = nov - nov.mean()
-    F = np.fft.rfft(nv, 2 * n); ac = np.fft.irfft(np.abs(F) ** 2)[:n] / (n - np.arange(n))   # autocorrelation, all lags
-    P = np.arange(60 / 160 / hop, 60 / 70 / hop, 0.05)                                       # fractional lags, 70-160 BPM
-    score = sum(np.interp(P * k, np.arange(n), ac) / k ** 0.5 for k in (1, 2, 3, 4))          # a beat repeats at 2, 3, 4 periods
-    period = P[int(np.argmax(score))] * hop; on = onsets(x, hop)
+    on = onsets(x, hop)
     if len(on) < 8: return dict(bpm=None, stable=False, note='too few onsets')
-    ph = max(np.linspace(0, period, int(period / 0.001), endpoint=False), key=lambda p: np.sum(np.cos(2 * np.pi * (on - p) / period)))
+    e = np.sqrt(box(x ** 2, int(0.01 * SR)))
+    w = np.array([e[int(t * SR):int((t + 0.03) * SR)].max(initial=0) for t in on])         # onset strength: peak level after it
+    # tempo and phase together: the 70-160 BPM grid (0.5 ms steps) that collects the most onset strength
+    best = max((comb(on, w, p) + (p,) for p in np.arange(60 / 160, 60 / 70, 0.0005)), key=lambda r: r[0])
+    ph, period = best[1], best[2]
     for _ in range(3):   # least squares through the onsets that sit on the grid
         k = np.round((on - ph) / period); near = np.abs(on - (ph + k * period)) < 0.035
         if near.sum() < 4: break
@@ -356,8 +365,11 @@ def beats(path_or_x, hop=0.005):
     low = bp(x, 20, 200); le = np.sqrt(box(low ** 2, int(0.05 * SR)))
     energy = [np.mean([le[min(len(le) - 1, int(t * SR))] for t in grid[p::4]]) for p in range(4)]; bar = int(np.argmax(energy))
     bars = grid[bar::4]
-    err = [np.min(np.abs(on - t)) for t in grid[::8]]; drift = float(np.max(err)) if err else 1.0
-    stable = float(np.mean(np.array(err) <= 0.020)) >= 0.8
+    # drift: the 90th percentile over every beat that has an onset within 60 ms, so a beat without one (a break, a
+    # syncopated bar) does not read as drift; stable also needs an onset on >= 60% of the beats
+    err = np.array([np.min(np.abs(on - t)) for t in grid]); hit = err < 0.060
+    drift = float(np.percentile(err[hit], 90)) if hit.any() else 1.0
+    stable = bool(hit.mean() >= 0.6 and drift <= 0.020)
     cands = [round(float(t), 3) for t in bars if np.min(np.abs(on - t)) <= 0.015][:12]
     return dict(bpm=round(60 / period, 3), beat_s=round(period, 5), first=round(float(first), 4), bar_phase=bar,
                 bars=[round(float(t), 3) for t in bars], in_points=cands, drift_ms=round(drift * 1000, 1), stable=stable, onsets=on)

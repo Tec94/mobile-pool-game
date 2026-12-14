@@ -4,7 +4,7 @@ import pytest
 from reels.kit import sound as S
 from reels.kit.render import Reel
 from reels.kit.tokens import SR, FPS, CLOSE_THUD, CLOSE_SILENCE
-from conftest import make_take
+from conftest import make_take, make_clicks
 
 FIX = os.path.join(os.path.dirname(__file__), 'fixtures')
 
@@ -60,6 +60,18 @@ def test_beats_on_a_click_track():
     b = S.beats(y)
     assert b['bpm'] == pytest.approx(bpm, abs=0.02) and b['first'] == pytest.approx(first, abs=0.005) and b['stable']
     assert b['bars'][0] == pytest.approx(first + 2 * p, abs=0.005)                            # the accented beat starts the bar
+
+
+@pytest.mark.parametrize('bpm, first', [(100, 0.5), (100, 0.25), (112.345, 0.211), (112.345, 0.45), (128, 0.25), (128, 0.4), (85, 0.4), (140, 0.3)])
+def test_beats_phase_and_tempo(bpm, first):
+    """the off-beat hats must not pull the phase (a cosine kernel put 100 BPM from 0.5 s at 0.5625 s and called it stable)"""
+    b = S.beats(make_clicks(bpm, first)); p = 60 / bpm
+    assert b['bpm'] == pytest.approx(bpm, abs=0.01) and b['stable'], b
+    assert abs((b['first'] - first + p / 2) % p - p / 2) <= 0.005, b                     # phase within 5 ms (mod one beat)
+
+
+def test_beats_tempo_drift_is_not_stable():
+    b = S.beats(make_clicks(100, 0.5, drift=0.03)); assert not b['stable'] and b['drift_ms'] > 20, b
 
 
 def test_master_on_pink_noise(tmp_path):

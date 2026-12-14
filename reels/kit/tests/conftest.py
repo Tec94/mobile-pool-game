@@ -94,6 +94,18 @@ def make_music(path, bpm=BPM, first=0.5, dur=30):
     return path
 
 
+def make_clicks(bpm, first, dur=40.0, drift=0.0, sr=48000):
+    """a click track with a known grid: a 60 Hz kick on every 4th beat from `first`, a 1.5 kHz click on the others, a
+    quieter 3 kHz hat half way between beats; drift > 0 speeds the tempo up linearly by that share over the track"""
+    n = int(dur * sr); y = np.zeros(n); t, j = first, 0
+    while t < dur - 0.1:
+        L = int(0.03 * sr); i = int(t * sr); tt = np.arange(min(L, n - i)) / sr; p = 60 / (bpm * (1 + drift * t / dur))
+        y[i:i + len(tt)] += (0.8 * np.sin(2 * np.pi * 60 * tt) if j % 4 == 0 else 0.4 * np.sin(2 * np.pi * 1500 * tt)) * np.exp(-tt / 0.01)
+        i = int((t + p / 2) * sr); tt = tt[:max(0, n - i)]; y[i:i + len(tt)] += 0.2 * np.sin(2 * np.pi * 3000 * tt) * np.exp(-tt / 0.008)
+        t += p; j += 1
+    return y
+
+
 def synthetic_spec(d, **params):
     """a runout spec on the chained takes (takes and music under d), as a reel.json in d/spec"""
     os.makedirs(os.path.join(d, 'spec'), exist_ok=True); os.makedirs(os.path.join(d, 'work', 'takes'), exist_ok=True)
