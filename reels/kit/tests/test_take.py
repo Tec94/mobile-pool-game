@@ -21,3 +21,9 @@ def test_snd_events_take_their_own_lag(take_dir):
     tk = Take(make_take(take_dir, 't1')); snd = {e['k']: e for e in tk.events if e['t'] == 'snd'}
     assert snd['cue']['f'] == snd['cue']['frame'] + tk.lag['strike'] and snd['pocket']['f'] == snd['pocket']['frame'] + tk.lag['pocket']
 
+
+def test_check_take_fails_on_a_timed_out_capture(take_dir, monkeypatch):
+    from reels.kit import take as T
+    tk = Take(make_take(take_dir, 't1')); tk.side['timedOut'] = True
+    monkeypatch.setattr(T, 'duplicates', lambda t: []); monkeypatch.setattr(T, 'judder', lambda t: ([], 0))
+    ok, lines = T.check_take(tk); assert not ok and any('timed out' in l for l in lines)

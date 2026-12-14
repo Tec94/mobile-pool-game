@@ -212,4 +212,5 @@ def check_take(take):
     bad, n = judder(take); ok &= not bad; lines.append(f'judder (QA 18): {len(bad)} of {n} moving frames off by > 15%' + (f': {bad[:8]}' if bad else ''))
     ui = take.ui_frames(); lines.append(f'ui events after f0 at take frames: {ui or "none"} (a shown window must avoid them)')
     ec = take.side.get('engineCheck'); ok &= bool(ec and ec.get('ok')); lines.append(f'engine check: {ec}')
+    to = bool(take.side.get('timedOut')); ok &= not to; lines.append(f'capture timed out before rest: {to}')
     return ok, lines
