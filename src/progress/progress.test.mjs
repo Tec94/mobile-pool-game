@@ -1065,7 +1065,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     for (const owned of [['house'], ['house', 'heirloom']]) {
       start({ coins: 5, owned }, { diamonds: 1 }); const a = await app(), r = a.careerDone('penthouse-10', 1, PAY), [p, s] = onDisk();
       eq([r.saved, r.first, p.owned, s.pieces.heirloom ?? 0], [true, true, ['house', 'heirloom'], owned.length > 1 ? LEVELS.unlockPieces[cue.rarity] : 0], owned.length > 1 ? 'the Heirloom owned: its unlock count in its pieces' : 'the Heirloom given');
-      eq(a.careerDone('penthouse-10', 1, PAY).drops, [], 'beaten again: no second reward');
+      const tile = owned.length > 1 ? { kind: 'piece', id: 'heirloom', n: LEVELS.unlockPieces[cue.rarity], rarity: cue.rarity } : cue; // #400: the tiles show what was given
+      eq([r.drops.filter(d => d.id === 'heirloom'), r.reward], [[tile], reward.map(d => (d === cue ? tile : d))], owned.length > 1 ? 'owned: the drops and the reward screen show its pieces, not a new cue' : 'not owned: the cue');
+      eq([a.careerDone('penthouse-10', 1, PAY).drops, a.careerDone('penthouse-10', 1, PAY).reward], [[], []], 'beaten again: no second reward');
     } }
   { start(); const a = await app();
     eq([a.careerLive(live), onDisk()[1].career.live, a.stash().career.live], [true, live, live], 'the match in play is saved in the stash, beside the record');
