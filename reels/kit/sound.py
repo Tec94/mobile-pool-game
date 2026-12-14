@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -253,12 +253,13 @@ class Mix:
             if kind == 'scratch' and pots:  # a chalk draw-on stays under the payoff: >= 6 dB under the loudest pocket
                 cap = max(p for _, p in pots) * 10 ** (-SCRATCH_UNDER_POCKET_DB / 20)
                 if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
-        top = max(p for _, p in pots) * 10 ** (-ONE_SHOT_UNDER_POCKET_DB / 20) if pots and not lines else 1e9
+        pot = max(p for _, p in pots) if pots and not lines else 1e9; top = pot * 10 ** (-ONE_SHOT_UNDER_POCKET_DB / 20)
         under = lambda x: x * (top / pk(x)) if pk(x) > top else x      # the pot is the payoff: nothing else peaks over it
         for f, kind, x in self.game + brand: place(f, kind, x if kind == 'pocket' else under(x))
         place(END, 'thud', under(close_thud()))
-        lg = load(LOGO); lg = lg / np.abs(lg).max() * min(LOGO_PEAK, top); i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]
-        self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=min(LOGO_PEAK, top), len=len(lg) / SR))
+        lg = load(LOGO); lg = crest(np.stack([lg, lg], 1), LOGO_CREST_DB)[:, 0] if pots and not lines else lg   # denser: the old master's limiting made it loud
+        lg = lg / np.abs(lg).max() * min(LOGO_PEAK, pot); i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]   # alone after the close: up to the pot
+        self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=min(LOGO_PEAK, pot), len=len(lg) / SR))
         bed = music_bed(reel, n) if with_music else None
         if bed is not None:
             if lines:

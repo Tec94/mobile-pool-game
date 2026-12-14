@@ -184,11 +184,13 @@ def test_master_keeps_its_ceiling_and_reports_the_reduction(tmp_path):
 
 def test_one_shots_stay_under_the_pocket(take_dir):
     """callit-1 d3: the slam peaked 9 dB over the pocket drop, the close thud 5 dB, the countdown ticks 1.6 dB, and the master
-    limited them up to 20 dB. In a no-VO mix every other one-shot and the logo peak >= 2 dB under the loudest pot"""
+    limited them up to 20 dB. In a no-VO mix every other one-shot peaks >= 2 dB under the loudest pot; the logo sting, alone
+    after the close, peaks at most at the pot and is denser (its crest 18.5 dB raw)"""
     mx = S.Mix(make_reel(take_dir), with_music=False); top = max(p['peak'] for p in mx.placed if p['kind'] == 'pocket')
-    other = [p for p in mx.placed if p['kind'] != 'pocket']; assert {'slam', 'thud', 'logo', 'click'} <= {p['kind'] for p in other}
+    other = [p for p in mx.placed if p['kind'] not in ('pocket', 'logo')]; assert {'slam', 'thud', 'click'} <= {p['kind'] for p in other}
     assert all(20 * np.log10(top / p['peak']) >= S.ONE_SHOT_UNDER_POCKET_DB - 1e-6 for p in other), [(p['kind'], p['peak'], top) for p in other]
-    assert np.abs(mx.voice).max() <= top * 10 ** (-S.ONE_SHOT_UNDER_POCKET_DB / 20) + 1e-9      # the logo sting
+    lg = mx.voice[mx.voice != 0]; assert np.abs(lg).max() == pytest.approx(top)                  # the logo sting
+    assert 20 * np.log10(np.abs(lg).max() / np.sqrt(np.mean(lg[np.abs(lg) > 1e-4] ** 2))) < 16.5
 
 
 def test_bed_clears_the_pots_and_keeps_its_body(take_dir):
