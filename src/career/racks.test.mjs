@@ -52,6 +52,8 @@ test('Vesper\'s rack k: the picked boss\'s cue, trick, bent rule and clock, his 
   for (const id of BOSSES) { // the pick card's words too (GameScreen.tsx): his power and his line, as Vesper plays them
     const b = stage(id), words = [b.play.boss.power, b.line].filter(Boolean).map(t => hers(t, b.name)).join(' ');
     assert.ok(!words.includes(b.name) && !/\b(he|his|him)\b/i.test(words), `${id}: the card speaks of her: ${words}`);
+    const note = rackNote(0, pick(noPicks(), 0, id)); // the banner's note, the standing line and the pause card's rule line (#400)
+    assert.ok(BOSSES.every(o => !note.includes(stage(o).name)) && !/\b(he|his|him)\b/i.test(note), `${id}: the rule line speaks of her: ${note}`);
   }
   assert.strictEqual(hers('Straight hits stop his cue ball dead.', 'Dez'), 'Straight hits stop her cue ball dead.');
   assert.deepStrictEqual(rackAt(st, 0, pick(noPicks(), 0, 'club-10')).sheet.bent, { rule: 'lastPocket', binds: 'both' }, 'Juno\'s rack: the last-pocket rule alone (until #332)');

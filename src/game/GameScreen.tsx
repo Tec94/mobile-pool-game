@@ -592,11 +592,11 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn label={skip ? 'Skip\non' : 'Skip'} name={skip ? "Skip on: the opponent's turn plays at once" : "Skip the opponent's turn"} on={skip} onPress={() => setSkip(true)} />;
   const tool = view.land || !skipKey; // a trick key in the tools slot
   // Vesper's rack rule in portrait: under the control row, where it covers no cloth (the banner lies on the cloth: MatchHud.tsx), when the
-  // window has room for its two lines (390x844 has; 375x667 has not: there the banner says it as the rack is laid, and the pick card shows it)
+  // window has room for its two lines (390x844 has; 375x667 has not: there the banner says it as the rack is laid, the pick card shows it, and the pause card)
   const ruleLine = lineOf(rackK.current), ruleTop = lay.spin.top + lay.spin.height + 8, ruleAt = !view.land && !!ruleLine && height - Math.max(pad.bottom, 8) - ruleTop >= 32;
-  // The pause card's words under its title: the match's (a Career or cup match, a long race). In landscape they stand
-  // beside its keys, so a long Career match's card fits a 375 pt window (#400).
-  const words = !L && (long || !!tour), side = view.land && words;
+  // The pause card's words under its title: the match's (a Career or cup match, a long race) and the rack's rule. In landscape
+  // they stand beside its keys, so a long Career match's card fits a 375 pt window (#400).
+  const words = !L && (long || !!tour), side = view.land && words; // a rack with a rule is a Career match's
   // The clock against the AI (#328): new keys go where Skip's does. Landscape: the HUD row's spacer slot, Skip's on the
   // AI's turn (the clock is still then). Portrait: the tools slot, right of a trick key if the cue has one (the dial gives way).
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;
@@ -772,6 +772,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
                   {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), long && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\n${ruleSheet?.racks && score.current[0] >= races[0] ? `Rack ${score.current[0] + score.current[1] + 1} of ${ruleSheet.racks}: the sweep` : `Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`}`].filter(Boolean).join('\n')}
                 </Text>
               )}
+              {!!ruleLine && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.ruleNote]}>{ruleLine}</Text>}{/* the rack's rule (Vesper), to read again where no standing line has room (375x667) */}
             </View>
             <View style={[styles.cardActs, side && styles.half]}>
               <Act paint={CREAM} label="Resume" onPress={() => { setPaused(false); setSure(false); }} />
@@ -815,6 +816,7 @@ const styles = StyleSheet.create({
   cardActs: { gap: 12 },
   sideCard: { width: 560, flexDirection: 'row', alignItems: 'center', gap: 16 }, // the pause card in landscape: words | keys
   half: { flex: 1, gap: 8 }, // a landscape pause card's column: 5 keys (44 pt each) and 4 gaps of 8 fit a 375 pt window with the confirm label on two lines
+  ruleNote: { color: C.chalk + 'B3', fontFamily: FONT.bold, fontSize: 13, lineHeight: 16 }, // as the standing rule (styles.rule)
   cardRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   dim: { backgroundColor: C.menu + 'B3' },
   pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
