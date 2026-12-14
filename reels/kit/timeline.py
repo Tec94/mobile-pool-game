@@ -39,6 +39,10 @@ class Shot:
 
     def reel(self, tf): return self.off + self.g(tf)
 
+    def ev_pocket(self, expr):
+        """pocket index of a take pocket event expression like 'pocket:8'"""
+        m = re.fullmatch(r'pocket(?::(\d+))?(?:#(\d+))?', expr); return self.take.ev('pocket', m.group(1), int(m.group(2) or 0))['pocket']
+
     def tf(self, f):
         """reel frame -> take frame (inverse of reel; the held frames return the contact frame)"""
         y = f - self.off

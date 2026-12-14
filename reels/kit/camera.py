@@ -65,7 +65,8 @@ class Camera:
     """built from the timeline: shot framings, whips (cut - 3), beat-cut jumps, follows, pull-outs, creeps, gulps, dive"""
     def __init__(self, tl):
         self.tl = tl; sp = tl.spec; self.moves = []; self.creeps = []; self.gulps = []; self.dive = None
-        self.frames = [self.shot_frame(k) for k in range(len(tl.shots))]
+        self.frames = []
+        for k in range(len(tl.shots)): self.frames.append(self.shot_frame(k))
         hook = sp.get('hook') or {}
         self.c0 = self.frames[0].copy()
         if hook.get('open') == 'close_pull': self.moves.append((0.0, WIDE_C.copy(), 'spring', 'pull'))
@@ -74,13 +75,14 @@ class Camera:
                                     else (float(s.start), self.frames[k], 'jump', 'beat'))
             d = s.d
             if d.get('follow'):
-                fo = d['follow']; pts = [q for p in fo['pts'] for q in tl.pts(p, k)]
+                fo = d['follow']; pts = [q for p in fo['pts'] for q in tl.pts(p, k)] if fo.get('pts') else self.default_pts(k)
                 self.moves.append((tl.frame(fo.get('at', 'strike+3f'), k), framing(pts, fo.get('smin', 1.12), fo.get('smax', 1.42), hires=self.hires(k), shift=fo.get('shift', (0, 0)), name=f'{s.id} follow'), 'spring', 'follow'))
             if d.get('pull_out'): self.moves.append((tl.frame(d['pull_out'], k), WIDE_C.copy(), 'spring', 'pull_out'))
             if d.get('creep'):
                 a = tl.frame('strike', k); b = tl.frame(d['sync'][0], k); self.creeps.append((a, b, float(d['creep'])))
             if d['cut']['type'] == 'end' and d['cut'].get('dive'):
-                self.dive = (float(tl.END - DIVE_LEN), s.take.hole(d['cut']['dive']['pocket']))
+                dv = d['cut']['dive']; pk = dv['pocket'] if 'pocket' in dv else s.ev_pocket(dv['ev'])
+                self.dive = (float(tl.END - DIVE_LEN), s.take.hole(pk))
         for f, k, e in tl.pots():
             if f < tl.END: self.gulps.append((float(f), tl.shots[k].take.hole(e['pocket'])))
         self.moves.sort(key=lambda m: m[0])
@@ -90,8 +92,11 @@ class Camera:
     def shot_frame(self, k):
         s = self.tl.shots[k]; fr = s.d.get('frame', 'auto')
         if fr == 'wide': return WIDE_C.copy()
+        if isinstance(fr, dict) and 'same' in fr: return self.frames[self.tl.ids[fr['same']]].copy()   # an earlier shot's framing
         if fr == 'auto': pts = self.default_pts(k); lim = {}
-        else: pts = [q for p in fr['pts'] for q in self.tl.pts(p, k)]; lim = fr
+        else:                                       # explicit pts, or "add": extra pts on top of the default ones
+            pts = [q for p in fr.get('pts', []) for q in self.tl.pts(p, k)] or self.default_pts(k); lim = fr
+            pts += [q for p in fr.get('add', []) for q in self.tl.pts(p, k)]
         return framing(pts, lim.get('smin', 1.12), lim.get('smax', 1.42), lim.get('pad', 70), self.hires(k), lim.get('shift', (0, 0)), s.id)
 
     def default_pts(self, k):
