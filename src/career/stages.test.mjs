@@ -26,7 +26,7 @@ test('chapter 1 holds no 9-ball and no rating above the free tier', () => {
   for (const s of garage) {
     assert.strictEqual(s.play.game, 8, `${s.id}: 8-ball`);
     assert.strictEqual(s.play.callAll, false, `${s.id}: calls the 8 only, as a new player's first match does`);
-    assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
+    if (s.type === 'match') assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
     assert.ok(stage(s.id).rating <= CAREER.freeTopRating && stage(s.id).rating <= FREE_TIERS, `${s.id}: rated ${stage(s.id).rating}, over the free tier`);
   }
 });
@@ -39,6 +39,13 @@ test('stage() gives a defined stage its generated numbers; a stage not built yet
   assert.deepStrictEqual([nine.name, nine.play.foe.style, nine.n, nine.rating, nine.first], ['The Cousin', 'banker', 8, gate.rating, gate.first], 'The Cousin: Gus, a Banker, with stage 9\'s own numbers');
   assert.ok(nine.rating > one.rating, 'the gatekeeper is rated over the first match');
   assert.deepStrictEqual([stage('garage-2'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
+});
+
+test('Getting Weight: Cole, a gun, at three spots of race and break only', () => {
+  const w = stage('garage-7'), data = CAREER.chapters[0].stages[6];
+  assert.deepStrictEqual([w.type, w.n, w.play.foe.name, w.play.foe.style, w.rating, w.first], ['weight', 6, 'Cole', 'gun', data.rating, data.first]);
+  assert.deepStrictEqual(w.play.spots.map(s => [s.sides.map(x => x.race), s.breaks]), [[[1, 2], 0], [[1, 1], 0], [[1, 1], 1]], 'full: you need one, Cole two, you break; half: one each, you break; even: one each, Cole breaks');
+  for (const s of w.play.spots) assert.deepStrictEqual(Object.keys(s).sort(), ['breaks', 'sides'], 'race and break only: no ball comes off (SPEC open call 2)');
 });
 
 test('a scouting card is true of its opponent: the tell is its style\'s, and its dials hold at the stage\'s own rating', () => {

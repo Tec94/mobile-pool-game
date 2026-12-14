@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
 import { chapterOpen, chapterStars, dropWords, gateStars, idOf, next, payable, picked, place, stageOpen } from '../../career/progress';
+import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS } from '../../career/tells';
 import { stash } from '../../progress';
@@ -14,7 +15,7 @@ import { CAREER } from '../../progress/economy';
 import type { Drop } from '../../progress/loot';
 import { starCount } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT } from '../../theme';
-import { Star, StarLines, Stars, TypeMark } from '../CareerMarks';
+import { Star, StarLines, Stars, Tick, TypeMark } from '../CareerMarks';
 import { Glyph } from '../Glyph';
 import { CaseArt, Mark, Piece } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
@@ -23,6 +24,12 @@ import { BallArt, Chip, feel, Slab, Txt, TYPE } from '../slab';
 
 const DONE = ['#2C4F49', '#0A1513'] as const, SHUT = ['#142622', '#0A1513'] as const; // a cleared node, and one not open yet
 const SYNC = 'Syncing your save: stages wait for the cloud save.'; // as Cues names its keys while the stash waits
+const SPOTS = ['Full spot', 'Half spot', 'Even']; // a Getting Weight stage's spots: spot i gives i + 1 stars
+const SPOT_SLOP = { top: 2, bottom: 2 }; // a 40 pt tall spot key takes a 44 pt touch (slab.tsx SLOP)
+const racks = (n: number) => `${n} ${n === 1 ? 'rack' : 'racks'}`;
+// A spot in words: the race of each side and who breaks, nothing else (SPEC D5, open call 2: no ball comes off).
+const spotWords = ({ sides: [a, b], breaks }: Sheet, foe: string) =>
+  `${a.race === b.race ? `${racks(a.race)} each` : `You need ${racks(a.race)}, ${foe} ${racks(b.race)}`}. ${breaks === 0 ? 'You break' : breaks === 1 ? `${foe} breaks` : 'The break alternates'}.`;
 
 // What a first clear or a chapter reward gives, as small chips: the mark, then the count.
 function Drops({ drops, dim }: { drops: Drop[]; dim?: boolean }) {
@@ -44,10 +51,10 @@ const Pips = ({ rating }: { rating: number }) => (
   </View>
 );
 
-export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string) => void }) {
+export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void }) {
   const { land, side, pad, width, height, fs } = useFrame(), bag = stash(), k = bag.career;
   // Opens on the match in play, else on the next stage to play.
-  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || { c: 0, n: 0 });
+  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || { c: 0, n: 0 }), [spot, setSpot] = useState(0);
   const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
   const before = gateStars(k, c);
   const paid = locked({ chapter: c }, full), open = chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
@@ -123,14 +130,16 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     </Slab>
   );
 
-  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!picked(k.live, id, st.race), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
+  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
+  // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
+  const spots = def?.play.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
-    : { label, sub: `${def.play.game}-ball · Race to ${def.race}`, onPress: () => playStage(id) };
+    : { label, sub: `${def.play.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, chosen) };
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight ? 6 : 8 }]}>
       {!open ? <>
@@ -147,7 +156,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </View>
         {def && foe && tell ? <>
           <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
-          {/* the scouting card: the name, the rating, the style's tag, then the tell and what to do about it */}
+          {/* the scouting card: the name, the rating, the style's tag, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={styles.card}>
             <View style={styles.who}>
               <BallArt n={foe.name.charCodeAt(0) % 7 + 1} size={24} label={foe.name[0]} />
@@ -155,10 +164,28 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
               <Pips rating={def.rating} />
               {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
             </View>
-            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tell.line}</Txt>
-            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
+            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393; show it when the panel gets room */}
+            {!spots && <>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tell.line}</Txt>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
+            </>}
           </View>
-          <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
+          {spots ? <View style={{ gap: 4 }}>
+            <Txt style={styles.label}>Pick your spot</Txt>
+            <View style={styles.spots} accessibilityRole="radiogroup" accessibilityLabel="Spot">
+              {spots.map((sh, i) => {
+                const on = i === chosen, got = !!(bits >> i & 1); // got = won at this spot: its star bit (full 1, half 2, even 4)
+                return (
+                  <Slab key={i} paint={on ? CREAM : DONE} lip={3} radius={4} onPress={() => setSpot(i)} disabled={live && !on} hitSlop={SPOT_SLOP} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
+                    accessibilityLabel={`${SPOTS[i]}, ${i + 1} ${i ? 'stars' : 'star'}${got ? ', done' : ''}: ${spotWords(sh, foe.name)}`} style={{ flex: 1 }} face={styles.spot}>
+                    <View style={styles.spotTop}><Stars n={i + 1} size={9} color={on ? C.ink : C.chalk} />{got && <Tick size={11} color={on ? C.ink : C.chalk} />}</View>
+                    <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.spotName, on && { color: C.ink }]}>{SPOTS[i]}</Txt>
+                  </Slab>
+                );
+              })}
+            </View>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{spotWords(spots[chosen], foe.name)}</Txt>
+          </View> : <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />}
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         <View style={styles.first}>
           <Txt style={styles.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
@@ -217,4 +244,8 @@ const styles = StyleSheet.create({
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
   dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
+  spots: { flexDirection: 'row', gap: 5 },
+  spotTop: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  spot: { height: 40, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 3 },
+  spotName: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.chalk },
 });

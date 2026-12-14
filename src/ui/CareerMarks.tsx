@@ -13,6 +13,7 @@ function Pic({ id, parts, size, color }: { id: string; parts: Part[]; size: numb
 }
 export const TypeMark = ({ type, size, color }: { type: StageType; size: number; color: string }) => <Pic id={type} parts={TYPE_MARKS[type]} size={size} color={color} />;
 export const Star = ({ size, color = C.chalk }: { size: number; color?: string }) => <Pic id="star" parts={STAR} size={size} color={color} />;
+export const Tick = ({ size, color = C.chalk }: { size: number; color?: string }) => <Pic id="tick" parts={TICK} size={size} color={color} />;
 // Three stars, n of them earned: the rest are dim.
 export function Stars({ n, size, color = C.chalk }: { n: number; size: number; color?: string }) {
   return (
@@ -29,7 +30,7 @@ export function StarLines({ goals, bits, row = 17, color = C.chalk }: { goals: r
         <View key={g} style={[styles.line, { height: row }]} accessible accessibilityRole="text" accessibilityLabel={`${i + 1} ${i ? 'stars' : 'star'}: ${g}${bits >> i & 1 ? ', done' : ''}`}>
           <Stars n={i + 1} size={10} color={color} />
           <Txt numberOfLines={1} style={[styles.goal, { color }]}>{g}</Txt>
-          {!!(bits >> i & 1) && <Pic id="tick" parts={TICK} size={13} color={color} />}
+          {!!(bits >> i & 1) && <Tick size={13} color={color} />}
         </View>
       ))}
     </View>

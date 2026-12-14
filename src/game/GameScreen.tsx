@@ -41,6 +41,7 @@ import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
 import { theirsLeft } from '../career/progress';
+import { breakOf, fresh as newMemo, memoOf, ruled } from '../career/sheet';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
@@ -111,6 +112,9 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const { tour, stage: stg } = useCareerMatch(career, cup, () => ({ ...table.current, ledger: won.current, cue: own }));
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = live ? live.game : wk ? 8 : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : wk ? 1 : tour ? tour.race : vs ? set.aiRace : set.race;
+  // A Career match's rule sheet (career/sheet.ts, useCareerMatch.ts): each side's race and who breaks. races = the racks
+  // each side needs to win the match; long = a match of more than one rack for either side.
+  const ruleSheet = tour?.sheet, races = ruleSheet ? ruleSheet.sides.map(x => x.race) : [race, race], long = Math.max(...races) > 1;
   const callAll = live ? live.callAll : wk ? true : tour ? tour.callAll : set.callAll, bankRule = live || wk ? 0 : tour ? tour.bank : set.bank; // the weekly table: as the server replays it (week.ts run)
   // The AI's rating on the tier scale. The Rival's is frozen for the match and read again for a rematch; a tournament
   // opponent plays its style's bump on top of the rating it is shown at.
@@ -122,7 +126,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const L: Lesson | undefined = S ?? LESSONS[n];
   const at = useRef(L); // the table up: in a lesson's solo step, a new one every shot
   // a fresh rack in a match that has frames already (its saved table did not fit): the break alternates by frame (WPA 1.3)
-  const fresh0 = (((tour?.breaker ?? 0) + (tour?.live ? tour.live.score[0] + tour.live.score[1] : 0)) % 2) as 0 | 1;
+  const fresh0 = breakOf(ruleSheet, (((tour?.breaker ?? 0) + (tour?.live ? tour.live.score[0] + tour.live.score[1] : 0)) % 2) as 0 | 1); // or the sheet's breaker
   const table = useRef(L ? newLesson(L) : net ? laid(net.now().official!) : snap0 ? resumed(snap0) : newTable(newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), wk?.seed)), HUD = L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
   // The lesson's step, the passes in a row in the solo step, and the verdict on the last shot (a card over the table).
   const [stage, setStage] = useState<Stage>('watch'), [run, setRun] = useState(0), [said, setSaid] = useState<{ title: string; say: string; ok: boolean } | null>(null);
@@ -153,10 +157,13 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const opened = () => { if (vs && !tour && !unrated && hustler(foe())) matchOpen(); }; // at a strike: the first one of a match marks it as in play (progress.ts matchOpen)
   const safe = useRef<Safeties>(snap0?.safe ?? { row: 0, rack: 0 }), seed = useRef(snap0?.seed ?? Math.floor(Math.random() * 2 ** 31));
   // A tournament match is saved at every strike (with the shot, so a relaunch plays the same shot again) and ruling.
+  // The sheet's memo, saved with the table, new with each rack (three fouls and the last pocket count within a rack).
+  // shortcut: a ruling the Hindsight takes back stays in the memo; no rule reads the memo yet (#318), so rule on the shot kept when one does.
+  const memo = useRef(memoOf(snap0?.memo));
   const snap = (shot?: Shot) => {
     if (!tour) return;
     const t = table.current, B = t.B.map(b => ({ ...b }));
-    const saved: Snap = { v: 1, B, ids: [...t.ids], rules: t.rules, push: t.push, ledger: won.current, safe: safe.current, seed: seed.current, cue: own, stats: mine, shot };
+    const saved: Snap = { v: 1, B, ids: [...t.ids], rules: t.rules, push: t.push, ledger: won.current, safe: safe.current, seed: seed.current, cue: own, stats: mine, shot, ...(ruleSheet && { memo: memo.current }) };
     tour.save({ score: [...score.current], table: saved });
   };
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
@@ -201,7 +208,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const ended = useRef((r: LessonRec) => {});
   const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
     table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
-    redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, own, lv, S, L, vs, me: net ? seat : vs ? 0 : -1, lines, pen, optic, free, hind,
+    redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, rule: ruleSheet ? (s, r, push) => { const x = ruled(ruleSheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; } : tr.rule, own, lv, S, L, vs, me: net ? seat : vs ? 0 : -1, lines, pen, optic, free, hind,
   });
   // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.
@@ -228,7 +235,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       if (net) rackOver(won.current, s.winner === seat, hard);
       // shortcut: shots of a table the server set back stay noted; note them from the server's rulings if that pays wrong.
       if (net && score.current[s.winner] === race && !end.current) payLive(s);
-      if (score.current[s.winner] === race && !net) {
+      if (score.current[s.winner] === races[s.winner] && !net) {
       const pp = vs ? null : passPlayPay(dayKey(new Date()), s.early ? 'an early 8' : s.foul ? 'a foul' : ''); // the 8 down early, or the last shot a foul: three in a row, the 8 down or off the table on one
       const x = payCut(), rank0 = stash().rank;
       const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, cut: x, racks: score.current[0], bonus: ownBonus(own) }, chalk) // only an early 8 pays nothing
@@ -256,7 +263,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     if (marble) setStats(mog(mogLead(s, tr.k.sunk), lv)); // it changes the moment a shot is ruled on
     snooker.current = vs && came && s.phase === 'play' && !s.hand && hooked(table.current.B, table.current.ids, s); // judged at the start of a turn, not after a pot of your own, and not with ball in hand
     paint(); redraw();
-    if (!(s.phase === 'over' && s.winner >= 0 && score.current[s.winner as 0 | 1] === race)) snap(); // the match end was saved by tour.done
+    if (!(s.phase === 'over' && s.winner >= 0 && score.current[s.winner as 0 | 1] === races[s.winner])) snap(); // the match end was saved by tour.done
     if (net && stepping.current >= 0) { const k = stepping.current; stepping.current = -1; net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play
     shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); // the cue points at the nearest ball and the controls unlock
   };
@@ -445,15 +452,17 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // A new rack. The break alternates after a finished rack (WPA 1.3); a rack started over keeps its breaker.
   const over = rules.phase === 'over';
   const cut = net?.net.end?.why === 'played' ? null : net?.net.end; // a live match conceded or forfeit: over off the table
-  const win = cut ? cut.winner : rules.winner === -1 ? 0 : rules.winner, done = !!cut || (over && score.current[win] >= race); // the match is over
+  const win = cut ? cut.winner : rules.winner === -1 ? 0 : rules.winner, done = !!cut || (over && score.current[win] >= races[win]); // the match is over
   const paid = done ? end.current : null;
   // A stage's plain rows beside its pay, in one wrapped block: a line each does not fit a 393 pt landscape phone.
   // shortcut: a first clear with a level-up, a levelled cue's pay row and a play piece fits 852x393 with 32 pt to spare (4 pt over at 667x375); a boss's first clear, with its chapter reward in the block, will not: the drops row (#314) takes these rows before a boss plays (#322).
   const dayLine = `The day's case: +${DAY_CASE.soft} ${CASES.soft.name}`;
   const more = stg && done ? [...stg.notes, paid?.why, paid?.got && `New cue: ${paid.got.join(', ')}`, gained.current?.pieces, dayGot.current && dayLine].filter(Boolean).join(' · ') : '';
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
-  const rerack = (breaker = over ? 1 - rules.breaker : rules.breaker) => {
+  const nextBreak = breakOf(ruleSheet, (1 - rules.breaker) as 0 | 1); // who breaks the next rack: the sheet's side, or the break alternates
+  const rerack = (breaker = over ? nextBreak : rules.breaker) => {
     if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
+    memo.current = newMemo(); // before apply: its snap saves the new rack with this memo
     apply.current(live ? newGame(game, breaker as 0 | 1, callAll) : newGame(game, breaker as 0 | 1, callAll, bankRule, Math.floor(Math.random() * 2 ** 31))); // a live rack: as the server lays it
     if (net) follow(); // the friend's aim at the break, heard before this rack was laid
   };
@@ -491,7 +500,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         {S && <Btn label={guideOff ? 'Guide off' : 'Guide on'} name="Aim guide" on={!guideOff} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
-      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={race > 1 ? score.current : undefined}
+      {!L && <MatchHud style={tour?.style} trick={trick} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={long || ruleSheet ? score.current : undefined} races={ruleSheet && races}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
@@ -562,14 +571,14 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? lowTip(lv) : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && (
-        <Results rules={cut ? { ...rules, note: '' } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${race > 1 ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
-          score={race > 1 || (stg && done) ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? [moved.current, rankLine.current].filter(Boolean).join('\n') : ''}
+        <Results rules={cut ? { ...rules, note: '' } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
+          score={long || (stg && done) ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? [moved.current, rankLine.current].filter(Boolean).join('\n') : ''}
           pay={paid ? stg?.lines(paid) ?? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
           level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined}
           onSlab={stg && done && <View style={styles.goals}><StarLines goals={stg.goals} bits={stg.bits} color={win === 0 ? C.ink : C.chalk} /></View>}>{/* the three goals, ticked by this try */}
           {!!more && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{more}</Text>}{/* plain rows until the drops row (#314) */}
-          {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - rules.breaker]} breaks`}</Text>}
+          {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[nextBreak]} breaks`}</Text>}
           {net && !done && <ShotClock clock={net.net.clock} async={net.net.async} />}{/* the break's clock runs while this card is up */}
           {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat, game)}</Text>}{/* the season points (#256) once the server has rated it */}
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
@@ -582,7 +591,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && dayGot.current && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{dayLine}</Text>}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
-              {stg.cleared && <Act paint={CREAM} label="Next" onPress={onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(0)} /><Act paint={DARK} label="Home" onPress={stg.home} />
+              {stg.cleared && <Act paint={CREAM} label="Next" onPress={onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
             </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
               {done && net && <Act paint={CREAM} label={net.net.offers[seat as 0 | 1] ? 'Rematch sent' : ranked || again ? 'Rematch · unrated' : 'Rematch'} onPress={() => net.feed({ t: 'rematch' })} />}{/* both asked: Live goes to the new match */}
@@ -615,9 +624,9 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Paused</Text>
-            {!L && (race > 1 || tour) && (
+            {!L && (long || tour) && (
               <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>
-                {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), race > 1 && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\nRace to ${race}`].filter(Boolean).join('\n')}
+                {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), long && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\nRace to ${races[0] === races[1] ? races[0] : races.join(' – ')}`].filter(Boolean).join('\n')}
               </Text>
             )}
             <Act paint={CREAM} label="Resume" onPress={() => { setPaused(false); setSure(false); }} />
