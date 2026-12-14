@@ -594,6 +594,9 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // Vesper's rack rule in portrait: under the control row, where it covers no cloth (the banner lies on the cloth: MatchHud.tsx), when the
   // window has room for its two lines (390x844 has; 375x667 has not: there the banner says it as the rack is laid, and the pick card shows it)
   const ruleLine = lineOf(rackK.current), ruleTop = lay.spin.top + lay.spin.height + 8, ruleAt = !view.land && !!ruleLine && height - Math.max(pad.bottom, 8) - ruleTop >= 32;
+  // The pause card's words under its title: the match's (a Career or cup match, a long race). In landscape they stand
+  // beside its keys, so a long Career match's card fits a 375 pt window (#400).
+  const words = !L && (long || !!tour), side = view.land && words;
   // The clock against the AI (#328): new keys go where Skip's does. Landscape: the HUD row's spacer slot, Skip's on the
   // AI's turn (the clock is still then). Portrait: the tools slot, right of a trick key if the cue has one (the dial gives way).
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;
@@ -761,26 +764,30 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         <View style={styles.sheet} onStartShouldSetResponder={() => true}>
           {/* The ground fades in as its own layer: the catcher above is there from the first frame (iOS gives no touch to a clear view). */}
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
-          <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
-            <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Paused</Text>
-            {!L && (long || tour) && (
-              <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>
-                {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), long && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\n${ruleSheet?.racks && score.current[0] >= races[0] ? `Rack ${score.current[0] + score.current[1] + 1} of ${ruleSheet.racks}: the sweep` : `Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`}`].filter(Boolean).join('\n')}
-              </Text>
-            )}
-            <Act paint={CREAM} label="Resume" onPress={() => { setPaused(false); setSure(false); }} />
-            {change && <Act label={set.mute ? 'Sound: off' : 'Sound: on'} onPress={() => change({ mute: !set.mute })} />}
-            {vs && !done && <Act label={guideOff ? 'Aim guide: off' : 'Aim guide: on'} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}{/* Purist asks for it off all match */}
-            {tour && !done ? <>
-              <Act label="Save and leave" onPress={onQuit} />{/* every strike and ruling is saved: Play on the bracket, or Resume on the stage, picks the match up */}
-              <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={sure ? 'Forfeit: a loss, shots still pay. Tap again' : 'Forfeit match'} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
-            </>
-              : net && !done ? <>
-              <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? (net.net.async ? 'Leave: back within a day of your turn. Tap again' : `Leave: back in time or ${names[1 - seat]} wins. Tap again`) : 'Leave match'} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
-              <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? `Concede: ${names[1 - seat]} wins. Tap again` : 'Concede match'} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
-            </>
-              : CLIP ? <Act label="Get the full game" onPress={fullGame} />
-              : <Act label={stg || sr ? 'Career' : tour ? 'Bracket' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : 'Leave match'} onPress={() => { if (vs && !tour) matchLeft(); onQuit(); }} />}
+          <Animated.View style={[styles.card, side && styles.sideCard, calm ? FADE : POP]} accessibilityViewIsModal>
+            <View style={[styles.cardActs, side && styles.half]}>
+              <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Paused</Text>
+              {words && (
+                <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>
+                  {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), long && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\n${ruleSheet?.racks && score.current[0] >= races[0] ? `Rack ${score.current[0] + score.current[1] + 1} of ${ruleSheet.racks}: the sweep` : `Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`}`].filter(Boolean).join('\n')}
+                </Text>
+              )}
+            </View>
+            <View style={[styles.cardActs, side && styles.half]}>
+              <Act paint={CREAM} label="Resume" onPress={() => { setPaused(false); setSure(false); }} />
+              {change && <Act label={set.mute ? 'Sound: off' : 'Sound: on'} onPress={() => change({ mute: !set.mute })} />}
+              {vs && !done && <Act label={guideOff ? 'Aim guide: off' : 'Aim guide: on'} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}{/* Purist asks for it off all match */}
+              {tour && !done ? <>
+                <Act label="Save and leave" onPress={onQuit} />{/* every strike and ruling is saved: Play on the bracket, or Resume on the stage, picks the match up */}
+                <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={sure ? 'Forfeit: a loss, shots still pay. Tap again' : 'Forfeit match'} onPress={() => { if (!sure) return setSure(true); if (hustler(foe())) featsDone({}, false); tour.forfeit([...score.current]); onQuit(); }} />{/* a forfeit ends the Unbeaten streak, as a loss does */}
+              </>
+                : net && !done ? <>
+                <Act paint={sure === 'leave' ? [C.warn, '#A33A30'] : undefined} label={sure === 'leave' ? (net.net.async ? 'Leave: back within a day of your turn. Tap again' : `Leave: back in time or ${names[1 - seat]} wins. Tap again`) : 'Leave match'} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }} />
+                <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? `Concede: ${names[1 - seat]} wins. Tap again` : 'Concede match'} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
+              </>
+                : CLIP ? <Act label="Get the full game" onPress={fullGame} />
+                : <Act label={stg || sr ? 'Career' : tour ? 'Bracket' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : 'Leave match'} onPress={() => { if (vs && !tour) matchLeft(); onQuit(); }} />}
+            </View>
           </Animated.View>
         </View>
       )}
@@ -806,6 +813,8 @@ const styles = StyleSheet.create({
   pickLine: { color: C.ink, fontFamily: FONT.semi, fontSize: 12, lineHeight: 16 },
   tiles: { alignItems: 'center' },
   cardActs: { gap: 12 },
+  sideCard: { width: 560, flexDirection: 'row', alignItems: 'center', gap: 16 }, // the pause card in landscape: words | keys
+  half: { flex: 1, gap: 8 }, // a landscape pause card's column: 5 keys (44 pt each) and 4 gaps of 8 fit a 375 pt window with the confirm label on two lines
   cardRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   dim: { backgroundColor: C.menu + 'B3' },
   pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
