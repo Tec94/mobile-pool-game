@@ -3,7 +3,7 @@
  "stem": "callit-1",
  "template": "quiz",
  "app_commit": "8e65d72",
- "notes": "CALL IT pilot 1, draft 2 (episode 20: the v4 builds end at #19). Which ball? A = the 2, a thin cut past the 8; B = the 3, dead straight into the right side, but the 8 sits 1.78 R off its line and it clips the 8; C = the 1, a 31 deg cut into the same side (the answer). Takes: reels/work/callit-1/takes (A: answer, firm draw stroke pw 0.82 tip (0,-0.5), 4.7 s pre-roll with live hovers on each option; T: the 3 at its line, pw 0.3; guide off: the app guide draws the 3 into the 8). Engine counts: CHECKS.md. Music quiz-tick_4 (100.029 BPM), in-point 9.603 s bar start. No VO. Strike b8, pot b10, beat cut + tease flip b14, kiss b18, count swap b21, END b24. Draft 3: T keeps the A post-pot framing (camera identical across the b14 cut; T fits it), blocked mark red, countdown \"1\" off at b8-6f. A tail ramp 1.7x from pocket:1+8f so the cue ball rests just before the b14 cut; A trimmed after rest (next-turn cue). Draft 6: VO on (Jack's ElevenLabs clone, eleven_v4 takes in pilots/callit-1/vo/raw; AI label ON when posting). Lines cut on the waveform, no tempo change (pilots/callit-1/VO-NOTES.md). VO1 = take 1b without 'Okay...' (it needs >= 2.36 s; the slam's no-word zone starts f66), f0-f47. VO2 = voiced retake 2d, leading breath cut, f85-f133 (1.60 s; f78-84 is in the slam zone, so it cannot end by f126). VO3 = take 3a without 'Surest pot.', before the cut, f196-f248 (after the pocket sound's 0.53 s, before the f249 flip tick): the tease flip is on the b14 cut and T strikes at f297, so after the cut leaves 1.27 s. VO4 = voiced retake 4c, 'Ooh' + 0.10 s + 'B clips the 8.', f332-f398, hold_tail; it runs 0.67 s into the Q7 count. Word spans: waveform runs (work/vo/a_0N.json). Music dip -6 dB at 0-0.2 s (the f0 downbeat under 'which').",
+ "notes": "CALL IT pilot 1, draft 2 (episode 20: the v4 builds end at #19). Which ball? A = the 2, a thin cut past the 8; B = the 3, dead straight into the right side, but the 8 sits 1.78 R off its line and it clips the 8; C = the 1, a 31 deg cut into the same side (the answer). Takes: reels/work/callit-1/takes (A: answer, firm draw stroke pw 0.82 tip (0,-0.5), 4.7 s pre-roll with live hovers on each option; T: the 3 at its line, pw 0.3; guide off: the app guide draws the 3 into the 8). Engine counts: CHECKS.md. Music quiz-tick_4 (100.029 BPM), in-point 9.603 s bar start. No VO. Strike b8, pot b10, beat cut + tease flip b14, kiss b18, count swap b21, END b24. Draft 3: T keeps the A post-pot framing (camera identical across the b14 cut; T fits it), blocked mark red, countdown \"1\" off at b8-6f. A tail ramp 1.7x from pocket:1+8f so the cue ball rests just before the b14 cut; A trimmed after rest (next-turn cue). Draft 7: VO on, three lines (Jack's ElevenLabs clone; AI label ON when posting). Lines cut on the waveform, no tempo change (pilots/callit-1/VO-NOTES.md). VO1 = take 1b without 'Okay...' (it needs >= 2.36 s; the slam's no-word zone starts f66), f0-f47, +2 dB. VO2 = take 2d, breath before 'B' cut, f85-f133 (1.60 s), +2 dB: the most voiced VO2 take (31%; the 'curious' retakes 20-28%). Word spans from the waveform; all three countdown ticks start inside its words and play at -20 dB. VO3 = take 3a without 'Surest pot.', before the cut, f196-f248 (after the pocket sound, before the f249 flip tick): the tease flips on the b14 cut and T strikes at f297. VO4 dropped as in draft 3: no take voices 'the 8' (review d6), so the trap plays with its clack, flip and count. Music dip -6 dB at 0-0.2 s (the f0 downbeat under 'which').",
  "params": {
   "series": "call",
   "episode": 20,
@@ -71,23 +71,19 @@
    {
     "n": 1,
     "start": "f0",
-    "text": "Which ball are you calling?"
+    "text": "Which ball are you calling?",
+    "gain_db": 2
    },
    {
     "n": 2,
     "start": "f85",
-    "text": "B looks easy, right?"
+    "text": "B looks easy, right?",
+    "gain_db": 2
    },
    {
     "n": 3,
     "start": "f196",
     "text": "It's C! The 1."
-   },
-   {
-    "n": 4,
-    "start": "f332",
-    "text": "Ooh, B clips the 8.",
-    "hold_tail": true
    }
   ],
   "music": {
