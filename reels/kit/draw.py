@@ -277,6 +277,7 @@ class Marks:
         return 1.0
 
     def draw(self, out, f, c, balls):
+        if c[0] > 6: return                                 # deep in the dive: felt chalk would only be a blown-up smear
         for m in self.m:
             if not (m['t0'] <= f < m['t1']): continue
             self.draw_one(out, m, f, c, balls)
