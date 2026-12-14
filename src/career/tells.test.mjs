@@ -21,7 +21,7 @@ test('each styled tell names dials that differ from the plain tier, the way its 
   assert.ok(styles.length > 0); assert.deepStrictEqual(styles.filter(id => !STYLE_IDS.includes(id)), [], 'a tell that is no plain card is an AI style');
   for (const id of styles) {
     assert.ok(TELLS[id].why.length > 0, `${id}: a line with no dial behind it`);
-    for (const r of RATINGS) { const plain = aiParams(r, () => 0.5), own = styled(plain, id);
+    for (const r of RATINGS) { const plain = aiParams(r, () => 0.5), own = styled(plain, id, 2); // two balls out, where a closer's dials play
       for (const [dial, way] of TELLS[id].why) assert.strictEqual(Math.sign(num(own, dial) - num(plain, dial)), way, `${id} at ${r}: ${dial} ${num(plain, dial)} to ${num(own, dial)}`); }
   }
 });

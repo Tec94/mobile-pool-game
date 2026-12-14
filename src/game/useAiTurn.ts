@@ -7,6 +7,7 @@ import { LEVEL } from '../render/tip';
 import { choose, moveCue, newRec, setCall, type State } from '../rules/rules';
 import { thinkAsync } from '../ai/think';
 import { type Mood, rated } from '../career/mood';
+import { thinkAt, type Wits } from '../career/boss';
 import { lastOf, type Memo } from '../career/sheet';
 import { choiceFor, type Move, nextSafeties, type Safeties, safetiesArg, softMove, think } from '../ai/turn';
 import type { ShotStore } from '../ui/ShotControls';
@@ -19,21 +20,24 @@ const THINK_MS = 800; // the AI takes at least this long, so a fast tier does no
 // The refs and calls of Game that the AI's turn plays through. rules and paused start a turn again when they change;
 // lining and aiCall are read by the frame loop and the marks too; level, seed and safe go into each think. mood = a
 // reactive opponent's mood (career/mood.ts): its offset goes on level at each think, and on nothing else (the pay reads level).
+// wits = a boss's state (career/boss.ts): a blind think plays lower (thinkAt); struck = the AI's strike is about to be
+// made, from the table as it lies (Game keeps it for a take-back and notes an overdrive in wits).
 // memo = a Career match's rule sheet memo (career/sheet.ts): under a bent lastPocket, the pocket the AI's 8 must go in.
 export interface AiCtx {
   vs: boolean; paused: boolean; rules: State; table: RefObject<Table>; moving: RefObject<boolean>; bot: () => boolean;
   aiCall: RefObject<number>; called: RefObject<number>; lining: RefObject<boolean>; map: RefObject<View>; shot: ShotStore; tip: TipStore;
   paint: (again?: boolean) => void; wake: RefObject<() => void>; redraw: () => void; apply: RefObject<(s: State) => void>; snap: (shot?: Shot) => void; opened: () => void;
-  safe: RefObject<Safeties>; seed: RefObject<number>; level: RefObject<number>; mood: RefObject<Mood | null>; memo: RefObject<Memo>; tour?: TourMatch;
+  safe: RefObject<Safeties>; seed: RefObject<number>; level: RefObject<number>; mood: RefObject<Mood | null>; memo: RefObject<Memo>; wits: RefObject<Wits>; struck: (m: Move) => void; tour?: TourMatch;
   skip?: boolean; // Skip (#323): no THINK_MS floor and no tweens; a press starts the turn again from the think it asked for
 }
 
-export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, memo, tour, skip = false }: AiCtx) {
+export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, memo, wits, struck, tour, skip = false }: AiCtx) {
   const asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null), [thinking, setThinking] = useState(false);
   // The shot the AI chose (turn.ts kindOf), from its line-up until a ruling, or a pause before the strike: a boss's token lights from it (career/boss.ts token).
   const [chose, setChose] = useState<string | undefined>();
   // The AI's shot: its cue ball in hand, its line-up, its call, then the strike as fire() makes it. The AI strikes with
-  // the House Cue (STICK), its speed and tip held to that cue; every tier plans inside those limits (aim.ts HOUSE).
+  // the House Cue (STICK), its speed and tip held to that cue; every tier plans inside those limits (aim.ts HOUSE), but a
+  // boss's overdrive (Move.over) goes past them by its factor, and the rail shows it past full.
   // stage: 0 slides the cue ball in hand, 1 places it and lines up, 2 strikes.
   const play = (m: Move, stage = 0) => {
     const t = table.current;
@@ -41,11 +45,12 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
     if (!stage) setChose(m.kind);
     if (!stage && m.call >= 0) { aiCall.current = m.call; called.current = performance.now(); paint(false); wake.current(); } // the call shows from the AI's first move; its ring settles as the player's does
     if (!stage && m.at) { carry(m.at, () => play(m, 1)); return; }
-    const top = t.rules.phase === 'break' ? STICK.breakSpeed : STICK.maxSpeed, hold = (x: number) => Math.max(-STICK.tipLimit, Math.min(STICK.tipLimit, x));
+    const full = t.rules.phase === 'break' ? STICK.breakSpeed : STICK.maxSpeed, top = full * (m.over ? tour?.boss?.dial?.over ?? 1 : 1), hold = (x: number) => Math.max(-STICK.tipLimit, Math.min(STICK.tipLimit, x));
     if (stage < 2) {
       if (m.at) moveCue(t.B, m.at[0], m.at[1], t.rules.hand);
-      lineUp(m.shot, top, hold, () => play(m, 2)); return;
+      lineUp(m.shot, full, top, hold, () => play(m, 2)); return;
     }
+    struck(m);
     if (m.call >= 0) t.rules = setCall(t.rules, m.call); // into the rules at the strike: a new ruling now would start the AI's turn again
     safe.current = nextSafeties(safe.current, m.safety);
     const sh = { ...m.shot, speed: Math.min(m.shot.speed, top), a: hold(m.shot.a), b: hold(m.shot.b) }; snap(sh); opened();
@@ -74,9 +79,9 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
   };
   // The AI lines up on the controls as a player would: the stick turns to its aim while the tip dot moves to its spin,
   // then the rail pulls to its power.
-  const lineUp = (m: Shot, top: number, hold: (x: number) => number, done: () => void) => {
+  const lineUp = (m: Shot, full: number, top: number, hold: (x: number) => number, done: () => void) => {
     const a0 = shot.get().aim, turn = ((m.ang - a0) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; // the short way round
-    const x = hold(m.a) / STICK.tipLimit, y = hold(m.b) / STICK.tipLimit, elev = Math.round((m.elev ?? 0) * 180 / Math.PI), p = Math.min(1, m.speed / top);
+    const x = hold(m.a) / STICK.tipLimit, y = hold(m.b) / STICK.tipLimit, elev = Math.round((m.elev ?? 0) * 180 / Math.PI), p = Math.min(top, m.speed) / full; // past 1 on an overdrive
     const quick = map.current.calm ? 0 : 1, undo = () => { lining.current = false; aiCall.current = -1; paint(false); tip.set(LEVEL); shot.set({ power: 0, shown: false }); };
     lining.current = true; shot.set({ shown: true });
     tween(500 * quick, e => { shot.set({ aim: a0 + turn * e }); tip.set({ x: x * e, y: y * e, elev: Math.round(elev * e) }); }, 150, () =>
@@ -96,7 +101,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
       // A pause or a ruling-free remount of this effect reuses the think already asked for this table: the runtime runs
       // one think at a time and cannot cancel, so asking again would queue a second full think behind it.
       if (asked.current?.rules !== s) {
-        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, rated(level.current, mood.current), seed.current++, safetiesArg(safe.current), tour?.style, tour?.boss?.dial, lastOf(tour?.sheet, memo.current, 1)];
+        const lv = rated(level.current, mood.current), args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, tour?.boss ? thinkAt(tour.boss, lv, wits.current) : lv, seed.current++, safetiesArg(safe.current), tour?.style, tour?.boss?.dial, lastOf(tour?.sheet, memo.current, 1)];
         asked.current = { rules: s, args, p: thinkAsync(...args) };
       }
       const { args, p } = asked.current;

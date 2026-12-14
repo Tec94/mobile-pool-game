@@ -2,20 +2,63 @@
 // stage holds the boss (stages.ts MatchPlay.boss); the match plays its bent rule through the sheet (sheet.ts ruled).
 // Rafe (#322) is the first: his power is a dial over his style's tier (ai/turn.ts think), set on the AI bench
 // (src/ai/rafe.calib.mjs), and his token lights from the shot the AI chose (ai/turn.ts Move.kind).
+// Kit and Mara (#328) play on the player's clock (sheet.ts clock, clock.ts). Kit's overdrive is a dial too (Tier.over)
+// and leaves her next think blind; Mara takes back her first turn-ending miss a rack and thinks again blind. Their state
+// between rulings is Wits, saved with the table; the AI's turn (useAiTurn.ts), the calibration (kit.calib.mjs,
+// mara.calib.mjs) and the tokens read it through the same functions here.
 import type { Tier } from '../ai/shot-ai.ts';
+import type { Ball } from '../physics/engine.ts';
 import { CUES, type CueId } from '../progress/cues.ts';
 import type { State } from '../rules/rules.ts';
+import type { ClockDef } from './clock.ts';
+import { seenOf } from './mood.ts';
+import { theirsLeft } from './progress.ts';
 import type { Sheet } from './sheet.ts';
 
 // cue = the boss's cue: its trick names the token, and the chapter reward builds it; power = the card's line for what
-// the dial does (40 characters at most); bent = the rule he plays under; dial = the tier's numbers he plays with over his
-// style's. A boss with his rule alone (Juno until her curve, ticket 22) has no power and no dial: no token, no Power row.
-export interface Boss { cue: CueId; power?: string; bent: NonNullable<Sheet['bent']>; dial?: Partial<Tier> }
-// The opponent's token (MatchHud.tsx Trick): the cue's trick, lit while the shot the AI chose is a bank (kindOf: 'bank',
-// or 'bank2' off two cushions). kind = the AI's move in play; none = it has not chosen one. null = a boss with no power.
-export function token(b: Boss, kind?: string) {
+// the dial does (40 characters at most); bent = the rule he plays under; clock = the player's clock; dial = the tier's
+// numbers he plays with over his style's; off = an offset on every think's rating (what a power that only helps him costs
+// back, set on the AI bench); blind = the further offset of a blind think; back = a take-back a rack. A boss with his
+// rule alone (Juno until her curve, ticket 22) has no power and no dial: no token, no Power row.
+export interface Boss { cue: CueId; power?: string; bent?: NonNullable<Sheet['bent']>; clock?: ClockDef; dial?: Partial<Tier>; off?: number; blind?: number; back?: boolean }
+// blind = the next think plays blind, until the AI's next strike; spent = the take-back is used this rack; early = it was
+// spent before two balls out; all = every rack before this one had it early (Mara's dare); hooked = the player left her
+// hooked at the start of a blind turn (Kit's dare, for the match).
+export interface Wits { blind: boolean; spent: boolean; early: boolean; all: boolean; hooked: boolean }
+export const sharp = (): Wits => ({ blind: false, spent: false, early: false, all: true, hooked: false });
+export const nextRack = (w: Wits): Wits => ({ ...sharp(), all: w.all && w.early, hooked: w.hooked });
+// A saved Wits (tournament/snap.ts) if it is well formed, else a new match's.
+export const witsOf = (x: any): Wits => (['blind', 'spent', 'early', 'all', 'hooked'].every(k => typeof x?.[k] === 'boolean') ? { blind: x.blind, spent: x.spent, early: x.early, all: x.all, hooked: x.hooked } : sharp());
+// The rating the AI thinks at: the stage's with the boss's offset, and lower by his blind offset while the think is blind.
+export const thinkAt = (b: Boss, level: number, w: Wits) => level + (b.off ?? 0) - (w.blind ? b.blind ?? 0 : 0);
+// The AI struck: past full power (Move.over), its next think is blind; any other strike ends a blind spell.
+export const struck = (w: Wits, over?: boolean): Wits => ({ ...w, blind: !!over });
+// The AI's side two balls from the line: one of its own and the 8.
+const lockedIn = (s: State) => s.game === 8 && s.solids >= 0 && theirsLeft(s.solids, s.balls, 1) <= 1;
+// The take-back applies to the ruling next on the AI's shot from before: one left this rack, a shot of play, and a miss
+// that ends her turn (#328): no foul (the player has ball in hand), no rack lost, unlike the Hindsight cue's question,
+// and no safety (Move.safety, kept at the strike): a safety she meant to play is not a miss.
+const backLeft = (b: Boss, w: Wits) => !!b.back && !w.spent;
+export const takesBack = (b: Boss, w: Wits, before: State, next: State, safety = false) => backLeft(b, w) && !safety && before.turn === 1 && before.phase === 'play' && !next.foul && next.phase === 'play' && next.turn !== 1;
+// After the take-back: spent, and the replay thinks blind.
+export const tookBack = (w: Wits, before: State): Wits => ({ ...w, spent: true, blind: true, early: !lockedIn(before) });
+// The table as it was at the strike, for a take-back: the balls copied, the rules as they were, and whether the shot was a safety.
+export const kept = (B: Ball[], rules: State, safety = false) => ({ B: B.map(b => ({ ...b })), rules, safety });
+// After a ruling from was to s on table B: Kit's dare is met when her blind turn starts hooked (mood.ts seenOf: hooked()
+// at the start of a turn, not with ball in hand).
+export const hookedBlind = (w: Wits, was: State, s: State, B: Ball[], ids: number[]): Wits => (w.blind && !w.hooked && seenOf(was, s, B, ids).hooked ? { ...w, hooked: true } : w);
+// The opponent's token (MatchHud.tsx Trick). Rafe: the cue's trick, lit while the shot the AI chose is a bank (kindOf:
+// 'bank', or 'bank2' off two cushions); kind = the AI's move in play; none = it has not chosen one. Kit: "Blind" (short: her plate
+// shares the row with the clock), lit while her next think plays blind. Mara: her take-back's pip, full while it is left, "Locked in" at two balls out.
+// null = a boss with no power.
+export function token(b: Boss, kind?: string, w = sharp(), s?: State) {
   if (!b.power) return null;
-  const name = CUES[b.cue].trick ?? CUES[b.cue].name, on = !!kind?.startsWith('bank');
+  const name = CUES[b.cue].trick ?? CUES[b.cue].name;
+  if (b.back) {
+    return !backLeft(b, w) ? { text: '○', dim: true, label: `${name}: spent this rack` } : s && lockedIn(s) ? { text: 'Locked in', dim: false, label: `${name}: Locked in, two balls out` } : { text: '●', dim: false, label: `${name}: her first miss this rack is taken back` };
+  }
+  if (b.dial?.over) { const blind = thinkAt(b, 0, w) < thinkAt(b, 0, sharp()); return { text: 'Blind', dim: !blind, label: blind ? 'Blind: her next shot plays lower' : `Blind: lights after her ${name}` }; }
+  const on = !!kind?.startsWith('bank');
   return { text: name, dim: !on, label: on ? `${name}: he lines up a bank` : `${name}: lights when he lines up a bank` };
 }
 // The note on the player's winning card: the rules write a rack lost by an 8 with no bank, and the sheet one by an 8 in

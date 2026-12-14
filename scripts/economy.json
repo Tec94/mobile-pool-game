@@ -3136,7 +3136,7 @@
     "match": [
      "win",
      "win and the stage's themed goal",
-     "win by the margin: 8-ball race to 1 with 3 or more of the opponent's balls left, a longer race by 2 racks or more"
+     "win by the margin: 8-ball race to 1 with 3 or more of the opponent's balls left, 9-ball race to 1 with the opponent potting 3 or fewer in the winning rack, a longer race by 2 racks or more"
     ],
     "weight": [
      "win with the full spot",

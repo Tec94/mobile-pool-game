@@ -4,15 +4,16 @@
 // the human's pots in a match against the AI.
 import { type Ball, CUE, HOLES, P, type Shot } from '../physics/engine.ts';
 import { canCall, cushionAt, ENDS, jumped, nose, legalSpot, massed, onEight, potKind, type Hand, type Rec, type State } from '../rules/rules.ts';
-import { aimSd, aiShot, gauss, now } from './aim.ts';
+import { aimSd, aiShot, gauss, HOUSE, now } from './aim.ts';
 import { styled, type StyleId } from './styles.ts';
 import { aiParams, chooseGroup, type Cand, EDGE, enumerate, makeProb, NINE, type Obj, type Pick, plan, rng, shotOdds, SIGMA_REF, SOLIDS, STRIPES, type Tier } from './shot-ai.ts';
 import { type Aura, hustler, type Pay, shotPay, type ShotType as PayType, type Vs } from '../progress/pay.ts';
 import type { FeatId } from '../progress/profile.ts';
 
 // The AI's turn. at = where it puts the cue ball in hand (null = where it lies); call = the pocket it calls (-1 none);
-// safety = it played a safety, for safetiesInRow; kind = the pot it played (kindOf, for the benches).
-export interface Move { shot: Shot; at: [number, number] | null; call: number; safety: boolean; kind?: string }
+// safety = it played a safety, for safetiesInRow; kind = the pot it played (kindOf, for the benches); over = the shot is
+// struck past full power (Tier.over: a boss's overdrive).
+export interface Move { shot: Shot; at: [number, number] | null; call: number; safety: boolean; kind?: string; over?: boolean }
 const mm = (B: Ball[], ids: number[]): Obj[] => B.flatMap((b, i) => (i && b.on ? [{ id: ids[i], x: b.x * 1000, y: b.y * 1000 }] : []));
 const nearHole = (x: number, y: number) => { let k = 0, d = Infinity; HOLES.forEach((h, i) => { const e = (h[0] - x) ** 2 + (h[1] - y) ** 2; if (e < d) { d = e; k = i; } }); return k; };
 // The pocket of a pot (picker units, mm) as an index into HOLES: the end of the path of the potted ball.
@@ -142,7 +143,8 @@ export const onLit = (lit: number[], c: Cand) => {
 // sheet's last pocket, career/sheet.ts lastOf), -1 = any: on the 8, the pots, the cue ball in hand and the call keep to it; on the last ball before it, it plans for it.
 export function think(B: Ball[], ids: number[], s: State, level: number, seed: number, safeties: number, style?: StyleId, deadline?: number, dial?: Partial<Tier>, pocket = -1): Move {
   const t0 = now(), rnd = rng(seed), T = { ...styled({ ...aiParams(level, rnd), ...(deadline === undefined ? {} : { think: deadline }) }, style, s.game === 9 ? s.balls.length : s.solids < 0 ? 8 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === s.turn)).length + 1), ...dial };
-  if (s.phase === 'break') return { shot: T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), at: null, call: -1, safety: false };
+  const od = (sh: Shot, on: boolean) => (T.over && on ? { shot: { ...sh, speed: sh.speed * T.over }, over: true } : { shot: sh }); // overdrive
+  if (s.phase === 'break') return { ...od(T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), true), at: null, call: -1, safety: false };
   // open table: the group it would pick from where the cue ball lies now. By value: on the runtime its SOLIDS is a copy
   const g = groupsOf(s, s.turn) ?? (chooseGroup({ x: B[0].x * 1000, y: B[0].y * 1000 }, mm(B, ids), T)[0] === 1 ? [SOLIDS, STRIPES] : [STRIPES, SOLIDS]);
   // From the kitchen a ball behind the head string may not be hit first (rules.ts, crossed): leave those out, unless no other is left.
@@ -166,9 +168,9 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
   // pocket (plan's then). Bound is pocket >= 0: by the last ball the side has six balls down. shortcut: a side bound
   // with none of its balls down yet (an authored layout) does not plan; pass the rule itself if one ever needs to.
   const then = pocket >= 0 && s.game === 8 && s.solids >= 0 && s.balls.filter(id => g[0].includes(id)).length === 1 ? (c: Cand) => { const k = holeOf(c); return (n: Cand) => holeOf(n) === k; } : undefined;
-  const { shot, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then);
+  const { shot, aim, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then);
   const call = only >= 0 && (pick.type === 'safety' || pick.type === 'foul') ? only : callFor(s, pick, B, ids); // an 8 that drops on a safety drops where it may
-  return { shot, at: s.hand ? [B[0].x, B[0].y] : null, call, safety: pick.type === 'safety', kind: kindOf(pick) };
+  return { ...od(shot, aim.speed >= HOUSE.maxSpeed), at: s.hand ? [B[0].x, B[0].y] : null, call, safety: pick.type === 'safety', kind: kindOf(pick) }; // overdrive: the shot it planned wants full power or more
 }
 
 // The AI's move when think() itself fails: a soft hit at the nearest legal ball (as aiShot's 'foul' pick), so the match goes on.

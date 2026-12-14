@@ -41,7 +41,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner(foul, false), { note: 'Foul: no rail after contact.', foul: true, hint: 'Ball in hand: drag the cue ball.' }, 'a foul is red and ball in hand stays as the hint');
   eq(banner(foul, false, 'Rookie is thinking…'), { note: 'Foul: no rail after contact.', foul: true, hint: 'Rookie is thinking…' }, 'the AI thinks: its wait replaces the hint, the ruling stays');
   eq(banner({ ...foul, hand: 'any' }, false, '').hint, '', 'the AI\'s turn, not thinking: no hint for the human');
-  eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x').hint, 'x', 'and shows over a decision the AI makes');
+  eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x'), { note: 'Foul: no rail after contact.', foul: true, hint: 'x' }, 'and shows over a decision the AI makes, the ruling still on (a time out on the break, #328)');
   eq(banner(newGame(8), false).hint, 'Ball in hand behind the line: drag the cue ball.', 'the break: in hand behind the head string');
   eq(banner(newGame(8), false, FIRST_SHOT).hint, 'Drag to aim. Pull the rail down, let go to shoot.', 'a new player\'s first stroke: the shot itself, in place of ball in hand');
   eq(banner(newGame(8), false, undefined, false, 'Unrated rematch.').hint, 'Ball in hand behind the line: drag the cue ball. Unrated rematch.', 'a match tag follows the hint, never replaces it');
