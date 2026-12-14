@@ -253,8 +253,8 @@ class Mix:
             if kind == 'scratch' and pots:  # a chalk draw-on stays under the payoff: >= 6 dB under the loudest pocket
                 cap = max(p for _, p in pots) * 10 ** (-SCRATCH_UNDER_POCKET_DB / 20)
                 if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
-        pot = max(p for _, p in pots) if pots and not lines else 1e9; top = pot * 10 ** (-ONE_SHOT_UNDER_POCKET_DB / 20)
-        under = lambda x: x * (top / pk(x)) if pk(x) > top else x      # the pot is the payoff: nothing else peaks over it
+        pot = np.abs(voice).max() if lines else max(p for _, p in pots) if pots else 1e9   # the payoff: the voice, else the loudest pot
+        top = pot * 10 ** (-ONE_SHOT_UNDER_POCKET_DB / 20); under = lambda x: x * (top / pk(x)) if pk(x) > top else x   # nothing else peaks over it
         for f, kind, x in self.game + brand: place(f, kind, x if kind == 'pocket' else under(x))
         place(END, 'thud', under(close_thud()))
         lg = load(LOGO); lg = crest(np.stack([lg, lg], 1), LOGO_CREST_DB)[:, 0] if pots and not lines else lg   # denser: the old master's limiting made it loud

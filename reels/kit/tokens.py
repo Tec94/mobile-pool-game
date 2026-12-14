@@ -103,7 +103,7 @@ AIM_HOVER = 1.0                 # deg: a quiz option dwell may drift this far on
 POCKET_FLOOR_DB = -9.0          # no-VO mix: the quietest a pot may peak (a slow drop's app sample is ~-23 dB and took the bed down with it)
 SCRATCH_UNDER_POCKET_DB = 6       # a chalk scratch peaks >= 6 dB under the loudest pocket drop
 FLIP_UNDER_POCKET_DB = 12          # a flip tick peaks >= 12 dB under the pocket drop of its pot, or of the loudest pot
-ONE_SHOT_UNDER_POCKET_DB = 2       # no-VO mix: every other one-shot (slam, thud, tick, whoosh, cue, click, rail) peaks >= 2 dB under the loudest pot
+ONE_SHOT_UNDER_POCKET_DB = 2       # every other one-shot (slam, thud, tick, whoosh, cue, click, rail) peaks >= 2 dB under the loudest pot (no VO) or the voice's peak (VO)
 GR_WARN, GR_MAX = 3.0, 4.0         # dB: the master limiter's largest gain reduction (more squashes the payoff sounds)
 LUFS, LUFS_TOL, TP_MAX, TP_TARGET = -14.0, 1.0, -1.0, -1.2
 VO_OVER_MUSIC, VO_OVER_SFX = 8.0, 12.0

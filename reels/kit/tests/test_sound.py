@@ -207,3 +207,13 @@ def test_bed_clears_the_pots_and_keeps_its_body(take_dir):
     raw = S.music_bed(r, mx.n); c = S.crest(raw, 12); on = np.abs(raw).max(1) > 1e-4
     assert np.abs(c).max() <= np.sqrt(np.mean(raw[on] ** 2)) * 10 ** (12.1 / 20) < np.abs(raw).max()   # the click track's peaks: 20 dB over its RMS before
     k = int(np.argmax(np.abs(raw[:, 0]) > 0.5 * np.abs(raw).max())); assert abs(int(np.argmax(np.abs(c[:, 0]) > 0.5 * np.abs(c).max())) - k) <= 48   # no delay
+
+
+def test_one_shots_stay_under_the_voice(take_dir):
+    """the synthetic VO quiz: the slam peaked 3 dB over the voice and the master limited 5.7 dB (QA 33). In a VO mix every
+    one-shot but the pocket peaks >= 2 dB under the voice's peak"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 1.2)
+    mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}]), work=str(take_dir)), with_music=False)
+    vo = 0.7; other = [p for p in mx.placed if p['kind'] not in ('pocket', 'logo')]; assert 'slam' in {p['kind'] for p in other}
+    assert all(20 * np.log10(vo / p['peak']) >= S.ONE_SHOT_UNDER_POCKET_DB - 1e-6 for p in other), [(p['kind'], p['peak']) for p in other]
