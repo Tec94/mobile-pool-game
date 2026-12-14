@@ -7,7 +7,6 @@ ASSETS = os.path.join(KIT, 'assets')
 
 # ---------------------------------------------------------------- 0. canvas and coordinates
 W, H, FPS = 1080, 1920, 30
-CENTRE = (W / 2, H / 2)
 WIDE = (1.0, W / 2, H / 2)                 # camera (s, cx, cy): world (cx, cy) shows at (540, 960)
 BOX = (60, 600, 940, 1470)                 # cue ball, object ball, pocket and the rail that matters sit here under the slab
 BOX_C = ((BOX[0] + BOX[2]) / 2, (BOX[1] + BOX[3]) / 2)
@@ -15,12 +14,10 @@ ZONES = [(0, 0, W, 269), (0, 1500, W, H), (940, 1000, W, 1750)]   # IG top, IG c
 SLAB = (48, 290, 1032, 540)                # slab slot
 TYPE_FLOOR = 42
 TEXT_Y = (270, 1500)
-# standard 360x640 take at camera scale 1: table metres -> world px
-PXM = 601.03
+# standard 360x640 take at camera scale 1: world px
 FELT = (108, 252, 780, 1596)
-TABLE = (24, 168, 864, 1680)
 BALL_R = 17.2
-TABLE_L, TABLE_W, BALL_RM = 2.2352, 1.1176, 0.028575
+BALL_RM = 0.028575                         # ball radius, table metres
 HOLES = [(-0.03, -0.03), (2.2652, -0.03), (-0.03, 1.1476), (2.2652, 1.1476), (1.1176, -0.065), (1.1176, 1.1826)]
 MASK_Y, MASK_X = 167, 862                  # world masks: Ground above world y 167 and right of world x 862 when s > 1
 MASK_RAMP = 30
@@ -28,7 +25,7 @@ HIRES_W = 1620
 
 # ---------------------------------------------------------------- colours
 def hexrgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
-GROUND, FELT_C, CHALK, BLUE, INK, CUE, RED = map(hexrgb, ['#101F1C', '#27504A', '#EEF2EA', '#5B93F0', '#16191A', '#F6F4EC', '#E0483C'])
+GROUND, CHALK, BLUE, INK, CUE, RED = map(hexrgb, ['#101F1C', '#EEF2EA', '#5B93F0', '#16191A', '#F6F4EC', '#E0483C'])
 POCKET_BLACK = (9, 12, 11)
 BALL_COLOUR = {1: '#F2C230', 2: '#4B98EE', 3: '#E0483C', 4: '#8448C8', 5: '#EC7428', 6: '#3FBF7F', 7: '#A8323F'}
 for _n in range(9, 16): BALL_COLOUR[_n] = BALL_COLOUR[_n - 8]
@@ -49,16 +46,15 @@ S_CAM, S_POP, S_BOUNCE, S_LAND = (120, 20), (260, 20), (320, 16), (320, 20)
 # 1.2 easings (cubic-bezier control points)
 E_OUT_P, E_INOUT_P = (0.23, 1, 0.32, 1), (0.77, 0, 0.175, 1)
 # 1.3 durations (frames)
-SLAM_DROP, SLAM_SETTLE, SLAM_JOLT = 3, 10, 9
+SLAM_DROP, SLAM_JOLT = 3, 9                # the settle (0.34 s) is the slam curve's own (draw.slam_pose)
 FLIP_HALF = 3
 HOOK_EXIT, HOOK_RISE = 5, 24
-RING_LEN, GULP_LEN, GULP_AMOUNT = 9, 10, 0.04
+RING_LEN, GULP_AMOUNT = 9, 0.04            # the gulp's 10 visible frames are the S-bounce impulse's own
 CAM_SETTLE = 17
 HIT_STOP_MAX = 3
 LINE_DRAW = (1800, 0.2, 0.5)            # s = clamp(length_px / 1800, 0.2, 0.5)
 ANSWER_DRAW, BLOCKED_DRAW = 0.5, 0.2
 STRIKE_LEN, STRUCK_DIM, STRUCK_OP = 4, 5, 0.55
-POP_LEN = 12
 CAP_IN, CAP_OUT = 4, 3
 TRAIL_TAIL, TRAIL_HOLD = 12, 10
 DIVE_LEN, DIVE_LERP, DIVE_SCALE, DIVE_DISC = 10, 3, 34.0, 56
@@ -93,7 +89,6 @@ SR = 48000
 BUS = {'cue': 0.75, 'clack': 0.85, 'cluster': 0.85, 'pocket': 1.0}
 GAIN = {'slam': 0.8, 'flip': 0.45, 'whoosh_whip': 0.55, 'whoosh_dive': 0.8, 'scratch': 0.35, 'tick': 0.5, 'thud': 0.9}
 WHOOSH_WHIP, WHOOSH_DIVE = 0.30, 0.36
-SFX_LAG = {'strike': 0, 'bb': 0, 'rail': 0, 'pocket': 0}   # SFX sit on the lag-corrected event frame (4.2)
 CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK = 0.25, 0.55, 0.55, 0.7
 THIN_CLICK, THIN_OTHER = 0.025, 0.06
 POCKET_DUCK, POCKET_DUCK_LEN = 0.6, 0.35

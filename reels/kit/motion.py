@@ -1,6 +1,6 @@
 """Springs, easings and the beat grid (MOTION-SYSTEM.md 1, P11)."""
 import math, re
-from .tokens import FPS, S_BOUNCE
+from .tokens import FPS, S_BOUNCE, E_OUT_P, E_INOUT_P
 
 
 def clamp01(x): return max(0.0, min(1.0, x))
@@ -38,8 +38,7 @@ def bez(x1, y1, x2, y2):
     return f
 
 
-E_OUT, E_INOUT = bez(0.23, 1, 0.32, 1), bez(0.77, 0, 0.175, 1)
-def gravity(t): t = clamp01(t); return 1 - (1 - t) ** 2
+E_OUT, E_INOUT = bez(*E_OUT_P), bez(*E_INOUT_P)
 
 
 def read_time(text):

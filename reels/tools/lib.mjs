@@ -28,5 +28,4 @@ export function sim(balls, shot, dt = 0.01) {
   r.ids = ids; return r;
 }
 export function ghostAng(cue, ob, k) { const h = HOLES[k], d = Math.hypot(h[0] - ob[0], h[1] - ob[1]); const gx = ob[0] - 2 * R * (h[0] - ob[0]) / d, gy = ob[1] - 2 * R * (h[1] - ob[1]) / d; return Math.atan2(gy - cue[1], gx - cue[0]); }
-export const px = (x, y) => [779.9 - 601.03 * y, 1595.6 - 601.03 * x];
 export const rnd = (a, b) => a + Math.random() * (b - a);

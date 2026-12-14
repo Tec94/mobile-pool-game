@@ -2,7 +2,7 @@
 Event frames are lag-corrected (picture frame); path samples map to take frames through the sidecar's app clock."""
 import json, math, os, re, subprocess
 import numpy as np
-from .tokens import FPS, HOLES, LAG, W, H, BALL_R
+from .tokens import FPS, HOLES, LAG, W, H, BALL_R, BALL_RM
 
 
 def parse_mapping(note):
@@ -47,7 +47,7 @@ class Take:
     @property
     def px_m(self): return self.k
     @property
-    def ball_r(self): return self.k * 0.028575
+    def ball_r(self): return self.k * BALL_RM
 
     # --- events
     def ev(self, kind, ball=None, nth=0):

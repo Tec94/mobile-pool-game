@@ -1,6 +1,6 @@
 import math
 import pytest
-from reels.kit.motion import spring, bump, E_OUT, E_INOUT, bf, read_time, gravity
+from reels.kit.motion import spring, bump, E_OUT, E_INOUT, bf, read_time
 from reels.kit.tokens import S_CAM, S_POP, S_BOUNCE, S_LAND
 
 S_CAM_F = [0, .053, .172, .313, .451, .575, .679, .764, .830, .880, .918, .945, .964, .977, .986, .992, .996, .998, 1.000]
@@ -32,7 +32,6 @@ def test_bezier():
         assert e(0) == 0 and e(1) == 1
         ys = [e(i / 100) for i in range(101)]
         assert all(b >= a - 1e-9 for a, b in zip(ys, ys[1:]))
-    assert gravity(0) == 0 and gravity(1) == 1 and gravity(0.5) == 0.75
 
 
 def test_bump_peak():

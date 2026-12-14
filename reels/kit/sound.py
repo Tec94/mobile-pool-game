@@ -133,7 +133,7 @@ def brand_sounds(reel):
     """slam, flip ticks, whooshes, scratches, countdown ticks, extras: [(reel frame, kind, samples)]"""
     tl, out = reel.tl, []
     for f, kind, fc in reel.slab.e:
-        if kind == 'slam': out.append((f + 3, 'slam', slam(GAIN['slam'])))
+        if kind == 'slam': out.append((f + SLAM_DROP, 'slam', slam(GAIN['slam'])))
         if kind == 'flip': out.append((f - 3, 'flip', flip(GAIN['flip'])))
     for st, tgt, how, kind in reel.cam.moves:
         if kind == 'whip': out.append((st, 'whoosh', whoosh(WHOOSH_WHIP, GAIN['whoosh_whip'])))

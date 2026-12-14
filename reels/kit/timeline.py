@@ -2,7 +2,7 @@
 the beat grid (MOTION-SYSTEM.md 0, 3.2, 3.3, P10, P11)."""
 import math, re
 from .motion import bf
-from .tokens import FPS, HIT_STOP_MAX, END_TAIL, REST_PX
+from .tokens import FPS, HIT_STOP_MAX, END_TAIL, REST_PX, RAMP_RATE
 
 TEXPR = re.compile(r'^(?:(?P<pre>(?![fb]\d)[A-Za-z]\w*)\.)?(?P<body>f\d+(?:\.\d+)?|b\d+(?:\.\d+)?|\d+(?:\.\d+)?|[a-z]+(?::\d+)?(?:#\d+)?)'
                    r'(?P<off>[+-]\d+(?:\.\d+)?f?)?$')
@@ -14,7 +14,7 @@ class Shot:
         self.d, self.id, self.take, self.tl = d, d['id'], take, tl
         self.rate = d.get('rate', 1.0)
         hs = d.get('hit_stop'); self.h, self.hold = (self.ev_f(hs['at']), hs.get('frames', 2)) if hs else (None, 0)
-        rp = d.get('ramp'); self.r, self.rr = (self.ev_f(rp['from']), rp.get('rate', 3)) if rp else (None, 1)
+        rp = d.get('ramp'); self.r, self.rr = (self.ev_f(rp['from']), rp.get('rate', RAMP_RATE)) if rp else (None, 1)
         if self.hold > HIT_STOP_MAX: raise ValueError(f'{self.id}: hit-stop {self.hold} f (max {HIT_STOP_MAX})')
         if self.h is not None and self.r is not None and self.r <= self.h: raise ValueError(f'{self.id}: ramp must start after the hit-stop')
         ev, at = d['sync']

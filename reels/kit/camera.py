@@ -13,10 +13,6 @@ def to_screen(c, p):
     s, cx, cy = c; return (s * (p[0] - cx) + W / 2, s * (p[1] - cy) + H / 2)
 
 
-def to_world(c, q):
-    s, cx, cy = c; return ((q[0] - W / 2) / s + cx, (q[1] - H / 2) / s + cy)
-
-
 def affine(c, sc=1.0):
     """2x3 matrix: take px (world px x sc) -> screen px"""
     s, cx, cy = c; k = s / sc

@@ -3,6 +3,7 @@
 spec. Any top-level key the spec sets beside "params" replaces the template's value (shots by id: only the keys given).
 Music is a parameter: any audio file (a path, or a name under RUNOUT_MUSIC) with bpm and in from `kit beats`."""
 import copy
+from .tokens import CREEP_PLAYED, CREEP_QUIZ, RAMP_AT, RAMP_RATE, STAGGER_WORDS
 
 MUSIC = {'file': None, 'bpm': None, 'in': 0.0, 'beat_locked': True}
 END_LINES = ['Play free: runout.win/play', 'Also on the App Store']
@@ -43,10 +44,10 @@ def runout(p, stem):
         d = {'id': f's{k + 1}', 'take': s['take'], 'sync': [f'pocket:{b}', f'b{pots[k]:g}']}
         extra = add(b, x)
         d['frame'] = 'wide' if k == 0 else (s['frame'] if 'frame' in s else ({'add': extra} if extra else 'auto'))
-        if k: d['creep'] = 0.02
+        if k: d['creep'] = CREEP_PLAYED
         if trail(b, x): d['trail'] = trail(b, x)
         if k < n - 1:
-            d['ramp'] = {'from': f'pocket:{b}+8f', 'rate': 3}; d['cut'] = {'type': s.get('cut_type', 'whip'), 'at': s.get('cut', 'rest+1f')}
+            d['ramp'] = {'from': f'pocket:{b}+{RAMP_AT}f', 'rate': RAMP_RATE}; d['cut'] = {'type': s.get('cut_type', 'whip'), 'at': s.get('cut', 'rest+1f')}
         else:
             d['hit_stop'] = {'at': 'bb:0', 'frames': 2}; d['pull_out'] = f'pocket:{b}+5f'
             d['cut'] = {'type': 'end', 'at': f'b{END:g}', 'dive': {'ev': f'pocket:{b}'}}
@@ -60,7 +61,7 @@ def runout(p, stem):
     if p['deal']:
         slab.append({'at': f'b{lp + 3:g}', 'in': 'flip', 'face': {'kind': 'eight', 'tag': 'NO CATCH', 'h': 'Free to play.'}})
         for j, (w, y) in enumerate(zip(p.get('deal_words', ['ads', 'pay-to-win', 'subscriptions']), (800, 1000, 1200))):
-            marks.append({'id': f'deal{j}', 'type': 'text', 'text': w, 'at': [435, y], 'size': 96, 'pop': True, 't0': f'b{lp + 3:g}+{2 * j}f'})
+            marks.append({'id': f'deal{j}', 'type': 'text', 'text': w, 'at': [435, y], 'size': 96, 'pop': True, 't0': f'b{lp + 3:g}+{STAGGER_WORDS * j}f'})
             marks.append({'type': 'strike', 'word': f'deal{j}', 't0': f'b{lp + 4 + j:g}'})
         sfx.append([f'b{lp + 3:g}', 'tap', 1.0])
     slab.append({'at': f'b{END - 1:g}-1f', 'in': 'out'})
@@ -73,7 +74,7 @@ def runout(p, stem):
 def quiz(p, stem):
     a, t = p['answer'], p['trap']; END = 24
     shots = [{'id': 'A', 'take': a['take'], 'sync': [f'pocket:{a["ball"]}', f'b{p["answer_beat"]:g}'], 'frame': 'wide',
-              'follow': {'at': 'b4'}, 'creep': 0.03, 'hit_stop': {'at': 'bb:0', 'frames': 2}, 'answer': True, 'cut': {'type': 'beat', 'at': 'b16'}},
+              'follow': {'at': 'b4'}, 'creep': CREEP_QUIZ, 'hit_stop': {'at': 'bb:0', 'frames': 2}, 'answer': True, 'cut': {'type': 'beat', 'at': 'b16'}},
              {'id': 'T', 'take': t['take'], 'sync': [t['event'], f'b{t["beat"]:g}'], 'frame': {'same': 'A'}, 'cut': {'type': 'end', 'at': f'b{END}'}}]
     series = {'kind': 'series', 'h': p['task'], 'sub': 'A, B or C?'}
     slab = [{'at': 'b4', 'in': 'slam', 'face': series},
@@ -98,7 +99,7 @@ def tip(p, stem):
     m, x = p['mistake'], p['fix']
     shots = [{'id': 'B', 'take': m['take'], 'sync': [m['sync'], f'b{m["beat"]:g}'], 'frame': 'wide', 'follow': {'at': f'b{p["slam_beat"]:g}'},
               'trail': {'ball': '0', 'from': 'strike', 'to': m['event'], 'fade': 'hold'}, 'cut': {'type': 'beat', 'at': f'b{p["reset_beat"]:g}'}},
-             {'id': 'A', 'take': x['take'], 'sync': [f'pocket:{x["ball"]}', f'b{x["beat"]:g}'], 'frame': {'same': 'B'}, 'creep': 0.02,
+             {'id': 'A', 'take': x['take'], 'sync': [f'pocket:{x["ball"]}', f'b{x["beat"]:g}'], 'frame': {'same': 'B'}, 'creep': CREEP_PLAYED,
               'cut': {'type': 'end', 'at': f'b{p["end_beat"]:g}'}}]
     slab = [{'at': f'b{p["slam_beat"]:g}', 'in': 'slam', 'face': {'kind': 'series', 'h': p['title']}},
             {'at': f'B.{m["event"]}', 'in': 'flip', 'face': {'kind': 'trap', 'h': m['h']}},

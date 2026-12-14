@@ -8,8 +8,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 from .motion import spring, E_OUT, clamp01
 from .tokens import (ASSETS, FONTS, W, H, FPS, GROUND, CHALK, BLUE, INK, CUE, RED, SERIES, BALL_COLOUR, SLAB, hexrgb,
                      S_POP, S_LAND, SLAM_JOLT, FLIP_HALF, HOOK_EXIT, HOOK_RISE, RING_LEN, STRIKE_LEN, STRUCK_DIM, STRUCK_OP,
-                     STAGGER_WORDS, CAP_IN, CAP_OUT, TRAIL_TAIL, TRAIL_HOLD, LINE_DRAW, ANSWER_DRAW, BLOCKED_DRAW, BALL_R,
-                     END_REST)
+                     CAP_IN, CAP_OUT, TRAIL_TAIL, TRAIL_HOLD, LINE_DRAW, ANSWER_DRAW, BLOCKED_DRAW, BALL_R,
+                     END_REST, STAGGER_LETTERS, STAGGER_LINES, SLAM_DROP)
 from .camera import to_screen
 
 SS = 2                       # supersampling for shapes
@@ -168,7 +168,7 @@ def place_slab(dst, img, ty=0.0, sy=1.0, rot=0.0):
 
 def slam_pose(dt):
     """(ty, sy) of the slam, dt in s from its cause frame"""
-    if dt < 0.1: return -60 * (1 - (dt / 0.1) ** 2), 1.0
+    if dt < SLAM_DROP / FPS: return -60 * (1 - (dt / 0.1) ** 2), 1.0
     if dt < 0.34: q = (dt - 0.1) / 0.24; return -15 * abs(math.sin(q * math.pi)) * (1 - q), 1 - 0.07 * max(0, 1 - 4 * q)
     return 0.0, 1.0
 
@@ -451,7 +451,7 @@ def _end_card(f, END, lines):
     if d1 > 0:
         lay = np.zeros((H, W), np.float32); x = (W - spaced_len('RUNOUT', fw, -1.5)) / 2
         for j, ch in enumerate('RUNOUT'):
-            dj = d1 - j / FPS
+            dj = d1 - j * STAGGER_LETTERS / FPS
             if dj > 0:
                 s = spring(dj, *S_POP); im = Image.new('L', (W, H), 0)
                 ImageDraw.Draw(im).text((x, line_box_baseline(804, 150, fw) + 40 * (1 - s)), ch, font=fw, fill=255, anchor='ls')
@@ -459,7 +459,7 @@ def _end_card(f, END, lines):
             x += fw.getlength(ch) - 1.5
         put(out, lay, grain_on=False)
     for j, (txt, (kind, size, top, alpha)) in enumerate(zip(lines, END_LINES)):
-        dj = (f - END - 12 - 4 * j) / FPS
+        dj = (f - END - 12 - STAGGER_LINES * j) / FPS
         if dj > 0:
             u = E_OUT(clamp01(dj / 0.2)); fn = font(kind, size); asc, _ = fn.getmetrics(); lay = Image.new('L', (W, H), 0)
             ImageDraw.Draw(lay).text((W / 2, top + asc + 12 * (1 - u)), txt, font=fn, fill=255, anchor='ms')
