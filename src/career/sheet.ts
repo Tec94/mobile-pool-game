@@ -2,8 +2,8 @@
 // the rules module's judge(). It adds no field to State and changes no ruling of the rules module, so the replay hash
 // and PROTOCOL stay as they are. What it needs beyond State is its memo, saved with the match (tournament/snap.ts).
 // Built so far: each side's race and who breaks (Getting Weight, #318); bent bank8 (Rafe, #322); bent lastPocket and from
-// (Closing Time and Juno, #327); the clock (Kit and Mara, #328); bent threeFouls (Dez, #329). The limit is typed here and
-// built by the ticket that first uses it.
+// (Closing Time and Juno, #327); the clock (Kit and Mara, #328); bent threeFouls (Dez, #329); limit.power (Soft Touch,
+// #330: capped). limit.guide is typed here and built by the ticket that first uses it.
 import { judge, type Player, type Rec, type State } from '../rules/rules.ts';
 import type { CueId } from '../progress/cues.ts';
 import type { Mark } from './run.ts';
@@ -37,6 +37,9 @@ export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[
 export const matchEnd = (sh: Sheet, score: readonly number[], early: boolean) => { const w = won(sh, score); return { over: w >= 0, won: w === 0, early: w === 1 && early }; };
 // Who breaks a new rack: the sheet's side, or alt, the breaker the alternating break gives (no sheet: alt).
 export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh.breaks !== 'alternate' ? sh.breaks : alt);
+// The power a pull of the player's stands for under the sheet's limit (Soft Touch): held at limit.power of full power
+// after the break; the break, the opponent's shots and a sheet with no limit as pulled. power = the pull's, the cue's trick applied.
+export const capped = (sh: Sheet | undefined, s: Pick<State, 'turn' | 'phase'>, power: number) => (sh?.limit?.power && s.turn === 0 && s.phase !== 'break' ? Math.min(sh.limit.power, power) : power);
 // The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.
 export const bankOf = (sh?: Sheet): 0 | 1 => (sh?.bent?.rule === 'bank8' ? 1 : 0);
 // The pocket side's 8 must go in under a bent lastPocket that binds it: its last ball's (memo.last). -1 = any pocket (no

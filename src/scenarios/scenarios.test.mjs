@@ -108,12 +108,12 @@ console.log('scenarios: every reference shot clears');
   // the Rail's Banker), else the match stick (House Cue stats). Each reference makes its shot, and so does half its window
   // either side (scripts/make-scenarios.mjs --stages measured them); every window is ±0.25° or wider.
   const loaned = id => STAGES.find(st => st.play.kind === 'run' && st.play.table.layouts?.includes(id))?.play.cue;
-  const stickOf = id => (loaned(id) ? stick(loaned(id), false, statsAt(loaned(id), 1)) : stick('house', true));
-  // after = the gates crossed after the cue ball's first hit, which do not count
-  const made = (s, ang) => {
+  const stickOf = id => (loaned(id) ? stick(loaned(id), false, statsAt(loaned(id), 1), true) : stick('house', true)); // a loan plays its trick (Round the Block: the Coil's curl)
+  // after = the gates crossed after the cue ball's first hit, which do not count; power = another power than the reference's
+  const made = (s, ang, power = s.ref.power) => {
     const { B, ids } = lessonTable(s), r = newLessonRec(), ev = [], cue = stickOf(s.id), gate = s.gate ? [{ t: 'gate', a: s.gate[0], b: s.gate[1] }] : []; let after = 0;
-    r.cross = 0;
-    strike(B[0], { ang, speed: s.ref.power * cue.maxSpeed, ...shotTip(s.ref.tip) }, cue);
+    r.cross = 0; r.shot = { ang, speed: power * cue.maxSpeed, ...shotTip(s.ref.tip, cue) }; // the record keeps the shot, as the table's does (rules.ts newRec)
+    strike(B[0], r.shot, cue);
     for (let i = 0; i < 40000; i++) { ev.length = 0; const x = B[0].x, y = B[0].y, unhit = r.first < 0, mv = step(B, ev); if (B[0].on) { const n = crossed(gate, x, y, B[0].x, B[0].y); if (unhit) r.cross += n; else after += n; } noteLesson(r, ev, B, ids); if (!mv) break; }
     return { ...setVerdict(s, r, B[0]), r, after };
   };
@@ -121,7 +121,7 @@ console.log('scenarios: every reference shot clears');
     assert(s.tol >= 0.25 * Math.PI / 180, `${s.id}: a window of ±${s.tol} rad, under ±0.25°`);
     for (const d of [0, -0.5 * s.tol, 0.5 * s.tol]) assert(made(s, s.ref.ang + d).ok, `${s.id}: not made at ${d} rad off its reference`);
   }
-  assert.deepStrictEqual(Object.values(SET_SHOTS).map(s => s.gate ? 'gate' : litCushions(s) ? 'bank' : s.count ? 'count' : '?').join(), 'bank,bank,bank,bank,bank,gate,gate,gate,gate,gate,gate,count,count,count', 'five banks off lit cushions, six gates, three One Shot tables');
+  assert.deepStrictEqual(Object.values(SET_SHOTS).map(s => s.gate ? 'gate' : litCushions(s) ? 'bank' : s.count ? 'count' : s.over ? 'over' : s.curve ? 'curve' : '?').join(), 'bank,bank,bank,bank,bank,gate,gate,gate,gate,gate,gate,count,count,count,over,over,over,over,over,curve,curve,curve,curve,curve', 'five banks off lit cushions, six gates, three One Shot tables, five Full Send pots, five Round the Block curves');
   // A gate's make: through its gate before the hit, off a rail before it, the 1 first and in the marked pocket, no scratch.
   const g = SET_SHOTS['gates-1'], { r, ...ok } = made(g, g.ref.ang), cue = { x: 1, y: 1, on: true };
   assert.deepStrictEqual(ok, { ok: true, say: 'That is the shot.', after: 0 });
@@ -136,5 +136,19 @@ console.log('scenarios: every reference shot clears');
   assert.deepStrictEqual([setVerdict(o, pots(1, 2, 4), cue).ok, setVerdict(o, pots(2, 3, 4, 5), cue).ok, setVerdict(o, pots(1, 2), cue).ok], [true, true, false], 'three or more: made; two: not');
   assert.strictEqual(setVerdict(o, pots(1, 2, 3, 0), cue).ok, false, 'three and a scratch: not made');
   assert.strictEqual(setVerdict(o, { ...pots(1, 2, 3), off: [0] }, cue).ok, false, 'three and the cue ball off the table: not made');
+  // Full Send's make: the 1 in its pocket past full power (the Ram's Overdrive); the same shot at full power is no make.
+  for (const id of ['send-1', 'send-5']) {
+    const f = SET_SHOTS[id], at = made(f, f.ref.ang, 1);
+    assert.ok(f.ref.power > 1 && made(f, f.ref.ang).ok, `${id}: made past full power`);
+    assert.deepStrictEqual([at.ok, /past full power/.test(at.say), at.r.pots.some(p => p.id === 1)], [false, true, true], `${id}: the 1 in at 100%, but not past full power`);
+  }
+  // Round the Block's make: round the 2 with a curve (rules.ts massed), the 1 first and in its pocket; with the cue level only a kick gets round.
+  for (const id of ['block-1', 'block-5']) {
+    const b = SET_SHOTS[id], { r } = made(b, b.ref.ang), flat = { ...b, ref: { ...b.ref, tip: { ...b.ref.tip, elev: 0 } } };
+    assert.ok(b.balls.length === 2 && made(b, b.ref.ang).ok, `${id}: curved round the 2 and made`);
+    assert.strictEqual(setVerdict(b, { ...r, cush: [[0, 1], ...r.cush] }, cue).ok, false, `${id}: a cushion before the hit is a kick, not a curve`);
+    assert.strictEqual(setVerdict(b, { ...r, high: 0.05 }, cue).ok, false, `${id}: over the 2 is a jump, not a curve`);
+    for (let d = -0.4; d <= 0.4; d += 0.002) { const x = made(flat, b.ref.ang + d).r; assert.ok(!verdict(b, x, cue).ok || x.cush.some(c => !c[0]), `${id}: a level cue pots the 1 straight at ${d}: the 2 blocks nothing`); } // only a kick gets round it level
+  }
 }
 console.log('scenario stars, unlocks and pay: all checks passed');

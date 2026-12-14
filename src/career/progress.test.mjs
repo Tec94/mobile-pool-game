@@ -44,6 +44,15 @@ test('the first clear is given with the try that first passes, and never again',
   assert.ok(CAREER.chapters[0].reward.length > 0);
 });
 
+test('Kit and Juno: each first clear gives the Tour Case and the chapter reward once (#330)', () => {
+  for (const [c, id] of [[1, 'bar-10'], [2, 'club-10']]) {
+    const a = tried(NONE, id, 1, PAY), b = tried(a.career, id, 7, PAY);
+    assert.deepStrictEqual(a.drops.slice(1), [...CAREER.chapters[c].stages[9].first, ...CAREER.chapters[c].reward], `${id}: its first clear and the chapter reward`);
+    assert.ok(a.drops.some(d => d.kind === 'case' && d.case === 'tour'), `${id}: a Tour Case`);
+    assert.deepStrictEqual(b.drops, [{ kind: 'diamonds', n: 2 * CAREER.star }], `${id}: cleared already: new stars only, no reward again`);
+  }
+});
+
 test('a failed try earns nothing but its pay and raises fails; a pass resets it', () => {
   const a = tried(NONE, 'garage-1', 0, PAY);
   assert.deepStrictEqual([a.career, a.stars, a.first, a.drops, a.pay], [{ stars: {}, fails: { 'garage-1': 1 }, out: [] }, 0, false, [], PAY], 'a loss: no star, no first clear, the whole pay');
@@ -174,6 +183,14 @@ test('Closing Time\'s stars: the 8 that wins in the player\'s last ball\'s pocke
   assert.strictEqual(stageResult(play, 1, [1, 0], end({ turn: 1, misses: 1 })), 1, 'won on Arlo\'s shot (his 8 on a foul): no theme, and the player missed');
   assert.strictEqual(stageResult(play, 1, [1, 0], { ...end(), memo: undefined }), 5, 'no memo: no theme');
   assert.strictEqual(stageResult(play, 1, [0, 1], end()), 0, 'the rack lost: no star');
+});
+
+test('chapter 2\'s theme: the player left the opponent hooked at the start of its turn once or more (the ledger\'s hooks)', () => {
+  const play = stage('bar-1').play, m = CAREER.margin, few = stripes(m.balls - 1), end = hooks => ({ ...table(0, few), ledger: { shots: { xp: 9, coins: 4 }, ...(hooks && { hooks }) } });
+  assert.strictEqual(stageResult(play, 1, [1, 0], end()), 1, 'no hook: the pass alone');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end([0, 1])), 3, 'one hook in a rack: the theme');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end([1, 1])), 3, 'counted this rack too');
+  assert.strictEqual(stageResult(play, 1, [0, 1], end([0, 2])), 0, 'the rack lost: no star');
 });
 
 test('Juno\'s stars: the pass, her dare (the player hooked her twice in one rack, the ledger\'s hooks) and no rack lost', () => {
