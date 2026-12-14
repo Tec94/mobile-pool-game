@@ -90,19 +90,21 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 // also = cues whose route this pay passes that the profile cannot see (the 10th lesson: the Surveyor), paid with it.
 // rank = the quick-match rank's move (rank.ts rankAfter), saved in the pay's stash write, so a failed save moves nothing.
 // income = what a mode's pay adds (income.ts: its drops and marks), and the pay itself adds its level cases and the
-// diamonds of the feats `then` fills, all through grant in the same stash write.
+// diamonds of the feats `then` fills, all through grant in the same stash write. A waiting stash pays none of these
+// and moves none of their marks, as give refuses: the pull replaces its marks (stash.ts settled).
 // shortcut: an app killed between the two writes keeps the pay and loses what only the stash held: the play pieces and meter, the unlock pieces of a route passed in it; and the coins of pieces a full cue could not take, already in the profile, are paid again with the meter's next piece; and a mode's mark still unset (-1: medals, stars, lessons, feats, the Daily Table streak, the level cases) starts after the crash at what the saved profile or record holds, so that one pay is lost. Mark them like levelPay if players notice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = [], rank = (s: Stash) => s, income: Income = NONE) {
-  const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q), lc = levelCases(s, g.from, to);
-  const i = piecesIn(q, marked(rank(lv), income, f, lc), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
-  const got = [...lc.drops, ...f.drops, ...income.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
+  const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q), lc = s.wait ? NONE : levelCases(s, g.from, to), inc = s.wait ? NONE : income;
+  const i = piecesIn(q, marked(rank(lv), inc, f, lc), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
+  const got = [...lc.drops, ...f.drops, ...inc.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
   return { ...g, pieces: kept ? piecesNote(i) : '', saved, diamonds: kept ? lv.diamonds - s.diamonds : 0, got: kept ? got : [] }; // diamonds (a level's), pieces and got (the rest beside the pay): those saved, for the card
 }
 // The marks an income moves, on the stash; none: the same stash, so a pay with nothing new writes none.
 const marked = (s: Stash, ...m: Income[]) => (m.some(x => Object.keys(x.mark).length) ? Object.assign({}, s, ...m.map(x => x.mark)) as Stash : s);
 // The feats a change fills (was to q, the stash to t), each paying its diamonds once (income.ts featsPay). NONE when it
-// pays nothing, so a pay with no new feat writes no mark.
+// pays nothing, so a pay with no new feat writes no mark, and while the stash waits (award).
 function featsIn(was: Profile, q: Profile, t = stash()) {
+  if (stash().wait) return NONE;
   const f = featsPay(stash(), fullFeats(was, stash()), fullFeats(q, t));
   return f.drops.length ? f : NONE;
 }

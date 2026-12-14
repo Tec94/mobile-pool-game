@@ -1056,5 +1056,13 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([a.featsDone({ reel: 1 }, true).drops, disk.get('stash.json')], [[], files[1]], 'and a feat count short of full'); }
   { start({ coins: 5000, owned: ['house', 'ironwood', 'ratchet', 'whisper'] }, { levels: { ironwood: 6, ratchet: 6, whisper: 5 }, pieces: { whisper: 999 } }); const a = await app();
     eq([a.levelUpCue('whisper'), onDisk()[1].levels.whisper, onDisk()[1].diamonds, onDisk()[1].featsPaid], [true, 6, 15, 1], 'the cue level that fills Tuningmaxxing pays its 15 diamonds in the level-up\'s save'); }
+  { // a waiting stash (a linked device with no stash file, progress.ts boot): the pull replaces its marks, so it pays no income, as give refuses
+    start({ xp: xpAt(5) - 10 }, { wait: true, paid: 4, casesPaid: 4, starsPaid: 23, featsPaid: 0, medalsPaid: [-1, -1, -1, -1] });
+    disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true }));
+    const a = await app(), s0 = a.stash(), g = a.award({ xp: 20, coins: 0 }, undefined, undefined, undefined, undefined, I.starsPay(a.stash(), 23, 24));
+    const r = a.payRun({ seed: 9, earned: { xp: 0, coins: 0 }, medal: [0, 3] }), f = a.featsDone({ heater: 1 }, true);
+    eq([s0.wait, g.saved, g.got, r.got, f.drops, a.dayWin('2026-12-14')], [true, true, [], [], [], null], 'no level case, no star pay, no medal, no wild pieces, no feat diamonds, no first win');
+    const t = a.stash(); eq([t.casesPaid, t.starsPaid, t.featsPaid, t.medalsPaid, t.wild, t.cases.held.hard, t.lastDay, t.winDays], [4, 23, 0, [-1, -1, -1, -1], [0, 0, 0, 0], [], '', 0], 'and moves no income mark');
+    disk.delete('account.json'); }
   ok('income on the pay path: once, in its pay\'s save, nothing back for an old save, nothing new for a pay with no new reward');
 }
