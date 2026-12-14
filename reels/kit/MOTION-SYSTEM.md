@@ -398,7 +398,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Level | `vo_level: staged` (one common gain; peak of the loudest line 0.7). |
 | Duck | `span_duck`: the bed is held at -26 dB across each line's speech span, 80 ms ramps outside it, `span_pad` 0.05 s, `span_bridge` 0.5 s. `dips` for a lift under a soft word. |
 | Last line | `hold_tail`: the duck holds from the last line's end to END, so the bed does not swell before the thud. If the last line ends more than 1.5 s before END, let the bed return and skip `hold_tail`. |
-| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak (a quieter app pocket is raised to the loudest one's peak), stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
+| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak (a quieter app pocket is raised to the loudest one's peak, and every pocket to at least -9 dB, the level of the launch and Pilot 2 pots: a slow drop's sample peaks near -23 dB), stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
 | Sound and words | Each line ends >= 0.1 s before a strike it precedes. Pocket, flip, slam and thud fall in gaps between lines. A click or rail inside a word plays at -20 dB (`sfx_word_db`, pad 0.05 s) and the voice must be >= 12 dB over it across the word. |
 | First line | Starts at 0.00 s (no slam on f0 any more). |
 | Stub VO | Allowed while building, with `"vo_stub": true` in the spec. `kit qa --final` fails on that flag and on the buzz detector. |

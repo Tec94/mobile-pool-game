@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, FLIP_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -243,7 +243,7 @@ class Mix:
         self.game = game_sounds(reel.tl); brand = brand_sounds(reel); pk = lambda x: float(np.abs(x).max())
         pots = [(f, pk(x)) for f, kind, x in self.game if kind == 'pocket']
         if pots and not lines:      # the no-VO bed peaks 4.5 dB under the loudest pocket: a quiet app pocket is floored there (Pilot 2 review L4)
-            top = max(p for _, p in pots); pots = [(f, top) for f, _ in pots]
+            top = max(max(p for _, p in pots), 10 ** (POCKET_FLOOR_DB / 20)); pots = [(f, top) for f, _ in pots]   # and at least the floor
             self.game = [(f, kind, x * (top / pk(x)) if kind == 'pocket' else x) for f, kind, x in self.game]
         for i, (f, kind, x) in enumerate(brand):
             if kind == 'flip' and pots:     # the tick sits >= 12 dB under the drop of the pot it marks

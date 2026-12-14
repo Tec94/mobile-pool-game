@@ -64,6 +64,19 @@ def test_flip_tick_under_its_pocket_and_pocket_floor(take_dir):
     assert len(pk) == 2 and pk[0] == pytest.approx(pk[1]) and fl and 20 * np.log10(pk[1] / fl[0]['peak']) >= 12 - 1e-6
 
 
+def test_quiet_pots_are_floored_in_a_no_vo_mix(take_dir):
+    """Pilot 1: a slow drop (app pocket ~-23 dB) set the no-VO bed 4.5 dB under it, the music sat ~20 dB under the slam
+    and the master could not reach -14 LUFS; every pocket is raised to POCKET_FLOOR_DB at least, the bed follows"""
+    r = make_reel(take_dir)
+    for n in ('t1', 't2'):
+        p = os.path.join(take_dir, f'{n}.json'); tk = json.load(open(p))
+        for e in tk['ev']:
+            if e['t'] == 'snd' and e['k'] == 'pocket': e['gain'] = 0.02
+        json.dump(tk, open(p, 'w'))
+    mx = S.Mix(Reel(r.S, work=str(take_dir)), with_music=False); pk = [p['peak'] for p in mx.placed if p['kind'] == 'pocket']
+    assert len(pk) == 2 and min(pk) == pytest.approx(10 ** (S.POCKET_FLOOR_DB / 20))
+
+
 def test_beats_on_a_click_track():
     bpm, first, n = 112.30, 0.211, 30 * SR; y = np.zeros(n); p = 60 / bpm
     for j in range(int((30 - first) / p)):
