@@ -604,6 +604,7 @@ Branch off `dev`, PR into `dev`. Python 3, `numpy`, `Pillow`, `opencv-python-hea
 | `reels/kit/sound.py` | bank, app-sound port, event mapping, VO, duck, music, mix, master, stems, `beats()` | section 4.5 list |
 | `reels/kit/qa.py` | section 6.1 | section 6.1 list |
 | `reels/kit/cover.py` | cover per the brand kit | `kit/cover.py` |
+| `reels/kit/edit.py` | `export-edit`: the reel as an editor timeline (plates, overlay layers with alpha, audio clips; OTIO + FCPXML) and its ffmpeg rebuild check | new |
 | `reels/kit/templates.py` | `runout`, `quiz`, `tip`, `hook` | new; patterns from `lm/render.py` and the trial `reel.py` files |
 | `reels/kit/__main__.py` | CLI | - |
 | `reels/kit/assets/` | 4 fonts (all OFL; add their licence files), `icon-8.png`, `audio/runout-dot-win.wav` | `kit/fonts/`, `kit/icon-8.png`, `brand/audio/` |
@@ -624,6 +625,7 @@ Branch off `dev`, PR into `dev`. Python 3, `numpy`, `Pillow`, `opencv-python-hea
 | `... sheet <spec>` | contact sheet: f0, each cut +-1, each pot, each flip + 4, END, END + 26 |
 | `... render <spec>` | `out/<stem>.mp4` (+ `-nomusic.mp4` with VO), `.timeline.json`, `.manifest.json`, stems |
 | `... cover <spec>` | `cover.png`, `cover-bg.png` |
+| `... export-edit <spec>` | after `render`: `<work>/edit/` for a real editor (FilmCraft): V1 per-shot camera plates (masks, no overlays, 15 f handles at inner cuts) and the end card; V2+ one ProRes 4444 clip per run of each overlay layer (chalk, dive, hook, caps, slab, fade); A1 music, A2 one clip per SFX, A3 voice and logo, at final-file gain; `timeline.otio`, `timeline.fcpxml`, `README.txt`; `check.json`: the timeline rebuilt by ffmpeg against `out/<stem>.mp4` (PSNR, LUFS). The kit render stays the reference |
 | `... qa <spec> [--final]` | the gate; `qa.json`, `qa.md` |
 | `... beats <music>` | BPM, phase, bar starts, in-point candidates |
 | `... lag <take>` | measures strike and pocket lag on the picture; writes `lag` into the sidecar |
@@ -719,6 +721,7 @@ If the app later exposes these hooks behind `EXPO_PUBLIC_QA`, the patch script c
 | `test_sound.py` | app-sound port equals `src/sound/mix.ts` for 20 speeds (values generated once with node and stored); lead-in trim; duck envelope on synthetic VO; close silence zeroed; `beats` on a synthetic click track; master hits -14 +-0.5 LUFS and <= -1.0 dBTP on pink noise | ffmpeg |
 | `test_qa.py` | every check in 6.1 has one passing and one failing synthetic case (for example a clip with a duplicated moving frame; a 7 dB VO window; a 3 px ball jump) | ffmpeg |
 | `test_render.py` | end to end on a synthetic take (felt-colour clip with a moving disc made by ffmpeg lavfi in `conftest.py` + a fake sidecar): `render` then `qa` pass; a `hook` variant's body frames equal the base's | ffmpeg |
+| `test_edit.py` | the overlay layers over the plate equal `frame(f)` (<= 2 levels); the exported timeline rebuilt by ffmpeg matches the kit render (PSNR, loudness) | ffmpeg |
 | `test_launch.py` (skipped without `RUNOUT_TAKES`) | the launch reel as a `runout` spec on the 5 launch takes: pot frames 40, 104, 176, 224, 288; cuts 50, 123, 189, 234; END 417; N 479; `qa` checks 19-21 and 24 pass (check 18 fails on these takes: they carry the judder) | launch takes |
 
 No take, music or render enters git. Fixtures stay under 200 KB in total.

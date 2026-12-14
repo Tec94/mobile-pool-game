@@ -225,7 +225,7 @@ class Mix:
     def __init__(self, reel, with_music=True, bed_corr_db=0.0):
         global rng; rng = np.random.default_rng(7)               # per mix: two renders in one process match
         self.reel = reel; N = reel.N; n = int(N / FPS * SR); self.n = n; END = reel.END; close = END / FPS; ci = int(close * SR)
-        voice, fx = np.zeros(n), np.zeros((n, 2)); self.placed = []; self.lines = vo_lines(reel)
+        voice, fx = np.zeros(n), np.zeros((n, 2)); self.placed = []; self.clips = []; self.lines = vo_lines(reel)
         lines = [v for v in self.lines if v['x'] is not None]
         if lines:
             common = 0.7 / max(np.abs(v['x']).max() for v in lines) if reel.S.get('vo_level', 'staged') == 'staged' else None
@@ -239,7 +239,7 @@ class Mix:
             if kind in ('click', 'rail', 'tick') and self.words:
                 t1 = f / FPS + len(x) / SR
                 if any(a - WORD_PAD < t1 and f / FPS < b + WORD_PAD for _, _, a, b in self.words): x = x * 10 ** (wdb / 20)
-            fx[i:i + len(x)] += x[:n - i]; self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
+            fx[i:i + len(x)] += x[:n - i]; self.clips.append((f, kind, x[:n - i])); self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
         self.game = game_sounds(reel.tl); brand = brand_sounds(reel); pk = lambda x: float(np.abs(x).max())
         pots = [(f, pk(x)) for f, kind, x in self.game if kind == 'pocket']
         if pots and not lines:      # the no-VO bed peaks 4.5 dB under the loudest pocket: a quiet app pocket is floored there (Pilot 2 review L4)
