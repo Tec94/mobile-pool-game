@@ -35,6 +35,9 @@ function boot() {
 }
 export const profile = () => (boot(), me!);
 export const stash = () => (boot(), bag!);
+// A fresh player, for the web's first-run match (App.tsx intro): no XP yet and no Career try saved (a match in play, a
+// failed try, a stage sat out or passed), so a relaunch in the middle of a stage goes to Play's Resume.
+export const firstRun = () => { const k = stash().career; return profile().xp === 0 && !k.live && !k.out.length && !Object.keys(k.fails).length && !Object.keys(k.stars).length; };
 // A pull wrote new files (src/account/sync.ts): the next read loads them.
 export const reloadProfile = () => { me = null; bag = null; };
 // Which save files are damaged. Either one holds back every save of play (keep), so the Home alert's "play saves

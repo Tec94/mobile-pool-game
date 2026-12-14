@@ -552,6 +552,14 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([await at(['house', 'maxxed'], 1), await at(['house'], 2)], [[10, 6], [1, 5]], 'owned: level 10 and its other stats at 6; loaned: level 1 and 5');
   ok('a loaned cue plays at level 1');
 }
+{ // the web's first-run match (App.tsx intro) is for a fresh player only: no XP and no Career try saved (#390)
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const at = async (xp, career, n) => { disk.set('profile.json', JSON.stringify({ ...NEW, xp, starter: true })); disk.set('stash.json', JSON.stringify({ ...readStash(null), career })); return (await import(`../progress.ts?first${n}`)).firstRun(); };
+  const none = { stars: {}, fails: {}, out: [] }, live = { id: 'club-1', score: [0, 0], table: {} };
+  eq([await at(0, none, 1), await at(40, none, 2)], [true, false], 'no XP and no Career: the first-run match; XP: not');
+  eq([await at(0, { ...none, live }, 3), await at(0, { ...none, fails: { 'club-1': 1 } }, 4), await at(0, { ...none, out: ['club-1'] }, 5)], [false, false, false], 'a Career match in play, a failed try or a stage sat out: the player is past the first run, so a relaunch goes to Play');
+  ok('the first-run match only for a fresh player');
+}
 { // the stash on the phone (src/progress/stash.ts): loaded once like the profile, and a damaged one is never saved over unasked
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts'), S = (diamonds, paid) => ({ ...readStash(null), diamonds, paid });
