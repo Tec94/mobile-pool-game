@@ -80,3 +80,34 @@ def test_dive(cam):
     assert all(y >= x for x, y in zip(sc, sc[1:])) and sc[10] == pytest.approx(34.0)
     assert to_screen(cam(end), p) == pytest.approx((540, 960), abs=0.01)
     assert cam.samples(start + 1) and len(cam.samples(start + 5)) == 33
+
+
+def two_shot(d, s1=None, s2=None, hook=None):
+    takes = {n: Take(make_take(d, n, pot_t=0.9, rest_t=1.2)) for n in ('t1', 't2')}
+    spec = {'music': {'bpm': BPM}, 'hook': hook, 'shots': [
+        dict({'id': 's1', 'take': 't1', 'sync': ['pocket:1', 'b4'], 'frame': 'wide', 'follow': {'at': 'strike+3f'}, 'cut': {'type': 'beat', 'at': 'b8'}}, **(s1 or {})),
+        dict({'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b11'], 'frame': {'same': 's1'}, 'cut': {'type': 'end', 'at': 'b13'}}, **(s2 or {}))]}
+    return Camera(Timeline(spec, takes))
+
+
+def test_same_keeps_the_outgoing_camera(take_dir):
+    """3.2: a beat cut into a "same" shot keeps the camera the outgoing shot holds (the follow), not its base framing (wide)"""
+    cam = two_shot(take_dir); f = cam.tl.shots[1].start
+    assert cam.base(f - 1)[0] > 1.1 and np.allclose(cam.base(f - 1), cam.base(f), rtol=1e-4)
+    with pytest.raises(ValueError, match='the shot before'): two_shot(take_dir, s2={'frame': {'same': 's2'}})
+
+
+def test_close_pull_opens_on_the_balls(take_dir):
+    """5.4: close_pull frames f0 on the decisive balls and springs out to the shot's framing (wide) by f17"""
+    cam = two_shot(take_dir, s1={'follow': None}, hook={'lines': ['x'], 'open': 'close_pull'})
+    assert cam(0)[0] >= 1.12 and math.dist(to_screen(cam(17), (540, 960)), (540, 960)) <= 2 and cam(17)[0] == pytest.approx(1.0, abs=0.002)
+
+
+def test_strike_sync_framing_holds_the_pocket(take_dir):
+    """the default framing of a shot synced on its strike still takes the first pot after it (P8)"""
+    cam = two_shot(take_dir, s1={'sync': ['strike', 'b2'], 'follow': {}, 'creep': 0})
+    assert cam.tl.shots[0].take.hole(4) in cam.default_pts(0)
+
+
+def test_creep_needs_a_strike_before_the_sync(take_dir):
+    with pytest.raises(ValueError, match='s1: creep'): two_shot(take_dir, s1={'sync': ['strike', 'b2'], 'creep': 0.02})

@@ -65,13 +65,15 @@ class Camera:
     """built from the timeline: shot framings, whips (cut - 3), beat-cut jumps, follows, pull-outs, creeps, gulps, dive"""
     def __init__(self, tl):
         self.tl = tl; sp = tl.spec; self.moves = []; self.creeps = []; self.gulps = []; self.dive = None
-        self.frames = []
-        for k in range(len(tl.shots)): self.frames.append(self.shot_frame(k))
-        hook = sp.get('hook') or {}
-        self.c0 = self.frames[0].copy()
-        if hook.get('open') == 'close_pull': self.moves.append((0.0, WIDE_C.copy(), 'spring', 'pull'))
+        self.frames = []; hook = sp.get('hook') or {}
         for k, s in enumerate(tl.shots):
-            if k: self.moves.append((float(s.start - 3), self.frames[k], 'spring', tl.shots[k - 1].type) if tl.shots[k - 1].type in ('whip', 'match')
+            self.frames.append(self.shot_frame(k))      # after the earlier shots' moves: a "same" framing reads them
+            if k == 0:
+                self.c0 = self.frames[0].copy()
+                if hook.get('open') == 'close_pull':     # 5.4: f0 framed on the decisive balls, then a spring out to the shot's framing
+                    self.c0 = framing(self.default_pts(0), hires=self.hires(0), name=f'{s.id} close_pull')
+                    self.moves.append((0.0, self.frames[0].copy(), 'spring', 'pull'))
+            else: self.moves.append((float(s.start - 3), self.frames[k], 'spring', tl.shots[k - 1].type) if tl.shots[k - 1].type in ('whip', 'match')
                                     else (float(s.start), self.frames[k], 'jump', 'beat'))
             d = s.d
             if d.get('follow'):
@@ -79,20 +81,24 @@ class Camera:
                 self.moves.append((tl.frame(fo.get('at', 'strike+3f'), k), framing(pts, fo.get('smin', 1.12), fo.get('smax', 1.42), hires=self.hires(k), shift=fo.get('shift', (0, 0)), name=f'{s.id} follow'), 'spring', 'follow'))
             if d.get('pull_out'): self.moves.append((tl.frame(d['pull_out'], k), WIDE_C.copy(), 'spring', 'pull_out'))
             if d.get('creep'):
-                a = tl.frame('strike', k); b = tl.frame(d['sync'][0], k); self.creeps.append((a, b, float(d['creep'])))
+                a = tl.frame('strike', k); b = tl.frame(d['sync'][0], k)
+                if b <= a: raise ValueError(f'{s.id}: creep runs from the strike to the sync event, which is not after the strike')
+                self.creeps.append((a, b, float(d['creep'])))
             if d['cut']['type'] == 'end' and d['cut'].get('dive'):
                 dv = d['cut']['dive']; pk = dv['pocket'] if 'pocket' in dv else s.ev_pocket(dv['ev'])
                 self.dive = (float(tl.END - DIVE_LEN), s.take.hole(pk))
+            self.moves.sort(key=lambda m: m[0])
         for f, k, e in tl.pots():
             if f < tl.END: self.gulps.append((float(f), tl.shots[k].take.hole(e['pocket'])))
-        self.moves.sort(key=lambda m: m[0])
 
     def hires(self, k): return self.tl.shots[k].take.sc * W >= HIRES_W
 
     def shot_frame(self, k):
         s = self.tl.shots[k]; fr = s.d.get('frame', 'auto')
         if fr == 'wide': return WIDE_C.copy()
-        if isinstance(fr, dict) and 'same' in fr: return self.frames[self.tl.ids[fr['same']]].copy()   # an earlier shot's framing
+        if isinstance(fr, dict) and 'same' in fr:   # the outgoing camera at the cut (3.2: a beat cut keeps it identical)
+            if k == 0 or self.tl.ids.get(fr['same']) != k - 1: raise ValueError(f'{s.id}: frame "same" names the shot before it')
+            return self.path(s.start)
         if fr == 'auto': pts = self.default_pts(k); lim = {}
         else:                                       # explicit pts, or "add": extra pts on top of the default ones
             pts = [q for p in fr.get('pts', []) for q in self.tl.pts(p, k)] or self.default_pts(k); lim = fr
@@ -100,21 +106,26 @@ class Camera:
         return framing(pts, lim.get('smin', 1.12), lim.get('smax', 1.42), lim.get('pad', 70), self.hires(k), lim.get('shift', (0, 0)), s.id)
 
     def default_pts(self, k):
-        """cue ball start, object ball, target pocket, cue-ball rest"""
+        """cue ball start, object ball, target pocket, cue-ball rest; the pot is the sync event, else the first pot after it"""
         s = self.tl.shots[k]; tk = s.take; m = s.d['sync'][0].split(':'); kind = m[0].split('+')[0].split('-')[0]
         pts = [tk.ball_at('0', 0)]
-        if kind == 'pocket':
-            e = tk.ev('pocket', m[1].split('+')[0].split('-')[0].split('#')[0] if len(m) > 1 else None)
-            pts += [tk.ball_at(str(e['a']), 0), tk.hole(e['pocket'])]
+        if kind == 'pocket': e = tk.ev('pocket', m[1].split('+')[0].split('-')[0].split('#')[0] if len(m) > 1 else None)
+        else: e = next((x for x in tk.events if x['t'] == 'pocket' and x.get('a') and x['f'] >= s.ev_f(s.d['sync'][0])), None)
+        if e: pts += [tk.ball_at(str(e['a']), 0), tk.hole(e['pocket'])]
         if tk.paths is not None: pts.append(tk.ball_at('0', tk.rest))
         return pts
 
-    def base(self, f):
-        """(s, cx, cy) before gulps and the dive; f may be fractional (blur sub-frames)"""
+    def path(self, f):
+        """(s, cx, cy) from the moves alone (no creep, gulp or dive)"""
         c = self.c0.copy()
         for start, tgt, how, _ in self.moves:
             if f < start: break
             c = tgt.copy() if how == 'jump' else c + (tgt - c) * spring((f - start) / FPS, *S_CAM)
+        return c
+
+    def base(self, f):
+        """(s, cx, cy) before gulps and the dive; f may be fractional (blur sub-frames)"""
+        c = self.path(f)
         for a, b, amt in self.creeps:
             if f >= a: c[0] *= 1 + amt * clamp01((f - a) / (b - a)) * (1 - spring((f - b) / FPS, *S_CAM))
         return c

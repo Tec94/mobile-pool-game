@@ -443,7 +443,9 @@ def c20(c):
         if s.type == 'beat' and k + 1 < len(tl.shots):
             a, b = cam.base(f - 1), cam.base(f); tr = math.dist((a[1], a[2]), (b[1], b[2])) * b[0]; ds = abs(b[0] / a[0] - 1)
             same = tr <= BEAT_SAME_PX and ds <= BEAT_SAME_DS; diff = tr >= BEAT_DIFF_PX or ds >= BEAT_DIFF_DS
-            if not (same or diff): bad.append(f'{s.id}: beat cut camera change {tr:.0f} px / {ds:.1%} (a small reset)')
+            fr = tl.shots[k + 1].d.get('frame')
+            if isinstance(fr, dict) and 'same' in fr and not same: bad.append(f'{s.id}: "same" beat cut moves the camera {tr:.1f} px / {ds:.2%}')
+            elif not (same or diff): bad.append(f'{s.id}: beat cut camera change {tr:.0f} px / {ds:.1%} (a small reset)')
         mv = moves_px(s.take, s.tf(f - 1), s.tf(f))                                   # the step the cut frame replaces
         if s.type != 'end' and mv > REST_PX: bad.append(f'{s.id}: cut f{f} while a ball moves {mv:.2f} px/f')
         hit = [e['t'] for ff, kk, e in tl.events(('bb', 'rail', 'pocket', 'strike')) if kk == k and f - CUT_AFTER_CONTACT <= ff < f]
