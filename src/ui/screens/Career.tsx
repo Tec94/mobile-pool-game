@@ -25,6 +25,7 @@ import { BallArt, Chip, feel, Slab, Txt, TYPE } from '../slab';
 const DONE = ['#2C4F49', '#0A1513'] as const, SHUT = ['#142622', '#0A1513'] as const; // a cleared node, and one not open yet
 const SYNC = 'Syncing your save: stages wait for the cloud save.'; // as Cues names its keys while the stash waits
 const SPOTS = ['Full spot', 'Half spot', 'Even']; // a Getting Weight stage's spots: spot i gives i + 1 stars
+const SPOT_SLOP = { top: 2, bottom: 2 }; // a 40 pt tall spot key takes a 44 pt touch (slab.tsx SLOP)
 const racks = (n: number) => `${n} ${n === 1 ? 'rack' : 'racks'}`;
 // A spot in words: the race of each side and who breaks, nothing else (SPEC D5, open call 2: no ball comes off).
 const spotWords = ({ sides: [a, b], breaks }: Sheet, foe: string) =>
@@ -175,7 +176,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
               {spots.map((sh, i) => {
                 const on = i === chosen, got = !!(bits >> i & 1); // got = won at this spot: its star bit (full 1, half 2, even 4)
                 return (
-                  <Slab key={i} paint={on ? CREAM : DONE} lip={3} radius={4} onPress={() => setSpot(i)} disabled={live && !on} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
+                  <Slab key={i} paint={on ? CREAM : DONE} lip={3} radius={4} onPress={() => setSpot(i)} disabled={live && !on} hitSlop={SPOT_SLOP} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
                     accessibilityLabel={`${SPOTS[i]}, ${i + 1} ${i ? 'stars' : 'star'}${got ? ', done' : ''}: ${spotWords(sh, foe.name)}`} style={{ flex: 1 }} face={styles.spot}>
                     <View style={styles.spotTop}><Stars n={i + 1} size={9} color={on ? C.ink : C.chalk} />{got && <Tick size={11} color={on ? C.ink : C.chalk} />}</View>
                     <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.spotName, on && { color: C.ink }]}>{SPOTS[i]}</Txt>
