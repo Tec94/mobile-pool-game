@@ -15,7 +15,7 @@ import { CAREER } from '../../progress/economy';
 import type { Drop } from '../../progress/loot';
 import { starCount } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT } from '../../theme';
-import { Star, StarLines, Stars, TypeMark } from '../CareerMarks';
+import { Star, StarLines, Stars, Tick, TypeMark } from '../CareerMarks';
 import { Glyph } from '../Glyph';
 import { CaseArt, Mark, Piece } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
@@ -163,6 +163,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
               <Pips rating={def.rating} />
               {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
             </View>
+            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393; show it when the panel gets room */}
             {!spots && <>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tell.line}</Txt>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
@@ -172,11 +173,11 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             <Txt style={styles.label}>Pick your spot</Txt>
             <View style={styles.spots} accessibilityRole="radiogroup" accessibilityLabel="Spot">
               {spots.map((sh, i) => {
-                const on = i === chosen;
+                const on = i === chosen, got = !!(bits >> i & 1); // got = won at this spot: its star bit (full 1, half 2, even 4)
                 return (
                   <Slab key={i} paint={on ? CREAM : DONE} lip={3} radius={4} onPress={() => setSpot(i)} disabled={live && !on} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
-                    accessibilityLabel={`${SPOTS[i]}, ${i + 1} ${i ? 'stars' : 'star'}: ${spotWords(sh, foe.name)}`} style={{ flex: 1 }} face={styles.spot}>
-                    <Stars n={i + 1} size={9} color={on ? C.ink : C.chalk} />
+                    accessibilityLabel={`${SPOTS[i]}, ${i + 1} ${i ? 'stars' : 'star'}${got ? ', done' : ''}: ${spotWords(sh, foe.name)}`} style={{ flex: 1 }} face={styles.spot}>
+                    <View style={styles.spotTop}><Stars n={i + 1} size={9} color={on ? C.ink : C.chalk} />{got && <Tick size={11} color={on ? C.ink : C.chalk} />}</View>
                     <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.spotName, on && { color: C.ink }]}>{SPOTS[i]}</Txt>
                   </Slab>
                 );
@@ -243,6 +244,7 @@ const styles = StyleSheet.create({
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
   dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
   spots: { flexDirection: 'row', gap: 5 },
+  spotTop: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   spot: { height: 40, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 3 },
   spotName: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.chalk },
 });
