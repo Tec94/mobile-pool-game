@@ -23,9 +23,10 @@ export interface AiCtx {
   aiCall: RefObject<number>; called: RefObject<number>; lining: RefObject<boolean>; map: RefObject<View>; shot: ShotStore; tip: TipStore;
   paint: (again?: boolean) => void; wake: RefObject<() => void>; redraw: () => void; apply: RefObject<(s: State) => void>; snap: (shot?: Shot) => void; opened: () => void;
   safe: RefObject<Safeties>; seed: RefObject<number>; level: RefObject<number>; mood: RefObject<Mood | null>; tour?: TourMatch;
+  skip?: boolean; // Skip (#323): no THINK_MS floor and no tweens; a press starts the turn again from the think it asked for
 }
 
-export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, tour }: AiCtx) {
+export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, tour, skip = false }: AiCtx) {
   const asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null), [thinking, setThinking] = useState(false);
   // The AI's shot: its cue ball in hand, its line-up, its call, then the strike as fire() makes it. The AI strikes with
   // the House Cue (STICK), its speed and tip held to that cue; every tier plans inside those limits (aim.ts HOUSE).
@@ -51,8 +52,8 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
   const tween = (ms: number, f: (e: number) => void, rest: number, done: () => void, undo: () => void) => {
     const t0 = performance.now(); let raf = 0, wait: ReturnType<typeof setTimeout> | undefined;
     const step = (now: number) => {
-      const k = ms > 0 ? Math.min(1, (now - t0) / ms) : 1; f(k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2); // ease in and out
-      if (k < 1) raf = requestAnimationFrame(step); else wait = setTimeout(() => { drop.current = () => {}; done(); }, rest);
+      const k = ms > 0 && !skip ? Math.min(1, (now - t0) / ms) : 1; f(k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2); // ease in and out
+      if (k < 1) raf = requestAnimationFrame(step); else wait = setTimeout(() => { drop.current = () => {}; done(); }, skip ? 0 : rest);
     };
     drop.current = () => { cancelAnimationFrame(raf); clearTimeout(wait); drop.current = () => {}; undo(); };
     raf = requestAnimationFrame(step);
@@ -82,7 +83,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
     const t = table.current, s = t.rules;
     if (!vs || paused || s.turn !== 1 || s.phase === 'over' || t.rec || moving.current) return;
     let live = true, wait: ReturnType<typeof setTimeout> | undefined;
-    const t0 = Date.now(), then = (f: () => void) => { if (live) wait = setTimeout(() => { setThinking(false); f(); }, Math.max(0, THINK_MS - (Date.now() - t0))); };
+    const t0 = Date.now(), then = (f: () => void) => { if (live) wait = setTimeout(() => { setThinking(false); f(); }, Math.max(0, (skip ? 0 : THINK_MS) - (Date.now() - t0))); };
     setThinking(true);
     if (s.choice) then(() => apply.current(choose(s, choiceFor(s))));
     else {
@@ -104,6 +105,6 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
       });
     }
     return () => { live = false; clearTimeout(wait); setThinking(false); drop.current(); };
-  }, [rules, paused]);
+  }, [rules, paused, skip]);
   return { thinking };
 }

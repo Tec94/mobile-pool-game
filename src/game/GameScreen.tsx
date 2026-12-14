@@ -218,11 +218,14 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const shut = () => { const t = table.current; return moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!wk && visited(t.rules)) || !!sr?.done() || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
   // The AI's line-up (useAiTurn.ts lineUp): lining = draw the stick though the controls are shut.
   const lining = useRef(false), aiCall = useRef(-1); // aiCall = the AI's pocket, shown from its first move; the rules get it at the strike
+  // Skip (#323, Career only): the rest of the AI's turn plays at once, its shots run to rest muted and undrawn (useAiTurn.ts,
+  // useGameLoop.ts); it ends when the turn is the player's or the rack is over. fast = skip for the loop, which reads refs.
+  const [skip, setSkip] = useState(false), fast = useRef(false); fast.current = skip;
   const touch = useRef<{ t: number; moved: boolean; ang: number; lever: number } | null>(null);
   const ended = useRef((r: LessonRec) => {});
   const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
     table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
-    redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, rule: ruleSheet ? (s, r, push) => { const x = ruled(ruleSheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; } : tr.rule, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop,
+    redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, rule: ruleSheet ? (s, r, push) => { const x = ruled(ruleSheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; } : tr.rule, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, fast,
   });
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
   const ready = () => { paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); };
@@ -395,7 +398,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     t.rec = newRec(sh); strike(t.B[0], sh, t.rules.turn === 0 ? struck() : STICK); moving.current = true; shot.set({ power: 0, locked: true }); paint(); redraw();
   }, []);
   // No Skip of the AI's turn in quick match (#316): the wait for the AI to finish is what makes a thrown rack cost time. #323's Skip is Career's only.
-  const { thinking } = useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, tour });
+  const { thinking } = useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, tour, skip });
+  useEffect(() => { if (rules.turn !== 1 || rules.phase === 'over') setSkip(false); }, [rules]);
   // Where the finger is about the cue ball: its angle in the table frame and its distance on the screen.
   const finger = (px: number, py: number) => { const p = toTable(map.current, px, py), c = table.current.B[0]; return { ang: Math.atan2(p.y - c.y, p.x - c.x), lever: Math.hypot(p.x - c.x, p.y - c.y) * map.current.s }; };
   const pan = useRef(PanResponder.create({
@@ -528,6 +532,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
         {net && <Btn label="Chat" name="Chat, mute, report or block" onPress={() => { if (!noTalk) { setTalk(!talk); setSheet(false); } }} />}
+        {stg && rules.turn === 1 && !over && !skip && <Btn label="Skip" name="Skip the opponent's turn" onPress={() => setSkip(true)} />}
       </MatchHud>}
       {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
           the banner do (src/ui/motion.ts). */}

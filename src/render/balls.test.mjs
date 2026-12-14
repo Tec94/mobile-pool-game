@@ -1,7 +1,12 @@
 // Run: npm test   (checks that the drawn ball follows the engine: orientation from spin, effects from events)
 import assert from 'node:assert';
 import { P, strike } from '../physics/engine.ts';
-import { advance, newLook, turn } from './balls.ts';
+import { advance, newLook, SKIP, turn } from './balls.ts';
+import { frameOf, newPace, nextFrame } from './pace.ts';
+import { handCue, judge, moveCue, newGame, newRec, record, setCall, spotBall } from '../rules/rules.ts';
+import { think } from '../ai/turn.ts';
+import { begin, stateHash } from '../online/replay.ts';
+import { stick } from '../progress/cues.ts';
 import { BAR, fit, RAIL, toScreen, toTable } from './table.ts';
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
@@ -56,5 +61,27 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
     const p = toScreen(v, 0.7, 0.3), q = toTable(v, p.x, p.y); near(q.x, 0.7, 1e-9, 'x maps back'); near(q.y, 0.3, 1e-9, 'y maps back');
   }
   ok('the table fits inside the safe area beside the controls in both orientations');
+}
+{ // Skip (#323): the AI's turn run to rest in SKIP chunks, undrawn, gives the same table as frame by frame
+  const STICK = stick('house', true), t0 = begin({ game: 8, race: 1, callAll: true }), s0 = newGame(8, 1); // the AI breaks: a turn of one shot or more
+  const turnOf = (chunks, moves) => { // one AI turn from the same table as useGameLoop plays it; moves = the AI's moves, made once
+    const B = t0.B.map(b => ({ ...b })), ids = t0.ids, out = []; let s = s0;
+    for (let k = 0; s.turn === 1 && s.phase !== 'over' && !s.choice; k++) {
+      const m = moves[k] ??= think(B.map(b => ({ ...b })), [...ids], s, 3, 7 + k, 0, undefined, Infinity), top = s.phase === 'break' ? STICK.breakSpeed : STICK.maxSpeed;
+      if (m.at) moveCue(B, m.at[0], m.at[1], s.hand);
+      if (m.call >= 0) s = setCall(s, m.call);
+      const sh = { ...m.shot, speed: Math.min(m.shot.speed, top) }, rec = newRec(sh), look = newLook(B), next = chunks();
+      strike(B[0], sh, STICK);
+      for (let run = true; run || look.fx.length;) run = advance(B, look, next(), run, ev => record(rec, ev, B, ids));
+      s = judge(s, rec); for (const id of s.spot) spotBall(B, ids.indexOf(id)); if (s.hand) handCue(B, s.hand);
+      out.push([rec, stateHash(B, s)]);
+    }
+    return out;
+  };
+  const framed = () => { const p = newPace(frameOf(1000 / 60)); let t = 0; return () => nextFrame(p, t += 1000 / 60); }; // the display's pace, 16 or 17 ms a frame
+  const moves = [], a = turnOf(framed, moves), b = turnOf(() => () => SKIP, moves);
+  assert(SKIP > 100 && a.length >= 1 && a[0][0].first >= 0, 'a real turn, in chunks far longer than a frame');
+  assert.deepStrictEqual(b, a, 'each shot: the same record (pots, foul) and the same state hash');
+  ok('a skipped AI turn ends on the same table, with the same record, as one played frame by frame');
 }
 console.log(`\n${n} checks passed`);
