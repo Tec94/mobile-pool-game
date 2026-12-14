@@ -4,7 +4,7 @@ import math
 import numpy as np
 from .motion import spring, bump, E_INOUT, clamp01
 from .tokens import (W, H, FPS, BOX, BOX_C, WIDE, S_CAM, GULP_AMOUNT, DIVE_LEN, DIVE_SCALE, SHUTTER, BLUR_MIN_PX,
-                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_RAMP, HIRES_W, CREEP_PLAYED)
+                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, HIRES_W, CREEP_PLAYED)
 
 WIDE_C = np.array(WIDE, float)
 
@@ -46,15 +46,15 @@ def framing(pts, smin=1.12, smax=1.42, pad=70, hires=True, shift=(0, 0), name='s
         s = max(smin, round(s - 0.02, 4))
 
 
-def mask_alpha(c, dive=False):
-    """world masks (HUD, power bar) strength: 0 at s <= 1, full at s >= 1.08; off in the dive"""
-    return 0.0 if dive else clamp01((c[0] - 1.0) / 0.08)
+def mask_alpha(c):
+    """world masks (HUD, aim slider, power bar) strength: 0 at s <= 1, full at s >= 1.08; on through the dive"""
+    return clamp01((c[0] - 1.0) / 0.08)
 
 
 def mask_rows_cols(c):
-    """(alpha per screen row, alpha per screen column) of the Ground masks over world y < 167 and world x > 862"""
-    x1, y1 = to_screen(c, (MASK_X, MASK_Y))
-    return np.clip((y1 - np.arange(H)) / MASK_RAMP, 0, 1), np.clip((np.arange(W) - x1) / MASK_RAMP, 0, 1)
+    """(alpha per screen row, alpha per screen column) of the Ground masks over world y < 167, world y > 1690 and world x > 862"""
+    x1, y1 = to_screen(c, (MASK_X, MASK_Y)); y2 = to_screen(c, (MASK_X, MASK_YB))[1]; ys = np.arange(H)
+    return np.maximum(np.clip((y1 - ys) / MASK_RAMP, 0, 1), np.clip((ys - y2) / MASK_RAMP, 0, 1)), np.clip((np.arange(W) - x1) / MASK_RAMP, 0, 1)
 
 
 class Camera:
@@ -76,10 +76,11 @@ class Camera:
                 fo = d['follow']; pts = [q for p in fo['pts'] for q in tl.pts(p, k)] if fo.get('pts') else self.default_pts(k)
                 self.moves.append((tl.frame(fo.get('at', 'strike+3f'), k), framing(pts, fo.get('smin', 1.12), fo.get('smax', 1.42), hires=self.hires(k), shift=fo.get('shift', (0, 0)), name=f'{s.id} follow'), 'spring', 'follow'))
             if d.get('pull_out'): self.moves.append((tl.frame(d['pull_out'], k), WIDE_C.copy(), 'spring', 'pull_out'))
-            if d.get('creep'):
-                a = tl.frame('strike', k); b = tl.frame(d['sync'][0], k)
-                if b <= a: raise ValueError(f'{s.id}: creep runs from the strike to the sync event, which is not after the strike')
-                self.creeps.append((a, b, float(d['creep'])))
+            for cr in (d.get('creep') if isinstance(d.get('creep'), list) else [d['creep']] if d.get('creep') else []):
+                cr = cr if isinstance(cr, dict) else {'amount': cr}     # a number: strike to the sync event; a dict may set "from" and "to"
+                a = tl.frame(cr.get('from', 'strike'), k); b = tl.frame(cr.get('to', d['sync'][0]), k)
+                if b <= a: raise ValueError(f'{s.id}: creep ends at f{b:.0f}, not after its start f{a:.0f}')
+                self.creeps.append((a, b, float(cr['amount'])))
             if d['cut']['type'] == 'end' and d['cut'].get('dive'):
                 dv = d['cut']['dive']; pk = dv['pocket'] if 'pocket' in dv else s.ev_pocket(dv['ev'])
                 self.dive = (float(tl.END - DIVE_LEN), s.take.hole(pk))

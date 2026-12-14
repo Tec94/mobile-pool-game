@@ -21,6 +21,7 @@ BALL_R = 17.2
 BALL_RM = 0.028575                         # ball radius, table metres
 HOLES = [(-0.03, -0.03), (2.2652, -0.03), (-0.03, 1.1476), (2.2652, 1.1476), (1.1176, -0.065), (1.1176, 1.1826)]
 MASK_Y, MASK_X = 167, 862                  # world masks: Ground above world y 167 and right of world x 862 when s > 1
+MASK_YB = 1690                             # and below world y 1690 (the aim slider and the spin ball under the table)
 MASK_RAMP = 30
 HIRES_W = 1620
 
@@ -94,6 +95,7 @@ CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK = 0.25, 0.55, 0.55, 0.7
 THIN_CLICK, THIN_OTHER = 0.025, 0.06
 POCKET_DUCK, POCKET_DUCK_LEN = 0.6, 0.35
 MUSIC_UNDER_POCKET_DB = 4.5
+FLIP_UNDER_POCKET_DB = 12          # a flip tick on a pot peaks >= 12 dB under that pot's pocket drop
 LUFS, LUFS_TOL, TP_MAX, TP_TARGET = -14.0, 1.0, -1.0, -1.2
 VO_OVER_MUSIC, VO_OVER_SFX = 8.0, 12.0
 WORD_PAD = 0.05                         # s: a click, rail or tick this close to a word is ducked and checked like one inside it

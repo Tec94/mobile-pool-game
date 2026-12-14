@@ -109,7 +109,7 @@ Each is one function. "Inputs" names the sidecar events it needs. "Test" is a py
 |---|---|---|
 | 1 | Ground #101F1C | screen |
 | 2 | Footage through the camera (with blur) | world |
-| 3 | World masks (HUD, power bar) to Ground when s > 1.00 | world |
+| 3 | World masks (HUD, aim slider, power bar) to Ground when s > 1.00 | world |
 | 4 | Felt chalk: trails, lines, rings, zones, letters, chalk words. Trails and lines have alpha 0 inside (ball radius + 1 px) of any ball on the table, so they sit under the balls. | world |
 | 5 | Pocket ring | world |
 | 6 | Dive disc | world |
@@ -126,7 +126,7 @@ The slam jolt shifts layers 2-6 as one composed picture (Ground fills the rows i
 | Inputs | world points: cue ball start, object ball, target pocket, cue-ball rest (paths), plus the rail contact (bank), the blocker (jump), the path samples that matter. From sidecar `spec.balls`, `ev`, paths. |
 | Behaviour | Bounding box of pts + pad each side. `s = clamp(min(880 / bw, 870 / bh), smin, smax)`. Centre the box on BOX's centre (500, 1035). Then the slab-band rule: screen y of world y 168 (table top edge) must be >= 548, or screen y of world y 252 (felt top) must be <= 290. If broken, shift cy by the smaller fix; if a pt then leaves BOX, lower s in 0.02 steps to smin and retry; if it still fails raise an error naming the shot. |
 | Limits | Hires take (1620 wide): s <= 1.45. Normal take: s <= 1.30. Frame 0 is always wide (1.00) unless the hook opens `close_pull` (section 5.4). |
-| World masks | When s > 1.00: Ground over world y < 167 and world x > 862, alpha `clamp((s - 1) / 0.08)`, linear ramp over the 30 screen px outside each line. |
+| World masks | When s > 1.00: Ground over world y < 167, world y > 1690 (the aim slider and spin ball) and world x > 862, alpha `clamp((s - 1) / 0.08)`, linear ramp over the 30 screen px outside each line. Applied to each blur sample with that sample's camera, and on through the dive. |
 | Test | For 50 random point sets: every pt inside BOX; s within limits; slab-band rule holds. Mask: on a synthetic white frame at s 1.3, zero non-Ground px above (screen y of world 167) - 30 and right of (screen x of world 862) + 30 (launch r3 slivers). |
 | Port | `lm/render.py` `framing`, `corner_frame`, `shot_pts`, `M`, the mask block in `frame()`. |
 
@@ -135,7 +135,7 @@ The slam jolt shifts layers 2-6 as one composed picture (Ground fills the rows i
 | | |
 |---|---|
 | Inputs | `strike`, `pocket` events. Quiz lock-in: two beat frames instead. |
-| Behaviour | Scale x `(1 + amount * clamp((f - strike) / (pot - strike)))`, linear. After `pot` the extra scale is multiplied by `1 - spring_S-cam(f - pot)`. amount 0.02 on played shots, 0.03 on a quiz lock-in. |
+| Behaviour | Scale x `(1 + amount * clamp((f - strike) / (pot - strike)))`, linear. After `pot` the extra scale is multiplied by `1 - spring_S-cam(f - pot)`. amount 0.02 on played shots, 0.03 on a quiz lock-in. A shot's `creep` is a number (strike to the sync event) or a list; a list item may be `{amount, from, to}` with time expressions, e.g. a held finish after the last pot: `{"amount": 0.03, "from": "pocket:8+10f", "to": "b20"}` (the dive takes over before its release). |
 | Test | Scale at pot = base x 1.02 +-0.0005; no frame-to-frame scale step > 0.1%; back within 0.1% of base by pot + 17. |
 | Port | `lm/render.py` `cam_base` creep loop. |
 
@@ -227,7 +227,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 | | |
 |---|---|
 | Inputs | music file; `bpm` and `in` in the spec, written by `kit beats`. |
-| Behaviour | `kit beats <file>`: onset envelope (10 ms RMS, half-wave rectified difference, 5 ms hop), tempo and phase = the 70-160 BPM grid that collects the most onset strength (non-negative comb: an off-beat onset adds nothing), then a least-squares line through the onsets matched to the grid refines both; prints BPM (3 decimals), first beat, bar starts (the phase 0-3 whose every-4th beat carries the most low-band energy), and in-point candidates (bar starts after the intro). The reel's beat n is at source `in + n * 60 / bpm`. A beat cut is a hard cut on `bf(n)`. |
+| Behaviour | `kit beats <file>`: onset envelope (10 ms RMS, half-wave rectified difference, 5 ms hop), tempo and phase = the 70-160 BPM grid that collects the most onset strength (non-negative comb: an off-beat onset adds nothing), then a least-squares line through the onsets matched to the grid refines both; prints BPM (3 decimals), first beat, bar starts (the phase 0-3 whose every-4th beat carries the loudest hit: the mean full-band peak in the 50 ms after the beat), and in-point candidates (bar starts after the intro). The reel's beat n is at source `in + n * 60 / bpm`. A beat cut is a hard cut on `bf(n)`. |
 | Checks | `kit beats` stable: the 90th percentile of the grid error over the beats with an onset within 60 ms <= 20 ms, and an onset on >= 60% of the beats. In-point within 15 ms of a detected onset. In-point is a bar start. Drift: the onset nearest every 8th beat across the used section is within 20 ms of the grid. If the bar starts one beat either side, move the in-point, not the picture. |
 | Test | On a synthetic 30 s, 112.30 BPM click track with accented 1s: BPM within 0.02, phase within 5 ms, bar start found. On 40 s click tracks with off-beat hats (85, 100, 112.345, 128, 140 BPM, two phases): BPM within 0.01, phase within 5 ms, stable; a track whose tempo rises 3% is not stable. `bf` equals the launch table at bpm 112.345 (beat 0.53407 s): b2.5 = 40, b6.5 = 104, b11 = 176, b14 = 224, b18 = 288, b21 = 336, b22 = 352, b23 = 369, b24 = 385, b25 = 401, b26 = 417. |
 | Port | `kit/audio.py` `onsets`, `load`; grid constants from `lm/render.py` `BEAT`, `bf`. Tempo and bar detection are new (numpy only). |
@@ -285,7 +285,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 |---|---|
 | Sync | Each shot pins one take event to one reel frame (`sync`). Pots land on a beat or half-beat within 1 f. Fit by choosing shots and trimming the aim hold. |
 | Take rate | 1.00. 0.95-1.05 allowed to land a sync. Never more. |
-| Tail ramp | After a pot, 8 take frames at 1x, then the roll to rest plays at 3x until the cut. Only after the pot, only on shots that end in a whip or match cut. |
+| Tail ramp | After a pot the roll to rest plays faster until the cut. Default (the runout template): 8 take frames at 1x, then 3x. A spec may set `ramp.from` and `ramp.rate`, up to 6x (Pilot 2: 6x, 5x and 4.5x). The ramp starts no earlier than the pot frame, and starts on the pot frame only when the speed step lands under the pot accent (gulp, ring, flip). Only on shots that end in a cut (whip, match or beat). The kit does not enforce these limits and QA does not check them: the reviewer checks them on frame-step. |
 | Aim hold | >= 12 settled frames (camera at rest, cue visible) before each strike after the first. |
 | App UI | No `ui` event (banner, toast, result card) may fall inside a shown take window, except the f0 HUD. Cut before it or pick the frames before it. |
 | Capture lag | Picture lags the sidecar stamp: `strike` 1 f, `bb` / `rail` / `pocket` 3 f. `kit lag` measures it per take and writes `lag` into the sidecar; the kit uses the measured values and fails if a take disagrees with itself by more than 1 f. |
@@ -294,8 +294,8 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 
 | Rule | Value | Check |
 |---|---|---|
-| Still run | <= 15 consecutive frames with no visible change before END. "No change" = fewer than 20 px differ by > 12 levels at 540x960 gray. Creep alone does not count as change. | auto, FAIL |
-| Held frame | None. A question is carried by a live pre-roll with the aim sweeping, never by a freeze. A take's last frame may hold only while chalk draws on, text pops, or the slab moves. | auto (still run) |
+| Still run | <= 15 consecutive frames with no visible change before END. "No change" = fewer than 20 px differ by > 12 levels at 540x960 gray, both on screen and with the camera taken out (frame f - 1 warped into frame f's camera, both blurred sigma 0.7; px the camera brings in are not counted). Creep or a camera move alone does not count as change. | auto, FAIL |
+| Held frame | None. A question is carried by a live pre-roll with the aim sweeping, never by a freeze. A take's last frame may hold only while chalk draws on, text pops, or the slab moves. One more case is legal, the **rest hold**: after every ball has stopped, a take may repeat its last rest frame (in place of the app UI that comes next: auto-aim, call prompt, win screen) with every ball at rest in each repeated frame. It counts against the 15 f still-run limit above: frames with no content change. A creep or camera move over it is not a content change; slab, text and chalk motion are (Pilot 2 draft 4: copies f295-f311 under a 3% creep, cut by the slab exit at f305). Note the trim in the take's sidecar (`note_trim`) and in `CHECKS.md`. | auto (still run) |
 | Something new | A new event (strike, contact, pot, flip, text, camera move) at least every 1.0 s. | `kit plan` |
 | Sound | No stretch > 0.3 s under -45 dBFS except the close silence. | auto, FAIL |
 
@@ -340,7 +340,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Pocket drop | app `pocket-1..5.wav` | the app's `hit('pocket', strength)` | 1.00 (reference) |
 | Rail | synth `sfx.rail` (the app is silent on cushions) | `0.5 * min(1, 0.3 + v / 2)` | - |
 | Slab slam | synth `audio.slam` (thud + knock, 0.3 s) | 0.8 | - |
-| Flip tick | synth `audio.flip` (90 ms) | 0.45; >= 12 dB under the pocket drops | - |
+| Flip tick | synth `audio.flip` (90 ms) | 0.45, lowered to >= 12 dB under the drop of the pot it marks | - |
 | Whoosh | synth `sfx.whoosh(d)`: 0.30 s whip, 0.36 s dive | 0.55 whip, 0.8 dive | - |
 | Chalk scratch | synth: band-passed noise 1.5-6 kHz, env attack 10 ms, decay 60 ms; length = the draw-on, min 0.12 s | 0.35; pan -0.3, 0, +0.3 across a set of 3 | - |
 | Countdown tick | app `tick-firm.wav` | 0.5 | - |
@@ -398,7 +398,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Level | `vo_level: staged` (one common gain; peak of the loudest line 0.7). |
 | Duck | `span_duck`: the bed is held at -26 dB across each line's speech span, 80 ms ramps outside it, `span_pad` 0.05 s, `span_bridge` 0.5 s. `dips` for a lift under a soft word. |
 | Last line | `hold_tail`: the duck holds from the last line's end to END, so the bed does not swell before the thud. If the last line ends more than 1.5 s before END, let the bed return and skip `hold_tail`. |
-| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak, stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
+| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak (a quieter app pocket is raised to the loudest one's peak), stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
 | Sound and words | Each line ends >= 0.1 s before a strike it precedes. Pocket, flip, slam and thud fall in gaps between lines. A click or rail inside a word plays at -20 dB (`sfx_word_db`, pad 0.05 s) and the voice must be >= 12 dB over it across the word. |
 | First line | Starts at 0.00 s (no slam on f0 any more). |
 | Stub VO | Allowed while building, with `"vo_stub": true` in the spec. `kit qa --final` fails on that flag and on the buzz detector. |
@@ -411,7 +411,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Format | 48 kHz stereo, AAC 192 kb/s |
 | Integrated | -14.0 LUFS, pass +-1.0 |
 | True peak | target -1.2 dBTP, pass <= -1.0, read unrounded from the final AAC file (ffmpeg `ebur128=peak=true`) |
-| Limiter | `alimiter` attack 1 ms, release 40 ms; ceiling lowered until the true peak passes |
+| Limiter | `alimiter` attack 1 ms, release 40 ms; ceiling lowered until the true peak is at or under the -1.2 dBTP target |
 | Close | thud END..END + 0.25 s; END + 0.25..+0.55 s zeroed in the mix (final file under -70 dBFS); logo at END + 0.55 s; file ends 0.50-0.60 s after the logo's last sound |
 | Stems | render writes `out/<stem>.voice.wav`, `.sfx.wav`, `.bed.wav` at final-file gain, so the gate measures what ships |
 | No-music file | VO reels also render `<stem>-nomusic.mp4` |
@@ -533,15 +533,15 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 13 | Dropouts | no 0.3 s under -45 dBFS other than the close silence | file |
 | 14 | Music joins | every join overlaps >= 40 ms; none is a butt join | spec |
 | 15 | Frame 0 | all of 3.1's checks | file, manifest, takes |
-| 16 | Dead air | still run <= 15 f before END | file |
+| 16 | Dead air | still run <= 15 f before END, by content change (camera taken out, 3.4) | file, timeline |
 | 17 | Duplicate frame in motion | wherever the timeline advances the take and a ball moves > 1 px/f, consecutive output frames differ (>= 20 px changed); no take frame index repeats outside declared hit-stops; `kit check-take`: no duplicated frame inside motion in the take itself | file, timeline, takes |
 | 18 | Capture judder | per take, each frame's cue-ball displacement (the white disc nearest its path position) is within 15% of the engine path's for that frame, on frames where it moves > 4 px | takes, paths |
-| 19 | Ball jump across cuts | whip <= 2.0 px, match <= 0.5 px, every ball, world px; diff spike <= 2.0x | takes, file |
+| 19 | Ball jump across cuts | whip <= 2.0 px, match <= 0.5 px, every ball, world px; diff spike <= 2.0x (px outside both frames' masks) | takes, file |
 | 20 | Cut causes | every cut is whip, match, beat or end and meets 3.2; no cut while a ball moves > 0.5 px/f | timeline |
 | 21 | Camera | overshoot <= max(1 px, 0.2%); within 2 px by start + 17; moves >= 17 f apart; framing limits; slab-band rule | timeline |
 | 22 | Safe zones | 3.6, from the manifest boxes and the paths through the camera | manifest, timeline |
 | 23 | Type and read time | every text >= 42 px; rest time >= read time; slab limits; banned strings | manifest, spec |
-| 24 | Mask slivers, HUD leaks | on frames with s > 1.02: zero non-Ground px (+-6 levels) in the masked world regions outside their ramps, slab and chalk excluded | file, timeline |
+| 24 | Mask slivers, HUD leaks | on frames whose blur samples all have s >= 1.08, dive frames included: zero non-Ground px (+-6 levels) in the world regions every sample masks, 8 px past their ramps; slab, hook chalk and the dive disc excluded | file, timeline |
 | 25 | App UI leaks | no `ui` event inside a shown take window after f0; red px near a pocket <= 120 on f0 and on any frame held >= 15 f; dive red <= 0.5% | takes, file |
 | 26 | Slab motion | slam and flip values per P6, P7 on their frames; each face up >= its minimum | timeline |
 | 27 | End card | visible on END; identical frames from END + 26; text matches `end_lines` | file |
@@ -688,7 +688,7 @@ The v4 kit's `segs` (absolute seconds, rate 0 freezes) and `plate` are not carri
 |---|---|---|---|
 | Find the shot or chain | `sweep.mjs`, `chain.mjs` on `src/physics/engine.ts` | take specs, counts for `CHECKS.md` | specs and logs yes |
 | Build the capture app | `build-web.sh <scratch> <repo>`, served on localhost | `dist/` | no |
-| Film | `capture.mjs`, `"hires": true` (1620x2880), `guide` on, match mode, `pre` >= 1.0 s with `aims` keys | mp4 + sidecar | no |
+| Film | `capture.mjs`, `"hires": true` (1620x2880), `guide` on, match mode, `pre` >= 1.0 s with `aims` keys; `pull_s` (default 0.5 s) sets the pull on the rail, and the app's guide drops out for ~2 frames as a pull starts, so a first shot needs that before its in-point | mp4 + sidecar | no |
 | Paths | `sweep.mjs paths --take` | `paths.json` | no |
 | Verify | `kit lag`, `kit check-take` | `lag` in the sidecar; pass or fail | no |
 

@@ -79,8 +79,10 @@ class Reel:
     def footage(self, f):
         k, tf = self.tl.take_at(f); tk = self.tl.shots[k].take
         img = self.reader(k).get(math.floor(tf + 0.5)); acc = None; offs = self.cam.samples(f)
-        for o in offs:
-            o_ = cv2.warpAffine(img, affine(self.cam(f + o), tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
+        for o in offs:                                      # the masks go on each blur sample: a mask on the blended frame lets the HUD smear in (dive)
+            c = self.cam(f + o); o_ = cv2.warpAffine(img, affine(c, tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
+            a = mask_alpha(c)
+            if a > 0: rows, cols = mask_rows_cols(c); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
             acc = o_ if acc is None else acc + o_
         return acc / len(offs)
 
@@ -88,10 +90,6 @@ class Reel:
         """the reel frame f (float RGB); screen=False leaves out the hook, captions and slab (the cover's footage)"""
         if f >= self.END: return D.end_card(f, self.END, self.end_lines)
         c = self.cam(f); out = self.footage(f)
-        a = mask_alpha(c, self.cam.in_dive(f))
-        if a > 0:
-            rows, cols = mask_rows_cols(c); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a
-            out = out * (1 - g) + np.array(GROUND, np.float32) * g
         balls = self.balls(f); k = self.tl.shot_at(f)
         tr = self.tl.shots[k].d.get('trail')
         if tr: D.trail(out, self.tl.shots[k].take, self.tl, k, tr, f, c, balls)

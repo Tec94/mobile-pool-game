@@ -5,7 +5,7 @@ from reels.kit.camera import Camera, framing, band_ok, in_box, mask_rows_cols, t
 from reels.kit.motion import bf
 from reels.kit.take import Take
 from reels.kit.timeline import Timeline
-from reels.kit.tokens import BOX, MASK_X, MASK_Y, MASK_RAMP, SCALE_MAX_HIRES
+from reels.kit.tokens import BOX, H, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, SCALE_MAX_HIRES
 from conftest import make_take
 
 BPM = 112.345
@@ -38,6 +38,14 @@ def test_mask_covers_the_hud_and_power_bar():
     x1, y1 = to_screen(c, (MASK_X, MASK_Y))
     assert (rows[:int(y1 - MASK_RAMP)] == 1).all() and (cols[int(math.ceil(x1 + MASK_RAMP)):] == 1).all()
     assert (rows[int(math.ceil(y1)):] == 0).all() and (cols[:int(x1)] == 0).all()
+
+
+def test_mask_covers_the_bottom_hud():
+    """the aim slider and spin ball under the table (world y > 1690) are masked like the top HUD (Pilot 2 review L1)"""
+    c = np.array([1.3, 500.0, 1200.0]); rows, cols = mask_rows_cols(c)
+    y1, y2 = to_screen(c, (MASK_X, MASK_Y))[1], to_screen(c, (MASK_X, MASK_YB))[1]
+    assert y2 < H - MASK_RAMP and (rows[int(math.ceil(y2 + MASK_RAMP)):] == 1).all()
+    assert (rows[max(0, int(math.ceil(y1))):int(y2)] == 0).all()
 
 
 def test_creep(cam):
@@ -111,3 +119,11 @@ def test_strike_sync_framing_holds_the_pocket(take_dir):
 
 def test_creep_needs_a_strike_before_the_sync(take_dir):
     with pytest.raises(ValueError, match='s1: creep'): two_shot(take_dir, s1={'sync': ['strike', 'b2'], 'creep': 0.02})
+
+
+def test_creep_after_the_pot(take_dir):
+    """Pilot 2 review d3 P1: a second creep from P + 10 f to END keeps the held frames after the last pot alive"""
+    c = two_shot(take_dir, s2={'creep': [0.02, {'amount': 0.03, 'from': 'pocket:1+10f', 'to': 'b13'}]})
+    (a1, b1, m1), (a2, b2, m2) = c.creeps; P = c.tl.frame('pocket:1', 1)
+    assert (m1, m2) == (0.02, 0.03) and b1 == P and a2 == P + 10 and b2 == bf(13, BPM)
+    assert c.base(b2)[0] == pytest.approx(c.path(b2)[0] * 1.03, rel=1e-4)

@@ -52,6 +52,18 @@ def test_mix_places_the_app_sounds_and_zeroes_the_close(take_dir):
     assert np.abs(y[a:b]).max() == 0 and np.abs(y[b + int(0.05 * SR):]).max() > 0.1
 
 
+def test_flip_tick_under_its_pocket_and_pocket_floor(take_dir):
+    """L4 (Pilot 2 review): a quiet app pocket (gain 0.1) is floored at the loudest pocket (the no-VO bed rule), and the
+    flip tick on that pot peaks >= 12 dB under the drop"""
+    r = make_reel(take_dir); p = os.path.join(take_dir, 't2.json'); tk = json.load(open(p))
+    for e in tk['ev']:
+        if e['t'] == 'snd' and e['k'] == 'pocket': e['gain'] = 0.1
+    json.dump(tk, open(p, 'w'))
+    r = Reel(dict(r.S, slab=r.S['slab'] + [{'at': 's2.pocket:1', 'in': 'flip', 'face': {'ball': 1, 'tag': '2 OF 2', 'h': 'Two.'}}]), work=str(take_dir))
+    mx = S.Mix(r, with_music=False); pk = [p['peak'] for p in mx.placed if p['kind'] == 'pocket']; fl = [p for p in mx.placed if p['kind'] == 'flip']
+    assert len(pk) == 2 and pk[0] == pytest.approx(pk[1]) and fl and 20 * np.log10(pk[1] / fl[0]['peak']) >= 12 - 1e-6
+
+
 def test_beats_on_a_click_track():
     bpm, first, n = 112.30, 0.211, 30 * SR; y = np.zeros(n); p = 60 / bpm
     for j in range(int((30 - first) / p)):
@@ -90,6 +102,16 @@ def test_bar_margin():
     b = S.beats(y); assert b['stable'] and b['bar_margin'] < 0.15, b
 
 
+def test_bar_start_from_the_loudest_hit():
+    """Pilot 2 review P2: the low band can be flat across the beats (a kick on every beat) while the bar's first beat is
+    the loudest hit in the full band (a crash on it): the bar start is that beat, and it is clear"""
+    y = np.zeros(40 * SR); p = 60 / 112.345; t = np.arange(int(0.03 * SR)) / SR; first = 0.3
+    for j in range(int((40 - 0.4) / p)):
+        i = int((first + j * p) * SR); y[i:i + len(t)] += 0.6 * np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.01)
+        if j % 4 == 1: y[i:i + len(t)] += 0.6 * np.sin(2 * np.pi * 2000 * t) * np.exp(-t / 0.01)
+    b = S.beats(y); assert b['bar_margin'] >= 0.15 and b['bars'][0] == pytest.approx(first + p, abs=0.005), b
+
+
 def test_beats_tempo_drift_is_not_stable():
     b = S.beats(make_clicks(100, 0.5, drift=0.03)); assert not b['stable'] and b['drift_ms'] > 20, b
 
@@ -99,6 +121,14 @@ def test_master_on_white_noise(tmp_path):
     other for 20 rounds"""
     w = np.random.default_rng(2).standard_normal((8 * SR, 2)) * 0.1
     I, TP, _ = S.master(w, str(tmp_path / 'w.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
+
+
+def test_master_meets_the_true_peak_target(tmp_path):
+    """Pilot 2 draft 3: master stopped at -1.1 dBTP (passes -1.0, QA 3 warns above the -1.2 target); noise with hard hits"""
+    from reels.kit.tokens import TP_TARGET
+    rng = np.random.default_rng(3); w = rng.standard_normal((8 * SR, 2)) * 0.05
+    for k in range(16): i = int((0.3 + k * 0.5) * SR); w[i:i + 200] += rng.standard_normal((200, 2)) * 0.9 * np.linspace(1, 0, 200)[:, None]
+    I, TP, _ = S.master(w, str(tmp_path / 'h.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= TP_TARGET
 
 
 def test_master_on_pink_noise(tmp_path):

@@ -208,6 +208,29 @@ def test_15_frame0(base, synth):
     assert 'on 3 lines (max 2)' in fails(Q.c15, Q.Ctx(reel_of(synth, hook=['Five', 'balls,', 'one turn.'])))   # P6: a short hook on <= 2 lines
 
 
+def test_24_bottom_hud_is_checked():
+    """QA 24 also checks the bottom mask: px under world y 1690 at s > 1 (the aim slider; Pilot 2 review L1)"""
+    from reels.kit.tokens import W, H, MASK_X, MASK_YB, MASK_RAMP
+    c = np.array([1.3, 500.0, 1200.0]); yy, xx = np.mgrid[0:H, 0:W]; reg = Q.masked(c, yy, xx)
+    y2 = Q.to_screen(c, (MASK_X, MASK_YB))[1]
+    assert reg[int(y2 + MASK_RAMP + 9):, :400].all() and not reg[int(y2) - 40:int(y2), :400].any()
+
+
+def test_19_mask_edge_is_not_a_cut_pop():
+    """the bottom mask edge sweeps ~70 px a frame in a whip zoom: QA 19 counts only px outside both frames' masks"""
+    from types import SimpleNamespace
+    from reels.kit.tokens import MASK_X, MASK_YB
+    cams = [np.array([1.2, 540.0, 900.0]), np.array([1.25, 540.0, 900.0])]
+    class Cam:
+        def __call__(self, f): return cams[f]
+        def in_dive(self, f): return False
+    cam = Cam()
+    G = np.zeros((2, 960, 540), np.uint8); y2 = int(Q.to_screen(cams[0], (MASK_X, MASK_YB))[1] / 2); G[1, y2:] = 200
+    c = SimpleNamespace(frames={'G': G}, cam=cam)
+    assert Q.cut_diff(c, 1) == 0
+    G[1, 400:420, 100:200] = 200; assert Q.cut_diff(c, 1) == 20 * 100
+
+
 def test_15_hook_on_the_felt(synth):
     """3.1: the hook is chalk on the felt (x 108-780); the old default centre x 300 put "4 balls." on the left rail"""
     assert 'off the felt' in fails(Q.c15, Q.Ctx(spec_with(synth, hook={'lines': ['4 balls.', '1 turn.'], 'at': [300, 540], 'open': 'wide'})))
@@ -359,3 +382,28 @@ def test_picture_detectors_fire(base, broken):
     f, b = at['slab'], base[0].frames                                             # A7: a red slab is not app UI
     assert c.frames['red_near'][f] == b['red_near'][f] and abs(c.frames['red_frac'][f] - b['red_frac'][f]) < 1e-3
 
+
+
+def creep_ctx(ball_step, n=40, hold=(8, 33)):
+    """a reel of n frames under a 3% creep: a table with sharp edges, one ball that moves ball_step world px a frame outside the hold"""
+    import cv2
+    from reels.kit.camera import affine
+    from reels.kit.tokens import W, H
+    cam = lambda f: np.array([1.12 + 0.03 * f / n, 540.0, 1000.0 + 0.5 * f])
+    G = []
+    for f in range(n):
+        world = np.full((1920, 1080), 90, np.uint8); world[150:170, :] = 200; world[1700:1720, :] = 200
+        for x, y in ((200, 400), (880, 400), (200, 1600), (880, 1600)): cv2.circle(world, (x, y), 30, 10, -1)
+        for x in range(100, 1000, 90): cv2.circle(world, (x, 160), 5, 30, -1)
+        t = f if f < hold[0] else hold[0] + max(0, f - hold[1])
+        cv2.circle(world, (int(round(400 + ball_step * t)), 900), 22, 240, -1)
+        g = cv2.warpAffine(cv2.GaussianBlur(world, (0, 0), 1.2), affine(cam(f)), (W, H), flags=cv2.INTER_LINEAR)   # anti-aliased like a render
+        G.append(cv2.resize(g, (540, 960), interpolation=cv2.INTER_AREA))
+    G = np.array(G); raw = np.concatenate([[0], (np.abs(np.diff(G.astype(np.int16), axis=0)) > Q.STILL_LV).sum((1, 2))])
+    return types.SimpleNamespace(frames={'G': G}, changed=raw, cam=cam, r=types.SimpleNamespace(END=n))
+
+
+def test_16_creep_does_not_hide_a_rest_hold():
+    """a 25 f rest hold under a creep is dead air: QA 16 measures content change with the camera taken out"""
+    assert 'longest still run 2' in fails(Q.c16, creep_ctx(1.5))        # the hold f8-f33: frames f9-f33 repeat the content
+    st, note = Q.c16(creep_ctx(1.5, hold=(40, 40))); assert st == 'PASS', note  # the ball moves on every frame

@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, LUFS, TP_MAX, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, FLIP_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -240,8 +240,16 @@ class Mix:
                 t1 = f / FPS + len(x) / SR
                 if any(a - WORD_PAD < t1 and f / FPS < b + WORD_PAD for _, _, a, b in self.words): x = x * 10 ** (wdb / 20)
             fx[i:i + len(x)] += x[:n - i]; self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
-        self.game = game_sounds(reel.tl)
-        for f, kind, x in self.game + brand_sounds(reel): place(f, kind, x)
+        self.game = game_sounds(reel.tl); brand = brand_sounds(reel); pk = lambda x: float(np.abs(x).max())
+        pots = [(f, pk(x)) for f, kind, x in self.game if kind == 'pocket']
+        if pots and not lines:      # the no-VO bed peaks 4.5 dB under the loudest pocket: a quiet app pocket is floored there (Pilot 2 review L4)
+            top = max(p for _, p in pots); pots = [(f, top) for f, _ in pots]
+            self.game = [(f, kind, x * (top / pk(x)) if kind == 'pocket' else x) for f, kind, x in self.game]
+        for i, (f, kind, x) in enumerate(brand):
+            if kind == 'flip' and pots:     # the tick sits >= 12 dB under the drop of the pot it marks
+                pf, pp = min(pots, key=lambda q: abs(q[0] - f)); cap = pp * 10 ** (-FLIP_UNDER_POCKET_DB / 20)
+                if abs(pf - f) <= FPS / 2 and pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
+        for f, kind, x in self.game + brand: place(f, kind, x)
         place(END, 'thud', close_thud())
         lg = load(LOGO); lg = lg / np.abs(lg).max() * LOGO_PEAK; i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]
         self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=LOGO_PEAK, len=len(lg) / SR))
@@ -280,9 +288,10 @@ def measure(path, af=''):
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1]), float(re.findall(r'Peak:\s+(-?[\d.inf]+) dBFS', r)[-1])
 
 
-def master(y, out, vid=None, target=LUFS, tp_max=TP_MAX):
+def master(y, out, vid=None, target=LUFS, tp_max=TP_TARGET):
     """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 192k (muxed with vid when given); lowers the ceiling until the final
-    file's true peak passes. Returns (LUFS, dBTP, gain dB from the pre-master mix to the final file)."""
+    file's true peak is at the -1.2 dBTP target (QA 3 passes <= -1.0 but warns above -1.2). Returns (LUFS, dBTP, gain dB
+    from the pre-master mix to the final file)."""
     tmp = out + '.mix.wav'; k = 0.5 / (np.abs(y).max() + 1e-9); write_wav(tmp, y * k)
     g = target - measure(tmp)[0]; lim = 0.84; I2 = TP = None; off = 0.0     # off: encoded minus pre-encode loudness, one target for both
     for _ in range(20):                                         # a peaky mix (quiet bed, loud hits) needs ~9 dB of limiting and more rounds
@@ -367,8 +376,10 @@ def beats(path_or_x, hop=0.005):
         A = np.stack([np.ones(near.sum()), k[near]], 1); ph, period = np.linalg.lstsq(A, on[near], rcond=None)[0]
     first = ph % period; nb = int((len(x) / SR - first) / period)
     grid = first + np.arange(nb) * period
-    low = bp(x, 20, 200); le = np.sqrt(box(low ** 2, int(0.05 * SR)))
-    energy = [np.mean([le[min(len(le) - 1, int(t * SR))] for t in grid[p::4]]) for p in range(4)]; bar = int(np.argmax(energy))
+    # the bar's first beat carries the loudest hit: the mean full-band peak level in the 50 ms after each beat, per phase
+    # (the low band alone can be flat across the beats when the kick plays every beat; Pilot 2 review P2)
+    pk = [e[min(len(e) - 1, int(t * SR)):int((t + 0.05) * SR)].max(initial=0) for t in grid]
+    energy = [np.mean(pk[p::4]) for p in range(4)]; bar = int(np.argmax(energy))
     e2, e1 = sorted(energy)[-2:]; margin = (e1 - e2) / (e2 + 1e-12)          # the bar start is a guess when the best phase is not clearly ahead
     bars = grid[bar::4]
     # drift: the 90th percentile over every beat that has an onset within 60 ms, so a beat without one (a break, a
