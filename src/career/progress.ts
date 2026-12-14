@@ -31,10 +31,10 @@ export const chapterOpen = (k: Career, c: number) => gateStars(k, c) >= CAREER.c
 // Passed = cleared (bit 1), or sat out (career.sitOut): the next stage opens either way.
 const passed = (k: Career, id: string) => !!((k.stars[id] ?? 0) & 1) || k.out.includes(id);
 export const stageOpen = (k: Career, c: number, n: number) => chapterOpen(k, c) && ids(c).slice(0, n).every(id => passed(k, id));
-// A stage can be sat out (career.sitOut, SPEC E4): not passed, after its count of failed tries, a boss only when the rule lets it.
+// A stage can be sat out (career.sitOut, SPEC E4): open, not passed, after its count of failed tries, a boss only when the rule lets it.
 export function canSitOut(k: Career, id: string) {
   const at = place(id);
-  return !!at && !passed(k, id) && (k.fails[id] ?? 0) >= CAREER.sitOut.fails && (CAREER.sitOut.boss || CAREER.chapters[at.c].stages[at.n].type !== 'boss');
+  return !!at && stageOpen(k, at.c, at.n) && !passed(k, id) && (k.fails[id] ?? 0) >= CAREER.sitOut.fails && (CAREER.sitOut.boss || CAREER.chapters[at.c].stages[at.n].type !== 'boss');
 }
 // The Career after stage id is sat out: on the out list, so it counts as passed for the order (passed). No star bit and
 // no pay: its first clear waits for a real pass (tried takes it off the list then). k as it was when it cannot be.

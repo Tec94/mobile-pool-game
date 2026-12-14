@@ -81,7 +81,8 @@ test('a stage can be sat out after the sit-out count of failed tries, never a bo
   assert.strictEqual(canSitOut({ ...at(fails), stars: { 'garage-1': 1, 'garage-2': 1 } }, 'garage-2'), false, 'passed: nothing to sit out');
   const boss = CAREER.chapters[0].stages.findIndex(s => s.type === 'boss'), id = idOf(0, boss);
   assert.ok(boss >= 0 && CAREER.sitOut.boss === false, 'the generated rule: no boss is sat out');
-  assert.strictEqual(canSitOut({ ...NONE, fails: { [id]: fails + 9 } }, id), false, 'a boss: never');
+  assert.strictEqual(canSitOut({ ...NONE, stars: Object.fromEntries(Array.from({ length: boss }, (_, n) => [idOf(0, n), 1])), fails: { [id]: fails + 9 } }, id), false, 'a boss: never, open or not');
+  assert.strictEqual(canSitOut({ ...NONE, fails: { 'garage-2': fails } }, 'garage-2'), false, 'a stage not open yet');
   assert.strictEqual(canSitOut({ ...NONE, fails: { 'attic-1': fails } }, 'attic-1'), false, 'a stage of a later app');
 });
 
