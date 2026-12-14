@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, start, step } from './run.ts';
+import { bank, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -316,7 +316,11 @@ test('Hazard Balls: a pot scores one; the cue ball touching a hazard costs a lif
 });
 
 test('Hazard Balls: a hazard hit by an object ball costs nothing; the run ends with the other balls gone', () => {
-  assert.strictEqual(haz(hz([1], [1])).lives, 3, 'the 1 knocked the 3 (not in the cue ball\'s touches): nothing');
+  // ids = the ball id at each place in the engine's table (the cue ball's 0); the 1 at place 1 knocks the 3 at place 2
+  const ids = [0, 1, 3], knock = touches([{ t: 'bb', a: 0, b: 1 }, { t: 'rail', a: 1 }, { t: 'bb', a: 1, b: 2 }], ids);
+  assert.deepStrictEqual(knock, [1], 'the 1 knocked the 3: the cue ball touched only the 1');
+  assert.strictEqual(haz(hz([1], knock)).lives, 3, 'so the 3 costs nothing');
+  assert.deepStrictEqual(touches([{ t: 'bb', a: 2, b: 0 }, { t: 'pocket', a: 0 }], ids), [3], 'a pair with the cue ball second: still the cue ball\'s touch');
   const all = haz(hz([1, 2], [1]), hz([4, 5], [4], [3, 4, 5, 6, 7, 8, 9]), hz([7, 8], [7], [3, 6, 7, 8, 9]));
   assert.deepStrictEqual([all.score, all.done, runStars(HAZ, all)], [6, 'pass', 7], 'the hazards are left on the table: it is over, no life lost');
   assert.deepStrictEqual(haz(hz([1], [3]), hz([], [1])), haz(hz([1], [3]), hz([], [1])), 'the same seed and shots: the same run');

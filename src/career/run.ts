@@ -101,6 +101,10 @@ export const greys = (marks: Mark[], rec: Shot) => {
   const bad = new Set(marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : [])));
   return { bad, in: rec.pots.filter(p => bad.has(p.id)).length, touch: !!rec.touch?.some(id => bad.has(id)) };
 };
+// Hazard Balls: the balls the cue ball hit in a frame's events (the engine's: a 'bb' pair by places on the table), as ids
+// (ids[place]; the cue ball's is 0). A ball hit by an object ball is no touch. The frame loop adds them to rec.touch.
+export const touches = (ev: readonly { t: string; a: number; b?: number }[], ids: readonly number[]) =>
+  ev.flatMap(e => (e.t !== 'bb' ? [] : !ids[e.a] ? [ids[e.b!]] : !ids[e.b!] ? [ids[e.a]] : []));
 // Hot Felt: the cue ball's centre at rest in a ring (its edge too) of the tone; a cue ball off the table is on none.
 export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }, tone: 'gold' | 'red') =>
   cue.on && marks.some(m => m.t === 'ring' && m.tone === tone && (cue.x - m.at[0]) ** 2 + (cue.y - m.at[1]) ** 2 <= m.at[2] ** 2);
