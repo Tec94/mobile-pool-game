@@ -87,6 +87,11 @@ export const STAGES: StageDef[] = [
   // life, as Lit Pocket's. Targets are first values: the six others.
   { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
+  // Chapter 5 (#326): played from the dev stage list only until floor-1 is built; floor-1 holds the rest locked.
+  // Ghost with a Safety: The Ghost on two tight racks of seven (no 8: the run table's rules keep the 8 from a first hit),
+  // and a dry shot that hides the cue ball keeps the rack with the ball in hand (run.ts safety). Targets are first values.
+  { id: 'floor-2', type: 'solo', name: 'Ghost with a Safety', line: 'Two racks of 7. A miss ends the rack unless the cue ball hides.', goals: ['8 balls', '11 balls', '14 balls'],
+    play: { kind: 'run', table: { rack: 7, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [8, 11, 14] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

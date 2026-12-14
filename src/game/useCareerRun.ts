@@ -10,12 +10,12 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step, worth } from '../career/run';
+import { bank, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
 import { newLook } from '../render/balls';
-import { handCue, newGame, type Rec, spotBall, type State } from '../rules/rules';
+import { handCue, hooked, newGame, type Rec, spotBall, type State } from '../rules/rules';
 import { SET_SHOTS, setVerdict } from '../scenarios/sets';
 import type { Table } from './GameScreen';
 import type { CareerMatch } from './useCareerMatch';
@@ -63,7 +63,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // set shots gives the next one's table, to go on in place of this one.
   const shot = (rec: Rec & { cross?: number; touch?: number[] }, t: Table): Table | undefined => {
     const was = cur.current, set = sets && SET_SHOTS[sets[layoutAt(play, was)]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
-    const r = step(play, was, { ...rec, made: v?.ok, call: t.rules.call }, t.B), off = fewer(play) && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
+    const hid = play.rule === 'ghost' && !!play.table.safety && t.B[0].on && hooked(t.B, t.ids, t.rules), saved = safety(play, was, { ...rec, hid }); // Ghost with a Safety: the table at rest
+    const r = step(play, was, { ...rec, made: v?.ok, call: t.rules.call, hid }, t.B), off = fewer(play) && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk || saved, got = r.score - was.score; // The Ghost: the ball in hand after a break, or a safety
     const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
     const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
     setRolling(false);
@@ -82,7 +83,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
         six: shut ? 'A ball went in a closed pocket. The try is over.' : new Set(into).size < into.length ? 'Two balls went in one pocket. The try is over.'
           : [got > 1 && 'Foul: two on the count. Ball in hand.', into.length && (into.length > 1 ? `${into.length} pockets closed.` : 'A pocket closed.')].filter(Boolean).join(' '),
-        ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.',
+        ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : saved ? 'Safety: the cue ball is hidden. Ball in hand.' : 'Ball in hand.',
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
         high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
         gold: !got ? [lost, goldIn && 'The gold went in on the foul: no score.'].filter(Boolean).join(' ') : !goldIn ? `+${got}` : got > objs ? `The gold went last: +${got}!` : `+${got}. The gold went early: it scores one.`, // got > the balls: the gold's five

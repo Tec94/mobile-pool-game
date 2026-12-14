@@ -217,3 +217,8 @@ test('Golden Ball: chapter 3\'s arcade, seven balls laid by the seed, one of the
   const gold = st.play.marks.filter(m => m.t === 'ball' && m.tone === 'gold');
   assert.ok(gold.length === 1 && gold[0].id >= 1 && gold[0].id <= 7, 'one gold ball, a ball of the rack');
 });
+
+test('Ghost with a Safety: chapter 5\'s solo, The Ghost with its safety, two tight racks of seven', () => {
+  const st = stage('floor-2');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 4, 1, 'ghost', { rack: 7, racked: true, racks: 2, safety: true }, undefined, [8, 11, 14]]);
+});

@@ -16,7 +16,7 @@ export type Mark =
   | { t: 'ball'; id: number; tone: 'grey' | 'gold'; fuse?: number };
 // A run stage: rack = that many object balls, laid by the try's seed (racked: in a tight rack, to break), or layouts = set shots by id (sets.ts SET_SHOTS),
 // one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
-// better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand), 'felt' = Hot Felt (its
+// better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand; safety = Ghost with a Safety: safety()), 'felt' = Hot Felt (its
 // rings in marks), 'bank' = Bank the Run (the streak is the run, banked by bank()), 'hazard' = Hazard Balls (its grey ball
 // marks; a ball's id is its place in the rack), 'six' = Six for Six (a count; a pocket closes with its ball), 'gold' = Golden Ball (its gold ball mark), 'high' = High Run (each shot called: Shot call; the score is the longest
 // run of called pots, its lives the misses), 'gate' = Gates, 'drill' = a drill, 'oneshot' = One Shot (each set shot
@@ -26,14 +26,15 @@ export type Mark =
 // without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
 // says which table: a rack, or set shots.
 export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
-  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high' | 'six' | 'gold'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
+  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high' | 'six' | 'gold'; table: { rack: number; racked?: true; racks?: number; safety?: true } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
 // racks over, brk = the next shot breaks a new rack. Hot Felt: double = the next shot that pots scores double.
 export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean }
 // made = a set shot's verdict (sets.ts setVerdict, by the host: run.ts plays no engine); touch = every ball the cue ball
 // hit, in order (the frame loop's, useGameLoop.ts: the record keeps only the first).
 // call = the pocket called before it (High Run: the table's call, rules.ts setCall; -1 none).
-export type Shot = Pick<Rec, 'pots' | 'off'> & { made?: boolean; touch?: number[]; call?: number };
+// first = the first ball hit (-1 none: a foul); hid = the cue ball at rest hidden from every object ball (Ghost with a Safety).
+export type Shot = Pick<Rec, 'pots' | 'off'> & Partial<Pick<Rec, 'first'>> & { made?: boolean; touch?: number[]; call?: number; hid?: boolean };
 
 const POCKETS = 6;
 // mulberry32: a number in [0, 1) and the next state.
@@ -73,7 +74,7 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     return { ...r, done: layoutAt(play, r) < play.table.layouts.length ? null : score >= play.targets[0] ? 'pass' : 'fail' };
   }
   if (play.rule === 'ghost') { // the break's pots count, a scratch or not, and it is never a miss; after it a miss (a foul too) ends the rack
-    const got = run.brk ? rec.pots.filter(p => p.id).length : pots.length, over = clear || (!run.brk && !got), rack = run.rack! + (over ? 1 : 0), score = run.score + got;
+    const got = run.brk ? rec.pots.filter(p => p.id).length : pots.length, over = clear || (!run.brk && !got && !safety(play, run, rec)), rack = run.rack! + (over ? 1 : 0), score = run.score + got;
     return { ...run, score, shots: run.shots + 1, rack, brk: over, done: rack < play.table.racks! ? null : score >= play.targets[0] ? 'pass' : 'fail' };
   }
   if (play.rule === 'bank') { // the run is the streak; a miss loses it, and a table cleared banks it, as nothing is left to risk
@@ -114,6 +115,10 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
 }
 // Hazard Balls: the ids of the grey balls (the stage's grey ball marks; a ball's id is its place in the rack).
 export const hazards = (marks: Mark[]) => marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : []));
+// Ghost with a Safety: the ball in hand after a shot that pots nothing, fouls nothing and hides the cue ball from every
+// object ball (hid: the host's rules.ts hooked() on the table at rest).
+export const safety = (play: RunPlay, run: Run, rec: Shot) =>
+  play.rule === 'ghost' && !!play.table.safety && !run.brk && !!rec.hid && !rec.pots.length && !rec.off.includes(0) && (rec.first ?? 0) >= 0;
 // Golden Ball: the id of the gold ball (the stage's gold ball mark).
 export const golden = (marks: Mark[]) => marks.flatMap(m => (m.t === 'ball' && m.tone === 'gold' ? [m.id] : []));
 // Hazard Balls: what a shot did to the grey balls (bad = their ids): in = how many it potted (a foul's too), touch = the

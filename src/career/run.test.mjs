@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, start, step, touches } from './run.ts';
+import { bank, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -454,4 +454,35 @@ test('Golden Ball: a miss or a foul costs a life, a foul\'s pots score nothing; 
   assert.deepStrictEqual([out.lives, out.done], [0, 'fail'], 'three misses: none left, a fail');
   assert.strictEqual(step(GOLD, { ...start(GOLD, 1), lives: 1 }, pot(), seven([1, 2, 3, 4, 5, 6, 7])).lives, 0, 'never under none');
   assert.deepStrictEqual(golds([1], [], [4]), golds([1], [], [4]), 'the same seed and shots: the same run');
+});
+
+// Ghost with a Safety (solo): The Ghost (rack and racks stage data), plus a safety: after the break, a shot with no pot
+// and no foul that leaves the cue ball hidden from every object ball (hid: the host's rules.ts hooked() on the table at
+// rest) gives the ball in hand, and the rack goes on.
+const SAFE = { kind: 'run', table: { rack: 4, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [5, 7, 8] };
+const safe = shots => shots.reduce((r, [rec, on]) => step(SAFE, r, rec, rack4(on)), start(SAFE, 1));
+const hid = (rec, h = true) => ({ ...rec, hid: h });
+test('Ghost with a Safety: a dry shot that hides the cue ball keeps the rack, with the ball in hand', () => {
+  const r = safe([[pot(1), 3], [hid(pot(), true), 3]]);
+  assert.deepStrictEqual([r.rack, r.brk, r.score, r.shots, safety(SAFE, safe([[pot(1), 3]]), hid(pot()))], [0, false, 1, 2, true], 'the safety: the rack goes on, a shot played');
+  const on = safe([[pot(1), 3], [hid(pot()), 3], [pot(2), 2]]);
+  assert.deepStrictEqual([on.score, on.rack], [2, 0], 'the shot after the safety pots: the run goes on');
+  assert.deepStrictEqual([safe([[pot(1), 3], [hid(pot(), false), 3]]).rack], [1], 'a miss that leaves a ball in view: the rack is over');
+});
+
+test('Ghost with a Safety: a foul is never a safety; nor a break, nor a pot; nor a safety on The Ghost', () => {
+  const brk = safe([[pot(1), 3]]);
+  const scratch = step(SAFE, brk, hid(shot([{ id: 0, pocket: 1 }], 2)), rack4(3));
+  assert.deepStrictEqual([scratch.rack, safety(SAFE, brk, hid(shot([{ id: 0, pocket: 1 }], 2)))], [1, false], 'a scratch, hidden or not: the rack is over');
+  assert.strictEqual(step(SAFE, brk, hid({ first: -1, pots: [], off: [] }), rack4(3)).rack, 1, 'no ball hit: a foul, the rack over');
+  assert.strictEqual(step(SAFE, brk, hid({ first: 2, pots: [], off: [0] }), rack4(3)).rack, 1, 'the cue ball off the table: a foul');
+  assert.strictEqual(safety(SAFE, start(SAFE, 1), hid(pot())), false, 'the break gives the ball in hand anyway: no safety');
+  assert.strictEqual(safety(SAFE, brk, hid(pot(2))), false, 'a pot is no safety: the run goes on as it is');
+  assert.deepStrictEqual([step(GHOST, brk, hid(pot()), rack4(3)).rack, safety(GHOST, brk, hid(pot()))], [1, false], 'The Ghost has no safety: a miss ends the rack, hidden or not');
+});
+
+test('Ghost with a Safety: the same seed and shots give the same score; stars as The Ghost\'s', () => {
+  const shots = [[pot(1, 2), 2], [hid(pot()), 2], [pot(3, 4), 0], [pot(1), 3], [pot(), 3]];
+  assert.deepStrictEqual(safe(shots), safe(shots));
+  assert.deepStrictEqual([safe(shots).score, safe(shots).done, runStars(SAFE, safe(shots))], [5, 'pass', 1], 'five over two racks, a safety between: the pass');
 });
