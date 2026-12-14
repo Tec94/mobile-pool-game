@@ -5,7 +5,8 @@
 // A Career match is never a quick match: Game's ai stays -1 and the match is its `tour`, so the quick-match rank rule
 // (#316, rank.quick) does not count it, and it is no part of the Unbeaten streak's open match (progress.ts matchOpen).
 import { useRef } from 'react';
-import { payLines, stageResult, tryNotes } from '../career/progress';
+import { payLines, sheetOf, stageResult, tryNotes } from '../career/progress';
+import { breakOf } from '../career/sheet';
 import type { Stage } from '../career/stages';
 import type { Ball } from '../physics/engine';
 import type { careerDone } from '../progress';
@@ -18,9 +19,10 @@ import type { PayLines } from '../ui/MatchHud';
 import type { TourMatch } from './GameScreen';
 
 type Paid = ReturnType<typeof careerDone>;
-// What App gives Game to play a stage: the match in play as saved (null = a new one), save() at every strike and ruling
-// (false = not saved), done() at the end of a try (progress.ts careerDone: the stars it earned, its pay, the cue played), home() from the result.
-export interface CareerMatch { stage: Stage; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void }
+// What App gives Game to play a stage: the spot picked (a Getting Weight stage: 0 full, 1 half, 2 even), the match in
+// play as saved (null = a new one), save() at every strike and ruling (false = not saved), done() at the end of a try
+// (progress.ts careerDone: the stars it earned, its pay, the cue played: a run plays none), home() from the result.
+export interface CareerMatch { stage: Stage; spot: number; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void }
 // The table as Game holds it when a match ends: the balls after the last shot, the rules before its ruling goes on, the
 // ledger with that shot noted, and the cue in play.
 type Seen = () => { B: Ball[]; ids: number[]; rules: State; ledger: Ledger; cue: CueId };
@@ -29,16 +31,17 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   const end = useRef<{ bits: number; paid: Paid } | null>(null), kept = useRef(!!c?.live); // the try that just ended, for the results; kept = the match in play is in the stash, as of its last strike
   const play = c?.stage.play;
   if (!c || play?.kind !== 'match') return { tour: cup, stage: undefined }; // a run stage plays through useCareerRun.ts
-  const st = c.stage, { foe, game, callAll } = play, race = st.race ?? 1;
+  const st = c.stage, { foe, game, callAll, spots } = play, race = st.race ?? 1, sheet = spots && sheetOf(st, c.spot);
   // shortcut: a try whose pay is not saved is picked up and ended again, and Game counts its feats again then (GameScreen.tsx featsDone runs before the pay); mark the saved match as counted if a feat count is seen to jump.
   const finish = (score: [number, number], pay: Pay, cue: CueId) => {
-    const bits = stageResult(play, race, score, seen()), paid = c.done(bits, pay, cue);
+    const bits = stageResult(play, race, score, seen(), c.spot), paid = c.done(bits, pay, cue);
     end.current = { bits, paid };
     return paid;
   };
-  // The player breaks every new match; the opponent plays at the stage's rating, and the pay is at that rating (career.pay).
+  // The player breaks every new match, or the spot's breaker; the opponent plays at the stage's rating, and the pay is at
+  // that rating and the stage's race at every spot (career.pay). Only a stage with spots plays a sheet of its own.
   const tour: TourMatch = {
-    level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: 0, breaker: 0, live: c.live, save: l => { kept.current = c.save(l); },
+    level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: 0, breaker: breakOf(sheet, 0), sheet, live: c.live, save: l => { kept.current = c.save(l); },
     next: null, stakes: 1, prize: () => null, done: (_won, score, pay, cue) => finish(score, pay, cue), // the score says who won
     forfeit: (score = [0, 0]) => { const s = seen(); finish(score, { ...s.ledger.shots }, s.cue); }, // short of the race, a failed try: the shots still pay
   };

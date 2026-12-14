@@ -1,0 +1,39 @@
+// The per-side rule sheet (SPEC "E1: the per-side rule sheet"): the rules of a Career match that differ by side, round
+// the rules module's judge(). It adds no field to State and changes no ruling of the rules module, so the replay hash
+// and PROTOCOL stay as they are. What it needs beyond State is its memo, saved with the match (tournament/snap.ts).
+// Built so far: each side's race and who breaks (Getting Weight, #318). bent, clock, limit and from are typed here and
+// built by the tickets that first use them.
+import { judge, type Player, type Rec, type State } from '../rules/rules.ts';
+import type { CueId } from '../progress/cues.ts';
+
+// race = the racks the side needs to win the match; cue = side 0's cue on loan, side 1's cue for its card and token;
+// trick = the side plays its cue's trick.
+export interface Side { race: number; cue?: CueId; trick?: boolean }
+// sides: 0 the player, 1 the opponent. breaks = who breaks every rack, or the break alternates (WPA 1.3).
+export interface Sheet {
+  sides: [Side, Side];
+  breaks: 'alternate' | 0 | 1;
+  bent?: { rule: 'bank8' | 'lastPocket' | 'threeFouls'; binds: 0 | 1 | 'both' };
+  clock?: { shot: number; extensions?: number } | { bank: number }; // seconds of aiming; the player only
+  limit?: { power?: number; guide?: number }; // the player only
+  from?: string; // an authored layout: the match starts mid-rack
+}
+// The sheet's memo: each side's fouls in a row, and the pocket of each side's last pot (-1 = none yet).
+export interface Memo { fouls: [number, number]; last: [number, number] }
+export const fresh = (): Memo => ({ fouls: [0, 0], last: [-1, -1] });
+// A saved memo (tournament/snap.ts) if it is well formed, else a fresh one.
+export const memoOf = (x: any): Memo => ([x?.fouls, x?.last].every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) ? x : fresh());
+// A match as every match was before the sheet: both sides race to race, and the break alternates.
+export const plain = (race: number): Sheet => ({ sides: [{ race }, { race }], breaks: 'alternate' });
+// The side that won the match with this score (racks won, the player's first): the one at its own race. -1 = none yet.
+export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[0] >= sh.sides[0].race ? 0 : score[1] >= sh.sides[1].race ? 1 : -1);
+// Who breaks a new rack: the sheet's side, or alt, the breaker the alternating break gives (no sheet: alt).
+export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh.breaks !== 'alternate' ? sh.breaks : alt);
+// The ruling on a shot played from s, and the memo after it. by = the ruling without the sheet (judge, or judge as the
+// cue tricks change it: progress/tricks.ts rule).
+export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by: (s: State, r: Rec, push: boolean) => State = judge) {
+  const n = by(s, r, push), me = s.turn, pot = r.pots.filter(p => p.id).at(-1), memo: Memo = { fouls: [...m.fouls], last: [...m.last] };
+  memo.fouls[me] = n.foul ? m.fouls[me] + 1 : 0;
+  if (pot) memo.last[me] = pot.pocket;
+  return { s: n, memo };
+}
