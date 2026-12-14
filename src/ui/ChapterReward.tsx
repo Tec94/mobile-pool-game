@@ -13,10 +13,13 @@ import { C, CREAM, FONT } from '../theme';
 import { ChestOpen } from './loot/ChestOpen';
 import { DropsRow } from './loot/DropTile';
 import { Act, Results } from './MatchHud';
+import { useFrame } from './shell';
 import { Txt, TYPE } from './slab';
+import { Part } from './TabNav';
 
 // c = the chapter beaten; rules = the table's, for the sheet; done = on to Career.
 export function ChapterReward({ c, rules, done }: { c: number; rules: State; done: () => void }) {
+  const { width, height, scale } = useFrame(); // the reveal is laid out in stage points: on the web it is drawn at the stage's scale, as the Shop's (TabNav.tsx Cover)
   const ch = CAREER.chapters[c], [got, setGot] = useState<Drop[] | null | undefined>(); // the case's drops; undefined = not opened yet, null = it could not be opened
   const [reward] = useState(() => newCues(ch.reward)), at = useRef(0); // at = when the reveal ended: Done comes up in Open's place, so a double tap does not skip the drops
   const [wallet, setWallet] = useState<{ coins: number; diamonds: number } | null>(null); // the balances before the case: its reveal plays while set
@@ -29,7 +32,7 @@ export function ChapterReward({ c, rules, done }: { c: number; rules: State; don
         {got === undefined ? <Act paint={CREAM} label={`Open the ${CASES.tour.name}`} onPress={open} /> : <Act paint={CREAM} label="Done" onPress={() => { if (Date.now() - at.current > 300) done(); }} />}
       </View>
     </Results>
-    {wallet && got && <View style={StyleSheet.absoluteFill}><ChestOpen case="tour" drops={got} wallet={wallet} onDone={() => { at.current = Date.now(); setWallet(null); }} /></View>}
+    {wallet && got && <View style={StyleSheet.absoluteFill}><Part w={width} h={height} scale={scale}><ChestOpen case="tour" drops={got} wallet={wallet} onDone={() => { at.current = Date.now(); setWallet(null); }} /></Part></View>}
   </>;
 }
 
