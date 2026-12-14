@@ -65,18 +65,18 @@ export function cueKey(p: Pick<Profile, 'owned' | 'coins'>, s: Stash, id: CueId)
   return { up: !top && !s.wait && !short.pieces && !short.coins, top, wait: s.wait, have, need, coins, short, wild: Math.max(0, need - (s.pieces[id] ?? 0)) };
 }
 // n pieces of a cue in: it keeps what it still needs to reach level 10 (and to unlock, when not owned); each one past
-// that pays its rarity's coins, which the caller adds to the profile.
+// that pays its rarity's coins, which the caller adds to the profile. kept = the pieces it kept.
 export function addPieces(s: Stash, id: CueId, n: number, owned: boolean) {
   const r = rarity(id), own = s.pieces[id] ?? 0;
   const room = Math.max(0, (owned ? 0 : unlockPieces(id)) + LEVELS.piecesToLevel[r].slice(cueLevel(s, id) - 1).reduce((a, b) => a + b, 0) - own), kept = Math.min(n, room);
-  return { stash: kept ? { ...s, pieces: { ...s.pieces, [id]: own + kept } } : s, coins: (n - kept) * LEVELS.maxedPieceCoins[r] };
+  return { stash: kept ? { ...s, pieces: { ...s.pieces, [id]: own + kept } } : s, coins: (n - kept) * LEVELS.maxedPieceCoins[r], kept };
 }
 // n wild pieces of a rarity in (a case's drop): any cue of that rarity spends them (piecesOf).
 export const addWild = (s: Stash, r: number, n: number): Stash => ({ ...s, wild: s.wild.map((w, i) => (i === r ? Math.min(1e9, w + n) : w)) });
 // Play pieces (they replace mastery's cue XP): the XP of a pay with a cue in hand fills its meter, and each full meter
 // (MIGRATION.xpPerPiece of its rarity) is one piece of it, through addPieces.
 export function playPieces(s: Stash, id: CueId, xp: number, owned: boolean) {
-  if (xp <= 0) return { stash: s, coins: 0, pieces: 0 };
+  if (xp <= 0) return { stash: s, coins: 0, kept: 0, pieces: 0 };
   const per = MIGRATION.xpPerPiece[rarity(id)], m = (s.meter[id] ?? 0) + xp, n = Math.floor(m / per), meter = { ...s.meter, [id]: m % per };
   if (!meter[id]) delete meter[id]; // as the saved stash reads back
   return { ...addPieces({ ...s, meter }, id, n, owned), pieces: n };
@@ -86,9 +86,8 @@ export function playPieces(s: Stash, id: CueId, xp: number, owned: boolean) {
 // kept, for the results card (piecesDrops).
 export function piecesIn(p: Profile, s: Stash, routed: CueId[], cue?: CueId, xp = 0) {
   let t = s, coins = 0; const got: Partial<Record<CueId, number>> = {};
-  const add = (id: CueId, r: { stash: Stash; coins: number }) => {
-    const n = (r.stash.pieces[id] ?? 0) - (t.pieces[id] ?? 0); // the pieces it kept
-    t = r.stash; coins += r.coins; if (n) got[id] = (got[id] ?? 0) + n;
+  const add = (id: CueId, r: { stash: Stash; coins: number; kept: number }) => {
+    t = r.stash; coins += r.coins; if (r.kept) got[id] = (got[id] ?? 0) + r.kept;
   };
   for (const id of routed) add(id, addPieces(t, id, unlockPieces(id), true));
   if (cue) add(cue, playPieces(t, cue, xp, p.owned.includes(cue)));
