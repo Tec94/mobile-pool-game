@@ -43,3 +43,13 @@ def test_quiz_badges():
     assert faces['Call the pocket.']['badge'] == '?' and faces['Picked A?']['badge'] == '?' and faces['C. The 1.']['badge'] == 'C'
     x = expand({'stem': 'q', 'template': 'quiz', 'params': {'badge': None}})
     assert all('badge' not in e['face'] for e in x['slab'])
+
+
+def test_quiz_answer_line_tease_and_aids():
+    """Pilot 1 review: no blue answer line (5.2 Q5), the tease flipped 36 f after the cut, and no pocket mark or blocked
+    mark could be added without replacing the template's marks"""
+    ring = {'type': 'ring', 'at': {'pocket': 4}, 't0': 'f0', 't1': 'b24'}
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {'answer_cut': 14, 'tease_at': 'b14', 'aids': [ring]}})
+    ans = [m for m in x['marks'] if m['type'] == 'answer']
+    assert ans == [{'type': 'answer', 'pts': [{'ball': 1}, {'ev': 'pocket:1'}], 't0': 'A.pocket:1+5f', 't1': 'b14', 'shot': 'A'}] and ring in x['marks']
+    assert [e['at'] for e in x['slab'] if e['face'].get('h') == 'Picked A?'] == ['b14']

@@ -26,7 +26,7 @@ DEFAULTS = {
     'quiz': {'series': 'call', 'episode': 1, 'question': ['Which', 'pocket?'], 'task': 'Call the pocket.', 'options': [],
              'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10, 'answer_cut': 12,
              'trap': {'take': 'T', 'event': 'rail:0', 'beat': 20, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
-             'count': None, 'countdown': True, 'countdown_at': [516, 1056], 'countdown_size': 63, 'badge': '?', 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
+             'count': None, 'countdown': True, 'countdown_at': [516, 1056], 'countdown_size': 63, 'badge': '?', 'tease_at': 'b16', 'aids': [], 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does', 'the white', 'follow it in?'],
             'slam_beat': 4, 'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rail:0', 'h': 'Too much follow.'},
             'reset_beat': 12, 'fix': {'take': 'A', 'ball': 1, 'beat': 20, 'face': 'Hit it low.', 'h': 'Stop shot.', 'sub': ''},
@@ -81,10 +81,12 @@ def quiz(p, stem):
     series = {'kind': 'series', 'h': p['task'], 'sub': 'A, B or C?', **bd}
     slab = [{'at': 'b4', 'in': 'slam', 'face': series},
             {'at': f'A.pocket:{a["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': a['h'], 'sub': a.get('sub', ''), **({'badge': ab} if ab else {})}},
-            {'at': 'b16', 'in': 'flip', 'face': {'kind': 'series', 'h': t['tease'], 'sub': t['tease_sub'], **bd}},
+            {'at': p['tease_at'], 'in': 'flip', 'face': {'kind': 'series', 'h': t['tease'], 'sub': t['tease_sub'], **bd}},
             {'at': f'T.{t["event"]}', 'in': 'flip', 'face': {'kind': 'trap', 'h': t['h'], 'reserve_sub': True}}]
     if p['count']: slab.append({'at': 'b21', 'in': 'swap', 'face': {'kind': 'trap', 'h': t['h'], 'sub': p['count'], 'sub_style': 'count'}})
-    marks = []
+    pa = f'A.pocket:{a["ball"]}'     # Q5: the blue answer line, the answer ball's path into its pocket, from Pa + 5 to the cut
+    marks = [{'type': 'answer', 'pts': [{'ball': a['ball']}, {'ev': f'pocket:{a["ball"]}'}], 't0': f'{pa}+5f', 't1': f'b{p["answer_cut"]:g}', 'shot': 'A'}]
+    marks += list(p['aids'])
     for j, m in enumerate(p['options']):
         trap = j == t.get('option')                              # the trap's letter stays up to END and turns red on its trouble
         m = dict(m, t0=m.get('t0', 'f0'), t1=m.get('t1', f'b{END}' if trap else 'b16'))
