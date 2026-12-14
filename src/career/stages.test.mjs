@@ -106,6 +106,7 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
     const t = s.play.targets, st = stage(s.id);
     if (s.play.rule === 'lit') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
     else if (s.play.rule === 'count') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
+    else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
     else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
     assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
@@ -158,4 +159,12 @@ test('the run stages of chapters 2 and 4 open to no player yet: each stage 1 bef
     const { c, n } = place(s.id);
     assert.ok(!stage(`${CAREER.chapters[c].id}-1`) && !stageOpen({ ...all, stars: { ...all.stars, ...Object.fromEntries(CAREER.chapters.slice(1, c).flatMap(ch => ch.stages.map((_, i) => [`${ch.id}-${i + 1}`, 7]))) } }, c, n), `${s.id}: locked behind stage 1 of its chapter`);
   }
+});
+
+test('Hot Felt: chapter 2\'s arcade, a gold ring and a red ring apart on the cloth, three lives', () => {
+  const st = stage('bar-8'), rings = st.play.marks.filter(m => m.t === 'ring');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, rings.map(m => m.tone)], ['arcade', 1, 7, 'felt', 3, ['gold', 'red']]);
+  const [g, r] = rings.map(m => m.at);
+  assert.ok(Math.hypot(g[0] - r[0], g[1] - r[1]) > g[2] + r[2], 'the rings do not overlap');
+  for (const [x, y, rad] of [g, r]) assert.ok(x - rad > 0.1 && x + rad < 2.1 && y - rad > 0.1 && y + rad < 1.0, 'each ring on the cloth, clear of the cushions');
 });

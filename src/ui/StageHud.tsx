@@ -21,10 +21,10 @@ import { Slab, Txt, TYPE } from './slab';
 // Screen units the HUD takes above the table: a row (as the match HUD's), and in portrait the banner's row under it.
 export const stageHud = (land: boolean) => (land ? 56 : 92);
 
-// hud = the plate's line, the score's word, the lives of the stage (0: no chip), and the shots chip's number and word
+// hud = Hot Felt's flag (the next pot doubles: a gold ×2 chip), the plate's line, the score's word, the lives of the stage (0: no chip), and the shots chip's number and word
 // (useCareerRun.ts hud).
-export type Hud = { sub: string; unit: string; lives: number; shots: readonly [number, string] };
-export function StageHud({ name, hud: { sub, unit, lives, shots }, run, line, say, pause, end }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void }) {
+export type Hud = { flag?: string; sub: string; unit: string; lives: number; shots: readonly [number, string] };
+export function StageHud({ name, hud: { flag, sub, unit, lives, shots }, run, line, say, pause, end }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void }) {
   const { land, pad } = useFrame();
   const banner = (
     <Slab paint={DARK} lip={3} radius={3} style={styles.flex} face={styles.bannerFace}>
@@ -50,6 +50,10 @@ export function StageHud({ name, hud: { sub, unit, lives, shots }, run, line, sa
           <Txt style={styles.chipNum}>{shots[0]}</Txt>
           <Txt style={styles.chipText}>{shots[1]}</Txt>
         </Slab>
+        {!!flag && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`Doubled: the ${flag}`}>
+          <Txt style={[styles.chipNum, styles.gold]}>×2</Txt>
+          <Txt style={styles.chipText}>{flag}</Txt>
+        </Slab>}
         {land && key}
       </View>
       {!land && <View style={styles.row2}>{banner}{key}</View>}
@@ -99,6 +103,7 @@ const styles = StyleSheet.create({
   lost: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.chalk + '99' },
   chipNum: { fontFamily: FONT.display, fontSize: 14, lineHeight: 15, color: C.chalk, ...TYPE.num },
   chipText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.chalk },
+  gold: { color: C.gold },
   goals: { marginTop: 8, gap: 6 },
   points: { fontFamily: FONT.display, fontSize: 40, lineHeight: 44, ...TYPE.num },
   pointsWord: { fontFamily: FONT.bold, fontSize: 16 },

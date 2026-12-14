@@ -131,7 +131,8 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   strip('call-calm', { ...T(), n: 2, calm: true, marks: { ask: true } });
   for (const land of [true, false]) for (const cloth of [0, 1]) strip(`call-screen-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { ...T(), n: 1, w: 0, land, cloth, marks: { ask: true, call: land ? 0 : 4 } }); }
 // a solo run's pocket marks (src/career/run.ts): the lit pocket (the called pocket's ring in gold) at a corner and at a
-// side pocket, a closed pocket with a label, then Lit Pocket's table as a try lays it, whole window, both ways up, and a gate
+// side pocket, a closed pocket with a label, then Lit Pocket's table as a try lays it, whole window, both ways up, a gate,
+// and Hot Felt's rings
 { const T = () => ({ B: [ball(0.5, 0.35), ball(0.25, 0.2)], ids: [0, 1], shots: [], w: 0.9, h: 0.75, at: [0.3, 0.2] });
   strip('stage-lit', { ...T(), n: 1, marks: { stage: [{ t: 'pocket', pocket: 0, lit: true }] } });
   strip('stage-lit-side', { ...T(), n: 1, at: [P.L / 2, 0.2], marks: { stage: [{ t: 'pocket', pocket: 4, lit: true }] } });
@@ -140,7 +141,10 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   for (const land of [true, false]) strip(`stage-lit-pocket-${land ? 'land' : 'port'}`, { B, ids: B.map((_, i) => i), shots: [], n: 1, land, marks: { hand: 'any', stage: start(lp, 1).marks } });
   // Gates' first set shot (sets.ts SET_SHOTS): its gate on the cloth and its marked pocket, both ways up
   const g = SET_SHOTS['gates-1'], gt = lessonTable(g);
-  for (const land of [true, false]) strip(`stage-gate-${land ? 'land' : 'port'}`, { ...gt, shots: [], n: 1, land, marks: { call: g.goal.pocket, stage: [{ t: 'gate', a: g.gate[0], b: g.gate[1] }] } }); }
+  for (const land of [true, false]) strip(`stage-gate-${land ? 'land' : 'port'}`, { ...gt, shots: [], n: 1, land, marks: { call: g.goal.pocket, stage: [{ t: 'gate', a: g.gate[0], b: g.gate[1] }] } });
+  // Hot Felt's table as a try lays it: its gold ring and red ring, the cue ball resting on gold, both ways up
+  const hf = STAGES.find(s => s.id === 'bar-8').play, gold = hf.marks.find(m => m.tone === 'gold').at, ft = [ball(gold[0], gold[1]), ...lay(hf.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))];
+  for (const land of [true, false]) strip(`stage-felt-${land ? 'land' : 'port'}`, { B: ft, ids: ft.map((_, i) => i), shots: [], n: 1, land, marks: { stage: hf.marks } }); }
 // the lit cushions of a bank table, with its marked pocket, as the app draws a lesson: the bank lesson both ways up, a Banks scenario on each cloth
 for (const [name, l, cloth] of [['bank-lesson', LESSONS.find(l => l.id === 'bank'), 0], ['bank-banks-7', SCENARIOS.find(s => s.id === 'banks-7'), 0], ['bank-banks-7-blue', SCENARIOS.find(s => s.id === 'banks-7'), 1]])
   for (const land of [true, false]) { if (cloth && !land) continue; const { B, ids } = lessonTable(l); strip(`${name}-${land ? 'land' : 'port'}`, { B, ids, shots: [], n: 1, land, cloth, marks: { call: l.goal.pocket }, bank: litCushions(l) }); }

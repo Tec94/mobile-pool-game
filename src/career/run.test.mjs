@@ -225,3 +225,36 @@ function two(n) {
   const a = Math.min(4, n), b = n - a;
   return ghost([[pot(...[1, 2, 3, 4].slice(0, a)), 4 - a], ...(a < 4 ? [[pot(), 4 - a]] : []), [pot(...[1, 2, 3, 4].slice(0, b)), 4 - b], ...(b < 4 ? [[pot(), 4 - b]] : [])]);
 }
+
+// Hot Felt (arcade): a gold ring and a red ring. The cue ball's centre at rest inside gold: the next pot doubles; inside red:
+// a life. A miss costs a life too, as every arcade stage's.
+const FELT = { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.5, 0.5, 0.125], tone: 'gold' }, { t: 'ring', at: [1.5, 0.5, 0.125], tone: 'red' }], targets: [8, 8, 10] };
+// The table at rest: the cue ball at (x, y), on = the object balls left.
+const felt = (x, y, on = 6) => [{ on: true, x, y }, ...Array.from({ length: 6 }, (_, i) => ({ on: i < on, x: 0, y: 0 }))];
+const AWAY = [1, 1];
+test('Hot Felt: the cue ball stopped on gold doubles the next pot, and only the next', () => {
+  const gold = step(FELT, start(FELT, 1), pot(1), felt(0.5, 0.5, 5));
+  assert.deepStrictEqual([gold.score, gold.double], [1, true], 'this shot\'s pot scores one; the next doubles');
+  const miss = step(FELT, gold, pot(), felt(...AWAY, 5));
+  assert.deepStrictEqual([miss.double, miss.lives], [true, 2], 'a shot with no pot keeps the flag, and costs a life');
+  const two = step(FELT, miss, pot(2, 3), felt(...AWAY, 3));
+  assert.deepStrictEqual([two.score, two.double], [5, false], 'the next pot doubles (two balls: four points), then the flag is gone');
+  assert.strictEqual(step(FELT, gold, pot(2), felt(0.5, 0.5, 4)).double, true, 'a doubled pot that stops on gold again: the next doubles too');
+});
+
+test('Hot Felt: the cue ball stopped on red costs a life; "on" is the centre inside the ring, its edge included', () => {
+  const r = start(FELT, 1);
+  assert.strictEqual(step(FELT, r, pot(1), felt(1.5, 0.5, 5)).lives, 2, 'on red: a life, though it potted');
+  assert.strictEqual(step(FELT, r, pot(), felt(1.5, 0.5)).lives, 1, 'a miss that stops on red: two');
+  assert.deepStrictEqual([1.625, 1.626].map(x => step(FELT, r, pot(1), felt(x, 0.5, 5)).lives), [2, 3], 'the centre on the edge is on; a millimetre past it is off');
+  assert.deepStrictEqual([0.625, 0.626].map(x => step(FELT, r, pot(1), felt(x, 0.5, 5)).double), [true, false], 'gold\'s edge the same');
+  const scratch = step(FELT, r, shot([{ id: 1, pocket: 0 }, { id: 0, pocket: 1 }]), [{ on: false, x: 1.5, y: 0.5 }, ...felt(0, 0, 5).slice(1)]);
+  assert.deepStrictEqual([scratch.lives, scratch.score], [2, 0], 'a scratch stops on nothing: the foul\'s life only');
+});
+
+test('Hot Felt: the same seed and shots give the same score; stars follow career.stars.meaning.arcade', () => {
+  const play = () => [[pot(1), felt(0.5, 0.5, 5)], [pot(2), felt(0.5, 0.5, 4)], [pot(3), felt(0.5, 0.5, 3)], [pot(4), felt(0.5, 0.5, 2)], [pot(5), felt(0.5, 0.5, 1)], [pot(6), felt(...AWAY, 0)]]
+    .reduce((r, [rec, b]) => step(FELT, r, rec, b), start(FELT, 4));
+  assert.deepStrictEqual(play(), play());
+  assert.deepStrictEqual([play().score, play().done, runStars(FELT, play())], [11, 'pass', 7], 'one, then five doubled: 11, no life lost');
+});

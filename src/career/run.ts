@@ -7,7 +7,7 @@ import type { Rec } from '../rules/rules.ts';
 
 // Marks, flat on the cloth, colliding with nothing. pocket = a pocket by its index in the engine's HOLES; ring and rect
 // at = [x, y, r] and [x, y, w, h] in metres; a gate runs from a to b; ball = a ball the stage names (a hazard is grey).
-// The pocket and gate marks are drawn (src/render/marks.ts); the others are drawn by the tickets that first use them.
+// The pocket, gate and ring marks are drawn (src/render/marks.ts); the others are drawn by the tickets that first use them.
 export type Mark =
   | { t: 'pocket'; pocket: number; lit?: boolean; closed?: boolean; label?: string }
   | { t: 'ring' | 'rect'; at: number[]; tone: 'gold' | 'red' }
@@ -15,16 +15,17 @@ export type Mark =
   | { t: 'ball'; id: number; tone: 'grey' | 'gold'; fuse?: number };
 // A run stage: rack = that many object balls, laid by the try's seed (racked: in a tight rack, to break), or layouts = set shots by id (sets.ts SET_SHOTS),
 // one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
-// better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand), 'gate' = Gates, 'drill' = a drill (SPEC "Stage types and their engines"): a set shot's make is its verdict
+// better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand), 'felt' = Hot Felt (its
+// rings in marks), 'gate' = Gates, 'drill' = a drill (SPEC "Stage types and their engines"): a set shot's make is its verdict
 // (sets.ts setVerdict, a gate's through its gate and off a rail first); marks = the stage's own (closed pockets); targets = the
 // scores of the three stars (career.stars.meaning.arcade, .solo for a count, .drill for a drill); lives = none for a stage
 // without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
 // says which table: a rack, or set shots.
 export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
-  & ({ rule: 'lit' | 'count' | 'ghost'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill'; table: { layouts: string[] } });
+  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
-// racks over, brk = the next shot breaks a new rack.
-export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean }
+// racks over, brk = the next shot breaks a new rack. Hot Felt: double = the next shot that pots scores double.
+export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean }
 // made = a set shot's verdict (sets.ts setVerdict, by the host: run.ts plays no engine).
 export type Shot = Pick<Rec, 'pots' | 'off'> & { made?: boolean };
 
@@ -57,7 +58,7 @@ export function start(play: RunPlay, seed: number): Run {
 // sooner: end()). A run that is over takes no more shots.
 // Three-Ball counts every shot, the break too, and a foul (a ball off the table too) one more (the ball in hand after it is worth a shot): the rack cleared within the first target is a pass, and a rack still on the
 // table at that count is a fail, as it can no longer pass.
-export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean }[]): Run {
+export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x: number; y: number }[]): Run {
   if (run.done) return run;
   const foul = rec.off.includes(0) || rec.pots.some(p => p.id === 0), pots = foul ? [] : rec.pots, clear = !balls.slice(1).some(b => b.on);
   if (play.rule === 'gate' || play.rule === 'drill') { // one try of each set shot, counting the makes
@@ -72,10 +73,13 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean }[
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
     return { ...run, score, shots: run.shots + 1, done: clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
   }
-  const at = litAt(run.marks), score = run.score + pots.reduce((a, p) => a + (p.pocket === at ? 3 : 1), 0);
-  const [marks, rng] = pots.length ? light(run.marks, run.rng) : [run.marks, run.rng];
-  const lives = run.lives - (pots.length ? 0 : 1), over = lives <= 0 || clear;
-  return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null, rng };
+  // Hot Felt: the cue ball's centre at rest in a ring (its edge too) of the tone; gold doubles the next shot that pots.
+  const cue = balls[0], on = (tone: 'gold' | 'red') => cue.on && run.marks.some(m => m.t === 'ring' && m.tone === tone && (cue.x - m.at[0]) ** 2 + (cue.y - m.at[1]) ** 2 <= m.at[2] ** 2);
+  const at = litAt(run.marks), score = run.score + (run.double ? 2 : 1) * pots.reduce((a, p) => a + (p.pocket === at ? 3 : 1), 0);
+  const [marks, rng] = play.rule === 'lit' && pots.length ? light(run.marks, run.rng) : [run.marks, run.rng];
+  const lives = run.lives - (pots.length ? 0 : 1) - (on('red') ? 1 : 0), over = lives <= 0 || clear;
+  return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null, rng,
+    ...(play.rule === 'felt' && { double: on('gold') || (!!run.double && !pots.length) }) };
 }
 // The Result key: a run at its first target can end there, a pass. Never a count: fewer is better, so a count at or over
 // its target has not passed (step ends it when the rack is cleared or the count is up).
