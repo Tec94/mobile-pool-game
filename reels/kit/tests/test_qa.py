@@ -181,6 +181,11 @@ def test_21_camera(base, synth):
 
 def test_22_safe_zones(base, synth):
     fails(Q.c22, Q.Ctx(spec_with(synth, caps=[['f60', 'f100', [['Low.', 'w']], {'at': [516, 1600]}]])))
+    c = Q.Ctx(reel_of(synth)); A = np.array(Q.to_screen(c.cam(10), (0, 0))); X = np.array(Q.to_screen(c.cam(10), (1, 0))) - A
+    Y = np.array(Q.to_screen(c.cam(10), (0, 1))) - A; xy = np.linalg.solve(np.stack([X, Y], 1), np.array([800, 1100]) - A)
+    mark = lambda t: {'type': 'text', 'text': t, 'xy': tuple(xy), 'size': 129, 't0': 10, 't1': 11}
+    c.r.marks.m[:] = [mark('A')]; assert Q.c22(c)[0] == 'PASS'                    # A8: a long text mark is measured, not a letter box
+    c.r.marks.m[:] = [mark('Hit it low and soft.')]; assert 'mark text' in fails(Q.c22, c)
 
 
 def test_23_type_and_strings(base, synth):

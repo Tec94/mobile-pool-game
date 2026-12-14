@@ -11,7 +11,7 @@ from . import sound as S
 from .camera import to_screen, band_ok, in_box, WIDE_C
 from .motion import bf, read_time
 from .timeline import TEXPR
-from .draw import hook_layout, cap_width
+from .draw import hook_layout, cap_width, font
 from .take import lag, judder, duplicates
 from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
@@ -536,8 +536,10 @@ def c22(c):
     for m in r.marks.m:
         if m['type'] not in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'): continue
         for f in range(m['t0'], min(m['t1'], r.END, int(cam.dive[0]) if cam.dive else r.END), 3):
-            q = to_screen(cam(f), m['xy']); rr = (m.get('size', 129) * 0.6 if m['type'] in ('letter', 'text') else 40) * cam(f)[0]
-            if not _zone_ok((q[0] - rr, q[1] - rr, q[0] + rr, q[1] + rr)): bad.append(f'mark {m["type"]} {m.get("text", "")!r} at f{f}'); break
+            q = to_screen(cam(f), m['xy']); sz = m.get('size', 129); s = cam(f)[0]
+            ry = (sz * 0.6 if m['type'] in ('letter', 'text') else 40) * s
+            rx = max(ry, font('hand', sz).getlength(m['text']) / 2 * s) if m['type'] in ('letter', 'text') else ry
+            if not _zone_ok((q[0] - rx, q[1] - ry, q[0] + rx, q[1] + ry)): bad.append(f'mark {m["type"]} {m.get("text", "")!r} at f{f}'); break
     moving = [(st, st + CAM_SETTLE) for st, _, how, _ in cam.moves if how == 'spring']
     dive = cam.dive[0] if cam.dive else r.END
     for P, k, e in tl.pots():
