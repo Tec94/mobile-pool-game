@@ -13,7 +13,7 @@ from .tokens import (ASSETS, HOOK_AT, FONTS, W, H, FPS, GROUND, CHALK, BLUE, INK
 from .camera import to_screen
 
 SS = 2                       # supersampling for shapes
-COLOR = {'chalk': CHALK, 'blue': BLUE, 'w': CHALK, 'b': BLUE}
+COLOR = {'chalk': CHALK, 'blue': BLUE, 'red': RED, 'w': CHALK, 'b': BLUE}
 
 
 @functools.lru_cache(None)

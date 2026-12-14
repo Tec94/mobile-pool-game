@@ -95,7 +95,8 @@ def quiz(p, stem):
         if trap: m['trap_at'] = f'T.{t["event"]}'
         marks.append(m)
     cd = {'tick': True, 'at': p['countdown_at'], 'size': p['countdown_size']}   # place it in clear felt, away from numbered balls
-    caps = [[f'b{5 + j}', f'b{6 + j}', [[str(3 - j), 'w']], cd] for j in range(3)] if p['countdown'] else []
+    # the "1" leaves 6 f before the strike beat: on screen at the strike it can read as a hint at the 1-ball
+    caps = [[f'b{5 + j}', f'b{6 + j}' if j < 2 else 'b8-6f', [[str(3 - j), 'w']], cd] for j in range(3)] if p['countdown'] else []
     return dict(series=p['series'], episode=p['episode'], takes={a['take']: f'takes/{a["take"]}', t['take']: f'takes/{t["take"]}'},
                 music=p['music'], hook={'lines': p['question'], 'at': list(HOOK_AT), 'open': 'wide'}, shots=shots, slab=slab, marks=marks,
                 caps=caps, vo=p['vo'], sfx=[], end={'lines': p['end_lines']},

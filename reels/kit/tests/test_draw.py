@@ -149,3 +149,15 @@ def test_trap_letter_turns_red(monkeypatch):
                                                                      'tease': 'Picked B?', 'tease_sub': 'It looks straight…'}}})
     lt = [m for m in x['marks'] if m['type'] == 'letter']; b = lt[1]
     assert (b['t1'], b['trap_at'], b['dim_at']) == ('b24', 'T.bb:8', 'A.pocket:1') and lt[0]['t1'] == 'b16'
+
+
+def test_red_blocked_mark_and_countdown_exit(monkeypatch):
+    """Pilot 1 d2 review: the white blocked mark read as a kink in the trail (red matches the trap letter), and the
+    countdown "1" was still up at the strike while the answer was the 1-ball"""
+    from reels.kit.templates import expand
+    from reels.kit.tokens import RED
+    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)
+    m = {'type': 'blocked', 't0': 0, 't1': 99, 'pts': [(300, 1200), (540, 900)], 'isball': [False, False], 'blk': (560, 880), 'color': 'red'}
+    out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 20, WIDE_C, [])
+    px = out[out.max(2) > 1]; assert len(px) and np.abs(px.max(0) - np.array(RED, np.float32)).max() < 3
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {}}); assert [c[1] for c in x['caps']] == ['b6', 'b7', 'b8-6f']
