@@ -35,7 +35,7 @@ export interface Run { score: number; lives: number; shots: number; streak: numb
 // made = a set shot's verdict (sets.ts setVerdict, by the host: run.ts plays no engine); touch = every ball the cue ball
 // hit, in order (the frame loop's, useGameLoop.ts: the record keeps only the first).
 // call = the pocket called before it (High Run: the table's call, rules.ts setCall; -1 none).
-// first = the first ball hit (-1 none: a foul); hid = the cue ball at rest hidden from every object ball (Ghost with a Safety).
+// first = the first ball hit (-1 none: a foul); hid = the cue ball at rest hidden from the lowest ball (Ghost with a Safety).
 export type Shot = Pick<Rec, 'pots' | 'off'> & Partial<Pick<Rec, 'first'>> & { made?: boolean; touch?: number[]; call?: number; hid?: boolean };
 
 const POCKETS = 6;
@@ -128,8 +128,8 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
 }
 // Hazard Balls: the ids of the grey balls (the stage's grey ball marks; a ball's id is its place in the rack).
 export const hazards = (marks: Mark[]) => marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : []));
-// Ghost with a Safety: the ball in hand after a shot that pots nothing, fouls nothing and hides the cue ball from every
-// object ball (hid: the host's rules.ts hooked() on the table at rest).
+// Ghost with a Safety: the ball in hand after a shot that pots nothing, fouls nothing and hides the cue ball from the
+// lowest ball, as 9-ball's first ball (hid: the host's rules.ts hooked() on the table at rest, with a 9-ball state).
 export const safety = (play: RunPlay, run: Run, rec: Shot) =>
   play.rule === 'ghost' && !!play.table.safety && !run.brk && !!rec.hid && !rec.pots.length && !rec.off.includes(0) && (rec.first ?? 0) >= 0;
 // Run It Up: the bonus of the next pot, shown before the shot (the HUD) and paid by step: next = 1 + the pots in a row,

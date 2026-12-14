@@ -223,6 +223,7 @@ test('Golden Ball: chapter 3\'s arcade, seven balls laid by the seed, one of the
 test('Ghost with a Safety: chapter 5\'s solo, The Ghost with its safety, two tight racks of seven', () => {
   const st = stage('floor-2');
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 4, 1, 'ghost', { rack: 7, racked: true, racks: 2, safety: true }, undefined, [8, 11, 14]]);
+  assert.ok(/miss ends a rack/.test(st.line) && /lowest is hidden/.test(st.line), 'the line says a miss ends a rack, and the safety: the lowest hidden');
 });
 
 test('Run It Up: chapter 5\'s arcade, fifteen balls laid by the seed, sixteen shots, no lives', () => {

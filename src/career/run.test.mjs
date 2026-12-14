@@ -2,6 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { hooked, newGame } from '../rules/rules.ts';
 import { bank, bonus, burnt, crossed, end, golden, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
@@ -456,8 +457,8 @@ test('Golden Ball: a miss or a foul costs a life, a foul\'s pots score nothing; 
 });
 
 // Ghost with a Safety (solo): The Ghost (rack and racks stage data), plus a safety: after the break, a shot with no pot
-// and no foul that leaves the cue ball hidden from every object ball (hid: the host's rules.ts hooked() on the table at
-// rest) gives the ball in hand, and the rack goes on.
+// and no foul that leaves the cue ball hidden from the lowest ball (hid: the host's rules.ts hooked() on the table at
+// rest, with a 9-ball state) gives the ball in hand, and the rack goes on.
 const SAFE = { kind: 'run', table: { rack: 4, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [5, 7, 8] };
 const safe = shots => shots.reduce((r, [rec, on]) => step(SAFE, r, rec, rack4(on)), start(SAFE, 1));
 const hid = (rec, h = true) => ({ ...rec, hid: h });
@@ -478,6 +479,19 @@ test('Ghost with a Safety: a foul is never a safety; nor a break, nor a pot; nor
   assert.strictEqual(safety(SAFE, start(SAFE, 1), hid(pot())), false, 'the break gives the ball in hand anyway: no safety');
   assert.strictEqual(safety(SAFE, brk, hid(pot(2))), false, 'a pot is no safety: the run goes on as it is');
   assert.deepStrictEqual([step(GHOST, brk, hid(pot()), rack4(3)).rack, safety(GHOST, brk, hid(pot()))], [1, false], 'The Ghost has no safety: a miss ends the rack, hidden or not');
+});
+
+// The host's hide test (useCareerRun.ts hid): hooked() with a 9-ball state of the balls on, so the lowest is the ball to
+// hide. With 1 to 7 all legal on the run table's 8-ball state the nearest ball is always in view (QA 326 D1).
+test('Ghost with a Safety: a ball between the cue ball and the lowest hides it; the run table\'s own state never can', () => {
+  const at = (x, y, on = true) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on }), ids = [0, 1, 2, 3];
+  const B = [at(0.5, 0.5), at(0.8, 0.5), at(0.6, 0.5), at(0.5, 0.9)]; // the 2 between the cue ball and the 1; the 3 in view
+  const nine = B => ({ ...newGame(8, 0, false), phase: 'play', hand: false, game: 9, balls: ids.filter((id, i) => id && B[i].on) });
+  assert.strictEqual(hooked(B, ids, nine(B)), true, 'the 1 is hidden: a safety');
+  assert.strictEqual(hooked(B, ids, { ...newGame(8, 0, false), phase: 'play', hand: false, balls: [1, 2, 3] }), false, 'every ball legal: the 2 is in view');
+  assert.strictEqual(hooked([B[0], B[1], at(0.6, 0.5, false), B[3]], ids, nine(B)), false, 'nothing between: the 1 is in view');
+  const off = [B[0], at(0.8, 0.5, false), B[2], at(0.7, 0.5)]; // the 1 potted: the 2 is the lowest, in view
+  assert.strictEqual(hooked(off, ids, nine(off)), false, 'the lowest follows the table');
 });
 
 test('Ghost with a Safety: the same seed and shots give the same score; stars as The Ghost\'s', () => {

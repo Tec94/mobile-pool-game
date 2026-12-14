@@ -64,7 +64,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   const shot = (rec: Rec & { cross?: number; touch?: number[] }, t: Table): Table | undefined => {
     const was = cur.current, set = sets && SET_SHOTS[sets[layoutAt(play, was)]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
     const out = play.rule === 'fuse' ? burnt(was.marks, t.B) : []; // Fuse Balls: the balls whose fuse burns out on this shot, read before they come off
-    const hid = play.rule === 'ghost' && !!play.table.safety && t.B[0].on && hooked(t.B, t.ids, t.rules), saved = safety(play, was, { ...rec, hid }); // Ghost with a Safety: the table at rest
+    const hid = play.rule === 'ghost' && !!play.table.safety && t.B[0].on && hooked(t.B, t.ids, { ...t.rules, game: 9, balls: t.ids.filter((id, i) => id && t.B[i].on) }), saved = safety(play, was, { ...rec, hid }); // Safety Ghost: the lowest ball hidden on the table at rest (9-ball's first ball: with 1 to 7 all legal, the nearest is always in view)
     const r = step(play, was, { ...rec, made: v?.ok, call: t.rules.call, hid }, t.B), off = fewer(play) && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk || saved, got = r.score - was.score; // The Ghost: the ball in hand after a break, or a safety
     const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
     const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
@@ -85,7 +85,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
         six: shut ? 'A ball went in a closed pocket. The try is over.' : new Set(into).size < into.length ? 'Two balls went in one pocket. The try is over.'
           : [got > 1 && 'Foul: two on the count. Ball in hand.', into.length && (into.length > 1 ? `${into.length} pockets closed.` : 'A pocket closed.')].filter(Boolean).join(' '),
-        ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : saved ? 'Safety: the cue ball is hidden. Ball in hand.' : 'Ball in hand.',
+        ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : saved ? 'Safety: the lowest ball is hidden. Ball in hand.' : 'Ball in hand.',
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
         high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
         gold: !got ? [lost, goldIn && 'The gold went in on the foul: no score.'].filter(Boolean).join(' ') : !goldIn ? `+${got}` : got > objs ? `The gold went last: +${got}!` : `+${got}. The gold went early: it scores one.`, // got > the balls: the gold's five
