@@ -183,6 +183,14 @@ test('Hazard Balls: chapter 4\'s arcade, three lives, its hazards grey balls of 
   assert.ok(grey.length >= 1 && grey.every(m => m.t === 'ball' && m.tone === 'grey' && m.id >= 1 && m.id <= st.play.table.rack), 'grey ball marks, each a ball of the rack');
 });
 
+test('Hot Felt and Hazard Balls: the line says that a miss costs a life, and fits the card and the banner', () => {
+  for (const id of ['bar-8', 'hall-8']) {
+    const { line } = stage(id);
+    assert.ok(line.includes('A miss costs a life'), `${id}: the line names the miss rule (run.ts step)`);
+    assert.ok(line.length <= 85, `${id}: the line fits two banner lines at 667x375, 852x393 and 390x844 (${line.length})`);
+  }
+});
+
 test('One Shot: chapter 2\'s arcade, three set tables that each want three balls potted in one shot', () => {
   const st = stage('bar-4'), sets = st.play.table.layouts.map(id => SET_SHOTS[id]);
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, st.play.cue, st.play.targets], ['arcade', 1, 3, 'oneshot', undefined, undefined, [2, 3, 3]]);
