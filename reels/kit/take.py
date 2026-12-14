@@ -10,6 +10,9 @@ def parse_mapping(note):
     return a, k, b
 
 
+SND_EV = {'cue': 'strike', 'clack': 'bb', 'cluster': 'bb', 'pocket': 'pocket'}   # an app sound -> the engine event it lags like
+
+
 class Take:
     def __init__(self, path, name=None):
         self.path, self.name = path, name or os.path.basename(path)
@@ -25,7 +28,8 @@ class Take:
         self.events = []
         for e in self.side['ev']:
             if e['t'] in ('rules',): continue
-            self.events.append(dict(e, f=e['frame'] + self.lag.get(e['t'], self.lag['bb'] if e['t'] == 'snd' else 0)))
+            kind = SND_EV.get(e.get('k')) if e['t'] == 'snd' else e['t']
+            self.events.append(dict(e, f=e['frame'] + self.lag.get(kind, 0)))
         if self.side.get('engineCheck') and not self.side['engineCheck'].get('ok', True):
             raise ValueError(f'{self.name}: engine check failed ({self.side["engineCheck"]})')
         pp = path + '.paths.json'

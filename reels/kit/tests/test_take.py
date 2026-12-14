@@ -16,3 +16,8 @@ def test_missing_sidecar_names_the_path(tmp_path):
     import pytest
     with pytest.raises(FileNotFoundError, match='no take sidecar at .*t9.json'): Take(str(tmp_path / 't9'))
 
+
+def test_snd_events_take_their_own_lag(take_dir):
+    tk = Take(make_take(take_dir, 't1')); snd = {e['k']: e for e in tk.events if e['t'] == 'snd'}
+    assert snd['cue']['f'] == snd['cue']['frame'] + tk.lag['strike'] and snd['pocket']['f'] == snd['pocket']['frame'] + tk.lag['pocket']
+

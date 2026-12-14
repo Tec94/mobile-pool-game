@@ -3,9 +3,10 @@
 the close, master to -14 LUFS / true peak <= -1 dBTP, stems, and `beats` (tempo, phase, bar starts, in-points)."""
 import json, math, os, re, subprocess, wave
 import numpy as np
+from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
                      THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, LUFS, TP_MAX, ROOM_DB, BED_DB, DUCK_DB,
-                     MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT)
+                     MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
 rng = np.random.default_rng(7)
@@ -101,11 +102,10 @@ def game_sounds(tl):
     for k, s in enumerate(tl.shots):
         tk = s.take; snd = [e for e in tk.events if e['t'] == 'snd']; engine = [e for e in tk.events if e['t'] in ('strike', 'bb', 'rail', 'pocket')]
         if snd:
-            match = {'cue': 'strike', 'clack': 'bb', 'cluster': 'bb', 'pocket': 'pocket'}
             items = []
             for e in snd:
-                cand = [x for x in engine if x['t'] == match[e['k']] and abs(x['frame'] - e['frame']) <= 2]
-                f = min(cand, key=lambda x: abs(x['frame'] - e['frame']))['f'] if cand else e['frame'] + tk.lag['bb']
+                cand = [x for x in engine if x['t'] == SND_EV[e['k']] and abs(x['frame'] - e['frame']) <= 2]
+                f = min(cand, key=lambda x: abs(x['frame'] - e['frame']))['f'] if cand else e['f']
                 items.append((f, e['k'], e['take'], e['gain']))
             items += [(x['f'], 'rail', None, 0.5 * min(1, 0.3 + x.get('v', 1) / 2)) for x in engine if x['t'] == 'rail']
         else:
