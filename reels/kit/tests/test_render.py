@@ -1,0 +1,34 @@
+"""End to end on the synthetic chain (conftest `synth`): render then qa pass; a hook variant changes no body frame."""
+import json, os
+import numpy as np
+from reels.kit import qa as Q
+from reels.kit.render import Reel
+from reels.kit.templates import expand
+
+
+def reel(synth, **params):
+    sp, w, o = synth; spec = json.load(open(os.path.join(sp, 'reel.json'))); spec['params'].update(params)
+    return Reel(expand(spec), sp, w)
+
+
+def test_render_then_qa_pass(synth):
+    sp, w, o = synth
+    assert os.path.exists(os.path.join(o, 'synth.mp4')) and os.path.exists(os.path.join(o, 'cover.png'))
+    bad = [(n, k, s, t) for n, k, s, t in Q.run(reel(synth), o) if s != 'PASS']
+    assert not bad, bad
+
+
+def test_hook_variant_keeps_the_body(synth):
+    a, b = reel(synth), reel(synth, hook=['Three pots.', 'One turn.'])
+    t0 = a.slab.t0(); assert b.slab.t0() == t0 and a.END == b.END
+    assert np.abs(a.frame(t0 - 20) - b.frame(t0 - 20)).max() > 50                    # the hook is on screen before the slam
+    for f in range(t0 + 17, a.END, 23): assert np.array_equal(a.frame(f), b.frame(f)), f
+    a.close(); b.close()
+
+
+def test_every_template_expands_to_known_keys():
+    from reels.kit.render import SPEC_KEYS, SHOT_KEYS
+    from reels.kit.templates import TEMPLATES
+    for k in TEMPLATES:
+        s = expand({'kit': 1, 'stem': 'x', 'template': k, 'params': {}})
+        assert set(s) <= SPEC_KEYS and s['shots'] and all(set(d) <= SHOT_KEYS for d in s['shots']), k
