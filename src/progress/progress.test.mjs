@@ -1030,7 +1030,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     start({ xp: xpAt(30) }); const b = await app(), back = b.award({ xp: 1, coins: 0 });
     eq([back.diamonds, back.got, onDisk()[1].paid, onDisk()[1].cases.held.hard], [152, [], 30, []], 'an old save at level 30: its level diamonds paid back (migration.backPay), and no level cases');
     start({ xp: xpAt(50) + 2599 }, { paid: 50 }); const c = await app();
-    eq([c.award({ xp: 1, coins: 0 }).diamonds, onDisk()[1].paid, c.award({ xp: 2600, coins: 0 }).diamonds, onDisk()[1].paid], [10, 51, 10, 52], 'past 50: a lap of 2,600 XP pays 10, and paid counts on'); }
+    eq([c.award({ xp: 1, coins: 0 }).diamonds, onDisk()[1].paid, c.award({ xp: 2600, coins: 0 }).diamonds, onDisk()[1].paid], [10, 51, 10, 52], 'past 50: a lap of 2,600 XP pays 10, and paid counts on');
+    start({ xp: 150000 }); const d = await app(), at = JSON.parse(readFileSync(new URL('../../scripts/economy.json', import.meta.url), 'utf8')).migration.backPay.diamondsAtLevel;
+    eq([d.award({ xp: 2600, coins: 0 }).diamonds, onDisk()[1].paid], [at[50] + 10, 82], 'an old save with 150,000 XP: the back pay of level 50 and the one lap of this pay, no laps back');
+    start({ xp: 150000 }, { paid: 50 }); eq((await app()).award({ xp: 1, coins: 0 }).diamonds, 0, 'a stash paid to 50: no laps back'); }
   { start({}, {}); const a = await app(), pay = () => a.award({ xp: 0, coins: 30 }, undefined, undefined, undefined, undefined, I.starsPay(a.stash(), 23, 24));
     globalThis.__fail = 'stash.new.json'; eq([pay(), onDisk()[1].diamonds, onDisk()[0].coins].map((x, i) => (i ? x : [x.saved, x.got])), [[false, []], 0, 0], 'the stash not saved: no star pay, no coins, nothing for the card');
     globalThis.__fail = undefined; const g = pay();

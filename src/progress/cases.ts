@@ -73,7 +73,7 @@ export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; 
   for (const d of drops) {
     if (d.kind === 'coins') p = { ...p, coins: add(p.coins, d.n) };
     // shortcut: a level an XP drop passes pays its diamonds and no level case (income.ts levelCases); no drop gives XP yet, add the cases when one does.
-    else if (d.kind === 'xp') { p = gain(p, { xp: d.n, coins: 0 }).profile; s = levelPay(s, payLevel(p.xp)); }
+    else if (d.kind === 'xp') { const from = payLevel(p.xp); p = gain(p, { xp: d.n, coins: 0 }).profile; s = levelPay(s, payLevel(p.xp), from); }
     else if (d.kind === 'cue' && !p.owned.includes(d.id!)) p = unlock(p, d.id!);
     else if (d.kind === 'diamonds') s = { ...s, diamonds: add(s.diamonds, d.n) };
     // an owned cue: its unlock count in its own pieces (levels.alreadyOwned)

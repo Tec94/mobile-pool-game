@@ -68,7 +68,8 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   const { readFileSync } = await import('node:fs'), at = JSON.parse(readFileSync(new URL('../../scripts/economy.json', import.meta.url), 'utf8')).migration.backPay.diamondsAtLevel;
   const xpAt = l => { let x = 0; for (let k = 1; k < l; k++) x += toLeave(k); return x; }, cap = xpAt(50);
   eq([payLevel(0), payLevel(xpAt(30)), payLevel(cap - 1), payLevel(cap), payLevel(cap + 2599), payLevel(cap + 2600), payLevel(cap + 3 * 2600)], [1, 30, 49, 50, 50, 51, 53], 'the level, then one more each 2,600 XP past the cap');
-  eq([levelPay({ diamonds: 0, paid: 50 }, 52), levelPay({ diamonds: 0, paid: 49 }, 51)], [{ diamonds: 20, paid: 52 }, { diamonds: 23, paid: 51 }], 'a lap pays 10, and the mark counts past 50');
+  eq([levelPay({ diamonds: 0, paid: 50 }, 52, 50), levelPay({ diamonds: 0, paid: 49 }, 51, 49)], [{ diamonds: 20, paid: 52 }, { diamonds: 23, paid: 51 }], 'a lap pays 10, and the mark counts past 50');
+  eq([levelPay({ diamonds: 0, paid: 1 }, 82, 81).diamonds, levelPay({ diamonds: 0, paid: 50 }, 82, 81), levelPay({ diamonds: 0, paid: 53 }, 55, 55)], [at[50] + 10, { diamonds: 10, paid: 82 }, { diamonds: 20, paid: 55 }], 'no lap back pay: only the laps of this pay\'s XP; past 50, the mark pays a lap a crash left owed');
   eq([readStash('{"paid":53}').paid, readStash('{"paid":1e12}').paid], [53, 1e9], 'a paid mark past 50 reads back');
   for (const l of [10, 20, 30, 40, 50]) eq(levelPay(readStash(null), payLevel(xpAt(l))).diamonds, at[l], `back pay at level ${l}: migration.backPay`);
   ok('levelPay: laps past 50, and the back pay of the levels already reached');

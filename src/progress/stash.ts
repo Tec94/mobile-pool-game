@@ -128,9 +128,12 @@ export function settled(server: Stash | null, born: Stash): Stash {
 // of every level up to `to` not yet paid (an older app, or a crash before the stash was saved, can leave some owed), by
 // faucets.diamonds.levelUp, and the mark at `to`. The mark only rises: a profile behind it (started again, or beside an
 // older stash after a sign-in) earns none until it passes it, so no level ever pays twice. A stash with no mark has 1,
-// so the first pay after the update pays every level already reached (migration.backPay).
-export function levelPay(s: Stash, to: number): Stash {
+// so the first pay after the update pays every level already reached (migration.backPay). from = the pay level before
+// this pay: laps get no back pay, so while the mark is at 50 or below only the laps of this pay's XP pay.
+// shortcut: a lap a crash leaves owed while the mark is at 50 or below is lost; past 50 the mark pays it.
+export function levelPay(s: Stash, to: number, from: number): Stash {
+  const lap0 = s.paid > MAX_LEVEL ? s.paid : Math.max(MAX_LEVEL, from);
   let n = 0;
-  for (let l = s.paid + 1; l <= to; l++) n += l <= MAX_LEVEL ? FAUCETS.levelUp[l - 2] : FAUCETS.lap.diamonds;
+  for (let l = s.paid + 1; l <= to; l++) n += l <= MAX_LEVEL ? FAUCETS.levelUp[l - 2] : l > lap0 ? FAUCETS.lap.diamonds : 0;
   return to > s.paid ? { ...s, diamonds: Math.min(1e9, s.diamonds + n), paid: to } : s;
 }

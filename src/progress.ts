@@ -93,7 +93,7 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 // diamonds of the feats `then` fills, all through grant in the same stash write.
 // shortcut: an app killed between the two writes keeps the pay and loses what only the stash held: the play pieces and meter, the unlock pieces of a route passed in it; and the coins of pieces a full cue could not take, already in the profile, are paid again with the meter's next piece. Mark them like levelPay if players notice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = [], rank = (s: Stash) => s, income: Income = NONE) {
-  const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to), f = featsIn(was, q);
+  const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q);
   const i = piecesIn(q, marked(rank(lv), income, f), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
   const got = [...levelCases(s.paid, g.from, to), ...f.drops, ...income.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
   return { ...g, pieces: kept ? piecesNote(i) : '', saved, diamonds: kept ? lv.diamonds - s.diamonds : 0, got: kept ? got : [] }; // diamonds (a level's), pieces and got (the rest beside the pay): those saved, for the card
@@ -237,7 +237,7 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
 // try's stars, drops and pay as paid; saved false = none of it was kept.
 export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
   const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career, to = payLevel(g.profile.xp);
-  const i = piecesIn(g.profile, levelPay(stash(), to), routed(was, g.profile), cue, t.pay.xp), got = levelCases(stash().paid, g.from, to);
+  const i = piecesIn(g.profile, levelPay(stash(), to, payLevel(was.xp)), routed(was, g.profile), cue, t.pay.xp), got = levelCases(stash().paid, g.from, to);
   const saved = give([...t.drops, ...got], () => ({ ...i.stash, career }), () => i.profile);
   return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], got: saved ? got : [], paid: t.pay };
 }
