@@ -1,5 +1,7 @@
 // Film one shot of the real app (web build from build-web.sh, served on :8766) from a take spec. Virtual clock (Playwright
-// page.clock): every output frame is exactly 1/30 s of app time, however slow the headless renderer is.
+// page.clock): every output frame is exactly `dt` ms of app time (default 32), however slow the headless renderer is.
+// 32 ms, not 1000/30: the fake clock fires animation frames on a 16 ms grid, so a 33.3 ms step (the clock rounds it to 34)
+// gives 1 frame in 8 three ticks instead of two (the launch takes' judder). The app then plays at 0.96x (allowed: 0.95-1.05).
 // Usage: node capture.mjs <spec.json> [out-base]      -> <out>.mp4 (1080x1920, 30 fps) + <out>.json sidecar
 //        node capture.mjs <spec.json> [out-base] --still   -> <out>-guide.png and <out>-noguide.png (frozen layout, aimed)
 // Spec: see TOOLCHAIN.md. Balls in table metres (engine frame), aim in degrees (or aimAt / ghost), power = share of the
@@ -12,7 +14,7 @@ const { aimOf, shotOf, POCKET_NAMES, run, table } = await import(new URL('./swee
 const TIERS = ['Rookie', 'Regular', 'Hustler', 'Shark', 'Pro', 'Legend', 'Chinese Masters'];
 const argv = process.argv.slice(2), still = argv.includes('--still'), [specPath, outArg] = argv.filter((a) => !a.startsWith('--'));
 const spec = JSON.parse(readFileSync(specPath, 'utf8')), out = outArg || spec.out || specPath.replace(/\.spec\.json$|\.json$/, '');
-const FPS = 30, DT = 1000 / FPS, URL_ = (spec.url || 'http://localhost:8766/') + '?unlock=full&ins=' + (spec.ins || '0,0,0,0');
+const FPS = 30, DT = spec.dt ?? 32, URL_ = (spec.url || 'http://localhost:8766/') + '?unlock=full&ins=' + (spec.ins || '0,0,0,0');
 const ai = spec.shooter === 'ai', game = spec.game || 8, tier = TIERS.findIndex((t) => t.toLowerCase() === String(spec.tier || 'Shark').toLowerCase());
 if (tier < 0) throw new Error('tier: ' + TIERS.join(', '));
 
@@ -74,12 +76,14 @@ await p.evaluate(() => {
     if (e.t === 'pocket') o.pocket = H.reduce((m, h, q) => (Math.hypot(h[0] - e.x, h[1] - e.y) < Math.hypot(H[m][0] - e.x, H[m][1] - e.y) ? q : m), 0);
     L.push(o); } };
   // sound taps (build-web.sh): every sound the app plays, with its take and gain; returns the hits unchanged
+  globalThis.__frameMs = 16; // build-web.sh: the app's frame pacer uses the fake clock's 16 ms refresh (no judder)
   globalThis.__snd = (h) => { for (const x of Array.isArray(h) ? h : [h]) if (x) L.push({ t: 'snd', at: performance.now(), k: x.k, take: x.take, gain: x.gain }); return h; };
 });
 const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', VF, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
 const times = [], ui = []; let lastText = '', lastRules = '';
+let clk = 0, ran = 0; // app ms: frame k ends at floor(k * DT), so a 1000/30 step runs 33, 33, 34 (the fake clock takes whole ms)
 const frame = async () => {
-  await p.clock.runFor(DT);
+  clk += DT; const step = Math.floor(clk + 1e-6) - ran; ran += step; await p.clock.runFor(step);
   const st = await p.evaluate(() => { const t = globalThis.__g.table.current, r = t.rules; return { now: performance.now(), text: document.body.innerText, rules: JSON.stringify({ turn: r.turn, phase: r.phase, foul: r.foul, winner: r.winner, note: r.note, hand: r.hand, solids: r.solids }), moving: t.B.some((b) => b.on && (b.vx || b.vy)) || !!t.rec }; });
   times.push(st.now);
   if (st.text !== lastText) { const was = new Set(lastText.split('\n')); const add = st.text.split('\n').filter((l) => l.trim() && !was.has(l)); if (add.length) ui.push({ t: 'ui', at: st.now, text: add.join(' | ') }); lastText = st.text; }
@@ -104,7 +108,7 @@ const log = await p.evaluate(() => globalThis.__log);
 const fin = await p.evaluate(() => { const t = globalThis.__g.table.current; return Object.fromEntries(t.ids.map((id, k) => [id, t.B[k].on ? [t.B[k].x, t.B[k].y] : null])); });
 const r3 = (v) => Math.round(v * 1000) / 1000, fr = (at) => { const k = times.findIndex((t) => t >= at); return k < 0 ? times.length : k; };
 const ev = [...log, ...ui].sort((a, b) => a.at - b.at).map((e) => ({ ...e, frame: fr(e.at), s: r3(fr(e.at) / FPS) }));
-const side = { spec, fps: FPS, times, ev, final: Object.fromEntries(Object.entries(fin).filter(([id]) => spec.balls[id] !== undefined).map(([id, q]) => [id, q && q.map(r3)])), pockets: POCKET_NAMES, mapping, timedOut: i >= cap };
+const side = { spec, fps: FPS, dt: DT, times, ev, final: Object.fromEntries(Object.entries(fin).filter(([id]) => spec.balls[id] !== undefined).map(([id, q]) => [id, q && q.map(r3)])), pockets: POCKET_NAMES, mapping, timedOut: i >= cap };
 writeFileSync(`${out}.json`, JSON.stringify(side, null, 1));
 if (!ai) { // the engine run of the same shot (sweep.mjs) must land where the app's did
   const { B, ids: si } = table(spec), r = run(B, si, sh), d = Math.max(0, ...si.map((id, k) => (r.balls[k].on && side.final[id] ? Math.hypot(r.balls[k].x - side.final[id][0], r.balls[k].y - side.final[id][1]) : (!r.balls[k].on === !side.final[id] ? 0 : 9))));
