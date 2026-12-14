@@ -42,7 +42,7 @@ test('the Daily Table: today\'s first clear pays 3 diamonds by its own day mark;
   eq([days(S(), t, 7, 20).got, days(S(), t, 1, 20).s.bestStreak, days(S(), t, 21, 20).got], [0, 20, 15], 'an old save: the mark starts at the best it had, so its 20 pays nothing back and a run of 21 pays');
 });
 
-test('scenario stars: 4 diamonds and a Soft Case each 12; lessons: 1 diamond each and a case at 1, 5 and 15', () => {
+test('scenario stars: 4 diamonds and a Soft Case each 12; lessons: 1 diamond each and a case at 1, 5 and 13 (the last)', () => {
   const st = starsPay(S({ starsPaid: 23 }), 23, 25);
   eq([sum(st.drops, 'diamonds'), cases(st.drops), st.mark], [4, [['soft', 1]], { starsPaid: 25 }], 'the 24th star');
   eq([starsPay(S({ starsPaid: 25 }), 25, 26).drops, starsPay(S({ starsPaid: 40 }), 30, 31).drops, starsPay(S(), 24, 25).drops], [[], [], []], 'none between, none below the mark (stars started again), none back for an old save\'s 24');
@@ -50,7 +50,7 @@ test('scenario stars: 4 diamonds and a Soft Case each 12; lessons: 1 diamond eac
   eq(starsPay(S({ starsPaid: 40 }), 30, 31).mark, { starsPaid: 40 }, 'the mark never comes down');
   const l = lessonsPay(S({ lessonsPaid: 0 }), 0, 1);
   eq([sum(l.drops, 'diamonds'), cases(l.drops), l.mark], [1, [['soft', 1]], { lessonsPaid: 1 }], 'the first lesson: a diamond and a Soft Case');
-  eq([cases(lessonsPay(S({ lessonsPaid: 4 }), 4, 5).drops), cases(lessonsPay(S({ lessonsPaid: 14 }), 14, 15).drops), lessonsPay(S({ lessonsPaid: 7 }), 7, 7).drops], [[['soft', 1]], [['hard', 1]], []], 'the 5th, the 15th; a replay nothing');
+  eq([cases(lessonsPay(S({ lessonsPaid: 4 }), 4, 5).drops), cases(lessonsPay(S({ lessonsPaid: 12 }), 12, 13).drops), lessonsPay(S({ lessonsPaid: 7 }), 7, 7).drops], [[['soft', 1]], [['hard', 1]], []], 'the 5th, the 13th; a replay nothing');
   eq(lessonsPay(S(), 10, 11).drops, [{ kind: 'diamonds', n: 1 }], 'an old save with 10 lessons: the 11th pays its diamond, and nothing back for 1 and 5');
 });
 
@@ -85,4 +85,9 @@ test('the card\'s lines: one per source, each with what paid it', () => {
   const t = '2026-12-14', y = '2026-12-13';
   eq(gotLines(dailyPay(S({ bestStreak: 0, dailyDay: y, dailyRun: 6 }), t, t, true, 0)), ['Daily Table: +3 diamonds', '7-day streak: +15 diamonds'], 'the streak on its own line');
   eq([gotLines(levelCases(S({ casesPaid: 9 }), 9, 13)), gotLines(levelCases(S({ casesPaid: 3 }), 3, 21))], [['Level 10: +1 Tour Case'], ['Levels 5, 10, 15, 20: +2 Hard Cases, +2 Tour Cases']], 'a jump names the levels that pay, not the top one');
+});
+
+test('every lesson case is earnable: none past the last lesson', async () => {
+  const { FAUCETS } = await import('./economy.ts'), { LESSONS } = await import('../learn/lessons.ts');
+  for (const n of Object.keys(FAUCETS.lesson.cases)) assert.ok(+n <= LESSONS.length, `case at lesson ${n} of ${LESSONS.length}`);
 });
