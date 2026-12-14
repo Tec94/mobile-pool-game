@@ -478,6 +478,7 @@ VO on (3-4 lines). Music `quiz-tick_4`, nominal 100 BPM (18 f/beat). Takes: A (t
 | `answer`, `trap` | take names + the events that carry Pa and the trouble frame |
 | `count` | the engine count line and its `CHECKS.md` source |
 | `countdown` | on (3 beats). Off = Q3 shrinks to 1 beat. |
+| `badge` | the series faces' disc: default `?` on a cue disc, since the series ball (the 1 for CALL IT) can be the answer ball; `null` = the series ball. The answer face shows the answer option's letter on its disc. |
 | Layout rule | everything the question needs sits in world y 600-1470 at wide and inside BOX after Q2, met by choosing the engine layout |
 
 ### 5.3 Tip / how-to (`tip`)
@@ -677,7 +678,7 @@ A template writes this; a builder may edit it. Plain JSON, no code.
 | `shots[].frame` | `"wide"`, `"auto"` (P1 on the default pts for the shot), or explicit pts with limits and a world-px `shift` |
 | `shots[].cut` | how the shot ends: `whip`, `match`, `beat`, `end`. `at` = a time expression. The last shot's is `end`, with or without `dive`. |
 | `shots[].ramp`, `hit_stop`, `follow`, `pull_out`, `creep`, `trail`, `rate` | optional; sections 2 and 3.3 |
-| `slab[]` | `in`: `slam` (first), `flip`, `swap` (sub-line only), `out`. `face`: `{"ball": n}` for a ball-colour face, or `kind`: `series`, `answer`, `trap`, `eight`, with `tag`, `h`, `sub`, `sub_style`, `dark`. |
+| `slab[]` | `in`: `slam` (first), `flip`, `swap` (sub-line only), `out`. `face`: `{"ball": n}` for a ball-colour face, or `kind`: `series`, `answer`, `trap`, `eight`, with `tag`, `h`, `sub`, `sub_style`, `dark`, `badge` (text on a cue disc in place of the face's ball; the cover band takes `cover.badge` or the first face's). |
 | Points | `[x, y]` world px, `{"m": [x, y]}` metres, `{"ball": id}`, `{"ball": id, "take": t}` (rest position), `{"pocket": k}`, `{"ev": "bb:0"}`; optional `off` |
 | Validation | `plan` rejects unknown keys, an unresolvable time expression, a move with no cause, and any limit in this file. |
 

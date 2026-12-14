@@ -8,7 +8,7 @@ from reels.kit.camera import WIDE_C, to_screen
 from reels.kit.motion import E_OUT
 from reels.kit.take import Take
 from reels.kit.timeline import Timeline
-from reels.kit.tokens import W, H, SLAB, BALL_R, INK, CHALK, hexrgb, BALL_COLOUR, GROUND
+from reels.kit.tokens import W, H, SLAB, BALL_R, INK, CHALK, CUE, hexrgb, BALL_COLOUR, GROUND
 from conftest import make_take
 
 
@@ -102,3 +102,16 @@ def test_end_card():
     a = end_card(END + 26, END); assert np.array_equal(a, end_card(END + 61, END))
     assert np.abs(end_card(END, END) - GROUND).max() > 50                                     # not blank on END
     assert all(b[3] <= 1500 for _, b in end_boxes())
+
+
+def test_face_and_band_badge():
+    """a badge puts a cue disc with ink text where the series ball was, on the slab face and on the cover band"""
+    from reels.kit.cover import band
+    h = SLAB[3] - SLAB[1]; ring = lambda a, cx, cy, r: a[round(cy), cx + r, :3].astype(int)
+    plain = np.asarray(Face({'kind': 'series', 'h': 'Call it.'}, series='call', ep=20).img)
+    badge = np.asarray(Face({'kind': 'series', 'h': 'Call it.', 'badge': '?'}, series='call', ep=20).img)
+    assert np.abs(ring(badge, 96, h / 2, 52) - CUE).max() <= 3 and np.abs(ring(plain, 96, h / 2, 52) - CUE).max() > 30
+    disc = badge[round(h / 2) - 40:round(h / 2) + 40, 56:136, :3].reshape(-1, 3).astype(int)
+    assert (np.abs(disc - INK).max(1) <= 20).sum() > 200                                  # the "?" in ink
+    b0, _ = band('call', 20); b1, _ = band('call', 20, 'C')
+    assert np.abs(b1[125, 114 + 70, :3].astype(int) - CUE).max() <= 3 and np.abs(b0[125, 114 + 70, :3].astype(int) - CUE).max() > 30

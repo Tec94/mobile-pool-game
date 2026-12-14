@@ -12,18 +12,22 @@ from .tokens import H, SERIES, hexrgb, CUE, INK, CHALK, GROUND
 CY0, CW, CH = 240, 1080, 1440
 
 
-def band(series, ep):
-    """RGBA band (984 x 255) and its fill colour"""
+def band(series, ep, badge=None):
+    """RGBA band (984 x 255) and its fill colour; badge: text on a cue disc in place of the series ball"""
     n, name, fill, style = SERIES[series]; fill = hexrgb(fill); txt = ink_on(fill)
     w, h = 984, 250; big = Image.new('RGBA', (w * SS, (h + 5) * SS), (0, 0, 0, 0)); d = ImageDraw.Draw(big)
     d.rounded_rectangle([0, 4.5 * SS, w * SS - 1, (h + 4.5) * SS - 1], 18 * SS, fill=lip_of(fill) + (255,))
     d.rounded_rectangle([0, 0, w * SS - 1, h * SS - 1], 18 * SS, fill=fill + (255,))
     cx, cy, r = (36 + 78) * SS, h / 2 * SS, 78 * SS
     d.ellipse([cx - r - 6 * SS, cy - r - 6 * SS, cx + r + 6 * SS, cy + r + 6 * SS], fill=INK + (217,))
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(CUE if style == 'stripe' else (INK if n == 8 else fill)) + (255,))
-    if style == 'stripe': d.rectangle([cx - r * 0.83, cy - 0.55 * r, cx + r * 0.83, cy + 0.55 * r], fill=fill + (255,))
-    ri = 43.5 * SS; d.ellipse([cx - ri, cy - ri, cx + ri, cy + ri], fill=CUE + (255,))
-    d.text((cx, cy + SS), str(n), font=font('display', (57 if n < 10 else 48) * SS), fill=INK + (255,), anchor='mm')
+    if badge:
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=CUE + (255,))
+        d.text((cx, cy + 2 * SS), str(badge), font=font('display', 96 * SS), fill=INK + (255,), anchor='mm')
+    else:
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(CUE if style == 'stripe' else (INK if n == 8 else fill)) + (255,))
+        if style == 'stripe': d.rectangle([cx - r * 0.83, cy - 0.55 * r, cx + r * 0.83, cy + 0.55 * r], fill=fill + (255,))
+        ri = 43.5 * SS; d.ellipse([cx - ri, cy - ri, cx + ri, cy + ri], fill=CUE + (255,))
+        d.text((cx, cy + SS), str(n), font=font('display', (57 if n < 10 else 48) * SS), fill=INK + (255,), anchor='mm')
     img = big.resize((w, h + 5), Image.LANCZOS); a = np.asarray(img, np.float32).copy()
     lay = Image.new('L', img.size, 0); dr = ImageDraw.Draw(lay); x0 = 36 + 156 + 30
     if series == 'runout':
@@ -51,7 +55,8 @@ def render(reel, od):
     full = np.asarray(img, np.float32).copy()
     g = np.clip((np.arange(H) - 1540) / 40.0, 0, 1)[:, None, None]; full = full * (1 - g) + np.array(GROUND, np.float32) * g
     bg = full[CY0:CY0 + CH].copy(); Image.fromarray(bg.clip(0, 255).astype(np.uint8)).save(os.path.join(od, 'cover-bg.png'))
-    b, fill = band(reel.S.get('series', 'runout'), reel.S.get('episode', 0)); al = b[..., 3:] / 255
+    s0 = (reel.S.get('slab') or [{}])[0].get('face', {})
+    b, fill = band(reel.S.get('series', 'runout'), reel.S.get('episode', 0), c.get('badge', s0.get('badge'))); al = b[..., 3:] / 255
     reg = bg[50:50 + b.shape[0], 48:48 + b.shape[1]]; reg += (b[..., :3] - reg) * al
     hk = c['hook']; fh = font('hand', 108); tw = fh.getlength(hk)
     if tw > 900: raise ValueError(f'cover hook {hk!r} is {tw:.0f} px (max 900)')

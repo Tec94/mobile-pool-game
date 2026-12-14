@@ -26,7 +26,7 @@ DEFAULTS = {
     'quiz': {'series': 'call', 'episode': 1, 'question': ['Which', 'pocket?'], 'task': 'Call the pocket.', 'options': [],
              'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10, 'answer_cut': 12,
              'trap': {'take': 'T', 'event': 'rail:0', 'beat': 20, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
-             'count': None, 'countdown': True, 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
+             'count': None, 'countdown': True, 'badge': '?', 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does', 'the white', 'follow it in?'],
             'slam_beat': 4, 'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rail:0', 'h': 'Too much follow.'},
             'reset_beat': 12, 'fix': {'take': 'A', 'ball': 1, 'beat': 20, 'face': 'Hit it low.', 'h': 'Stop shot.', 'sub': ''},
@@ -76,10 +76,12 @@ def quiz(p, stem):
     shots = [{'id': 'A', 'take': a['take'], 'sync': [f'pocket:{a["ball"]}', f'b{p["answer_beat"]:g}'], 'frame': 'wide',
               'follow': {'at': 'b4'}, 'creep': CREEP_QUIZ, 'hit_stop': {'at': 'bb:0', 'frames': 2}, 'answer': True, 'cut': {'type': 'beat', 'at': f'b{p["answer_cut"]:g}'}},
              {'id': 'T', 'take': t['take'], 'sync': [t['event'], f'b{t["beat"]:g}'], 'frame': {'same': 'A'}, 'cut': {'type': 'end', 'at': f'b{END}'}}]
-    series = {'kind': 'series', 'h': p['task'], 'sub': 'A, B or C?'}
+    bd = {'badge': p['badge']} if p['badge'] else {}           # a neutral badge: the series ball may be the answer ball
+    ab = p['options'][a['option']].get('text') if a['option'] < len(p['options']) else None   # the answer face shows the answer letter
+    series = {'kind': 'series', 'h': p['task'], 'sub': 'A, B or C?', **bd}
     slab = [{'at': 'b4', 'in': 'slam', 'face': series},
-            {'at': f'A.pocket:{a["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': a['h'], 'sub': a.get('sub', '')}},
-            {'at': 'b16', 'in': 'flip', 'face': {'kind': 'series', 'h': t['tease'], 'sub': t['tease_sub']}},
+            {'at': f'A.pocket:{a["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': a['h'], 'sub': a.get('sub', ''), **({'badge': ab} if ab else {})}},
+            {'at': 'b16', 'in': 'flip', 'face': {'kind': 'series', 'h': t['tease'], 'sub': t['tease_sub'], **bd}},
             {'at': f'T.{t["event"]}', 'in': 'flip', 'face': {'kind': 'trap', 'h': t['h'], 'reserve_sub': True}}]
     if p['count']: slab.append({'at': 'b21', 'in': 'swap', 'face': {'kind': 'trap', 'h': t['h'], 'sub': p['count'], 'sub_style': 'count'}})
     marks = []
