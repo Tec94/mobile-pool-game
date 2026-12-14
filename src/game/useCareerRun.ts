@@ -94,7 +94,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   const hud = {
     flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? now.streak * (now.streak + 1) / 2 : undefined,
     sub: count ? `${first} shots or fewer` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,
-    unit: count ? 'shots' : one ? 'solved' : sets ? 'made' : racks ? 'balls' : 'points', lives: play.lives ?? 0,
+    unit: count ? ['shot', 'shots'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0,
     shots: count ? [Math.max(0, first - now.score), 'left'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
   };
   return {
