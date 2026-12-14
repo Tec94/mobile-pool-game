@@ -6,7 +6,7 @@ import { aiParams } from '../ai/shot-ai.ts';
 import { styled } from '../ai/styles.ts';
 import { CAREER } from '../progress/economy.ts';
 import { calm, mood } from './mood.ts';
-import { place, tried } from './progress.ts';
+import { place, sheetOf, tried } from './progress.ts';
 import { stage, STAGES } from './stages.ts';
 import { TELLS, tellLine } from './tells.ts';
 import { SET_SHOTS } from '../scenarios/sets.ts';
@@ -41,7 +41,7 @@ test('stage() gives a defined stage its generated numbers; a stage not built yet
   const nine = stage('garage-9'), gate = CAREER.chapters[0].stages[8];
   assert.deepStrictEqual([nine.name, nine.play.foe.style, nine.n, nine.rating, nine.first], ['The Cousin', 'banker', 8, gate.rating, gate.first], 'The Cousin: Gus, a Banker, with stage 9\'s own numbers');
   assert.ok(nine.rating > one.rating, 'the gatekeeper is rated over the first match');
-  assert.deepStrictEqual([stage('garage-10'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
+  assert.deepStrictEqual([stage('bar-1'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
 });
 
 test('The Coaster: Sal, plain, a coaster who wakes at three balls up, with stage 5\'s own numbers', () => {
@@ -49,6 +49,17 @@ test('The Coaster: Sal, plain, a coaster who wakes at three balls up, with stage
   assert.deepStrictEqual([st.type, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first], ['match', 4, 'The Coaster', 'Sal', undefined, 'coaster', data.rating, data.race, data.first]);
   assert.strictEqual(st.line, 'Sal coasts until you\'re three balls up. Then he wakes.');
   assert.deepStrictEqual([st.play.foe.mood.id, st.play.foe.mood.lead], ['coaster', 3], 'the lead in the line is the mood\'s');
+});
+
+test('Rafe: the boss of stage 10, a Banker bound to bank the 8, racing the generated race with stage 10\'s own numbers', () => {
+  const st = stage('garage-10'), data = CAREER.chapters[0].stages[9];
+  assert.deepStrictEqual([st.type, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first, st.reward], ['boss', 9, 'Rafe', 'Rafe', 'banker', 'banker', data.rating, data.race, data.first, true]);
+  assert.strictEqual(st.race, 1, 'a 7-minute boss is a race to 1 (SPEC stage table)');
+  assert.deepStrictEqual(sheetOf(st), { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', bent: { rule: 'bank8', binds: 1 } }, 'he must bank the 8, and he only');
+  assert.deepStrictEqual(st.goals, ['Win', 'Dare: bank the 8 yourself', 'No foul']);
+  assert.strictEqual(st.play.boss.cue, 'banker', 'he plays the Banker, the cue the chapter reward builds');
+  assert.ok(CAREER.chapters[0].reward.some(d => d.kind === 'piece' && d.id === st.play.boss.cue), 'the chapter reward is his cue\'s pieces');
+  assert.ok(st.play.boss.power.length <= 40, 'the power line fits the card');
 });
 
 test('Getting Weight: Cole, a gun, at three spots of race and break only', () => {

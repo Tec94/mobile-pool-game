@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { register } from 'node:module';
 import test from 'node:test';
 import { judge, newGame, newRec } from '../rules/rules.ts';
-import { breakOf, fresh, plain, ruled, won } from './sheet.ts';
+import { bankOf, breakOf, fresh, plain, ruled, won } from './sheet.ts';
 
 const odds = { sides: [{ race: 1 }, { race: 2 }], breaks: 'alternate' }; // the player needs one rack, the opponent two
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -38,6 +38,21 @@ test('the memo counts each side\'s fouls in a row and keeps each side\'s last po
   x = ruled(odds, x.memo, x.s, rec(9, [[0, 2]])); // player 1 scratches in pocket 2: a foul, and the cue ball is no pot of theirs
   assert.deepStrictEqual(x.memo, { fouls: [0, 3], last: [4, -1] });
   assert.deepStrictEqual(m0, fresh(), 'the memo before is not changed');
+});
+
+test('bent bank8 binding Rafe (side 1): he must bank the 8, the player need not, and the cushions light only on his turn', () => {
+  const rafe = { ...plain(1), bent: { rule: 'bank8', binds: 1 } };
+  // both sides on the 8 (the player has stripes, Rafe solids, none left), the bank option on as the boss match plays it
+  assert.deepStrictEqual([bankOf(rafe), bankOf(plain(1)), bankOf(undefined)], [1, 0, 0], 'the bank option: on under bank8 only');
+  const s0 = { ...newGame(8, 0, false, bankOf(rafe), 7), phase: 'play', solids: 1, hand: false, balls: [8] };
+  const mine = ruled(rafe, fresh(), s0, rec(8)); // the player misses the 8: Rafe to shoot, on the 8
+  assert.deepStrictEqual([mine.s.turn, mine.s.lit.length], [1, 2], 'Rafe to shoot: two cushions lit');
+  const his = ruled(rafe, mine.memo, mine.s, rec(8)); // Rafe misses: the player to shoot, on the 8
+  assert.deepStrictEqual([his.s.turn, his.s.lit], [0, []], 'the player to shoot: no cushion lit');
+  assert.strictEqual(ruled(rafe, his.memo, { ...his.s, call: 2 }, rec(8, [[8, 2]])).s.winner, 0, 'the player pots the 8 straight: the rack is the player\'s');
+  assert.strictEqual(ruled(rafe, mine.memo, { ...mine.s, call: 2 }, rec(8, [[8, 2]])).s.winner, 0, 'Rafe pots the 8 straight: he loses the rack');
+  const both = { ...rafe, bent: { rule: 'bank8', binds: 'both' } };
+  assert.strictEqual(ruled(both, mine.memo, mine.s, rec(8)).s.lit.length, 2, 'binds both: the player must bank it too');
 });
 
 test('a sheet with equal races, alternate breaks and no other field judges every state of the rules tests as judge does', async () => {
