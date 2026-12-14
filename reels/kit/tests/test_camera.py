@@ -1,0 +1,82 @@
+import math, random
+import numpy as np
+import pytest
+from reels.kit.camera import Camera, framing, band_ok, in_box, mask_rows_cols, to_screen
+from reels.kit.motion import bf
+from reels.kit.take import Take
+from reels.kit.timeline import Timeline
+from reels.kit.tokens import BOX, MASK_X, MASK_Y, MASK_RAMP, SCALE_MAX_HIRES
+from conftest import make_take
+
+BPM = 112.345
+
+
+@pytest.fixture
+def cam(take_dir):
+    takes = {n: Take(make_take(take_dir, n, pot_t=0.9, rest_t=1.2)) for n in ('t1', 't2')}
+    spec = {'music': {'bpm': BPM}, 'shots': [
+        {'id': 's1', 'take': 't1', 'sync': ['pocket:1', 'b2'], 'frame': 'wide', 'cut': {'type': 'whip', 'at': 'rest+1f'}},
+        {'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b6'], 'frame': {'pts': [{'ball': 0}, {'ball': 1}, {'pocket': 4}]},
+         'creep': 0.02, 'cut': {'type': 'end', 'at': 'b9', 'dive': {'pocket': 4}}}]}
+    tl = Timeline(spec, takes); return Camera(tl)
+
+
+def test_framing_random_point_sets():
+    rnd = random.Random(7)
+    for _ in range(50):
+        pts = [(rnd.uniform(120, 760), rnd.uniform(500, 1500)) for _ in range(rnd.randint(2, 5))]
+        x0 = min(p[0] for p in pts); y0 = min(p[1] for p in pts)
+        pts = [(x0 + (x - x0) * 0.6, y0 + (y - y0) * 0.6) for x, y in pts]       # sets a shot could frame
+        try: c = framing(pts)
+        except ValueError: continue
+        assert all(in_box(c, p) for p in pts) and 1.12 - 1e-9 <= c[0] <= SCALE_MAX_HIRES and band_ok(c)
+    with pytest.raises(ValueError, match='s9'): framing([(110, 200), (780, 1590)], name='s9')
+
+
+def test_mask_covers_the_hud_and_power_bar():
+    c = np.array([1.3, 500.0, 400.0]); rows, cols = mask_rows_cols(c)
+    x1, y1 = to_screen(c, (MASK_X, MASK_Y))
+    assert (rows[:int(y1 - MASK_RAMP)] == 1).all() and (cols[int(math.ceil(x1 + MASK_RAMP)):] == 1).all()
+    assert (rows[int(math.ceil(y1)):] == 0).all() and (cols[:int(x1)] == 0).all()
+
+
+def test_creep(cam):
+    a, b, amt = cam.creeps[0]; s0 = cam.frames[1][0]
+    assert a >= cam.tl.shots[1].start + 14                                              # the whip has settled
+    assert cam.base(b)[0] == pytest.approx(s0 * 1.02, abs=0.0005 * s0)
+    # the 0.1% step limit holds on the ramp; the S-cam return of 2% after the pot steps up to 0.28% a frame (CHANGES.md)
+    sc = [cam.base(f)[0] for f in range(int(a), int(b) + 1)]
+    assert max(abs(y / x - 1) for x, y in zip(sc, sc[1:])) <= 0.001
+    assert cam.base(b + 17)[0] == pytest.approx(s0, rel=0.001)
+
+
+def test_whip(cam):
+    start, tgt, how, kind = [m for m in cam.moves if m[3] == 'whip'][0]
+    assert how == 'spring' and start == cam.tl.shots[1].start - 3                     # cut = start + 3
+    a = cam.frames[0]; ctr = (tgt[1], tgt[2])
+    assert math.dist(to_screen(a, ctr), (540, 960)) <= 600
+    for f in range(int(start), int(start) + 40):
+        c = cam.base(f)
+        if f >= start + 17: assert math.dist(to_screen(c, ctr), (540, 960)) <= 2
+        # overshoot: never past the target by more than 1 px along the move
+        d = np.array(to_screen(c, ctr)) - (540, 960); v = np.array(to_screen(a, ctr)) - (540, 960)
+        assert -np.dot(d, v) / np.linalg.norm(v) <= 1.0
+
+
+def test_gulp(cam):
+    P, p = cam.gulps[1]; base = lambda f: cam.base(f)[0]
+    assert cam(P)[0] >= 1.025 * base(P) and cam(P + 1)[0] == pytest.approx(1.04 * base(P + 1), rel=1e-3)
+    assert max(cam(P + j)[0] / base(P + j) for j in range(12)) == pytest.approx(cam(P + 1)[0] / base(P + 1))
+    for j in range(10, 16): assert cam(P + j)[0] == pytest.approx(base(P + j), rel=0.002)
+    q = [to_screen(cam(P + j), p) for j in range(12)]
+    q0 = [to_screen(cam.base(P + j), p) for j in range(12)]
+    assert max(math.dist(x, y) for x, y in zip(q, q0)) <= 0.5
+
+
+def test_dive(cam):
+    start, p = cam.dive; end = cam.tl.END
+    assert start == end - 10
+    sc = [cam(f)[0] for f in range(int(start), end + 1)]
+    assert all(y >= x for x, y in zip(sc, sc[1:])) and sc[10] == pytest.approx(34.0)
+    assert to_screen(cam(end), p) == pytest.approx((540, 960), abs=0.01)
+    assert cam.samples(start + 1) and len(cam.samples(start + 5)) == 33
