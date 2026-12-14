@@ -541,7 +541,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 21 | Camera | overshoot <= max(1 px, 0.2%); within 2 px by start + 17; moves >= 17 f apart; framing limits; slab-band rule | timeline |
 | 22 | Safe zones | 3.6, from the manifest boxes and the paths through the camera | manifest, timeline |
 | 23 | Type and read time | every text >= 42 px; rest time >= read time; slab limits; banned strings | manifest, spec |
-| 24 | Mask slivers, HUD leaks | on frames whose blur samples all have s >= 1.08, dive frames included: zero non-Ground px (+-6 levels) in the world regions every sample masks, 8 px past their ramps; slab, hook chalk and the dive disc excluded | file, timeline |
+| 24 | Mask slivers, HUD leaks | on frames whose blur samples all have s >= 1.08, dive frames included: zero non-Ground px (+-6 levels) in the world regions every sample masks, 8 px past their ramps; slab, hook chalk, the pot ring band and the dive disc excluded | file, timeline |
 | 25 | App UI leaks | no `ui` event inside a shown take window after f0; red px near a pocket <= 120 on f0 and on any frame held >= 15 f; dive red <= 0.5% | takes, file |
 | 26 | Slab motion | slam and flip values per P6, P7 on their frames; each face up >= its minimum | timeline |
 | 27 | End card | visible on END; identical frames from END + 26; text matches `end_lines` | file |

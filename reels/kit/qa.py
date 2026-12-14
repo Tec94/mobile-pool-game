@@ -9,7 +9,7 @@ import cv2
 from PIL import Image
 from . import sound as S
 from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C
-from .motion import bf, read_time, clamp01
+from .motion import bf, read_time, clamp01, E_OUT
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
 from .take import lag, judder, duplicates
@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -75,6 +75,7 @@ class Ctx:
                         reg &= (xx - o[0]) ** 2 + (yy - o[1]) ** 2 > rr * rr
                     reg[SLAB[1] - 70:SLAB[3] + 20, SLAB[0] - 40:SLAB[2] + 40] = False   # a flipping slab is up to ~37 px wider in perspective
                     for bx in self.hook_boxes(f): reg[int(bx[1]) - 12:int(bx[3]) + 12, int(bx[0]) - 12:int(bx[2]) + 12] = False
+                    reg &= ~ring_band(c, tl, f, yy, xx)
                     sv = int((reg & (np.abs(a.astype(np.int16) - gnd).max(2) > 6)).sum())
             elif f == r.END: end_img = a.copy()
             red_near.append(rn); red_frac.append(rf); sliver.append(sv); f += 1
@@ -368,6 +369,18 @@ def aim_dwells(tk):
     sp = tk.mp4[:-4] + '.spec.json'
     aims = json.load(open(sp)).get('aims') if os.path.exists(sp) else None
     return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if a[1] == b[1]] if aims else []
+
+
+def ring_band(c, tl, f, yy, xx):
+    """screen px of the kit's pot rings at f (P5: radius 30 + 60 E-out(u), 12 px wide, 9 f): the ring is drawn over the
+    world masks, so a ring by a pocket next to a mask is not an app UI sliver"""
+    band = np.zeros(yy.shape, bool)
+    for P, k, e in tl.pots():
+        P = round(P)
+        if not P <= f < P + RING_LEN: continue
+        q = to_screen(c, tl.shots[k].take.hole(e['pocket'])); r = 30 + 60 * E_OUT((f - P) / RING_LEN)
+        band |= np.abs(np.hypot(xx - q[0], yy - q[1]) - r) <= 6 + 4      # half the stroke + antialiasing
+    return band
 
 
 def masked(c, yy, xx):

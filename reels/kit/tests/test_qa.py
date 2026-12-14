@@ -216,6 +216,19 @@ def test_24_bottom_hud_is_checked():
     assert reg[int(y2 + MASK_RAMP + 9):, :400].all() and not reg[int(y2) - 40:int(y2), :400].any()
 
 
+def test_24_pot_ring_is_not_a_sliver():
+    """Pilot 1: the blue ring of a pot in the right side pocket spreads over the power-bar mask for a few frames; QA 24
+    leaves the ring's band out (it is kit chalk, not app UI) and keeps the rest of the mask"""
+    from types import SimpleNamespace
+    from reels.kit.tokens import W, H
+    hole = (819.0, 924.0); tk = SimpleNamespace(hole=lambda k: hole)
+    tl = SimpleNamespace(pots=lambda: [(100.0, 0, {'pocket': 4})], shots=[SimpleNamespace(take=tk)])
+    c = np.array([1.0, W / 2, H / 2]); yy, xx = np.mgrid[0:H, 0:W]
+    b = Q.ring_band(c, tl, 104, yy, xx); r = 30 + 60 * Q.E_OUT(4 / 9)
+    assert b[924, int(819 + r)] and b[int(924 - r), 819] and not b[924, 819] and not b[924, int(819 + r + 20)]
+    assert not Q.ring_band(c, tl, 109, yy, xx).any() and not Q.ring_band(c, tl, 99, yy, xx).any()
+
+
 def test_19_mask_edge_is_not_a_cut_pop():
     """the bottom mask edge sweeps ~70 px a frame in a whip zoom: QA 19 counts only px outside both frames' masks"""
     from types import SimpleNamespace
