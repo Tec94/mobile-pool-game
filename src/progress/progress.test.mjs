@@ -562,9 +562,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const hurt = await app();
   eq([hurt.damagedSaves(), hurt.profileDamaged(), hurt.profile().xp], [{ profile: false, stash: true }, true, 900], 'a damaged stash: the saves count as damaged, the profile reads');
   eq([hurt.keep({ ...hurt.profile(), coins: 9 }), disk.get('profile.json'), disk.get('stash.json')], [false, JSON.stringify({ ...NEW, xp: 900, coins: 40 }), '{"diamonds":7'], 'play saves nothing over it, the profile neither (the Home alert says so)');
-  eq([hurt.resetProfile(), hurt.damagedSaves(), readStash(disk.get('stash.json')), readProfile(disk.get('profile.json')).xp], [true, { profile: false, stash: false }, readStash(null), 900], 'start again: a new stash, the good profile kept');
+  eq([hurt.resetProfile(), hurt.damagedSaves(), readStash(disk.get('stash.json')), readProfile(disk.get('profile.json')).xp], [true, { profile: false, stash: false }, { ...readStash(null), paid: 4 }, 900], 'start again: a new stash, its paid mark at the kept profile\'s level 4, the good profile kept');
   eq(disk.has('profile.bak.json'), false, 'and not written again (a write would leave a backup)');
   eq(hurt.keep({ ...hurt.profile(), coins: 9 }), true, 'and saves go ahead');
+  eq([hurt.award({ xp: 10, coins: 0 }).drops, hurt.stash().diamonds], [[], 0], 'the lost stash paid the diamonds of the levels the profile kept: they do not pay again (#390)');
   disk.set('stash.json', JSON.stringify({ diamonds: 12, paid: 4 })); hurt.reloadProfile();
   eq(hurt.stash().diamonds, 12, 'a pull wrote the files: the stash is read again with the profile');
   // Start again over a damaged profile beside a good stash: the stash is not rewritten, so its write cannot hold the reset back
