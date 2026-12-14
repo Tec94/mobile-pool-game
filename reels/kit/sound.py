@@ -1,11 +1,11 @@
 """The sound layer (MOTION-SYSTEM.md 4, P11): SFX bank (app samples first, then synths), the app's own take and gain
 (a port of src/sound/mix.ts), event-to-sound placement on the timeline, VO with span ducking, music from any audio file,
 the close, master to -14 LUFS / true peak <= -1 dBTP, stems, and `beats` (tempo, phase, bar starts, in-points)."""
-import json, math, os, re, subprocess, wave
+import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -253,10 +253,12 @@ class Mix:
             if kind == 'scratch' and pots:  # a chalk draw-on stays under the payoff: >= 6 dB under the loudest pocket
                 cap = max(p for _, p in pots) * 10 ** (-SCRATCH_UNDER_POCKET_DB / 20)
                 if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
-        for f, kind, x in self.game + brand: place(f, kind, x)
-        place(END, 'thud', close_thud())
-        lg = load(LOGO); lg = lg / np.abs(lg).max() * LOGO_PEAK; i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]
-        self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=LOGO_PEAK, len=len(lg) / SR))
+        top = max(p for _, p in pots) * 10 ** (-ONE_SHOT_UNDER_POCKET_DB / 20) if pots and not lines else 1e9
+        under = lambda x: x * (top / pk(x)) if pk(x) > top else x      # the pot is the payoff: nothing else peaks over it
+        for f, kind, x in self.game + brand: place(f, kind, x if kind == 'pocket' else under(x))
+        place(END, 'thud', under(close_thud()))
+        lg = load(LOGO); lg = lg / np.abs(lg).max() * min(LOGO_PEAK, top); i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]
+        self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=min(LOGO_PEAK, top), len=len(lg) / SR))
         bed = music_bed(reel, n) if with_music else None
         if bed is not None:
             if lines:
@@ -266,15 +268,16 @@ class Mix:
                     g = np.zeros(n); g[int(d0 * SR):int(d1 * SR)] = dd; ddb = ddb + box(g, int(0.02 * SR))
                 bed = bed / (np.sqrt(np.mean(bed[:ci] ** 2)) + 1e-9) * 10 ** ((BED_DB - 3 + bed_corr_db) / 20) * (10 ** (ddb / 20))[:, None]
                 self.hold = (d < 0.05) & (np.arange(n) < ci)
-            else:
-                pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])
-                bed = bed / (np.abs(bed).max() + 1e-9) * pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20)
-                duck = np.ones(n)
+            else:                       # no VO: the pot is the payoff. The bed clears 4.5 dB under it at each pot (an early,
+                pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])    # deep duck) and never peaks over it
+                bed = crest(bed, BED_CREST_DB); duck, win = np.ones(n), np.zeros(n, bool)
                 for f, kind, _ in self.game:
                     if kind == 'pocket':
-                        i = int(f / FPS * SR); w = int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
-                        duck[i:i + w] = np.minimum(seg, POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, len(seg)))
-                bed = bed * box(duck, int(0.01 * SR))[:, None]; self.hold = None
+                        h = int(POCKET_DUCK_PRE * SR); i = max(0, int(f / FPS * SR) - h); w = h + int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
+                        r = np.concatenate([np.full(h, POCKET_DUCK), POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, w - h)])[:len(seg)]
+                        duck[i:i + w] = np.minimum(seg, r); win[i:i + h + int(POCKET_CLEAR * SR)] = True
+                bed = bed * box(duck, int(0.01 * SR))[:, None]; pko = lambda x: np.abs(x).max() + 1e-9
+                bed = bed * min(pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20) / pko(bed[win] if win.any() else bed), pk / pko(bed)); self.hold = None
         else: bed = np.zeros((n, 2)); self.hold = None
         room = np.zeros(n)
         if lines:
@@ -284,6 +287,21 @@ class Mix:
 
     def total(self):
         y = np.stack([self.voice, self.voice], 1) + self.fx + self.bed; a, b = self.silence; y[a:b] = 0; return y
+
+
+def crest(x, db):
+    """x with its peaks limited to `db` over its RMS where it plays, as it comes (one pass of a 1 ms lookahead limiter, delay
+    compensated; the limiting lowers the RMS a little, so the crest after is a little more): a sparse
+    track's transients sit up to ~19 dB over its body, and a bed set by its peak is then too quiet for the master"""
+    on = np.abs(x).max(1) > 1e-4
+    if not on.any(): return x
+    pk = np.abs(x).max(); c = np.sqrt(np.mean(x[on] ** 2)) * 10 ** (db / 20)
+    if pk <= c: return x
+    with tempfile.TemporaryDirectory() as td:
+        p = os.path.join(td, 'bed.wav'); write_wav(p, x * (0.5 / pk))
+        y = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-af', f'alimiter=limit={0.5 * c / pk:.6f}:attack=1:release=50:level=false:latency=1',
+                                          '-f', 'f32le', '-ac', '2', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
+    out = np.zeros_like(x); out[:min(len(y), len(x))] = y[:len(x)] * (pk / 0.5); return out
 
 
 def measure(path, af=''):

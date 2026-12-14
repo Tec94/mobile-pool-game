@@ -180,3 +180,28 @@ def test_master_keeps_its_ceiling_and_reports_the_reduction(tmp_path):
     y = np.stack([y, y], 1); I, TP, G, gr = S.master(y, str(tmp_path / 'c.m4a'))
     assert I == pytest.approx(-14, abs=0.5) and TP_TARGET - 0.6 <= TP <= TP_TARGET
     assert gr == pytest.approx(20 * np.log10(np.abs(y).max()) + G - 20 * np.log10(S.LIM0), abs=0.05) and gr > 3   # the ceiling held at LIM0
+
+
+def test_one_shots_stay_under_the_pocket(take_dir):
+    """callit-1 d3: the slam peaked 9 dB over the pocket drop, the close thud 5 dB, the countdown ticks 1.6 dB, and the master
+    limited them up to 20 dB. In a no-VO mix every other one-shot and the logo peak >= 2 dB under the loudest pot"""
+    mx = S.Mix(make_reel(take_dir), with_music=False); top = max(p['peak'] for p in mx.placed if p['kind'] == 'pocket')
+    other = [p for p in mx.placed if p['kind'] != 'pocket']; assert {'slam', 'thud', 'logo', 'click'} <= {p['kind'] for p in other}
+    assert all(20 * np.log10(top / p['peak']) >= S.ONE_SHOT_UNDER_POCKET_DB - 1e-6 for p in other), [(p['kind'], p['peak'], top) for p in other]
+    assert np.abs(mx.voice).max() <= top * 10 ** (-S.ONE_SHOT_UNDER_POCKET_DB / 20) + 1e-9      # the logo sting
+
+
+def test_bed_clears_the_pots_and_keeps_its_body(take_dir):
+    """runout-2 and callit-1 d3: the bed was leveled by its loudest drum hit to 4.5 dB under the pocket, so its body sat ~19 dB
+    under the pocket and the master limited 6-8 dB. The bed's peaks are limited to 12 dB over its RMS; it is down from 0.05 s before each pot
+    and >= 4.5 dB under the pocket until 0.1 s after it; nowhere does it peak over the pocket"""
+    from conftest import make_music
+    r = make_reel(take_dir); m = make_music(os.path.join(take_dir, 'm.wav'), bpm=112.345)
+    r = Reel(dict(r.S, music={'file': m, 'bpm': 112.345, 'in': 0.5}), work=str(take_dir)); mx = S.Mix(r)
+    pk = max(p['peak'] for p in mx.placed if p['kind'] == 'pocket'); bed = np.abs(mx.bed).max(1)
+    for p in (p for p in mx.placed if p['kind'] == 'pocket'):
+        i = int((p['t'] - S.POCKET_DUCK_PRE) * SR); assert bed[i:i + int((S.POCKET_DUCK_PRE + S.POCKET_CLEAR) * SR)].max() <= pk * 10 ** (-4.5 / 20) + 1e-9
+    assert bed.max() <= pk + 1e-9
+    raw = S.music_bed(r, mx.n); c = S.crest(raw, 12); on = np.abs(raw).max(1) > 1e-4
+    assert np.abs(c).max() <= np.sqrt(np.mean(raw[on] ** 2)) * 10 ** (12.1 / 20) < np.abs(raw).max()   # the click track's peaks: 20 dB over its RMS before
+    k = int(np.argmax(np.abs(raw[:, 0]) > 0.5 * np.abs(raw).max())); assert abs(int(np.argmax(np.abs(c[:, 0]) > 0.5 * np.abs(c).max())) - k) <= 48   # no delay
