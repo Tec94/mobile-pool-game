@@ -13,7 +13,7 @@ import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker, WEEK } from './unlock';
 import { screens } from './screens';
 import { walls } from './walls';
-import { card, funnel } from './funnel';
+import { card, funnel, logged } from './funnel';
 
 export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
 export const cloud = syncer({
@@ -95,14 +95,6 @@ const faked = (full: boolean, q: URLSearchParams): Sdk => {
   };
 };
 // The App Clip plays its one match with no purchases: no key, so nothing is locked.
-// The web funnel (funnel.ts) of what did not sell: a purchase that ended in an error (a cancel is unlock.buy's below), and a
-// paywall with no price. The error's code only: RevenueCat's message can hold the player's email.
-const code = (e: unknown) => Number((e as { code?: unknown })?.code);
-const logged = (s: Sdk): Sdk => ({
-  ...s,
-  buy: o => s.buy(o).catch(e => { if (code(e) !== 1 && !e?.userCancelled) funnel('fail', code(e)); throw e; }),
-  offer: () => s.offer().then(o => { if (!o) funnel('nooffer'); return o; }, e => { funnel('nooffer', code(e)); throw e; }),
-});
 export const unlock = unlocker({
   key: fake ? 'qa' : CLIP ? '' : KEYS[Platform.OS as keyof typeof KEYS] ?? '', ios: Platform.OS === 'ios', store: Platform.OS !== 'web',
   sdk: logged(fake && qa ? faked(fake === 'full', qa) : sdk), acc: cloud.account, keep: cloud.keep, push: cloud.stale,
