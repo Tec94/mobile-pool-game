@@ -53,3 +53,7 @@ site/public/play/
 
 # App Clip icons, made from assets/icon.png at prebuild
 targets/*/Assets.xcassets/
+
+# reel kit: takes, VO, renders and QA output (never in git)
+reels/work/
+__pycache__/

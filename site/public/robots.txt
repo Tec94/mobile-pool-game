@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# The Buy link opens the paywall, which starts RevenueCat: a crawler there would count as a customer.
+Disallow: /play/?checkout
 
 Sitemap: https://runout.win/sitemap.xml

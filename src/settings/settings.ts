@@ -20,11 +20,12 @@ export interface Settings {
   table: number;             // volume of the table sounds, 0 to 10
   taps: number;              // volume of the menu taps and control ticks, 0 to 10
   mute: boolean;             // every sound off (the pause card's key)
-  v: 2;                      // the save's version. Before 2 there were six tiers and the Rival was tier 6
+  v: 3;                      // the save's version. Before 2 there were six tiers and the Rival was tier 6; before 3 sound was 10/10 by default
 }
 export interface TourOpts { cup: number; size: 4 | 8; best: 1 | 3 | 5; game: 8 | 9; callAll: boolean; bank: 0 | 1 | 2 }
 const TOUR: TourOpts = { cup: 0, size: 8, best: 3, game: 8, callAll: true, bank: 0 };
-export const DEFAULTS: Settings = { callAll: true, cloth: 0, menus: 0, orient: 0, names: ['Player 1', 'Player 2'], game: 8, race: 1, tier: 0, aiGame: 8, aiRace: 1, mood: 'even', zones: true, bank: 0, tour: TOUR, table: 10, taps: 10, mute: false, v: 2 };
+export const VOL = 6; // default volume, 40% under full (Jack 2026-12-12)
+export const DEFAULTS: Settings = { callAll: true, cloth: 0, menus: 0, orient: 0, names: ['Player 1', 'Player 2'], game: 8, race: 1, tier: 0, aiGame: 8, aiRace: 1, mood: 'even', zones: true, bank: 0, tour: TOUR, table: VOL, taps: VOL, mute: false, v: 3 };
 export const RACES = [1, 3, 5] as const, NAME_MAX = 14, TIER_COUNT = 7; // TIER_COUNT = TIERS.length, kept here so settings need no AI code
 export const RIVAL = TIER_COUNT; // the quick match opponent that adapts, after the tiers
 
@@ -34,7 +35,9 @@ export function readSettings(text: string | null): Settings {
   let o: any = null;
   try { o = JSON.parse(text ?? 'null'); } catch {}
   if (!o || typeof o !== 'object') return { ...DEFAULTS, names: [...DEFAULTS.names], tour: { ...TOUR } };
-  const vol = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 10 ? v as number : 10);
+  const vol = (v: unknown) => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 10 ? v as number : VOL);
+  // The old default was 10/10 and every save stores it, so a pre-3 save still there is moved; any other volume is the player's.
+  const old = !(o.v >= 3) && o.table === 10 && o.taps === 10;
   const name = (v: unknown, i: number) => typeof v === 'string' && v.trim() ? v.trim().slice(0, NAME_MAX) : DEFAULTS.names[i];
   return {
     callAll: typeof o.callAll === 'boolean' ? o.callAll : DEFAULTS.callAll,
@@ -52,7 +55,7 @@ export function readSettings(text: string | null): Settings {
     bank: [0, 1, 2].includes(o.bank) ? o.bank : DEFAULTS.bank,
     tour: { cup: [0, 1, 2, 3].includes(o.tour?.cup) ? o.tour.cup : 0, size: o.tour?.size === 4 ? 4 : 8, best: [1, 3, 5].includes(o.tour?.best) ? o.tour.best : 3,
       game: o.tour?.game === 9 ? 9 : 8, callAll: typeof o.tour?.callAll === 'boolean' ? o.tour.callAll : true, bank: [0, 1, 2].includes(o.tour?.bank) ? o.tour.bank : 0 },
-    table: vol(o.table), taps: vol(o.taps), mute: o.mute === true,
-    v: 2,
+    table: old ? VOL : vol(o.table), taps: old ? VOL : vol(o.taps), mute: o.mute === true,
+    v: 3,
   };
 }

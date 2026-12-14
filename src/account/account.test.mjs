@@ -50,6 +50,8 @@ test('the account file: new, kept, or damaged (not saved over)', () => {
   const kept = { v: 1, id: ID2, full: true, rev: 9, dirty: false, sync: true };
   eq(readAccount(JSON.stringify(kept), () => ID), kept, 'read back as saved');
   eq(readAccount(JSON.stringify({ ...kept, synced: true }), () => ID), { ...kept, synced: true }, 'the iOS receipt sync mark is kept (src/account/unlock.ts)');
+  eq(readAccount(JSON.stringify({ ...kept, pass: 5e12, seen: 4e12 }), () => ID), { ...kept, pass: 5e12, seen: 4e12 }, 'the week pass end and the last server time are kept (unlock.ts)');
+  eq(readAccount(JSON.stringify({ ...kept, pass: '5', seen: -1 }), () => ID), kept, 'a bad pass end or server time is dropped');
   eq([readAccount(JSON.stringify({ ...kept, old: false }), () => ID).old, readAccount(JSON.stringify({ ...kept, old: 1 }), () => ID).old], [false, undefined], 'the paid-app guess is kept, only as a boolean');
   for (const t of [undefined, '{"id":"short","rev":1}', '{"id":"' + ID + '","rev":-1}'])
     eq(readAccount(t, () => ID2), { v: 1, id: ID2, full: false, rev: 0, dirty: true, sync: false }, `damaged ${t}: a new id, sync off`);

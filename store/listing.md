@@ -101,7 +101,10 @@ Real 8-ball and 9-ball pool. No ads. Play free, unlock the whole game once.
 The App Store description, unchanged.
 
 ## Not in text fields
-- Screenshots: `store/screenshots/` (6.9") and `store/screenshots-6.3/`, made by `store/capture/run.sh`. No price, no
+- Screenshots: `store/screenshots/` (6.9"), `store/screenshots-6.3/` and `store/screenshots-play/`, 9 each, made by
+  `store/capture/run.sh` (copy in `store/capture/compose.mjs`). No price, no
   "free" and nothing the build does not have (Apple 2.3.7).
 - Later, no new build needed: a product page test (App Store Connect > Product Page Optimization) of the first three
   screenshots; an app preview video (15 to 30 s of one run-out).
+- App Clip card (1.2.0 on): header `store/clip-header.png` (1800x1200, the Play table turned on its side), subtitle "Play a
+  quick 8-ball match against the AI.", action Play.

@@ -13,12 +13,14 @@ export type Bundle = Record<Name, string | null>; // each file's JSON text; null
 // device, so the app calls the server (never before).
 // synced = iOS: RevenueCat has this device's receipt and answered after it (src/account/unlock.ts); absent = not yet.
 // old = iOS: this device could have bought the paid app (a save from before the first launch with a key); absent = not decided.
+// pass = when the week pass ends (ms, src/account/unlock.ts); seen = the latest server time RevenueCat sent, so a clock set
+// back cannot stretch the pass. Absent = none.
 // login = signed in (src/account/signin.ts) with that provider; merged = the server dropped this id when two accounts became
 // one at a sign-in on another device: every call for it is refused (410), sync is off, and the screens ask to sign in.
 // deleted = the account was deleted (#259, here or on another device: 410 deleted): sync.ts sends again only with a call
 // the player taps for, so no background call brings it back.
 const LOGINS = ['apple', 'google', 'email'] as const;
-export interface Account { v: 1; id: string; full: boolean; rev: number; dirty: boolean; sync: boolean; synced?: true; old?: boolean; login?: (typeof LOGINS)[number]; merged?: true; deleted?: true }
+export interface Account { v: 1; id: string; full: boolean; rev: number; dirty: boolean; sync: boolean; synced?: true; old?: boolean; login?: (typeof LOGINS)[number]; merged?: true; deleted?: true; pass?: number; seen?: number }
 export interface Found { id: string; rev: number; data: Bundle; mine: number; theirs: number } // mine, theirs = the profiles' total XP
 // offline = no answer or a server fault; code = a wrong or spent code; key = no save for that key; slow = rate limited;
 // full = this device has the unlock and the other id may not; damaged = a save file could not be read, so there is nothing to link;
@@ -49,9 +51,10 @@ export function clean(typed: unknown, len: 8 | 12 | 26) {
 }
 // The account from its text (loadJson). None yet or damaged: a new one with sync off (it calls nobody). The caller saves
 // it only when there was none, so a damaged file stays until the player links again.
+const when = (t: unknown): t is number => Number.isSafeInteger(t) && (t as number) > 0;
 export function readAccount(text: string | null | undefined, make: () => string): Account {
   let o: any = null; try { o = JSON.parse(text ?? 'null'); } catch {}
-  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }), ...(LOGINS.includes(o.login) && { login: o.login }), ...(o.merged === true && { merged: true as const }), ...(o.deleted === true && { deleted: true as const }) };
+  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }), ...(LOGINS.includes(o.login) && { login: o.login }), ...(o.merged === true && { merged: true as const }), ...(o.deleted === true && { deleted: true as const }), ...(when(o.pass) && { pass: o.pass }), ...(when(o.seen) && { seen: o.seen }) };
   return { v: 1, id: make(), full: false, rev: 0, dirty: true, sync: false }; // dirty: nothing of it is on the server yet
 }
 export const xpOf = (profile: string | null | undefined) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };

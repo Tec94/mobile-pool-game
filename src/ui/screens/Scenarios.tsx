@@ -44,18 +44,20 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const fits = (n: string, pt: number) => [...n].reduce((w, ch) => w + (/[iljtfr ]/.test(ch) ? 4.5 : /[mw]/.test(ch) ? 12.4 : /[A-Z0-9]/.test(ch) ? 9 : 7.7), 0) * (pt / 13) * fs <= tabW - 8;
   const tabName = (n: string): [string, number] => { const s = n.split(' and ')[0]; return fits(n, 13) ? [n, 13] : fits(s, 13) ? [s, 13] : [s, 11]; };
   return (
-    <Shell title="Scenarios" back={() => go('home')} extra={<Txt style={styles.total}>{`★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
+    // under 430 pt wide the strip has no room for the total beside "Scenarios" and a coins chip of five characters: each tab has its own "n/36"
+    <Shell title="Scenarios" back={() => go('home')} extra={<Txt numberOfLines={1} accessibilityLabel={`${total} of ${3 * SCENARIOS.length} stars`} style={styles.total}>{width < 430 ? `★ ${total}` : `★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} onLayout={e => setBox(e.nativeEvent.layout.height)}>
         {/* every pack in view: one row of nine in landscape, rows of three in portrait */}
         <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs" onLayout={e => setTabsH(e.nativeEvent.layout.height)}>
           {PACKS.map(([name, lv], p) => {
-            const on = p === pack, ok = level >= lv, ink = { color: C.chalk }, [label, pt] = tabName(name);
+            // a locked pack: a faint face (the chosen one at half strength) and lock; its name and level at 60% chalk (the chosen one's in full), so they can be read
+            const on = p === pack, ok = level >= lv, ink = { color: C.chalk }, dim = !ok && { opacity: on ? 1 : C.lockText }, [label, pt] = tabName(name);
             return (
-              <Slab key={name} paint={on ? MODE.scenarios : [C.keyOff, 'transparent']} lip={on ? 3 : 0} radius={3} onPress={() => pick(p)} hitSlop={{ top: 5, bottom: 5 }}
+              <Slab key={name} paint={on ? (ok ? MODE.scenarios : [MODE.scenarios[0] + '80', MODE.scenarios[1] + '80']) : [ok ? C.keyOff : C.keyLock, 'transparent']} lip={on ? 3 : 0} radius={3} onPress={() => pick(p)} hitSlop={{ top: 5, bottom: 5 }}
                 accessibilityRole="radio" accessibilityLabel={ok ? `${name}, ${got(p)} of ${3 * size(p)} stars` : `${name}, opens at level ${lv}`} accessibilityState={{ checked: on }} aria-checked={on}
-                style={[{ width: tabW, marginBottom: on ? 0 : 3 }, !ok && { opacity: 0.5 }]} face={styles.tab}>
-                <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, pt < 13 && { fontSize: pt }, ink]}>{label}</Txt>
-                <View style={styles.tabFoot}>{ok ? <Txt style={[styles.tabSmall, ink]}>{`★ ${got(p)}/${3 * size(p)}`}</Txt> : <><Lock color={C.chalk} /><Txt style={[styles.tabSmall, ink]}>{`Lv ${lv}`}</Txt></>}</View>
+                style={{ width: tabW, marginBottom: on ? 0 : 3 }} face={styles.tab}>
+                <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, pt < 13 && { fontSize: pt }, ink, dim]}>{label}</Txt>
+                <View style={styles.tabFoot}>{ok ? <Txt style={[styles.tabSmall, ink]}>{`★ ${got(p)}/${3 * size(p)}`}</Txt> : <><Lock color={C.chalk + '60'} /><Txt style={[styles.tabSmall, ink, dim]}>{`Lv ${lv}`}</Txt></>}</View>
               </Slab>
             );
           })}

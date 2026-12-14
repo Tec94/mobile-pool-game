@@ -119,7 +119,7 @@ test('the web game\'s funnel batches its steps into posts the endpoint stores, a
   Object.assign(globalThis, { document: doc, addEventListener: (n, f) => { on[n] = f; }, location: { search: '' }, sessionStorage: { getItem: k => (k === 'ref' ? 'bio' : null) }, fetch: async (url, init) => { sent.push([url, init]); return new Response(null, { status: 204 }); } });
   mock.timers.enable({ apis: ['setTimeout'] });
   try {
-    const { funnel } = await import('../../src/account/funnel.ts');
+    const { funnel } = await import('../../src/account/funnel.ts?web'); // a fresh copy: worker.js loaded one with no document
     funnel('load'); funnel('match');
     mock.timers.tick(999); assert.equal(sent.length, 0, 'held for a second');
     mock.timers.tick(1); assert.equal(sent.length, 1, 'load and match in one post');
@@ -153,4 +153,18 @@ test('the web game\'s boot step is stored, and a browser without crypto.randomUU
     assert.deepEqual([r.name, r.k], ['game', 'boot']);
     assert.match(r.pid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   } finally { globalThis.fetch = was.fetch; Object.defineProperty(globalThis, 'crypto', { value: was.crypto, configurable: true }); for (const k of ['document', 'addEventListener', 'location', 'sessionStorage']) delete globalThis[k]; }
+});
+test('the web game\'s failed purchases are stored with their error code, and a refused card with its Stripe code (any other: other)', async () => {
+  const env = fresh(), sent = [], was = globalThis.fetch, on = {};
+  Object.assign(globalThis, { document: { visibilityState: 'visible', addEventListener: () => {} }, addEventListener: (n, f) => { on[n] = f; }, location: { search: '' }, sessionStorage: { getItem: () => null }, fetch: async (url, init) => { sent.push(init); return new Response(null, { status: 204 }); } });
+  try {
+    const { funnel, card } = await import('../../src/account/funnel.ts?fail');
+    funnel('fail', 2); funnel('nooffer', 10); funnel('nooffer'); card('card_declined'); card('some_new_code'); on.pagehide();
+    funnel('fail', NaN); card(undefined); on.pagehide();
+    for (const [i, init] of sent.entries()) assert.equal((await beacon(env, init.body, { 'cf-connecting-ip': String(i) })).status, 204);
+    assert.deepEqual(events(env).map(r => [r.name, r.k, r.v]), [['game', 'fail', 2], ['game', 'nooffer', 10], ['game', 'nooffer', null], ['card', 'card_declined', null], ['card', 'other', null],
+      ['game', 'fail', null], ['card', 'other', null]]);
+    await beacon(env, { e: [['card', 'my@email.com'], ['game', 'oops', 1]] }, { 'cf-connecting-ip': 'x' });
+    assert.equal(events(env).length, 7, 'free text never stored');
+  } finally { globalThis.fetch = was; for (const k of ['document', 'addEventListener', 'location', 'sessionStorage']) delete globalThis[k]; }
 });

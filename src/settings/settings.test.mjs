@@ -9,7 +9,7 @@ eq(readSettings('[1,2]').race, 1, 'an array is no save'); eq(readSettings('"x"')
 readSettings(null).names[0] = 'x'; eq(DEFAULTS.names[0], 'Player 1', 'the defaults are not shared');
 ok('a missing or damaged save loads the defaults');
 
-const all = { callAll: false, cloth: 1, menus: 1, orient: 2, names: ['Jack', 'Sam'], game: 9, race: 5, tier: 6, aiGame: 9, aiRace: 3, mood: 'tough', zones: false, bank: 2, tour: { cup: 2, size: 4, best: 5, game: 9, callAll: false, bank: 1 }, table: 4, taps: 0, mute: true, v: 2 };
+const all = { callAll: false, cloth: 1, menus: 1, orient: 2, names: ['Jack', 'Sam'], game: 9, race: 5, tier: 6, aiGame: 9, aiRace: 3, mood: 'tough', zones: false, bank: 2, tour: { cup: 2, size: 4, best: 5, game: 9, callAll: false, bank: 1 }, table: 4, taps: 0, mute: true, v: 3 };
 eq(readSettings(JSON.stringify(all)), all, 'every value round trips');
 eq(readSettings(JSON.stringify({ callAll: false })), { ...DEFAULTS, callAll: false }, 'an older save keeps what it has');
 ok('a good save loads as saved');
@@ -49,5 +49,12 @@ ok('bank shots load in range');
   globalThis.__fail = undefined;
   ok('settings are saved with a backup and load from it');
 }
-eq([readSettings(null).table, readSettings(null).taps, readSettings(null).mute], [10, 10, false], 'sound: full volume, not muted, by default');
+eq([readSettings(null).table, readSettings(null).taps, readSettings(null).mute], [6, 6, false], 'sound: 40% under full volume, not muted, by default');
+const vols = o => { const r = readSettings(JSON.stringify(o)); return [r.table, r.taps]; };
+eq(vols({ table: 10, taps: 10 }), [6, 6], 'a save from before 3 still at the old default 10/10 moves to the new default');
+eq(vols({ table: 10, taps: 10, v: 2 }), [6, 6], 'and so does a version 2 save');
+eq(vols({ table: 10, taps: 7, v: 2 }), [10, 7], 'a volume the player set stays');
+eq(vols({ table: 3, taps: 10 }), [3, 10], 'even when only one of them moved');
+eq(vols({ table: 10, taps: 10, v: 3 }), [10, 10], 'a version 3 save at 10/10 is the player’s own pick');
+eq(vols({ table: 12, taps: 'x', v: 3 }), [6, 6], 'a bad volume takes the new default');
 ok('sound settings load in range');

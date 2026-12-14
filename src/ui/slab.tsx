@@ -48,22 +48,24 @@ export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLo
 }
 
 // A key of a key group (a radio): 34 pt, off = flat chalk at 11%, on = cream on its lip. name = what a screen reader says.
-export function Key({ label, name, on, off, onPress, icon }: { label: string; name?: string; on: boolean; off?: boolean; onPress: () => void; icon?: ReactNode }) {
+// fill = it takes an even share of its row.
+export function Key({ label, name, on, off, onPress, icon, fill }: { label: string; name?: string; on: boolean; off?: boolean; onPress: () => void; icon?: ReactNode; fill?: boolean }) {
   return (
     <Slab paint={on ? CREAM : [C.keyOff, 'transparent']} lip={on ? PRESS : 0} radius={3} onPress={() => { if (!on) feel(Haptics.selectionAsync); onPress(); }} disabled={off} hitSlop={SLOP}
       accessibilityRole="radio" accessibilityLabel={name ?? label} accessibilityState={{ checked: on, disabled: !!off }} aria-checked={on}
-      style={{ marginBottom: on ? 0 : PRESS }} face={styles.key}>
+      style={[{ marginBottom: on ? 0 : PRESS }, fill && { flex: 1 }]} face={styles.key}>
       {icon}<Txt style={[styles.keyText, { color: on ? C.ink : C.chalk }]}>{label}</Txt>
     </Slab>
   );
 }
 
-// A radio group of keys. label = the group's name for a screen reader; show = an optional small label in front.
-export function Keys<T>({ label, show, value, pick, options }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[] }) {
+// A radio group of keys. label = the group's name for a screen reader; show = an optional small label in front;
+// fill = the keys share the group's width evenly.
+export function Keys<T>({ label, show, value, pick, options, fill }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[]; fill?: boolean }) {
   return (
     <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {show && <Txt style={styles.keyLabel}>{show}</Txt>}
-      {options.map(([text, v, name]) => <Key key={text} label={text} name={name} on={v === value} onPress={() => pick(v)} />)}
+      {options.map(([text, v, name]) => <Key key={text} label={text} name={name} on={v === value} onPress={() => pick(v)} fill={fill} />)}
     </View>
   );
 }
