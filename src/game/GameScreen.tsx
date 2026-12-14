@@ -543,7 +543,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         {S && <Btn label={guideOff ? 'Guide off' : 'Guide on'} name="Aim guide" on={!guideOff} onPress={() => { setGuideOff(!guideOff); les.current.guideOff = !guideOff; dirty(); }} />}
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
-      {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
+      {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
       {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={tour?.boss ? bossToken(tour.boss, chose) : moody && meter(moody, temper.current!)} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />

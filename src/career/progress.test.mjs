@@ -214,6 +214,16 @@ test('a left run ends where its last strike saved it: a pass at the target with 
   assert.deepStrictEqual([count(3), count(three.targets[0]), count(three.targets[0] + 2)], [{ bits: 0, pass: false }, { bits: 0, pass: false }, { bits: 0, pass: false }], 'a count left with its rack on the table is a fail, under, at or over its target');
 });
 
+test('One Shot left after a shot, short of its target, is one failed try toward career.sitOut', () => {
+  const left = (shots, score) => leftRun({ id: 'bar-4', score: [0, 0], table: { seed: 7, shots, score } }, stage);
+  for (const solved of [0, 1]) {
+    const l = left(1, solved), k = tried({ ...NONE, stars: { 'garage-1': 1 } }, l.id, l.bits, l.pay).career;
+    assert.deepStrictEqual([l.bits, l.pay, k.fails['bar-4']], [0, { xp: 0, coins: 0 }, 1], `left at ${solved} solved: a fail, paying nothing, one toward ${CAREER.sitOut.fails}`);
+  }
+  assert.strictEqual(left(2, 2).bits, 1, 'left at its target (2 solved): the pass alone, as any run left there');
+  assert.strictEqual(left(0, 0), null, 'left before the first shot: nothing counts');
+});
+
 test('a left run, of any stage, ends before a new try: its own stage\'s stars and pay; nothing else is ended', () => {
   const play = stage('garage-4').play, at = (id, score) => ({ id, score: [0, 0], table: { seed: 7, shots: 3, score, lives: 0 } });
   assert.deepStrictEqual(leftRun(at('garage-4', play.targets[0]), stage), { id: 'garage-4', bits: 1, pay: stage('garage-4').tryPay.pass }, 'at its target: a pass, its pass pay');

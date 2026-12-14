@@ -7,9 +7,10 @@
 // (progress.ts careerDone); a try left after a shot (a relaunch, or Career from the pause card) ends where its last strike
 // saved it when the stage opens again (App.tsx playStage, progress.ts leftTry), and a new try racks a new seed.
 // A stage of set shots (Gates, a drill: run.ts layouts) lays its next set shot once a shot rests, the same every try; a
-// make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts).
+// make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
+// lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { end, lay, type Mark, racked, type Run, runStars, start, step } from '../career/run';
+import { bank, end, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -24,7 +25,7 @@ const newSeed = () => Math.floor(Math.random() * 2 ** 31);
 export function useCareerRun(c: CareerMatch | undefined) {
   const play = c?.stage.play.kind === 'run' ? c.stage.play : undefined, sets = play && 'layouts' in play.table ? play.table.layouts : null;
   // The marks on the cloth: the run's, and the gate of the set shot up.
-  const marksAt = (r: Run): Mark[] => { const g = sets && SET_SHOTS[sets[r.shots]]?.gate; return g ? [...r.marks, { t: 'gate', a: g[0], b: g[1] }] : r.marks; };
+  const marksAt = (r: Run): Mark[] => { const g = sets && SET_SHOTS[sets[layoutAt(play!, r)]]?.gate; return g ? [...r.marks, { t: 'gate', a: g[0], b: g[1] }] : r.marks; };
   const kept = c?.live?.table as { seed?: number; shots?: number } | undefined; // this stage's try saved before its first shot
   const [seed, setSeed] = useState(() => (typeof kept?.seed === 'number' && !kept.shots ? kept.seed : newSeed())), [rolling, setRolling] = useState(false); // rolling = a shot is in play: no Result key
   const [now, setNow] = useState(() => play && start(play, seed)), cur = useRef(now!); // cur: the run as of the last shot, for the table screen's shut() before React renders
@@ -50,6 +51,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
     return { B, ids, look: newLook(B), rules, rec: null, push: false };
   };
   const show = (r: Run) => { cur.current = r; loop.current.marks = marksAt(r); setNow(r); };
+  // The try saved as of r (shots: a strike's counts itself): its seed, shots, score and lives.
+  const keep = (r: Run, shots = r.shots) => c.save({ score: [0, 0], table: { seed, shots, score: r.score, lives: r.lives } });
   // The try is over: its stars and its pay (the stage's tryPay: a pass or a fail), through careerDone.
   const finish = (r: Run) => {
     const bits = runStars(play, r), xp0 = profile().xp;
@@ -58,34 +61,54 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // A shot is over, with the table at rest: the run steps, and a cue ball off the table comes back in hand (Three-Ball: an
   // object ball off the table comes back on the foot spot, the cue ball in hand where it lies). A stage of
   // set shots gives the next one's table, to go on in place of this one.
-  const shot = (rec: Rec & { cross?: number }, t: Table): Table | undefined => {
-    const was = cur.current, set = sets && SET_SHOTS[sets[was.shots]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
-    const r = step(play, was, { ...rec, made: v?.ok }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off, got = r.score - was.score;
+  const shot = (rec: Rec & { cross?: number; touch?: number[] }, t: Table): Table | undefined => {
+    const was = cur.current, set = sets && SET_SHOTS[sets[layoutAt(play, was)]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
+    const r = step(play, was, { ...rec, made: v?.ok }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
+    const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
+    const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
     setRolling(false);
     if (r === was) return; // over already (the Result key while it rolled): finished once, by end()
-    if (v) setSay(got ? `Made: ${r.score} of ${sets!.length}` : v.say);
+    if (v) setSay(play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : v.say);
     else {
       if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball: a ball off the table is spotted again (run.ts step: a foul)
       if (hand) handCue(t.B, 'any');
       t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on) };
-      setSay(play.rule === 'count' ? (got > 1 ? 'Foul: two on the count. Ball in hand.' : '') : got ? `${got > rec.pots.length ? 'Triple! ' : ''}+${got}` : r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '');
+      const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
+      const cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // the lives the shot cost (none past the last)
+      const hz = greys(was.marks, rec); // Hazard Balls: the words come from the record, as the cost the lives left can cut short
+      const words: Partial<Record<typeof play.rule, string>> = {
+        count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
+        ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.',
+        bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
+        hazard: [got && `+${got}`, hz.in ? `${hz.in > 1 ? `${hz.in} grey balls` : 'A grey ball'} went in: ${lives(cost)} lost.${hand ? ' Ball in hand.' : ''}` : hz.touch && !hand ? `${got ? 'The' : 'No pot, and the'} cue ball touched a grey ball: a life lost.` : lost].filter(Boolean).join(' '),
+      };
+      setSay(words[play.rule] ?? [got ? `${play.rule === 'lit' && got > rec.pots.length ? 'Triple! ' : was.double ? 'Doubled! ' : ''}+${got}` : lost, // Lit Pocket, Hot Felt
+        red && (got || cost > 1) ? 'On red: a life lost.' : r.double && !was.double ? 'On gold: the next pot doubles.' : ''].filter(Boolean).join(' ')); // a miss on red at the last life costs that one life: one sentence
     }
     show(r);
-    if (r.done) finish(r); else c.save({ score: [0, 0], table: { seed, shots: r.shots, score: r.score, lives: r.lives } });
-    return sets && !r.done ? table(seed, r.shots) : undefined; // shortcut: the next set shot goes on as the last one rests; add a beat if QA finds it abrupt
+    if (r.done) finish(r); else keep(r);
+    return r.done ? undefined : sets ? table(seed, layoutAt(play, r)) : rackOver ? table(seed) : undefined; // shortcut: the next set shot goes on as the last one rests; add a beat if QA finds it abrupt
   };
-  // What the HUD shows (StageHud.tsx): the plate's line under the name, the score's word, the lives (none: no chip), and
-  // the shots chip: the shots played, or for a count and set shots the shots left.
-  const n = sets?.length ?? 0, first = play.targets[0], count = play.rule === 'count';
-  const hud = { sub: count ? `${first} shots or fewer` : sets ? `Make ${first} of ${n}` : `Reach ${first}`, unit: count ? 'shots' : sets ? 'made' : 'points', lives: play.lives ?? 0,
-    shots: count ? [Math.max(0, first - now.score), 'left'] as const : sets ? [n - now.shots, 'left'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const };
+  // What the HUD shows (StageHud.tsx): Hot Felt's doubled next pot, Bank the Run's run, the plate's line under the name,
+  // the score's word, the lives (none: no chip), and the shots chip: the shots played, or for a count and set shots the
+  // shots left, for One Shot the tables to solve, for The Ghost the racks to play.
+  const n = sets?.length ?? 0, first = play.targets[0], count = play.rule === 'count', one = play.rule === 'oneshot', racks = play.rule === 'ghost' ? Math.max(1, play.table.racks! - now.rack!) : 0;
+  const hud = {
+    flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? worth(now.streak) : undefined,
+    sub: count ? `${first} shots or fewer` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,
+    unit: count ? ['shot', 'shots'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0,
+    shots: count ? [Math.max(0, first - now.score), 'left'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
+  };
   return {
     play, st, run: now, say, over, loop, table, shot, hud,
     // A strike: the try's seed, its shots with this one, and the score and lives before it are saved.
-    strike: () => { setRolling(true); const r = cur.current; c.save({ score: [0, 0], table: { seed, shots: r.shots + 1, score: r.score, lives: r.lives } }); },
+    strike: () => { setRolling(true); keep(cur.current, cur.current.shots + 1); },
     done: () => !!cur.current.done,
     // The HUD's Result key, at the target: the try ends there as a pass.
     end: rolling || now.done || now.score < play.targets[0] ? undefined : () => { const r = end(play, cur.current); if (r !== cur.current) { show(r); finish(r); } },
+    // Bank the Run's Bank key, between shots with a run: the run goes into the score, saved at once, so no miss and no
+    // relaunch can take it (a try left keeps the score its last save holds: progress.ts leftTry).
+    bank: rolling || now.done || !now.streak ? undefined : () => { const r = bank(cur.current); show(r); setSay(`Banked: +${r.score - now.score}`); keep(r); },
     // Again: a new try at once, on a new seed. Gives its table.
     again: () => { const s = newSeed(); setSeed(s); setRolling(false); show(start(play, s)); setSay(''); setOver(null); return table(s); },
   };
