@@ -7,7 +7,7 @@ import { readStash } from '../progress/stash.ts';
 import { snapshot } from '../tournament/fixtures.mjs';
 import { fits } from '../tournament/snap.ts';
 import { picked, sheetOf } from './progress.ts';
-import { bankOf, breakOf, fresh, lastMarks, memoOf, plain, ruled, won } from './sheet.ts';
+import { bankOf, breakOf, fresh, lastMarks, matchEnd, memoOf, plain, ruled, won } from './sheet.ts';
 import { stage } from './stages.ts';
 
 const odds = { sides: [{ race: 1 }, { race: 2 }], breaks: 'alternate' }; // the player needs one rack, the opponent two
@@ -21,6 +21,14 @@ test('the match ends when either side reaches its own race', () => {
 test('racks: every rack is played while the player can still win them all (Winner Stays: win two of three, #329)', () => {
   const ws = { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 };
   assert.deepStrictEqual([[0, 0], [1, 0], [2, 0], [3, 0], [2, 1], [1, 1], [0, 2], [1, 2]].map(sc => won(ws, sc)), [-1, -1, -1, 0, 0, -1, 1, 1], 'two up plays the third; two of three wins; the opponent at two wins');
+});
+
+test('matchEnd: the match is settled by the sheet, not by the last rack (GameScreen.tsx apply, #329 review r1)', () => {
+  const ws = { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 };
+  assert.deepStrictEqual(matchEnd(ws, [2, 1], true), { over: true, won: true, early: false }, '2-1 with the third rack lost, on an early 8: a win, paid as one');
+  assert.deepStrictEqual(matchEnd(ws, [2, 0], false), { over: false, won: false, early: false }, '2-0: the third rack is played');
+  assert.deepStrictEqual([matchEnd(ws, [3, 0], false), matchEnd(ws, [1, 2], true), matchEnd(ws, [0, 2], false)], [{ over: true, won: true, early: false }, { over: true, won: false, early: true }, { over: true, won: false, early: false }], 'the sweep; a loss on an early 8; a loss');
+  assert.deepStrictEqual([matchEnd(plain(1), [0, 1], true), matchEnd(plain(3), [3, 2], false), matchEnd(plain(3), [2, 2], false)], [{ over: true, won: false, early: true }, { over: true, won: true, early: false }, { over: false, won: false, early: false }], 'no sheet: the race');
 });
 
 test('breaks: 0 gives the player every break, 1 the opponent every break, alternate the break as today', () => {

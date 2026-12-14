@@ -31,6 +31,10 @@ export const plain = (race: number): Sheet => ({ sides: [{ race }, { race }], br
 // The side that won the match with this score (racks won, the player's first): the one at its own race; the player's
 // once the sheet's racks are played too. -1 = none yet.
 export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[0] >= sh.sides[0].race && score[0] + score[1] >= (sh.racks ?? 0) ? 0 : score[1] >= sh.sides[1].race ? 1 : -1);
+// The match once a rack is over, by the score with that rack counted (a match with no sheet: plain(race)). over = it ends;
+// won = the player won it, by the sheet and not by the last rack (Winner Stays plays the third rack at 2-0: 2-1 with it
+// lost is a win); early = lost on an early 8 (pay.ts settle pays nothing), only when the match is lost.
+export const matchEnd = (sh: Sheet, score: readonly number[], early: boolean) => { const w = won(sh, score); return { over: w >= 0, won: w === 0, early: w === 1 && early }; };
 // Who breaks a new rack: the sheet's side, or alt, the breaker the alternating break gives (no sheet: alt).
 export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh.breaks !== 'alternate' ? sh.breaks : alt);
 // The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.

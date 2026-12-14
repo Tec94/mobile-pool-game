@@ -44,7 +44,7 @@ import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
 import { earner, loanOf, theirsLeft } from '../career/progress';
-import { breakOf, lastMarks, memoOf, ruled, won as winnerOf } from '../career/sheet';
+import { breakOf, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
 import { noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
 import { type MatchPlay, stage as stageOf } from '../career/stages';
 import { fromOf } from '../career/from';
@@ -146,7 +146,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // each side needs to win the match; long = a match of more than one rack for either side; uneven = the sides race to
   // different counts, the only time the HUD's race chips say something ("0 of 1" twice is room a boss's plate needs).
   const ruleSheet = tour?.sheet, races = ruleSheet ? ruleSheet.sides.map(x => x.race) : [race, race], long = Math.max(...races) > 1, uneven = races[0] !== races[1];
-  const ends = (w: number) => (ruleSheet ? winnerOf(ruleSheet, score.current) >= 0 : score.current[w] === races[w]); // the rack w won ends the match (Winner Stays: played on at 2-0, sheet.ts racks)
+  const matchSheet = ruleSheet ?? plainSheet(race); // who wins the match: the sheet's sides, not the last rack's winner (Winner Stays plays on at 2-0, sheet.ts racks)
   const callAll = live ? live.callAll : wk ? true : tour ? tour.callAll : set.callAll, bankRule = live || wk ? 0 : tour ? tour.bank : set.bank; // the weekly table: as the server replays it (week.ts run)
   // The AI's rating on the tier scale. The Rival's is frozen for the match and read again for a rematch; a tournament
   // opponent plays its style's bump on top of the rating it is shown at.
@@ -307,27 +307,28 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       if (net) rackOver(won.current, s.winner === seat, hard);
       // shortcut: shots of a table the server set back stay noted; note them from the server's rulings if that pays wrong.
       if (net && score.current[s.winner] === race && !end.current) payLive(s);
-      if (ends(s.winner) && !net) {
+      const m = matchEnd(matchSheet, score.current, s.early);
+      if (m.over && !net) {
       const pp = vs ? null : passPlayPay(dayKey(new Date()), s.early ? 'an early 8' : s.foul ? 'a foul' : ''); // the 8 down early, or the last shot a foul: three in a row, the 8 down or off the table on one
       const x = payCut(), rank0 = stash().rank;
-      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: s.winner === 0, early: s.winner === 1 && s.early, tour: tour && tour.stakes * race, cut: x, racks: score.current[0], bonus: paidCue && ownBonus(paidCue) }, chalk) // only an early 8 pays nothing
+      const r = vs ? settle(won.current, { tier: rival || tour ? tenth(level.current) : ai + 1, won: m.won, early: m.early, tour: tour && tour.stakes * race, cut: x, racks: score.current[0], bonus: paidCue && ownBonus(paidCue) }, chalk) // only an early 8 pays nothing
         : { match: pp!.pay, shots: { xp: 0, coins: 0 }, chalk: null, total: pp!.pay, note: pp!.note };
       // A tournament saves the result, then pays it (with any prize) marked in the profile: tour.done.
-      if (tour) { const p = tour.prize(s.winner === 0); prize.current = p && (p.xp || p.coins) ? p : null; }
+      if (tour) { const p = tour.prize(m.won); prize.current = p && (p.xp || p.coins) ? p : null; }
       // The feats of the match and the streak are saved before the pay; a cue they gave shows on the results card. An
       // unrated match is no part of the Unbeaten streak, which the friends board shows.
-      const fd = vs ? featsDone(matchFeats(won.current, { vs: foe(), won: s.winner === 0, cue: own, dry: !!r.note, pure: pure.current }), hard && !r.note && !unrated ? s.winner === 0 : undefined, won.current.aura) : null;
+      const fd = vs ? featsDone(matchFeats(won.current, { vs: foe(), won: m.won, cue: own, dry: !!r.note, pure: pure.current }), hard && !r.note && !unrated ? m.won : undefined, won.current.aura) : null;
       end.current = r;
       xp0.current = profile().xp; // a tournament can pay more than this match: what an earlier round left owed
       // t.rules is still the state before this ruling (apply sets it at its end), so rankAfter reads the shooter, as ranOut does.
-      const g = tour ? tour.done(s.winner === 0, [...score.current], r.total, own) : award(r.total, vs ? own : undefined, pp?.mark, undefined, rankOn ? b => rankAfter(b, { rating: foeRating(), rival, top, before: t.rules, after: s }) : undefined); // quick match played the player's own cue; its rank moves with the pay
+      const g = tour ? tour.done(m.won, [...score.current], r.total, own) : award(r.total, vs ? own : undefined, pp?.mark, undefined, rankOn ? b => rankAfter(b, { rating: foeRating(), rival, top, before: t.rules, after: s }) : undefined); // quick match played the player's own cue; its rank moves with the pay
       rankLine.current = rankNote({ cut: x, foe: names[1], pay: r.total, from: rank0, to: stash().rank, top }); // after the save: a rank not saved did not move
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
-      const c = vs ? dayCase(dayKey(new Date()), s.winner === 1 && s.early) : []; // a finished match against the AI, won or lost
-      drops.current = [...c, ...(vs && s.winner === 0 ? dayWin(dayKey(new Date())) : []), ...(fd?.drops ?? [])];
+      const c = vs ? dayCase(dayKey(new Date()), m.early) : []; // a finished match against the AI, won or lost
+      drops.current = [...c, ...(vs && m.won ? dayWin(dayKey(new Date())) : []), ...(fd?.drops ?? [])];
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
-      if (rival) { const r2 = rivalDone(game, s.winner === 0, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
-      if (vs) onMatch?.(s.winner === 0);
+      if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
+      if (vs) onMatch?.(m.won);
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; delete won.current.theirs; clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
@@ -341,7 +342,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     const ck = now.current?.sheet?.clock; // the rack's: a Vesper rack of Kit's or Mara's has one, and the next may not (useAimClock.ts lays it)
     if (aimClock.current && ck) aimClock.current = s.phase === 'break' || lay ? fullClock(ck) : ruledClock(ck, aimClock.current); // a new rack or a set start: a whole clock
     paint(); redraw();
-    if (!(s.phase === 'over' && s.winner >= 0 && ends(s.winner))) snap(); // the match end was saved by tour.done
+    if (!(s.phase === 'over' && s.winner >= 0 && winnerOf(matchSheet, score.current) >= 0)) snap(); // the match end was saved by tour.done
     if (net && stepping.current >= 0) { const k = stepping.current; stepping.current = -1; net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play
     shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); // the cue points at the nearest ball and the controls unlock
   };
@@ -543,7 +544,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // A new rack. The break alternates after a finished rack (WPA 1.3); a rack started over keeps its breaker.
   const over = rules.phase === 'over';
   const cut = net?.net.end?.why === 'played' ? null : net?.net.end; // a live match conceded or forfeit: over off the table
-  const win = cut ? cut.winner : rules.winner === -1 ? 0 : rules.winner, done = !!cut || (over && (ruleSheet ? winnerOf(ruleSheet, score.current) >= 0 : score.current[win] >= races[win])); // the match is over
+  const mw = winnerOf(matchSheet, score.current), done = !!cut || (over && mw >= 0); // the match is over
+  const win = cut ? cut.winner : done ? mw : rules.winner === -1 ? 0 : rules.winner; // the match's winner once it is over (2-1 with the last rack lost is the player's), else the rack's
   const paid = done ? end.current : null;
   // What the match's pays saved beside the pay rows, on the drops row (a level-up takes a tile of its own, and its coins
   // join the coins'); the kinds past its tiles in words: on the slab's foot in landscape, where the slab has room beside
