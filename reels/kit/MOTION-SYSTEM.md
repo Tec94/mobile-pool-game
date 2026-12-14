@@ -294,7 +294,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 
 | Rule | Value | Check |
 |---|---|---|
-| Still run | <= 15 consecutive frames with no visible change before END. "No change" = fewer than 20 px differ by > 12 levels at 540x960 gray. Creep alone does not count as change. | auto, FAIL |
+| Still run | <= 15 consecutive frames with no visible change before END. "No change" = fewer than 20 px differ by > 12 levels at 540x960 gray, both on screen and with the camera taken out (frame f - 1 warped into frame f's camera, both blurred sigma 0.7; px the camera brings in are not counted). Creep or a camera move alone does not count as change. | auto, FAIL |
 | Held frame | None. A question is carried by a live pre-roll with the aim sweeping, never by a freeze. A take's last frame may hold only while chalk draws on, text pops, or the slab moves. One more case is legal, the **rest hold**: after every ball has stopped, a take may repeat its last rest frame (in place of the app UI that comes next: auto-aim, call prompt, win screen) with every ball at rest in each repeated frame. It counts against the 15 f still-run limit above: frames with no content change. A creep or camera move over it is not a content change; slab, text and chalk motion are (Pilot 2 draft 4: copies f295-f311 under a 3% creep, cut by the slab exit at f305). Note the trim in the take's sidecar (`note_trim`) and in `CHECKS.md`. | auto (still run) |
 | Something new | A new event (strike, contact, pot, flip, text, camera move) at least every 1.0 s. | `kit plan` |
 | Sound | No stretch > 0.3 s under -45 dBFS except the close silence. | auto, FAIL |
@@ -533,7 +533,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 13 | Dropouts | no 0.3 s under -45 dBFS other than the close silence | file |
 | 14 | Music joins | every join overlaps >= 40 ms; none is a butt join | spec |
 | 15 | Frame 0 | all of 3.1's checks | file, manifest, takes |
-| 16 | Dead air | still run <= 15 f before END | file |
+| 16 | Dead air | still run <= 15 f before END, by content change (camera taken out, 3.4) | file, timeline |
 | 17 | Duplicate frame in motion | wherever the timeline advances the take and a ball moves > 1 px/f, consecutive output frames differ (>= 20 px changed); no take frame index repeats outside declared hit-stops; `kit check-take`: no duplicated frame inside motion in the take itself | file, timeline, takes |
 | 18 | Capture judder | per take, each frame's cue-ball displacement (the white disc nearest its path position) is within 15% of the engine path's for that frame, on frames where it moves > 4 px | takes, paths |
 | 19 | Ball jump across cuts | whip <= 2.0 px, match <= 0.5 px, every ball, world px; diff spike <= 2.0x (px outside both frames' masks) | takes, file |

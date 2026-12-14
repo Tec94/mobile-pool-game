@@ -432,8 +432,25 @@ def c15(c):
     return ('FAIL' if bad else 'WARN' if warn else 'PASS'), '; '.join(bad + warn) or 'wide, hook in place, moving, first action in time'
 
 
+def content_changed(G, cam, end):
+    """px changed (> STILL_LV) from f - 1 to f at 540x960 both on screen and with f - 1 warped into f's camera:
+    a creep or camera move alone is no change; the slab, text and chalk (screen layers) and the balls (world) are"""
+    out = [0]
+    for f in range(1, len(G)):
+        d = np.abs(G[f].astype(np.int16) - G[f - 1]) > STILL_LV
+        if f < end and np.abs(np.subtract(cam(f), cam(f - 1))).max() > 1e-9:
+            (sa, xa, ya), (sb, xb, yb) = cam(f - 1), cam(f); k = sb / sa
+            M = np.float32([[k, 0, (1 - k) * W / 4 + sb * (xa - xb) / 2], [0, k, (1 - k) * H / 4 + sb * (ya - yb) / 2]])
+            a, b = (cv2.GaussianBlur(x, (0, 0), 0.7) for x in (G[f - 1], G[f]))   # the resample rings on sharp edges stay under STILL_LV (<= 5 px on a rest hold)
+            w = cv2.warpAffine(a, M, (540, 960), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+            inside = cv2.erode(cv2.warpAffine(np.ones_like(a), M, (540, 960), flags=cv2.INTER_NEAREST), np.ones((5, 5), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0) > 0   # px the camera brings in (and the blur's edge) are not content
+            d &= inside & (np.abs(b.astype(np.int16) - w) > STILL_LV)
+        out.append(int(d.sum()))
+    return out
+
+
 def still_runs(c):
-    ch = c.changed; runs, cur = [], 0
+    ch = content_changed(c.frames['G'], c.cam, c.r.END); runs, cur = [], 0
     for f in range(1, c.r.END):
         cur = cur + 1 if ch[f] < STILL_PX else 0
         if cur: runs.append((cur, f - cur + 1))
