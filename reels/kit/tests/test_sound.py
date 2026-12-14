@@ -209,6 +209,21 @@ def test_bed_clears_the_pots_and_keeps_its_body(take_dir):
     k = int(np.argmax(np.abs(raw[:, 0]) > 0.5 * np.abs(raw).max())); assert abs(int(np.argmax(np.abs(c[:, 0]) > 0.5 * np.abs(c).max())) - k) <= 48   # no delay
 
 
+def test_bed_returns_after_the_last_line(take_dir):
+    """callit-1 d7: with VO4 dropped the bed stayed at -23 dBFS for the 6 s trap half (LRA 8.8 LU; the no-VO d4 trap ran 7 dB
+    louder). After a VO reel's last line, when it ends > 1.5 s before END, the bed rises over TAIL_RISE to the no-VO bed;
+    a hold_tail line within 1.5 s of END keeps the duck to the close"""
+    from conftest import make_music, make_voice
+    r = make_reel(take_dir); m = make_music(os.path.join(take_dir, 'm.wav'), bpm=112.345)
+    os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 0.5)
+    S0 = dict(r.S, music={'file': m, 'bpm': 112.345, 'in': 0.5})
+    ref = S.Mix(Reel(S0, work=str(take_dir))).bed; ci = int(r.END / FPS * SR)
+    mx = S.Mix(Reel(dict(S0, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}]), work=str(take_dir)))
+    a = int((0.6 + S.TAIL_RISE + 0.2) * SR); assert np.allclose(mx.bed[a:ci], ref[a:ci], atol=1e-9) and not mx.hold[a:].any()
+    late = S.Mix(Reel(dict(S0, vo=[{'n': 1, 'start': f'f{r.END - 30}', 'text': 'One.', 'hold_tail': True}]), work=str(take_dir)))
+    a = ci - int(0.3 * SR); assert S.db(late.bed[a:ci]) < S.db(ref[a:ci]) - 15
+
+
 def test_voice_peaks_held_over_its_body(take_dir):
     """real takes peak 17-20 dB over their speech RMS: at -14 LUFS the master limited them 7 dB (callit-1 draft 5, QA 33).
     The voice's peaks are limited to VO_CREST_DB over its RMS before the mix (one pass), and the loudest line peaks at 0.7"""

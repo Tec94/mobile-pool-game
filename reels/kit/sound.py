@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, DEESS_DB, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, DEESS_DB, TAIL_RISE, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -267,24 +267,30 @@ class Mix:
                 ddb = m.get('duck_db', DUCK_DB) * d
                 for d0, d1, dd in m.get('dips', []):
                     g = np.zeros(n); g[int(d0 * SR):int(d1 * SR)] = dd; ddb = ddb + box(g, int(0.02 * SR))
-                bed = bed / (np.sqrt(np.mean(bed[:ci] ** 2)) + 1e-9) * 10 ** ((BED_DB - 3 + bed_corr_db) / 20) * (10 ** (ddb / 20))[:, None]
-                self.hold = (d < 0.05) & (np.arange(n) < ci)
-            else:                       # no VO: the pot is the payoff. The bed clears 4.5 dB under it at each pot (an early,
-                pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])    # deep duck) and never peaks over it
-                bed = crest(bed, BED_CREST_DB); duck, win = np.ones(n), np.zeros(n, bool)
-                for f, kind, _ in self.game:
-                    if kind == 'pocket':
-                        h = int(POCKET_DUCK_PRE * SR); i = max(0, int(f / FPS * SR) - h); w = h + int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
-                        r = np.concatenate([np.full(h, POCKET_DUCK), POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, w - h)])[:len(seg)]
-                        duck[i:i + w] = np.minimum(seg, r); win[i:i + h + int(POCKET_CLEAR * SR)] = True
-                bed = bed * box(duck, int(0.01 * SR))[:, None]; pko = lambda x: np.abs(x).max() + 1e-9
-                bed = bed * min(pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20) / pko(bed[win] if win.any() else bed), pk / pko(bed)); self.hold = None
+                raw = bed; bed = bed / (np.sqrt(np.mean(bed[:ci] ** 2)) + 1e-9) * 10 ** ((BED_DB - 3 + bed_corr_db) / 20) * (10 ** (ddb / 20))[:, None]
+                end = max(v['t'] + speech_span(v['x'])[1] for v in lines) + m.get('span_pad', 0.05) + 0.08   # the last line's duck released
+                i0 = int(end * SR); self.hold = (d < 0.05) & (np.arange(n) < min(ci, i0))
+                if ci - i0 > 1.5 * SR and not d[i0:ci].any():   # voice-free to the close: the bed returns to the no-VO level
+                    w = np.clip((np.arange(n) - i0) / (TAIL_RISE * SR), 0, 1)[:, None]; bed = bed * (1 - w) + self.pot_bed(raw) * w
+            else: bed = self.pot_bed(bed); self.hold = None
         else: bed = np.zeros((n, 2)); self.hold = None
         room = np.zeros(n)
         if lines:
             room = bp(rng.standard_normal(n), 80, 2500); room *= 10 ** (reel.S.get('room_db', ROOM_DB) / 20) / (np.sqrt(np.mean(room ** 2)) + 1e-9)
         self.voice, self.fx, self.bed = voice + room, fx, bed
         self.silence = (int((close + CLOSE_THUD) * SR), int((close + CLOSE_SILENCE) * SR))
+
+    def pot_bed(self, bed):
+        """the no-VO bed: the pot is the payoff. The bed clears 4.5 dB under it at each pot (an early, deep duck) and never peaks over it"""
+        n = len(bed); pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])
+        bed = crest(bed, BED_CREST_DB); duck, win = np.ones(n), np.zeros(n, bool)
+        for f, kind, _ in self.game:
+            if kind == 'pocket':
+                h = int(POCKET_DUCK_PRE * SR); i = max(0, int(f / FPS * SR) - h); w = h + int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
+                r = np.concatenate([np.full(h, POCKET_DUCK), POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, w - h)])[:len(seg)]
+                duck[i:i + w] = np.minimum(seg, r); win[i:i + h + int(POCKET_CLEAR * SR)] = True
+        bed = bed * box(duck, int(0.01 * SR))[:, None]; pko = lambda x: np.abs(x).max() + 1e-9
+        return bed * min(pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20) / pko(bed[win] if win.any() else bed), pk / pko(bed))
 
     def total(self):
         y = np.stack([self.voice, self.voice], 1) + self.fx + self.bed; a, b = self.silence; y[a:b] = 0; return y

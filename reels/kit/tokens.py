@@ -99,6 +99,7 @@ POCKET_DUCK_PRE, POCKET_CLEAR = 0.05, 0.1   # s: the no-VO bed is down this long
 LOGO_CREST_DB = 12                 # no-VO mix: the logo sting's peaks limited to this over its RMS (one pass: 18.5 -> 15.8 dB), and it peaks at the loudest pot
 DEESS_DB = 0                       # VO mix: the voice's 7-16 kHz band held to this over the voice's RMS (5 ms envelope; callit-1 'C!' /s/ was +5.3 dB, the next sibilant +1.4)
 VO_CREST_DB = 12                   # VO mix: the voice's peaks limited to this over its RMS before the mix (one pass; 14 left callit-1 d7, 3 lines, at 4.0 dB of master limiting)
+TAIL_RISE = 1.0                    # s: after a VO reel's last line (> 1.5 s before END) the bed rises to the no-VO level over this
 BED_CREST_DB = 12                  # no-VO bed: peaks limited to this over its RMS before it is leveled under the pots
 MUSIC_UNDER_POCKET_DB = 4.5
 AIM_HOVER = 1.0                 # deg: a quiz option dwell may drift this far on its option (a live hover, not a frozen frame)
