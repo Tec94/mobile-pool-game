@@ -10,12 +10,14 @@ from PIL import Image
 from . import sound as S
 from .camera import to_screen, band_ok, in_box, WIDE_C
 from .motion import bf, read_time
+from .timeline import TEXPR
 from .draw import hook_layout, cap_width
 from .take import lag, judder, duplicates
 from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
-                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_RAMP, LOGO)
+                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_RAMP, LOGO, END_SHARE,
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -160,6 +162,7 @@ def c2(c):
     lo, hi = SERIES_LEN.get(c.template, (10, 22)); N, END = c.r.N, c.r.END; d = N / FPS; bad = []
     if not lo <= d <= hi: bad.append(f'{d:.2f} s outside {lo}-{hi} s')
     if N != END + END_TAIL: bad.append(f'N {N} != END + {END_TAIL}')
+    if c.template in END_SHARE and (N - END) / N > END_SHARE[c.template] + 1e-9: bad.append(f'end card {(N - END) / N:.0%} of the reel (max {END_SHARE[c.template]:.0%})')
     if not c.static:
         n = int(ffprobe(c.mp4)['streams'][0].get('nb_frames', 0))
         if n and n != N: bad.append(f'file has {n} frames, timeline {N}')
@@ -451,7 +454,48 @@ def c20(c):
         hit = [e['t'] for ff, kk, e in tl.events(('bb', 'rail', 'pocket', 'strike')) if kk == k and f - CUT_AFTER_CONTACT <= ff < f]
         if hit and s.type != 'end': bad.append(f'{s.id}: cut f{f} within {CUT_AFTER_CONTACT} f after {hit}')
         if any(a * FPS < f < b * FPS for _, _, a, b in words): bad.append(f'{s.id}: cut f{f} inside a VO word')
-    return ('FAIL' if bad else 'PASS'), '; '.join(bad) or ', '.join(f'{s.type} f{s.cut}' for s in tl.shots)
+    bad += timeline_rules(c); warn = aim_holds(c)
+    st = 'FAIL' if bad else ('WARN' if warn else 'PASS')
+    return st, '; '.join(bad + warn) or ', '.join(f'{s.type} f{s.cut}' for s in tl.shots)
+
+
+def caused(x):
+    """1.6: a time that starts motion names its cause: a beat, a take event, or f0 (never a bare frame or second)"""
+    m = TEXPR.match(str(x).replace(' ', '')) if not isinstance(x, (int, float)) else None
+    if m is None: return x == 0
+    body = m.group('body')
+    if body[0] == 'f' and body[1:2].isdigit(): return float(body[1:]) == 0
+    return not body[0].isdigit()
+
+
+def timeline_rules(c):
+    """3.3 and P10 limits that need no render: rate, hit-stop, the take window, and the cause of every start"""
+    tl, S_, bad = c.tl, c.S, []
+    for s in tl.shots:
+        if not RATE_LIMITS[0] <= s.rate <= RATE_LIMITS[1]: bad.append(f'{s.id}: rate {s.rate} outside {RATE_LIMITS[0]}-{RATE_LIMITS[1]}')
+        hs = s.d.get('hit_stop')
+        if hs and not re.match(r'(bb|strike)\b', hs['at']): bad.append(f'{s.id}: hit-stop on {hs["at"]} (only a strike or a ball-ball contact)')
+        a, b = s.tf(s.start), s.tf(s.cut - 1)
+        if a < -1e-6 or b > s.take.n - 1 + 1e-6: bad.append(f'{s.id}: shows take frames {a:.0f}-{b:.0f}, the take has 0-{s.take.n - 1}')
+    n = sum(1 for s in tl.shots if s.held())
+    if n > 2: bad.append(f'{n} hit-stops in the reel (max 2)')
+    starts = [(f'slab {e["in"]}', e['at']) for e in S_.get('slab', [])] + [(f'mark {m["type"]}', m.get('t0', 'f0')) for m in S_.get('marks', [])]
+    starts += [(f'caption {cap[2]}', cap[0]) for cap in S_.get('caps', [])]
+    for s in tl.shots:
+        starts += [(f'{s.id} cut', s.d['cut']['at'])] + ([(f'{s.id} follow', s.d['follow'].get('at', 'strike+3f'))] if s.d.get('follow') else [])
+        starts += [(f'{s.id} pull-out', s.d['pull_out'])] if s.d.get('pull_out') else []
+    bad += [f'{what} at {x!r} has no cause (a beat or a take event)' for what, x in starts if not caused(x)]
+    return bad
+
+
+def aim_holds(c):
+    """3.3: >= 12 settled frames before each strike after the first (a WARN: the launch reel holds 4-11 f, CHANGES.md)"""
+    tl, out = c.tl, []
+    for k, s in enumerate(tl.shots[1:], 1):
+        st = tl.frame('strike', k); mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[0] < st]
+        hold = st - max([s.start] + mv)
+        if hold < AIM_HOLD: out.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
+    return out
 
 
 def c21(c):
@@ -468,6 +512,8 @@ def c21(c):
         lim = max(2.0, 0.003 * trav)                       # P3: 2 px for travel <= 600 px; S-cam leaves 0.2% of a longer travel
         if (not nxt or nxt[0] >= st + CAM_SETTLE) and math.dist(to_screen(cam.base(st + CAM_SETTLE), (tgt[1], tgt[2])), (W / 2, H / 2)) > lim:
             bad.append(f'{kind} f{st:.0f}: not within {lim:.1f} px by +{CAM_SETTLE}')
+    for a, b, amt in cam.creeps:
+        if amt > CREEP_MAX + 1e-9: bad.append(f'creep f{a:.0f}-f{b:.0f}: {amt:.1%} (max {CREEP_MAX:.0%})')
     for k, fr in enumerate(cam.frames + [m[1] for m in cam.moves if m[3] == 'follow']):
         lim = SCALE_MAX_HIRES if cam.hires(min(k, len(tl.shots) - 1)) else SCALE_MAX
         if fr[0] > lim + 1e-9: bad.append(f'framing {k}: s {fr[0]:.3f} > {lim}')
@@ -520,6 +566,11 @@ def c23(c):
         need = max(1.6, read_time(' '.join(x for x in (fc.tag, fc.h, fc.sub) if x))) * FPS
         up = nx[0] - f + (1 if nx[1] == 'out' else 0)            # an exit starts flat (0 deg) on its own frame
         if up < need - 1e-6: bad.append(f'slab "{fc.h}" up {up} f < {need:.0f}')
+    for cap in r.caps:                                   # P9: one line, <= 4 words, <= 372 px, up for its read time
+        txt = ''.join(p[0] for p in cap['parts']); w = cap_width(cap['parts'])
+        if len(txt.split()) > 4 or w > 372: bad.append(f'caption {txt!r}: {len(txt.split())} words, {w:.0f} px (max 4, 372)')
+        if not cap['tick'] and cap['t1'] - cap['t0'] - CAP_IN < read_time(txt) * FPS - 1e-6:   # a countdown digit is a beat clock, not a read
+            bad.append(f'caption {txt!r} at rest {cap["t1"] - cap["t0"] - CAP_IN} f < {read_time(txt) * FPS:.0f}')
     allowed, cw = claims(); low = lambda s: s.lower()
     for where, t in texts(c):
         if any(b in low(t) for b in BANNED) or re.search(PRICE_RE, low(t)): bad.append(f'banned string in {where}: {t!r}')
@@ -555,7 +606,7 @@ def c26(c):
     sl, bad = c.r.slab, []
     for f, kind, fc in sl.e:
         if kind == 'slam':
-            p0, p3 = sl.pose(f), sl.pose(f + 3)
+            p0, p3 = sl.pose(f), sl.pose(f + SLAM_DROP)
             if not (p0 and abs(p0[1] + 60) < 1e-6 and p3 and abs(p3[1]) < 1e-6 and abs(p3[2] - 0.93) < 1e-6): bad.append(f'slam f{f}')
         if kind == 'flip':
             rot = [sl.pose(f + d) and sl.pose(f + d)[3] for d in (-3, -2, -1, 0, 1, 2)]

@@ -212,3 +212,25 @@ def test_29_black(base, synth):
 def test_30_cover(base, synth, tmp_path):
     Image.new('RGB', (1080, 1080)).save(tmp_path / 'cover.png'); json.dump({'hook_w': 950, 'band_fill': [0, 0, 0]}, open(tmp_path / 'cover.json', 'w'))
     c = ctx(base, synth); c.od = str(tmp_path); fails(Q.c30, c)
+
+
+def full(synth, edit):
+    """the expanded synthetic spec, changed by edit(spec), as a Reel"""
+    sp, w, o = synth; spec = expand(json.load(open(os.path.join(sp, 'reel.json')))); edit(spec); return Reel(spec, sp, w)
+
+
+def test_static_limits(synth):
+    """1.6, 3.3, P9, P10 limits that plan enforces with no render"""
+    def shot(k, **kw): return lambda s: s['shots'][k].update(kw)
+    assert 'rate 1.2' in fails(Q.c20, Q.Ctx(full(synth, shot(0, rate=1.2))))
+    assert 'creep' in fails(Q.c21, Q.Ctx(full(synth, shot(1, creep=0.2))))
+    assert 'hit-stop on pocket:1' in fails(Q.c20, Q.Ctx(full(synth, shot(0, hit_stop={'at': 'pocket:1', 'frames': 2}))))
+    two = lambda s: [s['shots'][k].update(hit_stop={'at': 'bb:0', 'frames': 2}) for k in (0, 1)]
+    assert '3 hit-stops' in fails(Q.c20, Q.Ctx(full(synth, two)))
+    assert "'f47' has no cause" in fails(Q.c20, Q.Ctx(full(synth, lambda s: s['slab'][0].update(at='f47'))))
+    assert '3.9 has no cause' in fails(Q.c20, Q.Ctx(full(synth, lambda s: s['slab'][1].update(at=3.9))))
+    cap = lambda s: s.update(caps=[['b3', 'b3+4f', [['Six words on one caption line', 'w']]]])
+    note = fails(Q.c23, Q.Ctx(full(synth, cap))); assert '6 words' in note and 'at rest 0 f' in note
+    st, note = Q.c20(Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f100'])))); assert st == 'WARN' and 's2: aim hold' in note, note
+    assert 's3: shows take frames -' in fails(Q.c20, Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f63']))))   # A5: a window past its take
+    r = full(synth, lambda s: None); r.N = r.END + 62; r.END = r.N - 200; assert 'end card' in fails(Q.c2, Q.Ctx(r))

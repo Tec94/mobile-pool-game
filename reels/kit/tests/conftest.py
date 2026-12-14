@@ -77,7 +77,7 @@ def make_chain(d, skip=None):
         others.pop(b); c = contact_of(cue, q, HOLES[pk]); hero = k == 2
         end = (c[0] - 0.15, c[1] - 0.3) if hero else None
         p = make_take(d, f't{k + 1}', n=150 if hero else 110, strike=40, cue=cue, obj=(b, q), contact=c, pocket=pk, others=dict(others),
-                      pot_t=0.9, rest_t=2.6 if hero else 1.3, cue_end=end)
+                      pot_t=0.9, rest_t=2.6 if hero else 1.15, cue_end=end)
         make_mp4(p, 150 if hero else 110, skip=(skip or {}).get(k + 1, ())); out.append(p); cue = end or c
     return out
 

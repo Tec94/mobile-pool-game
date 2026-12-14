@@ -39,7 +39,8 @@ class Reel:
         self.hook = spec.get('hook')
         self.hook_exit = self.slab.t0() if self.hook else None
         self.marks = D.Marks([self.mark(m) for m in spec.get('marks', [])])
-        self.caps = [dict(t0=round(tl.frame(c[0])), t1=round(tl.frame(c[1])), parts=c[2], at=tuple((c[3] if len(c) > 3 else {}).get('at', (516, 1056)))) for c in spec.get('caps', [])]
+        self.caps = [dict(t0=round(tl.frame(c[0])), t1=round(tl.frame(c[1])), parts=c[2], at=tuple((c[3] if len(c) > 3 else {}).get('at', (516, 1056))),
+                          tick=bool((c[3] if len(c) > 3 else {}).get('tick'))) for c in spec.get('caps', [])]
         self.end_lines = tuple((spec.get('end') or {}).get('lines', ['Play free: runout.win/play', 'Also on the App Store']))
         self.readers = {}
 
