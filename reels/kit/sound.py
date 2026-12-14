@@ -41,7 +41,9 @@ def rail(g=1.0):
 def whoosh(d=0.3, g=1.0):
     n = int(d * SR); x = t_(d); nz = noise(n); out = np.zeros(n)
     for i, fc in enumerate(np.linspace(400, 2600, 9)): sl = slice(i * n // 9, (i + 1) * n // 9); out[sl] = bp(nz, fc * 0.7, fc * 1.3)[sl]
-    return g * 0.4 * out * np.sin(np.pi * x / d) ** 2
+    out = g * 0.4 * out * np.sin(np.pi * x / d) ** 2
+    e = np.sqrt(box(out ** 2, int(0.002 * SR))); i = int(np.argmax(e > 0.1 * e.max()))   # start at the 10% point, so the heard onset is on the cut (4.2)
+    out = out[i:]; out[:int(0.003 * SR)] *= np.linspace(0, 1, int(0.003 * SR)); return out
 def thud(g=1.0):
     n = int(0.3 * SR); x = t_(0.3); return g * 0.8 * np.sin(2 * np.pi * (70 + 40 * np.exp(-x / 0.02)) * x) * env(n, 0.002, 0.07)
 def knock(g=1.0, k=1.0):
@@ -282,7 +284,7 @@ def master(y, out, vid=None, target=LUFS, tp_max=TP_MAX):
     file's true peak passes. Returns (LUFS, dBTP, gain dB from the pre-master mix to the final file)."""
     tmp = out + '.mix.wav'; k = 0.5 / (np.abs(y).max() + 1e-9); write_wav(tmp, y * k)
     g = target - measure(tmp)[0]; lim = 0.84
-    for _ in range(10):
+    for _ in range(20):                                         # a peaky mix (quiet bed, loud hits) needs ~9 dB of limiting and more rounds
         af = f'volume={g:.3f}dB,alimiter=limit={lim:.4f}:attack=1:release=40:level=false,aresample=48000'
         I, _ = measure(tmp, af)
         if abs(I - target) > 0.2: g += target - I; continue
