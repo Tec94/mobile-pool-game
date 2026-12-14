@@ -90,6 +90,16 @@ def test_bar_margin():
     b = S.beats(y); assert b['stable'] and b['bar_margin'] < 0.15, b
 
 
+def test_bar_start_from_the_loudest_hit():
+    """Pilot 2 review P2: the low band can be flat across the beats (a kick on every beat) while the bar's first beat is
+    the loudest hit in the full band (a crash on it): the bar start is that beat, and it is clear"""
+    y = np.zeros(40 * SR); p = 60 / 112.345; t = np.arange(int(0.03 * SR)) / SR; first = 0.3
+    for j in range(int((40 - 0.4) / p)):
+        i = int((first + j * p) * SR); y[i:i + len(t)] += 0.6 * np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.01)
+        if j % 4 == 1: y[i:i + len(t)] += 0.6 * np.sin(2 * np.pi * 2000 * t) * np.exp(-t / 0.01)
+    b = S.beats(y); assert b['bar_margin'] >= 0.15 and b['bars'][0] == pytest.approx(first + p, abs=0.005), b
+
+
 def test_beats_tempo_drift_is_not_stable():
     b = S.beats(make_clicks(100, 0.5, drift=0.03)); assert not b['stable'] and b['drift_ms'] > 20, b
 

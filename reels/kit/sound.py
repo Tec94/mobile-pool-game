@@ -367,8 +367,10 @@ def beats(path_or_x, hop=0.005):
         A = np.stack([np.ones(near.sum()), k[near]], 1); ph, period = np.linalg.lstsq(A, on[near], rcond=None)[0]
     first = ph % period; nb = int((len(x) / SR - first) / period)
     grid = first + np.arange(nb) * period
-    low = bp(x, 20, 200); le = np.sqrt(box(low ** 2, int(0.05 * SR)))
-    energy = [np.mean([le[min(len(le) - 1, int(t * SR))] for t in grid[p::4]]) for p in range(4)]; bar = int(np.argmax(energy))
+    # the bar's first beat carries the loudest hit: the mean full-band peak level in the 50 ms after each beat, per phase
+    # (the low band alone can be flat across the beats when the kick plays every beat; Pilot 2 review P2)
+    pk = [e[min(len(e) - 1, int(t * SR)):int((t + 0.05) * SR)].max(initial=0) for t in grid]
+    energy = [np.mean(pk[p::4]) for p in range(4)]; bar = int(np.argmax(energy))
     e2, e1 = sorted(energy)[-2:]; margin = (e1 - e2) / (e2 + 1e-12)          # the bar start is a guess when the best phase is not clearly ahead
     bars = grid[bar::4]
     # drift: the 90th percentile over every beat that has an onset within 60 ms, so a beat without one (a break, a
