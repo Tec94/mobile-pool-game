@@ -53,7 +53,7 @@ const keepStash = (s: Stash) => { if (profileDamaged() || !saveStash(s)) return 
 // one is not touched. A file stays damaged until its new one is saved, so a failed Start again keeps the Home alert.
 // The new stash's paid mark starts at the kept profile's level: the lost stash paid those levels' diamonds (levelPay).
 export function resetProfile() {
-  const was = damagedSaves(), fresh = { ...bag!, paid: Math.max(bag!.paid, payLevel(me!.xp)) };
+  const was = damagedSaves(), fresh = { ...bag!, paid: payLevel(me!.xp) };
   if (was.stash && saveStash(fresh)) { bag = fresh; bagHurt = false; }
   if (was.profile && saveProfile(me!)) damaged = false;
   move();
