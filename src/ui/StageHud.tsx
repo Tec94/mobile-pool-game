@@ -8,7 +8,7 @@ import type { Run } from '../career/run';
 import type { Stage } from '../career/stages';
 import type { careerDone } from '../progress';
 import { CAREER } from '../progress/economy';
-import { dropsRow } from '../progress/income';
+import { dropsRow, ROW } from '../progress/income';
 import { starCount } from '../scenarios/scenarios';
 import type { State } from '../rules/rules';
 import { C, CREAM, DARK, FONT } from '../theme';
@@ -58,7 +58,7 @@ export function StageHud({ name, target, run, lives, line, say, pause, end }: { 
 // share) with the XP bar, and what else it paid on the drops row (the stars' diamonds, the first clear, a level's; the kinds
 // past its tiles in words); then Next (once the stage is cleared), Again and Home. A try not saved: Home only, as a match stage's.
 export function StageResult({ st, rules, over, next, again, home }: { st: Stage; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: () => void; again: () => void; home: () => void }) {
-  const { land } = useFrame(), { run, bits, paid: p } = over, pass = run.done === 'pass', cleared = pass || p.replay, ink = pass ? C.ink : C.chalk, row = dropsRow(p.drops, p.to > p.from ? 3 : 4);
+  const { land } = useFrame(), { run, bits, paid: p } = over, pass = run.done === 'pass', cleared = pass || p.replay, ink = pass ? C.ink : C.chalk, row = dropsRow(p.drops, ROW - +(p.to > p.from));
   return (
     <Results rules={{ ...rules, note: '' }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`} title={st.name} gold={pass} names={[]}
       pay={p.saved ? { rows: [{ label: p.replay ? 'Replay pay' : pass ? 'Stage pass' : 'Try', ...p.paid }], total: p.paid } : undefined}

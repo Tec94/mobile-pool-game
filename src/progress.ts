@@ -129,11 +129,12 @@ export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === p
 // pieces of its route come with the 10th lesson's pay: award's also). false = not saved.
 export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); return q === p || keep(q); }
 // A match against the AI is over: count its feats and its part in the Unbeaten streak (profile.ts matchEnd), and save.
-// Gives the names of the cues this gave, for the results card (none when not saved). aura = the Aura's run as the match left it.
-// drops = the diamonds of the feats it filled and the pieces of the routes they passed, when saved.
+// aura = the Aura's run as the match left it. drops = what it gave, for the results card: the cues (when saved), the
+// diamonds of the feats it filled and the pieces of the routes they passed (when the stash was saved).
 export function featsDone(counts: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
   const p = profile(), q = matchEnd(p, counts, won, aura), f = featsIn(p, q), i = piecesIn(q, marked(stash(), f), routed(p, q)), d = grant(i.profile, i.stash, f.drops), saved = keepPay(d.profile, p, d.stash);
-  return { got: saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name) : [], saved, drops: stash() === d.stash ? [...f.drops, ...piecesDrops(i)] : [] };
+  const cues: Drop[] = saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => ({ kind: 'cue', id, n: 1, rarity: CUES[id].rarity })) : [];
+  return { saved, drops: [...cues, ...(stash() === d.stash ? [...f.drops, ...piecesDrops(i)] : [])] };
 }
 // A strike in a match that counts for the streak: the first one marks the match in the save, so that closing the app
 // in it is a loss at the next launch (matchLeft), as leaving it is. A match left before its first strike is no loss.

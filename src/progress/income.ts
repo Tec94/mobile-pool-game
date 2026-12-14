@@ -79,10 +79,13 @@ export function medalPay(s: Stash, trophies: number[], cup: number, won: number)
 }
 
 // The drops of the pays that end a match, a lesson, a scenario or a Daily Table for their results' drops row (MatchHud
-// Results, the lesson and scenario card): one drop per kind of thing (summed), the rarest kinds first, the first `room` as
-// tiles and the rest in words, so a pay with more kinds than the row has tiles loses none. room = Results' 4, or 3 beside
-// a level-up's own tile.
-const RANK: Drop['kind'][] = ['cue', 'case', 'wild', 'diamonds', 'piece', 'coins', 'chalk', 'xp'];
+// Results, the lesson and scenario card): one drop per kind of thing (summed), a new cue first, then the currencies, then
+// the things, the first `room` as tiles and the rest in words, so a pay with more kinds than the row has tiles loses none.
+// Currencies before cases: the biggest figures of a pay (+104 diamonds, +1,000 coins) must not be the ones left in small words.
+const RANK: Drop['kind'][] = ['cue', 'diamonds', 'coins', 'case', 'wild', 'piece', 'chalk', 'xp'];
+// Results' tiles on one line, a level-up's own tile one of them: its pay column leaves 364 pt at 852 wide and at most 345
+// in portrait, and 4 tiles need 370 (352 below 800 wide); a second line pushes the buttons off a 393 pt landscape phone.
+export const ROW = 3;
 export function dropsRow(drops: Drop[], room: number) {
   const key = (d: Drop) => `${d.kind}:${d.case ?? d.id ?? d.rarity ?? ''}`, out = new Map<string, Drop>();
   for (const d of drops) { const k = key(d), had = out.get(k); out.set(k, had ? { ...had, n: had.n + d.n } : d); }

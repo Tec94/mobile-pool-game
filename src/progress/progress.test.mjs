@@ -512,13 +512,13 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([a.unlockCue('surveyor'), a.profile().owned], [false, ['house']], 'unlockCue: not saved');
   eq([a.maxPick('spin'), a.profile().maxxed], [false, undefined], 'maxPick: not saved');
   eq([a.ramOwed(true), a.profile().ram], [false, undefined], 'ramOwed: not saved');
-  eq([a.featsDone({ heater: 1 }, true), a.profile().owned], [{ got: [], saved: false, drops: [] }, ['house']], 'featsDone: not saved, so no new cue to show, nor its diamonds');
+  eq([a.featsDone({ heater: 1 }, true), a.profile().owned], [{ saved: false, drops: [] }, ['house']], 'featsDone: not saved, so no new cue to show, nor its diamonds');
   eq(a.rivalDone(8, true, 7, 'even'), { from: was.rival[8].rating, to: was.rival[8].rating, saved: false }, 'rivalDone: not saved, the rating stays');
   globalThis.__fail = undefined;
   eq([a.award({ xp: 500, coins: 5 }).saved, a.profile().xp, readProfile(disk.get('profile.json')).xp], [true, 500, 500], 'the next save goes ahead');
   eq([a.unlockCue('surveyor'), a.unlockCue('surveyor'), a.maxPick('spin'), a.ramOwed(true)], [true, true, true, true], 'saved, or nothing to save');
   const r = a.rivalDone(8, true, 7, 'even');
-  eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { got: ['Aura'], saved: true, drops: [{ kind: 'diamonds', n: 15 }] }], 'a saved rating moves, a saved feat shows its cue and its diamonds');
+  eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { saved: true, drops: [{ kind: 'cue', id: 'aura', n: 1, rarity: CUES.aura.rarity }, { kind: 'diamonds', n: 15 }] }], 'a saved rating moves, a saved feat shows its cue (a drop, a tile on the card) and its diamonds');
   ok('a failed profile save is reported, and nothing is kept as if saved');
   // a live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played
   a.keep(select(unlock(a.profile(), 'ironwood'), 'ironwood'));
@@ -1022,7 +1022,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([a.dayWin('2026-12-29').map(d => d.case ?? d.kind), onDisk()[1].cases.held.tour], [['coins', 'diamonds', 'tour'], [1]], 'the 7th: a Tour Case, held at the player\'s band'); }
   { start({ xp: xpAt(4) + 10 }, { paid: 4 }); const a = await app(), g = a.award({ xp: xpAt(10) - xpAt(4), coins: 0 });
     eq([g.saved, g.drops, onDisk()[1].cases.held], [true, [{ kind: 'diamonds', n: 24 }, { kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], { soft: [], hard: [2], tour: [2] }], 'levels 5 to 10: their diamonds, a Hard Case and a Tour Case, held at the band of the level the pay reached (as sim.mjs holds them)');
-    eq(I.dropsRow(g.drops, 3), { tiles: [{ kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }, { kind: 'diamonds', n: 24 }], rest: '' }, 'on the card: a tile each, beside the level-up\'s own');
+    eq(I.dropsRow(g.drops, I.ROW - 1), { tiles: [{ kind: 'diamonds', n: 24 }, { kind: 'case', case: 'hard', n: 1 }], rest: '+1 Tour Case' }, 'on Results: two tiles beside the level-up\'s own, the diamonds first, the rest in words');
     start({ xp: xpAt(5) - 10 }, { paid: 4 }); const k = (await app()).careerDone('garage-2', 0, { xp: 20, coins: 0 });
     eq([k.saved, k.drops.filter(d => d.kind === 'case'), onDisk()[1].cases.held.hard], [true, [{ kind: 'case', case: 'hard', n: 1 }], [1]], 'a Career try that reaches level 5: its Hard Case in the try\'s save, a drop for the card');
     start({ xp: xpAt(10) }, { paid: 9, casesPaid: 9 }); const crash = (await app()).award({ xp: 1, coins: 0 }); // a crash left the profile at 10 and the stash at 9
@@ -1041,7 +1041,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     globalThis.__fail = undefined; const g = pay();
     eq([g.saved, g.drops, onDisk()[1].diamonds, onDisk()[1].cases.held.soft, onDisk()[1].starsPaid], [true, [{ kind: 'diamonds', n: 4 }, { kind: 'case', case: 'soft', n: 1 }], 4, [1], 24], 'saved: the 24th star pays with the stars\' own pay, its drops for the card');
     eq([pay().drops, onDisk()[1].diamonds], [[], 4], 'and never twice');
-    eq([a.featsDone({ heater: 1 }, true).drops, onDisk()[1].diamonds, onDisk()[1].featsPaid], [[{ kind: 'diamonds', n: 15 }], 19, 1], 'a full feat: 15 diamonds in the feats\' save');
+    eq([a.featsDone({ heater: 1 }, true).drops, onDisk()[1].diamonds, onDisk()[1].featsPaid], [[{ kind: 'cue', id: 'aura', n: 1, rarity: CUES.aura.rarity }, { kind: 'diamonds', n: 15 }], 19, 1], 'a full feat: its cue, and 15 diamonds in the feats\' save');
     eq([a.featsDone({ heater: 1 }, true).drops, onDisk()[1].diamonds], [[], 19], 'a feat full already pays nothing again'); }
   { const old = { xp: 0, coins: 50, trophies: [3, 0, 0, 0], feats: { heater: { play: 1, scen: 0 }, giant: { play: 1, scen: 0 } } };
     start(old, { diamonds: 7 }); const a = await app();
@@ -1060,7 +1060,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true }));
     const a = await app(), s0 = a.stash(), g = a.award({ xp: 20, coins: 0 }, undefined, undefined, undefined, undefined, I.starsPay(a.stash(), 23, 24));
     const r = a.payRun({ seed: 9, earned: { xp: 0, coins: 0 }, medal: [0, 3] }), f = a.featsDone({ heater: 1 }, true);
-    eq([s0.wait, g.saved, g.drops.map(d => d.kind), r.drops, f.drops, a.dayWin('2026-12-14')], [true, true, ['diamonds'], [], [], []], 'no level case, no star pay, no medal, no wild pieces, no feat diamonds, no first win: only the level\'s diamonds, as play saves while waiting');
+    eq([s0.wait, g.saved, g.drops.map(d => d.kind), r.drops, f.drops, a.dayWin('2026-12-14')], [true, true, ['diamonds'], [], [{ kind: 'cue', id: 'aura', n: 1, rarity: CUES.aura.rarity }], []], 'no level case, no star pay, no medal, no wild pieces, no feat diamonds, no first win: only the level\'s diamonds, as play saves while waiting (and the feat\'s cue, which the profile holds)');
     const t = a.stash(); eq([t.casesPaid, t.starsPaid, t.featsPaid, t.medalsPaid, t.wild, t.cases.held.hard, t.lastDay, t.winDays], [4, 23, 0, [-1, -1, -1, -1], [0, 0, 0, 0], [], '', 0], 'and moves no income mark');
     disk.delete('account.json'); }
   ok('income on the pay path: once, in its pay\'s save, nothing back for an old save, nothing new for a pay with no new reward');
