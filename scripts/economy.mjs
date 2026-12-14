@@ -1,6 +1,6 @@
 // Writes src/progress/economy.ts from the balance package's economy.json, kept beside this script: only what the app
 // reads now (the level tables, each cue's rarity, base stats and levels 2 to 10, the quick-match rank, the migration from
-// tuning, the cases, the day's case, Fresh Chalk as a drop and the Career). The JSON is
+// tuning, the cases, the day's case, what play pays beside its pay, Fresh Chalk as a drop and the Career). The JSON is
 // the source: copy a new one over scripts/economy.json, run this (npm run economy) and commit both; never edit the
 // output (economy.test.mjs checks they match). Usage: node scripts/economy.mjs [economy.json] [out]
 import assert from 'node:assert';
@@ -80,6 +80,24 @@ const career = {
   }),
 };
 for (const t of TYPES) assert(K.stars.meaning[t]?.length === 3, `career.stars.meaning: no three lines for ${t}`);
+// What play pays beside its pay (income.ts). The rules the json has only in words are read from those words, so a
+// reworded rule stops here until the code follows it.
+const FD = F.diamonds, week = /^Every (\d+)th day with a win \(days need not be in a row\)$/.exec(FD.weekCard.rule);
+assert(week, `faucets.diamonds.weekCard.rule: "${FD.weekCard.rule}" names no count of win-days`);
+assert(/stash\.paid counts on past 50/.test(FD.levelUp.lapAfter50.rule), 'faucets.diamonds.levelUp.lapAfter50.rule changed: change stash.ts levelPay');
+assert(FD.dailyTableStreak.rule.startsWith(`Paid when floor(best streak / ${FD.dailyTableStreak.every}) rises`), 'faucets.diamonds.dailyTableStreak.rule changed: change income.ts daily');
+assert.equal(FD.tournamentMedal.rule, 'once per cup and medal; a higher medal also pays the lower ones not yet paid', 'faucets.diamonds.tournamentMedal.rule changed: change income.ts medal');
+for (const k of ['winDays', 'bestStreak']) assert(F.clock.saved[`stash.${k}`], `faucets.clock.saved: no stash.${k}`);
+const levelCases = Object.entries(F.cases.levelUp).map(([k, c]) => { const n = /^every(\d+)$/.exec(k); assert(n && C[c]?.slots, `faucets.cases.levelUp.${k}: not every n levels a case`); return [+n[1], c]; }).sort((a, b) => b[0] - a[0]);
+assert(levelCases.every(([n]) => n % levelCases.at(-1)[0] === 0), 'faucets.cases.levelUp: each count a multiple of the least, so a level takes the case of the largest count it meets (as sim.mjs pays them)');
+for (const [n, c] of Object.entries(FD.lesson.cases)) assert(Number.isInteger(+n) && C[c]?.slots, `faucets.diamonds.lesson.cases.${n}: no case ${c}`);
+const faucets = {
+  levelUp: FD.levelUp.perLevel, lap: { xp: FD.levelUp.lapAfter50.xp, diamonds: FD.levelUp.lapAfter50.diamonds }, levelCases,
+  firstWin: { coins: F.coins.firstWinOfDay, diamonds: FD.firstWinOfDay }, weekCard: { days: +week[1], cases: FD.weekCard.cases },
+  dailyFirst: FD.dailyTableFirstClear, dailyStreak: { every: FD.dailyTableStreak.every, diamonds: FD.dailyTableStreak.diamonds },
+  medal: [0, FD.tournamentMedal.bronze, FD.tournamentMedal.silver, FD.tournamentMedal.gold], feat: FD.feat,
+  stars: FD.scenarioStars, lesson: FD.lesson, gold: F.pieces.tournamentGoldFirstTime.map(g => ({ cup: g.cup, wild: g.wild })),
+};
 const levels = { max: L.max, unlockPieces: L.unlockPieces, piecesToLevel: L.piecesToLevel, coinsToLevel: L.coinsToLevel, maxedPieceCoins: L.maxedPieceCoins };
 const R = E.pay.rank, rank = { start: R.start, min: R.min, max: R.max, net: R.net, under: R.under, cut: R.cut };
 for (const [k, v] of Object.entries(rank)) assert.equal(typeof v, 'number', `pay.rank.${k}: not a number`);
@@ -87,7 +105,7 @@ const j = o => JSON.stringify(o);
 writeFileSync(out, `// Written by scripts/economy.mjs from economy.json v${E.v} (${E.made}). Do not edit: run the script on a new economy.json.
 // levels: per rarity (0 Common, 1 Rare, 2 Epic, 3 Legendary) the pieces to unlock a cue and to go from level n to n + 1
 // (piecesToLevel[r][n - 1]), the coins of that level (coinsToLevel[n - 1]), and the coins a piece pays once its cue needs no more.
-import type { Drop } from './loot.ts';
+import type { CaseId, Drop } from './loot.ts';
 export const V = ${E.v};
 export const LEVELS = ${j(levels)};
 export type Step = { type: 'stat'; stat: 'power' | 'spin' | 'aim'; value: number } | { type: 'xp' | 'coins'; value: number } | { type: 'trick'; constant: string; from: number; to: number; text: string };
@@ -105,6 +123,15 @@ type Box = { name: string; price: { coins?: number; diamonds?: number }; slots: 
 export const CASES: { bands: { levels: number[]; size: number }[]; soft: Box & { perDay: number }; hard: Box; tour: Box; pity: number; pick: { owned: number; notOwned: number; stocked: number } } = ${j(cases)};
 // The day's case: the Soft Cases the first finished match of a day against the AI holds (faucets.cases.firstMatchOfDay).
 export const DAY_CASE = ${j({ soft: F.cases.firstMatchOfDay.soft })};
+// What play pays beside its pay (faucets, income.ts). levelUp[l - 2]: the diamonds of reaching level l; lap: past the
+// level cap, each lap of xp pays diamonds; levelCases: [every n levels, the case], largest n first, a level taking the first
+// it meets; firstWin: the first win of the day; weekCard: every days-th day with a win, its cases; dailyFirst: today's
+// Daily Table cleared; dailyStreak: each time floor(best streak / every) rises; medal: by trophy (1 bronze to 3 gold);
+// feat: a full feat; stars: each every-th scenario star; lesson: each lesson passed, and a case at the counts listed;
+// gold: per cup, in the bracket's order, the wild pieces (rarity, n) of its first gold.
+export const FAUCETS: { levelUp: number[]; lap: { xp: number; diamonds: number }; levelCases: [number, CaseId][]; firstWin: { coins: number; diamonds: number };
+  weekCard: { days: number; cases: Partial<Record<CaseId, number>> }; dailyFirst: number; dailyStreak: { every: number; diamonds: number }; medal: number[]; feat: number;
+  stars: { every: number; diamonds: number; cases: Partial<Record<CaseId, number>> }; lesson: { each: number; cases: Record<number, CaseId> }; gold: { cup: string; wild: [0 | 1 | 2 | 3, number] }[] } = ${j(faucets)};
 // Fresh Chalk from a case: the charges the daily save holds at most, and the coins of each one over that.
 export const CHALK = ${j({ cap: +chalk[1], coins: +chalk[2] })};
 // The quick-match rank (pay.rank, src/progress/rank.ts): the start, the range, the net of counted matches that moves it, how

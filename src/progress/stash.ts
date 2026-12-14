@@ -1,13 +1,13 @@
 // The economy's own save file, stash.json, apart from profile.json: an app build from before it reads and writes only the
 // profile, so a field here survives that build's push (the server keeps a file a push leaves out, site/worker.js MERGE).
 import { CUE_IDS, type CueId } from './cues.ts';
-import { CASES, CUE_LEVELS, LEVELS, MIGRATION, RANK } from './economy.ts';
+import { CASES, CUE_LEVELS, FAUCETS, LEVELS, MIGRATION, RANK } from './economy.ts';
 import type { CaseId } from './loot.ts';
 import { isDay } from '../daily/daily.ts';
-import { LEVEL_DIAMONDS, MAX_LEVEL } from './profile.ts';
+import { MAX_LEVEL } from './profile.ts';
 import type { Live } from '../tournament/bracket.ts';
 
-// diamonds: earned, never sold; paid: the player level whose diamonds are paid (levelPay).
+// diamonds: earned, never sold; paid: the player level whose diamonds are paid, past 50 counting laps (levelPay).
 // The cue state (levels.ts): levels = each cue's level, 2 to 10 (absent = 1); pieces = its own pieces; wild = the wild
 // pieces of each rarity (0 Common to 3 Legendary); meter = the cue XP toward its next play piece; moved, movedXp = the paid
 // steps and cue XP of each cue's old tuning moved into cue levels so far (levels.ts migrate); notice = the move left a stat lower, and the Cues screen
@@ -18,6 +18,10 @@ import type { Live } from '../tournament/bracket.ts';
 // opened, the band it was earned in; dry = Tour Cases opened since the last Legendary piece from one. chalk = Fresh Chalk
 // a case gave, owed to the daily save (progress.ts moveChalk). The day marks (faucets.clock, day keys of daily.ts, '' =
 // never): lastDay = the first win's, matchDay = the day's case's, buyDay = of softBought, the Soft Cases bought that day.
+// Income's marks (income.ts): winDays = the days with a first win, for the week card; dailyDay = the last day today's Daily
+// Table paid diamonds; a mode's paid-up-to count, -1 until it first pays (then a save from before it starts at what it
+// had done): bestStreak = the Daily Table streak, starsPaid = scenario stars, lessonsPaid = lessons, featsPaid = full
+// feats, medalsPaid = per cup the best medal (0 to 3).
 // career: the Career (src/career/progress.ts): stars = per stage id its star bits, 1 to 7, always with bit 1, the pass; fails =
 // the failed tries of a stage since its last pass; out = the stages sat out and not yet cleared; live = the stage match
 // in play (src/game/useCareerMatch.ts), saved at every strike as a cup match is.
@@ -27,7 +31,8 @@ export type Career = { stars: Record<string, number>; fails: Record<string, numb
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
   wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; rank: number; rankNet: number;
-  cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; career: Career; [later: string]: unknown;
+  cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; career: Career;
+  winDays: number; dailyDay: string; bestStreak: number; starsPaid: number; lessonsPaid: number; featsPaid: number; medalsPaid: number[]; [later: string]: unknown;
 }
 
 const whole = (v: unknown, lo: number, hi: number, none: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.trunc(v as number))) || 0 : none);
@@ -75,7 +80,7 @@ export function readStash(text: string | null): Stash {
   return {
     ...o,
     diamonds: count(o.diamonds),
-    paid: Math.min(MAX_LEVEL, Math.max(1, count(o.paid))),
+    paid: Math.max(1, count(o.paid)),
     levels: per(o.levels, (n, id) => Math.min(LEVELS.max, n), 1),
     pieces: per(o.pieces, n => n, 0),
     wild: [0, 1, 2, 3].map(r => (Array.isArray(o.wild) ? count(o.wild[r]) : 0)),
@@ -93,6 +98,13 @@ export function readStash(text: string | null): Stash {
     buyDay: day(o.buyDay),
     softBought: count(o.softBought),
     career: readCareer(o.career),
+    winDays: count(o.winDays),
+    dailyDay: day(o.dailyDay),
+    bestStreak: whole(o.bestStreak, -1, 1e9, -1),
+    starsPaid: whole(o.starsPaid, -1, 1e9, -1),
+    lessonsPaid: whole(o.lessonsPaid, -1, 1e9, -1),
+    featsPaid: whole(o.featsPaid, -1, 1e9, -1),
+    medalsPaid: [0, 1, 2, 3].map(i => (Array.isArray(o.medalsPaid) ? whole(o.medalsPaid[i], -1, 3, -1) : -1)),
   };
 }
 // A waiting stash (wait: progress.ts boot) meets the server's (null: none) at the next pull (src/account/account.ts settle):
@@ -112,11 +124,13 @@ export function settled(server: Stash | null, born: Stash): Stash {
   return { ...server, pieces, wild: server.wild.map((w, r) => Math.min(1e9, w + born.wild[r])), meter, wait: false };
 }
 
-// The stash after a pay that took the profile to level `to`: the diamonds of every level up to `to` not yet paid (an
-// older app, or a crash before the stash was saved, can leave some owed), and the mark at `to`. The mark only rises:
-// a profile behind it (started again, or beside an older stash after a sign-in) earns none until it passes it, so no
-// level ever pays twice.
+// The stash after a pay that took the profile to level `to` (profile.ts payLevel, past 50 a lap a level): the diamonds
+// of every level up to `to` not yet paid (an older app, or a crash before the stash was saved, can leave some owed), by
+// faucets.diamonds.levelUp, and the mark at `to`. The mark only rises: a profile behind it (started again, or beside an
+// older stash after a sign-in) earns none until it passes it, so no level ever pays twice. A stash with no mark has 1,
+// so the first pay after the update pays every level already reached (migration.backPay).
 export function levelPay(s: Stash, to: number): Stash {
-  const n = to - s.paid;
-  return n > 0 ? { ...s, diamonds: Math.min(1e9, s.diamonds + n * LEVEL_DIAMONDS), paid: to } : s;
+  let n = 0;
+  for (let l = s.paid + 1; l <= to; l++) n += l <= MAX_LEVEL ? FAUCETS.levelUp[l - 2] : FAUCETS.lap.diamonds;
+  return to > s.paid ? { ...s, diamonds: Math.min(1e9, s.diamonds + n), paid: to } : s;
 }

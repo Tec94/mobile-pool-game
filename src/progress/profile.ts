@@ -1,6 +1,6 @@
 // The player's progress: total XP (the level comes from it), coins, cues and feat counts (progression design).
 import { CUE_IDS, CUES, type CueId, type CueInfo, plain, type Stat, STATS } from './cues.ts';
-import { CAREER, MIGRATION } from './economy.ts';
+import { CAREER, FAUCETS, MIGRATION } from './economy.ts';
 import { fit, type Mastery, NONE, paidCoins, readMastery, readOne, tunable } from './mastery.ts';
 import type { Stash } from './stash.ts';
 import type { Aura, Pay } from './pay.ts';
@@ -48,7 +48,6 @@ export const starter = (p: Profile): Profile => p.starter ? p
 // Give a cue (Learn, a boss, a feat, a level). An owned cue returns the same profile, so the caller can skip the save.
 export const unlock = (p: Profile, id: CueId): Profile => (p.owned.includes(id) ? p : { ...p, owned: [...p.owned, id] });
 export const MAX_LEVEL = 50;
-export const LEVEL_DIAMONDS = 5; // a level-up's diamonds (stash.ts levelPay); shortcut: a placeholder, the balancing pass sets it
 export const toLeave = (level: number) => 200 + 50 * (level - 1); // XP to go from this level to the next
 
 // Level from total XP, with the XP into this level and the XP this level needs (0 at the cap).
@@ -57,6 +56,9 @@ export function levelOf(xp: number) {
   while (level < MAX_LEVEL && xp >= toLeave(level)) xp -= toLeave(level++);
   return level === MAX_LEVEL ? { level, into: 0, need: 0 } : { level, into: xp, need: toLeave(level) };
 }
+// The level a level-up's diamonds are paid to (stash.ts levelPay): past the cap each lap of XP counts one more (faucets.diamonds.levelUp.lapAfter50).
+const CAP_XP = Array.from({ length: MAX_LEVEL - 1 }, (_, i) => toLeave(i + 1)).reduce((a, b) => a + b);
+export const payLevel = (xp: number) => (xp < CAP_XP ? levelOf(xp).level : MAX_LEVEL + Math.floor((xp - CAP_XP) / FAUCETS.lap.xp));
 
 // The cues a level gives (Ratchet 8, Optic 14, Twig 20, Gyro 28, Airbrake 40): anyone at or past the level has them.
 const LEVEL_CUES = CUE_IDS.filter(id => (CUES[id] as CueInfo).level).map(id => [id, (CUES[id] as CueInfo).level!] as const);

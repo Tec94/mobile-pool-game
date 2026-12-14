@@ -1,5 +1,5 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
-import { cupOwe, type FeatId, FEATS, featCount, gain, matchEnd, passPlay, routed, runOwe, unlock, type Profile } from './progress/profile';
+import { cupOwe, type FeatId, FEATS, featCount, gain, matchEnd, passPlay, payLevel, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
 import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote, unlockPieces } from './progress/levels';
 import type { Stat } from './progress/cues';
@@ -14,6 +14,7 @@ import { buy, due, grant, open, playerBand } from './progress/cases';
 import { CHALK, DAY_CASE } from './progress/economy';
 import type { CaseId, Drop } from './progress/loot';
 import type { Daily } from './daily/daily';
+import { featsPay, firstWin, fullFeats, type Income, levelCases, medalPay, NONE } from './progress/income';
 
 // Pass and play pays a flat amount for a finished match, whoever wins (progression design: 40 XP and 20 coins), for
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
@@ -88,11 +89,22 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
 // also = cues whose route this pay passes that the profile cannot see (the 10th lesson: the Surveyor), paid with it.
 // rank = the quick-match rank's move (rank.ts rankAfter), saved in the pay's stash write, so a failed save moves nothing.
+// income = what a mode's pay adds (income.ts: its drops and marks), and the pay itself adds its level cases and the
+// diamonds of the feats `then` fills, all through grant in the same stash write.
 // shortcut: an app killed between the two writes keeps the pay and loses what only the stash held: the play pieces and meter, the unlock pieces of a route passed in it; and the coins of pieces a full cue could not take, already in the profile, are paid again with the meter's next piece. Mark them like levelPay if players notice.
-export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = [], rank = (s: Stash) => s) {
-  const was = profile(), had = stash().diamonds, g = gain(was, pay), q = then(g.profile), i = piecesIn(q, rank(levelPay(stash(), g.to)), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
-  const saved = keepPay(i.profile, was, i.stash);
-  return { ...g, pieces: stash() === i.stash ? piecesNote(i) : '', saved, diamonds: stash().diamonds - had }; // diamonds and pieces: those saved, for the card
+export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = [], rank = (s: Stash) => s, income: Income = NONE) {
+  const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to), f = featsIn(was, q);
+  const i = piecesIn(q, marked(rank(lv), income, f), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
+  const got = [...levelCases(s.paid, g.from, to), ...f.drops, ...income.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
+  return { ...g, pieces: kept ? piecesNote(i) : '', saved, diamonds: kept ? lv.diamonds - s.diamonds : 0, got: kept ? got : [] }; // diamonds (a level's), pieces and got (the rest beside the pay): those saved, for the card
+}
+// The marks an income moves, on the stash; none: the same stash, so a pay with nothing new writes none.
+const marked = (s: Stash, ...m: Income[]) => (m.some(x => Object.keys(x.mark).length) ? Object.assign({}, s, ...m.map(x => x.mark)) as Stash : s);
+// The feats a change fills (was to q, the stash to t), each paying its diamonds once (income.ts featsPay). NONE when it
+// pays nothing, so a pay with no new feat writes no mark.
+function featsIn(was: Profile, q: Profile, t = stash()) {
+  const f = featsPay(stash(), fullFeats(was, stash()), fullFeats(q, t));
+  return f.drops.length ? f : NONE;
 }
 // A live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played.
 export const awardLive = (pay: Pay) => award(pay, profile().cue);
@@ -112,9 +124,10 @@ export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === p
 export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); return q === p || keep(q); }
 // A match against the AI is over: count its feats and its part in the Unbeaten streak (profile.ts matchEnd), and save.
 // Gives the names of the cues this gave, for the results card (none when not saved). aura = the Aura's run as the match left it.
-export function featsDone(feats: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
-  const p = profile(), q = matchEnd(p, feats, won, aura), i = piecesIn(q, stash(), routed(p, q)), saved = keepPay(i.profile, p, i.stash);
-  return { got: saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name) : [], saved };
+// drops = the diamonds of the feats it filled, when saved.
+export function featsDone(counts: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
+  const p = profile(), q = matchEnd(p, counts, won, aura), f = featsIn(p, q), i = piecesIn(q, marked(stash(), f), routed(p, q)), d = grant(i.profile, i.stash, f.drops), saved = keepPay(d.profile, p, d.stash);
+  return { got: saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name) : [], saved, drops: stash() === d.stash ? f.drops : [] };
 }
 // A strike in a match that counts for the streak: the first one marks the match in the save, so that closing the app
 // in it is a loss at the next launch (matchLeft), as leaving it is. A match left before its first strike is no loss.
@@ -133,9 +146,10 @@ export function rivalDone(game: 8 | 9, won: boolean, left: number, mood: Mood) {
 export function rivalReset(game: 8 | 9) { const p = profile(); keep({ ...p, rival: { ...p.rival, [game]: { ...START } } }); }
 // A tournament run's pay: what it earned less what the profile says it already paid this run (Profile.tour), in one
 // save with the new mark and the trophy, so a crash anywhere pays the rest at the next launch and never twice.
+// The run's medal pays its diamonds (income.ts medalPay) in the same save.
 export function payRun(r: { seed: number; earned: Pay; medal: [number, number] | null }, cue?: CueId) {
   const o = runOwe(profile(), r);
-  return o && award(o.owe, cue, o.mark);
+  return o && award(o.owe, cue, o.mark, [], undefined, r.medal ? medalPay(stash(), profile().trophies, ...r.medal) : NONE);
 }
 // A friend cup's prize (#262), once per cup: the pay and its paid mark in one save, the play pieces to the held cue as a
 // live match's. null = paid already.
@@ -153,8 +167,12 @@ function keepBoth(both: { profile: Profile; stash: Stash } | null, stashFirst: b
   return stashFirst ? payOnce(both.stash, s, keepStash, () => ({ saved: keep(both.profile) })).saved
     : payOnce(both.profile, p, keep, () => ({ saved: keepStash(both.stash) })).saved;
 }
-// The next level of an owned cue (levels.ts levelUp): the level and the pieces in the stash, then the coins.
-export const levelUpCue = (id: CueId) => keepBoth(levelUp(profile(), stash(), id), true);
+// The next level of an owned cue (levels.ts levelUp): the level and the pieces in the stash, then the coins. A level that
+// fills Tuningmaxxing pays its feat's diamonds with it (featsIn).
+export function levelUpCue(id: CueId) {
+  const l = levelUp(profile(), stash(), id), f = l ? featsIn(l.profile, l.profile, l.stash) : NONE;
+  return keepBoth(l && grant(l.profile, marked(l.stash, f), f.drops), true);
+}
 // A cue for its pieces (levels.ts pieceUnlock): the cue in the profile, then the pieces.
 export const unlockByPieces = (id: CueId) => keepBoth(pieceUnlock(profile(), stash(), id), false);
 
@@ -191,6 +209,12 @@ export function newCues(drops: Drop[]): Drop[] {
 // true = given and saved, for the results card.
 export const dayCase = (today: string, lostEarly: boolean) =>
   !lostEarly && due(stash().matchDay, today) && give(Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n })), s => ({ ...s, matchDay: today }));
+// A win against the AI: the first of the day pays its coins and diamonds, and every 7th win-day the week card (income.ts
+// firstWin), on its own day mark (stash.lastDay). Gives its drops for the results card, or null: not the first, or not saved.
+export function dayWin(today: string) {
+  const w = firstWin(stash(), today);
+  return w.drops.length && give(w.drops, s => marked(s, w)) ? w.drops : null;
+}
 // Fresh Chalk a case gave (owed in the stash) into the daily save (SPEC open call 9), by its own payOnce: the stash
 // first, so a failed write can lose it but never pay it twice. Each one over the cap stays owed until it is paid as coins
 // (currencies.chalk) in a pay of its own, so a failed write leaves it for the next move. Gives the daily state to hold.
@@ -212,10 +236,10 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
 // Gives what award() gives, for the results card (diamonds = those of its level-ups: the drops name their own), and the
 // try's stars, drops and pay as paid; saved false = none of it was kept.
 export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
-  const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career;
-  const i = piecesIn(g.profile, levelPay(stash(), g.to), routed(was, g.profile), cue, t.pay.xp);
-  const saved = give(t.drops, () => ({ ...i.stash, career }), () => i.profile);
-  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], paid: t.pay };
+  const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career, to = payLevel(g.profile.xp);
+  const i = piecesIn(g.profile, levelPay(stash(), to), routed(was, g.profile), cue, t.pay.xp), got = levelCases(stash().paid, g.from, to);
+  const saved = give([...t.drops, ...got], () => ({ ...i.stash, career }), () => i.profile);
+  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], got: saved ? got : [], paid: t.pay };
 }
 // A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):
 // in the stash beside the record, so the pay that ends the match also drops it, in one write (careerDone).
