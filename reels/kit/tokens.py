@@ -97,6 +97,7 @@ THIN_CLICK, THIN_OTHER = 0.025, 0.06
 POCKET_DUCK, POCKET_DUCK_LEN = 0.4, 0.35
 POCKET_DUCK_PRE, POCKET_CLEAR = 0.05, 0.1   # s: the no-VO bed is down this long before a pot, and 4.5 dB under it until this long after
 LOGO_CREST_DB = 12                 # no-VO mix: the logo sting's peaks limited to this over its RMS (one pass: 18.5 -> 15.8 dB), and it peaks at the loudest pot
+VO_CREST_DB = 14                   # VO mix: the voice's peaks limited to this over its RMS before the mix (one pass: callit-1 takes 20.6 -> 15.4 dB)
 BED_CREST_DB = 12                  # no-VO bed: peaks limited to this over its RMS before it is leveled under the pots
 MUSIC_UNDER_POCKET_DB = 4.5
 AIM_HOVER = 1.0                 # deg: a quiz option dwell may drift this far on its option (a live hover, not a frozen frame)

@@ -1,0 +1,215 @@
+{
+ "kit": 1,
+ "stem": "callit-1",
+ "template": "quiz",
+ "app_commit": "8e65d72",
+ "notes": "CALL IT pilot 1, draft 2 (episode 20: the v4 builds end at #19). Which ball? A = the 2, a thin cut past the 8; B = the 3, dead straight into the right side, but the 8 sits 1.78 R off its line and it clips the 8; C = the 1, a 31 deg cut into the same side (the answer). Takes: reels/work/callit-1/takes (A: answer, firm draw stroke pw 0.82 tip (0,-0.5), 4.7 s pre-roll with live hovers on each option; T: the 3 at its line, pw 0.3; guide off: the app guide draws the 3 into the 8). Engine counts: CHECKS.md. Music quiz-tick_4 (100.029 BPM), in-point 9.603 s bar start. No VO. Strike b8, pot b10, beat cut + tease flip b14, kiss b18, count swap b21, END b24. Draft 3: T keeps the A post-pot framing (camera identical across the b14 cut; T fits it), blocked mark red, countdown \"1\" off at b8-6f. A tail ramp 1.7x from pocket:1+8f so the cue ball rests just before the b14 cut; A trimmed after rest (next-turn cue). Draft 6: VO on (Jack's ElevenLabs clone, eleven_v4 takes in pilots/callit-1/vo/raw; AI label ON when posting). Lines cut on the waveform, no tempo change (pilots/callit-1/VO-NOTES.md). VO1 = take 1b without 'Okay...' (it needs >= 2.36 s; the slam's no-word zone starts f66), f0-f47. VO2 = voiced retake 2d, leading breath cut, f85-f133 (1.60 s; f78-84 is in the slam zone, so it cannot end by f126). VO3 = take 3a without 'Surest pot.', before the cut, f196-f248 (after the pocket sound's 0.53 s, before the f249 flip tick): the tease flip is on the b14 cut and T strikes at f297, so after the cut leaves 1.27 s. VO4 = voiced retake 4c, 'Ooh' + 0.10 s + 'B clips the 8.', f332-f398, hold_tail; it runs 0.67 s into the Q7 count. Word spans: waveform runs (work/vo/a_0N.json). Music dip -6 dB at 0-0.2 s (the f0 downbeat under 'which').",
+ "params": {
+  "series": "call",
+  "episode": 20,
+  "question": [
+   "Which",
+   "ball?"
+  ],
+  "task": "Call the ball.",
+  "options": [
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "ball": 2,
+     "off": [
+      -95,
+      -15
+     ]
+    }
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "ball": 3,
+     "off": [
+      70,
+      65
+     ]
+    }
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "ball": 1,
+     "off": [
+      -40,
+      -95
+     ]
+    }
+   }
+  ],
+  "answer": {
+   "take": "A",
+   "ball": 1,
+   "option": 2,
+   "h": "C. The 1.",
+   "sub": "The surest pot."
+  },
+  "answer_beat": 10,
+  "answer_cut": 14,
+  "trap": {
+   "take": "T",
+   "event": "bb:8",
+   "beat": 18,
+   "h": "B clips the 8.",
+   "option": 1,
+   "tease": "Picked B?",
+   "tease_sub": "It looks straight…"
+  },
+  "count": "Pro: 0 of 500 potted",
+  "countdown": true,
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "Which ball are you calling?"
+   },
+   {
+    "n": 2,
+    "start": "f85",
+    "text": "B looks easy, right?"
+   },
+   {
+    "n": 3,
+    "start": "f196",
+    "text": "It's C! The 1."
+   },
+   {
+    "n": 4,
+    "start": "f332",
+    "text": "Ooh, B clips the 8.",
+    "hold_tail": true
+   }
+  ],
+  "music": {
+   "file": "/home/claude/reels3/music/owned/quiz-tick_4.mp3",
+   "bpm": 100.029,
+   "in": 9.603,
+   "beat_locked": true,
+   "dips": [
+    [
+     0.0,
+     0.2,
+     -6
+    ]
+   ]
+  },
+  "cover_hook": null,
+  "tease_at": "b14",
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 4
+    },
+    "r": 44,
+    "t0": "f0",
+    "t1": "b24"
+   },
+   {
+    "type": "blocked",
+    "from": {
+     "ball": 3
+    },
+    "to": {
+     "pocket": 4
+    },
+    "blocker": {
+     "ball": 8
+    },
+    "t0": "T.bb:8",
+    "t1": "b24",
+    "shot": "T",
+    "color": "red"
+   }
+  ],
+  "countdown_at": [
+   740,
+   1280
+  ],
+  "countdown_size": 150
+ },
+ "shots": [
+  {
+   "id": "A",
+   "follow": [
+    {
+     "at": "b4",
+     "pts": [
+      {
+       "ball": 0
+      },
+      {
+       "ball": 1
+      },
+      {
+       "ball": 2
+      },
+      {
+       "ball": 3
+      },
+      {
+       "ball": 8
+      },
+      {
+       "pocket": 4
+      }
+     ]
+    },
+    {
+     "at": "pocket:1+3f",
+     "pts": [
+      {
+       "ball": 2
+      },
+      {
+       "ball": 3
+      },
+      {
+       "ball": 8
+      },
+      {
+       "pocket": 4
+      }
+     ],
+     "smin": 1.08,
+     "smax": 1.08,
+     "shift": [
+      0,
+      -100
+     ]
+    }
+   ],
+   "ramp": {
+    "from": "pocket:1+8f",
+    "rate": 1.7
+   }
+  },
+  {
+   "id": "T",
+   "trail": {
+    "ball": "3",
+    "from": "bb:3",
+    "to": "rest",
+    "fade": "hold"
+   },
+   "frame": {
+    "same": "A"
+   }
+  }
+ ],
+ "cover": {
+  "at": "f14",
+  "hook": "Which ball?"
+ },
+ "vo_level": "staged"
+}

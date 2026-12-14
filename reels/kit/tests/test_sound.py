@@ -209,6 +209,19 @@ def test_bed_clears_the_pots_and_keeps_its_body(take_dir):
     k = int(np.argmax(np.abs(raw[:, 0]) > 0.5 * np.abs(raw).max())); assert abs(int(np.argmax(np.abs(c[:, 0]) > 0.5 * np.abs(c).max())) - k) <= 48   # no delay
 
 
+def test_voice_peaks_held_over_its_body(take_dir):
+    """real takes peak 17-20 dB over their speech RMS: at -14 LUFS the master limited them 7 dB (callit-1 draft 5, QA 33).
+    The voice's peaks are limited to VO_CREST_DB over its RMS before the mix (one pass), and the loudest line peaks at 0.7"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); p = os.path.join(take_dir, 'vo', 'a_01.wav')
+    make_voice(p, 1.2); x = S.load(p); x[::4800] = 0.9 * np.sign(x[::4800] + 1e-9); S.write_wav(p, x)   # a plosive every 0.1 s
+    crest = lambda y: 20 * np.log10(np.abs(y).max() / np.sqrt(np.mean(y ** 2)))
+    assert crest(x) > S.VO_CREST_DB + 6
+    mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}], room_db=-120), work=str(take_dir)), with_music=False)
+    v = mx.voice[:len(x)]
+    assert abs(np.abs(v).max() - 0.7) < 1e-3 and crest(v) <= S.VO_CREST_DB + 2.5, crest(v)
+
+
 def test_one_shots_stay_under_the_voice(take_dir):
     """the synthetic VO quiz: the slam peaked 3 dB over the voice and the master limited 5.7 dB (QA 33). In a VO mix every
     one-shot but the pocket peaks >= 2 dB under the voice's peak"""
