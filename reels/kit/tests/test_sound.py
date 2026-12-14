@@ -85,6 +85,13 @@ def test_beats_tempo_drift_is_not_stable():
     b = S.beats(make_clicks(100, 0.5, drift=0.03)); assert not b['stable'] and b['drift_ms'] > 20, b
 
 
+def test_master_on_white_noise(tmp_path):
+    """R2-10: the AAC encode reads 1.2 LU under the pre-encode measure on white noise; the two corrections undid each
+    other for 20 rounds"""
+    w = np.random.default_rng(2).standard_normal((8 * SR, 2)) * 0.1
+    I, TP, _ = S.master(w, str(tmp_path / 'w.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
+
+
 def test_master_on_pink_noise(tmp_path):
     rng = np.random.default_rng(1); w = rng.standard_normal(8 * SR); X = np.fft.rfft(w); f = np.fft.rfftfreq(len(w), 1 / SR)
     X[1:] /= np.sqrt(f[1:]); X[0] = 0; pink = np.fft.irfft(X, len(w)); pink *= 0.3 / np.abs(pink).max()
