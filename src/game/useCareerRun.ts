@@ -10,7 +10,7 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, bonus, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
+import { bank, bonus, burnt, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -63,6 +63,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // set shots gives the next one's table, to go on in place of this one.
   const shot = (rec: Rec & { cross?: number; touch?: number[] }, t: Table): Table | undefined => {
     const was = cur.current, set = sets && SET_SHOTS[sets[layoutAt(play, was)]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
+    const out = play.rule === 'fuse' ? burnt(was.marks, t.B) : []; // Fuse Balls: the balls whose fuse burns out on this shot, read before they come off
     const hid = play.rule === 'ghost' && !!play.table.safety && t.B[0].on && hooked(t.B, t.ids, t.rules), saved = safety(play, was, { ...rec, hid }); // Ghost with a Safety: the table at rest
     const r = step(play, was, { ...rec, made: v?.ok, call: t.rules.call, hid }, t.B), off = fewer(play) && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk || saved, got = r.score - was.score; // The Ghost: the ball in hand after a break, or a safety
     const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
@@ -72,6 +73,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
     if (v) setSay(play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : v.say);
     else {
       if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball, Six for Six: a ball off the table is spotted again (run.ts step: a foul)
+      for (const id of out) t.B[t.ids.indexOf(id)].on = false; // Fuse Balls: a fuse out takes its ball off the table
       if (hand) handCue(t.B, 'any');
       t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on), call: -1 }; // High Run: the next shot is called again
       const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
@@ -88,6 +90,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
         gold: !got ? [lost, goldIn && 'The gold went in on the foul: no score.'].filter(Boolean).join(' ') : !goldIn ? `+${got}` : got > objs ? `The gold went last: +${got}!` : `+${got}. The gold went early: it scores one.`, // got > the balls: the gold's five
         runup: got ? `+${got}${rec.pots.some(p => p.id === bonus(was).low) ? `: the ${bonus(was).low} paid double` : ''}` : hand ? 'Scratch: the row starts again. Ball in hand.' : was.streak ? 'No pot: the row starts again.' : 'No pot.',
+        fuse: [got && `+${got}`, out.length && `Fuse out: the ${out.join(' and the ')} ${out.length > 1 ? 'are' : 'is'} off.`, hand && 'Scratch.', cost && `${cost === 1 ? 'A life' : `${cost} lives`} lost.`, hand && 'Ball in hand.'].filter(Boolean).join(' ') || 'No pot. The fuses burn on.',
         hazard: [got && `+${got}`, hz.in ? `${hz.in > 1 ? `${hz.in} grey balls` : 'A grey ball'} went in: ${lives(cost)} lost.${hand ? ' Ball in hand.' : ''}` : hz.touch && !hand ? `${got ? 'The' : 'No pot, and the'} cue ball touched a grey ball: a life lost.` : lost].filter(Boolean).join(' '),
       };
       setSay(words[play.rule] ?? [got ? `${play.rule === 'lit' && got > rec.pots.length ? 'Triple! ' : was.double ? 'Doubled! ' : ''}+${got}` : lost, // Lit Pocket, Hot Felt

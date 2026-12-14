@@ -97,6 +97,10 @@ export const STAGES: StageDef[] = [
   // lowest balls make 25; a row of eight in number order (72) clears 60.
   { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. Pots in a row and in number order pay more.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
     play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
+  // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
+  // or a foul costs a life; a miss does not, as the fuses are the pressure. Targets are first values: four of six pass.
+  { id: 'floor-8', type: 'arcade', name: 'Fuse Balls', line: 'Fuses fall per shot. At 0, or scratch: lose a life. Miss: free.', goals: ['Reach 4', '4 and a life left', '6, no life lost'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'fuse', lives: 3, marks: [4, 5, 6, 8, 10, 12].map((fuse, i) => ({ t: 'ball' as const, id: i + 1, fuse })), targets: [4, 4, 6] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

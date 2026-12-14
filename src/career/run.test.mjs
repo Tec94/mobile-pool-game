@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, bonus, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
+import { bank, bonus, burnt, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -522,4 +522,40 @@ test('Run It Up: a foul pays nothing and ends the row; sixteen shots or the tabl
   const all = ups(...Array.from({ length: 15 }, (_, i) => [i + 1]));
   assert.deepStrictEqual([all.done, all.score, runStars(UP, all)], ['pass', 240, 7], 'fifteen in a row, each the lowest: 2 x (1 + ... + 15)');
   assert.deepStrictEqual(ups([3], [1, 2], []), ups([3], [1, 2], []));
+});
+
+// Fuse Balls (arcade): six balls, each with a fuse in shots (its ball mark). Each shot, potted or not, every ball still
+// on the table loses one; a ball at none costs a life and comes off (burnt: the host takes it off). A pot scores one;
+// a miss costs nothing, a foul a life. Three lives.
+const FUSE = { kind: 'run', table: { rack: 6 }, rule: 'fuse', lives: 3, marks: [2, 3, 4, 5, 6, 7].map((fuse, i) => ({ t: 'ball', id: i + 1, fuse })), targets: [4, 4, 6] };
+const fuseOf = r => Object.fromEntries(r.marks.filter(m => m.fuse !== undefined).map(m => [m.id, m.fuse]));
+// shots = each shot's pots (ids); the balls not potted and not burnt stay on.
+const fuses = (...shots) => { let r = start(FUSE, 1), gone = []; for (const ids of shots) { gone.push(...ids); const b = [{ on: true }, ...[1, 2, 3, 4, 5, 6].map(id => ({ on: !gone.includes(id) }))]; gone.push(...burnt(r.marks, b)); r = step(FUSE, r, pot(...ids), b); } return r; };
+test('Fuse Balls: every ball on the table loses a fuse each shot, potted or not; a pot scores one', () => {
+  const one = fuses([1]);
+  assert.deepStrictEqual([one.score, one.lives, fuseOf(one)], [1, 3, { 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 }], 'the 1 potted: its fuse gone with it, the others one less');
+  const miss = fuses([]);
+  assert.deepStrictEqual([miss.lives, fuseOf(miss)], [3, { 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 }], 'a miss costs no life; the fuses fall all the same');
+});
+
+test('Fuse Balls: a ball whose fuse reaches none costs a life and comes off the table', () => {
+  const b = [{ on: true }, ...[1, 2, 3, 4, 5, 6].map(() => ({ on: true }))], once = step(FUSE, start(FUSE, 1), pot(), b);
+  assert.deepStrictEqual([burnt(start(FUSE, 1).marks, b), burnt(once.marks, b)], [[], [1]], 'the 1 (fuse 2) burns on the second shot');
+  const two = fuses([], []);
+  assert.deepStrictEqual([two.lives, fuseOf(two)[1], two.done], [2, undefined, null], 'its life lost, its mark gone');
+  const late = fuses([], [], [], [], [], []);
+  assert.deepStrictEqual([late.lives, late.done, late.score], [0, 'fail', 0], 'the 1, 2 and 3 burnt: no lives, a fail');
+  const scratch = step(FUSE, start(FUSE, 1), shot([{ id: 1, pocket: 0 }, { id: 0, pocket: 2 }]), [{ on: false }, { on: false }, ...[2, 3, 4, 5, 6].map(() => ({ on: true }))]);
+  assert.deepStrictEqual([scratch.lives, scratch.score], [2, 0], 'a foul: a life, and its pot scores nothing');
+  assert.strictEqual(step(FUSE, { ...start(FUSE, 1), lives: 1 }, shot([{ id: 0, pocket: 2 }]), b.map((x, i) => ({ on: i > 0 }))).lives, 0, 'never under none');
+});
+
+test('Fuse Balls: the try ends with the table empty; the fuses are stage data; the same seed and shots, the same run', () => {
+  const all = fuses([1], [2], [3], [4], [5], [6]);
+  assert.deepStrictEqual([all.done, all.score, runStars(FUSE, all)], ['pass', 6, 7], 'each in time: all six, no life lost');
+  const lost = fuses([], [], [2], [3, 4], [5, 6]);
+  assert.deepStrictEqual([lost.done, lost.score, lost.lives, runStars(FUSE, lost)], ['pass', 5, 2, 3], 'the 1 burnt: five and a life left');
+  const long = { ...FUSE, marks: FUSE.marks.map(m => ({ ...m, fuse: 9 })) };
+  assert.strictEqual(Array(4).fill(0).reduce(r => step(long, r, pot(), [{ on: true }, ...[1, 2, 3, 4, 5, 6].map(() => ({ on: true }))]), start(long, 1)).lives, 3, 'longer fuses: four misses burn nothing');
+  assert.deepStrictEqual(fuses([], [2], []), fuses([], [2], []));
 });

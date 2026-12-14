@@ -154,6 +154,11 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   // Golden Ball's table as a try lays it: the gold ball in its ring
   const gb = STAGES.find(s => s.id === 'club-8').play, gt7 = [ball(P.L / 4, mid), ...lay(gb.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))];
   for (const land of [true, false]) strip(`stage-gold-${land ? 'land' : 'port'}`, { B: gt7, ids: gt7.map((_, i) => i), shots: [], n: 1, land, marks: { hand: 'any', stage: gb.marks } });
+  // Fuse Balls' table three shots in, the 2 potted: each fuse on its ball, the 1 at its last shot (red)
+  const fb = STAGES.find(s => s.id === 'floor-8').play, fbB = (on) => [{ on: true }, ...[1, 2, 3, 4, 5, 6].map(id => ({ on: on(id) }))];
+  const fbr = [[], [2], []].reduce((r, ids) => step(fb, r, { first: 1, pots: ids.map(id => ({ id, pocket: 0 })), off: [] }, fbB(id => id !== 2)), start(fb, 1));
+  const ft6 = [ball(P.L / 4, mid), ...lay(fb.table.rack, 1, P.L, P.W, P.R).map(([x, y], i) => ({ ...ball(x, y), on: i !== 1 }))];
+  for (const land of [true, false]) strip(`stage-fuse-${land ? 'land' : 'port'}`, { B: ft6, ids: ft6.map((_, i) => i), shots: [], n: 1, land, marks: { stage: fbr.marks } });
   for (const land of [true, false]) for (const cloth of [0, 1]) if (land || !cloth) strip(`stage-hazard-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { B: ht, ids: ht.map((_, i) => i), shots: [], n: 1, land, cloth, grey, marks: { hand: 'any' } }); }
 // the lit cushions of a bank table, with its marked pocket, as the app draws a lesson: the bank lesson both ways up, a Banks scenario on each cloth
 for (const [name, l, cloth] of [['bank-lesson', LESSONS.find(l => l.id === 'bank'), 0], ['bank-banks-7', SCENARIOS.find(s => s.id === 'banks-7'), 0], ['bank-banks-7-blue', SCENARIOS.find(s => s.id === 'banks-7'), 1]])
