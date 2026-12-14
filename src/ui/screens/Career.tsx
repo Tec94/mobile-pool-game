@@ -14,7 +14,7 @@ import { TELLS, tellLine } from '../../career/tells';
 import { careerOut, stash } from '../../progress';
 import { type CueId, CUES } from '../../progress/cues';
 import { CAREER } from '../../progress/economy';
-import { lay, litAt, racked, type RunPlay, start } from '../../career/run';
+import { hazards, lay, litAt, racked, type RunPlay, start } from '../../career/run';
 import { HOLES, P } from '../../physics/engine';
 import { RAIL } from '../../render/table';
 import type { Drop } from '../../progress/loot';
@@ -277,7 +277,7 @@ function RunTable({ play, w }: { play: RunPlay; w: number }) {
   const set = 'layouts' in play.table ? SET_SHOTS[play.table.layouts[0]] : undefined, tb = play.table as { rack: number; racked?: true };
   const balls = set ? set.balls.map(([, x, y]) => [x, y]) : tb.racked ? racked(tb.rack, P.L, P.W, P.R) : lay(tb.rack, 1, P.L, P.W, P.R);
   const ring = set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6), g = set?.gate;
-  const grey = play.marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : [])); // Hazard Balls: a ball's id is its place in the rack
+  const grey = hazards(play.marks); // Hazard Balls
   const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
     <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set?.count ? `A set table of ${set.balls.length} balls` : set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : grey.length ? `, ${grey.length} of them grey` : ''}`}>

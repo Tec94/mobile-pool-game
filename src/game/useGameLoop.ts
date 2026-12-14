@@ -14,7 +14,7 @@ import { drawCue } from '../render/cue';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
-import { crossed, type Mark, touches } from '../career/run';
+import { crossed, hazards, type Mark, touches } from '../career/run';
 import { candsFor, potPay } from '../ai/turn';
 import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
@@ -72,7 +72,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
     const rec = Skia.PictureRecorder(), { B, ids, look } = table.current;
-    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run?.current.marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : [])));
+    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run && hazards(run.current.marks));
     return rec.finishRecordingAsPicture();
   };
   mark.current = () => {

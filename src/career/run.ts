@@ -95,10 +95,12 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
   return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null, rng,
     ...(play.rule === 'felt' && { double: on('gold') || (!!run.double && !pots.length) }) };
 }
+// Hazard Balls: the ids of the grey balls (the stage's grey ball marks; a ball's id is its place in the rack).
+export const hazards = (marks: Mark[]) => marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : []));
 // Hazard Balls: what a shot did to the grey balls (bad = their ids): in = how many it potted (a foul's too), touch = the
 // cue ball hit one. step rules by it, and the host says by it what the shot cost (useCareerRun.ts).
 export const greys = (marks: Mark[], rec: Shot) => {
-  const bad = new Set(marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : [])));
+  const bad = new Set(hazards(marks));
   return { bad, in: rec.pots.filter(p => bad.has(p.id)).length, touch: !!rec.touch?.some(id => bad.has(id)) };
 };
 // Hazard Balls: the balls the cue ball hit in a frame's events (the engine's: a 'bb' pair by places on the table), as ids
