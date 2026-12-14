@@ -142,7 +142,7 @@ def test_master_on_white_noise(tmp_path):
     """R2-10: the AAC encode reads 1.2 LU under the pre-encode measure on white noise; the two corrections undid each
     other for 20 rounds"""
     w = np.random.default_rng(2).standard_normal((8 * SR, 2)) * 0.1
-    I, TP, _ = S.master(w, str(tmp_path / 'w.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
+    I, TP, *_ = S.master(w, str(tmp_path / 'w.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
 
 
 def test_master_meets_the_true_peak_target(tmp_path):
@@ -150,13 +150,13 @@ def test_master_meets_the_true_peak_target(tmp_path):
     from reels.kit.tokens import TP_TARGET
     rng = np.random.default_rng(3); w = rng.standard_normal((8 * SR, 2)) * 0.05
     for k in range(16): i = int((0.3 + k * 0.5) * SR); w[i:i + 200] += rng.standard_normal((200, 2)) * 0.9 * np.linspace(1, 0, 200)[:, None]
-    I, TP, _ = S.master(w, str(tmp_path / 'h.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= TP_TARGET
+    I, TP, *_ = S.master(w, str(tmp_path / 'h.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= TP_TARGET
 
 
 def test_master_on_pink_noise(tmp_path):
     rng = np.random.default_rng(1); w = rng.standard_normal(8 * SR); X = np.fft.rfft(w); f = np.fft.rfftfreq(len(w), 1 / SR)
     X[1:] /= np.sqrt(f[1:]); X[0] = 0; pink = np.fft.irfft(X, len(w)); pink *= 0.3 / np.abs(pink).max()
-    I, TP, _ = S.master(np.stack([pink, pink], 1), str(tmp_path / 'm.m4a'))
+    I, TP, *_ = S.master(np.stack([pink, pink], 1), str(tmp_path / 'm.m4a'))
     assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
 
 
@@ -168,3 +168,15 @@ def test_chalk_scratch_under_the_pocket(take_dir):
     r = Reel(dict(r.S, marks=[{'type': 'line', 'pts': [[300, 900], [700, 1200]], 't0': 'b4'}]), work=str(take_dir))
     mx = S.Mix(r, with_music=False); top = max(p['peak'] for p in mx.placed if p['kind'] == 'pocket')
     sc = [p for p in mx.placed if p['kind'] == 'scratch']; assert sc and all(20 * np.log10(top / p['peak']) >= 6 - 1e-6 for p in sc)
+
+
+def test_master_keeps_its_ceiling_and_reports_the_reduction(tmp_path):
+    """callit-1 d3: AAC at 192k put the app's sharp transients up to 4.3 dB over the limiter's ceiling, so the master pulled
+    the ceiling ~5 dB down (19 dB of reduction on the slam). At 320k the ceiling stays at its first value and the reported
+    reduction is the mix peak over it"""
+    from reels.kit.tokens import TP_TARGET
+    t = np.arange(8 * SR) / SR; y = 0.03 * np.sin(2 * np.pi * 220 * t)
+    for k, s in enumerate((1, 3, 5)): x = S.app(f'clack-{k + 1}'); i = int(s * SR); y[i:i + len(x)] += 0.6 * x / np.abs(x).max()
+    y = np.stack([y, y], 1); I, TP, G, gr = S.master(y, str(tmp_path / 'c.m4a'))
+    assert I == pytest.approx(-14, abs=0.5) and TP_TARGET - 0.6 <= TP <= TP_TARGET
+    assert gr == pytest.approx(20 * np.log10(np.abs(y).max()) + G - 20 * np.log10(S.LIM0), abs=0.05) and gr > 3   # the ceiling held at LIM0

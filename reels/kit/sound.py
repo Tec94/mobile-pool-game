@@ -292,22 +292,26 @@ def measure(path, af=''):
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1]), float(re.findall(r'Peak:\s+(-?[\d.inf]+) dBFS', r)[-1])
 
 
+LIM0 = 0.84                                                     # the limiter's first ceiling (-1.5 dBFS)
+
+
 def master(y, out, vid=None, target=LUFS, tp_max=TP_TARGET):
-    """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 192k (muxed with vid when given); lowers the ceiling until the final
-    file's true peak is at the -1.2 dBTP target (QA 3 passes <= -1.0 but warns above -1.2). Returns (LUFS, dBTP, gain dB
-    from the pre-master mix to the final file)."""
+    """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 320k (muxed with vid when given); lowers the ceiling until the final
+    file's true peak is within 0.6 dB under the -1.2 dBTP target (QA 3 passes <= -1.0 but warns above -1.2). Returns (LUFS, dBTP, gain dB
+    from the pre-master mix to the final file, the limiter's largest gain reduction in dB)."""
     tmp = out + '.mix.wav'; k = 0.5 / (np.abs(y).max() + 1e-9); write_wav(tmp, y * k)
-    g = target - measure(tmp)[0]; lim = 0.84; I2 = TP = None; off = 0.0     # off: encoded minus pre-encode loudness, one target for both
-    for _ in range(20):                                         # a peaky mix (quiet bed, loud hits) needs ~9 dB of limiting and more rounds
+    g = target - measure(tmp)[0]; lim = LIM0; I2 = TP = None; off = 0.0     # off: encoded minus pre-encode loudness, one target for both
+    for it in range(24):
         af = f'volume={g:.3f}dB,alimiter=limit={lim:.4f}:attack=1:release=40:level=false,aresample=48000'
         I, _ = measure(tmp, af)
         if abs(I + off - target) > 0.2: g += target - off - I; continue
         cmd = ['ffmpeg', '-v', 'error', '-y'] + (['-i', vid] if vid else []) + ['-i', tmp, '-af', af] + \
-              (['-map', '0:v', '-map', '1:a', '-c:v', 'copy'] if vid else []) + ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', out]
+              (['-map', '0:v', '-map', '1:a', '-c:v', 'copy'] if vid else []) + ['-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', out]
         subprocess.run(cmd, check=True)
         I2, TP = measure(out); off = I2 - I
-        if TP <= tp_max and abs(I2 - target) <= 0.5: os.remove(tmp); return I2, TP, 20 * math.log10(k) + g
-        if TP > tp_max: lim *= 10 ** ((tp_max - 0.2 - TP) / 20)
+        if TP <= tp_max and abs(I2 - target) <= 0.5 and (TP >= tp_max - 0.6 or lim >= LIM0 or it >= 16):
+            os.remove(tmp); return I2, TP, 20 * math.log10(k) + g, max(0.0, g + 20 * math.log10(0.5 / lim))   # the mix peaks at 0.5 before the gain
+        lim = min(LIM0, lim * 10 ** ((tp_max - 0.2 - TP) / 20))   # down on an overshoot, and back up when the peak has more room than it needs
         g += target - I2
     raise RuntimeError(f'master did not converge: {I2} LUFS, TP {TP}')
 
@@ -317,13 +321,13 @@ def render_audio(reel, vid, od):
     stem = reel.S['stem']; rep = {}; corr = 0.0
     for tag, wm in (('', True), ('-nomusic', False)):
         if tag and not reel.S.get('vo'): continue
-        mx = Mix(reel, wm, corr); out = os.path.join(od, stem + tag + '.mp4'); I, TP, g = master(mx.total(), out, vid)
+        mx = Mix(reel, wm, corr); out = os.path.join(od, stem + tag + '.mp4'); I, TP, g, gr = master(mx.total(), out, vid)
         if wm and mx.hold is not None and mx.hold.any():   # VO reels: the bed's voice-free level in the final file to -23 dBFS RMS
             for _ in range(2):
                 lv = db(mx.bed[mx.hold]) + g
                 if abs(lv - BED_DB) <= 1: break
-                corr += BED_DB - lv; mx = Mix(reel, wm, corr); I, TP, g = master(mx.total(), out, vid)
-        rep[tag or 'main'] = dict(file=out, lufs=I, true_peak=TP, gain_db=g)
+                corr += BED_DB - lv; mx = Mix(reel, wm, corr); I, TP, g, gr = master(mx.total(), out, vid)
+        rep[tag or 'main'] = dict(file=out, lufs=I, true_peak=TP, gain_db=g, gr_db=round(gr, 2))
         if wm:
             k = 10 ** (g / 20)
             for name, x in (('voice', mx.voice), ('sfx', mx.fx), ('bed', mx.bed)): write_wav(os.path.join(od, f'{stem}.{name}.wav'), np.asarray(x) * k)
