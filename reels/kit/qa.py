@@ -175,12 +175,16 @@ def c3(c):
 def c4(c):
     x = c.stems['sfx']; bad, masked, n, worst = [], [], 0, 0.0; ts = sorted(p['t'] for p in c.sound['placed'] if p['kind'] != 'logo')
     e = np.sqrt(S.box(x ** 2, int(0.002 * SR)))
+    gain = 10 ** (c.sound['master']['main']['gain_db'] / 20)                # placed peaks are pre-master; the stems are at final-file gain
     for p in c.sound['placed']:
         if p['kind'] == 'logo': continue
-        nxt = next((t for t in ts if t > p['t'] + 1e-6), 1e9)                 # stop before the next sound, so its peak does not set the threshold
+        nxt = next((t for t in ts if t > p['t'] + 1e-6), 1e9)
         tol = TOL.get(p['kind'], 1.0) / FPS; i0 = int((p['t'] - tol - 0.003) * SR)
-        if e[max(0, i0 - int(0.02 * SR)):i0 + 1].max(initial=0) > 0.5 * p['peak']: masked.append(f'{p["kind"]} f{p["f"]:.0f}'); continue   # under a louder tail: no onset to hear
-        t = onset(x, p['t'], min(p['len'], nxt - p['t']), tol); n += 1
+        under = e[max(0, i0 - int(0.02 * SR)):i0 + 1].max(initial=0) > 0.5 * p['peak'] * gain
+        if under and p['kind'] != 'pocket':                                   # under a louder tail: no onset to hear (a pot is always measured)
+            masked.append(f'{p["kind"]} f{p["f"]:.0f}'); continue
+        # the window ends half the 2 ms envelope box before the next sound, so its rising edge does not set the threshold
+        t = onset(x, p['t'], min(p['len'], nxt - p['t'] - 0.001), tol); n += 1
         if t is None: bad.append(f'{p["kind"]} f{p["f"]:.1f}: no onset'); continue
         d = t - p['t']; worst = max(worst, abs(d) * FPS)
         if abs(d) > tol + 0.5 / SR: bad.append(f'{p["kind"]} f{p["f"]:.1f} heard {d * FPS:+.2f} f')

@@ -64,6 +64,20 @@ def test_4_sync_sound(base, synth):
     st = base[0].stems; fails(Q.c4, ctx(base, synth, stems=dict(st, sfx=np.roll(st['sfx'], int(0.06 * SR)))))
 
 
+def test_4_quiet_sound_before_a_loud_one():
+    """a quiet pocket placed right, a soft click tail before it and the slam 3 f after, at a master gain of +12 dB: the
+    pocket is measured on its own onset (the old window saw the slam's edge, and the pre-master peak called it masked)"""
+    n = 2 * SR; x = np.zeros(n); g = 10 ** (12 / 20); t = np.arange(int(0.3 * SR)) / SR
+    put = lambda at, y: x.__setitem__(slice(int(at * SR), int(at * SR) + len(y)), x[int(at * SR):int(at * SR) + len(y)] + y * g)
+    put(0.94, 0.004 * np.exp(-t / 0.05) * np.cos(2 * np.pi * 2000 * t))
+    put(1.0, 0.01 * np.minimum(1, t / 0.004) * np.exp(-t / 0.08) * np.sin(2 * np.pi * 300 * t))
+    put(1.1, 0.8 * np.exp(-t / 0.05) * np.cos(2 * np.pi * 90 * t))
+    placed = [dict(kind='click', t=0.94, f=28.2, peak=0.004, len=0.3), dict(kind='pocket', t=1.0, f=30.0, peak=0.01, len=0.3),
+              dict(kind='slam', t=1.1, f=33.0, peak=0.8, len=0.3)]
+    c = types.SimpleNamespace(stems={'sfx': x}, sound={'placed': placed, 'master': {'main': {'gain_db': 12.0}}})
+    st, note = Q.c4(c); assert st == 'PASS' and '3 sounds' in note, note
+
+
 def test_5_sync_picture(base, synth):
     r = reel_of(synth); r.takes['t1'].lag['strike'] = 3; fails(Q.c5, ctx(base, synth, r))
 
