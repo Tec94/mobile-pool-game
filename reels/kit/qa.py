@@ -372,6 +372,13 @@ def aim_dwells(tk):
     return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if abs(b[1] - a[1]) <= AIM_HOVER] if aims else []
 
 
+def ghost_ratio(g, g_next):
+    """detail (Laplacian energy) of a cut frame against the frame after it, at 540x960, rows 280-750 (screen y 560-1500,
+    under the slab): a double exposure of two framings keeps about half the detail of one sharp frame"""
+    hf = lambda x: float((cv2.Laplacian(np.asarray(x, np.float32)[280:750], cv2.CV_32F) ** 2).mean())
+    return hf(g) / max(hf(g_next), 1e-6)
+
+
 def ring_band(c, tl, f, yy, xx):
     """screen px of the kit's pot rings at f (P5: radius 30 + 60 E-out(u), 12 px wide, 9 f): the ring is drawn over the
     world masks, so a ring by a pocket next to a mask is not an app UI sliver"""
@@ -769,6 +776,21 @@ def c31(c):
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or ', '.join(f'{n} {v:.2f} s <= {m} s' for n, v, m in got)
 
 
+def c32(c):
+    """cut frames: no camera blur sub-frame crosses a cut, and no cut frame is a double exposure (detail >= 0.8 of the next frame)"""
+    tl, cam, bad, note = c.tl, c.cam, [], []
+    for s in tl.shots[1:]:
+        C = s.start
+        for f in (C - 1, C):
+            if any((f < C) != (f + o < C) for o in cam.samples(f)): bad.append(f'blur at f{f} samples across the cut at f{C}')
+        if not c.static and C + 1 < c.r.END:
+            q = ghost_ratio(c.frames['G'][C], c.frames['G'][C + 1])
+            if q < 0.8: bad.append(f'f{C} keeps {q:.2f} of the next frame\'s detail (a double exposure)')
+            a, b = cam.base(C - 1), cam.base(C)
+            if math.dist(a[1:], b[1:]) * b[0] > BEAT_SAME_PX or abs(b[0] / a[0] - 1) > BEAT_SAME_DS: note.append(f'camera changes at the {s.id} cut f{C}')
+    return ('FAIL' if bad else 'PASS'), '; '.join(bad + note) or 'cut frames sharp, camera identical across each cut'
+
+
 CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', False, c3), (4, 'A/V sync, sound', False, c4),
           (5, 'A/V sync, picture', False, c5), (6, 'Pots on beats', True, c6), (7, 'Beat grid', False, c7), (8, 'VO over music', False, c8),
           (9, 'Sound in words', False, c9), (10, 'VO edges and pace', True, c10), (11, 'No stub VO', False, c11), (12, 'Close', False, c12),
@@ -777,7 +799,7 @@ CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', Fal
           (20, 'Cut causes', True, c20), (21, 'Camera', True, c21), (22, 'Safe zones', True, c22), (23, 'Type and read time', True, c23),
           (24, 'Mask slivers', False, c24), (25, 'App UI leaks', True, c25), (26, 'Slab motion', True, c26), (27, 'End card', False, c27),
           (28, 'Flashing', False, c28), (29, 'Black or blank', False, c29), (30, 'Cover', False, c30),
-          (31, 'First payoff', True, c31)]
+          (31, 'First payoff', True, c31), (32, 'Cut frames', True, c32)]
 
 
 def run(reel, od=None, final=False, only=None):

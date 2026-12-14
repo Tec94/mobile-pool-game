@@ -465,3 +465,12 @@ def test_16_creep_does_not_hide_a_rest_hold():
     """a 25 f rest hold under a creep is dead air: QA 16 measures content change with the camera taken out"""
     assert 'longest still run 2' in fails(Q.c16, creep_ctx(1.5))        # the hold f8-f33: frames f9-f33 repeat the content
     st, note = Q.c16(creep_ctx(1.5, hold=(40, 40))); assert st == 'PASS', note  # the ball moves on every frame
+
+
+def test_32_double_exposure_at_a_cut():
+    """Pilot 1 d2 f252 was 0.42 x one framing + 0.58 x another (QA 32 reads 0.64 on that file): half the detail of a sharp frame"""
+    rnd = np.random.default_rng(3); g = np.zeros((960, 540), np.float32)
+    for _ in range(60):
+        x, y = rnd.integers(20, 520), rnd.integers(300, 740); g[y - 8:y + 8, x - 8:x + 8] = 200
+    ghost = 0.42 * g + 0.58 * np.roll(g, (40, 30), (0, 1))
+    assert Q.ghost_ratio(g, g) == pytest.approx(1.0) and Q.ghost_ratio(ghost, g) < 0.8

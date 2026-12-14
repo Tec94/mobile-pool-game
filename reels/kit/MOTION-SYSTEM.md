@@ -82,7 +82,7 @@ One table. Code lives in `tokens.py`. No other spring, easing or duration may ap
 | Shutter | 0.75 frame, centred on the frame time |
 | When | frame-centre travel >= 4 px/frame or scale change >= 0.6%/frame. Otherwise 1 sample (no blur). |
 | Blur length | 0.75 x that frame's camera travel, capped at 60 px (shorten the shutter to hold the cap) |
-| Sub-frames | odd, `>= blur_px / 6`, min 3, max 11. Dive: 11 on its first 2 frames, then 33. |
+| Sub-frames | odd, `>= blur_px / 6`, min 3, max 11. Dive: 11 on its first 2 frames, then 33. No sub-frame comes from the other side of a cut: the camera resets on the cut frame (Pilot 1 d2 f252 blended two framings). |
 | Never blurred | slab, captions, screen-fixed chalk, end card |
 
 ### 1.6 Rules
@@ -552,6 +552,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 29 | Black or blank | no frame with mean luma < 16 before END; no blank Ground frame at or after END | file |
 | 30 | Cover | 1080x1440, band and hook per the brand kit; hook <= 900 px wide | cover.png |
 | 31 | First payoff | 3.4's row per series: runout first pot <= 1.6 s; quiz answer pot <= 6.5 s; tip first strike <= 3.5 s and fix (last shot) pot <= 12 s | timeline |
+| 32 | Cut frames | no blur sub-frame of the frames either side of a cut crosses it; each cut frame keeps >= 0.8 of the next frame's detail (Laplacian energy at 540x960, screen y 560-1500), so it is no double exposure; a camera change at a cut is reported | timeline, file |
 
 Port: `kit/qa_reel.py` (1-3, 13, 16, 28, 29), `trial/*/design/mixgate.py` (`wins`, per-word loop: 8, 9), `words.py` (word spans), `gate.py` `buzz_frames` (11), `framelag.py` (5), `kit/kit.py` `check_frame0`, `check_ig_line`, `check_caps` (15, 22, 25). True peak comes from ffmpeg, not scipy.
 

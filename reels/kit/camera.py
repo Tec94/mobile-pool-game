@@ -66,7 +66,7 @@ class Camera:
     """built from the timeline: shot framings, whips (cut - 3), beat-cut jumps, follows, pull-outs, creeps, gulps, dive"""
     def __init__(self, tl):
         self.tl = tl; sp = tl.spec; self.moves = []; self.creeps = []; self.gulps = []; self.dive = None
-        self.frames = []; hook = sp.get('hook') or {}
+        self.frames = []; hook = sp.get('hook') or {}; self.cuts = [float(s.start) for s in tl.shots[1:]]
         for k, s in enumerate(tl.shots):
             self.frames.append(self.shot_frame(k))      # after the earlier shots' moves: a "same" framing reads them
             if k == 0:
@@ -158,7 +158,9 @@ class Camera:
         elif sp < BLUR_MIN_PX and ds < BLUR_MIN_DS: return [0.0]
         else: n = min(11, max(3, math.ceil(min(BLUR_CAP, SHUTTER * px) / 6))) | 1
         shutter = SHUTTER if SHUTTER * px <= BLUR_CAP else BLUR_CAP / px
-        return [(j - (n - 1) / 2) / n * shutter for j in range(n)] if n > 1 else [0.0]
+        offs = [(j - (n - 1) / 2) / n * shutter for j in range(n)] if n > 1 else [0.0]
+        # a cut resets the camera: a sub-frame from the other side of a cut is a double exposure (Pilot 1 d2, f252)
+        return [o for o in offs if all((f < c) == (f + o < c) for c in self.cuts)] or [0.0]
 
 
 def about(c, p, s2):
