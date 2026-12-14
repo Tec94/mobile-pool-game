@@ -15,15 +15,16 @@ export type Mark =
   | { t: 'ball'; id: number; tone: 'grey' | 'gold'; fuse?: number };
 // A run stage: rack = that many object balls, laid by the try's seed (racked: in a tight rack, to break), or layouts = set shots by id (sets.ts SET_SHOTS),
 // one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
-// better), 'gate' = Gates, 'drill' = a drill (SPEC "Stage types and their engines"): a set shot's make is its verdict
+// better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand), 'gate' = Gates, 'drill' = a drill (SPEC "Stage types and their engines"): a set shot's make is its verdict
 // (sets.ts setVerdict, a gate's through its gate and off a rail first); marks = the stage's own (closed pockets); targets = the
 // scores of the three stars (career.stars.meaning.arcade, .solo for a count, .drill for a drill); lives = none for a stage
 // without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
 // says which table: a rack, or set shots.
 export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
-  & ({ rule: 'lit' | 'count'; table: { rack: number; racked?: true } } | { rule: 'gate' | 'drill'; table: { layouts: string[] } });
-// rng = the generator's state: the light moves by it, so the same seed and shots give the same run.
-export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number }
+  & ({ rule: 'lit' | 'count' | 'ghost'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill'; table: { layouts: string[] } });
+// rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
+// racks over, brk = the next shot breaks a new rack.
+export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean }
 // made = a set shot's verdict (sets.ts setVerdict, by the host: run.ts plays no engine).
 export type Shot = Pick<Rec, 'pots' | 'off'> & { made?: boolean };
 
@@ -46,7 +47,7 @@ function light(marks: Mark[], rng: number): [Mark[], number] {
 // A new try on seed: full lives, the stage's marks and, for Lit Pocket, the first pocket lit.
 export function start(play: RunPlay, seed: number): Run {
   const [marks, rng] = play.rule === 'lit' ? light(play.marks, seed >>> 0) : [play.marks, seed >>> 0];
-  return { score: 0, lives: play.lives ?? 0, shots: 0, streak: 0, marks, done: null, rng };
+  return { score: 0, lives: play.lives ?? 0, shots: 0, streak: 0, marks, done: null, rng, ...(play.rule === 'ghost' && { rack: 0, brk: true }) };
 }
 
 // One shot: rec = its record (the pots, the balls off the table; id 0 = the cue ball). A foul (a scratch, the cue ball
@@ -62,6 +63,10 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean }[
   if (play.rule === 'gate' || play.rule === 'drill') { // one try of each set shot, counting the makes
     const score = run.score + (rec.made ? 1 : 0), shots = run.shots + 1;
     return { ...run, score, shots, done: shots < play.table.layouts.length ? null : score >= play.targets[0] ? 'pass' : 'fail' };
+  }
+  if (play.rule === 'ghost') { // the break's pots count, a scratch or not, and it is never a miss; after it a miss (a foul too) ends the rack
+    const got = run.brk ? rec.pots.filter(p => p.id).length : pots.length, over = clear || (!run.brk && !got), rack = run.rack! + (over ? 1 : 0), score = run.score + got;
+    return { ...run, score, shots: run.shots + 1, rack, brk: over, done: rack < play.table.racks! ? null : score >= play.targets[0] ? 'pass' : 'fail' };
   }
   if (play.rule === 'count') { // an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];

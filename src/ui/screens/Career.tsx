@@ -179,7 +179,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             </View>
             <View style={styles.drops}>
               {!!rp.lives && <View style={styles.drop}>{Array.from({ length: rp.lives }, (_, i) => <View key={i} style={styles.life} />)}<Txt style={styles.dropText}>{`${rp.lives} lives`}</Txt></View>}
-              <View style={styles.drop}><Txt style={styles.dropText}>{'rack' in rp.table ? `${rp.table.rack} balls` : `${rp.table.layouts.length} set shots`}</Txt></View>
+              <View style={styles.drop}><Txt style={styles.dropText}>{'racks' in rp.table ? `${rp.table.racks} racks of ${rp.table.rack}` : 'rack' in rp.table ? `${rp.table.rack} balls` : `${rp.table.layouts.length} set shots`}</Txt></View>
             </View>
           </>}
           <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />

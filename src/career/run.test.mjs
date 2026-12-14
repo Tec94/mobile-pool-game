@@ -189,3 +189,39 @@ test('only Lit Pocket lights a pocket: a count, a drill or gates start with the 
   for (const play of [THREE, DRILL, GATES]) assert.deepStrictEqual(start(play, 7).marks, [], `${play.rule}: no lit pocket`);
   assert.strictEqual(start(PLAY, 7).marks.filter(m => m.lit).length, 1, 'Lit Pocket: one pocket lit');
 });
+
+// The Ghost (solo, career.stars.meaning.solo): racks of four to break, then ball in hand; a miss ends the rack; the score is
+// the balls potted over the racks. The rack size and the rack count are stage data.
+const GHOST = { kind: 'run', table: { rack: 4, racked: true, racks: 2 }, rule: 'ghost', marks: [], targets: [5, 7, 8] };
+const pot = (...ids) => shot(ids.map(id => ({ id, pocket: 0 })));
+// on = the rack's balls still on the table at rest, after the shot.
+const rack4 = on => [{ on: true }, ...[1, 2, 3, 4].map(b => ({ on: b <= on }))];
+const ghost = shots => shots.reduce((r, [rec, on]) => step(GHOST, r, rec, rack4(on)), start(GHOST, 1));
+
+test('The Ghost: the score is the balls potted over the racks, and a miss after the break ends the rack', () => {
+  const r = ghost([[pot(), 4], [pot(1), 3], [pot(2), 2], [pot(), 2]]);
+  assert.deepStrictEqual([r.score, r.rack, r.brk, r.done], [2, 1, true, null], 'a dry break, two pots, a miss: two balls, and the next rack breaks');
+  const two = ghost([[pot(), 4], [pot(1), 3], [pot(), 3], [pot(1, 2), 2], [pot(3, 4), 0]]);
+  assert.deepStrictEqual([two.score, two.rack, two.done], [5, 2, 'pass'], 'the second rack: its break pots two, then a shot clears it; the last rack over: a pass at 5');
+  assert.deepStrictEqual([ghost([[pot(), 4], [pot(), 4], [pot(), 4], [pot(), 4]]).done, ghost([[pot(), 4], [pot(), 4], [pot(), 4], [pot(), 4]]).score], ['fail', 0], 'two dry breaks and two misses: a fail at none');
+});
+
+test('The Ghost: a scratch on the break is not a miss, and its pots count; after the break a scratch is a miss', () => {
+  const brk = step(GHOST, start(GHOST, 1), shot([{ id: 1, pocket: 2 }, { id: 0, pocket: 3 }]), rack4(3));
+  assert.deepStrictEqual([brk.score, brk.rack, brk.brk], [1, 0, false], 'the rack goes on, the ball in hand');
+  const later = step(GHOST, brk, shot([{ id: 2, pocket: 2 }, { id: 0, pocket: 3 }]), rack4(2));
+  assert.deepStrictEqual([later.score, later.rack, later.brk], [1, 1, true], 'a scratch after the break: its pot scores nothing, and the rack is over');
+});
+
+test('The Ghost: the rack size and the rack count are stage data; the same seed and shots give the same score', () => {
+  const three = { ...GHOST, table: { rack: 4, racked: true, racks: 3 } }, shots = [[pot(), 4], [pot(), 4], [pot(1), 3], [pot(), 3], [pot(1), 3], [pot(), 3]];
+  const r = shots.reduce((r, [rec, on]) => step(three, r, rec, rack4(on)), start(three, 9));
+  assert.deepStrictEqual([r.rack, r.done], [3, 'fail'], 'three racks: over at the third');
+  assert.deepStrictEqual(ghost([[pot(), 4], [pot(1), 3]]), ghost([[pot(), 4], [pot(1), 3]]));
+  assert.deepStrictEqual([runStars(GHOST, two(5)), runStars(GHOST, two(7)), runStars(GHOST, two(8)), runStars(GHOST, two(4))], [1, 3, 7, 0], 'stars at 5, 7 and 8 (career.stars.meaning.solo)');
+});
+// A Ghost try of two racks that pots n balls: the first rack's in its break and run, the rest in the second's.
+function two(n) {
+  const a = Math.min(4, n), b = n - a;
+  return ghost([[pot(...[1, 2, 3, 4].slice(0, a)), 4 - a], ...(a < 4 ? [[pot(), 4 - a]] : []), [pot(...[1, 2, 3, 4].slice(0, b)), 4 - b], ...(b < 4 ? [[pot(), 4 - b]] : [])]);
+}

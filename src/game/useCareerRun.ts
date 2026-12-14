@@ -60,7 +60,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // set shots gives the next one's table, to go on in place of this one.
   const shot = (rec: Rec & { cross?: number }, t: Table): Table | undefined => {
     const was = cur.current, set = sets && SET_SHOTS[sets[was.shots]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
-    const r = step(play, was, { ...rec, made: v?.ok }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off, got = r.score - was.score;
+    const r = step(play, was, { ...rec, made: v?.ok }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
+    const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
     setRolling(false);
     if (r === was) return; // over already (the Result key while it rolled): finished once, by end()
     if (v) setSay(got ? `Made: ${r.score} of ${sets!.length}` : v.say);
@@ -68,17 +69,17 @@ export function useCareerRun(c: CareerMatch | undefined) {
       if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball: a ball off the table is spotted again (run.ts step: a foul)
       if (hand) handCue(t.B, 'any');
       t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on) };
-      setSay(play.rule === 'count' ? (got > 1 ? 'Foul: two on the count. Ball in hand.' : '') : got ? `${got > rec.pots.length ? 'Triple! ' : ''}+${got}` : r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '');
+      setSay(play.rule === 'count' ? (got > 1 ? 'Foul: two on the count. Ball in hand.' : '') : play.rule === 'ghost' ? (rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.') : got ? `${got > rec.pots.length ? 'Triple! ' : ''}+${got}` : r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '');
     }
     show(r);
     if (r.done) finish(r); else c.save({ score: [0, 0], table: { seed, shots: r.shots, score: r.score, lives: r.lives } });
-    return sets && !r.done ? table(seed, r.shots) : undefined; // shortcut: the next set shot goes on as the last one rests; add a beat if QA finds it abrupt
+    return r.done ? undefined : sets ? table(seed, r.shots) : rackOver ? table(seed) : undefined; // shortcut: the next set shot goes on as the last one rests; add a beat if QA finds it abrupt
   };
   // What the HUD shows (StageHud.tsx): the plate's line under the name, the score's word, the lives (none: no chip), and
-  // the shots chip: the shots played, or for a count and set shots the shots left.
-  const n = sets?.length ?? 0, first = play.targets[0], count = play.rule === 'count';
-  const hud = { sub: count ? `${first} shots or fewer` : sets ? `Make ${first} of ${n}` : `Reach ${first}`, unit: count ? 'shots' : sets ? 'made' : 'points', lives: play.lives ?? 0,
-    shots: count ? [Math.max(0, first - now.score), 'left'] as const : sets ? [n - now.shots, 'left'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const };
+  // the shots chip: the shots played, or for a count and set shots the shots left, for The Ghost the racks to play.
+  const n = sets?.length ?? 0, first = play.targets[0], count = play.rule === 'count', racks = play.rule === 'ghost' ? Math.max(1, play.table.racks! - now.rack!) : 0;
+  const hud = { sub: count ? `${first} shots or fewer` : sets ? `Make ${first} of ${n}` : `Reach ${first}`, unit: count ? 'shots' : sets ? 'made' : play.rule === 'ghost' ? 'balls' : 'points', lives: play.lives ?? 0,
+    shots: count ? [Math.max(0, first - now.score), 'left'] as const : sets ? [n - now.shots, 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const };
   return {
     play, st, run: now, say, over, loop, table, shot, hud,
     // A strike: the try's seed, its shots with this one, and the score and lives before it are saved.
