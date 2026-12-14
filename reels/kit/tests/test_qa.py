@@ -153,6 +153,12 @@ def test_15_frame0(base, synth):
     assert 'on 3 lines (max 2)' in fails(Q.c15, Q.Ctx(reel_of(synth, hook=['Five', 'balls,', 'one turn.'])))   # P6: a short hook on <= 2 lines
 
 
+def test_15_hook_on_the_felt(synth):
+    """3.1: the hook is chalk on the felt (x 108-780); the old default centre x 300 put "4 balls." on the left rail"""
+    assert 'off the felt' in fails(Q.c15, Q.Ctx(spec_with(synth, hook={'lines': ['4 balls.', '1 turn.'], 'at': [300, 540], 'open': 'wide'})))
+    assert Q.c15(Q.Ctx(reel_of(synth, hook=['4 balls.', '1 turn.'])))[0] == 'PASS'   # the template's default place
+
+
 def test_15_quiz_aim_dwell(tmp_path):
     """P6: the quiz pre-roll dwells the same time (+-3 f) on every option, read from the take spec's aims"""
     p = str(tmp_path / 'A'); tk = types.SimpleNamespace(mp4=p + '.mp4')

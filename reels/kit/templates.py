@@ -3,7 +3,7 @@
 spec. Any top-level key the spec sets beside "params" replaces the template's value (shots by id: only the keys given).
 Music is a parameter: any audio file (a path, or a name under RUNOUT_MUSIC) with bpm and in from `kit beats`."""
 import copy
-from .tokens import CREEP_PLAYED, CREEP_QUIZ, RAMP_AT, RAMP_RATE, STAGGER_WORDS
+from .tokens import CREEP_PLAYED, CREEP_QUIZ, HOOK_AT, RAMP_AT, RAMP_RATE, STAGGER_WORDS
 
 MUSIC = {'file': None, 'bpm': None, 'in': 0.0, 'beat_locked': True}
 END_LINES = ['Play free: runout.win/play', 'Also on the App Store']
@@ -66,7 +66,7 @@ def runout(p, stem):
         sfx.append([f'b{lp + 3:g}', 'tap', 1.0])
     slab.append({'at': f'b{END - 1:g}-1f', 'in': 'out'})
     hook = p['hook'] or [f'{n} balls.', '1 turn.']
-    return dict(series='runout', takes={s['take']: f'takes/{s["take"]}' for s in sh}, music=p['music'], hook={'lines': hook, 'at': [300, 540], 'open': 'wide'},
+    return dict(series='runout', takes={s['take']: f'takes/{s["take"]}' for s in sh}, music=p['music'], hook={'lines': hook, 'at': list(HOOK_AT), 'open': 'wide'},
                 shots=shots, slab=slab, marks=marks, caps=[], vo=None, sfx=sfx, end={'lines': p['end_lines']},
                 cover={'shot': f's{n}', 'at': f'pocket:{sh[-1]["ball"]}-1f', 'hook': p['cover_hook'] or ' '.join(hook)})
 
@@ -90,7 +90,7 @@ def quiz(p, stem):
         marks.append(m)
     caps = [[f'b{5 + j}', f'b{6 + j}', [[str(3 - j), 'w']], {'tick': True}] for j in range(3)] if p['countdown'] else []
     return dict(series=p['series'], episode=p['episode'], takes={a['take']: f'takes/{a["take"]}', t['take']: f'takes/{t["take"]}'},
-                music=p['music'], hook={'lines': p['question'], 'at': [300, 540], 'open': 'wide'}, shots=shots, slab=slab, marks=marks,
+                music=p['music'], hook={'lines': p['question'], 'at': list(HOOK_AT), 'open': 'wide'}, shots=shots, slab=slab, marks=marks,
                 caps=caps, vo=p['vo'], sfx=[], end={'lines': p['end_lines']},
                 cover={'shot': 'A', 'at': f'pocket:{a["ball"]}-1f', 'hook': p['cover_hook'] or ' '.join(p['question'])})
 
@@ -107,7 +107,7 @@ def tip(p, stem):
             {'at': f'A.pocket:{x["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': x['h'], 'sub': x.get('sub', ''), 'reserve_sub': bool(p['count'])}}]
     if p['count']: slab.append({'at': f'A.pocket:{x["ball"]}+48f', 'in': 'swap', 'face': {'kind': 'answer', 'h': x['h'], 'sub': p['count'], 'sub_style': 'count'}})
     return dict(series=p['series'], episode=p['episode'], takes={m['take']: f'takes/{m["take"]}', x['take']: f'takes/{x["take"]}'},
-                music=p['music'], hook={'lines': p['hook'], 'at': [300, 540], 'open': 'wide'}, shots=shots, slab=slab, marks=list(p['aids']),
+                music=p['music'], hook={'lines': p['hook'], 'at': list(HOOK_AT), 'open': 'wide'}, shots=shots, slab=slab, marks=list(p['aids']),
                 caps=[], vo=p['vo'], sfx=[], end={'lines': p['end_lines']},
                 cover={'shot': 'A', 'at': f'pocket:{x["ball"]}-1f', 'hook': p['cover_hook'] or ' '.join(p['hook'])})
 

@@ -29,6 +29,6 @@ def test_close_pull_hook_passes(synth, tmp_path):
     sp0, w, o = synth; base = json.load(open(os.path.join(sp0, 'reel.json')))
     sp = str(tmp_path / 'spec'); os.makedirs(sp)
     spec = {'kit': 1, 'stem': 'hook', 'template': 'hook', 'params': {'base': 'runout', 'base_params': base['params'],
-            'hook': {'kind': 'question', 'text': ['Three pots.', 'One turn.'], 'open': 'close_pull', 'at': [300, 400]}}}
+            'hook': {'kind': 'question', 'text': ['Three pots.', 'One turn.'], 'open': 'close_pull', 'at': [444, 400]}}}
     json.dump(spec, open(os.path.join(sp, 'reel.json'), 'w'))
     assert not render_qa(sp, w, str(tmp_path / 'out'))

@@ -13,7 +13,7 @@ from .motion import bf, read_time
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
 from .take import lag, judder, duplicates
-from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
+from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_RAMP, LOGO, END_SHARE,
@@ -364,6 +364,7 @@ def c15(c):
         if len(rows) > most: bad.append(f'hook of {nw} words on {len(rows)} lines (max {most})')
         for bx in boxes:
             if bx[1] < TEXT_Y[0] or bx[3] > TEXT_Y[1]: bad.append(f'hook box {[round(v) for v in bx]} outside y 270-1500')
+            if bx[0] < FELT[0] or bx[2] > FELT[2]: bad.append(f'hook box {[round(v) for v in bx]} off the felt (x {FELT[0]}-{FELT[2]})')
         ex = r.hook_exit if r.hook_exit is not None else r.END
         for f in range(0, min(ex, r.END), 2):
             k, tf = tl.take_at(f); c_ = c.cam(f)

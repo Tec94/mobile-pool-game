@@ -6,7 +6,7 @@ import numpy as np
 import cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 from .motion import spring, E_OUT, clamp01
-from .tokens import (ASSETS, FONTS, W, H, FPS, GROUND, CHALK, BLUE, INK, CUE, RED, SERIES, BALL_COLOUR, SLAB, hexrgb,
+from .tokens import (ASSETS, HOOK_AT, FONTS, W, H, FPS, GROUND, CHALK, BLUE, INK, CUE, RED, SERIES, BALL_COLOUR, SLAB, hexrgb,
                      S_POP, S_LAND, SLAM_JOLT, FLIP_HALF, HOOK_EXIT, HOOK_RISE, RING_LEN, STRIKE_LEN, STRUCK_DIM, STRUCK_OP,
                      CAP_IN, CAP_OUT, TRAIL_TAIL, TRAIL_HOLD, LINE_DRAW, ANSWER_DRAW, BLOCKED_DRAW, BALL_R,
                      END_REST, STAGGER_LETTERS, STAGGER_LINES, SLAM_DROP)
@@ -365,7 +365,7 @@ def hook_size(lines, floor=96):
 
 def hook_layout(hook):
     lines = hook['lines']; floor = 96 if len(' '.join(lines).split()) <= 4 else 72
-    sz = hook.get('size') or hook_size(lines, floor); x, y = hook.get('at', [300, 540]); lh = round(sz * 1.2)
+    sz = hook.get('size') or hook_size(lines, floor); x, y = hook.get('at', HOOK_AT); lh = round(sz * 1.2)
     base = [y + (j - (len(lines) - 1) / 2) * lh + 0.36 * sz for j in range(len(lines))]
     boxes = []
     for l, b in zip(lines, base):

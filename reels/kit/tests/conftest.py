@@ -72,7 +72,7 @@ def contact_of(cue, obj, hole):
 
 def make_chain(d, skip=None):
     """3 chained takes (each starts on the last one's final layout): pots on b2.5, b6.5, b11 after a long aim"""
-    shots = [('1', (1.0, 0.3), 4), ('2', (1.5, 0.3), 4), ('3', (1.4, 0.85), 5)]
+    shots = [('1', (1.0, 0.3), 4), ('2', (1.45, 0.3), 4), ('3', (1.4, 0.85), 5)]
     cue = (1.0, 0.75); others = {b: q for b, q, _ in shots}; out = []
     for k, (b, q, pk) in enumerate(shots):
         others.pop(b); c = contact_of(cue, q, HOLES[pk]); hero = k == 2

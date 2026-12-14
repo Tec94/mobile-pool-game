@@ -16,6 +16,7 @@ TYPE_FLOOR = 42
 TEXT_Y = (270, 1500)
 # standard 360x640 take at camera scale 1: world px
 FELT = (108, 252, 780, 1596)
+HOOK_AT = [(FELT[0] + FELT[2]) // 2, 540]   # the hook's centre: the middle of the felt (3.1: chalk on the felt)
 BALL_R = 17.2
 BALL_RM = 0.028575                         # ball radius, table metres
 HOLES = [(-0.03, -0.03), (2.2652, -0.03), (-0.03, 1.1476), (2.2652, 1.1476), (1.1176, -0.065), (1.1176, 1.1826)]
