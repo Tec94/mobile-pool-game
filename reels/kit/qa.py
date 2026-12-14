@@ -8,8 +8,8 @@ import numpy as np
 import cv2
 from PIL import Image
 from . import sound as S
-from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C
-from .motion import bf, read_time, clamp01
+from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C, follows
+from .motion import bf, read_time, clamp01, E_OUT
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
 from .take import lag, judder, duplicates
@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -75,6 +75,7 @@ class Ctx:
                         reg &= (xx - o[0]) ** 2 + (yy - o[1]) ** 2 > rr * rr
                     reg[SLAB[1] - 70:SLAB[3] + 20, SLAB[0] - 40:SLAB[2] + 40] = False   # a flipping slab is up to ~37 px wider in perspective
                     for bx in self.hook_boxes(f): reg[int(bx[1]) - 12:int(bx[3]) + 12, int(bx[0]) - 12:int(bx[2]) + 12] = False
+                    reg &= ~ring_band(c, tl, f, yy, xx)
                     sv = int((reg & (np.abs(a.astype(np.int16) - gnd).max(2) > 6)).sum())
             elif f == r.END: end_img = a.copy()
             red_near.append(rn); red_frac.append(rf); sliver.append(sv); f += 1
@@ -364,10 +365,30 @@ def c14(c):
 
 
 def aim_dwells(tk):
-    """frames the pre-roll aim holds still on each option: the runs of equal angle in the take spec's `aims` keys"""
+    """frames the pre-roll aim dwells on each option: the key segments of the take spec's `aims` that move <= AIM_HOVER deg
+    (a live dwell hovers on the option, so no hook frame is a copy)"""
     sp = tk.mp4[:-4] + '.spec.json'
     aims = json.load(open(sp)).get('aims') if os.path.exists(sp) else None
-    return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if a[1] == b[1]] if aims else []
+    return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if abs(b[1] - a[1]) <= AIM_HOVER] if aims else []
+
+
+def ghost_ratio(g, g_next):
+    """detail (Laplacian energy) of a cut frame against the frame after it, at 540x960, rows 280-750 (screen y 560-1500,
+    under the slab): a double exposure of two framings keeps about half the detail of one sharp frame"""
+    hf = lambda x: float((cv2.Laplacian(np.asarray(x, np.float32)[280:750], cv2.CV_32F) ** 2).mean())
+    return hf(g) / max(hf(g_next), 1e-6)
+
+
+def ring_band(c, tl, f, yy, xx):
+    """screen px of the kit's pot rings at f (P5: radius 30 + 60 E-out(u), 12 px wide, 9 f): the ring is drawn over the
+    world masks, so a ring by a pocket next to a mask is not an app UI sliver"""
+    band = np.zeros(yy.shape, bool)
+    for P, k, e in tl.pots():
+        P = round(P)
+        if not P <= f < P + RING_LEN: continue
+        q = to_screen(c, tl.shots[k].take.hole(e['pocket'])); r = 30 + 60 * E_OUT((f - P) / RING_LEN)
+        band |= np.abs(np.hypot(xx - q[0], yy - q[1]) - r) <= 6 + 4      # half the stroke + antialiasing
+    return band
 
 
 def masked(c, yy, xx):
@@ -555,7 +576,7 @@ def timeline_rules(c):
     starts = [(f'slab {e["in"]}', e['at']) for e in S_.get('slab', [])] + [(f'mark {m["type"]}', m.get('t0', 'f0')) for m in S_.get('marks', [])]
     starts += [(f'caption {cap[2]}', cap[0]) for cap in S_.get('caps', [])]
     for s in tl.shots:
-        starts += [(f'{s.id} cut', s.d['cut']['at'])] + ([(f'{s.id} follow', s.d['follow'].get('at', 'strike+3f'))] if s.d.get('follow') else [])
+        starts += [(f'{s.id} cut', s.d['cut']['at'])] + [(f'{s.id} follow', fo.get('at', 'strike+3f')) for fo in follows(s.d)]
         starts += [(f'{s.id} pull-out', s.d['pull_out'])] if s.d.get('pull_out') else []
     bad += [f'{what} at {x!r} has no cause (a beat or a take event)' for what, x in starts if not caused(x)]
     return bad
@@ -606,8 +627,8 @@ def c22(c):
     for bx in (hook_layout(r.hook)[3] if r.hook else []):
         if not _zone_ok(bx): bad.append(f'hook box {[round(v) for v in bx]}')
     for cap in r.caps:
-        w = cap_width(cap['parts']); x, y = cap['at']
-        if not _zone_ok((x - w / 2, y - 40, x + w / 2, y + 40)): bad.append(f'caption {cap["parts"]}')
+        w = cap_width(cap['parts'], cap['size']); x, y = cap['at']; hh = 40 * cap['size'] / 63
+        if not _zone_ok((x - w / 2, y - hh, x + w / 2, y + hh)): bad.append(f'caption {cap["parts"]}')
     for m in r.marks.m:
         if m['type'] not in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'): continue
         for f in range(m['t0'], min(m['t1'], r.END, int(cam.dive[0]) if cam.dive else r.END), 3):
@@ -620,7 +641,7 @@ def c22(c):
     for P, k, e in tl.pots():
         s = tl.shots[k]; st = tl.frame('strike', k); tk = s.take
         bb = [x for x in tk.events if x['t'] == 'bb' and int(e['a']) in (x.get('a'), x.get('b'))]
-        fo = tl.frame(s.d['follow'].get('at', 'strike+3f'), k) + CAM_SETTLE if s.d.get('follow') else None
+        fo = tl.frame(follows(s.d)[0].get('at', 'strike+3f'), k) + CAM_SETTLE if follows(s.d) else None
         for f in range(max(s.start, math.floor(st - 12)), min(s.cut, math.ceil(P + 9) + 1, dive)):
             if any(a <= f < b for a, b in moving): continue
             cc = cam.base(f); q = tk.ball_at(str(e['a']), s.tf(f))
@@ -638,13 +659,21 @@ def c23(c):
     if r.hook and hook_layout(r.hook)[0] < TYPE_FLOOR: bad.append('hook type under 42 px')
     for m in r.marks.m:
         if m['type'] in ('letter', 'text') and m.get('size', 129) * c.cam(m['t0'])[0] < TYPE_FLOOR: bad.append(f'mark {m["text"]!r} under 42 px')
-    for (f, kind, fc), nx in zip(r.slab.e, r.slab.e[1:] + [(r.END, 'end', None)]):
+    ents = r.slab.e + [(r.END, 'end', None)]
+    for k, (f, kind, fc) in enumerate(r.slab.e):
         if fc is None or kind == 'out': continue
+        nx = ents[k + 1]; tail = 1 if nx[1] == 'out' else 0      # an exit starts flat (0 deg) on its own frame
+        if fc.sub and (kind == 'swap' or nx[1] == 'swap'):       # a sub-line next to a swap is read on its own, from its own frame
+            sn = read_time(fc.sub) * FPS
+            if nx[0] - f + tail < sn - 1e-6: bad.append(f'slab sub {fc.sub!r} up {nx[0] - f + tail} f < {sn:.0f}')
+        if nx[1] == 'swap': continue                             # the tag and headline are read with the swapped face
+        j = k
+        while ents[j][1] == 'swap': j -= 1                       # a swap keeps the tag and headline: they have been up since the flip
         need = max(1.6, read_time(' '.join(x for x in (fc.tag, fc.h, fc.sub) if x))) * FPS
-        up = nx[0] - f + (1 if nx[1] == 'out' else 0)            # an exit starts flat (0 deg) on its own frame
+        up = nx[0] - ents[j][0] + tail
         if up < need - 1e-6: bad.append(f'slab "{fc.h}" up {up} f < {need:.0f}')
     for cap in r.caps:                                   # P9: one line, <= 4 words, <= 372 px, up for its read time
-        txt = ''.join(p[0] for p in cap['parts']); w = cap_width(cap['parts'])
+        txt = ''.join(p[0] for p in cap['parts']); w = cap_width(cap['parts'], cap['size'])
         if len(txt.split()) > 4 or w > 372: bad.append(f'caption {txt!r}: {len(txt.split())} words, {w:.0f} px (max 4, 372)')
         if not cap['tick'] and cap['t1'] - cap['t0'] - CAP_IN < read_time(txt) * FPS - 1e-6:   # a countdown digit is a beat clock, not a read
             bad.append(f'caption {txt!r} at rest {cap["t1"] - cap["t0"] - CAP_IN} f < {read_time(txt) * FPS:.0f}')
@@ -731,6 +760,37 @@ def c30(c):
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or 'cover per the brand kit'
 
 
+def c31(c):
+    """3.4 first payoff per series: runout first pot, quiz answer pot, tip first strike and fix (last shot) pot"""
+    tl, t, lim = c.tl, c.template, FIRST_PAYOFF.get(c.template)
+    if lim is None: return 'PASS', f'no first-payoff row for {t}'
+    pots = tl.pots(); s = lambda f: f / FPS
+    if t == 'quiz':
+        k = next((j for j, sh in enumerate(tl.shots) if sh.d.get('answer')), 0); P = [f for f, kk, e in pots if kk == k]
+        got = [('answer pot', s(P[0]) if P else None, lim)]
+    elif t == 'tip':
+        P = [f for f, kk, e in pots if kk == len(tl.shots) - 1]
+        got = [('first strike', s(tl.frame('strike', 0)), lim[0]), ('fix pot', s(P[0]) if P else None, lim[1])]
+    else: got = [('first pot', s(min(f for f, _, _ in pots)) if pots else None, lim)]
+    bad = [f'{n} {"missing" if v is None else f"{v:.2f} s"} > {m} s' for n, v, m in got if v is None or v > m + 1e-6]
+    return ('FAIL' if bad else 'PASS'), '; '.join(bad) or ', '.join(f'{n} {v:.2f} s <= {m} s' for n, v, m in got)
+
+
+def c32(c):
+    """cut frames: no camera blur sub-frame crosses a cut, and no cut frame is a double exposure (detail >= 0.8 of the next frame)"""
+    tl, cam, bad, note = c.tl, c.cam, [], []
+    for s in tl.shots[1:]:
+        C = s.start
+        for f in (C - 1, C):
+            if any((f < C) != (f + o < C) for o in cam.samples(f)): bad.append(f'blur at f{f} samples across the cut at f{C}')
+        if not c.static and C + 1 < c.r.END:
+            q = ghost_ratio(c.frames['G'][C], c.frames['G'][C + 1])
+            if q < 0.8: bad.append(f'f{C} keeps {q:.2f} of the next frame\'s detail (a double exposure)')
+            a, b = cam.base(C - 1), cam.base(C)
+            if math.dist(a[1:], b[1:]) * b[0] > BEAT_SAME_PX or abs(b[0] / a[0] - 1) > BEAT_SAME_DS: note.append(f'camera changes at the {s.id} cut f{C}')
+    return ('FAIL' if bad else 'PASS'), '; '.join(bad + note) or 'cut frames sharp, camera identical across each cut'
+
+
 CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', False, c3), (4, 'A/V sync, sound', False, c4),
           (5, 'A/V sync, picture', False, c5), (6, 'Pots on beats', True, c6), (7, 'Beat grid', False, c7), (8, 'VO over music', False, c8),
           (9, 'Sound in words', False, c9), (10, 'VO edges and pace', True, c10), (11, 'No stub VO', False, c11), (12, 'Close', False, c12),
@@ -738,7 +798,8 @@ CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', Fal
           (17, 'Duplicate frame in motion', False, c17), (18, 'Capture judder', False, c18), (19, 'Ball jump across cuts', True, c19),
           (20, 'Cut causes', True, c20), (21, 'Camera', True, c21), (22, 'Safe zones', True, c22), (23, 'Type and read time', True, c23),
           (24, 'Mask slivers', False, c24), (25, 'App UI leaks', True, c25), (26, 'Slab motion', True, c26), (27, 'End card', False, c27),
-          (28, 'Flashing', False, c28), (29, 'Black or blank', False, c29), (30, 'Cover', False, c30)]
+          (28, 'Flashing', False, c28), (29, 'Black or blank', False, c29), (30, 'Cover', False, c30),
+          (31, 'First payoff', True, c31), (32, 'Cut frames', True, c32)]
 
 
 def run(reel, od=None, final=False, only=None):

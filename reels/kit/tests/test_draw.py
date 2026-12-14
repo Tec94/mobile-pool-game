@@ -8,7 +8,7 @@ from reels.kit.camera import WIDE_C, to_screen
 from reels.kit.motion import E_OUT
 from reels.kit.take import Take
 from reels.kit.timeline import Timeline
-from reels.kit.tokens import W, H, SLAB, BALL_R, INK, CHALK, hexrgb, BALL_COLOUR, GROUND
+from reels.kit.tokens import W, H, SLAB, BALL_R, INK, CHALK, CUE, hexrgb, BALL_COLOUR, GROUND
 from conftest import make_take
 
 
@@ -102,3 +102,62 @@ def test_end_card():
     a = end_card(END + 26, END); assert np.array_equal(a, end_card(END + 61, END))
     assert np.abs(end_card(END, END) - GROUND).max() > 50                                     # not blank on END
     assert all(b[3] <= 1500 for _, b in end_boxes())
+
+
+def test_face_and_band_badge():
+    """a badge puts a cue disc with ink text where the series ball was, on the slab face and on the cover band"""
+    from reels.kit.cover import band
+    h = SLAB[3] - SLAB[1]; ring = lambda a, cx, cy, r: a[round(cy), cx + r, :3].astype(int)
+    plain = np.asarray(Face({'kind': 'series', 'h': 'Call it.'}, series='call', ep=20).img)
+    badge = np.asarray(Face({'kind': 'series', 'h': 'Call it.', 'badge': '?'}, series='call', ep=20).img)
+    assert np.abs(ring(badge, 96, h / 2, 52) - CUE).max() <= 3 and np.abs(ring(plain, 96, h / 2, 52) - CUE).max() > 30
+    disc = badge[round(h / 2) - 40:round(h / 2) + 40, 56:136, :3].reshape(-1, 3).astype(int)
+    assert (np.abs(disc - INK).max(1) <= 20).sum() > 200                                  # the "?" in ink
+    b0, _ = band('call', 20); b1, _ = band('call', 20, 'C')
+    assert np.abs(b1[125, 114 + 70, :3].astype(int) - CUE).max() <= 3 and np.abs(b0[125, 114 + 70, :3].astype(int) - CUE).max() > 30
+
+
+def test_countdown_size_and_place():
+    """Pilot 1 review: the countdown digits sat beside balls numbered 3, 2, 1. A caption takes "at" and "size"; the quiz
+    template passes countdown_at / countdown_size to all three digits"""
+    from reels.kit.draw import draw_cap
+    from reels.kit.templates import expand
+    def box(size, at):
+        out = np.zeros((H, W, 3), np.float32); draw_cap(out, dict(t0=0, t1=30, parts=[['3', 'w']], at=at, size=size), 20)
+        ys, xs = np.nonzero(out.max(2) > 0.3); return xs.min(), xs.max(), ys.min(), ys.max()
+    a, b = box(63, (516, 1056)), box(150, (720, 1340))
+    assert (b[1] - b[0]) > 2 * (a[1] - a[0]) and abs((b[0] + b[1]) / 2 - 720) < 12 and abs((b[2] + b[3]) / 2 - 1340) < 30
+    assert cap_width([['3', 'w']], 150) > 2 * cap_width([['3', 'w']])
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {'countdown_at': [720, 1340], 'countdown_size': 150}})
+    assert [c[3] for c in x['caps']] == [{'tick': True, 'at': [720, 1340], 'size': 150}] * 3
+
+
+def test_trap_letter_turns_red(monkeypatch):
+    """Pilot 1 review: the trap's letter left at b16 and the trap was hard to read. With trap_at the letter dims on the
+    answer pot like the other wrong options, then comes back red at full opacity on the trap's trouble frame."""
+    from reels.kit.templates import expand
+    from reels.kit.tokens import RED
+    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)
+    m = {'type': 'letter', 'text': 'B', 't0': 0, 't1': 99, 'xy': (540, 900), 'dim_at': 10, 'trap_at': 40}
+    def px(f):
+        out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, f, WIDE_C, []); return out[out.max(2) > 1].max(0)
+    lit, dim, red = px(5), px(30), px(45)
+    assert dim.max() < 0.7 * lit.max() and np.abs(red - np.array(RED, np.float32)).max() < 3 and red[0] > red[2] + 60
+    opts = [{'type': 'letter', 'text': L, 'at': {'ball': b}} for L, b in (('A', 2), ('B', 3), ('C', 1))]
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {'options': opts, 'answer': {'take': 'A', 'ball': 1, 'option': 2, 'h': 'C.'},
+                                                            'trap': {'take': 'T', 'event': 'bb:8', 'beat': 18, 'h': 'B clips the 8.', 'option': 1,
+                                                                     'tease': 'Picked B?', 'tease_sub': 'It looks straight…'}}})
+    lt = [m for m in x['marks'] if m['type'] == 'letter']; b = lt[1]
+    assert (b['t1'], b['trap_at'], b['dim_at']) == ('b24', 'T.bb:8', 'A.pocket:1') and lt[0]['t1'] == 'b16'
+
+
+def test_red_blocked_mark_and_countdown_exit(monkeypatch):
+    """Pilot 1 d2 review: the white blocked mark read as a kink in the trail (red matches the trap letter), and the
+    countdown "1" was still up at the strike while the answer was the 1-ball"""
+    from reels.kit.templates import expand
+    from reels.kit.tokens import RED
+    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)
+    m = {'type': 'blocked', 't0': 0, 't1': 99, 'pts': [(300, 1200), (540, 900)], 'isball': [False, False], 'blk': (560, 880), 'color': 'red'}
+    out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 20, WIDE_C, [])
+    px = out[out.max(2) > 1]; assert len(px) and np.abs(px.max(0) - np.array(RED, np.float32)).max() < 3
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {}}); assert [c[1] for c in x['caps']] == ['b6', 'b7', 'b8-6f']

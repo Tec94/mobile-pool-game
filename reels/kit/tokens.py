@@ -81,6 +81,7 @@ RAMP_AT, RAMP_RATE = 8, 3
 RATE_LIMITS = (0.95, 1.05)
 # capture lag: picture lags the sidecar stamp (frames); `kit lag` writes measured values into the sidecar
 LAG = {'strike': 1, 'bb': 3, 'rail': 3, 'pocket': 3, 'off': 3, 'land': 3}
+FIRST_PAYOFF = {'runout': 1.6, 'quiz': 6.5, 'tip': (3.5, 12.0)}   # 3.4: s to the first pot / answer pot / (first strike, fix pot)
 SERIES_LEN = {'runout': (10, 18), 'quiz': (14, 20), 'tip': (16, 22)}
 END_SHARE = {'runout': 0.25, 'quiz': 0.15, 'tip': 0.13}
 BANNED = ['download', 'chinese masters', 'iphone', 'online', 'multiplayer']   # plus any price (qa: PRICE_RE)
@@ -95,7 +96,10 @@ CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK = 0.25, 0.55, 0.55, 0.7
 THIN_CLICK, THIN_OTHER = 0.025, 0.06
 POCKET_DUCK, POCKET_DUCK_LEN = 0.6, 0.35
 MUSIC_UNDER_POCKET_DB = 4.5
-FLIP_UNDER_POCKET_DB = 12          # a flip tick on a pot peaks >= 12 dB under that pot's pocket drop
+AIM_HOVER = 1.0                 # deg: a quiz option dwell may drift this far on its option (a live hover, not a frozen frame)
+POCKET_FLOOR_DB = -9.0          # no-VO mix: the quietest a pot may peak (a slow drop's app sample is ~-23 dB and took the bed down with it)
+SCRATCH_UNDER_POCKET_DB = 6       # a chalk scratch peaks >= 6 dB under the loudest pocket drop
+FLIP_UNDER_POCKET_DB = 12          # a flip tick peaks >= 12 dB under the pocket drop of its pot, or of the loudest pot
 LUFS, LUFS_TOL, TP_MAX, TP_TARGET = -14.0, 1.0, -1.0, -1.2
 VO_OVER_MUSIC, VO_OVER_SFX = 8.0, 12.0
 WORD_PAD = 0.05                         # s: a click, rail or tick this close to a word is ducked and checked like one inside it

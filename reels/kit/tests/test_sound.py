@@ -64,6 +64,28 @@ def test_flip_tick_under_its_pocket_and_pocket_floor(take_dir):
     assert len(pk) == 2 and pk[0] == pytest.approx(pk[1]) and fl and 20 * np.log10(pk[1] / fl[0]['peak']) >= 12 - 1e-6
 
 
+def test_flip_tick_on_no_pot_under_the_loudest_pocket(take_dir):
+    """Pilot 1 review: the tease and trap flips (on a beat and a kiss, no pot) peaked ~1 dB under the pocket"""
+    r = make_reel(take_dir)
+    r = Reel(dict(r.S, slab=r.S['slab'] + [{'at': 'b4', 'in': 'flip', 'face': {'ball': 1, 'tag': '2 OF 2', 'h': 'Two.'}}]), work=str(take_dir))
+    mx = S.Mix(r, with_music=False); top = max(p['peak'] for p in mx.placed if p['kind'] == 'pocket')
+    pots = [p['f'] for p in mx.placed if p['kind'] == 'pocket']; fl = [p for p in mx.placed if p['kind'] == 'flip' and min(abs(p['f'] - q) for q in pots) > 15]
+    assert fl and all(20 * np.log10(top / p['peak']) >= 12 - 1e-6 for p in fl)
+
+
+def test_quiet_pots_are_floored_in_a_no_vo_mix(take_dir):
+    """Pilot 1: a slow drop (app pocket ~-23 dB) set the no-VO bed 4.5 dB under it, the music sat ~20 dB under the slam
+    and the master could not reach -14 LUFS; every pocket is raised to POCKET_FLOOR_DB at least, the bed follows"""
+    r = make_reel(take_dir)
+    for n in ('t1', 't2'):
+        p = os.path.join(take_dir, f'{n}.json'); tk = json.load(open(p))
+        for e in tk['ev']:
+            if e['t'] == 'snd' and e['k'] == 'pocket': e['gain'] = 0.02
+        json.dump(tk, open(p, 'w'))
+    mx = S.Mix(Reel(r.S, work=str(take_dir)), with_music=False); pk = [p['peak'] for p in mx.placed if p['kind'] == 'pocket']
+    assert len(pk) == 2 and min(pk) == pytest.approx(10 ** (S.POCKET_FLOOR_DB / 20))
+
+
 def test_beats_on_a_click_track():
     bpm, first, n = 112.30, 0.211, 30 * SR; y = np.zeros(n); p = 60 / bpm
     for j in range(int((30 - first) / p)):
@@ -136,3 +158,13 @@ def test_master_on_pink_noise(tmp_path):
     X[1:] /= np.sqrt(f[1:]); X[0] = 0; pink = np.fft.irfft(X, len(w)); pink *= 0.3 / np.abs(pink).max()
     I, TP, _ = S.master(np.stack([pink, pink], 1), str(tmp_path / 'm.m4a'))
     assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
+
+
+def test_chalk_scratch_under_the_pocket(take_dir):
+    """Pilot 1 d2: the answer line's scratch peaked 0.449, 5 f after a 0.355 pocket drop. A scratch peaks at its gain and
+    >= 6 dB under the loudest pocket"""
+    assert np.abs(S.scratch(0.2, 0.35)).max() == pytest.approx(0.35)
+    r = make_reel(take_dir)
+    r = Reel(dict(r.S, marks=[{'type': 'line', 'pts': [[300, 900], [700, 1200]], 't0': 'b4'}]), work=str(take_dir))
+    mx = S.Mix(r, with_music=False); top = max(p['peak'] for p in mx.placed if p['kind'] == 'pocket')
+    sc = [p for p in mx.placed if p['kind'] == 'scratch']; assert sc and all(20 * np.log10(top / p['peak']) >= 6 - 1e-6 for p in sc)

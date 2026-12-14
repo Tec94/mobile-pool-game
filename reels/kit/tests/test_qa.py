@@ -216,6 +216,19 @@ def test_24_bottom_hud_is_checked():
     assert reg[int(y2 + MASK_RAMP + 9):, :400].all() and not reg[int(y2) - 40:int(y2), :400].any()
 
 
+def test_24_pot_ring_is_not_a_sliver():
+    """Pilot 1: the blue ring of a pot in the right side pocket spreads over the power-bar mask for a few frames; QA 24
+    leaves the ring's band out (it is kit chalk, not app UI) and keeps the rest of the mask"""
+    from types import SimpleNamespace
+    from reels.kit.tokens import W, H
+    hole = (819.0, 924.0); tk = SimpleNamespace(hole=lambda k: hole)
+    tl = SimpleNamespace(pots=lambda: [(100.0, 0, {'pocket': 4})], shots=[SimpleNamespace(take=tk)])
+    c = np.array([1.0, W / 2, H / 2]); yy, xx = np.mgrid[0:H, 0:W]
+    b = Q.ring_band(c, tl, 104, yy, xx); r = 30 + 60 * Q.E_OUT(4 / 9)
+    assert b[924, int(819 + r)] and b[int(924 - r), 819] and not b[924, 819] and not b[924, int(819 + r + 20)]
+    assert not Q.ring_band(c, tl, 109, yy, xx).any() and not Q.ring_band(c, tl, 99, yy, xx).any()
+
+
 def test_19_mask_edge_is_not_a_cut_pop():
     """the bottom mask edge sweeps ~70 px a frame in a whip zoom: QA 19 counts only px outside both frames' masks"""
     from types import SimpleNamespace
@@ -244,6 +257,8 @@ def test_15_quiz_aim_dwell(tmp_path):
     assert Q.aim_dwells(tk) == [12, 12, 12]
     json.dump({'aims': [[0, 80], [0.4, 80], [0.5, 100], [1.2, 100]]}, open(p + '.spec.json', 'w'))
     dw = Q.aim_dwells(tk); assert dw == [12, 21] and max(dw) - min(dw) > 6
+    json.dump({'aims': [[0, 79.7], [0.4, 80.3], [0.5, 100], [0.9, 99.6], [1.0, 120], [1.4, 120.5]]}, open(p + '.spec.json', 'w'))
+    assert Q.aim_dwells(tk) == [12, 12, 12]                                  # a hover of <= 1 deg is a dwell
 
 
 def test_15_quiz_without_aims_warns(tmp_path):
@@ -255,9 +270,52 @@ def test_15_quiz_without_aims_warns(tmp_path):
     st, note = Q.c15(Q.Ctx(reel())); assert st == 'WARN' and 'no-spoiler check did not run' in note, note
 
 
+def test_23_count_swap_reads_with_the_trap_face(tmp_path):
+    """Q6-Q7: the count swaps in under the trap headline one beat after the flip; the read time runs from the flip to the
+    end over every word of the swapped face, not per entry (the template's own b20 flip and b21 swap failed at 18 f)"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    reel = lambda count: Reel(expand(dict(spec, params=dict(spec['params'], count=count))), sp, w)
+    st, note = Q.c23(Q.Ctx(reel('Pro: 0 OF 500')))
+    assert 'Too thin' not in note, note                       # 8 words: 69 f, up 72 f from the flip
+    assert 'up 72 f < ' in fails(Q.c23, Q.Ctx(reel('Pro aim: 0 of 500 lines go in')))   # 12 words: 3.3 s
+
+
+def test_23_swap_sub_lines_read_from_their_own_frames(tmp_path):
+    """Pilot 1 review: the count line is timed from its swap, and a sub-line swapped away needs its own read time first"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    p = spec['params']; reel = lambda **k: Reel(expand(dict(spec, params=dict(p, **k))), sp, w)
+    assert "sub 'Pro: 0 of 500 potted'" not in Q.c23(Q.Ctx(reel(count='Pro: 0 of 500 potted')))[1]   # 5 words: 47 f, up 54 f
+    assert "sub 'Pro aim: 0 of 500 lines in' up 54 f < 61" in fails(Q.c23, Q.Ctx(reel(count='Pro aim: 0 of 500 lines in')))
+    x = expand(dict(spec, params=dict(p, count='Pro: 0 of 500 potted')))
+    trap = next(e for e in x['slab'] if e['face'].get('kind') == 'trap' and e['in'] == 'flip')
+    trap['face'] = dict(trap['face'], sub='It hits the 8 first.', reserve_sub=False)   # 5 words in 18 f before the b21 swap
+    assert "sub 'It hits the 8 first.' up 18 f < 46" in fails(Q.c23, Q.Ctx(Reel(x, sp, w)))
+
+
+def test_31_quiz_answer_pot_by_6_5_s(tmp_path):
+    """3.4 CALL IT row: the answer pot by 6.5 s (Pilot 1 draft 1 potted on b12, 7.2 s, and passed 30/30)"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    reel = lambda **k: Reel(expand(dict(spec, params=dict(spec['params'], **k))), sp, w)
+    st, note = Q.c31(Q.Ctx(reel())); assert st == 'PASS' and 'answer pot 6.00 s' in note, note          # b10 at 100 BPM
+    assert 'answer pot 7.20 s > 6.5 s' in fails(Q.c31, Q.Ctx(reel(answer_beat=12, answer_cut=14)))
+
+
 def test_18_judder(tmp_path):
     p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110, skip=(44,))
     fails(Q.c18, types.SimpleNamespace(r=types.SimpleNamespace(takes={'j': Take(p)})))
+
+
+def test_18_judder_skips_the_contact_frame(tmp_path, monkeypatch):
+    """Pilot 1: on the frame of the cue ball's contact the step is 1.5 px off the path's (11.53 against 10.01): the ball
+    turns inside the frame, so the step length hangs on sub-frame timing. The contact frame and the one after are not judged."""
+    from reels.kit import take as T
+    p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110); tk = Take(p)
+    hit = round(next(e for e in tk.events if e['t'] == 'bb')['f']); real = T.track_white
+    def nudged(k):
+        def tw(take, ks): out = real(take, ks); out[k] = (out[k][0] + 4, out[k][1]) if k in out else out.get(k); return out
+        return tw
+    monkeypatch.setattr(T, 'track_white', nudged(hit)); bad, n = T.judder(tk); assert n and hit not in [b[0] for b in bad], bad
+    monkeypatch.setattr(T, 'track_white', nudged(hit - 3)); bad, _ = T.judder(tk); assert hit - 3 in [b[0] for b in bad], bad
 
 
 def test_19_ball_jump(base, synth):
@@ -407,3 +465,12 @@ def test_16_creep_does_not_hide_a_rest_hold():
     """a 25 f rest hold under a creep is dead air: QA 16 measures content change with the camera taken out"""
     assert 'longest still run 2' in fails(Q.c16, creep_ctx(1.5))        # the hold f8-f33: frames f9-f33 repeat the content
     st, note = Q.c16(creep_ctx(1.5, hold=(40, 40))); assert st == 'PASS', note  # the ball moves on every frame
+
+
+def test_32_double_exposure_at_a_cut():
+    """Pilot 1 d2 f252 was 0.42 x one framing + 0.58 x another (QA 32 reads 0.64 on that file): half the detail of a sharp frame"""
+    rnd = np.random.default_rng(3); g = np.zeros((960, 540), np.float32)
+    for _ in range(60):
+        x, y = rnd.integers(20, 520), rnd.integers(300, 740); g[y - 8:y + 8, x - 8:x + 8] = 200
+    ghost = 0.42 * g + 0.58 * np.roll(g, (40, 30), (0, 1))
+    assert Q.ghost_ratio(g, g) == pytest.approx(1.0) and Q.ghost_ratio(ghost, g) < 0.8

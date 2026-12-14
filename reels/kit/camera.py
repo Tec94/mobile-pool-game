@@ -23,6 +23,11 @@ def in_box(c, p, box=BOX):
     x, y = to_screen(c, p); return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
+def follows(d):
+    """a shot's follow moves: "follow" is one {at, pts, ...} or a list of them (a second one can track the cue ball on after the pot)"""
+    fo = d.get('follow'); return fo if isinstance(fo, list) else [fo] if fo else []
+
+
 def band_ok(c):
     """slab-band rule: the table's top edge (world y 168) shows at or below y 548, or the felt top (252) at or above 290"""
     s, cx, cy = c
@@ -61,7 +66,7 @@ class Camera:
     """built from the timeline: shot framings, whips (cut - 3), beat-cut jumps, follows, pull-outs, creeps, gulps, dive"""
     def __init__(self, tl):
         self.tl = tl; sp = tl.spec; self.moves = []; self.creeps = []; self.gulps = []; self.dive = None
-        self.frames = []; hook = sp.get('hook') or {}
+        self.frames = []; hook = sp.get('hook') or {}; self.cuts = [float(s.start) for s in tl.shots[1:]]
         for k, s in enumerate(tl.shots):
             self.frames.append(self.shot_frame(k))      # after the earlier shots' moves: a "same" framing reads them
             if k == 0:
@@ -72,8 +77,8 @@ class Camera:
             else: self.moves.append((float(s.start - 3), self.frames[k], 'spring', tl.shots[k - 1].type) if tl.shots[k - 1].type in ('whip', 'match')
                                     else (float(s.start), self.frames[k], 'jump', 'beat'))
             d = s.d
-            if d.get('follow'):
-                fo = d['follow']; pts = [q for p in fo['pts'] for q in tl.pts(p, k)] if fo.get('pts') else self.default_pts(k)
+            for fo in follows(d):
+                pts = [q for p in fo['pts'] for q in tl.pts(p, k)] if fo.get('pts') else self.default_pts(k)
                 self.moves.append((tl.frame(fo.get('at', 'strike+3f'), k), framing(pts, fo.get('smin', 1.12), fo.get('smax', 1.42), hires=self.hires(k), shift=fo.get('shift', (0, 0)), name=f'{s.id} follow'), 'spring', 'follow'))
             if d.get('pull_out'): self.moves.append((tl.frame(d['pull_out'], k), WIDE_C.copy(), 'spring', 'pull_out'))
             for cr in (d.get('creep') if isinstance(d.get('creep'), list) else [d['creep']] if d.get('creep') else []):
@@ -153,7 +158,9 @@ class Camera:
         elif sp < BLUR_MIN_PX and ds < BLUR_MIN_DS: return [0.0]
         else: n = min(11, max(3, math.ceil(min(BLUR_CAP, SHUTTER * px) / 6))) | 1
         shutter = SHUTTER if SHUTTER * px <= BLUR_CAP else BLUR_CAP / px
-        return [(j - (n - 1) / 2) / n * shutter for j in range(n)] if n > 1 else [0.0]
+        offs = [(j - (n - 1) / 2) / n * shutter for j in range(n)] if n > 1 else [0.0]
+        # a cut resets the camera: a sub-frame from the other side of a cut is a double exposure (Pilot 1 d2, f252)
+        return [o for o in offs if all((f < c) == (f + o < c) for c in self.cuts)] or [0.0]
 
 
 def about(c, p, s2):

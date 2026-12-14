@@ -13,7 +13,7 @@ from .tokens import (ASSETS, HOOK_AT, FONTS, W, H, FPS, GROUND, CHALK, BLUE, INK
 from .camera import to_screen
 
 SS = 2                       # supersampling for shapes
-COLOR = {'chalk': CHALK, 'blue': BLUE, 'w': CHALK, 'b': BLUE}
+COLOR = {'chalk': CHALK, 'blue': BLUE, 'red': RED, 'w': CHALK, 'b': BLUE}
 
 
 @functools.lru_cache(None)
@@ -62,7 +62,7 @@ def down(img, ss=SS): return np.asarray(img.resize((W, H), Image.BOX) if ss > 1 
 
 # ---------------------------------------------------------------- slab faces (P6, P7)
 class Face:
-    """a slab face: {"ball": n} (ball colour), or kind series | answer | trap | eight, with tag, h, sub, sub_style, dark"""
+    """a slab face: {"ball": n} (ball colour), or kind series | answer | trap | eight, with tag, h, sub, sub_style, dark, badge"""
     def __init__(self, d, series=None, ep=0):
         self.d = d; kind = d.get('kind', 'ball' if 'ball' in d else 'series'); self.kind = kind
         if kind == 'ball':
@@ -74,6 +74,7 @@ class Face:
         elif kind == 'trap': self.fill, self.tag, self.disc = RED, d.get('tag', 'THE TRAP'), ('x', '')
         elif kind == 'eight': self.fill, self.tag, self.disc = CUE, d.get('tag', ''), ('solid', 8)
         else: raise ValueError(f'face kind {kind}: ball | series | answer | trap | eight')
+        if d.get('badge'): self.disc = ('text', str(d['badge']))   # a letter or mark on a cue disc in place of the face's ball
         self.h, self.sub, self.sub_style = d['h'], d.get('sub', ''), d.get('sub_style', 'body')
         self.text = ink_on(self.fill); self.lip = lip_of(self.fill); self.discfill = INK if kind == 'eight' else self.fill
         if kind == 'trap' and d.get('dark'): self.fill, self.lip, self.text = INK, RED, CHALK; self.outline = RED
@@ -99,7 +100,7 @@ class Face:
         if getattr(self, 'outline', None): d.rounded_rectangle([0, 0, w * SS - 1, h * SS - 1], 18 * SS, outline=self.outline + (255,), width=3 * SS)
         cx, cy = 96 * SS, h / 2 * SS; style, num = self.disc
         R0 = 66 * SS; d.ellipse([cx - R0, cy - R0, cx + R0, cy + R0], fill=INK + (217,))
-        r = 60 * SS; disc = CUE if style in ('cue', 'stripe') else self.discfill
+        r = 60 * SS; disc = CUE if style in ('cue', 'stripe', 'text') else self.discfill
         d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=disc + (255,))
         if style == 'stripe':
             band = Image.new('L', big.size, 0); ImageDraw.Draw(band).rectangle([cx - r, cy - 0.55 * r, cx + r, cy + 0.55 * r], fill=255)
@@ -108,6 +109,7 @@ class Face:
         if style in ('solid', 'stripe'):
             ri = 33 * SS; d.ellipse([cx - ri, cy - ri, cx + ri, cy + ri], fill=CUE + (255,))
             d.text((cx, cy + SS), str(num), font=font('display', (42 if len(str(num)) < 2 else 36) * SS), fill=INK + (255,), anchor='mm')
+        if style == 'text': d.text((cx, cy + 2 * SS), num, font=font('display', 72 * SS), fill=INK + (255,), anchor='mm')
         if style == 'x':
             k, wd = 17 * SS, 9 * SS
             for s in (1, -1): d.line([cx - k, cy - s * k, cx + k, cy + s * k], fill=CUE + (255,), width=wd)
@@ -314,6 +316,7 @@ class Marks:
             if st: alpha *= 1 - (1 - STRUCK_OP) * E_OUT(clamp01((f - st[0]['t0']) / STRUCK_DIM))
             if m.get('answer_at') is not None and f >= m['answer_at']: col = BLUE
             if m.get('dim_at') is not None and f >= m['dim_at']: alpha *= 1 - (1 - STRUCK_OP) * E_OUT(clamp01((f - m['dim_at']) / STRUCK_DIM))
+            if m.get('trap_at') is not None and f >= m['trap_at']: col, alpha = RED, m.get('op', 1.0)   # the trap's letter, red at its trouble
         elif ty == 'strike':
             w = self.by_id[m['word']]; x, y = P(w['xy']); half = (font('hand', w.get('size', 129)).getlength(w['text']) / 2 + 30) * s
             ang = math.radians(-11); dx, dy = math.cos(ang) * half, math.sin(ang) * half
@@ -394,14 +397,14 @@ def cap_pose(f, t0, t1):
     return max(0.0, a), 0.95 + 0.05 * u, 8 * (1 - u)
 
 
-def cap_width(parts): return font('hand', 63).getlength(''.join(p[0] for p in parts))
+def cap_width(parts, size=63): return font('hand', size).getlength(''.join(p[0] for p in parts))
 
 
 def draw_cap(out, cap, f):
     t0, t1, parts, at = cap['t0'], cap['t1'], cap['parts'], cap['at']
     a, sc, rise = cap_pose(f, t0, t1)
     if a <= 0.004: return
-    fn = font('hand', round(63 * sc * SS)); tw = fn.getlength(''.join(p[0] for p in parts)); x = at[0] * SS - tw / 2; y = (at[1] + rise) * SS
+    fn = font('hand', round(cap.get('size', 63) * sc * SS)); tw = fn.getlength(''.join(p[0] for p in parts)); x = at[0] * SS - tw / 2; y = (at[1] + rise) * SS
     stroke = blank(); ds = ImageDraw.Draw(stroke); fills = []
     for s, col in parts:
         ds.text((x, y), s, font=fn, fill=255, anchor='lm', stroke_width=round(4.5 * SS), stroke_fill=255)

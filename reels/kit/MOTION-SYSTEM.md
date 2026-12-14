@@ -82,7 +82,7 @@ One table. Code lives in `tokens.py`. No other spring, easing or duration may ap
 | Shutter | 0.75 frame, centred on the frame time |
 | When | frame-centre travel >= 4 px/frame or scale change >= 0.6%/frame. Otherwise 1 sample (no blur). |
 | Blur length | 0.75 x that frame's camera travel, capped at 60 px (shorten the shutter to hold the cap) |
-| Sub-frames | odd, `>= blur_px / 6`, min 3, max 11. Dive: 11 on its first 2 frames, then 33. |
+| Sub-frames | odd, `>= blur_px / 6`, min 3, max 11. Dive: 11 on its first 2 frames, then 33. No sub-frame comes from the other side of a cut: the camera resets on the cut frame (Pilot 1 d2 f252 blended two framings). |
 | Never blurred | slab, captions, screen-fixed chalk, end card |
 
 ### 1.6 Rules
@@ -194,7 +194,7 @@ All chalk is #EEF2EA with the grain mask; thin strokes use the thin grain. Blue 
 
 | Mark | Signature | Behaviour | Test |
 |---|---|---|---|
-| Line | `chalk_line(pts, t0, draw=None, width=12, color)` | Draws on along its length from t0, E-out, duration per 1.3. Round caps and joins. Stops 36 px (at the 92% scale; scale with px/m) from a ball point's centre. Answer line: 15 px blue over a 21 px Ground underlay, 0.5 s, starts 5 f after its flip. Blocked: line 0.2 s, then a 72 px bar and the blocker's ring. | Drawn length / total = E-out(u) +-1%; no chalk px inside any ball's keep-out disc. |
+| Line | `chalk_line(pts, t0, draw=None, width=12, color)` | Draws on along its length from t0, E-out, duration per 1.3. Round caps and joins. Stops 36 px (at the 92% scale; scale with px/m) from a ball point's centre. Answer line: 15 px blue over a 21 px Ground underlay, 0.5 s, starts 5 f after its flip. Blocked: line 0.2 s, then a 72 px bar and the blocker's ring; `color: red` to match a red trap letter. | Drawn length / total = E-out(u) +-1%; no chalk px inside any ball's keep-out disc. |
 | Ring | `chalk_ring(at, r=None, t0)` | 12 px stroke, radius = on-screen ball radius + 8 px. Appears on its cause frame. (The pocket ring is P5.) | Radius and stroke within 1 px. |
 | Strike | `chalk_strike(word_box, t0)` | 15 px, -11 deg, word width + 30 px each side, drawn left to right in 4 f, linear. The struck word dims to 55% over 5 f. Scratch SFX at t0. | Length fraction 0.28, 0.56, 0.83, 1.0 on t0..t0+3. |
 | Trail | `chalk_trail(take, ball, from_ev, to_ev, fade, gap_over=[])` | 12 px line along the engine path of `ball` between two events, sampled every 0.25 take frame. The head stays 2 take frames behind the ball. `fade="tail"`: each point fades over 12 f. `fade="hold"`: stays, then fades over the 10 f before the next cut. `gap_over`: alpha 0 within 32 world px of each listed ball's centre, so a jump reads as an arc with a gap over the blocker, never a line through it. Drawn under the balls (layer 4 keep-out). | Head lag = 2 take frames; alpha 0 inside the gap radius; alpha 0 on the frame before the cut for `hold` (launch r2 fix 5). |
@@ -204,12 +204,12 @@ Not allowed (brand): arrows, ticks, crosses, filled shapes, red on the felt, das
 
 Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, strike, blocked), `trim_strokes`, `grain`, `grain_thin`, `letter_label`, `spot_parts`; `lm/render.py` `trails`, `path_at`, `put`, `hook`, `deal`.
 
-### P9. Caption pop: `caption(parts, t0, t1, at=(516, 1056))`
+### P9. Caption pop: `caption(parts, t0, t1, at=(516, 1056), size=63)`
 
 | | |
 |---|---|
 | Inputs | VO word onset measured on the waveform, or a beat. |
-| Behaviour | Shantell 700, 63 px, chalk, 9 px Ground stroke at 55% behind. One line, <= 4 words, <= 372 px. In: `u = E-out((f - t0) / 4)`, opacity u, scale 0.95 + 0.05u, rise 8(1 - u) px. Out: 3 f, opacity only. t0 = the word's onset frame - 1. Two stacked one-line captions are allowed. Up only while no line is drawing; verdict words go on the slab. |
+| Behaviour | Shantell 700, 63 px (`size`: a countdown digit may be larger), chalk, 9 px Ground stroke at 55% behind. One line, <= 4 words, <= 372 px. In: `u = E-out((f - t0) / 4)`, opacity u, scale 0.95 + 0.05u, rise 8(1 - u) px. Out: 3 f, opacity only. t0 = the word's onset frame - 1. Two stacked one-line captions are allowed. Up only while no line is drawing; verdict words go on the slab. |
 | Test | Scale 0.95 at t0, 1.0 and alpha 1 at t0 + 4; rest time >= read time (section 3.5); width <= 372 px; >= 36 px from any mark or needed ball (from paths). |
 | Port | `kit/kit.py` `draw_cap`, `cap_slot`, `check_caps`. |
 
@@ -262,7 +262,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 | Picture | Full-bleed live game screen at wide (1.00), app HUD showing, cue and aim line on the table. No slab on f0 in any template. | camera = wide at f0; no slab entry in the manifest before its cause |
 | Movement | Aim line sweeping or cue pulling back from f1. | changed px (> 12 levels, full size) f0 to f2 >= 300; every pair of consecutive frames f0..f15 >= 50 (launch r1: f4-13 identical) |
 | Hook text | Big chalk on the felt, screen-fixed. Question or number first. Size: the largest whole size <= 129 px at which every line is <= 620 px (the felt is 672 px wide; Shantell runs about 0.57 em a character). Short hook (<= 4 words): <= 2 lines, floor 96 px. Spoken hook (9-12 words): <= 4 lines, floor 72 px. | manifest: size at or over its floor, box inside y 270-1500 and on the felt (x 108-780; default centre (444, 540), the felt's middle), >= 36 px from every ball and from the shot's paths until it exits |
-| No spoiler | No app called-pocket ring, no red no-entry marker, and the aim line dwells the same time (+-3 f) on every option. | port `check_frame0`; sweep dwell from the take spec's `aims` |
+| No spoiler | No app called-pocket ring, no red no-entry marker, and the aim line dwells the same time (+-3 f) on every option. A dwell is a live hover: its `aims` keys move <= 1 deg (`AIM_HOVER`), so no hook frame is a copy. | port `check_frame0`; sweep dwell from the take spec's `aims` |
 | Slab arrival | On the first pot (trick-shot) or the first bar start after the hook line ends (quiz, tip, hook). The hook chalk exits under it (5 f). | cause in spec |
 | First action | Trick-shot: strike <= f24, pot <= f48. Quiz: aim moving f0-f72, answer strike <= 5.0 s. Tip and hook: a real strike <= 3.5 s. | `kit plan` |
 
@@ -310,7 +310,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 
 | Rule | Value |
 |---|---|
-| Read time | `max(0.8, 0.3 + 0.25 * words)` s at rest and full opacity. Numbers count as one word per group ("2,485" = 1). |
+| Read time | `max(0.8, 0.3 + 0.25 * words)` s at rest and full opacity. Numbers count as one word per group ("2,485" = 1). A sub-line swap keeps the tag and headline up: the swapped face needs its read time over all its words from the flip. Each sub-line next to a swap also needs its own read time from its own frame: the sub-line before the swap up to the swap, the swapped-in sub-line (the count) from the swap (Q6-Q7: trap flip b20, count swap b21). |
 | Slab face | >= max(1.6 s, read time of tag + headline + sub-line). Headline <= 22 characters per line, <= 2 lines; a 2-line headline has no sub-line. Sub-line <= 759 px. |
 | One thing at a time | New slab text and new felt text never start within 6 f of each other, except on a pot frame. |
 | VO | Written for 2.6 words/s; heard pace <= 4.5 words/s per line; one line per slab face, < 9 words. |
@@ -340,9 +340,9 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Pocket drop | app `pocket-1..5.wav` | the app's `hit('pocket', strength)` | 1.00 (reference) |
 | Rail | synth `sfx.rail` (the app is silent on cushions) | `0.5 * min(1, 0.3 + v / 2)` | - |
 | Slab slam | synth `audio.slam` (thud + knock, 0.3 s) | 0.8 | - |
-| Flip tick | synth `audio.flip` (90 ms) | 0.45, lowered to >= 12 dB under the drop of the pot it marks | - |
+| Flip tick | synth `audio.flip` (90 ms) | 0.45, lowered to >= 12 dB under the drop of the pot it marks; a flip on no pot (a tease or trap flip), >= 12 dB under the loudest pocket | - |
 | Whoosh | synth `sfx.whoosh(d)`: 0.30 s whip, 0.36 s dive | 0.55 whip, 0.8 dive | - |
-| Chalk scratch | synth: band-passed noise 1.5-6 kHz, env attack 10 ms, decay 60 ms; length = the draw-on, min 0.12 s | 0.35; pan -0.3, 0, +0.3 across a set of 3 | - |
+| Chalk scratch | synth: band-passed noise 1.5-6 kHz, env attack 10 ms, decay 60 ms; length = the draw-on, min 0.12 s | 0.35 peak, and >= 6 dB under the loudest pocket drop; pan -0.3, 0, +0.3 across a set of 3 | - |
 | Countdown tick | app `tick-firm.wav` | 0.5 | - |
 | Text pop | none | captions and chalk words are silent | - |
 | Close thud | app `pocket-5.wav`, lead-in trimmed, cut to 0.25 s, 30 ms fade-out | 0.9 | - |
@@ -398,7 +398,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Level | `vo_level: staged` (one common gain; peak of the loudest line 0.7). |
 | Duck | `span_duck`: the bed is held at -26 dB across each line's speech span, 80 ms ramps outside it, `span_pad` 0.05 s, `span_bridge` 0.5 s. `dips` for a lift under a soft word. |
 | Last line | `hold_tail`: the duck holds from the last line's end to END, so the bed does not swell before the thud. If the last line ends more than 1.5 s before END, let the bed return and skip `hold_tail`. |
-| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak (a quieter app pocket is raised to the loudest one's peak), stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
+| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak (a quieter app pocket is raised to the loudest one's peak, and every pocket to at least -9 dB, the level of the launch and Pilot 2 pots: a slow drop's sample peaks near -23 dB), stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
 | Sound and words | Each line ends >= 0.1 s before a strike it precedes. Pocket, flip, slam and thud fall in gaps between lines. A click or rail inside a word plays at -20 dB (`sfx_word_db`, pad 0.05 s) and the voice must be >= 12 dB over it across the word. |
 | First line | Starts at 0.00 s (no slam on f0 any more). |
 | Stub VO | Allowed while building, with `"vo_stub": true` in the spec. `kit qa --final` fails on that flag and on the buzz detector. |
@@ -462,11 +462,11 @@ VO on (3-4 lines). Music `quiz-tick_4`, nominal 100 BPM (18 f/beat). Takes: A (t
 
 | Slot | Frames | Cause | Picture and camera | Slab and text | VO and sound |
 |---|---|---|---|---|---|
-| Q1 Hook | 0-72 | f0 | Take A pre-roll, wide. Aim line sweeps option 1, 2, 3 (12 f dwell each, +-3) and keeps moving. | Chalk question (<= 2 lines, >= 96 px, e.g. "Which" / "pocket?"). Option marks up at f0: CALL IT = pocket letters A/B/C, 129 px; WHAT SPIN = three `spin` marks + the target `zone`. | VO1 = the question, 0.00 to <= 2.2 s. Bed ducked. |
+| Q1 Hook | 0-72 | f0 | Take A pre-roll, wide. Aim line sweeps option 1, 2, 3 (12 f dwell each, +-3, a hover of <= 1 deg) and keeps moving: every frame f1-72 changes. | Chalk question (<= 2 lines, >= 96 px, e.g. "Which" / "pocket?"). Option marks up at f0: CALL IT = pocket letters A/B/C, 129 px; WHAT SPIN = three `spin` marks + the target `zone`. | VO1 = the question, 0.00 to <= 2.2 s. Bed ducked. |
 | Q2 Slam | 72 (b4) | bar start | Whip (no cut) to the shot framing, at rest by f89. | Slab slam: series face, tag "CALL IT #N", headline = the task (<= 22 chars), sub "A, B or C?". Hook chalk exits; option marks stay. | slam at f75. No word within f66-84. |
-| Q3 Lock-in | 72-144 | beats | Creep 3% from f90 to Pa (one creep through the lock-in and the shot). Aim still moving; it settles on the answer line only at the pull-back (f129). | Captions "3", "2", "1" pop on b5, b6, b7. | tick on each. Optional VO2 (dare, <= 1.6 s) inside f78-126, e.g. "Most players pick A."; a tick inside a word follows the sound-in-words rule (-20 dB). |
+| Q3 Lock-in | 72-144 | beats | Creep 3% from f90 to Pa (one creep through the lock-in and the shot). Aim still moving; it settles on the answer line only at the pull-back (f129). | Captions "3", "2", "1" pop on b5, b6, b7 (the "1" leaves 6 f before the strike beat), in clear felt away from any numbered ball (`countdown_at`, `countdown_size`; the default slot sits by the balls on some layouts). | tick on each. Optional VO2 (dare, <= 1.6 s) inside f78-126, e.g. "Most players pick A."; a tick inside a word follows the sound-in-words rule (-20 dB). |
 | Q4 Answer | 144 to Pa | strike on b8 | Strike f144. Hit-stop 2 f on the contact. Pot Pa on b10 (f180), +-1 beat by the shot. WHAT SPIN: cue-ball trail, `tail`. | - | cue, click, pocket. No word from f141 to Pa + 7. |
-| Q5 Verdict | Pa to b16 (f288) | pot | Gulp + blue ring. Answer mark turns blue, the others dim to 55% (5 f). Blue answer line draws from Pa + 5 (0.5 s) showing why (the next ball, or the zone). A plays to rest, then a beat cut (`answer_cut`, default b12, the first beat after A's rest) to take T's live pre-roll; camera identical. | Flip to the answer face (white): "B. The side." + one reason. It stays up over the cut. | VO3 from the cut + 4 f, <= 2.2 s (no word across the cut). |
+| Q5 Verdict | Pa to b16 (f288) | pot | Gulp + blue ring. Answer mark turns blue, the others dim to 55% (5 f). Blue answer line draws from Pa + 5 (0.5 s) showing why (the next ball, or the zone); the template draws the answer ball's path into its pocket up to the cut. A plays to rest, then a beat cut (`answer_cut`, default b12, the first beat after A's rest) to take T's live pre-roll; camera identical. | Flip to the answer face (white): "B. The side." + one reason. It stays up over the cut. | VO3 from the cut + 4 f, <= 2.2 s (no word across the cut). |
 | Q6 Trap | b16-b21 (f288-378) | bar start | T plays on: aim, strike, and its trouble on a beat (nominal b20, f360). On the trouble frame: `blocked` mark (0.2 s) or the miss itself. | Flip on b16: series face "Picked A?" / "It goes in…" (up 72 f, its read time is 69 f). Flip on the trouble frame: trap face (red; `dark` for maroon series). | VO4 after the trap flip + 8. |
 | Q7 Count | b21-b24 (f378-432) | beat | T plays to rest; the count is the change. | Sub-line swap to the engine count ("2,485 of 2,546: no pot on the 8"), count style. | none: the count is on screen only |
 | Q8 Close | END = b24 (f432), a bar start; N = 494 | beat | Hard cut to the end card. | end card | thud, silence, logo |
@@ -475,9 +475,12 @@ VO on (3-4 lines). Music `quiz-tick_4`, nominal 100 BPM (18 f/beat). Takes: A (t
 |---|---|
 | `series` | `call` (1-ball yellow) or `spin` (2-ball blue); others from `SERIES` work unchanged |
 | `options` | 3, all plausible; the right letter rotates across episodes; one tempting wrong answer with a filmed, typical failure |
-| `answer`, `trap` | take names + the events that carry Pa and the trouble frame |
+| `answer`, `trap` | take names + the events that carry Pa and the trouble frame; `trap.option` = the trap's option: its letter stays up to END and turns red at full opacity on the trouble frame (`trap_at` on a letter mark) |
 | `count` | the engine count line and its `CHECKS.md` source |
 | `countdown` | on (3 beats). Off = Q3 shrinks to 1 beat. |
+| `tease_at` | the tease flip, default b16; on the beat cut (`answer_cut`) when the answer face has been up its read time by then |
+| `aids` | extra felt marks on top of the options and the answer line: the target pocket ring from f0, the trap's `blocked` mark |
+| `badge` | the series faces' disc: default `?` on a cue disc, since the series ball (the 1 for CALL IT) can be the answer ball; `null` = the series ball. The answer face shows the answer option's letter on its disc. |
 | Layout rule | everything the question needs sits in world y 600-1470 at wide and inside BOX after Q2, met by choosing the engine layout |
 
 ### 5.3 Tip / how-to (`tip`)
@@ -535,19 +538,21 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 15 | Frame 0 | all of 3.1's checks | file, manifest, takes |
 | 16 | Dead air | still run <= 15 f before END, by content change (camera taken out, 3.4) | file, timeline |
 | 17 | Duplicate frame in motion | wherever the timeline advances the take and a ball moves > 1 px/f, consecutive output frames differ (>= 20 px changed); no take frame index repeats outside declared hit-stops; `kit check-take`: no duplicated frame inside motion in the take itself | file, timeline, takes |
-| 18 | Capture judder | per take, each frame's cue-ball displacement (the white disc nearest its path position) is within 15% of the engine path's for that frame, on frames where it moves > 4 px | takes, paths |
+| 18 | Capture judder | per take, each frame's cue-ball displacement (the white disc nearest its path position) is within 15% of the engine path's for that frame, on frames where it moves > 4 px (not on the frame of a cue-ball contact or the frame after: the ball turns inside the frame) | takes, paths |
 | 19 | Ball jump across cuts | whip <= 2.0 px, match <= 0.5 px, every ball, world px; diff spike <= 2.0x (px outside both frames' masks) | takes, file |
 | 20 | Cut causes | every cut is whip, match, beat or end and meets 3.2; no cut while a ball moves > 0.5 px/f | timeline |
 | 21 | Camera | overshoot <= max(1 px, 0.2%); within 2 px by start + 17; moves >= 17 f apart; framing limits; slab-band rule | timeline |
 | 22 | Safe zones | 3.6, from the manifest boxes and the paths through the camera | manifest, timeline |
 | 23 | Type and read time | every text >= 42 px; rest time >= read time; slab limits; banned strings | manifest, spec |
-| 24 | Mask slivers, HUD leaks | on frames whose blur samples all have s >= 1.08, dive frames included: zero non-Ground px (+-6 levels) in the world regions every sample masks, 8 px past their ramps; slab, hook chalk and the dive disc excluded | file, timeline |
+| 24 | Mask slivers, HUD leaks | on frames whose blur samples all have s >= 1.08, dive frames included: zero non-Ground px (+-6 levels) in the world regions every sample masks, 8 px past their ramps; slab, hook chalk, the pot ring band and the dive disc excluded | file, timeline |
 | 25 | App UI leaks | no `ui` event inside a shown take window after f0; red px near a pocket <= 120 on f0 and on any frame held >= 15 f; dive red <= 0.5% | takes, file |
 | 26 | Slab motion | slam and flip values per P6, P7 on their frames; each face up >= its minimum | timeline |
 | 27 | End card | visible on END; identical frames from END + 26; text matches `end_lines` | file |
 | 28 | Flashing | <= 2 big luma swings (> 10% of full scale) in any 1 s | file |
 | 29 | Black or blank | no frame with mean luma < 16 before END; no blank Ground frame at or after END | file |
 | 30 | Cover | 1080x1440, band and hook per the brand kit; hook <= 900 px wide | cover.png |
+| 31 | First payoff | 3.4's row per series: runout first pot <= 1.6 s; quiz answer pot <= 6.5 s; tip first strike <= 3.5 s and fix (last shot) pot <= 12 s | timeline |
+| 32 | Cut frames | no blur sub-frame of the frames either side of a cut crosses it; each cut frame keeps >= 0.8 of the next frame's detail (Laplacian energy at 540x960, screen y 560-1500), so it is no double exposure; a camera change at a cut is reported | timeline, file |
 
 Port: `kit/qa_reel.py` (1-3, 13, 16, 28, 29), `trial/*/design/mixgate.py` (`wins`, per-word loop: 8, 9), `words.py` (word spans), `gate.py` `buzz_frames` (11), `framelag.py` (5), `kit/kit.py` `check_frame0`, `check_ig_line`, `check_caps` (15, 22, 25). True peak comes from ffmpeg, not scipy.
 
@@ -662,7 +667,7 @@ A template writes this; a builder may edit it. Plain JSON, no code.
   "marks": [                                      // felt chalk; types and keys as the v4 kit's marks table
     {"type": "ring", "at": {"ball": "8"}, "t0": "s3.strike-12f", "t1": "s3.strike"}
   ],
-  "caps": [],                                     // [t0, t1, [[text, "w" | "b"]], {"at": [x, y]}]
+  "caps": [],                                     // [t0, t1, [[text, "w" | "b"]], {"at": [x, y], "size": 63}]
   "vo": null,                                     // "vo.json": [{n, text, start, max_dur, wav, hold_tail}]
   "sfx": [],                                      // extra: [time, kind, gain]
   "end": {"lines": ["Play free: runout.win/play", "Also on the App Store"]},
@@ -675,8 +680,8 @@ A template writes this; a builder may edit it. Plain JSON, no code.
 | `shots[].sync` | `[take event, reel time]`. Required. Sets the take's offset. |
 | `shots[].frame` | `"wide"`, `"auto"` (P1 on the default pts for the shot), or explicit pts with limits and a world-px `shift` |
 | `shots[].cut` | how the shot ends: `whip`, `match`, `beat`, `end`. `at` = a time expression. The last shot's is `end`, with or without `dive`. |
-| `shots[].ramp`, `hit_stop`, `follow`, `pull_out`, `creep`, `trail`, `rate` | optional; sections 2 and 3.3 |
-| `slab[]` | `in`: `slam` (first), `flip`, `swap` (sub-line only), `out`. `face`: `{"ball": n}` for a ball-colour face, or `kind`: `series`, `answer`, `trap`, `eight`, with `tag`, `h`, `sub`, `sub_style`, `dark`. |
+| `shots[].ramp`, `hit_stop`, `follow`, `pull_out`, `creep`, `trail`, `rate` | optional; sections 2 and 3.3. `follow` may be a list (moves >= 17 f apart): a second follow after the pot keeps a cue ball that rolls on out from under the slab (`pts`, `smin`, `smax`, `shift`) |
+| `slab[]` | `in`: `slam` (first), `flip`, `swap` (sub-line only), `out`. `face`: `{"ball": n}` for a ball-colour face, or `kind`: `series`, `answer`, `trap`, `eight`, with `tag`, `h`, `sub`, `sub_style`, `dark`, `badge` (text on a cue disc in place of the face's ball; the cover band takes `cover.badge` or the first face's). |
 | Points | `[x, y]` world px, `{"m": [x, y]}` metres, `{"ball": id}`, `{"ball": id, "take": t}` (rest position), `{"pocket": k}`, `{"ev": "bb:0"}`; optional `off` |
 | Validation | `plan` rejects unknown keys, an unresolvable time expression, a move with no cause, and any limit in this file. |
 
