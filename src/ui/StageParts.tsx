@@ -7,6 +7,8 @@ import { dropWords, idOf } from '../career/progress';
 import { golden, hazards, lay, litAt, racked, type RunPlay, start } from '../career/run';
 import { type Foe, stage } from '../career/stages';
 import { HOLES, P } from '../physics/engine';
+import { profile, stash } from '../progress';
+import { preview } from '../progress/cases';
 import { type CueId, CUES } from '../progress/cues';
 import { CAREER } from '../progress/economy';
 import type { Drop } from '../progress/loot';
@@ -17,7 +19,7 @@ import type { Snap } from '../tournament/snap';
 import { BALLS, C, CLOTHS, FONT, MODE } from '../theme';
 import { CueArt } from './CuePicture';
 import { CaseArt, Mark, Piece } from './loot/icons';
-import { BallArt, Slab, Txt, TYPE } from './slab';
+import { BallArt, num, Slab, Txt, TYPE } from './slab';
 
 export const DONE = ['#2C4F49', '#0A1513'] as const; // a cleared node, a gate and the second key
 export const SYNC = 'Syncing your save: stages wait for the cloud save.'; // Play's name while the stash waits, as Cues names its keys
@@ -35,14 +37,16 @@ export const SitKey = ({ onPress }: { onPress: () => void }) => (
   </Slab>
 );
 
-// What a first clear or a chapter reward gives, as small chips: the mark, then the count.
-export function Drops({ drops, dim }: { drops: Drop[]; dim?: boolean }) {
+// What a first clear or a chapter reward gives, as small chips: the mark, then the count. As paid now (cases.ts preview,
+// #408): a maxed cue's pieces as coins in one coins chip, so at most one chip more (a cue filled part way keeps some pieces and pays the rest as coins).
+export function Drops({ drops, dim, end }: { drops: Drop[]; dim?: boolean; end?: boolean }) {
+  drops = preview(profile(), stash(), drops);
   return (
-    <View style={[styles.drops, dim && { opacity: 0.5 }]}>
+    <View style={[styles.drops, dim && { opacity: 0.5 }, end && { justifyContent: 'flex-end' }]}>
       {drops.map((d, i) => (
         <View key={i} style={styles.drop} accessible accessibilityRole="text" accessibilityLabel={dropWords(d)}>
           {d.kind === 'case' ? <CaseArt id={d.case!} size={30} /> : d.kind === 'coins' ? <Mark id="coin" size={14} /> : d.kind === 'diamonds' ? <Mark id="diamond" size={14} /> : <Piece size={14} rarity={d.kind === 'wild' ? d.rarity : undefined} />}
-          <Txt style={styles.dropText}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'coins' || d.kind === 'diamonds' ? d.n : `×${d.n}`}</Txt>
+          <Txt style={styles.dropText}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'coins' || d.kind === 'diamonds' ? num(d.n) : `×${d.n}`}</Txt>
         </View>
       ))}
     </View>
