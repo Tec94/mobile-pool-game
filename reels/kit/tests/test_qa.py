@@ -474,3 +474,13 @@ def test_32_double_exposure_at_a_cut():
         x, y = rnd.integers(20, 520), rnd.integers(300, 740); g[y - 8:y + 8, x - 8:x + 8] = 200
     ghost = 0.42 * g + 0.58 * np.roll(g, (40, 30), (0, 1))
     assert Q.ghost_ratio(g, g) == pytest.approx(1.0) and Q.ghost_ratio(ghost, g) < 0.8
+
+
+def test_33_limiter(base, synth):
+    """callit-1 d3 rendered with ~19 dB of limiter gain reduction (the slam, thud and ticks over the pocket): QA 33 fails above
+    4 dB, and a sound log without the figure (an older render) fails too"""
+    snd = base[0].sound; main = snd['master']['main']
+    note = fails(Q.c33, ctx(base, synth, sound=dict(snd, master=dict(snd['master'], main=dict(main, gr_db=5.0)))))
+    assert '5.0 dB' in note
+    assert Q.c33(ctx(base, synth, sound=dict(snd, master=dict(snd['master'], main=dict(main, gr_db=3.5)))))[0] == 'WARN'
+    fails(Q.c33, ctx(base, synth, sound=dict(snd, master=dict(snd['master'], main={k: v for k, v in main.items() if k != 'gr_db'}))))

@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, GR_WARN, GR_MAX)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -791,6 +791,14 @@ def c32(c):
     return ('FAIL' if bad else 'PASS'), '; '.join(bad + note) or 'cut frames sharp, camera identical across each cut'
 
 
+def c33(c):
+    """the master limiter's largest gain reduction (render_audio records it): more squashes the pocket, slam and thud"""
+    gr = c.sound['master']['main'].get('gr_db')
+    if gr is None: return 'FAIL', 'no gr_db in the sound log: render again'
+    st = 'FAIL' if gr > GR_MAX else 'WARN' if gr > GR_WARN else 'PASS'
+    return st, f'limiter gain reduction {gr:.1f} dB at most (warn > {GR_WARN:g}, fail > {GR_MAX:g})'
+
+
 CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', False, c3), (4, 'A/V sync, sound', False, c4),
           (5, 'A/V sync, picture', False, c5), (6, 'Pots on beats', True, c6), (7, 'Beat grid', False, c7), (8, 'VO over music', False, c8),
           (9, 'Sound in words', False, c9), (10, 'VO edges and pace', True, c10), (11, 'No stub VO', False, c11), (12, 'Close', False, c12),
@@ -799,7 +807,7 @@ CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', Fal
           (20, 'Cut causes', True, c20), (21, 'Camera', True, c21), (22, 'Safe zones', True, c22), (23, 'Type and read time', True, c23),
           (24, 'Mask slivers', False, c24), (25, 'App UI leaks', True, c25), (26, 'Slab motion', True, c26), (27, 'End card', False, c27),
           (28, 'Flashing', False, c28), (29, 'Black or blank', False, c29), (30, 'Cover', False, c30),
-          (31, 'First payoff', True, c31), (32, 'Cut frames', True, c32)]
+          (31, 'First payoff', True, c31), (32, 'Cut frames', True, c32), (33, 'Limiter', False, c33)]
 
 
 def run(reel, od=None, final=False, only=None):

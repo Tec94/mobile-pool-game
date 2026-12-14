@@ -553,6 +553,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 30 | Cover | 1080x1440, band and hook per the brand kit; hook <= 900 px wide | cover.png |
 | 31 | First payoff | 3.4's row per series: runout first pot <= 1.6 s; quiz answer pot <= 6.5 s; tip first strike <= 3.5 s and fix (last shot) pot <= 12 s | timeline |
 | 32 | Cut frames | no blur sub-frame of the frames either side of a cut crosses it; each cut frame keeps >= 0.8 of the next frame's detail (Laplacian energy at 540x960, screen y 560-1500), so it is no double exposure; a camera change at a cut is reported | timeline, file |
+| 33 | Limiter | the master limiter's largest gain reduction (the mix peak at the final gain over the limiter's ceiling, from `.sound.json`) <= 4 dB; WARN above 3 dB | sound log |
 
 Port: `kit/qa_reel.py` (1-3, 13, 16, 28, 29), `trial/*/design/mixgate.py` (`wins`, per-word loop: 8, 9), `words.py` (word spans), `gate.py` `buzz_frames` (11), `framelag.py` (5), `kit/kit.py` `check_frame0`, `check_ig_line`, `check_caps` (15, 22, 25). True peak comes from ffmpeg, not scipy.
 
