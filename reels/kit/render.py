@@ -40,7 +40,7 @@ class Reel:
         self.hook_exit = self.slab.t0() if self.hook else None
         self.marks = D.Marks([self.mark(m) for m in spec.get('marks', [])])
         self.caps = [dict(t0=round(tl.frame(c[0])), t1=round(tl.frame(c[1])), parts=c[2], at=tuple((c[3] if len(c) > 3 else {}).get('at', (516, 1056))),
-                          tick=bool((c[3] if len(c) > 3 else {}).get('tick'))) for c in spec.get('caps', [])]
+                          tick=bool((c[3] if len(c) > 3 else {}).get('tick')), size=(c[3] if len(c) > 3 else {}).get('size', 63)) for c in spec.get('caps', [])]
         self.end_lines = tuple((spec.get('end') or {}).get('lines', ['Play free: runout.win/play', 'Also on the App Store']))
         self.readers = {}
 
@@ -141,7 +141,7 @@ class Reel:
             cuts=[dict(f=s.cut, type=s.type) for s in self.tl.shots],
             marks=[dict(type=m['type'], t0=m['t0'], t1=m['t1'], text=m.get('text'), size=m.get('size'),
                         xy=m.get('xy'), pts=m.get('pts')) for m in self.marks.m],
-            caps=[dict(t0=c['t0'], t1=c['t1'], text=''.join(p[0] for p in c['parts']), at=c['at'], width=D.cap_width(c['parts'])) for c in self.caps],
+            caps=[dict(t0=c['t0'], t1=c['t1'], text=''.join(p[0] for p in c['parts']), at=c['at'], width=D.cap_width(c['parts'], c['size'])) for c in self.caps],
             end=dict(END=self.END, N=self.N, lines=list(self.end_lines), boxes=D.end_boxes(self.end_lines)))
 
 

@@ -204,12 +204,12 @@ Not allowed (brand): arrows, ticks, crosses, filled shapes, red on the felt, das
 
 Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, strike, blocked), `trim_strokes`, `grain`, `grain_thin`, `letter_label`, `spot_parts`; `lm/render.py` `trails`, `path_at`, `put`, `hook`, `deal`.
 
-### P9. Caption pop: `caption(parts, t0, t1, at=(516, 1056))`
+### P9. Caption pop: `caption(parts, t0, t1, at=(516, 1056), size=63)`
 
 | | |
 |---|---|
 | Inputs | VO word onset measured on the waveform, or a beat. |
-| Behaviour | Shantell 700, 63 px, chalk, 9 px Ground stroke at 55% behind. One line, <= 4 words, <= 372 px. In: `u = E-out((f - t0) / 4)`, opacity u, scale 0.95 + 0.05u, rise 8(1 - u) px. Out: 3 f, opacity only. t0 = the word's onset frame - 1. Two stacked one-line captions are allowed. Up only while no line is drawing; verdict words go on the slab. |
+| Behaviour | Shantell 700, 63 px (`size`: a countdown digit may be larger), chalk, 9 px Ground stroke at 55% behind. One line, <= 4 words, <= 372 px. In: `u = E-out((f - t0) / 4)`, opacity u, scale 0.95 + 0.05u, rise 8(1 - u) px. Out: 3 f, opacity only. t0 = the word's onset frame - 1. Two stacked one-line captions are allowed. Up only while no line is drawing; verdict words go on the slab. |
 | Test | Scale 0.95 at t0, 1.0 and alpha 1 at t0 + 4; rest time >= read time (section 3.5); width <= 372 px; >= 36 px from any mark or needed ball (from paths). |
 | Port | `kit/kit.py` `draw_cap`, `cap_slot`, `check_caps`. |
 
@@ -464,7 +464,7 @@ VO on (3-4 lines). Music `quiz-tick_4`, nominal 100 BPM (18 f/beat). Takes: A (t
 |---|---|---|---|---|---|
 | Q1 Hook | 0-72 | f0 | Take A pre-roll, wide. Aim line sweeps option 1, 2, 3 (12 f dwell each, +-3, a hover of <= 1 deg) and keeps moving: every frame f1-72 changes. | Chalk question (<= 2 lines, >= 96 px, e.g. "Which" / "pocket?"). Option marks up at f0: CALL IT = pocket letters A/B/C, 129 px; WHAT SPIN = three `spin` marks + the target `zone`. | VO1 = the question, 0.00 to <= 2.2 s. Bed ducked. |
 | Q2 Slam | 72 (b4) | bar start | Whip (no cut) to the shot framing, at rest by f89. | Slab slam: series face, tag "CALL IT #N", headline = the task (<= 22 chars), sub "A, B or C?". Hook chalk exits; option marks stay. | slam at f75. No word within f66-84. |
-| Q3 Lock-in | 72-144 | beats | Creep 3% from f90 to Pa (one creep through the lock-in and the shot). Aim still moving; it settles on the answer line only at the pull-back (f129). | Captions "3", "2", "1" pop on b5, b6, b7. | tick on each. Optional VO2 (dare, <= 1.6 s) inside f78-126, e.g. "Most players pick A."; a tick inside a word follows the sound-in-words rule (-20 dB). |
+| Q3 Lock-in | 72-144 | beats | Creep 3% from f90 to Pa (one creep through the lock-in and the shot). Aim still moving; it settles on the answer line only at the pull-back (f129). | Captions "3", "2", "1" pop on b5, b6, b7, in clear felt away from any numbered ball (`countdown_at`, `countdown_size`; the default slot sits by the balls on some layouts). | tick on each. Optional VO2 (dare, <= 1.6 s) inside f78-126, e.g. "Most players pick A."; a tick inside a word follows the sound-in-words rule (-20 dB). |
 | Q4 Answer | 144 to Pa | strike on b8 | Strike f144. Hit-stop 2 f on the contact. Pot Pa on b10 (f180), +-1 beat by the shot. WHAT SPIN: cue-ball trail, `tail`. | - | cue, click, pocket. No word from f141 to Pa + 7. |
 | Q5 Verdict | Pa to b16 (f288) | pot | Gulp + blue ring. Answer mark turns blue, the others dim to 55% (5 f). Blue answer line draws from Pa + 5 (0.5 s) showing why (the next ball, or the zone). A plays to rest, then a beat cut (`answer_cut`, default b12, the first beat after A's rest) to take T's live pre-roll; camera identical. | Flip to the answer face (white): "B. The side." + one reason. It stays up over the cut. | VO3 from the cut + 4 f, <= 2.2 s (no word across the cut). |
 | Q6 Trap | b16-b21 (f288-378) | bar start | T plays on: aim, strike, and its trouble on a beat (nominal b20, f360). On the trouble frame: `blocked` mark (0.2 s) or the miss itself. | Flip on b16: series face "Picked A?" / "It goes in…" (up 72 f, its read time is 69 f). Flip on the trouble frame: trap face (red; `dark` for maroon series). | VO4 after the trap flip + 8. |
@@ -664,7 +664,7 @@ A template writes this; a builder may edit it. Plain JSON, no code.
   "marks": [                                      // felt chalk; types and keys as the v4 kit's marks table
     {"type": "ring", "at": {"ball": "8"}, "t0": "s3.strike-12f", "t1": "s3.strike"}
   ],
-  "caps": [],                                     // [t0, t1, [[text, "w" | "b"]], {"at": [x, y]}]
+  "caps": [],                                     // [t0, t1, [[text, "w" | "b"]], {"at": [x, y], "size": 63}]
   "vo": null,                                     // "vo.json": [{n, text, start, max_dur, wav, hold_tail}]
   "sfx": [],                                      // extra: [time, kind, gain]
   "end": {"lines": ["Play free: runout.win/play", "Also on the App Store"]},

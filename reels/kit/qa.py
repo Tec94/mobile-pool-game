@@ -620,8 +620,8 @@ def c22(c):
     for bx in (hook_layout(r.hook)[3] if r.hook else []):
         if not _zone_ok(bx): bad.append(f'hook box {[round(v) for v in bx]}')
     for cap in r.caps:
-        w = cap_width(cap['parts']); x, y = cap['at']
-        if not _zone_ok((x - w / 2, y - 40, x + w / 2, y + 40)): bad.append(f'caption {cap["parts"]}')
+        w = cap_width(cap['parts'], cap['size']); x, y = cap['at']; hh = 40 * cap['size'] / 63
+        if not _zone_ok((x - w / 2, y - hh, x + w / 2, y + hh)): bad.append(f'caption {cap["parts"]}')
     for m in r.marks.m:
         if m['type'] not in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'): continue
         for f in range(m['t0'], min(m['t1'], r.END, int(cam.dive[0]) if cam.dive else r.END), 3):
@@ -666,7 +666,7 @@ def c23(c):
         up = nx[0] - ents[j][0] + tail
         if up < need - 1e-6: bad.append(f'slab "{fc.h}" up {up} f < {need:.0f}')
     for cap in r.caps:                                   # P9: one line, <= 4 words, <= 372 px, up for its read time
-        txt = ''.join(p[0] for p in cap['parts']); w = cap_width(cap['parts'])
+        txt = ''.join(p[0] for p in cap['parts']); w = cap_width(cap['parts'], cap['size'])
         if len(txt.split()) > 4 or w > 372: bad.append(f'caption {txt!r}: {len(txt.split())} words, {w:.0f} px (max 4, 372)')
         if not cap['tick'] and cap['t1'] - cap['t0'] - CAP_IN < read_time(txt) * FPS - 1e-6:   # a countdown digit is a beat clock, not a read
             bad.append(f'caption {txt!r} at rest {cap["t1"] - cap["t0"] - CAP_IN} f < {read_time(txt) * FPS:.0f}')

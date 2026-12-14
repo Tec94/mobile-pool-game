@@ -26,7 +26,7 @@ DEFAULTS = {
     'quiz': {'series': 'call', 'episode': 1, 'question': ['Which', 'pocket?'], 'task': 'Call the pocket.', 'options': [],
              'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10, 'answer_cut': 12,
              'trap': {'take': 'T', 'event': 'rail:0', 'beat': 20, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
-             'count': None, 'countdown': True, 'badge': '?', 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
+             'count': None, 'countdown': True, 'countdown_at': [516, 1056], 'countdown_size': 63, 'badge': '?', 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does', 'the white', 'follow it in?'],
             'slam_beat': 4, 'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rail:0', 'h': 'Too much follow.'},
             'reset_beat': 12, 'fix': {'take': 'A', 'ball': 1, 'beat': 20, 'face': 'Hit it low.', 'h': 'Stop shot.', 'sub': ''},
@@ -90,7 +90,8 @@ def quiz(p, stem):
         if j == a['option']: m['answer_at'] = f'A.pocket:{a["ball"]}'
         else: m['dim_at'] = f'A.pocket:{a["ball"]}'
         marks.append(m)
-    caps = [[f'b{5 + j}', f'b{6 + j}', [[str(3 - j), 'w']], {'tick': True}] for j in range(3)] if p['countdown'] else []
+    cd = {'tick': True, 'at': p['countdown_at'], 'size': p['countdown_size']}   # place it in clear felt, away from numbered balls
+    caps = [[f'b{5 + j}', f'b{6 + j}', [[str(3 - j), 'w']], cd] for j in range(3)] if p['countdown'] else []
     return dict(series=p['series'], episode=p['episode'], takes={a['take']: f'takes/{a["take"]}', t['take']: f'takes/{t["take"]}'},
                 music=p['music'], hook={'lines': p['question'], 'at': list(HOOK_AT), 'open': 'wide'}, shots=shots, slab=slab, marks=marks,
                 caps=caps, vo=p['vo'], sfx=[], end={'lines': p['end_lines']},

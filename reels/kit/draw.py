@@ -396,14 +396,14 @@ def cap_pose(f, t0, t1):
     return max(0.0, a), 0.95 + 0.05 * u, 8 * (1 - u)
 
 
-def cap_width(parts): return font('hand', 63).getlength(''.join(p[0] for p in parts))
+def cap_width(parts, size=63): return font('hand', size).getlength(''.join(p[0] for p in parts))
 
 
 def draw_cap(out, cap, f):
     t0, t1, parts, at = cap['t0'], cap['t1'], cap['parts'], cap['at']
     a, sc, rise = cap_pose(f, t0, t1)
     if a <= 0.004: return
-    fn = font('hand', round(63 * sc * SS)); tw = fn.getlength(''.join(p[0] for p in parts)); x = at[0] * SS - tw / 2; y = (at[1] + rise) * SS
+    fn = font('hand', round(cap.get('size', 63) * sc * SS)); tw = fn.getlength(''.join(p[0] for p in parts)); x = at[0] * SS - tw / 2; y = (at[1] + rise) * SS
     stroke = blank(); ds = ImageDraw.Draw(stroke); fills = []
     for s, col in parts:
         ds.text((x, y), s, font=fn, fill=255, anchor='lm', stroke_width=round(4.5 * SS), stroke_fill=255)

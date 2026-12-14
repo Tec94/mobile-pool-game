@@ -115,3 +115,18 @@ def test_face_and_band_badge():
     assert (np.abs(disc - INK).max(1) <= 20).sum() > 200                                  # the "?" in ink
     b0, _ = band('call', 20); b1, _ = band('call', 20, 'C')
     assert np.abs(b1[125, 114 + 70, :3].astype(int) - CUE).max() <= 3 and np.abs(b0[125, 114 + 70, :3].astype(int) - CUE).max() > 30
+
+
+def test_countdown_size_and_place():
+    """Pilot 1 review: the countdown digits sat beside balls numbered 3, 2, 1. A caption takes "at" and "size"; the quiz
+    template passes countdown_at / countdown_size to all three digits"""
+    from reels.kit.draw import draw_cap
+    from reels.kit.templates import expand
+    def box(size, at):
+        out = np.zeros((H, W, 3), np.float32); draw_cap(out, dict(t0=0, t1=30, parts=[['3', 'w']], at=at, size=size), 20)
+        ys, xs = np.nonzero(out.max(2) > 0.3); return xs.min(), xs.max(), ys.min(), ys.max()
+    a, b = box(63, (516, 1056)), box(150, (720, 1340))
+    assert (b[1] - b[0]) > 2 * (a[1] - a[0]) and abs((b[0] + b[1]) / 2 - 720) < 12 and abs((b[2] + b[3]) / 2 - 1340) < 30
+    assert cap_width([['3', 'w']], 150) > 2 * cap_width([['3', 'w']])
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {'countdown_at': [720, 1340], 'countdown_size': 150}})
+    assert [c[3] for c in x['caps']] == [{'tick': True, 'at': [720, 1340], 'size': 150}] * 3
