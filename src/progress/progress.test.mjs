@@ -100,15 +100,15 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(gain({ ...at19, owned: ['house', 'ratchet', 'optic'] }, { xp: 1100, coins: 0 }).profile.owned, ['house', 'ratchet', 'optic', 'twig'], 'level 20 gives the Twig');
   eq(gain({ ...at19, owned: ['house', 'ratchet', 'optic', 'twig'] }, { xp: 1100, coins: 0 }).profile.owned, ['house', 'ratchet', 'optic', 'twig'], 'once');
   eq(gain(NEW, { xp: 44850, coins: 0 }).profile.owned, ['house', 'ratchet', 'gyro', 'optic', 'airbrake', 'twig'], 'a level cue belongs to anyone at or past its level: 8, 14, 20, 28, 40');
-  eq(gain(NEW, { xp: 2449, coins: 0 }).profile.owned, ['house'], 'level 7: none yet'); eq(levelNote(gain(NEW, { xp: 2450, coins: 0 })).split(' · ')[1], 'Ratchet unlocked', 'level 8 says the Ratchet is unlocked');
+  eq(gain(NEW, { xp: 2449, coins: 0 }).profile.owned, ['house'], 'level 7: none yet'); eq(levelNote(gain(NEW, { xp: 2450, coins: 0 })), 'Level 8! · 0/550 XP', 'level 8: the Ratchet is a cue drop (award), not words');
   eq(gain(NEW, { xp: 0, coins: 0 }).profile === NEW, false, 'the old profile is not changed'); eq(NEW.xp, 0, 'NEW stays new');
   eq(levelNote(gain(NEW, { xp: 40, coins: 0 })), 'Level 1 · 40/200 XP', 'no level-up: the level and the XP into it');
-  const up = (p, pay) => levelNote(gain(p, pay)); // the level's diamonds are drops (award), not on this line
-  eq(up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }), 'Level 2! +70 coins · 30/250 XP', 'a level-up on the same line');
-  eq(up(at19, { xp: 1100, coins: 0 }), 'Level 20! +250 coins · Twig unlocked', 'level 20 says the Twig is unlocked');
-  eq(up({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 }), 'Level 50! +550 coins', 'the cap has no XP to go');
+  const up = (p, pay) => levelNote(gain(p, pay)); // the level's coins, diamonds and cue are drops (award, resultsRow), not on this line
+  eq(up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }), 'Level 2! · 30/250 XP', 'a level-up on the same line');
+  eq(up(at19, { xp: 1100, coins: 0 }), 'Level 20! · 0/1150 XP', 'level 20: the Twig is a drop, not words');
+  eq(up({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 }), 'Level 50!', 'the cap has no XP to go');
   eq(levelNote(gain({ ...NEW, xp: 68600 }, { xp: 40, coins: 0 })), 'Level 50', 'nor after it');
-  eq(up(NEW, { xp: 450, coins: 0 }), 'Level 3! +150 coins · 0/300 XP', 'two level-ups: the coins of both');
+  eq(up(NEW, { xp: 450, coins: 0 }), 'Level 3! · 0/300 XP', 'two level-ups: one line');
   ok('pay and level-ups');
 }
 { const rich = { ...NEW, coins: 1000 };
@@ -508,7 +508,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = 'profile.new.json';
   eq([a.keep({ ...was, coins: 9 }), a.profile()], [false, was], 'keep: false, the profile unchanged');
   const g = a.award({ xp: 500, coins: 5 }, 'house');
-  eq([g.saved, a.profile()], [false, was], 'award: not saved, and no level-up or coins kept');
+  eq([g.saved, g.drops, a.profile()], [false, [], was], 'award: not saved, and no level-up, coins or drops kept');
   eq([a.unlockCue('surveyor'), a.profile().owned], [false, ['house']], 'unlockCue: not saved');
   eq([a.maxPick('spin'), a.profile().maxxed], [false, undefined], 'maxPick: not saved');
   eq([a.ramOwed(true), a.profile().ram], [false, undefined], 'ramOwed: not saved');
@@ -801,6 +801,20 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([c.award({ xp: 25, coins: 25 }, undefined, undefined, ['surveyor']).saved, onDisk()[1].pieces], [true, { surveyor: 10 }], 'saved: 10 Surveyor pieces with the 10th lesson\'s pay');
   ok('a pay brings play pieces and the pieces of a route passed with its cue owned');
 }
+{ // a cue a saved pay unlocks is a cue drop (a tile), not words: a level's (award, careerDone) and a scenario feat's (award's then); none when not saved
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  let fresh = 0; const app = () => import(`../progress.ts?cues${++fresh}`), cue = id => ({ kind: 'cue', id, n: 1, rarity: CUES[id].rarity });
+  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 1950, feats: { bank: { play: 29, scen: 0 } } })); // level 7, one bank shot from the Banker
+  const a = await app(); globalThis.__fail = 'profile.new.json';
+  eq(a.award({ xp: 650, coins: 0 }).drops, [], 'not saved: no cue drop');
+  globalThis.__fail = undefined;
+  const g = a.award({ xp: 650, coins: 0 }, undefined, p => feat(p, 'bank', 1, true));
+  eq([g.saved, g.drops.filter(d => d.kind === 'cue')], [true, [cue('ratchet'), cue('banker')]], 'level 8 and a scenario\'s 30th bank shot: the Ratchet and the Banker, a drop each');
+  eq(a.award({ xp: 10, coins: 0 }).drops.filter(d => d.kind === 'cue'), [], 'owned: never again');
+  disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, xp: 1950 }));
+  eq((await app()).careerDone('garage-1', 1, { xp: 650, coins: 0 }).drops[0], cue('ratchet'), 'a Career try that reaches level 8: the Ratchet first');
+  ok('a cue a pay unlocks is a cue drop');
+}
 { // give(drops): the stash first, then the profile (src/saves.ts payOnce); a failed second save puts the first back; a damaged file is never written
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts');
@@ -1032,8 +1046,8 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([onDisk()[1].winDays, onDisk()[1].cases.held.tour], [6, []], 'six win-days, not in a row: no week card yet');
     eq([a.dayWin('2026-12-29').map(d => d.case ?? d.kind), onDisk()[1].cases.held.tour], [['coins', 'diamonds', 'tour'], [1]], 'the 7th: a Tour Case, held at the player\'s band'); }
   { start({ xp: xpAt(4) + 10 }, { paid: 4 }); const a = await app(), g = a.award({ xp: xpAt(10) - xpAt(4), coins: 0 });
-    eq([g.saved, g.drops, onDisk()[1].cases.held], [true, [{ kind: 'diamonds', n: 24 }, { kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], { soft: [], hard: [2], tour: [2] }], 'levels 5 to 10: their diamonds, a Hard Case and a Tour Case, held at the band of the level the pay reached (as sim.mjs holds them)');
-    eq(I.dropsRow(g.drops, I.ROW - 1), { tiles: [{ kind: 'diamonds', n: 24 }, { kind: 'case', case: 'hard', n: 1 }], rest: '+1 Tour Case' }, 'on Results: two tiles beside the level-up\'s own, the diamonds first, the rest in words');
+    eq([g.saved, g.drops, onDisk()[1].cases.held], [true, [{ kind: 'cue', id: 'ratchet', n: 1, rarity: CUES.ratchet.rarity }, { kind: 'diamonds', n: 24 }, { kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], { soft: [], hard: [2], tour: [2] }], 'levels 5 to 10: level 8\'s Ratchet, their diamonds, a Hard Case and a Tour Case, held at the band of the level the pay reached (as sim.mjs holds them)');
+    eq([g.bonus, I.resultsRow(g.drops, g)], [750, { tiles: [{ kind: 'cue', id: 'ratchet', n: 1, rarity: CUES.ratchet.rarity }, { kind: 'diamonds', n: 24 }], rest: '+750 coins, +1 Tour Case, +1 Hard Case', up: true }], 'on Results: two tiles beside the level-up\'s own, the cue and the diamonds first, the rest (its coins too) in words');
     start({ xp: xpAt(5) - 10 }, { paid: 4 }); const k = (await app()).careerDone('garage-2', 0, { xp: 20, coins: 0 });
     eq([k.saved, k.drops.filter(d => d.kind === 'case'), onDisk()[1].cases.held.hard], [true, [{ kind: 'case', case: 'hard', n: 1 }], [1]], 'a Career try that reaches level 5: its Hard Case in the try\'s save, a drop for the card');
     start({ xp: xpAt(10) }, { paid: 9, casesPaid: 9 }); const crash = (await app()).award({ xp: 1, coins: 0 }); // a crash left the profile at 10 and the stash at 9

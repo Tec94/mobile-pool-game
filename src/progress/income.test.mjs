@@ -1,7 +1,7 @@
 // Run: npm test   (income: what play pays beside its pay, src/progress/income.ts)
 import assert from 'node:assert';
 import test from 'node:test';
-import { dailyPay, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, ROW, starsPay } from './income.ts';
+import { dailyPay, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay } from './income.ts';
 import { readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const cases = drops => drops.filter(d => d.kind === 'case').map(d => [d.case, d.n]);
@@ -70,13 +70,25 @@ test('a first gold\'s wild pieces are listed per cup in the bracket\'s order', a
 
 test('the drops row: one drop per kind of thing, a cue then the currencies then the things, the tiles it has room for and the rest in words', () => {
   const t = '2026-12-14', win = firstWin(S({ winDays: 6 }), t).drops, gold = medalPay(S(), [0, 0, 0, 0], 3, 3).drops, lv = levelCases(S({ casesPaid: 9 }), 9, 10).drops;
-  const pieces = [{ kind: 'piece', id: 'house', n: 2, rarity: 0 }, { kind: 'coins', n: 5 }], all = [...win, { kind: 'case', case: 'soft', n: 1 }, ...featsPay(S({ featsPaid: 0 }), 0, 1).drops, ...gold, { kind: 'diamonds', n: 5 }, ...lv, ...pieces];
+  const pieces = [{ kind: 'piece', id: 'house', n: 2, rarity: 0 }, { kind: 'coins', n: 5 }], soft = { kind: 'case', case: 'soft', n: 1 }, feats = featsPay(S({ featsPaid: 0 }), 0, 1).drops;
+  const all = [soft, ...win, ...feats, { kind: 'diamonds', n: 5 }, ...lv, ...gold, ...pieces]; // GameScreen's order: the day's case, the first win, the feats, then the award's (a level's diamonds and cases, the medal, the pieces)
   eq(dropsRow(all, ROW), { tiles: [{ kind: 'diamonds', n: 3 + 15 + 70 + 5 }, { kind: 'coins', n: 1005 }, { kind: 'case', case: 'tour', n: 2 }], rest: '+1 Soft Case, +3 wild Legendary pieces, +2 House Cue pieces' },
     'a cup final\'s worst case (the week card, the day\'s case, a feat, Legends gold, level 10, play pieces): the diamonds one tile, the coins one, the two Tour Cases one, and the rest past the row\'s tiles in words');
   eq(dropsRow(all, ROW - 1).rest, '+2 Tour Cases, +1 Soft Case, +3 wild Legendary pieces, +2 House Cue pieces', 'beside a level-up\'s tile, room for two: the big figures keep theirs');
   eq(dropsRow([{ kind: 'case', case: 'soft', n: 1 }, { kind: 'diamonds', n: 3 }, { kind: 'cue', id: 'marble', n: 1, rarity: 2 }], 2).tiles.map(d => d.kind), ['cue', 'diamonds'], 'a new cue first');
   eq(dropsRow([{ kind: 'coins', n: 1000 }, { kind: 'diamonds', n: 3 }], ROW), { tiles: [{ kind: 'diamonds', n: 3 }, { kind: 'coins', n: 1000 }], rest: '' }, 'room for all: no words');
+  eq(dropsRow([soft, { kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], 1), { tiles: [{ kind: 'case', case: 'tour', n: 1 }], rest: '+1 Hard Case, +1 Soft Case' }, 'cases by tier, whatever their order: the Tour Case takes the tile');
+  eq(dropsRow([{ kind: 'wild', rarity: 0, n: 2 }, { kind: 'wild', rarity: 3, n: 1 }, { kind: 'piece', id: 'house', n: 2, rarity: 0 }, { kind: 'piece', id: 'banker', n: 1, rarity: 1 }], 4).tiles.map(d => d.rarity), [3, 0, 1, 0], 'wild and pieces: the highest rarity first');
+  eq(dropsRow([{ kind: 'cue', id: 'aura', n: 1, rarity: 2 }, { kind: 'cue', id: 'aura', n: 1, rarity: 2 }], ROW).tiles, [{ kind: 'cue', id: 'aura', n: 1, rarity: 2 }], 'a cue two pays name: one cue');
   eq([dropsRow([], ROW), dropsRow([{ kind: 'piece', id: 'house', n: 1, rarity: 0 }, { kind: 'piece', id: 'banker', n: 15, rarity: 1 }], ROW).tiles.length], [{ tiles: [], rest: '' }, 2], 'nothing: no row; two cues\' pieces: a tile each');
+});
+
+test('a results row: a level-up\'s bonus coins join the coins and its level tile keeps a slot; a pay not saved (no g) adds none', () => {
+  const g = { from: 4, to: 5, bonus: 100 }, case_ = { kind: 'case', case: 'hard', n: 1 };
+  eq(resultsRow([], g), { tiles: [{ kind: 'coins', n: 100 }], rest: '', up: true }, 'a level-up alone: its coins');
+  eq(resultsRow([{ kind: 'coins', n: 5 }, { kind: 'diamonds', n: 4 }, case_], g), { tiles: [{ kind: 'diamonds', n: 4 }, { kind: 'coins', n: 105 }], rest: '+1 Hard Case', up: true }, 'with other drops: one coins tile, two tiles beside the level\'s');
+  eq(resultsRow([{ kind: 'diamonds', n: 4 }, case_], { from: 5, to: 5, bonus: 0 }), { tiles: [{ kind: 'diamonds', n: 4 }, case_], rest: '', up: false }, 'no level-up: the whole row');
+  eq([resultsRow([], null), resultsRow([case_], undefined, ROW + 1).tiles], [{ tiles: [], rest: '', up: false }, [case_]], 'no award: the drops as they are');
 });
 
 test('every lesson case is earnable: none past the last lesson', async () => {

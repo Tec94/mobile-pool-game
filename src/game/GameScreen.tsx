@@ -33,7 +33,7 @@ import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
 import { levelNote } from '../progress/profile';
-import { dropsRow, ROW } from '../progress/income';
+import { resultsRow, ROW } from '../progress/income';
 import type { Drop } from '../progress/loot';
 import { lowTip, plain, sketch, stick, times, up } from '../progress/cues';
 import { cueStats } from '../progress/levels';
@@ -100,11 +100,11 @@ const newLesson = (l: Lesson) => {
 export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award> };
 // A lesson's or a scenario's card: its verdict, and the drops row of a pay (cardDrops).
 type Said = { title: string; say: string; ok: boolean; drops?: TileDrop[] };
-// A pay's drops on that card, as Results lays its drops row: the tiles (income.ts dropsRow), a level-up's own tile last,
+// A pay's drops on that card, as Results lays its drops row: the tiles (income.ts resultsRow), a level-up's own tile last,
 // and the rest in words for the card's text. None for a pay not saved.
-function cardDrops(g?: { drops: Drop[]; from: number; to: number }) {
-  const lvUp = !!g && g.to > g.from, r = dropsRow(g?.drops ?? [], ROW + 1 - +lvUp); // the card's row is wider: four tiles
-  return { drops: lvUp && r.tiles.length ? [...r.tiles, { kind: 'level' as const, n: g!.to }] : r.tiles, rest: r.rest };
+function cardDrops(g?: { drops: Drop[]; from: number; to: number; bonus: number }) {
+  const r = resultsRow(g?.drops ?? [], g, ROW + 1); // the card's row is wider: four tiles
+  return { drops: r.up ? [...r.tiles, { kind: 'level' as const, n: g!.to }] : r.tiles, rest: r.rest };
 }
 // A match, a lesson (lesson), or a scenario (scen, any table: the daily table plays one too). fresh = the lesson has not
 // been passed before; onPass = it was just passed; onClear = the scenario was just cleared, with its tries, the shot that cleared it (for the boards) and whether
@@ -489,11 +489,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const paid = done ? end.current : null;
   // What the match's pays saved beside the pay rows, on the drops row (a level-up takes a tile of its own, and its coins
   // join the coins'); the kinds past its tiles in words: on the slab's foot in landscape, where the slab has room beside
-  // the pay (a line under the drops pushes a cup final's buttons off a 393 pt phone), else in the wrapped block after the
-  // level line. A stage's plain rows ride that block too.
-  const g0 = gained.current, lvUp = !!g0 && g0.to > g0.from, row = dropsRow([...drops.current, ...(g0?.drops ?? []), ...(lvUp && g0.bonus > 0 ? [{ kind: 'coins' as const, n: g0.bonus }] : [])], ROW - +lvUp);
-  const extra = [view.land ? '' : row.rest];
-  const more = stg && done ? [paid?.why, ...extra].filter(Boolean).join(' · ') : '';
+  // the pay (a line under the drops pushes a cup final's buttons off a 393 pt phone), else in a wrapped block under the
+  // pay. A stage's plain rows ride that block too.
+  const row = resultsRow([...drops.current, ...(gained.current?.drops ?? [])], gained.current), rest = view.land ? '' : row.rest;
+  const more = stg && done ? [paid?.why, rest].filter(Boolean).join(' · ') : '';
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const nextBreak = breakOf(ruleSheet, (1 - rules.breaker) as 0 | 1); // who breaks the next rack: the sheet's side, or the break alternates
   const rerack = (breaker = over ? nextBreak : rules.breaker) => {
@@ -611,7 +610,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
       {(over || cut) && !paused && !wk && !claim && (
         <Results rules={cut ? { ...rules, note: '' } : tour?.boss ? { ...rules, note: winNote(rules, names[1]) } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
-          score={long || (stg && done) ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? [moved.current, rankLine.current, view.land && row.rest].filter(Boolean).join('\n') : ''}
+          score={long || (stg && done) ? score.current : undefined} names={names} foot={done ? [...(cut ? [`${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.`] : [moved.current, rankLine.current]), view.land && row.rest].filter(Boolean).join('\n') : ''}
           pay={paid ? stg?.lines(paid) ?? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
           level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined} drops={done ? row.tiles : undefined}
@@ -623,9 +622,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
-          {done && gained.current && <Gained g={gained.current} rest={stg ? [] : extra} />}
+          {done && !stg && !!rest && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{rest}</Text>}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
-          {done && !stg && !gained.current && extra.some(Boolean) && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{extra.filter(Boolean).join(' · ')}</Text>}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
               {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
@@ -686,15 +684,6 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       )}
     </View>
   );
-}
-
-// The player's level after the award, on one line (levelNote): yellow for a level-up, like the pay.
-// The level row shows the level and its XP and the drops row a level-up's coins, so this line keeps the rest of levelNote: a cue.
-// It reads levelNote's text (parts joined by ' · ', the XP part ends in ' XP'): keep the two in step.
-// rest = more of the pay in words (the drops past the row's tiles), in the same wrapped block (plain), after it.
-function Gained({ g, rest = [] }: { g: ReturnType<typeof award>; rest?: unknown[] }) {
-  const line = levelNote(g).split(' · ').slice(1).filter(x => !x.endsWith(' XP')).join(' · '), more = rest.filter(Boolean).join(' · ');
-  return line || more ? <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{!!line && <Text style={g.to > g.from && styles.pay}>{line}</Text>}{line && more ? ' · ' : ''}{more}</Text> : null;
 }
 
 const styles = StyleSheet.create({

@@ -83,12 +83,21 @@ export function medalPay(s: Stash, trophies: number[], cup: number, won: number)
 // the things, the first `room` as tiles and the rest in words, so a pay with more kinds than the row has tiles loses none.
 // Currencies before cases: the biggest figures of a pay (+104 diamonds, +1,000 coins) must not be the ones left in small words.
 const RANK: Drop['kind'][] = ['cue', 'diamonds', 'coins', 'case', 'wild', 'piece', 'chalk', 'xp'];
+// Inside a kind the highest first: a Tour Case before the day's Soft Case, a Legendary piece before a Common one.
+const TIER: CaseId[] = ['soft', 'hard', 'tour'], tier = (d: Drop) => d.rarity ?? (d.case ? TIER.indexOf(d.case) : 0);
 // Results' tiles on one line, a level-up's own tile one of them: its pay column leaves 364 pt at 852 wide and at most 345
 // in portrait, and 4 tiles need 370 (352 below 800 wide); a second line pushes the buttons off a 393 pt landscape phone.
 export const ROW = 3;
 export function dropsRow(drops: Drop[], room: number) {
   const key = (d: Drop) => `${d.kind}:${d.case ?? d.id ?? d.rarity ?? ''}`, out = new Map<string, Drop>();
-  for (const d of drops) { const k = key(d), had = out.get(k); out.set(k, had ? { ...had, n: had.n + d.n } : d); }
-  const all = [...out.values()].sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind));
+  for (const d of drops) { const k = key(d), had = out.get(k); out.set(k, had ? { ...had, n: d.kind === 'cue' ? 1 : had.n + d.n } : d); } // a cue two pays name is one cue
+  const all = [...out.values()].sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind) || tier(b) - tier(a));
   return { tiles: all.slice(0, room), rest: all.slice(room).map(d => dropWords(d, '+')).join(', ') };
+}
+// A results card's row (MatchHud Results, the lesson and scenario card, the Career run's result): the pays' drops and,
+// for a level-up (g, a saved award's or careerDone's: none when not saved), its bonus coins with the coins and a slot
+// kept for its own level tile, so every screen counts the level the same way. up = that tile is due.
+export function resultsRow(drops: Drop[], g: { from: number; to: number; bonus: number } | null | undefined, room = ROW) {
+  const up = !!g && g.to > g.from;
+  return { ...dropsRow(up && g.bonus > 0 ? [...drops, { kind: 'coins', n: g.bonus }] : drops, room - +up), up };
 }

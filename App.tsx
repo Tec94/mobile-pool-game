@@ -22,7 +22,7 @@ import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor, totalSta
 import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay, streak } from './src/daily/daily';
 import { loadDaily, saveDaily } from './src/daily/save';
 import { loadStars, saveStars } from './src/scenarios/save';
-import { type CueId } from './src/progress/cues';
+import { type CueId, CUES } from './src/progress/cues';
 import { loadSettings, saveSettings } from './src/settings/save';
 import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
@@ -209,8 +209,8 @@ function Root({ full }: { full: boolean }) {
     // held only once the pass and its pay are saved; the 10th pays an owned Surveyor its pieces in the same save
     const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [], undefined, lessonsPay(stash(), done.length, now.length))));
     setDone(r.hold);
-    if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
-    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, gained: r.gained! }) : null;
+    const had = profile().owned.includes('surveyor'), sv = r.saved && now.length >= PENCIL_AT && unlockCue('surveyor') && !had; // the Surveyor this pass unlocked: a cue drop on the card
+    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, gained: sv ? { ...r.gained!, drops: [{ kind: 'cue', id: 'surveyor', n: 1, rarity: CUES.surveyor.rarity }, ...r.gained!.drops] } : r.gained! }) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.
   const [loaded] = useState(loadRun), [run, setRun] = useState(loaded.run), runRef = useRef(run);

@@ -71,14 +71,11 @@ export function gain(p: Profile, pay: Pay) {
   return { profile: withLevelCues({ ...p, xp: p.xp + pay.xp, coins: p.coins + pay.coins + bonus }, to), from, to, bonus };
 }
 
-// The level line of the results card, one line so a level-up makes the card no taller: the level and the XP into
-// it, or the level-up with its coins and the cue the level gave (the last one, if a jump passed two). Its diamonds and
-// cases are drops (progress.ts award), on the drops row.
-export function levelNote({ profile, from, to, bonus }: ReturnType<typeof gain>) {
+// The level line of the scenario card, one line so a level-up makes the card no taller: the level and the XP into it.
+// A level-up's coins, diamonds, cases and cue are drops (progress.ts award, income.ts resultsRow), on the drops row.
+export function levelNote({ profile, from, to }: ReturnType<typeof gain>) {
   const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '';
-  if (to === from) return [`Level ${level}`, xp].filter(Boolean).join(' · ');
-  const got = LEVEL_CUES.filter(([, at]) => from < at && to >= at).pop();
-  return [`Level ${to}! +${bonus} coins`, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
+  return [to === from ? `Level ${level}` : `Level ${to}!`, xp].filter(Boolean).join(' · ');
 }
 
 // A cue with a price that is not owned, for at most the coins there are. Anything else leaves the profile as it is.
