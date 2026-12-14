@@ -4,6 +4,7 @@ import { auraStep, type Aura, type Ledger } from './pay.ts';
 import { type CueId, dial, type Stat } from './cues.ts';
 import type { Ball } from '../physics/engine.ts';
 import { judge, type Rec, type State } from '../rules/rules.ts';
+import type { Mood } from '../career/mood.ts';
 
 // The Ratchet's Click stops: the pull lands on one of 10 steps, close together where soft position play lives. Under
 // 5% the pull stays as it is, so a short pull still cancels the shot.
@@ -120,7 +121,7 @@ export const maxLine = (left: boolean) => ({ text: left ? '●' : '○', dim: !l
 // plain one. The state is k, one object for the life of the match: the rail's marks read it at each draw. Game acts
 // on the table for the Seer, the Hindsight and the Airbrake, and reads their state here. lv = the cue's level, for its
 // dials: 1 unless the match is against the AI (and 1 for a loaned cue).
-export type Was = { B: Ball[]; m: number[][]; rules: State; ledger: Ledger; snooker: boolean; kept: boolean };
+export type Was = { B: Ball[]; m: number[][]; rules: State; ledger: Ledger; snooker: boolean; mood: Mood | null; kept: boolean };
 export function trickFor(own: CueId | undefined, pick: Stat, owed: boolean, lv = 1) {
   const k = {
     soft: newSoft(lv), softened: false, pulled: 0, notches: [] as number[], flukes: newFlukes(lv), omen: newOmen(false, lv),

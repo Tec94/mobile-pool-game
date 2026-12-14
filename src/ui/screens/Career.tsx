@@ -5,10 +5,11 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
+import { calm, meter } from '../../career/mood';
 import { chapterOpen, chapterStars, dropWords, gateStars, idOf, next, payable, picked, place, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
-import { TELLS } from '../../career/tells';
+import { TELLS, tellLine } from '../../career/tells';
 import { stash } from '../../progress';
 import { CUES } from '../../progress/cues';
 import { CAREER } from '../../progress/economy';
@@ -130,7 +131,8 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     </Slab>
   );
 
-  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
+  // A reactive opponent's card: its mood's tell, and its meter as a new rack starts (the HUD's token, MatchHud.tsx).
+  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], gauge = foe?.mood && meter(foe.mood, calm(foe.mood)), live = !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
   const spots = def?.play.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
@@ -156,17 +158,18 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </View>
         {def && foe && tell ? <>
           <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
-          {/* the scouting card: the name, the rating, the style's tag, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
+          {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={styles.card}>
             <View style={styles.who}>
               <BallArt n={foe.name.charCodeAt(0) % 7 + 1} size={24} label={foe.name[0]} />
               <Txt numberOfLines={1} style={[styles.foe, { flexShrink: 1 }]}>{foe.name}</Txt>
               <Pips rating={def.rating} />
               {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
+              {gauge && <Txt accessibilityLabel={`Meter: ${gauge.label}`} style={styles.tell}>{gauge.text}</Txt>}
             </View>
             {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393; show it when the panel gets room */}
             {!spots && <>
-              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tell.line}</Txt>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
             </>}
           </View>
