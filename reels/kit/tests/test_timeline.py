@@ -81,5 +81,5 @@ def test_points(take_dir):
     assert tl.pt([10, 20]) == (10, 20) and tl.pt({'pocket': 4}) == tk.hole(4)
     assert tl.pt({'ball': 1}) == tk.m2w(1.0, 0.3) and tl.pt({'ball': 0, 'take': 't1'}) == tk.m2w(1.0, 0.33)
     assert tl.pt({'ev': 'bb:0', 'off': [5, 0]}) == pytest.approx((tk.m2w(1.0, 0.33)[0] + 5, tk.m2w(1.0, 0.33)[1]))
-    assert len(tl.pts({'path': 0, 'every': 5})) == 10
+    assert len(tl.pts({'path': 0, 'every': 5})) == 13                                      # 61 samples
     with pytest.raises(ValueError): tl.pt({'ball': 1, 'take': 't1'})                    # potted: not on the table

@@ -1,0 +1,198 @@
+"""Every check of 6.1: one passing case (the synthetic reel, rendered once) and one failing synthetic case."""
+import json, os, subprocess, types
+import numpy as np
+import pytest
+from PIL import Image
+from reels.kit import qa as Q
+from reels.kit.render import Reel
+from reels.kit.take import Take
+from reels.kit.templates import expand
+from reels.kit.tokens import SR, FPS
+from conftest import make_take, make_mp4
+
+
+def reel_of(synth, **params):
+    sp, w, o = synth; spec = json.load(open(os.path.join(sp, 'reel.json'))); spec['params'].update(params)
+    return Reel(expand(spec), sp, w)
+
+
+def spec_with(synth, **keys):
+    sp, w, o = synth; spec = expand(json.load(open(os.path.join(sp, 'reel.json')))); spec.update(keys); return Reel(spec, sp, w)
+
+
+@pytest.fixture(scope='module')
+def base(synth):
+    """the passing run and its context (decoded frames, stems) to copy into failing variants"""
+    sp, w, o = synth; c = Q.Ctx(reel_of(synth), o); res = {}
+    for n, name, static, fn in Q.CHECKS: res[n] = fn(c)
+    return c, res
+
+
+def ctx(base, synth, reel=None, **attrs):
+    """a fresh context on the same output, with the base's decoded data and any attribute replaced"""
+    c0 = base[0]; c = Q.Ctx(reel or reel_of(synth), c0.od)
+    for k in ('frames', 'changed', 'stems', 'sound', 'words', 'music'):
+        if k in c0.__dict__: c.__dict__[k] = c0.__dict__[k]
+    c.__dict__.update(attrs); return c
+
+
+def remux(src, dst, *args):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, *args, dst], check=True); return dst
+
+
+@pytest.mark.parametrize('n', [n for n, *_ in Q.CHECKS])
+def test_passes_on_the_synthetic_reel(base, n):
+    st, note = base[1][n]; assert st == 'PASS', f'{n}: {note}'
+
+
+def fails(fn, c): st, note = fn(c); assert st == 'FAIL', note; return note
+
+
+def test_1_format(base, synth, tmp_path):
+    c = ctx(base, synth); c.mp4 = remux(base[0].mp4, str(tmp_path / 'small.mp4'), '-vf', 'scale=720:1280'); fails(Q.c1, c)
+
+
+def test_2_length(base, synth):
+    r = reel_of(synth); r.N = r.END + 60; fails(Q.c2, Q.Ctx(r))
+
+
+def test_3_loudness(base, synth, tmp_path):
+    c = ctx(base, synth); c.mp4 = remux(base[0].mp4, str(tmp_path / 'quiet.mp4'), '-c:v', 'copy', '-af', 'volume=-10dB'); fails(Q.c3, c)
+
+
+def test_4_sync_sound(base, synth):
+    st = base[0].stems; fails(Q.c4, ctx(base, synth, stems=dict(st, sfx=np.roll(st['sfx'], int(0.06 * SR)))))
+
+
+def test_5_sync_picture(base, synth):
+    r = reel_of(synth); r.takes['t1'].lag['strike'] = 3; fails(Q.c5, ctx(base, synth, r))
+
+
+def test_6_pots_on_beats(base, synth):
+    assert '2.0 f off' in fails(Q.c6, Q.Ctx(reel_of(synth, pots=[2.625, 6.5, 11])))
+
+
+def test_7_beat_grid(base, synth):
+    r = reel_of(synth); r.S['music'] = dict(r.S['music'], **{'in': 0.6}); fails(Q.c7, ctx(base, synth, r))
+
+
+VO = dict(vo=[{'n': 1, 'text': 'two words', 'start': 1.0}])
+
+
+def stems(voice_db, bed_db, n=5 * SR):
+    rng = np.random.default_rng(3); t = np.arange(n) / SR
+    v = np.sin(2 * np.pi * 220 * t) * np.sqrt(2) * 10 ** (voice_db / 20); b = rng.standard_normal(n) * 10 ** (bed_db / 20)
+    return dict(voice=v, bed=b, sfx=np.zeros(n))
+
+
+def test_8_vo_over_music(base, synth):
+    words = [(1, 'two', 1.0, 1.4), (1, 'words', 1.4, 1.9)]
+    assert Q.c8(ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -30), words=words))[0] == 'PASS'
+    fails(Q.c8, ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -27), words=words))
+
+
+def test_9_sound_in_words(base, synth):
+    words = [(1, 'two', 1.0, 1.4)]; snd = lambda t: {'placed': [{'kind': 'pocket', 't': t, 'len': 0.3, 'f': t * FPS}]}
+    assert Q.c9(ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -40), words=words, sound=snd(2.0)))[0] == 'PASS'
+    fails(Q.c9, ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -40), words=words, sound=snd(1.2)))
+
+
+def wav(path, x):
+    from reels.kit.sound import write_wav
+    write_wav(path, x); return path
+
+
+def test_10_vo_edges(base, synth, tmp_path):
+    t = np.arange(SR) / SR; x = 0.5 * np.sin(2 * np.pi * 200 * t) * np.sin(np.pi * t) ** 2
+    ok = wav(str(tmp_path / 'ok.wav'), x); bad = wav(str(tmp_path / 'bad.wav'), x + 0.3 * (t < 0.01))
+    vo = lambda p: spec_with(synth, vo=[{'n': 1, 'text': 'two words', 'start': 1.0, 'wav': p}])
+    assert Q.c10(ctx(base, synth, vo(ok)))[0] == 'PASS'; fails(Q.c10, ctx(base, synth, vo(bad)))
+
+
+def test_11_stub_vo(base, synth):
+    t = np.arange(2 * SR) / SR; buzz = sum(np.sin(2 * np.pi * 120 * k * t) / k for k in range(1, 6)) * 0.2
+    rng = np.random.default_rng(1); speech = np.convolve(rng.standard_normal(len(t)), np.ones(8) / 8, 'same') * 0.2
+    assert Q.c11(ctx(base, synth, spec_with(synth, **VO), stems=dict(voice=speech)))[0] == 'PASS'
+    fails(Q.c11, ctx(base, synth, spec_with(synth, **VO), stems=dict(voice=buzz)))
+
+
+def test_12_close(base, synth):
+    st = base[0].stems; fails(Q.c12, ctx(base, synth, stems=dict(st, bed=st['bed'] + 0.01)))
+
+
+def test_13_dropouts(base, synth, tmp_path):
+    c = ctx(base, synth); c.mp4 = remux(base[0].mp4, str(tmp_path / 'gap.mp4'), '-c:v', 'copy', '-af', "volume=enable='between(t,3,3.5)':volume=0")
+    fails(Q.c13, c)
+
+
+def test_14_joins(base, synth):
+    r = reel_of(synth); r.S['music'] = dict(r.S['music'], joins=[{'at': 5.0, 'overlap': 0.01}]); fails(Q.c14, Q.Ctx(r))
+
+
+def test_15_frame0(base, synth):
+    r = reel_of(synth); f, k, fc = r.slab.e[0]; r.slab.e[0] = (0, k, fc); fails(Q.c15, Q.Ctx(r))
+
+
+def test_16_dead_air(base, synth):
+    fails(Q.c16, ctx(base, synth, changed=np.zeros(len(base[0].changed))))
+
+
+def test_17_duplicate(base, synth):
+    ch = base[0].changed.copy(); ch[30] = 0; assert 'f30' in fails(Q.c17, ctx(base, synth, changed=ch))
+
+
+def test_18_judder(tmp_path):
+    p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110, skip=(44,))
+    fails(Q.c18, types.SimpleNamespace(r=types.SimpleNamespace(takes={'j': Take(p)})))
+
+
+def test_19_ball_jump(base, synth):
+    r = reel_of(synth); r.takes['t2'].side['spec']['balls']['0'][1] += 0.005; assert 'jump 3.0' in fails(Q.c19, Q.Ctx(r))
+
+
+def test_20_cut_causes(base, synth):
+    sh = json.load(open(os.path.join(synth[0], 'reel.json')))['params']['shots']; sh[0] = dict(sh[0], cut='pocket:1+2f')
+    fails(Q.c20, Q.Ctx(reel_of(synth, shots=sh)))
+
+
+def test_21_camera(base, synth):
+    sh = json.load(open(os.path.join(synth[0], 'reel.json')))['params']['shots']; sh[2] = dict(sh[2], follow={'at': 'pocket:3-2f'})
+    assert 'next move' in fails(Q.c21, Q.Ctx(reel_of(synth, shots=sh)))
+
+
+def test_22_safe_zones(base, synth):
+    fails(Q.c22, Q.Ctx(spec_with(synth, caps=[['f60', 'f100', [['Low.', 'w']], {'at': [516, 1600]}]])))
+
+
+def test_23_type_and_strings(base, synth):
+    assert 'banned' in fails(Q.c23, Q.Ctx(reel_of(synth, hook=['Download', 'it now.'])))
+    assert 'claims.txt' in fails(Q.c23, Q.Ctx(reel_of(synth, hook=['Offline', 'play.'])))
+
+
+def test_24_mask_slivers(base, synth):
+    fr = dict(base[0].frames, sliver=[0] * 100 + [40]); fails(Q.c24, ctx(base, synth, frames=fr))
+
+
+def test_25_app_ui(base, synth):
+    r = reel_of(synth); tk = r.takes['t1']; tk.events.append({'t': 'ui', 'text': 'Solids.', 'frame': 60, 'f': 60}); fails(Q.c25, Q.Ctx(r))
+
+
+def test_26_slab_motion(base, synth):
+    r = reel_of(synth); r.slab.pose = lambda f: (None, 0.0, 1.0, 0.0); fails(Q.c26, Q.Ctx(r))
+
+
+def test_27_end_card(base, synth):
+    ch = base[0].changed.copy(); ch[-2] = 5000; fails(Q.c27, ctx(base, synth, changed=ch))
+
+
+def test_28_flashing(base, synth):
+    fr = dict(base[0].frames, luma=np.array([20.0, 200.0] * 30)); fails(Q.c28, ctx(base, synth, frames=fr))
+
+
+def test_29_black(base, synth):
+    l = base[0].frames['luma'].copy(); l[30] = 5; fails(Q.c29, ctx(base, synth, frames=dict(base[0].frames, luma=l)))
+
+
+def test_30_cover(base, synth, tmp_path):
+    Image.new('RGB', (1080, 1080)).save(tmp_path / 'cover.png'); json.dump({'hook_w': 950, 'band_fill': [0, 0, 0]}, open(tmp_path / 'cover.json', 'w'))
+    c = ctx(base, synth); c.od = str(tmp_path); fails(Q.c30, c)
