@@ -23,7 +23,6 @@ import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resum
 import { loadDaily, saveDaily } from './src/daily/save';
 import { loadStars, saveStars } from './src/scenarios/save';
 import { type CueId } from './src/progress/cues';
-import type { Drop } from './src/progress/loot';
 import { loadSettings, saveSettings } from './src/settings/save';
 import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
@@ -203,7 +202,7 @@ function Root({ full }: { full: boolean }) {
   };
   const nextScen = SCENARIOS[scen + 1]?.pack === SCENARIOS[scen].pack && isOpen(scen + 1, stars, profile().xp);
   // A lesson passed for the first time pays once and counts toward the Surveyor.
-  const pass = (id: string): (Pay & { got?: Drop[] }) | null => { // the pay and its drops (income.ts lessonsPay), when saved; lessons started again (repaid) pay nothing
+  const pass = (id: string): (Pay & { lines?: string[] }) | null => { // the pay and the lines of its drops (income.ts lessonsPay), when saved; lessons started again (repaid) pay nothing
     if (done.includes(id)) return null;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
     if (hurt.learn || profileDamaged()) return null;
@@ -211,7 +210,7 @@ function Root({ full }: { full: boolean }) {
     const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [], undefined, lessonsPay(stash(), done.length, now.length))));
     setDone(r.hold);
     if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
-    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, got: r.gained!.got }) : null;
+    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, lines: r.gained!.lines }) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.
   const [loaded] = useState(loadRun), [run, setRun] = useState(loaded.run), runRef = useRef(run);

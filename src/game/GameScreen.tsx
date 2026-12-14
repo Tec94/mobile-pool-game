@@ -34,8 +34,7 @@ import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
 import { CASES, DAY_CASE } from '../progress/economy';
 import { levelNote } from '../progress/profile';
-import { paidLine, winLine } from '../progress/income';
-import type { Drop } from '../progress/loot';
+import { line, winLine } from '../progress/income';
 import { lowTip, plain, sketch, stick, times, up } from '../progress/cues';
 import { brakeAt, mog, mogLead, pasts, spendBrake } from '../progress/tricks';
 import { RIVAL, type Settings } from '../settings/settings';
@@ -106,7 +105,7 @@ export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: Return
 // stakes = a friend cup's match (#262): pays times its round's stakes (src/online/cup.ts cupStakes), and has no rematch; Bracket goes back.
 // career = a Career stage's match (useCareerMatch.ts): it plays as a tournament match does, on that seam, with its own results.
 // onMatch = a match against the AI starts (no won), or it ends (won or not) (App.tsx).
-export function Game({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { got?: Drop[] }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
+export function Game({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { lines?: string[] }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   // A Career stage's match plays through the cup-match seam (tour). It is never a quick match: ai stays -1, so the quick-match
   // rank rule (#316) does not count it. stg = what the stage's results show.
@@ -141,7 +140,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const score = useRef<[number, number]>(net ? [...net.now().official!.score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
   const gained = useRef<ReturnType<typeof award> | null>(null), xp0 = useRef(0); // the award of the match, for the results card; the XP before it
   const dayGot = useRef(false); // this match gave the day's case (progress.ts dayCase), for the results card
-  const income = useRef({ got: '', win: '' }); // what else it paid (income.ts): feats, level cases, a medal; the first win of the day
+  const income = useRef({ got: [] as string[], win: '' }); // what else it paid (income.ts), a line per source: feats, level cases, a medal; the first win of the day
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
@@ -249,7 +248,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       dayGot.current = vs && dayCase(dayKey(new Date()), s.winner === 1 && s.early); // a finished match against the AI, won or lost
       const w = vs && s.winner === 0 ? dayWin(dayKey(new Date())) : null;
-      income.current = { got: paidLine([...(fd?.drops ?? []), ...(g?.saved ? g.got : [])]), win: w ? winLine(w) : '' };
+      income.current = { got: [line('Feat', fd?.drops ?? []), ...(g?.saved ? g.lines : [])].filter(Boolean), win: w ? winLine(w) : '' };
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, s.winner === 0, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(s.winner === 0);
@@ -432,7 +431,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       else {
         const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the guide off.' : '';
-        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.pieces ? `\n${c.gained.pieces}` : '') + (c.gained?.got.length ? `\n${paidLine(c.gained.got)}` : '') : 'The stars could not be saved, so they pay nothing yet.';
+        const pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') + (c.gained?.pieces ? `\n${c.gained.pieces}` : '') + (c.gained?.lines.length ? `\n${c.gained.lines.join('\n')}` : '') : 'The stars could not be saved, so they pay nothing yet.';
         out = { title: `${'★'.repeat(k)}${'☆'.repeat(3 - k)}  Cleared`, say: [pay, left].filter(Boolean).join('\n'), ok: true };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
@@ -440,7 +439,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     if (st === 'watch') out = { title: 'That is the shot', say: L!.how, ok: true };
     else if (st === 'solo') {
       const now = v.ok ? k + 1 : 0; setRun(now);
-      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id); out = { title: 'Lesson passed', say: paid ? (paid.xp ? `+${paid.xp} XP, first time.${paid.got?.length ? `\n${paidLine(paid.got)}` : ''}` : 'Saved. It paid before you started again.') : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true }; }
+      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id); out = { title: 'Lesson passed', say: paid ? (paid.xp ? `+${paid.xp} XP, first time.${paid.lines?.length ? `\n${paid.lines.join('\n')}` : ''}` : 'Saved. It paid before you started again.') : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true }; }
       else if (v.ok) out.title = `${now} of ${SOLO_RUN} in a row`;
       else if (k) out.say += ' The run starts again.';
     }
@@ -455,7 +454,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // A stage's plain rows beside its pay, in one wrapped block: a line each does not fit a 393 pt landscape phone.
   // shortcut: a first clear with a level-up, a levelled cue's pay row and a play piece fits 852x393 with 32 pt to spare (4 pt over at 667x375); a boss's first clear, with its chapter reward in the block, will not: the drops row (#314) takes these rows before a boss plays (#322).
   const dayLine = `The day's case: +${DAY_CASE.soft} ${CASES.soft.name}`;
-  const more = stg && done ? [...stg.notes, paid?.why, paid?.got && `New cue: ${paid.got.join(', ')}`, gained.current?.pieces, dayGot.current && dayLine, income.current.win, income.current.got].filter(Boolean).join(' · ') : '';
+  const more = stg && done ? [...stg.notes, paid?.why, paid?.got && `New cue: ${paid.got.join(', ')}`, gained.current?.pieces, dayGot.current && dayLine, income.current.win, ...income.current.got].filter(Boolean).join(' · ') : '';
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const rerack = (breaker = over ? 1 - rules.breaker : rules.breaker) => {
     if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
@@ -585,7 +584,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
           {done && !!gained.current?.pieces && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.pieces}</Text>}
           {done && dayGot.current && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{dayLine}</Text>}
-          {done && !stg && [income.current.win, income.current.got].filter(Boolean).map(t => <Text key={t} maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{t}</Text>)}
+          {/* shortcut: a line per source (feat, level case, medal, first win); all four at once may not fit 852x393 (QA saw ~35 pt spare for the old one line), the drops row (#314) takes them */}
+          {done && !stg && [income.current.win, ...income.current.got].filter(Boolean).map(t => <Text key={t} maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{t}</Text>)}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
               {stg.cleared && <Act paint={CREAM} label="Next" onPress={onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(0)} /><Act paint={DARK} label="Home" onPress={stg.home} />

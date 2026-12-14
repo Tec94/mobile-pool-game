@@ -1025,8 +1025,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([a.dayWin('2026-12-29').map(d => d.case ?? d.kind), onDisk()[1].cases.held.tour], [['coins', 'diamonds', 'tour'], [1]], 'the 7th: a Tour Case, held at the player\'s band'); }
   { start({ xp: xpAt(4) + 10 }, { paid: 4 }); const a = await app(), g = a.award({ xp: xpAt(10) - xpAt(4), coins: 0 });
     eq([g.saved, g.diamonds, g.got, onDisk()[1].cases.held], [true, 24, [{ kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], { soft: [], hard: [2], tour: [2] }], 'levels 5 to 10: their diamonds, a Hard Case and a Tour Case, held at the band of the level the pay reached (as sim.mjs holds them)');
+    eq(g.lines, ['Level 10: +1 Hard Case, +1 Tour Case'], 'on the card: one line, with what paid it');
     start({ xp: xpAt(5) - 10 }, { paid: 4 }); const k = (await app()).careerDone('garage-2', 0, { xp: 20, coins: 0 });
     eq([k.saved, k.got, onDisk()[1].cases.held.hard], [true, [{ kind: 'case', case: 'hard', n: 1 }], [1]], 'a Career try that reaches level 5: its Hard Case in the try\'s save');
+    eq(k.lines, ['Level 5: +1 Hard Case'], 'its line on the card');
     start({ xp: xpAt(10) }, { paid: 9, casesPaid: 9 }); const crash = (await app()).award({ xp: 1, coins: 0 }); // a crash left the profile at 10 and the stash at 9
     eq([crash.got, onDisk()[1].cases.held.tour, onDisk()[1].casesPaid], [[{ kind: 'case', case: 'tour', n: 1 }], [2], 10], 'a level case a crash left owed: paid at the next pay');
     eq([(await app()).award({ xp: 1, coins: 0 }).got, onDisk()[1].cases.held.tour], [[], [2]], 'and never twice');

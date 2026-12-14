@@ -14,7 +14,7 @@ import { buy, due, grant, open, playerBand } from './progress/cases';
 import { CHALK, DAY_CASE } from './progress/economy';
 import type { CaseId, Drop } from './progress/loot';
 import type { Daily } from './daily/daily';
-import { featsPay, firstWin, fullFeats, type Income, levelCases, medalPay, NONE } from './progress/income';
+import { featsPay, firstWin, fullFeats, gotLines, type Income, levelCases, medalPay, NONE } from './progress/income';
 
 // Pass and play pays a flat amount for a finished match, whoever wins (progression design: 40 XP and 20 coins), for
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
@@ -97,7 +97,7 @@ export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: Cue
   const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q), lc = s.wait ? NONE : levelCases(s, g.from, to), inc = s.wait ? NONE : income;
   const i = piecesIn(q, marked(rank(lv), inc, f, lc), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
   const got = [...lc.drops, ...f.drops, ...inc.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
-  return { ...g, pieces: kept ? piecesNote(i) : '', saved, diamonds: kept ? lv.diamonds - s.diamonds : 0, got: kept ? got : [] }; // diamonds (a level's), pieces and got (the rest beside the pay): those saved, for the card
+  return { ...g, pieces: kept ? piecesNote(i) : '', saved, diamonds: kept ? lv.diamonds - s.diamonds : 0, got: kept ? got : [], lines: kept ? gotLines(lc, f, inc) : [] }; // diamonds (a level's), pieces and got (the rest beside the pay, lines: by source): those saved, for the card
 }
 // The marks an income moves, on the stash; none: the same stash, so a pay with nothing new writes none.
 const marked = (s: Stash, ...m: Income[]) => (m.some(x => Object.keys(x.mark).length) ? Object.assign({}, s, ...m.map(x => x.mark)) as Stash : s);
@@ -241,7 +241,7 @@ export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
   const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career, to = payLevel(g.profile.xp);
   const i = piecesIn(g.profile, levelPay(stash(), to, payLevel(was.xp)), routed(was, g.profile), cue, t.pay.xp), lc = levelCases(stash(), g.from, to), got = lc.drops;
   const saved = give([...t.drops, ...got], () => marked({ ...i.stash, career }, lc), () => i.profile);
-  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], got: saved ? got : [], paid: t.pay };
+  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], got: saved ? got : [], lines: saved ? gotLines(lc) : [], paid: t.pay };
 }
 // A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):
 // in the stash beside the record, so the pay that ends the match also drops it, in one write (careerDone).
