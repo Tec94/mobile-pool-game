@@ -334,6 +334,8 @@ def c12(c):
     last = lo['t'] + np.flatnonzero(np.abs(x) > np.abs(x).max() * 10 ** (-60 / 20))[-1] / SR
     tail = c.r.N / FPS - last   # on the timeline: the AAC end padding (0-20 ms, by frame count) is not the reel's
     if not 0.50 <= tail <= 0.60: bad.append(f'file ends {tail:.2f} s after the logo')
+    ext = len(y) / SR - c.r.N / FPS                                           # the file's audio: to the last frame plus at most one AAC frame
+    if not -0.001 <= ext <= 0.025: bad.append(f'audio ends {ext * 1000:+.0f} ms from the last frame (0 to +25 ms)')
     after = np.abs(c.stems['bed'][int((END + 0.001) * SR):]).max() if len(c.stems['bed']) > END * SR else 0
     if after > 1e-4: bad.append('music after END')
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or f'thud {(t - END) * FPS:+.2f} f, silence {sil:.0f} dBFS, logo {(lg - END - LOGO_AT) * FPS:+.2f} f, tail {tail:.2f} s'

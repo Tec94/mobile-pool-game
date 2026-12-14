@@ -161,10 +161,23 @@ def test_12_close(base, synth):
     st2, note = Q.c12(ctx(base, synth, stems=dict(st, voice=st['voice'] + room))); assert st2 == 'PASS', note
 
 
+def audio_to(base, path, dur):
+    """the reel with its audio cut or padded to exactly dur s (PCM in mkv: no encoder padding)"""
+    return remux(base[0].mp4, path, '-c:v', 'copy', '-af', f'apad=whole_dur={dur},atrim=end={dur}', '-c:a', 'pcm_s16le')
+
+
 def test_12_tail_ignores_aac_end_padding(base, synth, tmp_path):
     """R2-1: the encoder pads the audio up to 20 ms past the last frame for some lengths; the tail is read on the timeline"""
-    c = ctx(base, synth); c.mp4 = remux(base[0].mp4, str(tmp_path / 'pad.mp4'), '-c:v', 'copy', '-af', 'apad=pad_dur=0.03')
+    c = ctx(base, synth); c.mp4 = audio_to(base, str(tmp_path / 'pad.mkv'), c.r.N / FPS + 0.020)
     st, note = Q.c12(c); assert st == 'PASS', note
+
+
+def test_12_audio_length(base, synth, tmp_path):
+    """R3-2: the file's audio ends 0 to 25 ms (one AAC frame) after the last frame: cut short or padded long fails"""
+    N = base[0].r.N / FPS
+    for name, dur in (('short', N - 0.45), ('long', N + 0.060)):
+        c = ctx(base, synth); c.mp4 = audio_to(base, str(tmp_path / f'{name}.mkv'), dur)
+        assert 'audio ends' in fails(Q.c12, c)
 
 
 def test_13_dropouts(base, synth, tmp_path):
