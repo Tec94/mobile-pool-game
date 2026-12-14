@@ -19,12 +19,9 @@ import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf } from '../MiniTable';
 import { type Action, Cta, useFrame } from '../shell';
-import { BossCard, Drops, FoeRow, LoanSlot, RunChips, RunTable, styles as parts } from '../StageParts';
+import { BossCard, DONE, Drops, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts } from '../StageParts';
 import { Chip, Slab, Txt } from '../slab';
 
-const DONE = ['#2C4F49', '#0A1513'] as const; // as the Career map's cleared node and gate
-const SYNC = 'Syncing your save: stages wait for the cloud save.'; // as the Career screen names its key while the stash waits
-const racks = (n: number) => `${n} ${n === 1 ? 'rack' : 'racks'}`;
 
 type HeroProps = Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void };
 export function PlayHero({ go, full, wall, playStage }: HeroProps) {
@@ -37,7 +34,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     <View style={styles.head}>
       <View style={{ flexShrink: 1 }}>
         <Txt numberOfLines={1} style={parts.label}>{eye}</Txt>
-        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{title}</Txt>
+        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{title}</Txt>
       </View>
       {map}
     </View>
@@ -106,13 +103,11 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
       {!!bits && <Stars n={starCount(bits)} size={11} />}
     </View>
     {/* the stage's name; a boss's is his own, on his card */}
-    {def?.name !== foe?.name && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.name, { marginTop: -4 }]}>{def?.name ?? `Stage ${h.n + 1}`}</Txt>}
+    {def?.name !== foe?.name && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[parts.name, { marginTop: -4 }]}>{def?.name ?? `Stage ${h.n + 1}`}</Txt>}
     <Mid onLayout={measure}><View style={styles.midIn} onLayout={e => { const u = e.nativeEvent.layout.height; if (u !== used) setUsed(u); }}>{middle}</View>{chips && <View style={styles.row}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}</Mid>
     <Track k={k} c={c} at={h.n} />
     <View style={styles.foot}>
-      {sit ? <Slab paint={DONE} lip={3} radius={4} onPress={sitOut} accessibilityLabel="Sit one out, no stars" style={{ flex: 1, alignSelf: 'stretch' }} face={styles.sit}>
-        <Txt numberOfLines={2} style={styles.sitText}>{'Sit one out · no stars'}</Txt>{/* no-break spaces: it wraps after the dot only */}
-      </Slab> : <View style={{ flex: 1, gap: 4 }}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}
+      {sit ? <SitKey onPress={sitOut} /> : <View style={{ flex: 1, gap: 4 }}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}
       {key}
     </View>
   </> : h.kind === 'gate' ? <>
@@ -151,13 +146,6 @@ const Mid = ({ center, onLayout, children }: { center?: boolean; onLayout?: (e: 
   <View style={styles.mid} onLayout={onLayout}><View style={[StyleSheet.absoluteFill, styles.midIn, center && styles.center]}>{children}</View></View>
 );
 const total = (k: Career) => CAREER.chapters.reduce((a, _, c) => a + chapterStars(k, c), 0);
-// What a stage's first clear gives: a boss's with his cue's pieces, which his chapter reward gives (as the Career panel shows).
-function firstOf(c: number, n: number) {
-  const ch = CAREER.chapters[c], st = ch.stages[n], boss = stage(idOf(c, n));
-  const cue = boss?.play.kind === 'match' ? boss.play.boss?.cue : undefined;
-  return cue ? [...st.first, ...ch.reward.filter(d => d.kind === 'piece' && d.id === cue)] : st.first;
-}
-
 // The chapter's ten stages in a line: passed ones lit, the hero's stage ringed, the rest dim; a stage whose first clear
 // gives a case wears the case (4, 7 and 10). at = the hero's stage (-1 = none). One element for a screen reader.
 function Track({ k, c, at }: { k: Career; c: number; at: number }) {
@@ -183,8 +171,6 @@ function Track({ k, c, at }: { k: Career; c: number; at: number }) {
 const styles = StyleSheet.create({
   hero: { padding: 12, minHeight: 0 },
   head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
-  title: { fontFamily: FONT.display, fontSize: 22, lineHeight: 25, color: C.chalk, letterSpacing: -0.3 },
-  name: { fontFamily: FONT.display, fontSize: 19, lineHeight: 22, color: C.chalk },
   body: { fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   type: { width: 22, height: 22, borderRadius: 11, backgroundColor: DONE[0], alignItems: 'center', justifyContent: 'center' },
@@ -193,8 +179,6 @@ const styles = StyleSheet.create({
   midIn: { justifyContent: 'center', gap: 8 },
   center: { alignItems: 'center', gap: 10 },
   foot: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
-  sit: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  sitText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, textAlign: 'center' },
   gate: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14 },
   gateText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk },
   track: { flexDirection: 'row', alignItems: 'center', height: 26 },

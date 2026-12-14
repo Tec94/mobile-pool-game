@@ -19,14 +19,12 @@ import { Glyph } from '../Glyph';
 import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame } from '../shell';
-import { BossCard, Drops, FoeRow, LoanSlot, RunChips, RunTable } from '../StageParts';
+import { BossCard, DONE, Drops, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts } from '../StageParts';
 import { Chip, feel, Slab, Txt, TYPE } from '../slab';
 
-const DONE = ['#2C4F49', '#0A1513'] as const, SHUT = ['#142622', '#0A1513'] as const; // a cleared node, and one not open yet
-const SYNC = 'Syncing your save: stages wait for the cloud save.'; // as Cues names its keys while the stash waits
+const SHUT = ['#142622', '#0A1513'] as const; // a node not open yet
 const SPOTS = ['Full spot', 'Half spot', 'Even']; // a Getting Weight stage's spots: spot i gives i + 1 stars
 const SPOT_SLOP = { top: 2, bottom: 2 }; // a 40 pt tall spot key takes a 44 pt touch (slab.tsx SLOP)
-const racks = (n: number) => `${n} ${n === 1 ? 'rack' : 'racks'}`;
 // A spot in words: the race of each side and who breaks, nothing else (SPEC D5, open call 2: no ball comes off).
 const spotWords = ({ sides: [a, b], breaks }: Sheet, foe: string) =>
   `${a.race === b.race ? `${racks(a.race)} each` : `You need ${racks(a.race)}, ${foe} ${racks(b.race)}`}. ${breaks === 0 ? 'You break' : breaks === 1 ? `${foe} breaks` : 'The break alternates'}.`;
@@ -90,7 +88,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     <Slab paint={DARK} style={land ? { flex: 1 } : undefined} face={[styles.pane, { gap: tight ? 8 : 14 }]}>
       <View style={styles.head}>
         <View style={{ flexShrink: 1 }}>
-          <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{ch.name}</Txt>
+          <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{ch.name}</Txt>
           <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 3 }}>
@@ -135,14 +133,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight || land ? 6 : 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393 */}
       {!open ? <>
-        <Txt accessibilityRole="header" style={styles.title}>Locked</Txt>
+        <Txt accessibilityRole="header" style={parts.title}>Locked</Txt>
         <Txt style={TYPE.body}>{paid ? `The ${ch.name} is in the full game. It opens at ${ch.gate} stars.` : `The ${ch.name} opens at ${ch.gate} stars. You have ${before}: replay a stage for the stars you missed.`}</Txt>
       </> : <>
         <View style={styles.head}>
           <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
           <View style={{ flex: 1 }}>
             <Txt style={styles.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>
-            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.name}>{def?.name ?? `Stage ${n + 1}`}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.name}>{def?.name ?? `Stage ${n + 1}`}</Txt>
           </View>
           <Stars n={starCount(bits)} size={12} />
         </View>
@@ -194,14 +192,12 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         <View style={styles.first}>
           <Txt style={styles.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
-          <Drops drops={boss ? [...st.first, ...ch.reward.filter(d => d.kind === 'piece' && d.id === boss.cue)] : st.first} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
+          <Drops drops={firstOf(c, n)} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
         </View>
       </>}
       <View style={{ flex: 1 }} />
       <View style={styles.keys}>{/* one row, so the panel is no taller at 852x393 */}
-        {sit && <Slab paint={DONE} lip={3} radius={4} onPress={sitOut} accessibilityLabel="Sit one out, no stars" style={{ flex: 1 }} face={styles.sit}>
-          <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.sitText}>{'Sit\u00a0one\u00a0out\u00a0· no\u00a0stars'}</Txt>{/* no-break spaces: it wraps after the dot only */}
-        </Slab>}
+        {sit && <SitKey onPress={sitOut} />}
         <View style={{ flex: 1.25 }}><Cta {...cta} /></View>
       </View>
     </Slab>
@@ -230,8 +226,6 @@ const styles = StyleSheet.create({
   small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
   pane: { flex: 1, padding: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontFamily: FONT.display, fontSize: 22, lineHeight: 25, color: C.chalk, letterSpacing: -0.3 },
-  name: { fontFamily: FONT.display, fontSize: 19, lineHeight: 22, color: C.chalk },
   label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
   nodes: { flexDirection: 'row', alignItems: 'flex-start' },
   link: { flex: 1, height: 3, backgroundColor: C.chalk },
@@ -248,8 +242,6 @@ const styles = StyleSheet.create({
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
   keys: { flexDirection: 'row', gap: 8 },
-  sit: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  sitText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, textAlign: 'center' },
   dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
   spots: { flexDirection: 'row', gap: 5 },
   spotTop: { flexDirection: 'row', alignItems: 'center', gap: 2 },

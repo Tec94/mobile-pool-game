@@ -4,18 +4,35 @@
 import { StyleSheet, View } from 'react-native';
 import type { Boss } from '../career/boss';
 import { token } from '../career/boss';
-import { dropWords } from '../career/progress';
+import { dropWords, idOf } from '../career/progress';
 import { lay, litAt, racked, type RunPlay, start } from '../career/run';
-import type { Foe } from '../career/stages';
+import { type Foe, stage } from '../career/stages';
 import { HOLES, P } from '../physics/engine';
 import { type CueId, CUES } from '../progress/cues';
+import { CAREER } from '../progress/economy';
 import type { Drop } from '../progress/loot';
 import { RAIL } from '../render/table';
 import { SET_SHOTS } from '../scenarios/sets';
 import { BALLS, C, CLOTHS, FONT, MODE } from '../theme';
 import { CueArt } from './CuePicture';
 import { CaseArt, Mark, Piece } from './loot/icons';
-import { BallArt, Txt, TYPE } from './slab';
+import { BallArt, Slab, Txt, TYPE } from './slab';
+
+export const DONE = ['#2C4F49', '#0A1513'] as const; // a cleared node, a gate and the second key
+export const SYNC = 'Syncing your save: stages wait for the cloud save.'; // Play's name while the stash waits, as Cues names its keys
+export const racks = (n: number) => `${n} ${n === 1 ? 'rack' : 'racks'}`;
+// What a stage's first clear gives: a boss's with his cue's pieces, which his chapter reward gives.
+export function firstOf(c: number, n: number) {
+  const ch = CAREER.chapters[c], st = ch.stages[n], boss = stage(idOf(c, n));
+  const cue = boss?.play.kind === 'match' ? boss.play.boss?.cue : undefined;
+  return cue ? [...st.first, ...ch.reward.filter(d => d.kind === 'piece' && d.id === cue)] : st.first;
+}
+// The second key beside Play (SPEC E4): sit the stage out, no stars. No-break spaces: it wraps after the dot only.
+export const SitKey = ({ onPress }: { onPress: () => void }) => (
+  <Slab paint={DONE} lip={3} radius={4} onPress={onPress} accessibilityLabel="Sit one out, no stars" style={{ flex: 1, alignSelf: 'stretch' }} face={styles.sit}>
+    <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.sitText}>{'Sit\u00a0one\u00a0out\u00a0· no\u00a0stars'}</Txt>
+  </Slab>
+);
 
 // What a first clear or a chapter reward gives, as small chips: the mark, then the count.
 export function Drops({ drops, dim }: { drops: Drop[]; dim?: boolean }) {
@@ -113,6 +130,10 @@ export function LoanSlot({ id, w, row = false }: { id: CueId; w: number; row?: b
 }
 
 export const styles = StyleSheet.create({
+  title: { fontFamily: FONT.display, fontSize: 22, lineHeight: 25, color: C.chalk, letterSpacing: -0.3 },
+  name: { fontFamily: FONT.display, fontSize: 19, lineHeight: 22, color: C.chalk },
+  sit: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  sitText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, textAlign: 'center' },
   label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
   drops: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }, // wraps where its row is narrow (the Play hero at 667x375)
   drop: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 6, borderRadius: 3, backgroundColor: '#0A151366' },
