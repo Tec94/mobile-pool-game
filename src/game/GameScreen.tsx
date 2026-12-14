@@ -157,7 +157,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const opened = () => { if (vs && !tour && !unrated && hustler(foe())) matchOpen(); }; // at a strike: the first one of a match marks it as in play (progress.ts matchOpen)
   const safe = useRef<Safeties>(snap0?.safe ?? { row: 0, rack: 0 }), seed = useRef(snap0?.seed ?? Math.floor(Math.random() * 2 ** 31));
   // A tournament match is saved at every strike (with the shot, so a relaunch plays the same shot again) and ruling.
-  // The sheet's memo, saved with the table, new with each match.
+  // The sheet's memo, saved with the table, new with each rack (three fouls and the last pocket count within a rack).
   // shortcut: a ruling the Hindsight takes back stays in the memo; no rule reads the memo yet (#318), so rule on the shot kept when one does.
   const memo = useRef(snap0?.memo ?? newMemo());
   const snap = (shot?: Shot) => {
@@ -461,7 +461,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const nextBreak = breakOf(ruleSheet, (1 - rules.breaker) as 0 | 1); // who breaks the next rack: the sheet's side, or the break alternates
   const rerack = (breaker = over ? nextBreak : rules.breaker) => {
-    if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; memo.current = newMemo(); }
+    if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
+    memo.current = newMemo(); // before apply: its snap saves the new rack with this memo
     apply.current(live ? newGame(game, breaker as 0 | 1, callAll) : newGame(game, breaker as 0 | 1, callAll, bankRule, Math.floor(Math.random() * 2 ** 31))); // a live rack: as the server lays it
     if (net) follow(); // the friend's aim at the break, heard before this rack was laid
   };
