@@ -1,6 +1,6 @@
 // Shot sweep on the repo's real engine (src/physics/engine.ts, the build the app uses; V8 like Chromium, so a capture of
 // the same shot lands on the same spots). Spec = the capture spec (see reels/kit/MOTION-SYSTEM.md 7.4): balls in table metres, target.
-// Usage (node 22, from anywhere; REPO env = repo, default /home/claude/mobile-pool-game):
+// Usage (node 22, from anywhere; REPO env = repo, default the repo these tools are in):
 //   node sweep.mjs grid  spec.json [--aim -1:1:0.1] [--power 0.3:0.9:0.1] [--a -0.3:0.3:0.15] [--b -0.3:0.3:0.15] [--all] [--json out.json]
 //   node sweep.mjs noise spec.json --tier Shark [--n 200] [--ai] [--seed 1] [--json out.json]
 //   node sweep.mjs paths spec.json [--json out.json] [--dt 0.01] [--take take.json  (adds output px + take seconds)]
@@ -9,14 +9,10 @@
 // grid --aim is an offset (deg) around the spec's aim. Speeds: power = share of the House Cue's top speed, as the app's rail.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert';
-const REPO = process.env.REPO || '/home/claude/mobile-pool-game';
-const E = await import(`${REPO}/src/physics/engine.ts`);
-const { stick } = await import(`${REPO}/src/progress/cues.ts`);
+import { REPO, P, HOLES, HOUSE, D, play } from './lib.mjs';
 const SA = await import(`${REPO}/src/ai/shot-ai.ts`);
 const AIM = await import(`${REPO}/src/ai/aim.ts`);
-const { P, HOLES, strike, step } = E;
-export const HOUSE = stick('house');
-const D = Math.PI / 180;
+export { HOUSE };
 export const POCKET_NAMES = ['corner x0 y0', 'corner xL y0', 'corner x0 yW', 'corner xL yW', 'side y0', 'side yW'];
 
 // spec -> engine table: B[0] the cue ball, ids[k] = ball number
@@ -41,11 +37,9 @@ export function shotOf(spec, o = {}) {
 const nearestHole = (x, y) => HOLES.reduce((m, h, q) => (Math.hypot(h[0] - x, h[1] - y) < Math.hypot(HOLES[m][0] - x, HOLES[m][1] - y) ? q : m), 0);
 // one shot to rest; every pot with its pocket, first ball hit, cue ball end, optional paths every dt s
 export function run(B0, ids, shot, cue = HOUSE, dt = 0) {
-  const S = B0.map((b) => ({ ...b })), ev = [], pots = [], every = Math.round(dt * 1000), paths = dt ? ids.map((_, k) => [[0, S[k].x, S[k].y]]) : null;
-  let first = -1, scratch = false, rails = 0, ms = 0;
-  strike(S[0], shot, cue);
-  for (; ms < 60000; ms++) {
-    ev.length = 0; const mv = step(S, ev);
+  const S = B0.map((b) => ({ ...b })), pots = [], every = Math.round(dt * 1000), paths = dt ? ids.map((_, k) => [[0, S[k].x, S[k].y]]) : null;
+  let first = -1, scratch = false, rails = 0;
+  const ms = play(S, shot, (ev, S, ms) => {
     for (const e of ev) {
       if (e.t === 'bb' && first < 0 && (e.a === 0 || e.b === 0)) first = ids[e.a === 0 ? e.b : e.a];
       if (e.t === 'pocket') { pots.push({ ball: ids[e.a], pocket: nearestHole(e.x, e.y), t: (ms + 1) / 1000 }); if (e.a === 0) scratch = true; }
@@ -53,8 +47,7 @@ export function run(B0, ids, shot, cue = HOUSE, dt = 0) {
       if (e.t === 'rail' && e.a === 0) rails++;
     }
     if (paths && (ms + 1) % every === 0) S.forEach((b, k) => { const p = paths[k], q = p[p.length - 1]; if (b.on && (q[1] !== b.x || q[2] !== b.y)) p.push([(ms + 1) / 1000, b.x, b.y]); });
-    if (!mv) break;
-  }
+  }, cue);
   return { pots, first, scratch, cueRails: rails, cueEnd: S[0].on ? [S[0].x, S[0].y] : null, balls: S, t: ms / 1000, paths };
 }
 const made = (r, tg) => r.pots.some((p) => p.ball === tg.ball && (tg.pocket === undefined || p.pocket === tg.pocket)) && !r.scratch && (tg.first === undefined ? r.first === tg.ball : r.first === tg.first);
