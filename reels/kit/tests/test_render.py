@@ -32,3 +32,20 @@ def test_every_template_expands_to_known_keys():
     for k in TEMPLATES:
         s = expand({'kit': 1, 'stem': 'x', 'template': k, 'params': {}})
         assert set(s) <= SPEC_KEYS and s['shots'] and all(set(d) <= SHOT_KEYS for d in s['shots']), k
+
+
+def test_tip_defaults_fit():
+    """the tip template's own defaults: the hook fits at its floor and the cover hook fits 900 px (P2)"""
+    from reels.kit.draw import hook_layout, font
+    s = expand({'kit': 1, 'stem': 'x', 'template': 'tip', 'params': {}})
+    assert hook_layout(s['hook'])[0] >= 72 and font('hand', 108).getlength(s['cover']['hook']) <= 900
+
+
+def test_encode_error_leaves_no_file(tmp_path):
+    import types, pytest
+    from reels.kit.render import encode
+    def bad(f): raise ValueError('frame 1')
+    r = types.SimpleNamespace(N=3, frame=lambda f: bad(f) if f else np.zeros((1920, 1080, 3), np.float32), close=lambda: None)
+    p = tmp_path / 'x.mp4'
+    with pytest.raises(ValueError): encode(r, str(p))
+    assert not p.exists()

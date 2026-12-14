@@ -66,7 +66,8 @@ def cmd_sheet(a):
 def cmd_render(a):
     r = reel_of(a.spec, a.work); od = out_dir(r, a.out); stem = r.S['stem']
     vid = os.path.join(od, stem + '.video.mp4'); encode(r, vid)
-    rep = S.render_audio(r, vid, od); os.remove(vid)
+    try: rep = S.render_audio(r, vid, od)
+    finally: os.remove(vid)
     json.dump(r.timeline_json(), open(os.path.join(od, stem + '.timeline.json'), 'w'), indent=1, default=float)
     json.dump(r.manifest(), open(os.path.join(od, stem + '.manifest.json'), 'w'), default=float)
     for k, v in rep.items(): print(f'{v["file"]}: {v["lufs"]} LUFS, true peak {v["true_peak"]} dBTP')

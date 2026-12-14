@@ -159,7 +159,12 @@ def encode(reel, path, frames=None):
     """libx264 crf 15, yuv420p, faststart; video only"""
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                             '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
-    for f in (frames if frames is not None else range(reel.N)): enc.stdin.write(to8(reel.frame(f)).tobytes())
+    try:
+        for f in (frames if frames is not None else range(reel.N)): enc.stdin.write(to8(reel.frame(f)).tobytes())
+    except BaseException:                                   # no partial file left behind
+        enc.kill(); enc.wait(); reel.close()
+        if os.path.exists(path): os.remove(path)
+        raise
     enc.stdin.close(); enc.wait(); reel.close()
     if enc.returncode: raise RuntimeError('ffmpeg encode failed')
 

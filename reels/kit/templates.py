@@ -26,10 +26,10 @@ DEFAULTS = {
              'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10,
              'trap': {'take': 'T', 'event': 'rail:0', 'beat': 19, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
              'count': None, 'countdown': True, 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
-    'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does the white', 'follow it in?'],
+    'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does', 'the white', 'follow it in?'],
             'slam_beat': 4, 'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rest', 'h': 'Too much follow.'},
             'reset_beat': 12, 'fix': {'take': 'A', 'ball': 1, 'beat': 20, 'face': 'Hit it low.', 'h': 'Stop shot.', 'sub': ''},
-            'aids': [], 'count': None, 'end_beat': 28, 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
+            'aids': [], 'count': None, 'end_beat': 28, 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': 'Stop the white.'},
     'hook': {'base': 'runout', 'base_params': {}, 'hook': {'kind': 'question', 'text': ['5 balls.', '1 turn.'], 'open': 'wide', 'slam_tag': None}},
 }
 
