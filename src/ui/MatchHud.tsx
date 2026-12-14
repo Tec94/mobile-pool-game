@@ -170,6 +170,7 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // fill = landscape: the banner is as tall as the row, at most this wide; 0 = portrait: it is as small as its text.
 // rule = the rack's rule (a Vesper rack). In landscape it stands dim when the banner has nothing else to say; in portrait
 // the banner lies on the cloth, so it does not stand there (GameScreen.tsx puts it under the controls).
+// The standing rule is no live region: the rack's first note said it once.
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
 // On a narrow banner (portrait, 667x375) the hint waits for the note to go: a long note and the hint cut each other there.
 const NARROW = 300; // a banner narrower than this holds a long note or a hint in two lines, not both (852x393's holds both)
@@ -185,7 +186,7 @@ function Banner({ rules, push, calm, wait, tag, free, rule, fill, style }: { rul
   const say = shown.old ? '' : note, tip = say && fill < NARROW ? '' : hint, stand = !say && !tip && !!fill && !!rule, small = !!fill && !tip && (stand || say === rule);
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
-      {!!(say || tip || stand) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
+      {!!(say || tip || stand) && <Animated.View key={shown.n} role={stand ? undefined : 'status'} accessibilityLiveRegion={stand ? 'none' : 'polite'} aria-hidden={stand} style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
           <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || say !== rule ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid may take a third line (Hindsight's is long) */}
             {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && tip ? ' ' : ''}{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
