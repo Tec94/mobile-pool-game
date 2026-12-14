@@ -333,9 +333,13 @@ def onsets(x, hop=0.005):
         nov, _ = onset_env(y, hop); thr = nov.mean() + 2 * nov.std(); r = int(0.05 / hop); got = []
         for i in np.flatnonzero(nov > thr):
             if nov[i] == nov[max(0, i - r):i + r + 1].max() and (not got or i - got[-1] > r): got.append(i)
-        for i in got:   # to the sample, on the full band: the first sample 10% of the way from the level before to the peak
-            a, b = max(0, int((i * hop - 0.02) * SR)), min(len(e), int((i * hop + 0.02) * SR)); seg = e[a:b]; k = int(np.argmax(seg))
-            base = seg[:k + 1].min(); out.append((a + int(np.argmax(seg > base + 0.1 * (seg[k] - base)))) / SR)
+        for i in got:   # to the sample, on the full band: walking back from the peak, the last rise past 10% of the way up
+            # from the background (the highest level 20-10 ms before the novelty frame: a sustained pad ripples over its minimum)
+            a, b = max(0, int((i * hop - 0.02) * SR)), min(len(e), int((i * hop + 0.02) * SR)); seg = e[a:b]; m = int(0.01 * SR)
+            if len(seg) <= m: continue
+            bg = seg[:m].max(); k = m + int(np.argmax(seg[m:]))
+            if seg[k] <= bg: continue                                                   # no rise over the level before it
+            out.append((a + np.flatnonzero(seg[:k + 1] <= bg + 0.1 * (seg[k] - bg))[-1] + 1) / SR)
     out = np.sort(np.array(out, float))
     return out[np.concatenate([[True], np.diff(out) > 0.025])] if len(out) else out      # one onset per hit across the two bands
 
