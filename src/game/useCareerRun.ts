@@ -76,7 +76,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
       for (const id of out) t.B[t.ids.indexOf(id)].on = false; // Fuse Balls: a fuse out takes its ball off the table
       if (hand) handCue(t.B, 'any');
       t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on), call: -1 }; // High Run: the next shot is called again
-      const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
+      const life = play.rule === 'high' ? 'a miss used' : 'a life lost', lost = r.lives < was.lives ? (hand ? `Scratch: ${life}. Ball in hand.` : rec.first < 0 ? `No ball hit: ${life}.` : `No pot: ${life}.`) : ''; // High Run counts misses, not lives
       const cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // the lives the shot cost (none past the last)
       const into = rec.pots.flatMap(p => (p.id ? [p.pocket] : [])), shut = into.some(k => was.marks.some(m => m.t === 'pocket' && m.closed && m.pocket === k)); // Six for Six
       const goldIn = rec.pots.some(p => golden(was.marks).includes(p.id)), objs = rec.pots.filter(p => p.id).length; // Golden Ball
