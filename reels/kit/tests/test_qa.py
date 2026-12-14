@@ -150,6 +150,16 @@ def test_14_joins(base, synth):
 
 def test_15_frame0(base, synth):
     r = reel_of(synth); f, k, fc = r.slab.e[0]; r.slab.e[0] = (0, k, fc); fails(Q.c15, Q.Ctx(r))
+    assert 'on 3 lines (max 2)' in fails(Q.c15, Q.Ctx(reel_of(synth, hook=['Five', 'balls,', 'one turn.'])))   # P6: a short hook on <= 2 lines
+
+
+def test_15_quiz_aim_dwell(tmp_path):
+    """P6: the quiz pre-roll dwells the same time (+-3 f) on every option, read from the take spec's aims"""
+    p = str(tmp_path / 'A'); tk = types.SimpleNamespace(mp4=p + '.mp4')
+    json.dump({'aims': [[0, 80], [0.4, 80], [0.5, 100], [0.9, 100], [1.0, 120], [1.4, 120]]}, open(p + '.spec.json', 'w'))
+    assert Q.aim_dwells(tk) == [12, 12, 12]
+    json.dump({'aims': [[0, 80], [0.4, 80], [0.5, 100], [1.2, 100]]}, open(p + '.spec.json', 'w'))
+    dw = Q.aim_dwells(tk); assert dw == [12, 21] and max(dw) - min(dw) > 6
 
 
 def test_18_judder(tmp_path):

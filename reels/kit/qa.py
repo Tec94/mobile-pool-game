@@ -346,6 +346,13 @@ def c14(c):
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or ('one continuous segment' if not j else f'{len(j)} joins >= 40 ms')
 
 
+def aim_dwells(tk):
+    """frames the pre-roll aim holds still on each option: the runs of equal angle in the take spec's `aims` keys"""
+    sp = tk.mp4[:-4] + '.spec.json'
+    aims = json.load(open(sp)).get('aims') if os.path.exists(sp) else None
+    return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if a[1] == b[1]] if aims else []
+
+
 def c15(c):
     tl, r, bad = c.tl, c.r, []
     if (c.S.get('hook') or {}).get('open') != 'close_pull' and np.abs(c.cam(0) - WIDE_C).max() > 1e-6: bad.append('f0 camera is not wide')
@@ -353,6 +360,8 @@ def c15(c):
     if r.hook:
         sz, floor, rows, boxes = hook_layout(r.hook)
         if sz < floor: bad.append(f'hook {sz} px under its floor {floor}')
+        nw = len(' '.join(r.hook['lines']).split()); most = 2 if nw <= 4 else 4
+        if len(rows) > most: bad.append(f'hook of {nw} words on {len(rows)} lines (max {most})')
         for bx in boxes:
             if bx[1] < TEXT_Y[0] or bx[3] > TEXT_Y[1]: bad.append(f'hook box {[round(v) for v in bx]} outside y 270-1500')
         ex = r.hook_exit if r.hook_exit is not None else r.END
@@ -369,12 +378,20 @@ def c15(c):
     st = tl.frame('strike', 0); pots = [f for f, k, e in tl.pots()]
     if c.template == 'runout' and (st > 24 or not pots or pots[0] > 48): bad.append(f'first action: strike f{st:.0f}, pot f{pots[0] if pots else None}')
     if c.template == 'tip' and st > 3.5 * FPS: bad.append(f'first strike f{st:.0f} after 3.5 s')
+    if c.template == 'quiz':
+        k = next((j for j, s in enumerate(tl.shots) if s.d.get('answer')), 0); sa = tl.frame('strike', k)
+        if sa > 5.0 * FPS: bad.append(f'answer strike f{sa:.0f} after 5.0 s')
+        dw = aim_dwells(tl.shots[0].take)
+        if dw and max(dw) - min(dw) > 6: bad.append(f'aim dwells {dw} f: not the same +-3 f (a spoiler)')
     if not c.static:
         fr = c.frames
         if fr['luma'][0] < 16: bad.append(f'f0 mean luma {fr["luma"][0]:.1f}')
         if fr['f0f2'] < 300: bad.append(f'f0 to f2: {fr["f0f2"]} px changed (< 300)')
         low = [f for f in range(1, 16) if c.changed[f] * 4 < 50]
         if low: bad.append(f'no change at f{low}')
+        if c.template == 'quiz':
+            still = [f for f in range(1, min(73, r.END)) if c.changed[f] < STILL_PX]
+            if still: bad.append(f'quiz aim not moving at f{still[:6]}')
         if fr['red_near'][0] > 120: bad.append(f'{fr["red_near"][0]} red px by a pocket on f0')
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or 'wide, hook in place, moving, first action in time'
 
