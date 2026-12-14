@@ -138,6 +138,9 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const picks = useRef(picksOf((live0?.table as { picks?: unknown } | undefined)?.picks, career?.stage));
   const { tour, stage: stg } = useCareerMatch(career, cup, () => ({ ...table.current, ledger: won.current, cue: own, memo: memo.current, boss: tour?.boss ? wits.current : null, plumb: plumbed(picks.current) }), rackK.current, picks.current);
   const now = useRef(tour); now.current = tour;
+  // Vesper's rack k: its line (racks.ts rackNote: the picked cue and its boss's rule, or the Heirloom's), once it has no pick
+  // card (picked, or the Heirloom's). The banner says it as the rack is laid, and it stands while the banner says nothing else.
+  const lineOf = (k: number) => (career?.stage.play.kind === 'match' && career.stage.play.picks && !tour!.racks!.offer(k, picks.current).length ? rackNote(k, picks.current) : '');
   const sr = useCareerRun(career); // a Career run stage (solo, arcade): its own table, step, HUD and result
   // saved0 = the match's saved table, picked up; snap0 = it, or a Career match's set start (career/from.ts), loaded the same way.
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, saved0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined, snap0 = saved0 ?? fromOf(tour?.sheet);
@@ -159,7 +162,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const at = useRef(L); // the table up: in a lesson's solo step, a new one every shot
   // a fresh rack in a match that has frames already (its saved table did not fit): the break alternates by frame (WPA 1.3)
   const fresh0 = breakOf(ruleSheet, (((tour?.breaker ?? 0) + (tour?.live ? tour.live.score[0] + tour.live.score[1] : 0)) % 2) as 0 | 1); // or the sheet's breaker
-  const table = useRef(sr ? sr.table() : L ? newLesson(L) : net ? laid(net.now().official!) : snap0 ? resumed(snap0) : newTable(newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
+  const table = useRef(sr ? sr.table() : L ? newLesson(L) : net ? laid(net.now().official!) : snap0 ? resumed(snap0) : newTable({ ...newGame(game, fresh0, callAll, bankRule, Math.floor(Math.random() * 2 ** 31)), ...(lineOf(rackK.current) && { note: lineOf(rackK.current) }) }, wk?.seed)), HUD = sr ? stageHud(width > height) : L ? LESSON_HUD : hudHeight(table.current.rules.game); // screen units kept above the table for the HUD
   // The lesson's step, the passes in a row in the solo step, and the verdict on the last shot (a card over the table).
   const [stage, setStage] = useState<Stage>('watch'), [run, setRun] = useState(0), [said, setSaid] = useState<Said | null>(null);
   // A scenario counts its tries; the third star wants a try with the aim guide never on (peeked = it was; off still shows the line to the first contact).
@@ -563,8 +566,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     const from = fromOf(ruleSheet); // a set start: each new try (or rack) starts from its layout again, as Play does, with a seed of its own
     if (from && done) seed.current = Math.floor(Math.random() * 2 ** 31);
     memo.current = memoOf(from?.memo); stopped.current = false; if (moody) temper.current = calmMood(moody); if (boss) wits.current = done ? sharp() : nextRack(wits.current); // before apply: its snap saves the new rack with this memo, mood and Wits
-    const heir = !!career && career.stage.play.kind === 'match' && !!career.stage.play.picks && !next!.racks!.offer(rackK.current, picks.current).length; // Vesper's rack with no pick: the Heirloom's, said on the banner
-    apply.current(from ? from.rules : live ? newGame(game, breaker as 0 | 1, callAll) : { ...newGame(game, breaker as 0 | 1, next ? next.callAll : callAll, next ? next.bank : bankRule, Math.floor(Math.random() * 2 ** 31)), ...(heir && { note: rackNote(rackK.current, picks.current) }) }, from && resumed(from)); // a live rack: as the server lays it
+    const heir = lineOf(rackK.current); // a Vesper rack with no pick card: the Heirloom's, said on the banner
+    apply.current(from ? from.rules : live ? newGame(game, breaker as 0 | 1, callAll) : { ...newGame(game, breaker as 0 | 1, next ? next.callAll : callAll, next ? next.bank : bankRule, Math.floor(Math.random() * 2 ** 31)), ...(heir && { note: heir }) }, from && resumed(from)); // a live rack: as the server lays it
     if (net) follow(); // the friend's aim at the break, heard before this rack was laid
   };
 
