@@ -86,6 +86,7 @@ Music is a parameter: any audio file ffmpeg reads, as an absolute path or a name
 | VO: >= 8 dB over music in every 100 ms window of a word | 8, 9 |
 | A/V sync: sound onsets on their frames; measured lag = used lag (`kit lag`) | 4, 5 |
 | Capture judder (old 33.33 ms takes) | 18 |
+| Shot `rate` only 0.95-1.05: the kit takes the nearest take frame, so any rate other than 1 repeats or drops a frame | 20 |
 
 ## 5. Where things live
 

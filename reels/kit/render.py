@@ -78,7 +78,7 @@ class Reel:
 
     def footage(self, f):
         k, tf = self.tl.take_at(f); tk = self.tl.shots[k].take
-        img = self.reader(k).get(round(tf)); acc = None; offs = self.cam.samples(f)
+        img = self.reader(k).get(math.floor(tf + 0.5)); acc = None; offs = self.cam.samples(f)
         for o in offs:
             o_ = cv2.warpAffine(img, affine(self.cam(f + o), tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
             acc = o_ if acc is None else acc + o_
