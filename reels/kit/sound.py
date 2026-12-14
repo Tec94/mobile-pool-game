@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, DEESS_DB, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -231,7 +231,7 @@ class Mix:
             common = 0.7 / max(np.abs(v['x']).max() for v in lines) if reel.S.get('vo_level', 'staged') == 'staged' else None
             for v in lines:
                 a = v['x'] * (common if common else 0.7 / np.abs(v['x']).max()); i = int(v['t'] * SR); voice[i:i + len(a)] += a[:n - i]
-            voice = crest(np.stack([voice, voice], 1), VO_CREST_DB)[:, 0]; voice *= 0.7 / np.abs(voice).max()   # takes peak ~20 dB over their body: the master limited them 7 dB
+            voice = deess(voice); voice = crest(np.stack([voice, voice], 1), VO_CREST_DB)[:, 0]; voice *= 0.7 / np.abs(voice).max()   # takes peak ~20 dB over their body: the master limited them 7 dB
         self.words = [(v['n'], w, v['t'] + a, v['t'] + b) for v in lines for w, a, b in word_spans(v['path'], v['x'])]
         wdb = reel.S.get('sfx_word_db', -20)
         def place(f, kind, x):
@@ -288,6 +288,15 @@ class Mix:
 
     def total(self):
         y = np.stack([self.voice, self.voice], 1) + self.fx + self.bed; a, b = self.silence; y[a:b] = 0; return y
+
+
+def deess(x, db=DEESS_DB):
+    """x with its 7-16 kHz band held to `db` over x's RMS where it plays (5 ms envelope): a hot /s/ took 91% of its energy
+    over 8 kHz to near full scale; the rest of the voice is untouched"""
+    on = np.abs(x) > 1e-4
+    if not on.any(): return x
+    w = int(0.005 * SR); hf = bp(x, 7000, 16000); e = np.sqrt(box(hf ** 2, w)) + 1e-12
+    return x + hf * (box(np.minimum(1, np.sqrt(np.mean(x[on] ** 2)) * 10 ** (db / 20) / e), w) - 1)
 
 
 def crest(x, db):

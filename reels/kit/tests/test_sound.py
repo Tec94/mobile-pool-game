@@ -245,6 +245,17 @@ def test_click_ducked_by_its_onset_in_a_word(take_dir):
     assert before == full and abs(20 * np.log10(inside / full) + 20) < 0.1, (full, before, inside)
 
 
+def test_deess_holds_a_hot_sibilant_and_leaves_the_rest():
+    """callit-1 d6: the /s/ of "C!" peaked near full scale with 91% of its energy over 8 kHz. The 7-16 kHz band is held to
+    DEESS_DB over the voice's RMS; under 7 kHz nothing changes"""
+    t = np.arange(SR) / SR; x = 0.1 * np.sin(2 * np.pi * 200 * t) * (1 + np.sin(2 * np.pi * 4 * t)) / 2
+    s = S.bp(np.random.default_rng(3).standard_normal(SR), 8000, 12000); x[24000:26400] += 0.8 * s[24000:26400] / np.abs(s).max()
+    y = S.deess(x); band = lambda z: np.sqrt(np.mean(S.bp(z, 7000, 16000)[24000:26400] ** 2))
+    rms = np.sqrt(np.mean(x[np.abs(x) > 1e-4] ** 2)) * 10 ** (S.DEESS_DB / 20)
+    assert band(x) > 2 * rms and band(y) < 1.15 * rms, (band(x), band(y), rms)
+    assert np.allclose(S.bp(y, 0, 6000), S.bp(x, 0, 6000), atol=1e-4)   # gain changes spill < -60 dB
+
+
 def test_one_shots_stay_under_the_voice(take_dir):
     """the synthetic VO quiz: the slam peaked 3 dB over the voice and the master limited 5.7 dB (QA 33). In a VO mix every
     one-shot but the pocket peaks >= 2 dB under the voice's peak"""
