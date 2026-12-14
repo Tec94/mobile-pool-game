@@ -67,7 +67,7 @@ Points: `[x, y]` world px, `{"m": [x, y]}`, `{"ball": id}`, `{"ball": id, "take"
 | Template | Parameters | Must not change |
 |---|---|---|
 | `runout` | `shots` (3-5: `take`, `ball`, `type` stop/draw/position/follow/bank/kick/jump/two_rails/masse, `name`, optional `blocker`, `cut`, `cut_type`, `frame`, `follow`), `pots` (beats), `deal`, `hook`, `music`, `end_lines`, `cover_hook` | a real chain only (take k+1 starts on take k's final layout); pots on beats; END = last pot + 8 beats with the deal, + 4 without |
-| `quiz` | `series`, `episode`, `question`, `task`, `options`, `answer`, `trap`, `answer_beat`, `count`, `countdown`, `vo`, `music` | answer and trap from the same layout; the count line from `CHECKS.md` |
+| `quiz` | `series`, `episode`, `question`, `task`, `options`, `answer`, `trap`, `answer_beat`, `answer_cut`, `count`, `countdown`, `vo`, `music` | answer and trap from the same layout; the count line from `CHECKS.md` |
 | `tip` | `series`, `episode`, `title`, `hook`, `slam_beat`, `mistake`, `reset_beat`, `fix`, `aids`, `count`, `end_beat`, `vo`, `music` | mistake and fix from the same layout; one chalk aid at a time |
 | `hook` | `base`, `base_params`, `hook` (`kind`, `text`, `open`, `slam_tag`) | every frame after the base's slam + 17 f is the base's (test_render) |
 

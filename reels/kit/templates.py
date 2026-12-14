@@ -24,8 +24,8 @@ DEFAULTS = {
     'runout': {'shots': [{'take': f't{k}', 'ball': k, 'type': 'stop', 'name': 'Stop shot.'} for k in range(1, 4)],
                'pots': [2.5, 6.5, 11], 'deal': False, 'hook': None, 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'quiz': {'series': 'call', 'episode': 1, 'question': ['Which', 'pocket?'], 'task': 'Call the pocket.', 'options': [],
-             'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10,
-             'trap': {'take': 'T', 'event': 'rail:0', 'beat': 19, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
+             'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10, 'answer_cut': 12,
+             'trap': {'take': 'T', 'event': 'rail:0', 'beat': 20, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
              'count': None, 'countdown': True, 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does', 'the white', 'follow it in?'],
             'slam_beat': 4, 'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rest', 'h': 'Too much follow.'},
@@ -74,7 +74,7 @@ def runout(p, stem):
 def quiz(p, stem):
     a, t = p['answer'], p['trap']; END = 24
     shots = [{'id': 'A', 'take': a['take'], 'sync': [f'pocket:{a["ball"]}', f'b{p["answer_beat"]:g}'], 'frame': 'wide',
-              'follow': {'at': 'b4'}, 'creep': CREEP_QUIZ, 'hit_stop': {'at': 'bb:0', 'frames': 2}, 'answer': True, 'cut': {'type': 'beat', 'at': 'b16'}},
+              'follow': {'at': 'b4'}, 'creep': CREEP_QUIZ, 'hit_stop': {'at': 'bb:0', 'frames': 2}, 'answer': True, 'cut': {'type': 'beat', 'at': f'b{p["answer_cut"]:g}'}},
              {'id': 'T', 'take': t['take'], 'sync': [t['event'], f'b{t["beat"]:g}'], 'frame': {'same': 'A'}, 'cut': {'type': 'end', 'at': f'b{END}'}}]
     series = {'kind': 'series', 'h': p['task'], 'sub': 'A, B or C?'}
     slab = [{'at': 'b4', 'in': 'slam', 'face': series},
