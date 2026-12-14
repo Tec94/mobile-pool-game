@@ -98,10 +98,12 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     const score = Math.max(run.score, streak);
     return { ...run, score, lives, streak, shots: run.shots + 1, done: lives <= 0 || clear ? judge(score) : null };
   }
-  if (play.rule === 'six') { // Six for Six: a count, as Three-Ball's; each ball potted (a foul's too) closes its pocket, and one into a closed pocket, or two into one, fails the try
-    const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), into = rec.pots.flatMap(p => (p.id ? [p.pocket] : [])), shut = closed(run.marks);
-    const bad = into.some((k, i) => shut.includes(k) || into.indexOf(k) !== i), marks = [...run.marks, ...[...new Set(into)].map(pocket => ({ t: 'pocket' as const, pocket, closed: true }))];
-    return { ...run, score, marks, shots: run.shots + 1, done: bad ? 'fail' : clear && !off ? (score <= play.targets[0] ? 'pass' : 'fail') : score >= play.targets[0] ? 'fail' : null };
+  if (fewer(play)) { // Three-Ball, Six for Six: an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
+    // Six for Six: each ball potted (a foul's too) closes its pocket, and one into a closed pocket, or two into one, fails the try
+    const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0], shut = closed(run.marks);
+    const into = play.rule === 'six' ? rec.pots.flatMap(p => (p.id ? [p.pocket] : [])) : [], bad = into.some((k, i) => shut.includes(k) || into.indexOf(k) !== i);
+    const marks = [...run.marks, ...[...new Set(into)].map(pocket => ({ t: 'pocket' as const, pocket, closed: true }))];
+    return { ...run, score, marks, shots: run.shots + 1, done: bad ? 'fail' : clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
   }
   if (play.rule === 'gold') { // Golden Ball: a pot one, the gold five when it goes last (no other object ball on the table as the shot starts: none off on it either); a miss or a foul a life
     const last = pots.length === 1 && golden(run.marks).includes(pots[0].id) && clear && !rec.off.some(id => id > 0), score = run.score + pots.length + (last ? 4 : 0), lives = run.lives - (pots.length ? 0 : 1); // a life a shot at most
@@ -117,10 +119,6 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     const marks = run.marks.flatMap(m => (m.t !== 'ball' || m.fuse === undefined ? [m] : balls[m.id]?.on && !out.includes(m.id) ? [{ ...m, fuse: m.fuse - 1 }] : []));
     const over = lives <= 0 || !balls.some((b, id) => id && b.on && !out.includes(id));
     return { ...run, score, lives, marks, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: over ? judge(score) : null };
-  }
-  if (play.rule === 'count') { // an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
-    const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
-    return { ...run, score, shots: run.shots + 1, done: clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
   }
   // Hot Felt: gold doubles the next shot that pots.
   const on = (tone: 'gold' | 'red') => onRing(run.marks, balls[0], tone);
