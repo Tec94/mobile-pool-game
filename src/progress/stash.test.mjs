@@ -93,6 +93,9 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   eq([out(7), out('ab'), out({ a: 1 }), out(true)], [[], [], [], []], 'out: a value that is no list reads as none, and never throws');
   eq([at({ career: { live: { id: 7, score: [0, 0] } } }).live, at({ career: { live: { id: 'a', score: [0] } } }).live, at({ career: { live: { id: 'a', score: [0, -1] } } }).live, at({ career: { live: 'x' } }).live, at({ career: { live: { id: 'a', score: [0.5, 0] } } }).live, at({ career: { live: { id: 'a', score: [2, 1] } } }).live],
     [undefined, undefined, undefined, undefined, undefined, { id: 'a', score: [2, 1] }], 'the match in play: a stage id and a score of two whole counts, else none');
+  const spot = v => at({ career: { live: { id: 'garage-7', score: [0, 1], spot: v } } }).live?.spot;
+  eq([0, 1, 2, -1, 3, 1.5, '1', null].map(spot), [0, 1, 2, undefined, undefined, undefined, undefined, undefined], 'a Getting Weight match in play keeps a spot of 0, 1 or 2; another spot is a damaged match: none');
+  eq(at({ career: { live: { id: 'garage-1', score: [0, 0] } } }).live, { id: 'garage-1', score: [0, 0] }, 'a match saved before spots: no spot, and it still reads');
   for (const bad of [null, 7, 'x', [1]]) eq(at({ career: bad }), EMPTY, `career ${JSON.stringify(bad)}: empty`);
   eq(at({ career: { stars: { 'garage-1': 1 }, later: [1] } }), { ...EMPTY, stars: { 'garage-1': 1 }, later: [1] }, 'unknown fields in the Career are kept');
   ok('readStash: the Career, one line per field, empty in an old save');

@@ -11,6 +11,7 @@ import type { Career } from '../progress/stash.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
+import { plain, won } from './sheet.ts';
 import type { MatchPlay, Stage } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
@@ -40,10 +41,14 @@ export function next(k: Career): { c: number; n: number } | null {
 export const payable = (s: { wait: boolean }) => !s.wait;
 // What the free slice checks before a stage plays (account/unlock.ts locked, App.tsx open): its chapter.
 export const wallOf = (st: { c: number }) => ({ chapter: st.c });
-// The match in play that stage id picks up (App.tsx playStage, Career.tsx Resume): the saved one when it is that stage's
-// and no score has reached the stage's race. A score at the race (a damaged save, or a race made shorter while the match
-// was in play) could never end the match and pay it. race = the stage's (none = one rack). null = it starts a new match.
-export const picked = (live: Career['live'], id: string, race: number | undefined) => (live?.id === id && live.score.every(n => n < (race ?? 1)) ? live : null);
+// The rule sheet a stage plays (career/sheet.ts): a Getting Weight stage's at the spot picked (0 full, 1 half, 2 even),
+// else both sides race to the stage's race (none = one rack) and the break alternates.
+export const sheetOf = (st: { race?: number; play: Pick<MatchPlay, 'spots'> }, spot = 0) => st.play.spots?.[spot] ?? plain(st.race ?? 1);
+// The match in play that stage st picks up (App.tsx playStage, Career.tsx Resume): the saved one when it is that stage's
+// and no score has reached its side's race at the saved spot. A score at the race (a damaged save, or a race made shorter
+// while the match was in play) could never end the match and pay it. null = it starts a new match.
+export const picked = (live: Career['live'], st: { id: string; race?: number; play: Pick<MatchPlay, 'spots'> }) =>
+  (live?.id === st.id && won(sheetOf(st, live.spot), live.score) < 0 ? live : null);
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first
@@ -92,7 +97,10 @@ export const theirsLeft = (solids: number, on: number[], who = 1) => (solids < 0
 // the racks won, the player's first: the try is won when the player has the race, so a forfeit, whose score is short of
 // it, is a failed try. t = the balls after the last shot, the rules before its ruling goes on (it changes no group), and
 // the match's ledger with that shot noted. The themed goal 'bank' = the player potted a bank (ai/turn.ts potPay counts it).
-export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number }; ledger: { feats?: { bank?: number } } }) {
+// A Getting Weight stage's stars are the spot it was won at (career.stars.meaning.weight), with the easier spots' (SPEC
+// open call 12): full 1, half 1 and 2, even all three.
+export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number }; ledger: { feats?: { bank?: number } } }, spot = 0) {
+  if (play.spots) return won(play.spots[spot], score) === 0 ? (2 << spot) - 1 : 0;
   const goal = play.star2 === 'bank' && (t.ledger.feats?.bank ?? 0) > 0;
   return matchStars(race, { won: score[0] >= race, goal, left: theirsLeft(t.rules.solids, t.ids.filter((id, i) => id !== 0 && t.B[i].on)), ahead: score[0] - score[1] });
 }

@@ -249,10 +249,12 @@ function Root({ full }: { full: boolean }) {
   // whose files are old (the other /play tab saved since: account/tab.ts) saves no strike: each would write its old stash
   // over what the other tab saved (a cue level-up, an opened case).
   // shortcut: that tab's pay at the end of the match still writes its old stash, as every match's pay in a stale tab does; read the stash again before a pay, or lock the second tab, if players keep /play open in two windows.
-  // shortcut: one match in play for the whole Career (stash.career.live): Play on another stage starts a new table, and its first save replaces that match, with no fail counted and its shot pay gone. Only the dev list reaches it while one stage is built; the key of another stage must read "Resume stage n first" when a second stage opens (#318).
+  // shortcut: one match in play for the whole Career (stash.career.live): Play on another stage starts a new table, and its first save replaces that match, with no fail counted and its shot pay gone. Only the dev list reaches it while stage 2 is not built (stages 1, 7 and 9 are): a player plays stage 1 alone. The key of another stage must read "Resume stage n first" when stage 2 opens (#319).
   const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
-  const playStage = (id: string) => { const st = careerStage(id); if (st && payable(stash())) open(wallOf(st), () => {
-    career.current = { stage: st, live: picked(stash().career.live, id, st.race), save: l => !tabOld() && careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
+  // pick = the spot picked on a Getting Weight stage (0 full, 1 half, 2 even): a match in play goes on at its own spot.
+  const playStage = (id: string, pick = 0) => { const st = careerStage(id); if (st && payable(stash())) open(wallOf(st), () => {
+    const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
+    career.current = { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
     setTries(n => n + 1); show('stage');
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));

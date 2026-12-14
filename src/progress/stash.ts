@@ -25,10 +25,11 @@ import type { Live } from '../tournament/bracket.ts';
 // level whose level cases are paid.
 // career: the Career (src/career/progress.ts): stars = per stage id its star bits, 1 to 7, always with bit 1, the pass; fails =
 // the failed tries of a stage since its last pass; out = the stages sat out and not yet cleared; live = the stage match
-// in play (src/game/useCareerMatch.ts), saved at every strike as a cup match is.
+// in play (src/game/useCareerMatch.ts), saved at every strike as a cup match is, with the spot of a Getting Weight stage
+// (0 full, 1 half, 2 even; none = full).
 // later: the fields of a later app, kept as read and written back, so this app never wipes them.
 export type Cases = { seed: number | null; opened: Record<CaseId, number>; held: Record<CaseId, number[]>; dry: number };
-export type Career = { stars: Record<string, number>; fails: Record<string, number>; out: string[]; live?: Live & { id: string }; [later: string]: unknown };
+export type Career = { stars: Record<string, number>; fails: Record<string, number>; out: string[]; live?: Live & { id: string; spot?: number }; [later: string]: unknown };
 export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
   wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; rank: number; rankNet: number;
@@ -60,7 +61,8 @@ function readCases(v: unknown): Cases {
   };
 }
 // The Career as saved: a stage id this app does not know (a later app's) is kept, like an unknown field; a match in play
-// needs its stage's id and a score of two counts (its table is checked when it is picked up: tournament/snap.ts fits).
+// needs its stage's id, a score of two counts and no spot or one of the three (its table is checked when it is picked up:
+// tournament/snap.ts fits).
 function readCareer(v: unknown): Career {
   const { live, ...o } = obj(v), l = obj(live), per = (m: unknown, fit: (n: unknown) => number) => Object.fromEntries(Object.entries(obj(m)).map(([id, n]) => [id, fit(n)] as const).filter(([, n]) => n > 0));
   return {
@@ -68,7 +70,7 @@ function readCareer(v: unknown): Career {
     stars: per(o.stars, n => (Number.isInteger(n) && (n as number) <= 7 && (n as number) & 1 ? n as number : 0)),
     fails: per(o.fails, count),
     out: Array.isArray(o.out) ? [...new Set<string>(o.out.filter((id: unknown) => typeof id === 'string'))] : [],
-    ...(typeof l.id === 'string' && Array.isArray(l.score) && l.score.length === 2 && l.score.every((n: unknown) => Number.isInteger(n) && (n as number) >= 0) ? { live: l } : {}),
+    ...(typeof l.id === 'string' && Array.isArray(l.score) && l.score.length === 2 && l.score.every((n: unknown) => Number.isInteger(n) && (n as number) >= 0) && (l.spot === undefined || [0, 1, 2].includes(l.spot)) ? { live: l } : {}),
   };
 }
 // The stash from the saved text, like readProfile: a value that is missing, of the wrong type or out of range takes its

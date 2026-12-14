@@ -1,4 +1,5 @@
 import type { StyleId } from '../ai/styles.ts';
+import type { Sheet } from '../career/sheet.ts';
 import type { CueId } from '../progress/cues.ts';
 import type { Pay } from '../progress/pay.ts';
 import { breakerOf, endMatch, type Live, nextMatch, plays, prize, raceOf, recordMatch, roundName, roundOf, roundTitle, type Run, sides, stakes, wins } from './bracket.ts';
@@ -6,8 +7,10 @@ import { fits } from './snap.ts';
 
 // What Game needs to play a tournament match: the opponent, the rules, the breaker of the first rack, the saved state,
 // save() after every strike and ruling, done() at the end (saves the result, returns what it paid), forfeit().
+// sheet = a Career match's rule sheet (career/sheet.ts): its race per side and who breaks win over race and the
+// alternating break, and its memo is saved with the table. None = both race to race, the break alternates.
 export interface TourMatch<Paid = unknown> {
-  level: number; style?: StyleId; name: string; round: string; game: 8 | 9; race: number; callAll: boolean; bank: 0 | 1 | 2; breaker: 0 | 1;
+  level: number; style?: StyleId; name: string; round: string; game: 8 | 9; race: number; callAll: boolean; bank: 0 | 1 | 2; breaker: 0 | 1; sheet?: Sheet;
   live: Live | null; save: (l: Live) => void; next: string | null; // next = the round a win goes to, null in the final
   stakes: number; prize: (won: boolean) => Pay | null; // the round's pay multiplier; the prize the end of this match would pay, if it ends the run
   done: (won: boolean, score: [number, number], pay: Pay, cue: CueId) => Paid | null; // cue = the cue the match was played with, for its play pieces
