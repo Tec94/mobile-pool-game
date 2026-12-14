@@ -128,7 +128,7 @@ export function matchFeats(l: Ledger, m: { vs: Vs; won: boolean; cue?: CueId; dr
 // of 9-ball breaks, and breaking, then leaving when it stays up, paid about as much an hour as playing Rookie well.
 // The break's pots still pay as shots. A rack the AI hands over (three fouls, an early 8) is not won on the break.
 // why = what a Masters win paid and why: x10 when it ran out every rack, else as Legend's (setup says up to x10). Not note, which cancels the feats.
-export interface Settled { match: Pay; shots: Pay; chalk: Pay | null; cue?: Pay; total: Pay; note?: string; why?: string; got?: string[] } // got = the cues the match's feats gave; cue = the cue level's bonus
+export interface Settled { match: Pay; shots: Pay; chalk: Pay | null; cue?: Pay; total: Pay; note?: string; why?: string } // cue = the cue level's bonus
 export const BREAK_ONLY = 'Won on the break: no match pay.', NOT_RUN = 'A rack was handed to you, or the 9 fell early: pays as a Legend win.', RAN_OUT = 'You finished every rack on your own shot: pays ×10.';
 // bonus = the percent XP and coins the player's cue levels add (levels.ts cueBonus) to the whole pay, floored: a match
 // against the AI only (levels.bonusRule), never matched, ranked or online play.

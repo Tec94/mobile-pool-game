@@ -1,11 +1,11 @@
 // A Career stage's match (SPEC "Stage types and their engines"): it plays through Game's cup-match seam (GameScreen.tsx
 // TourMatch): an injected opponent at the stage's rating, the stage's rules, the player to break, the saved table and
-// done(). The stars of a try are judged in career/progress.ts stageResult, and its pay rows and notes for the results
-// come from there too (payLines, tryNotes).
+// done(). The stars of a try are judged in career/progress.ts stageResult, and its pay rows for the results come from
+// there too (payLines); what else it paid is on the results' drops row (progress.ts careerDone drops).
 // A Career match is never a quick match: Game's ai stays -1 and the match is its `tour`, so the quick-match rank rule
 // (#316, rank.quick) does not count it, and it is no part of the Unbeaten streak's open match (progress.ts matchOpen).
 import { useRef } from 'react';
-import { earner, payLines, sheetOf, stageResult, tryNotes } from '../career/progress';
+import { earner, payLines, sheetOf, stageResult } from '../career/progress';
 import { bankOf, breakOf } from '../career/sheet';
 import type { Stage } from '../career/stages';
 import type { Ball } from '../physics/engine';
@@ -48,13 +48,13 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
     forfeit: (score = [0, 0]) => { const s = seen(); finish(score, { ...s.ledger.shots }, s.cue); }, // short of the race, a failed try: the shots still pay
   };
   const e = end.current, p = e?.paid, won = !!e && !!(e.bits & 1);
-  const lines = (r: Settled): PayLines | undefined => p && payLines(p, won, r), notes = p ? tryNotes(p, st) : [];
+  const lines = (r: Settled): PayLines | undefined => p && payLines(p, won, r);
   return {
     tour,
     // For the results: cleared = the stage is passed, so Next goes on; bits = this try's stars; saved = the try is paid and
     // on record; unsaved = what to say when it is not: its match in play is still in the stash when its last strike was saved;
     // reward = a boss's first clear was paid: Next opens the chapter's reward screen (ChapterReward.tsx), chapter c's.
     stage: { name: st.name, kind: `${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`, goals: st.goals, bits: e?.bits ?? 0, cleared: won || !!p?.replay, saved: !!p?.saved, reward: !!p?.saved && p.first && !!st.reward, c: st.c,
-      unsaved: kept.current ? 'Not saved. Resume this stage from Career to be paid.' : 'This try could not be saved.', lines, notes, home: c.home },
+      unsaved: kept.current ? 'Not saved. Resume this stage from Career to be paid.' : 'This try could not be saved.', lines, home: c.home },
   };
 }

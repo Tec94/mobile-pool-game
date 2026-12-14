@@ -100,18 +100,15 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq(gain({ ...at19, owned: ['house', 'ratchet', 'optic'] }, { xp: 1100, coins: 0 }).profile.owned, ['house', 'ratchet', 'optic', 'twig'], 'level 20 gives the Twig');
   eq(gain({ ...at19, owned: ['house', 'ratchet', 'optic', 'twig'] }, { xp: 1100, coins: 0 }).profile.owned, ['house', 'ratchet', 'optic', 'twig'], 'once');
   eq(gain(NEW, { xp: 44850, coins: 0 }).profile.owned, ['house', 'ratchet', 'gyro', 'optic', 'airbrake', 'twig'], 'a level cue belongs to anyone at or past its level: 8, 14, 20, 28, 40');
-  eq(gain(NEW, { xp: 2449, coins: 0 }).profile.owned, ['house'], 'level 7: none yet'); eq(levelNote(gain(NEW, { xp: 2450, coins: 0 })).split(' · ')[1], 'Ratchet unlocked', 'level 8 says the Ratchet is unlocked');
+  eq(gain(NEW, { xp: 2449, coins: 0 }).profile.owned, ['house'], 'level 7: none yet'); eq(levelNote(gain(NEW, { xp: 2450, coins: 0 })), 'Level 8! · 0/550 XP', 'level 8: the Ratchet is a cue drop (award), not words');
   eq(gain(NEW, { xp: 0, coins: 0 }).profile === NEW, false, 'the old profile is not changed'); eq(NEW.xp, 0, 'NEW stays new');
   eq(levelNote(gain(NEW, { xp: 40, coins: 0 })), 'Level 1 · 40/200 XP', 'no level-up: the level and the XP into it');
-  const up = (p, pay, diamonds) => levelNote({ ...gain(p, pay), diamonds }); // diamonds = what award() added to the stash
-  eq(up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }, 5), 'Level 2! +70 coins · +5 ◆ · 30/250 XP', 'a level-up on the same line');
-  eq(up(at19, { xp: 1100, coins: 0 }, 5), 'Level 20! +250 coins · +5 ◆ · Twig unlocked', 'level 20 says the Twig is unlocked');
-  eq(up({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 }, 5), 'Level 50! +550 coins · +5 ◆', 'the cap has no XP to go');
+  const up = (p, pay) => levelNote(gain(p, pay)); // the level's coins, diamonds and cue are drops (award, resultsRow), not on this line
+  eq(up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }), 'Level 2! · 30/250 XP', 'a level-up on the same line');
+  eq(up(at19, { xp: 1100, coins: 0 }), 'Level 20! · 0/1150 XP', 'level 20: the Twig is a drop, not words');
+  eq(up({ ...NEW, xp: 68500 }, { xp: 100, coins: 0 }), 'Level 50!', 'the cap has no XP to go');
   eq(levelNote(gain({ ...NEW, xp: 68600 }, { xp: 40, coins: 0 })), 'Level 50', 'nor after it');
-  eq(up(NEW, { xp: 450, coins: 0 }, 10), 'Level 3! +150 coins · +10 ◆ · 0/300 XP', 'two level-ups: the diamonds of both');
-  eq(up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }, 60), 'Level 2! +70 coins · +60 ◆ · 30/250 XP', 'back pay riding on a level-up: all the diamonds added');
-  eq(up({ ...NEW, xp: 10 }, { xp: 40, coins: 0 }, 55), 'Level 1 · +55 ◆ · 50/200 XP', 'back pay with no level-up: on the level line');
-  eq([up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 }, 0), up({ ...NEW, xp: 190 }, { xp: 40, coins: 0 })], ['Level 2! +70 coins · 30/250 XP', 'Level 2! +70 coins · 30/250 XP'], 'a level-up that added none (started again below the old level, or the stash not saved): no diamonds said');
+  eq(up(NEW, { xp: 450, coins: 0 }), 'Level 3! · 0/300 XP', 'two level-ups: one line');
   ok('pay and level-ups');
 }
 { const rich = { ...NEW, coins: 1000 };
@@ -511,22 +508,22 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = 'profile.new.json';
   eq([a.keep({ ...was, coins: 9 }), a.profile()], [false, was], 'keep: false, the profile unchanged');
   const g = a.award({ xp: 500, coins: 5 }, 'house');
-  eq([g.saved, a.profile()], [false, was], 'award: not saved, and no level-up or coins kept');
+  eq([g.saved, g.drops, a.profile()], [false, [], was], 'award: not saved, and no level-up, coins or drops kept');
   eq([a.unlockCue('surveyor'), a.profile().owned], [false, ['house']], 'unlockCue: not saved');
   eq([a.maxPick('spin'), a.profile().maxxed], [false, undefined], 'maxPick: not saved');
   eq([a.ramOwed(true), a.profile().ram], [false, undefined], 'ramOwed: not saved');
-  eq([a.featsDone({ heater: 1 }, true), a.profile().owned], [{ got: [], saved: false, drops: [] }, ['house']], 'featsDone: not saved, so no new cue to show, nor its diamonds');
+  eq([a.featsDone({ heater: 1 }, true), a.profile().owned], [{ saved: false, drops: [] }, ['house']], 'featsDone: not saved, so no new cue to show, nor its diamonds');
   eq(a.rivalDone(8, true, 7, 'even'), { from: was.rival[8].rating, to: was.rival[8].rating, saved: false }, 'rivalDone: not saved, the rating stays');
   globalThis.__fail = undefined;
   eq([a.award({ xp: 500, coins: 5 }).saved, a.profile().xp, readProfile(disk.get('profile.json')).xp], [true, 500, 500], 'the next save goes ahead');
   eq([a.unlockCue('surveyor'), a.unlockCue('surveyor'), a.maxPick('spin'), a.ramOwed(true)], [true, true, true, true], 'saved, or nothing to save');
   const r = a.rivalDone(8, true, 7, 'even');
-  eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { got: ['Aura'], saved: true, drops: [{ kind: 'diamonds', n: 15 }] }], 'a saved rating moves, a saved feat shows its cue and its diamonds');
+  eq([r.saved, r.to > r.from, a.featsDone({ heater: 1 }, true)], [true, true, { saved: true, drops: [{ kind: 'cue', id: 'aura', n: 1, rarity: CUES.aura.rarity }, { kind: 'diamonds', n: 15 }] }], 'a saved rating moves, a saved feat shows its cue (a drop, a tile on the card) and its diamonds');
   ok('a failed profile save is reported, and nothing is kept as if saved');
   // a live match's pay (#253): the play pieces go to the cue the player holds, whatever stats the match played
   a.keep(select(unlock(a.profile(), 'ironwood'), 'ironwood'));
   const live = a.awardLive({ xp: 350, coins: 10 });
-  eq([live.saved, a.stash().pieces, a.stash().meter, live.pieces], [true, { ironwood: 1 }, { ironwood: 50 }, 'Ironwood +1 piece'], 'the held cue gets the piece');
+  eq([live.saved, a.stash().pieces, a.stash().meter, live.drops.filter(d => d.kind === 'piece')], [true, { ironwood: 1 }, { ironwood: 50 }, [{ kind: 'piece', id: 'ironwood', n: 1, rarity: CUES.ironwood.rarity }]], 'the held cue gets the piece, a drop for the card');
   ok('a live match\'s play pieces go to the held cue');
 }
 { // the player's cue in a match against the AI: its own level when owned; a loaned cue (not owned) plays at level 1, stats and dials
@@ -557,7 +554,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([p.damagedSaves(), p.resetProfile(), p.damagedSaves(), readProfile(disk.get('profile.json')), disk.get('stash.json'), p.stash().diamonds], [{ profile: true, stash: false }, true, { profile: false, stash: false }, readProfile(null), good, 30], 'the profile new, the good stash kept as it is');
   globalThis.__fail = undefined; eq(p.resetProfile(), true, 'nothing damaged now: nothing to do');
   eq(disk.has('stash.bak.json'), false, 'the good stash was never written again (a write would leave a backup)');
-  eq([p.award({ xp: 250, coins: 0 }).diamonds, p.stash()], [0, S(30, 9)], 'started again: level 2 was paid before, so its diamonds do not pay twice');
+  eq([p.award({ xp: 250, coins: 0 }).drops, p.stash()], [[], S(30, 9)], 'started again: level 2 was paid before, so its diamonds do not pay twice');
   // a Start again whose write fails: the file is still unreadable, so it stays damaged and the Home alert stays
   disk.clear(); disk.set('profile.json', '{"xp":12'); disk.set('stash.json', '{oops'); globalThis.__fail = n => n.endsWith('.new.json');
   const f = await app();
@@ -576,7 +573,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([a.award({ xp: 100, coins: 0 }).saved, disk.has('stash.json')], [true, false], 'no level-up: the stash is not written');
   const up = a.award({ xp: 150, coins: 0 });
   eq([up.saved, a.stash(), onDisk()], [true, S(4, 2), [250, S(4, 2)]], 'level 2: +4 diamonds (the table), saved with the XP');
-  eq(up.diamonds, 4, 'and says so for the card');
+  eq(up.drops, [{ kind: 'diamonds', n: 4 }], 'and says so for the card: a drop');
   globalThis.__fail = 'stash.new.json';
   const lost = a.award({ xp: 250, coins: 0 });
   eq([lost.saved, a.profile().xp, a.stash(), onDisk()], [false, 250, S(4, 2), [250, S(4, 2)]], 'the stash not saved: the profile goes back, nothing kept, the card shows no pay');
@@ -584,14 +581,14 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   disk.set('profile.json', JSON.stringify({ ...readProfile(disk.get('profile.json')), xp: 500 })); // a crash after the profile was saved: level 3, the stash at 2
   const b = await app();
   const owed = b.award({ xp: 10, coins: 0 });
-  eq([owed.saved, owed.diamonds, onDisk()], [true, 4, [510, S(8, 3)]], 'the next pay pays the level the crash left owed, and the card says it');
+  eq([owed.saved, owed.drops, onDisk()], [true, [{ kind: 'diamonds', n: 4 }], [510, S(8, 3)]], 'the next pay pays the level the crash left owed, and the card says it');
   eq([b.award({ xp: 10, coins: 0 }).saved, onDisk()[1]], [true, S(8, 3)], 'and never again');
   globalThis.__fail = 'profile.new.json';
   const first = b.award({ xp: 300, coins: 0 }); // level 4
   eq([first.saved, onDisk()], [false, [520, S(8, 3)]], 'the profile is saved first: when it fails, the stash is not written either');
   let writes = 0; globalThis.__fail = n => n === 'stash.new.json' || (n === 'profile.new.json' && ++writes > 1); // the stash fails, then putting the profile back fails too
   const both = b.award({ xp: 300, coins: 0 });
-  eq([both.saved, both.diamonds, b.profile().xp, onDisk()], [true, 0, 820, [820, S(8, 3)]], 'the profile cannot go back: its pay is held and said saved (or the caller pays its record again); the level\'s diamonds stay owed');
+  eq([both.saved, both.drops, b.profile().xp, onDisk()], [true, [], 820, [820, S(8, 3)]], 'the profile cannot go back: its pay is held and said saved (or the caller pays its record again); the level\'s diamonds stay owed');
   globalThis.__fail = undefined;
   eq([b.award({ xp: 1, coins: 0 }).saved, onDisk()[1]], [true, S(12, 4)], 'and go out at the next pay');
   disk.set('stash.json', JSON.stringify({ diamonds: 15, paid: 4, pieces: { a: 2 }, case: 7 })); // a later app's fields
@@ -613,7 +610,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = undefined;
   eq([paid(0), at()], [true, [[1, 2], [1, 2], 10, 10]], 'a match that paid nothing still saves its count');
   eq([paid(), at()], [true, [[2, 0], [2, 0], 20, 20]], 'the third: the rank is up, saved');
-  eq([a.dayCase('2026-12-07', false), at()[1], readStash(disk.get('stash.json')).matchDay], [true, [2, 0], '2026-12-07'], 'the day\'s case, a later stash write, keeps the rank');
+  eq([a.dayCase('2026-12-07', false).length, at()[1], readStash(disk.get('stash.json')).matchDay], [1, [2, 0], '2026-12-07'], 'the day\'s case, a later stash write, keeps the rank');
   ok('the rank is saved with the match\'s pay, or not at all');
 }
 { // the move from tuning into cue levels: at launch, once, across any one failed write or a crash between the two files
@@ -784,15 +781,15 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   let fresh = 0; const app = () => import(`../progress.ts?pieces${++fresh}`), onDisk = () => [readProfile(disk.get('profile.json') ?? null), readStash(disk.get('stash.json') ?? null)];
   disk.set('profile.json', JSON.stringify({ ...NEW, xp: 1950, owned: ['house', 'ratchet'] })); // level 7: the Ratchet, owned by its pieces, comes at 8
   const a = await app(), g = a.award({ xp: 650, coins: 0 }, 'house');
-  eq([g.saved, onDisk()[1].pieces, onDisk()[1].meter, g.pieces], [true, { ratchet: 10, house: 2 }, { house: 50 }, 'Ratchet +10 pieces · House Cue +2 pieces'], 'level 8 with the Ratchet owned: its 10 pieces; 650 XP: 2 House Cue pieces');
+  eq([g.saved, onDisk()[1].pieces, onDisk()[1].meter, g.drops.filter(d => d.kind === 'piece')], [true, { ratchet: 10, house: 2 }, { house: 50 }, [{ kind: 'piece', id: 'ratchet', n: 10, rarity: CUES.ratchet.rarity }, { kind: 'piece', id: 'house', n: 2, rarity: 0 }]], 'level 8 with the Ratchet owned: its 10 pieces; 650 XP: 2 House Cue pieces');
   globalThis.__fail = 'stash.new.json';
   const lost = a.award({ xp: 300, coins: 0 }, 'house');
-  eq([lost.saved, lost.pieces, onDisk()[0].xp, onDisk()[1].pieces.house], [false, '', 2600, 2], 'the stash not saved: the pay goes back, and the card shows no piece');
+  eq([lost.saved, lost.drops, onDisk()[0].xp, onDisk()[1].pieces.house], [false, [], 2600, 2], 'the stash not saved: the pay goes back, and the card shows no piece');
   globalThis.__fail = undefined;
   // a feat passed with its cue owned: matchEnd's feats pay its pieces too
   disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'banker'], feats: { bank: { play: 29, scen: 0 } } }));
   const b = await app();
-  eq([b.featsDone({ bank: 1 }).saved, onDisk()[1].pieces], [true, { banker: 15 }], 'the 30th bank shot: 15 Banker pieces');
+  const fd = b.featsDone({ bank: 1 }); eq([fd.saved, onDisk()[1].pieces, fd.drops.filter(d => d.kind === 'piece')], [true, { banker: 15 }, [{ kind: 'piece', id: 'banker', n: 15, rarity: CUES.banker.rarity }]], 'the 30th bank shot: 15 Banker pieces, a drop for the card');
   eq([b.award({ xp: 25, coins: 25 }, undefined, undefined, ['surveyor']).saved, onDisk()[1].pieces.surveyor], [true, undefined], 'also on a cue not owned: no pieces (its unlock gives the cue instead)');
   // the 10th lesson with the Surveyor owned (the web starter gives it): its pieces, once
   disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, owned: ['house', 'surveyor'] }));
@@ -803,6 +800,20 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   globalThis.__fail = undefined;
   eq([c.award({ xp: 25, coins: 25 }, undefined, undefined, ['surveyor']).saved, onDisk()[1].pieces], [true, { surveyor: 10 }], 'saved: 10 Surveyor pieces with the 10th lesson\'s pay');
   ok('a pay brings play pieces and the pieces of a route passed with its cue owned');
+}
+{ // a cue a saved pay unlocks is a cue drop (a tile), not words: a level's (award, careerDone) and a scenario feat's (award's then); none when not saved
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  let fresh = 0; const app = () => import(`../progress.ts?cues${++fresh}`), cue = id => ({ kind: 'cue', id, n: 1, rarity: CUES[id].rarity });
+  disk.set('profile.json', JSON.stringify({ ...NEW, xp: 1950, feats: { bank: { play: 29, scen: 0 } } })); // level 7, one bank shot from the Banker
+  const a = await app(); globalThis.__fail = 'profile.new.json';
+  eq(a.award({ xp: 650, coins: 0 }).drops, [], 'not saved: no cue drop');
+  globalThis.__fail = undefined;
+  const g = a.award({ xp: 650, coins: 0 }, undefined, p => feat(p, 'bank', 1, true));
+  eq([g.saved, g.drops.filter(d => d.kind === 'cue')], [true, [cue('ratchet'), cue('banker')]], 'level 8 and a scenario\'s 30th bank shot: the Ratchet and the Banker, a drop each');
+  eq(a.award({ xp: 10, coins: 0 }).drops.filter(d => d.kind === 'cue'), [], 'owned: never again');
+  disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, xp: 1950 }));
+  eq((await app()).careerDone('garage-1', 1, { xp: 650, coins: 0 }).drops[0], cue('ratchet'), 'a Career try that reaches level 8: the Ratchet first');
+  ok('a cue a pay unlocks is a cue drop');
 }
 { // give(drops): the stash first, then the profile (src/saves.ts payOnce); a failed second save puts the first back; a damaged file is never written
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
@@ -905,22 +916,22 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts'), { DAY_CASE } = await import('./economy.ts');
   let fresh = 0; const app = async () => { const a = await import(`../progress.ts?day${++fresh}`); a.profile(); return a; };
-  const held = () => readStash(disk.get('stash.json') ?? null).cases.held.soft.length;
+  const held = () => readStash(disk.get('stash.json') ?? null).cases.held.soft.length, got = Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case', case: id, n })); // got = the case's drops, for the card
   disk.set('profile.json', JSON.stringify(NEW));
   const a = await app();
-  eq([a.dayCase('2026-12-07'), held(), readStash(disk.get('stash.json')).matchDay], [true, DAY_CASE.soft, '2026-12-07'], 'the first match of the day: the day\'s case, held');
-  eq([a.dayCase('2026-12-07'), held()], [false, DAY_CASE.soft], 'the second: none');
-  eq([a.dayCase('2026-12-06'), held()], [false, DAY_CASE.soft], 'the clock set back: none');
-  eq([a.dayCase('2026-12-08'), held(), readStash(disk.get('stash.json')).lastDay], [true, 2 * DAY_CASE.soft, ''], 'the next day: one more; the first win\'s mark is apart');
+  eq([a.dayCase('2026-12-07'), held(), readStash(disk.get('stash.json')).matchDay], [got, DAY_CASE.soft, '2026-12-07'], 'the first match of the day: the day\'s case, held');
+  eq([a.dayCase('2026-12-07'), held()], [[], DAY_CASE.soft], 'the second: none');
+  eq([a.dayCase('2026-12-06'), held()], [[], DAY_CASE.soft], 'the clock set back: none');
+  eq([a.dayCase('2026-12-08'), held(), readStash(disk.get('stash.json')).lastDay], [got, 2 * DAY_CASE.soft, ''], 'the next day: one more; the first win\'s mark is apart');
   disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), lastDay: '2026-12-09' }));
-  eq([(await app()).dayCase('2026-12-09'), held()], [true, 3 * DAY_CASE.soft], 'a first win paid today does not use up the day\'s case');
-  eq([(await app()).dayCase('2026-12-10', true), held(), readStash(disk.get('stash.json')).matchDay], [false, 3 * DAY_CASE.soft, '2026-12-09'], 'a loss by an early 8 is no finished match: no case, the mark stays');
+  eq([(await app()).dayCase('2026-12-09'), held()], [got, 3 * DAY_CASE.soft], 'a first win paid today does not use up the day\'s case');
+  eq([(await app()).dayCase('2026-12-10', true), held(), readStash(disk.get('stash.json')).matchDay], [[], 3 * DAY_CASE.soft, '2026-12-09'], 'a loss by an early 8 is no finished match: no case, the mark stays');
   globalThis.__fail = 'stash.new.json';
-  eq([(await app()).dayCase('2026-12-10'), readStash(disk.get('stash.json')).matchDay], [false, '2026-12-09'], 'not saved: the mark stays, so the next match gives it');
+  eq([(await app()).dayCase('2026-12-10'), readStash(disk.get('stash.json')).matchDay], [[], '2026-12-09'], 'not saved: the mark stays, so the next match gives it');
   globalThis.__fail = undefined;
   disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); // linked, so the wait holds at launch
   disk.set('stash.json', JSON.stringify({ ...readStash(disk.get('stash.json')), wait: true })); const files = () => [disk.get('profile.json'), disk.get('stash.json')], before = files();
-  eq([(await app()).dayCase('2026-12-10'), files()], [false, before], 'a waiting stash: no case and nothing written, so the mark stays for a later match');
+  eq([(await app()).dayCase('2026-12-10'), files()], [[], before], 'a waiting stash: no case and nothing written, so the mark stays for a later match');
   ok('the day\'s case: once a day, on its own mark');
 }
 { // Fresh Chalk a case gave (SPEC open call 9): owed in the stash, moved to the daily save by its own payOnce, stash first; over the cap it pays coins
@@ -956,7 +967,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const live = { id: 'garage-1', score: [0, 0], table: { v: 1 } }, half = { xp: Math.round(PAY.xp * CAREER.replayPay), coins: Math.round(PAY.coins * CAREER.replayPay) }; // a replay's pay (career.replayPay)
   eq([clear.length, coins > 0, pieces > 0, half.xp > 0 && half.xp < PAY.xp, half.coins > 0 && half.coins < PAY.coins], [2, true, true, true, true], 'First Rack\'s first clear: coins and House Cue pieces; a replay pays a part of the pay');
   { start({}, { career: { live } }); const a = await app(), r = a.careerDone('garage-1', 3, PAY, 'house'), [p, s] = onDisk();
-    eq([r.saved, r.stars, r.first, r.drops, r.diamonds, r.paid], [true, 2, true, [{ kind: 'diamonds', n: 2 * star }, ...clear], 0, PAY], 'a first pass with two stars: the card gets the stars, the first clear with their diamonds, and the pay; no level-up, so no diamonds of a level');
+    eq([r.saved, r.stars, r.first, r.drops, r.paid], [true, 2, true, [{ kind: 'diamonds', n: 2 * star }, ...clear], PAY], 'a first pass with two stars: the card gets the stars, the first clear with their diamonds, and the pay; no level-up, so no diamonds of a level, and 40 XP is no play piece yet');
     eq([p.xp, p.coins, s.career, s.diamonds, s.pieces.house, s.meter.house], [40, 20 + coins, { stars: { 'garage-1': 3 }, fails: {}, out: [] }, 2 * star, pieces, 40], 'one pay: the try, the first clear, the stars\' diamonds and the cue\'s play meter; the match in play is gone');
     eq([a.profile(), a.stash()], [p, s], 'memory is what the disk holds');
     const again = a.careerDone('garage-1', 3, PAY, 'house');
@@ -966,21 +977,21 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     const more = a.careerDone('garage-1', 7, PAY, 'house');
     eq([more.stars, onDisk()[1].diamonds, onDisk()[1].career.stars], [1, 3 * star, { 'garage-1': 7 }], 'the third star on a later try: its diamonds once');
     const up = a.careerDone('garage-3', 1, { xp: 160, coins: 0 });
-    eq([up.to - up.from, up.diamonds, onDisk()[1].diamonds], [1, onDisk()[1].diamonds - 4 * star, onDisk()[1].diamonds], 'a try that levels up: the level\'s diamonds are the card\'s, apart from the star\'s');
-    eq(up.diamonds > 0, true, 'a level-up pays its diamonds with the try');
+    eq([up.to - up.from, up.drops[0], up.drops.at(-1)], [1, { kind: 'diamonds', n: star }, { kind: 'diamonds', n: onDisk()[1].diamonds - 4 * star }], 'a try that levels up: the level\'s diamonds are a drop of their own, after the star\'s');
+    eq(onDisk()[1].diamonds - 4 * star > 0, true, 'a level-up pays its diamonds with the try');
     const lost = a.careerDone('garage-2', 0, PAY);
     eq([lost.saved, lost.stars, onDisk()[1].career.fails, onDisk()[0].xp, onDisk()[1].meter.house], [true, 0, { 'garage-2': 1 }, 40 + 2 * half.xp + 160 + 40, 40 + 2 * half.xp], 'a failed try: its whole pay, the fail counted, no play pieces without the player\'s own cue'); }
   for (const f of ['stash.new.json', 'profile.new.json']) { // a failed first save, a failed second save
     const was = start({ coins: 5 }, { diamonds: 1, career: { live } }), a = await app(); globalThis.__fail = f;
     const r = a.careerDone('garage-1', 7, PAY, 'house');
-    eq([r.saved, r.drops, r.diamonds, r.pieces, onDisk(), [a.profile(), a.stash()]], [false, [], 0, '', was, was], `${f} fails: nothing kept on disk or in memory, the match in play still there, the card shows no pay`);
+    eq([r.saved, r.drops, onDisk(), [a.profile(), a.stash()]], [false, [], was, was], `${f} fails: nothing kept on disk or in memory, the match in play still there, the card shows no pay`);
     globalThis.__fail = undefined;
     eq([a.careerDone('garage-1', 7, PAY, 'house').first, onDisk()[1].career, onDisk()[0].coins, onDisk()[1].diamonds], [true, { stars: { 'garage-1': 7 }, fails: {}, out: [] }, 25 + coins, 1 + 3 * star], 'the next try that saves is still the first clear, paid once');
   }
   { start(); const a = await app(); globalThis.__fail = 'stash.new.json'; const r = a.careerDone('garage-2', 0, { xp: 300, coins: 0 }, 'house'); // a pay with a level-up and a play piece in it
-    eq([r.saved, r.pieces, r.diamonds], [false, '', 0], 'not saved: the card shows no piece and no diamonds of a level');
+    eq([r.saved, r.drops], [false, []], 'not saved: the card shows no piece and no diamonds of a level');
     globalThis.__fail = undefined; const ok = a.careerDone('garage-2', 0, { xp: 300, coins: 0 }, 'house');
-    eq([ok.saved, ok.pieces !== '', ok.diamonds > 0], [true, true, true], 'saved: it shows both'); }
+    eq([ok.saved, ok.drops.map(d => d.kind)], [true, ['diamonds', 'piece']], 'saved: it shows both'); }
   { start({ coins: 5 }, { diamonds: 1 }); const a = await app(); let n = 0; globalThis.__fail = f => f === 'profile.new.json' || (f === 'stash.new.json' && ++n > 1); // the profile fails, then putting the stash back fails
     eq([a.careerDone('garage-1', 7, PAY, 'house').saved, onDisk()[0].coins, onDisk()[1].career.stars, onDisk()[1].diamonds], [false, 5, { 'garage-1': 7 }, 1 + 3 * star], 'two writes fail: the stash was written first, so it keeps the record with its own goods, and the profile got nothing');
     globalThis.__fail = undefined;
@@ -995,9 +1006,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([r.first, r.stars, r.drops, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].pieces.house], [false, 0, [], 5 + half.coins, 1 + 3 * star, pieces], 'the next try is a replay: nothing is paid twice'); }
   { const { LEVELS } = await import('./economy.ts');
     start({ xp: 1950, owned: ['house', 'ratchet'] }); const a = await app(), r = a.careerDone('garage-2', 0, { xp: 500, coins: 0 }); // level 7 to 8, where the Ratchet comes, owned already
-    eq([r.saved, onDisk()[1].pieces.ratchet > 0, /Ratchet \+\d+ piece/.test(r.pieces)], [true, true, true], 'a try that passes an owned cue\'s level pays that cue\'s pieces, as award does (levels.alreadyOwned)');
+    eq([r.saved, onDisk()[1].pieces.ratchet > 0, r.drops.some(d => d.kind === 'piece' && d.id === 'ratchet')], [true, true, true], 'a try that passes an owned cue\'s level pays that cue\'s pieces, as award does (levels.alreadyOwned)');
     start({ coins: 5 }, { levels: { house: 10 }, meter: { house: 290 } }); const b = await app(), full = b.careerDone('garage-2', 0, { xp: 40, coins: 0 }, 'house'); // a play piece for a cue at level 10
-    eq([full.saved, onDisk()[0].coins, full.pieces], [true, 5 + LEVELS.maxedPieceCoins[0], `+${LEVELS.maxedPieceCoins[0]} coins for pieces`], 'a piece its cue cannot take is paid in coins, saved with the try'); }
+    eq([full.saved, onDisk()[0].coins, full.drops], [true, 5 + LEVELS.maxedPieceCoins[0], [{ kind: 'coins', n: LEVELS.maxedPieceCoins[0] }]], 'a piece its cue cannot take is paid in coins, saved with the try'); }
   { const was = start({ coins: 5 }, { career: { live } }); disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); disk.set('stash.json', JSON.stringify({ ...was[1], wait: true }));
     const a = await app(), files = [disk.get('profile.json'), disk.get('stash.json')];
     eq([a.careerDone('garage-1', 7, PAY, 'house').saved, [disk.get('profile.json'), disk.get('stash.json')]], [false, files], 'a waiting stash: no pay and nothing written (as give)'); }
@@ -1035,46 +1046,45 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const start = (p = {}, s) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, ...p })); if (s) disk.set('stash.json', JSON.stringify({ ...readStash(null), ...s })); };
   const xpAt = l => { let x = 0; for (let k = 1; k < l; k++) x += 200 + 50 * (k - 1); return x; };
   { const a = await app();
-    for (const f of ['stash.new.json', 'profile.new.json']) { globalThis.__fail = f; eq([a.dayWin('2026-12-14'), onDisk()[0].coins, onDisk()[1].diamonds, a.stash().lastDay], [null, 0, 0, ''], `${f} fails: no first win paid, its day not marked`); }
+    for (const f of ['stash.new.json', 'profile.new.json']) { globalThis.__fail = f; eq([a.dayWin('2026-12-14'), onDisk()[0].coins, onDisk()[1].diamonds, a.stash().lastDay], [[], 0, 0, ''], `${f} fails: no first win paid, its day not marked`); }
     globalThis.__fail = undefined;
     eq([a.dayWin('2026-12-14')?.length, onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].lastDay, onDisk()[1].winDays], [2, 1000, 3, '2026-12-14', 1], 'the next win that day: paid once, through give');
-    eq([a.dayWin('2026-12-14'), a.dayWin('2026-12-13'), onDisk()[0].coins], [null, null, 1000], 'the same day, the device day set back: nothing');
+    eq([a.dayWin('2026-12-14'), a.dayWin('2026-12-13'), onDisk()[0].coins], [[], [], 1000], 'the same day, the device day set back: nothing');
     for (const d of [16, 18, 19, 22, 23]) a.dayWin(`2026-12-${d}`);
     eq([onDisk()[1].winDays, onDisk()[1].cases.held.tour], [6, []], 'six win-days, not in a row: no week card yet');
     eq([a.dayWin('2026-12-29').map(d => d.case ?? d.kind), onDisk()[1].cases.held.tour], [['coins', 'diamonds', 'tour'], [1]], 'the 7th: a Tour Case, held at the player\'s band'); }
   { start({ xp: xpAt(4) + 10 }, { paid: 4 }); const a = await app(), g = a.award({ xp: xpAt(10) - xpAt(4), coins: 0 });
-    eq([g.saved, g.diamonds, g.got, onDisk()[1].cases.held], [true, 24, [{ kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], { soft: [], hard: [2], tour: [2] }], 'levels 5 to 10: their diamonds, a Hard Case and a Tour Case, held at the band of the level the pay reached (as sim.mjs holds them)');
-    eq(g.lines, ['Levels 5, 10: +1 Hard Case, +1 Tour Case'], 'on the card: one line, with the levels that paid');
+    eq([g.saved, g.drops, onDisk()[1].cases.held], [true, [{ kind: 'cue', id: 'ratchet', n: 1, rarity: CUES.ratchet.rarity }, { kind: 'diamonds', n: 24 }, { kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], { soft: [], hard: [2], tour: [2] }], 'levels 5 to 10: level 8\'s Ratchet, their diamonds, a Hard Case and a Tour Case, held at the band of the level the pay reached (as sim.mjs holds them)');
+    eq([g.bonus, I.resultsRow(g.drops, g)], [750, { tiles: [{ kind: 'cue', id: 'ratchet', n: 1, rarity: CUES.ratchet.rarity }, { kind: 'diamonds', n: 24 }], rest: '+750 coins, +1 Tour Case, +1 Hard Case', up: true }], 'on Results: two tiles beside the level-up\'s own, the cue and the diamonds first, the rest (its coins too) in words');
     start({ xp: xpAt(5) - 10 }, { paid: 4 }); const k = (await app()).careerDone('garage-2', 0, { xp: 20, coins: 0 });
-    eq([k.saved, k.got, onDisk()[1].cases.held.hard], [true, [{ kind: 'case', case: 'hard', n: 1 }], [1]], 'a Career try that reaches level 5: its Hard Case in the try\'s save');
-    eq(k.lines, ['Level 5: +1 Hard Case'], 'its line on the card');
+    eq([k.saved, k.drops.filter(d => d.kind === 'case'), onDisk()[1].cases.held.hard], [true, [{ kind: 'case', case: 'hard', n: 1 }], [1]], 'a Career try that reaches level 5: its Hard Case in the try\'s save, a drop for the card');
     start({ xp: xpAt(10) }, { paid: 9, casesPaid: 9 }); const crash = (await app()).award({ xp: 1, coins: 0 }); // a crash left the profile at 10 and the stash at 9
-    eq([crash.got, onDisk()[1].cases.held.tour, onDisk()[1].casesPaid], [[{ kind: 'case', case: 'tour', n: 1 }], [2], 10], 'a level case a crash left owed: paid at the next pay');
-    eq([(await app()).award({ xp: 1, coins: 0 }).got, onDisk()[1].cases.held.tour], [[], [2]], 'and never twice');
+    eq([crash.drops.filter(d => d.kind === 'case'), onDisk()[1].cases.held.tour, onDisk()[1].casesPaid], [[{ kind: 'case', case: 'tour', n: 1 }], [2], 10], 'a level case a crash left owed: paid at the next pay');
+    eq([(await app()).award({ xp: 1, coins: 0 }).drops, onDisk()[1].cases.held.tour], [[], [2]], 'and never twice');
     start({ xp: xpAt(30) }); const b = await app(), back = b.award({ xp: 1, coins: 0 });
-    eq([back.diamonds, back.got, onDisk()[1].paid, onDisk()[1].cases.held.hard], [152, [], 30, []], 'an old save at level 30: its level diamonds paid back (migration.backPay), and no level cases');
+    eq([back.drops, onDisk()[1].paid, onDisk()[1].cases.held.hard], [[{ kind: 'diamonds', n: 152 }], 30, []], 'an old save at level 30: its level diamonds paid back (migration.backPay), and no level cases');
     start({ xp: xpAt(50) + 2599 }, { paid: 50 }); const c = await app();
-    eq([c.award({ xp: 1, coins: 0 }).diamonds, onDisk()[1].paid, c.award({ xp: 2600, coins: 0 }).diamonds, onDisk()[1].paid], [10, 51, 10, 52], 'past 50: a lap of 2,600 XP pays 10, and paid counts on');
+    eq([c.award({ xp: 1, coins: 0 }).drops, onDisk()[1].paid, c.award({ xp: 2600, coins: 0 }).drops, onDisk()[1].paid], [[{ kind: 'diamonds', n: 10 }], 51, [{ kind: 'diamonds', n: 10 }], 52], 'past 50: a lap of 2,600 XP pays 10, and paid counts on');
     start({ xp: 150000 }); const d = await app(), at = JSON.parse(readFileSync(new URL('../../scripts/economy.json', import.meta.url), 'utf8')).migration.backPay.diamondsAtLevel;
-    eq([d.award({ xp: 2600, coins: 0 }).diamonds, onDisk()[1].paid], [at[50] + 10, 82], 'an old save with 150,000 XP: the back pay of level 50 and the one lap of this pay, no laps back');
-    start({ xp: 150000 }, { paid: 50 }); eq((await app()).award({ xp: 1, coins: 0 }).diamonds, 0, 'a stash paid to 50: no laps back'); }
+    eq([d.award({ xp: 2600, coins: 0 }).drops, onDisk()[1].paid], [[{ kind: 'diamonds', n: at[50] + 10 }], 82], 'an old save with 150,000 XP: the back pay of level 50 and the one lap of this pay, no laps back');
+    start({ xp: 150000 }, { paid: 50 }); eq((await app()).award({ xp: 1, coins: 0 }).drops, [], 'a stash paid to 50: no laps back'); }
   { start({}, {}); const a = await app(), pay = () => a.award({ xp: 0, coins: 30 }, undefined, undefined, undefined, undefined, I.starsPay(a.stash(), 23, 24));
-    globalThis.__fail = 'profile.new.json'; eq([pay(), onDisk()[1].diamonds, onDisk()[1].starsPaid, a.stash().starsPaid, onDisk()[0].coins].map((x, i) => (i ? x : [x.saved, x.got, x.lines])), [[false, [], []], 0, -1, -1, 0], 'the profile not saved: the stash is not written, no star pay, no mark, nothing for the card');
-    globalThis.__fail = 'stash.new.json'; eq([pay(), onDisk()[1].diamonds, onDisk()[0].coins].map((x, i) => (i ? x : [x.saved, x.got])), [[false, []], 0, 0], 'the stash not saved: no star pay, no coins, nothing for the card');
+    globalThis.__fail = 'profile.new.json'; eq([pay(), onDisk()[1].diamonds, onDisk()[1].starsPaid, a.stash().starsPaid, onDisk()[0].coins].map((x, i) => (i ? x : [x.saved, x.drops])), [[false, []], 0, -1, -1, 0], 'the profile not saved: the stash is not written, no star pay, no mark, nothing for the card');
+    globalThis.__fail = 'stash.new.json'; eq([pay(), onDisk()[1].diamonds, onDisk()[0].coins].map((x, i) => (i ? x : [x.saved, x.drops])), [[false, []], 0, 0], 'the stash not saved: no star pay, no coins, nothing for the card');
     globalThis.__fail = undefined; const g = pay();
-    eq([g.saved, g.diamonds, g.got, onDisk()[1].diamonds, onDisk()[1].cases.held.soft, onDisk()[1].starsPaid], [true, 0, [{ kind: 'diamonds', n: 4 }, { kind: 'case', case: 'soft', n: 1 }], 4, [1], 24], 'saved: the 24th star pays with the stars\' own pay; diamonds says only a level\'s');
-    eq([pay().got, onDisk()[1].diamonds], [[], 4], 'and never twice');
-    eq([a.featsDone({ heater: 1 }, true).drops, onDisk()[1].diamonds, onDisk()[1].featsPaid], [[{ kind: 'diamonds', n: 15 }], 19, 1], 'a full feat: 15 diamonds in the feats\' save');
+    eq([g.saved, g.drops, onDisk()[1].diamonds, onDisk()[1].cases.held.soft, onDisk()[1].starsPaid], [true, [{ kind: 'diamonds', n: 4 }, { kind: 'case', case: 'soft', n: 1 }], 4, [1], 24], 'saved: the 24th star pays with the stars\' own pay, its drops for the card');
+    eq([pay().drops, onDisk()[1].diamonds], [[], 4], 'and never twice');
+    eq([a.featsDone({ heater: 1 }, true).drops, onDisk()[1].diamonds, onDisk()[1].featsPaid], [[{ kind: 'cue', id: 'aura', n: 1, rarity: CUES.aura.rarity }, { kind: 'diamonds', n: 15 }], 19, 1], 'a full feat: its cue, and 15 diamonds in the feats\' save');
     eq([a.featsDone({ heater: 1 }, true).drops, onDisk()[1].diamonds], [[], 19], 'a feat full already pays nothing again'); }
   { const old = { xp: 0, coins: 50, trophies: [3, 0, 0, 0], feats: { heater: { play: 1, scen: 0 }, giant: { play: 1, scen: 0 } } };
     start(old, { diamonds: 7 }); const a = await app();
     a.featsDone({ reel: 1 }, true); a.award({ xp: 0, coins: 30 }, undefined, undefined, undefined, undefined, I.starsPay(a.stash(), 24, 25));
     a.award({ xp: 50, coins: 0 }, undefined, undefined, undefined, undefined, I.lessonsPay(a.stash(), 10, 10)); a.payRun({ seed: 9, earned: { xp: 40, coins: 10 }, medal: [0, 2] });
     eq([onDisk()[1].diamonds, onDisk()[1].cases.held, onDisk()[1].wild, onDisk()[0].coins], [7, { soft: [], hard: [], tour: [] }, [0, 0, 0, 0], 90], 'an old save (two full feats, 24 stars, 10 lessons, a Club gold): no mode pays anything back');
-    eq([a.payRun({ seed: 10, earned: { xp: 0, coins: 0 }, medal: [2, 3] }).got, onDisk()[1].wild, onDisk()[1].medalsPaid], [[{ kind: 'diamonds', n: 70 }, { kind: 'wild', rarity: 2, n: 4 }], [0, 0, 4, 0], [-1, -1, 3, -1]], 'a first Masters gold: all three medals and its wild pieces'); }
+    eq([a.payRun({ seed: 10, earned: { xp: 0, coins: 0 }, medal: [2, 3] }).drops, onDisk()[1].wild, onDisk()[1].medalsPaid], [[{ kind: 'diamonds', n: 70 }, { kind: 'wild', rarity: 2, n: 4 }], [0, 0, 4, 0], [-1, -1, 3, -1]], 'a first Masters gold: all three medals and its wild pieces'); }
   { start({ xp: xpAt(3) + 10, coins: 40 }, { paid: 3, diamonds: 2 }); const a = await app(), was = a.profile(), files = [disk.get('profile.json'), disk.get('stash.json')];
     const g = a.award({ xp: 20, coins: 5 });
-    eq([g.saved, g.got, a.profile(), disk.get('stash.json')], [true, [], gain(was, { xp: 20, coins: 5 }).profile, files[1]], 'a pay that earns no new reward: coins and XP as before, the stash not written');
+    eq([g.saved, g.drops, a.profile(), disk.get('stash.json')], [true, [], gain(was, { xp: 20, coins: 5 }).profile, files[1]], 'a pay that earns no new reward: coins and XP as before, the stash not written');
     eq([a.featsDone({ reel: 1 }, true).drops, disk.get('stash.json')], [[], files[1]], 'and a feat count short of full'); }
   { start({ coins: 5000, owned: ['house', 'ironwood', 'ratchet', 'whisper'] }, { levels: { ironwood: 6, ratchet: 6, whisper: 5 }, pieces: { whisper: 999 } }); const a = await app();
     eq([a.levelUpCue('whisper'), onDisk()[1].levels.whisper, onDisk()[1].diamonds, onDisk()[1].featsPaid], [true, 6, 15, 1], 'the cue level that fills Tuningmaxxing pays its 15 diamonds in the level-up\'s save'); }
@@ -1083,7 +1093,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true }));
     const a = await app(), s0 = a.stash(), g = a.award({ xp: 20, coins: 0 }, undefined, undefined, undefined, undefined, I.starsPay(a.stash(), 23, 24));
     const r = a.payRun({ seed: 9, earned: { xp: 0, coins: 0 }, medal: [0, 3] }), f = a.featsDone({ heater: 1 }, true);
-    eq([s0.wait, g.saved, g.got, r.got, f.drops, a.dayWin('2026-12-14')], [true, true, [], [], [], null], 'no level case, no star pay, no medal, no wild pieces, no feat diamonds, no first win');
+    eq([s0.wait, g.saved, g.drops.map(d => d.kind), r.drops, f.drops, a.dayWin('2026-12-14')], [true, true, ['diamonds'], [], [{ kind: 'cue', id: 'aura', n: 1, rarity: CUES.aura.rarity }], []], 'no level case, no star pay, no medal, no wild pieces, no feat diamonds, no first win: only the level\'s diamonds, as play saves while waiting (and the feat\'s cue, which the profile holds)');
     const t = a.stash(); eq([t.casesPaid, t.starsPaid, t.featsPaid, t.medalsPaid, t.wild, t.cases.held.hard, t.lastDay, t.winDays], [4, 23, 0, [-1, -1, -1, -1], [0, 0, 0, 0], [], '', 0], 'and moves no income mark');
     disk.delete('account.json'); }
   ok('income on the pay path: once, in its pay\'s save, nothing back for an old save, nothing new for a pay with no new reward');

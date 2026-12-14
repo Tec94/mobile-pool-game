@@ -5,6 +5,7 @@ import { CUES, type CueId, levelText, STATS } from './cues.ts';
 import { CUE_LEVELS, LEVELS, MIGRATION } from './economy.ts';
 import { maxStats, points } from './mastery.ts';
 import { FEATS, featCount, type Profile, unlock } from './profile.ts';
+import type { Drop } from './loot.ts';
 import type { Stash } from './stash.ts';
 
 export const cueLevel = (s: Pick<Stash, 'levels'>, id: CueId) => s.levels[id] ?? 1;
@@ -75,7 +76,7 @@ export function playPieces(s: Stash, id: CueId, xp: number, owned: boolean) {
 }
 // The pieces a pay brings: the unlock count of each cue whose route passed while it was owned (profile.ts routed), and
 // the play pieces of the cue in hand. The coins of pieces a cue cannot take go to the profile. got = the pieces each cue
-// kept, for the results card (piecesNote).
+// kept, for the results card (piecesDrops).
 export function piecesIn(p: Profile, s: Stash, routed: CueId[], cue?: CueId, xp = 0) {
   let t = s, coins = 0; const got: Partial<Record<CueId, number>> = {};
   const add = (id: CueId, r: { stash: Stash; coins: number }) => {
@@ -86,8 +87,9 @@ export function piecesIn(p: Profile, s: Stash, routed: CueId[], cue?: CueId, xp 
   if (cue) add(cue, playPieces(t, cue, xp, p.owned.includes(cue)));
   return { profile: coins ? { ...p, coins: Math.min(1e9, p.coins + coins) } : p, stash: t, got, coins };
 }
-export const piecesNote = ({ got, coins }: Pick<ReturnType<typeof piecesIn>, 'got' | 'coins'>) =>
-  [...(Object.entries(got) as [CueId, number][]).map(([id, n]) => `${CUES[id].name} +${n} piece${n > 1 ? 's' : ''}`), coins > 0 && `+${coins} coins for pieces`].filter(Boolean).join(' · ');
+// What piecesIn gave, as drops: each cue's pieces (on its tier's band), and the coins of pieces a full cue could not take.
+export const piecesDrops = ({ got, coins }: Pick<ReturnType<typeof piecesIn>, 'got' | 'coins'>): Drop[] =>
+  [...(Object.entries(got) as [CueId, number][]).map(([id, n]) => ({ kind: 'piece' as const, id, n, rarity: CUES[id].rarity })), ...(coins > 0 ? [{ kind: 'coins' as const, n: coins }] : [])];
 // The pay bonus of a cue's levels, in percent of XP and coins (levels.bonusRule: pay.ts settle applies it).
 export function cueBonus(s: Pick<Stash, 'levels'>, id: CueId) {
   const b = { xp: 0, coins: 0 };
