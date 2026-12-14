@@ -119,3 +119,11 @@ def test_strike_sync_framing_holds_the_pocket(take_dir):
 
 def test_creep_needs_a_strike_before_the_sync(take_dir):
     with pytest.raises(ValueError, match='s1: creep'): two_shot(take_dir, s1={'sync': ['strike', 'b2'], 'creep': 0.02})
+
+
+def test_creep_after_the_pot(take_dir):
+    """Pilot 2 review d3 P1: a second creep from P + 10 f to END keeps the held frames after the last pot alive"""
+    c = two_shot(take_dir, s2={'creep': [0.02, {'amount': 0.03, 'from': 'pocket:1+10f', 'to': 'b13'}]})
+    (a1, b1, m1), (a2, b2, m2) = c.creeps; P = c.tl.frame('pocket:1', 1)
+    assert (m1, m2) == (0.02, 0.03) and b1 == P and a2 == P + 10 and b2 == bf(13, BPM)
+    assert c.base(b2)[0] == pytest.approx(c.path(b2)[0] * 1.03, rel=1e-4)

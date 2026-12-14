@@ -135,7 +135,7 @@ The slam jolt shifts layers 2-6 as one composed picture (Ground fills the rows i
 | | |
 |---|---|
 | Inputs | `strike`, `pocket` events. Quiz lock-in: two beat frames instead. |
-| Behaviour | Scale x `(1 + amount * clamp((f - strike) / (pot - strike)))`, linear. After `pot` the extra scale is multiplied by `1 - spring_S-cam(f - pot)`. amount 0.02 on played shots, 0.03 on a quiz lock-in. |
+| Behaviour | Scale x `(1 + amount * clamp((f - strike) / (pot - strike)))`, linear. After `pot` the extra scale is multiplied by `1 - spring_S-cam(f - pot)`. amount 0.02 on played shots, 0.03 on a quiz lock-in. A shot's `creep` is a number (strike to the sync event) or a list; a list item may be `{amount, from, to}` with time expressions, e.g. a held finish after the last pot: `{"amount": 0.03, "from": "pocket:8+10f", "to": "b20"}` (the dive takes over before its release). |
 | Test | Scale at pot = base x 1.02 +-0.0005; no frame-to-frame scale step > 0.1%; back within 0.1% of base by pot + 17. |
 | Port | `lm/render.py` `cam_base` creep loop. |
 
