@@ -8,7 +8,7 @@ import { think } from '../ai/turn.ts';
 import { stateHash } from '../online/replay.ts';
 import { breakSpot, CUE, rack, simulate, step, STRAIGHT, strike } from '../physics/engine.ts';
 import { hooked, judge, newGame, newRec, record } from '../rules/rules.ts';
-import { deadStop, hookedBlind, kept, nextRack, sharp, stickFor, struck, takesBack, thinkAt, token, tookBack, winNote, witsOf } from './boss.ts';
+import { deadStop, hookedBlind, kept, nextRack, sharp, stickFor, stopAfter, struck, takesBack, thinkAt, token, tookBack, winNote, witsOf } from './boss.ts';
 import { stageResult } from './progress.ts';
 import { fresh, plain, ruled } from './sheet.ts';
 import { sheetOf } from './progress.ts';
@@ -172,6 +172,9 @@ test('Dez\'s token: "Stop", lit after a shot whose first hit the engine stopped 
   assert.deepStrictEqual([off.text, off.dim, on.text, on.dim], ['Stop', true, 'Stop', false], 'short, for a portrait plate');
   assert.ok(off.label.startsWith('Dead stop:'), 'read out by the trick\'s name');
   assert.ok(off.label.length > 8 && on.label !== off.label);
+  const play = turn => ({ turn, phase: 'play' });
+  assert.deepStrictEqual([stopAfter(false, play(1), true), stopAfter(true, play(0), false), stopAfter(true, play(1), false), stopAfter(false, { turn: 1, phase: 'break' }, true)], [true, true, false, false],
+    'lit by his dead stop, kept through the player\'s shot, dimmed by his next shot that does not stop (design call 3), never by a break');
   const out = { ...newGame(8, 0, false), phase: 'over', winner: 0, note: ruled(sheetOf(stage('hall-10')), { fouls: [0, 2], last: [-1, -1] }, { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 9], turn: 1 }, { ...newRec(), first: -1 }).s.note };
   assert.strictEqual(winNote(out, 'Dez'), 'Dez fouled three times in a row. The rack is yours.', 'his third foul: the player\'s card says who lost the rack');
 });

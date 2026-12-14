@@ -52,6 +52,9 @@ export const hookedBlind = (w: Wits, was: State, s: State, B: Ball[], ids: numbe
 export const stickFor = <C extends Cue>(b: Boss | undefined, s: Pick<State, 'phase'>, base: C): C => (b?.dial?.dead && s.phase !== 'break' ? { ...base, dead: true } : base);
 // A first hit the dead stop stops (engine.ts land): the cue ball's, straight, on the cloth. Game's loop marks Dez's shot by it.
 export const deadStop = (e: Ev) => e.t === 'bb' && e.a === 0 && !e.air && (e.cut ?? Math.PI) <= STRAIGHT;
+// Dez's token lit after a ruling on a shot played from s: his shot lights it when its first hit stopped dead (stop: the
+// loop's record, useGameLoop.ts), else dims it; the player's shot leaves it as it was (lit until his next shot is ruled).
+export const stopAfter = (was: boolean, s: Pick<State, 'turn' | 'phase'>, stop: boolean) => (s.turn === 1 ? s.phase !== 'break' && stop : was);
 // The opponent's token (MatchHud.tsx Trick). Rafe: the cue's trick, lit while the shot the AI chose is a bank (kindOf:
 // 'bank', or 'bank2' off two cushions); kind = the AI's move in play; none = it has not chosen one. Kit: "Blind" (short: her plate
 // shares the row with the clock), lit while her next think plays blind. Mara: her take-back's pip, full while it is left, "Locked in" at two balls out.

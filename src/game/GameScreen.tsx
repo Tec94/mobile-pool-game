@@ -48,7 +48,7 @@ import { breakOf, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won a
 import { noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
 import { type MatchPlay, stage as stageOf } from '../career/stages';
 import { fromOf } from '../career/from';
-import { hookedBlind, kept, nextRack, sharp, stickFor, struck as aiStrike, takesBack, token as bossToken, tookBack, winNote, witsOf } from '../career/boss';
+import { hookedBlind, kept, nextRack, sharp, stickFor, stopAfter, struck as aiStrike, takesBack, token as bossToken, tookBack, winNote, witsOf } from '../career/boss';
 import { extend, full as fullClock, ruledClock } from '../career/clock';
 import { calm as calmMood, meter, mood as moodAfter, moodOf, seenOf } from '../career/mood';
 import { ChapterReward } from '../ui/ChapterReward';
@@ -199,7 +199,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // and the dares. atStrike = the table as it was at the AI's strike, for Mara's take-back.
   const boss = tour?.boss, wits = useRef(witsOf(snap0?.boss)), atStrike = useRef<(ReturnType<typeof kept> & { m: number[][]; memo: typeof memo.current }) | null>(null);
   const keepAt = (safety = false) => { const t = table.current; atStrike.current = boss?.back ? { ...kept(t.B, t.rules, safety), m: t.look.m.map(m => [...m]), memo: memo.current } : null; };
-  const stopped = useRef(false); // Dez's last shot was ruled a dead stop: his token is lit (boss.ts token)
+  const stopped = useRef(false); // Dez's last shot was ruled a dead stop: his token is lit (boss.ts token, stopAfter); a new rack dims it
   const aiStruck = (m: Move) => { if (!boss) return; keepAt(m.safety); wits.current = aiStrike(wits.current, m.over); }; // before its call goes into the rules: the replay calls again
   const snap = (shot?: Shot) => {
     if (!tour) return;
@@ -268,7 +268,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const ended = useRef((r: LessonRec) => {});
   const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
     table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
-    redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = s.turn === 1 && s.phase !== 'break' && !!(r as Rec & { stop?: boolean }).stop; if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), fast,
+    redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), fast,
   });
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
   const ready = () => { paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); };
@@ -562,7 +562,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
     const from = fromOf(ruleSheet); // a set start: each new try (or rack) starts from its layout again, as Play does, with a seed of its own
     if (from && done) seed.current = Math.floor(Math.random() * 2 ** 31);
-    memo.current = memoOf(from?.memo); if (moody) temper.current = calmMood(moody); if (boss) wits.current = done ? sharp() : nextRack(wits.current); // before apply: its snap saves the new rack with this memo, mood and Wits
+    memo.current = memoOf(from?.memo); stopped.current = false; if (moody) temper.current = calmMood(moody); if (boss) wits.current = done ? sharp() : nextRack(wits.current); // before apply: its snap saves the new rack with this memo, mood and Wits
     const heir = !!career && career.stage.play.kind === 'match' && !!career.stage.play.picks && !next!.racks!.offer(rackK.current, picks.current).length; // Vesper's rack with no pick: the Heirloom's, said on the banner
     apply.current(from ? from.rules : live ? newGame(game, breaker as 0 | 1, callAll) : { ...newGame(game, breaker as 0 | 1, next ? next.callAll : callAll, next ? next.bank : bankRule, Math.floor(Math.random() * 2 ** 31)), ...(heir && { note: rackNote(rackK.current, picks.current) }) }, from && resumed(from)); // a live rack: as the server lays it
     if (net) follow(); // the friend's aim at the break, heard before this rack was laid
