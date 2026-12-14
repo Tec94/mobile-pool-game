@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, crossed, end, lay, layoutAt, onRing, racked, runStars, start, step } from './run.ts';
+import { bank, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, start, step } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -321,6 +321,12 @@ test('Hazard Balls: a hazard hit by an object ball costs nothing; the run ends w
   assert.deepStrictEqual([all.score, all.done, runStars(HAZ, all)], [6, 'pass', 7], 'the hazards are left on the table: it is over, no life lost');
   assert.deepStrictEqual(haz(hz([1], [3]), hz([], [1])), haz(hz([1], [3]), hz([], [1])), 'the same seed and shots: the same run');
   assert.strictEqual(haz(hz([3], [3]), hz([], [1])).done, 'fail', 'the lives gone: a fail');
+});
+
+test('Hazard Balls: greys says what the shot did to the grey balls, for the banner, whatever the lives left', () => {
+  const marks = start(HAZ, 1).marks, g = (pots, touch) => { const { in: n, touch: t } = greys(marks, hz(pots, touch)[0]); return [n, t]; };
+  assert.deepStrictEqual([g([1, 3], [1]), g([3], [1]), g([3, 6], [1])], [[1, false], [1, false], [2, false]], 'the greys potted');
+  assert.deepStrictEqual([g([1], [3, 1]), g([], [3]), g([1], [1])], [[0, true], [0, true], [0, false]], 'the cue ball touched a grey, or did not');
 });
 
 // One Shot (arcade): set layouts; one shot must pot the listed count (the host's verdict, made); a miss is retried free on

@@ -78,8 +78,8 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     return { ...b, done: lives <= 0 || clear ? (b.score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
   if (play.rule === 'hazard') { // the worst of the shot, once: each hazard potted two lives, else a touch or no pot one
-    const bad = new Set(run.marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : []))), got = pots.filter(p => !bad.has(p.id)).length;
-    const cost = 2 * rec.pots.filter(p => bad.has(p.id)).length || (!got || rec.touch?.some(id => bad.has(id)) ? 1 : 0), lives = Math.max(0, run.lives - cost), score = run.score + got;
+    const g = greys(run.marks, rec), bad = g.bad, got = pots.filter(p => !bad.has(p.id)).length;
+    const cost = 2 * g.in || (!got || g.touch ? 1 : 0), lives = Math.max(0, run.lives - cost), score = run.score + got;
     const over = lives <= 0 || !balls.some((b, id) => id && b.on && !bad.has(id));
     return { ...run, score, lives, shots: run.shots + 1, streak: got ? run.streak + got : 0, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
@@ -95,6 +95,12 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
   return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null, rng,
     ...(play.rule === 'felt' && { double: on('gold') || (!!run.double && !pots.length) }) };
 }
+// Hazard Balls: what a shot did to the grey balls (bad = their ids): in = how many it potted (a foul's too), touch = the
+// cue ball hit one. step rules by it, and the host says by it what the shot cost (useCareerRun.ts).
+export const greys = (marks: Mark[], rec: Shot) => {
+  const bad = new Set(marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : [])));
+  return { bad, in: rec.pots.filter(p => bad.has(p.id)).length, touch: !!rec.touch?.some(id => bad.has(id)) };
+};
 // Hot Felt: the cue ball's centre at rest in a ring (its edge too) of the tone; a cue ball off the table is on none.
 export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }, tone: 'gold' | 'red') =>
   cue.on && marks.some(m => m.t === 'ring' && m.tone === tone && (cue.x - m.at[0]) ** 2 + (cue.y - m.at[1]) ** 2 <= m.at[2] ** 2);
