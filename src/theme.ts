@@ -3,6 +3,7 @@ export const C = { ground: '#101F1C', frame: '#D9A866', sight: '#16302B', pocket
   white: '#F6F4EC', shade: '#06120F', warn: '#EF6B5E', panel: '#16302B', // white = the cue ball and stripes (warmer than chalk, which is for lines and text); shade = ball shadows;
   // warn = a shot that loses the cue ball; panel = sheets over the ground
   call: '#F2463A', // the called pocket: a red that holds on the black of the hole, apart from warn
+  hazard: '#8A918D', // a hazard ball (Career's Hazard Balls): a grey apart from the slate cloth and from every ball's colour
   // The hand design: menus sit on a darker ground. Gold is for XP and coins only; blue for Fresh Chalk and the Daily ball only.
   menu: '#0E1B19', gold: '#F2C230', blue: '#4B98EE', keyOff: '#EEF2EA1C',
   keyLock: '#EEF2EA0D', lockText: 0.6 }; // a locked key: a fainter face, and its text (what opens it) at 60% chalk, 5.7 : 1 on that face

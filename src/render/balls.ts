@@ -84,9 +84,10 @@ export function makeKit(api: typeof Skia): Kit {
 // A ball axis in view space: x right, y down, z towards the eye.
 const axis = (m: number[], i: number, land: boolean, k = 1) => (land ? [k * m[i], -k * m[3 + i], k * m[6 + i]] : [-k * m[3 + i], -k * m[i], k * m[6 + i]]);
 
-export function drawBalls(kit: Kit, canvas: SkCanvas, B: Ball[], ids: number[], look: Look, v: View) {
+// grey = the balls a stage lists as hazards (run.ts Mark 'ball'): drawn grey, a stripe's band too.
+export function drawBalls(kit: Kit, canvas: SkCanvas, B: Ball[], ids: number[], look: Look, v: View, grey?: number[]) {
   const { fill, line, ball, col, font } = kit, r = P.R * v.s, { land, calm } = v, dpr = v.dpr || 1;
-  const hue = (id: number) => (id === 0 ? C.white : BALLS[(id - 1) % 8]);
+  const hue = (id: number) => (id === 0 ? C.white : grey?.includes(id) ? C.hazard : BALLS[(id - 1) % 8]);
   const circle = (x: number, y: number, rad: number, hex: string, a: number) => { fill.setColor(col(hex)); fill.setAlphaf(a); canvas.drawCircle(x, y, rad, fill); };
   const stroke = (hex: string, a: number, w: number) => { line.setColor(col(hex)); line.setAlphaf(a); line.setStrokeWidth(w); return line; };
   const lift = (z: number) => 1 + 2.5 * z; // a ball in the air is drawn larger: 10 cm up = 25%

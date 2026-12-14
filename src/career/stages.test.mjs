@@ -108,6 +108,7 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
     else if (s.play.rule === 'count') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
     else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
     else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
+    else if (s.play.rule === 'hazard') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack - s.play.marks.length, `${s.id}: the targets climb, and the balls not grey reach them`);
     else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
     assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
@@ -174,4 +175,10 @@ test('Bank the Run: chapter 4\'s arcade, fifteen balls and three misses', () => 
   const st = stage('hall-4');
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives], ['arcade', 3, 3, 'bank', { rack: 15 }, 3]);
   assert.ok(st.line.includes('Tap Bank'), 'the line names the key');
+});
+
+test('Hazard Balls: chapter 4\'s arcade, three lives, its hazards grey balls of its own rack', () => {
+  const st = stage('hall-8'), grey = st.play.marks;
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives], ['arcade', 3, 7, 'hazard', 3]);
+  assert.ok(grey.length >= 1 && grey.every(m => m.t === 'ball' && m.tone === 'grey' && m.id >= 1 && m.id <= st.play.table.rack), 'grey ball marks, each a ball of the rack');
 });

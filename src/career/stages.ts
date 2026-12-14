@@ -67,6 +67,10 @@ export const STAGES: StageDef[] = [
   // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
   { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Tap Bank to keep it. A miss loses the run.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
+  // Hazard Balls: nine balls laid by the seed, three of them grey (solids, so the grey reads), three lives; a miss costs a
+  // life, as Lit Pocket's. Targets are first values: the six others.
+  { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Grey balls are trouble. Touch one with the cue ball: lose a life. Pot one: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
+    play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

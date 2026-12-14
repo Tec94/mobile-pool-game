@@ -58,7 +58,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // A shot is over, with the table at rest: the run steps, and a cue ball off the table comes back in hand (Three-Ball: an
   // object ball off the table comes back on the foot spot, the cue ball in hand where it lies). A stage of
   // set shots gives the next one's table, to go on in place of this one.
-  const shot = (rec: Rec & { cross?: number }, t: Table): Table | undefined => {
+  const shot = (rec: Rec & { cross?: number; touch?: number[] }, t: Table): Table | undefined => {
     const was = cur.current, set = sets && SET_SHOTS[sets[was.shots]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
     const r = step(play, was, { ...rec, made: v?.ok }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
     const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
@@ -72,7 +72,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
       const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
       const red = play.rule === 'felt' && r.lives < was.lives - (got ? 0 : 1); // Hot Felt: a life more than the shot's own miss
       const worth = (k: number) => k * (k + 1) / 2; // Bank the Run: a run of k pots
-      setSay(play.rule === 'bank' ? (r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost) : play.rule === 'count' ? (got > 1 ? 'Foul: two on the count. Ball in hand.' : '') : play.rule === 'ghost' ? (rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.')
+      setSay(play.rule === 'hazard' ? [got ? `+${got}` : '', was.lives - r.lives > 1 ? `A grey ball went in: ${was.lives - r.lives} lives lost.` : r.lives < was.lives ? (got ? 'The cue ball touched a grey ball: a life lost.' : lost) : ''].filter(Boolean).join(' ')
+        : play.rule === 'bank' ? (r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost) : play.rule === 'count' ? (got > 1 ? 'Foul: two on the count. Ball in hand.' : '') : play.rule === 'ghost' ? (rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.')
         : [got ? `${play.rule === 'lit' && got > rec.pots.length ? 'Triple! ' : was.double ? 'Doubled! ' : ''}+${got}` : lost, red ? 'On red: a life lost.' : r.double && !was.double ? 'On gold: the next pot doubles.' : ''].filter(Boolean).join(' '));
     }
     show(r);

@@ -266,16 +266,17 @@ function RunTable({ play, w }: { play: RunPlay; w: number }) {
   const set = 'layouts' in play.table ? SET_SHOTS[play.table.layouts[0]] : undefined, tb = play.table as { rack: number; racked?: true };
   const balls = set ? set.balls.map(([, x, y]) => [x, y]) : tb.racked ? racked(tb.rack, P.L, P.W, P.R) : lay(tb.rack, 1, P.L, P.W, P.R);
   const ring = set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6), g = set?.gate;
+  const grey = play.marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : [])); // Hazard Balls: a ball's id is its place in the rack
   const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
-    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : ''}`}>
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : grey.length ? `, ${grey.length} of them grey` : ''}`}>
       <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
       {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
       {play.marks.map((m, k) => m.t === 'ring' && <View key={k} style={[dot(m.at[0], m.at[1], 2 * m.at[2] * s), { borderWidth: 1.5, borderColor: m.tone === 'gold' ? C.gold : C.warn }]} />)}{/* Hot Felt's rings */}
       {HOLES.map(([x, y], k) => k === ring && <View key={k} style={[dot(x, y, pocket + 6), { borderWidth: 2, borderColor: C.gold }]} />)}{/* the lit (or marked) pocket: a gold ring round it */}
       {gate && <View style={{ position: 'absolute', left: gate.left - gate.width / 2, top: gate.top - 1, width: gate.width, height: 2, backgroundColor: C.gold, transform: [{ rotate: `${gate.ang}rad` }] }} />}
       {set && <View style={[dot(...set.cue, d), { backgroundColor: C.white }]} />}
-      {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: BALLS[i % 8] }]} />)}
+      {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: grey.includes(i + 1) ? C.hazard : BALLS[i % 8] }]} />)}
     </View>
   );
 }

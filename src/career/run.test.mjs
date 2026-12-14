@@ -291,3 +291,27 @@ test('Bank the Run: the table cleared banks the run; the Result key banks it too
   const play = () => [pot(1), pot(), pot(2, 3)].reduce((r, rec, i) => step(BANK, r, rec, fifteen(14 - i)), start(BANK, 5));
   assert.deepStrictEqual(play(), play());
 });
+
+// Hazard Balls (arcade): the listed balls are hazards. The cue ball touching one costs a life; one potted costs two; a
+// shot with no other ball potted costs a life, as every arcade stage's. The worst of these counts, once a shot.
+const HAZ = { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [3, 6, 9].map(id => ({ t: 'ball', id, tone: 'grey' })), targets: [5, 5, 6] };
+// touch = the balls the cue ball hit, in order (the host's, from the frames: useGameLoop.ts); on = the balls on before the shot.
+const hz = (pots, touch, on = [1, 2, 3, 4, 5, 6, 7, 8, 9]) => [{ pots: pots.map(id => ({ id, pocket: 0 })), off: [], first: touch[0] ?? -1, touch }, [{ on: true }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(id => ({ on: on.includes(id) && !pots.includes(id) }))]];
+const haz = (...shots) => shots.reduce((r, [rec, b]) => step(HAZ, r, rec, b), start(HAZ, 1));
+test('Hazard Balls: a pot scores one; the cue ball touching a hazard costs a life, potting one costs two', () => {
+  assert.deepStrictEqual([haz(hz([1], [1])).score, haz(hz([1], [1])).lives], [1, 3], 'a clean pot');
+  assert.deepStrictEqual([haz(hz([1], [3, 1])).score, haz(hz([1], [3, 1])).lives], [1, 2], 'the cue ball touched the 3 on the way: a life, the pot still scores');
+  assert.deepStrictEqual([haz(hz([1], [1, 6])).lives, haz(hz([2], [2, 3])).lives], [2, 2], 'a touch after the first hit counts too');
+  assert.deepStrictEqual([haz(hz([1, 3], [1])).score, haz(hz([1, 3], [1])).lives], [1, 1], 'a hazard potted: two, and it scores nothing');
+  assert.deepStrictEqual([haz(hz([3], [3])).lives, haz(hz([3, 6], [1])).lives], [1, 0], 'touched and potted: the two alone; two potted: four, to none left');
+  assert.strictEqual(haz(hz([], [1])).lives, 2, 'no pot: a life');
+  assert.strictEqual(haz(hz([], [3])).lives, 2, 'no pot and a touch: one life, not two');
+});
+
+test('Hazard Balls: a hazard hit by an object ball costs nothing; the run ends with the other balls gone', () => {
+  assert.strictEqual(haz(hz([1], [1])).lives, 3, 'the 1 knocked the 3 (not in the cue ball\'s touches): nothing');
+  const all = haz(hz([1, 2], [1]), hz([4, 5], [4], [3, 4, 5, 6, 7, 8, 9]), hz([7, 8], [7], [3, 6, 7, 8, 9]));
+  assert.deepStrictEqual([all.score, all.done, runStars(HAZ, all)], [6, 'pass', 7], 'the hazards are left on the table: it is over, no life lost');
+  assert.deepStrictEqual(haz(hz([1], [3]), hz([], [1])), haz(hz([1], [3]), hz([], [1])), 'the same seed and shots: the same run');
+  assert.strictEqual(haz(hz([3], [3]), hz([], [1])).done, 'fail', 'the lives gone: a fail');
+});
