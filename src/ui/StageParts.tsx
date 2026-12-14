@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Boss } from '../career/boss';
 import { token } from '../career/boss';
 import { dropWords, idOf } from '../career/progress';
-import { lay, litAt, racked, type RunPlay, start } from '../career/run';
+import { hazards, lay, litAt, racked, type RunPlay, start } from '../career/run';
 import { type Foe, stage } from '../career/stages';
 import { HOLES, P } from '../physics/engine';
 import { type CueId, CUES } from '../progress/cues';
@@ -87,7 +87,7 @@ export function RunChips({ play }: { play: RunPlay }) {
   return (
     <View style={styles.drops}>
       {!!play.lives && <View style={styles.drop}>{Array.from({ length: play.lives }, (_, i) => <View key={i} style={styles.life} />)}<Txt style={styles.dropText}>{`${play.lives} lives`}</Txt></View>}
-      <View style={styles.drop}><Txt style={styles.dropText}>{'rack' in play.table ? `${play.table.rack} balls` : `${play.table.layouts.length} set shots`}</Txt></View>
+      <View style={styles.drop}><Txt style={styles.dropText}>{'racks' in play.table ? `${play.table.racks} racks of ${play.table.rack}` : 'rack' in play.table ? `${play.table.rack} balls` : `${play.table.layouts.length} ${play.rule === 'oneshot' ? 'tables' : 'set shots'}`}</Txt></View>
     </View>
   );
 }
@@ -100,15 +100,17 @@ export function RunTable({ play, w }: { play: RunPlay; w: number }) {
   const set = 'layouts' in play.table ? SET_SHOTS[play.table.layouts[0]] : undefined, tb = play.table as { rack: number; racked?: true };
   const balls = set ? set.balls.map(([, x, y]) => [x, y]) : tb.racked ? racked(tb.rack, P.L, P.W, P.R) : lay(tb.rack, 1, P.L, P.W, P.R);
   const ring = set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6), g = set?.gate;
+  const grey = hazards(play.marks); // Hazard Balls
   const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
-    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : ' with one pocket lit'}`}>
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set?.count ? `A set table of ${set.balls.length} balls` : set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : grey.length ? `, ${grey.length} of them grey` : ''}`}>
       <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
       {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
+      {play.marks.map((m, k) => m.t === 'ring' && <View key={k} style={[dot(m.at[0], m.at[1], 2 * m.at[2] * s), { borderWidth: 1.5, borderColor: m.tone === 'gold' ? C.gold : C.warn }]} />)}{/* Hot Felt's rings */}
       {HOLES.map(([x, y], k) => k === ring && <View key={k} style={[dot(x, y, pocket + 6), { borderWidth: 2, borderColor: C.gold }]} />)}{/* the lit (or marked) pocket: a gold ring round it */}
       {gate && <View style={{ position: 'absolute', left: gate.left - gate.width / 2, top: gate.top - 1, width: gate.width, height: 2, backgroundColor: C.gold, transform: [{ rotate: `${gate.ang}rad` }] }} />}
       {set && <View style={[dot(...set.cue, d), { backgroundColor: C.white }]} />}
-      {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: BALLS[i % 8] }]} />)}
+      {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: grey.includes(i + 1) ? C.hazard : BALLS[i % 8] }]} />)}
     </View>
   );
 }

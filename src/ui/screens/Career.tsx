@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
   keys: { flexDirection: 'row', gap: 8 },
-  dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
+  dev: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, gap: 6, marginLeft: 6 }, // every stage's chip, on as many rows as it takes: the coins and diamonds stay on screen
   spots: { flexDirection: 'row', gap: 5 },
   spotTop: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   spot: { height: 40, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 3 },

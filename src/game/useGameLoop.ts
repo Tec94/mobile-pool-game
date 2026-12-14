@@ -14,7 +14,7 @@ import { drawCue } from '../render/cue';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
-import { crossed, type Mark } from '../career/run';
+import { crossed, hazards, type Mark, touches } from '../career/run';
 import { candsFor, potPay } from '../ai/turn';
 import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
@@ -42,7 +42,8 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // me = the player's seat in a match that pays (0 against the AI, their seat in a live match): its shots pay, and its
 // guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it).
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
-// record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed).
+// record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
+// and every ball the cue ball hit (touch: Hazard Balls); its grey ball marks draw those balls grey.
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
   shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
@@ -71,7 +72,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
     const rec = Skia.PictureRecorder(), { B, ids, look } = table.current;
-    drawBalls(kit, rec.beginRecording(), B, ids, look, view);
+    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run && hazards(run.current.marks));
     return rec.finishRecordingAsPicture();
   };
   mark.current = () => {
@@ -169,7 +170,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           const t0 = performance.now(), hits: Hit[] = []; let k = 0;
           if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
-          moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); });
+          moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const t = touches(ev, ids); if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } });
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms

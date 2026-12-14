@@ -21,17 +21,22 @@ import { Slab, Txt, TYPE } from './slab';
 // Screen units the HUD takes above the table: a row (as the match HUD's), and in portrait the banner's row under it.
 export const stageHud = (land: boolean) => (land ? 56 : 92);
 
-// hud = the plate's line, the score's word, the lives of the stage (0: no chip), and the shots chip's number and word
+// hud = Hot Felt's flag (the next pot doubles: a gold ×2 chip), Bank the Run's run (on its Bank key), the plate's line, the score's word (for 1, and for more), the lives of the stage (0: no chip), and the shots chip's number and word
 // (useCareerRun.ts hud).
-export type Hud = { sub: string; unit: string; lives: number; shots: readonly [number, string] };
-export function StageHud({ name, hud: { sub, unit, lives, shots }, run, line, say, pause, end }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void }) {
+export type Hud = { flag?: string; run?: number; sub: string; unit: readonly [string, string]; lives: number; shots: readonly [number, string] };
+const word = (n: number, unit: Hud['unit']) => unit[n === 1 ? 0 : 1];
+// bank = Bank the Run's Bank key (none between shots without a run, or while one rolls: the key is shown off).
+export function StageHud({ name, hud: { flag, run: worth, sub, unit, lives, shots }, run, line, say, pause, end, bank }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void; bank?: () => void }) {
   const { land, pad } = useFrame();
   const banner = (
     <Slab paint={DARK} lip={3} radius={3} style={styles.flex} face={styles.bannerFace}>
       <Text role="status" accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, !!say && styles.say]}>{say || line}</Text>
     </Slab>
   );
-  const key = end && <Btn label="Result ›" name="End the try here and see the result" onPress={end} />;
+  const key = <>
+    {worth !== undefined && <Btn label={`Bank +${worth}`} name={`Bank the run of ${worth}`} off={!bank} onPress={() => bank?.()} />}
+    {end && <Btn label="Result ›" name="End the try here and see the result" onPress={end} />}
+  </>;
   return (
     <View style={[styles.hud, { top: pad.top + 4, left: Math.max(pad.left, 8), right: Math.max(pad.right, 8) }]}>
       <View style={styles.row}>
@@ -40,7 +45,7 @@ export function StageHud({ name, hud: { sub, unit, lives, shots }, run, line, sa
           <Txt numberOfLines={1} style={styles.name}>{name}</Txt>
           <Txt numberOfLines={1} style={styles.sub}>{sub}</Txt>
         </Slab>
-        <Txt accessibilityLiveRegion="polite" accessibilityLabel={`${run.score} ${unit}`} style={styles.score}>{run.score}</Txt>
+        <Txt accessibilityLiveRegion="polite" accessibilityLabel={`${run.score} ${word(run.score, unit)}`} style={styles.score}>{run.score}</Txt>
         {land ? banner : <View style={styles.flex} />}
         {lives > 0 && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${run.lives} of ${lives} lives`}>
           <View style={styles.pips}>{Array.from({ length: lives }, (_, i) => <View key={i} style={[styles.pip, i >= run.lives && styles.lost]} />)}</View>
@@ -50,6 +55,10 @@ export function StageHud({ name, hud: { sub, unit, lives, shots }, run, line, sa
           <Txt style={styles.chipNum}>{shots[0]}</Txt>
           <Txt style={styles.chipText}>{shots[1]}</Txt>
         </Slab>
+        {!!flag && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`Doubled: the ${flag}`}>
+          <Txt style={[styles.chipNum, styles.gold]}>×2</Txt>
+          <Txt style={styles.chipText}>{flag}</Txt>
+        </Slab>}
         {land && key}
       </View>
       {!land && <View style={styles.row2}>{banner}{key}</View>}
@@ -60,14 +69,14 @@ export function StageHud({ name, hud: { sub, unit, lives, shots }, run, line, sa
 // The result of a try: the score, the stage, its stars and its goals ticked on the slab; the pay (the stage's try pay, or a replay's
 // share) with the XP bar, and what else it paid on the drops row (the stars' diamonds, the first clear, a level's coins and all; the kinds
 // past its tiles in words); then Next (once the stage is cleared), Again and Home. A try not saved: Home only, as a match stage's.
-export function StageResult({ st, unit, rules, over, next, again, home }: { st: Stage; unit: string; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: () => void; again: () => void; home: () => void }) {
+export function StageResult({ st, unit, rules, over, next, again, home }: { st: Stage; unit: Hud['unit']; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: () => void; again: () => void; home: () => void }) {
   const { land } = useFrame(), { run, bits, paid: p } = over, pass = run.done === 'pass', cleared = pass || p.replay, ink = pass ? C.ink : C.chalk, row = resultsRow(p.drops, p.saved ? p : null);
   return (
     <Results rules={{ ...rules, note: '' }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`} title={st.name} gold={pass} names={[]}
       pay={p.saved ? { rows: [{ label: p.replay ? 'Replay pay' : pass ? 'Stage pass' : 'Try', ...p.paid }], total: p.paid } : undefined}
       level={p.saved ? { from: over.xp0, to: p.profile.xp } : undefined} drops={row.tiles}
       onSlab={<View style={styles.goals}>
-        <Txt style={[styles.points, { color: ink }]}>{run.score}<Txt style={[styles.pointsWord, { color: ink }]}>{` ${unit}`}</Txt></Txt>
+        <Txt style={[styles.points, { color: ink }]}>{run.score}<Txt style={[styles.pointsWord, { color: ink }]}>{` ${word(run.score, unit)}`}</Txt></Txt>
         <Stars n={starCount(bits)} size={28} color={ink} />
         <StarLines goals={st.goals} bits={bits} color={ink} />
       </View>}>
@@ -99,6 +108,7 @@ const styles = StyleSheet.create({
   lost: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: C.chalk + '99' },
   chipNum: { fontFamily: FONT.display, fontSize: 14, lineHeight: 15, color: C.chalk, ...TYPE.num },
   chipText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.chalk },
+  gold: { color: C.gold },
   goals: { marginTop: 8, gap: 6 },
   points: { fontFamily: FONT.display, fontSize: 40, lineHeight: 44, ...TYPE.num },
   pointsWord: { fontFamily: FONT.bold, fontSize: 16 },

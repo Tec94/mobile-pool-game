@@ -121,7 +121,7 @@ console.log('scenarios: every reference shot clears');
     assert(s.tol >= 0.25 * Math.PI / 180, `${s.id}: a window of ±${s.tol} rad, under ±0.25°`);
     for (const d of [0, -0.5 * s.tol, 0.5 * s.tol]) assert(made(s, s.ref.ang + d).ok, `${s.id}: not made at ${d} rad off its reference`);
   }
-  assert.deepStrictEqual(Object.values(SET_SHOTS).map(s => s.gate ? 'gate' : litCushions(s) ? 'bank' : '?').join(), 'bank,bank,bank,bank,bank,gate,gate,gate,gate,gate,gate', 'five banks off lit cushions, six gates');
+  assert.deepStrictEqual(Object.values(SET_SHOTS).map(s => s.gate ? 'gate' : litCushions(s) ? 'bank' : s.count ? 'count' : '?').join(), 'bank,bank,bank,bank,bank,gate,gate,gate,gate,gate,gate,count,count,count', 'five banks off lit cushions, six gates, three One Shot tables');
   // A gate's make: through its gate before the hit, off a rail before it, the 1 first and in the marked pocket, no scratch.
   const g = SET_SHOTS['gates-1'], { r, ...ok } = made(g, g.ref.ang), cue = { x: 1, y: 1, on: true };
   assert.deepStrictEqual(ok, { ok: true, say: 'That is the shot.', after: 0 });
@@ -131,5 +131,10 @@ console.log('scenarios: every reference shot clears');
   assert.strictEqual(setVerdict(g, { ...r, pots: [...r.pots, { id: 0, pocket: 3 }] }, cue).ok, false, 'a scratch');
   const late = made({ ...g, gate: [[1.028, 0.998], [1.08, 1.06]] }, g.ref.ang); // a gate on the cue ball's way after it hits the 1
   assert.deepStrictEqual([late.ok, late.after > 0, late.r.cross], [false, true, 0], 'a gate crossed only after the hit does not count');
+  // One Shot's make: its count of object balls potted, any of them, in any pocket, with no scratch.
+  const o = { ...g, gate: undefined, count: 3 }, pots = (...ids) => ({ ...newLessonRec(), first: 1, pots: ids.map(id => ({ id, pocket: id % 6 })) });
+  assert.deepStrictEqual([setVerdict(o, pots(1, 2, 4), cue).ok, setVerdict(o, pots(2, 3, 4, 5), cue).ok, setVerdict(o, pots(1, 2), cue).ok], [true, true, false], 'three or more: made; two: not');
+  assert.strictEqual(setVerdict(o, pots(1, 2, 3, 0), cue).ok, false, 'three and a scratch: not made');
+  assert.strictEqual(setVerdict(o, { ...pots(1, 2, 3), off: [0] }, cue).ok, false, 'three and the cue ball off the table: not made');
 }
 console.log('scenario stars, unlocks and pay: all checks passed');
