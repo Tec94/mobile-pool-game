@@ -90,7 +90,7 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     return { ...run, score, lives, shots: run.shots + 1, streak: got ? run.streak + got : 0, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
   if (play.rule === 'high') { // High Run: a shot whose every pot is in the called pocket adds them to the run; a pot elsewhere ends it unpaid, a miss or a foul ends it and costs a miss
-    const called = pots.length > 0 && pots.every(p => p.pocket === rec.call), streak = called ? run.streak + pots.length : 0, lives = Math.max(0, run.lives - (pots.length ? 0 : 1));
+    const called = pots.length > 0 && pots.every(p => p.pocket === rec.call), streak = called ? run.streak + pots.length : 0, lives = run.lives - (pots.length ? 0 : 1); // a life a shot at most: never under none
     const score = Math.max(run.score, streak);
     return { ...run, score, lives, streak, shots: run.shots + 1, done: lives <= 0 || clear ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
@@ -100,7 +100,7 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     return { ...run, score, marks, shots: run.shots + 1, done: bad ? 'fail' : clear && !off ? (score <= play.targets[0] ? 'pass' : 'fail') : score >= play.targets[0] ? 'fail' : null };
   }
   if (play.rule === 'gold') { // Golden Ball: a pot one, the gold five when it goes last (no other object ball on the table as the shot starts); a miss or a foul a life
-    const last = pots.length === 1 && golden(run.marks).includes(pots[0].id) && clear, score = run.score + pots.length + (last ? 4 : 0), lives = Math.max(0, run.lives - (pots.length ? 0 : 1));
+    const last = pots.length === 1 && golden(run.marks).includes(pots[0].id) && clear, score = run.score + pots.length + (last ? 4 : 0), lives = run.lives - (pots.length ? 0 : 1); // a life a shot at most
     return { ...run, score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: lives <= 0 || clear ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
   if (play.rule === 'runup') { // Run It Up: each pot pays the bonus, one more for each pot before it on the shot, the lowest ball double; sixteen shots

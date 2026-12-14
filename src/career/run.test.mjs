@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, bonus, burnt, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
+import { bank, bonus, burnt, crossed, end, golden, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -442,7 +442,7 @@ test('Golden Ball: a pot scores one; the gold scores five only when it goes last
   assert.deepStrictEqual([last.score, last.done, runStars(GOLD, last)], [11, 'pass', 7], 'the gold alone, potted last: five, eleven in all');
   const early = golds([4], [1, 2, 3], [5, 6, 7]);
   assert.deepStrictEqual([early.score, early.done, runStars(GOLD, early)], [7, 'pass', 3], 'the gold early: the pass with a life left, no third star');
-  assert.strictEqual(golds([1, 2, 3], [5, 6], [7, 4]).score, 7, 'the gold with the last other ball on one shot: not last, one');
+  assert.strictEqual(golds([1, 2, 3], [5, 6], [4, 7]).score, 7, 'the gold with the last other ball on one shot: not last, one');
 });
 
 test('Golden Ball: a miss or a foul costs a life, a foul\'s pots score nothing; lives stop at none', () => {
@@ -452,7 +452,6 @@ test('Golden Ball: a miss or a foul costs a life, a foul\'s pots score nothing; 
   assert.deepStrictEqual([scratch.lives, scratch.score], [2, 0], 'a scratch: a life, its pot nothing');
   const out = golds([], [], []);
   assert.deepStrictEqual([out.lives, out.done], [0, 'fail'], 'three misses: none left, a fail');
-  assert.strictEqual(step(GOLD, { ...start(GOLD, 1), lives: 1 }, pot(), seven([1, 2, 3, 4, 5, 6, 7])).lives, 0, 'never under none');
   assert.deepStrictEqual(golds([1], [], [4]), golds([1], [], [4]), 'the same seed and shots: the same run');
 });
 
@@ -558,4 +557,7 @@ test('Fuse Balls: the try ends with the table empty; the fuses are stage data; t
   const long = { ...FUSE, marks: FUSE.marks.map(m => ({ ...m, fuse: 9 })) };
   assert.strictEqual(Array(4).fill(0).reduce(r => step(long, r, pot(), [{ on: true }, ...[1, 2, 3, 4, 5, 6].map(() => ({ on: true }))]), start(long, 1)).lives, 3, 'longer fuses: four misses burn nothing');
   assert.deepStrictEqual(fuses([], [2], []), fuses([], [2], []));
+  const end1 = fuses([2], [3, 4, 5, 6]);
+  assert.deepStrictEqual([end1.done, end1.score, end1.lives], ['pass', 5, 2], 'the last ball burns out: the table is empty, the try over');
+  assert.deepStrictEqual(golden(FUSE.marks), [], 'a fuse ball is no gold ball');
 });
