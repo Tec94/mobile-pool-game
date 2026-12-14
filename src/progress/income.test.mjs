@@ -6,15 +6,16 @@ import { readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const cases = drops => drops.filter(d => d.kind === 'case').map(d => [d.case, d.n]);
 
-test('level cases: a Hard Case every 5th level, a Tour Case every 10th, once, never for the levels reached before the update', () => {
-  eq(cases(levelCases(4, 4, 5)), [['hard', 1]], 'level 5: a Hard Case');
-  eq(cases(levelCases(9, 9, 10)), [['tour', 1]], 'level 10: a Tour Case, in place of the Hard Case');
-  eq(cases(levelCases(3, 3, 21)), [['hard', 1], ['tour', 1], ['hard', 1], ['tour', 1]], 'a jump past four: each');
-  eq([levelCases(6, 6, 9), levelCases(10, 3, 10), levelCases(1, 30, 31), levelCases(1, 34, 35).length], [[], [], [], 1], 'none between, none paid twice (the mark), none for the levels a save had (back pay is for diamonds only)');
-  eq(cases(levelCases(49, 49, 60)), [['tour', 1]], 'laps past 50 are no levels: only 50 pays a case');
+const S = (o = {}) => ({ ...readStash(null), ...o });
+test('level cases: a Hard Case every 5th level, a Tour Case every 10th, once by their own mark, never for the levels reached before the update', () => {
+  eq(cases(levelCases(S({ casesPaid: 4 }), 4, 5).drops), [['hard', 1]], 'level 5: a Hard Case');
+  eq(cases(levelCases(S({ casesPaid: 9 }), 9, 10).drops), [['tour', 1]], 'level 10: a Tour Case, in place of the Hard Case');
+  eq(cases(levelCases(S({ casesPaid: 3 }), 3, 21).drops), [['hard', 1], ['tour', 1], ['hard', 1], ['tour', 1]], 'a jump past four: each');
+  eq([levelCases(S({ casesPaid: 6 }), 6, 9).drops, levelCases(S({ casesPaid: 10 }), 3, 10), levelCases(S(), 30, 31).drops, levelCases(S(), 34, 35).drops.length, levelCases(S({ paid: 9 }), 1, 6)], [[], NONE, [], 1, NONE], 'none between, none paid twice (the mark), none for the levels a save had (back pay is for diamonds only), none again for a profile started again below the diamonds\' mark');
+  eq([levelCases(S({ casesPaid: 9 }), 10, 10), levelCases(S({ casesPaid: 10 }), 10, 10)], [{ drops: [{ kind: 'case', case: 'tour', n: 1 }], mark: { casesPaid: 10 } }, NONE], 'the profile saved at 10 and the stash not (a crash): the next pay pays its case, once');
+  eq([cases(levelCases(S({ casesPaid: 49 }), 49, 60).drops), levelCases(S({ casesPaid: 49 }), 49, 60).mark], [[['tour', 1]], { casesPaid: 50 }], 'laps past 50 are no levels: only 50 pays a case');
 });
 
-const S = (o = {}) => ({ ...readStash(null), ...o });
 const sum = (drops, kind) => drops.filter(d => d.kind === kind).reduce((a, d) => a + d.n, 0);
 
 test('the first win of the day: 1,000 coins and 3 diamonds once a day by its own mark; every 7th win-day a Tour Case', () => {

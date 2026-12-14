@@ -570,7 +570,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
 }
 { // a level-up pays diamonds into the stash, saved with the pay: the two files never part
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
-  const { readStash } = await import('./stash.ts'), S = (diamonds, paid) => ({ ...readStash(null), diamonds, paid });
+  const { readStash } = await import('./stash.ts'), S = (diamonds, paid) => ({ ...readStash(null), diamonds, paid, casesPaid: paid }); // the level cases' mark moves with the level (none paid below 5)
   let fresh = 0; const app = () => import(`../progress.ts?pays${++fresh}`), onDisk = () => [readProfile(disk.get('profile.json') ?? null).xp, readStash(disk.get('stash.json') ?? null)];
   const a = await app();
   eq([a.award({ xp: 100, coins: 0 }).saved, disk.has('stash.json')], [true, false], 'no level-up: the stash is not written');
@@ -1027,6 +1027,9 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([g.saved, g.diamonds, g.got, onDisk()[1].cases.held], [true, 24, [{ kind: 'case', case: 'hard', n: 1 }, { kind: 'case', case: 'tour', n: 1 }], { soft: [], hard: [2], tour: [2] }], 'levels 5 to 10: their diamonds, a Hard Case and a Tour Case, held at the band of the level the pay reached (as sim.mjs holds them)');
     start({ xp: xpAt(5) - 10 }, { paid: 4 }); const k = (await app()).careerDone('garage-2', 0, { xp: 20, coins: 0 });
     eq([k.saved, k.got, onDisk()[1].cases.held.hard], [true, [{ kind: 'case', case: 'hard', n: 1 }], [1]], 'a Career try that reaches level 5: its Hard Case in the try\'s save');
+    start({ xp: xpAt(10) }, { paid: 9, casesPaid: 9 }); const crash = (await app()).award({ xp: 1, coins: 0 }); // a crash left the profile at 10 and the stash at 9
+    eq([crash.got, onDisk()[1].cases.held.tour, onDisk()[1].casesPaid], [[{ kind: 'case', case: 'tour', n: 1 }], [2], 10], 'a level case a crash left owed: paid at the next pay');
+    eq([(await app()).award({ xp: 1, coins: 0 }).got, onDisk()[1].cases.held.tour], [[], [2]], 'and never twice');
     start({ xp: xpAt(30) }); const b = await app(), back = b.award({ xp: 1, coins: 0 });
     eq([back.diamonds, back.got, onDisk()[1].paid, onDisk()[1].cases.held.hard], [152, [], 30, []], 'an old save at level 30: its level diamonds paid back (migration.backPay), and no level cases');
     start({ xp: xpAt(50) + 2599 }, { paid: 50 }); const c = await app();

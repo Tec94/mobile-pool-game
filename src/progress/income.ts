@@ -10,18 +10,6 @@ import type { CaseId, Drop } from './loot.ts';
 import { type FeatId, FEATS, featCount, MAX_LEVEL, type Profile } from './profile.ts';
 import type { Stash } from './stash.ts';
 
-// The level cases of levels from + 1 to `to` above the paid mark (stash.ts levelPay, read before it moves): each takes the
-// case of the largest count it meets (faucets.cases.levelUp). from = the level before the pay, so the levels a save had
-// before the update pay none (only their diamonds are paid back); laps past 50 are no levels.
-export function levelCases(paid: number, from: number, to: number): Drop[] {
-  const out: Drop[] = [];
-  for (let l = Math.max(paid, from) + 1; l <= Math.min(to, MAX_LEVEL); l++) {
-    const c = FAUCETS.levelCases.find(([n]) => l % n === 0);
-    if (c) out.push({ kind: 'case', case: c[1], n: 1 });
-  }
-  return out;
-}
-
 // What a faucet pays (drops) and the marks that move with it, saved in the same stash write (progress.ts award, give).
 export type Income = { drops: Drop[]; mark: Partial<Stash> };
 export const NONE: Income = { drops: [], mark: {} };
@@ -33,6 +21,19 @@ function passed(mark: number, before: number, now: number, every = 1) {
   return { from: m, n: Math.max(0, Math.floor(now / every) - Math.floor(m / every)), to: Math.max(m, now) };
 }
 
+// The level cases of the levels past their mark (stash.casesPaid) up to `to`: each takes the case of the largest count
+// it meets (faucets.cases.levelUp). An unset mark starts at from, the level before the pay, or the diamonds' mark
+// (stash.paid) when higher (a profile started again), so the levels a save had before the update pay none (only their
+// diamonds are paid back). The mark is in the stash, so a level a crash left owed pays at the next pay, never twice.
+// Laps past 50 are no levels.
+export function levelCases(s: Stash, from: number, to: number): Income {
+  const m = s.casesPaid < 0 ? Math.max(s.paid, from) : s.casesPaid, top = Math.min(to, MAX_LEVEL), drops: Drop[] = [];
+  for (let l = m + 1; l <= top; l++) {
+    const c = FAUCETS.levelCases.find(([n]) => l % n === 0);
+    if (c) drops.push({ kind: 'case', case: c[1], n: 1 });
+  }
+  return top > m ? { drops, mark: { casesPaid: top } } : NONE;
+}
 // The first win of the day (faucets.coins and diamonds firstWinOfDay), on its own day mark (stash.lastDay, faucets.clock.rule):
 // a device day set back pays nothing until it passes the mark. It counts a win-day; every weekCard.days-th pays the week card.
 export function firstWin(s: Stash, today: string): Income {

@@ -91,11 +91,11 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 // rank = the quick-match rank's move (rank.ts rankAfter), saved in the pay's stash write, so a failed save moves nothing.
 // income = what a mode's pay adds (income.ts: its drops and marks), and the pay itself adds its level cases and the
 // diamonds of the feats `then` fills, all through grant in the same stash write.
-// shortcut: an app killed between the two writes keeps the pay and loses what only the stash held: the play pieces and meter, the unlock pieces of a route passed in it; and the coins of pieces a full cue could not take, already in the profile, are paid again with the meter's next piece. Mark them like levelPay if players notice.
+// shortcut: an app killed between the two writes keeps the pay and loses what only the stash held: the play pieces and meter, the unlock pieces of a route passed in it; and the coins of pieces a full cue could not take, already in the profile, are paid again with the meter's next piece; and a mode's mark still unset (-1: medals, stars, lessons, feats, the Daily Table streak, the level cases) starts after the crash at what the saved profile or record holds, so that one pay is lost. Mark them like levelPay if players notice.
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = [], rank = (s: Stash) => s, income: Income = NONE) {
-  const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q);
-  const i = piecesIn(q, marked(rank(lv), income, f), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
-  const got = [...levelCases(s.paid, g.from, to), ...f.drops, ...income.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
+  const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q), lc = levelCases(s, g.from, to);
+  const i = piecesIn(q, marked(rank(lv), income, f, lc), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
+  const got = [...lc.drops, ...f.drops, ...income.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
   return { ...g, pieces: kept ? piecesNote(i) : '', saved, diamonds: kept ? lv.diamonds - s.diamonds : 0, got: kept ? got : [] }; // diamonds (a level's), pieces and got (the rest beside the pay): those saved, for the card
 }
 // The marks an income moves, on the stash; none: the same stash, so a pay with nothing new writes none.
@@ -237,8 +237,8 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
 // try's stars, drops and pay as paid; saved false = none of it was kept.
 export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
   const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career, to = payLevel(g.profile.xp);
-  const i = piecesIn(g.profile, levelPay(stash(), to, payLevel(was.xp)), routed(was, g.profile), cue, t.pay.xp), got = levelCases(stash().paid, g.from, to);
-  const saved = give([...t.drops, ...got], () => ({ ...i.stash, career }), () => i.profile);
+  const i = piecesIn(g.profile, levelPay(stash(), to, payLevel(was.xp)), routed(was, g.profile), cue, t.pay.xp), lc = levelCases(stash(), g.from, to), got = lc.drops;
+  const saved = give([...t.drops, ...got], () => marked({ ...i.stash, career }, lc), () => i.profile);
   return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], got: saved ? got : [], paid: t.pay };
 }
 // A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):

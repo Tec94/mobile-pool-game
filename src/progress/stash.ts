@@ -21,7 +21,8 @@ import type { Live } from '../tournament/bracket.ts';
 // Income's marks (income.ts): winDays = the days with a first win, for the week card; dailyDay = the last day today's Daily
 // Table paid diamonds, dailyRun = the days in a row up to it that did; a mode's paid-up-to count, -1 until it first pays
 // (then a save from before it starts at what it had done): bestStreak = the best dailyRun paid for, starsPaid = scenario
-// stars, lessonsPaid = lessons, featsPaid = full feats, medalsPaid = per cup the best medal (0 to 3).
+// stars, lessonsPaid = lessons, featsPaid = full feats, medalsPaid = per cup the best medal (0 to 3), casesPaid = the
+// level whose level cases are paid.
 // career: the Career (src/career/progress.ts): stars = per stage id its star bits, 1 to 7, always with bit 1, the pass; fails =
 // the failed tries of a stage since its last pass; out = the stages sat out and not yet cleared; live = the stage match
 // in play (src/game/useCareerMatch.ts), saved at every strike as a cup match is.
@@ -32,7 +33,7 @@ export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
   wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; rank: number; rankNet: number;
   cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; career: Career;
-  winDays: number; dailyDay: string; dailyRun: number; bestStreak: number; starsPaid: number; lessonsPaid: number; featsPaid: number; medalsPaid: number[]; [later: string]: unknown;
+  winDays: number; dailyDay: string; dailyRun: number; bestStreak: number; starsPaid: number; lessonsPaid: number; featsPaid: number; medalsPaid: number[]; casesPaid: number; [later: string]: unknown;
 }
 
 const whole = (v: unknown, lo: number, hi: number, none: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.trunc(v as number))) || 0 : none);
@@ -106,6 +107,7 @@ export function readStash(text: string | null): Stash {
     lessonsPaid: whole(o.lessonsPaid, -1, 1e9, -1),
     featsPaid: whole(o.featsPaid, -1, 1e9, -1),
     medalsPaid: [0, 1, 2, 3].map(i => (Array.isArray(o.medalsPaid) ? whole(o.medalsPaid[i], -1, 3, -1) : -1)),
+    casesPaid: whole(o.casesPaid, -1, MAX_LEVEL, -1),
   };
 }
 // A waiting stash (wait: progress.ts boot) meets the server's (null: none) at the next pull (src/account/account.ts settle):

@@ -7,7 +7,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: {}, movedXp: {}, notice: false, wait: false, rank: 1, rankNet: 0, // a new stash's cue state and quick-match rank
   cases: { seed: null, opened: { soft: 0, hard: 0, tour: 0 }, held: { soft: [], hard: [], tour: [] }, dry: 0 }, chalk: 0, lastDay: '', matchDay: '', buyDay: '', softBought: 0, // its cases and day marks
-  winDays: 0, dailyDay: '', dailyRun: 0, bestStreak: -1, starsPaid: -1, lessonsPaid: -1, featsPaid: -1, medalsPaid: [-1, -1, -1, -1], // income's marks: a mode's at -1 until it first pays
+  winDays: 0, dailyDay: '', dailyRun: 0, bestStreak: -1, starsPaid: -1, lessonsPaid: -1, featsPaid: -1, medalsPaid: [-1, -1, -1, -1], casesPaid: -1, // income's marks: a mode's at -1 until it first pays
   career: { stars: {}, fails: {}, out: [] } }; // its Career
 eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8, ...NONE }, 'a saved stash reads back');
 for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), { diamonds: 0, paid: 1, ...NONE }, `no stash or a damaged one (${t}): a new one, no diamonds, and level 1 needs none paid`);
