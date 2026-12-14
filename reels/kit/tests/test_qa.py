@@ -118,6 +118,8 @@ def test_11_stub_vo(base, synth):
 
 def test_12_close(base, synth):
     st = base[0].stems; fails(Q.c12, ctx(base, synth, stems=dict(st, bed=st['bed'] + 0.01)))
+    room = np.random.default_rng(2).standard_normal(len(st['voice'])) * 10 ** (-44 / 20)     # a VO reel's room tone runs to the end
+    st2, note = Q.c12(ctx(base, synth, stems=dict(st, voice=st['voice'] + room))); assert st2 == 'PASS', note
 
 
 def test_13_dropouts(base, synth, tmp_path):

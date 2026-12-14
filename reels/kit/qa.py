@@ -15,7 +15,7 @@ from .take import lag, judder, duplicates
 from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
-                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_RAMP)
+                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_RAMP, LOGO)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -311,7 +311,9 @@ def c12(c):
     if sil > -70: bad.append(f'close silence peak {sil:.1f} dBFS')
     lg = onset(c.stems['voice'], END + LOGO_AT, 0.3, 1 / FPS)
     if lg is None or abs(lg - END - LOGO_AT) > 1 / FPS: bad.append(f'logo onset {lg}')
-    v = c.stems['voice']; e = np.flatnonzero(np.abs(v) > np.abs(v).max() * 10 ** (-60 / 20)); last = e[-1] / SR if len(e) else 0
+    # the logo's last sound from the placement log and the logo file: the voice stem also holds VO room tone to the end
+    lo = next(p for p in c.sound['placed'] if p['kind'] == 'logo'); x = S.load(LOGO)
+    last = lo['t'] + np.flatnonzero(np.abs(x) > np.abs(x).max() * 10 ** (-60 / 20))[-1] / SR
     tail = len(y) / SR - last
     if not 0.50 <= tail <= 0.60: bad.append(f'file ends {tail:.2f} s after the logo')
     after = np.abs(c.stems['bed'][int((END + 0.001) * SR):]).max() if len(c.stems['bed']) > END * SR else 0
