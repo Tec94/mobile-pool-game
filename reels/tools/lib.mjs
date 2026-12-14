@@ -14,13 +14,13 @@ export function play(S, shot, on, cue = HOUSE, maxMs = 60000) {
 export function sim(balls, shot, dt = 0.01) {
   const ids = [0, ...Object.keys(balls).map(Number).filter(n => n)];
   const S = ids.map(id => ({ x: balls[id][0], y: balls[id][1], vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }));
-  const r = { pots: [], first: -1, cueRails: 0, objRails: {}, moved: new Set(), cueZ: 0, bbs: [], paths: ids.map(() => []), t: 0, scratch: false, firstAt: null };
+  const r = { pots: [], first: -1, cueRails: 0, cueRailAt: [], railsBeforeFirst: 0, objRails: {}, moved: new Set(), cueZ: 0, bbs: [], paths: ids.map(() => []), t: 0, scratch: false, firstAt: null };
   const every = Math.round(dt * 1000);
   const ms = play(S, shot, (ev, S, ms) => {
     r.cueZ = Math.max(r.cueZ, S[0].z || 0);
     for (const e of ev) {
-      if (e.t === 'bb') { r.bbs.push([ids[e.a], ids[e.b], (ms + 1) / 1000]); if (r.first < 0 && (e.a === 0 || e.b === 0)) { r.first = ids[e.a === 0 ? e.b : e.a]; r.firstAt = [S[0].x, S[0].y]; } }
-      if (e.t === 'rail') { if (e.a === 0) r.cueRails++; else { r.objRails[ids[e.a]] = (r.objRails[ids[e.a]] || 0) + 1; (r.objRailAt ??= {})[ids[e.a]] ??= [e.x, e.y]; } }
+      if (e.t === 'bb') { r.bbs.push([ids[e.a], ids[e.b], (ms + 1) / 1000]); if (r.first < 0 && (e.a === 0 || e.b === 0)) { r.first = ids[e.a === 0 ? e.b : e.a]; r.firstAt = [S[0].x, S[0].y]; r.railsBeforeFirst = r.cueRails; } }
+      if (e.t === 'rail') { if (e.a === 0) { r.cueRails++; r.cueRailAt.push([e.x, e.y, (ms + 1) / 1000]); } else { r.objRails[ids[e.a]] = (r.objRails[ids[e.a]] || 0) + 1; (r.objRailAt ??= {})[ids[e.a]] ??= [e.x, e.y]; } }
       if (e.t === 'pocket') { const h = HOLES.reduce((m, h, q) => (Math.hypot(h[0] - e.x, h[1] - e.y) < Math.hypot(HOLES[m][0] - e.x, HOLES[m][1] - e.y) ? q : m), 0); r.pots.push({ ball: ids[e.a], pocket: h, t: (ms + 1) / 1000, railsBefore: e.a ? (r.objRails[ids[e.a]] || 0) : r.cueRails }); if (e.a === 0) r.scratch = true; }
       if (e.t === 'off') r.scratch = r.scratch || e.a === 0;
     }
