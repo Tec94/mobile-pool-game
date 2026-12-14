@@ -69,7 +69,8 @@ export function token(b: Boss, kind?: string, w = sharp(), s?: State, stop = fal
   return { text: name, dim: !on, label: on ? `${name}: he lines up a bank` : `${name}: lights when he lines up a bank` };
 }
 // The note on the player's winning card: the rules write a rack lost by an 8 with no bank, and the sheet one by an 8 in
-// another pocket than the last ball's, from the shooter's side, so a bound boss who lost it so is named instead (rules.ts
-// judge, sheet.ts ruled: their notes, held by the boss tests).
+// another pocket than the last ball's or by a third foul in a row, from the shooter's side, so a bound boss who lost it so
+// is named instead (rules.ts judge, sheet.ts ruled: their notes, held by the boss tests).
 export const winNote = (s: State, foe: string) => (s.winner !== 0 ? s.note : s.note.endsWith('went in without a bank.') ? `${foe} shot the 8 straight. The rack is yours.`
-  : s.note.endsWith('than the last ball\'s.') ? `${foe} put the 8 in the wrong pocket. The rack is yours.` : s.note);
+  : s.note.endsWith('than the last ball\'s.') ? `${foe} put the 8 in the wrong pocket. The rack is yours.`
+  : s.note.startsWith('Three fouls in a row') ? `${foe} fouled three times in a row. The rack is yours.` : s.note);

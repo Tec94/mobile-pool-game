@@ -33,6 +33,9 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
 // 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball.
 export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id), next: id === lowest(s) })) : []);
 
+// A side's name and its verb, as the cards say it: "You win", "Dez wins".
+export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;
+
 // A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The rail is pulled
 // down in portrait and landscape alike (ShotControls.tsx PowerRail).
 export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';

@@ -1,12 +1,16 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, clockText, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
+import { banner, clockText, does, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
 const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: false, ...more });
 
+{ // a side's name with its verb: "You" takes the plain form (#329 QA r1: "You wins the frame", "You breaks")
+  eq([does('You', 'win'), does('Dez', 'win'), does('You', 'break'), does('Player 1', 'break')], ['You win', 'Dez wins', 'You break', 'Player 1 breaks']);
+  ok('a name and its verb agree');
+}
 { // 8-ball plates
   let [a, b] = plates(newGame(8));
   eq([a.name, a.on, a.text, b.on, b.text, a.pips], ['Player 1', true, 'Break', false, 'Open', []], 'the breaker\'s plate says Break, the other is open');

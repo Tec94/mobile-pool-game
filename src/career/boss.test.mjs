@@ -172,4 +172,6 @@ test('Dez\'s token: "Stop", lit after a shot whose first hit the engine stopped 
   assert.deepStrictEqual([off.text, off.dim, on.text, on.dim], ['Stop', true, 'Stop', false], 'short, for a portrait plate');
   assert.ok(off.label.startsWith('Dead stop:'), 'read out by the trick\'s name');
   assert.ok(off.label.length > 8 && on.label !== off.label);
+  const out = { ...newGame(8, 0, false), phase: 'over', winner: 0, note: ruled(sheetOf(stage('hall-10')), { fouls: [0, 2], last: [-1, -1] }, { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 9], turn: 1 }, { ...newRec(), first: -1 }).s.note };
+  assert.strictEqual(winNote(out, 'Dez'), 'Dez fouled three times in a row. The rack is yours.', 'his third foul: the player\'s card says who lost the rack');
 });
