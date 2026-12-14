@@ -45,7 +45,7 @@ import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
 import { earner, loanOf, theirsLeft } from '../career/progress';
 import { breakOf, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
-import { noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
+import { hers, noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
 import { type MatchPlay, stage as stageOf } from '../career/stages';
 import { fromOf } from '../career/from';
 import { hookedBlind, kept, nextRack, sharp, stickFor, stopAfter, struck as aiStrike, takesBack, token as bossToken, tookBack, winNote, witsOf } from '../career/boss';
@@ -656,11 +656,11 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{`Rack ${rackK.current + 1}: her cue`}</Text>
             <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{offered.length > 1 ? 'Pick the cue Vesper plays this rack.' : 'One cue left. She plays it this rack.'}</Text>
             <View style={styles.picks}>{offered.map(id => { const b = stageOf(id)!, boss = (b.play as MatchPlay).boss!, cue = CUES[boss.cue]; return (
-              <Slab key={id} paint={CREAM} lip={4} radius={4} onPress={() => pickRack(id)} accessibilityLabel={`${cue.name}, ${b.name}'s cue. ${boss.power ?? ''} ${b.line}`} style={{ flex: 1 }} face={styles.pick}>
+              <Slab key={id} paint={CREAM} lip={4} radius={4} onPress={() => pickRack(id)} accessibilityLabel={`${cue.name}, ${b.name}'s cue. ${hers(boss.power ?? '', b.name)} ${hers(b.line, b.name)}`} style={{ flex: 1 }} face={styles.pick}>
                 <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.pickName}>{cue.name}</Text>
                 <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.pickWho}>{`${b.name}'s${cue.trick ? ` · ${cue.trick}` : ''}`}</Text>
-                {!!boss.power && <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={styles.pickLine}>{boss.power}</Text>}
-                <Text maxFontSizeMultiplier={1.2} numberOfLines={3} style={styles.pickLine}>{b.line}</Text>
+                {!!boss.power && <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={styles.pickLine}>{hers(boss.power, b.name)}</Text>}
+                <Text maxFontSizeMultiplier={1.2} numberOfLines={3} style={styles.pickLine}>{hers(b.line, b.name)}</Text>
               </Slab>
             ); })}</View>
           </Animated.View>

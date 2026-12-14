@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { sheetOf, stageResult } from './progress.ts';
-import { lastRack, noPicks, offer, pick, picksOf, plumbed, rackAt, rackNote, rackWon } from './racks.ts';
+import { hers, lastRack, noPicks, offer, pick, picksOf, plumbed, rackAt, rackNote, rackWon } from './racks.ts';
 import { won } from './sheet.ts';
 import { stage } from './stages.ts';
 
@@ -49,6 +49,11 @@ test('Vesper\'s rack k: the picked boss\'s cue, trick, bent rule and clock, his 
   }
   assert.deepStrictEqual([rackNote(0, pick(noPicks(), 0, 'bar-10')), rackNote(1, pick(noPicks(), 0, 'bar-10'))], ['Ram: 20 s a shot. A time out is a foul.', 'The Heirloom: no trick, no bent rule. Call every shot.'], 'the banner as the rack is laid');
   assert.strictEqual(rackNote(0, pick(noPicks(), 0, 'garage-10')), 'Banker: Vesper never shoots the 8 straight. She banks it.', 'a boss\'s line that names him reads as hers');
+  for (const id of BOSSES) { // the pick card's words too (GameScreen.tsx): his power and his line, as Vesper plays them
+    const b = stage(id), words = [b.play.boss.power, b.line].filter(Boolean).map(t => hers(t, b.name)).join(' ');
+    assert.ok(!words.includes(b.name) && !/\b(he|his|him)\b/i.test(words), `${id}: the card speaks of her: ${words}`);
+  }
+  assert.strictEqual(hers('Straight hits stop his cue ball dead.', 'Dez'), 'Straight hits stop her cue ball dead.');
   assert.deepStrictEqual(rackAt(st, 0, pick(noPicks(), 0, 'club-10')).sheet.bent, { rule: 'lastPocket', binds: 'both' }, 'Juno\'s rack: the last-pocket rule alone (until #332)');
   for (const p of [noPicks(), pick(noPicks(), 0, null)]) {
     const r = rackAt(st, 0, p);
