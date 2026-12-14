@@ -42,6 +42,9 @@ export const bankOf = (sh?: Sheet): 0 | 1 => (sh?.bent?.rule === 'bank8' ? 1 : 0
 // The pocket side's 8 must go in under a bent lastPocket that binds it: its last ball's (memo.last). -1 = any pocket (no
 // such rule, or no ball of the side's is down yet).
 export const lastOf = (sh: Sheet | undefined, m: Memo, side: Player) => (sh?.bent?.rule === 'lastPocket' && (sh.bent.binds === 'both' || sh.bent.binds === side) ? m.last[side] : -1);
+// The side's next foul loses it the rack: a bent threeFouls binds it and it has two in a row (8-ball, as ruled). The AI
+// plans for it: its dial gains foulOut (ai/shot-ai.ts Tier; useAiTurn.ts, boss-rack.mjs).
+export const onTwo = (sh: Sheet | undefined, m: Memo, s: Pick<State, 'game' | 'turn'>) => sh?.bent?.rule === 'threeFouls' && s.game === 8 && (sh.bent.binds === 'both' || sh.bent.binds === s.turn) && m.fouls[s.turn] >= 2;
 // The table's marks under a bent lastPocket (render/marks.ts): each bound side's 8 pocket, in that side's colour, once
 // its last ball is down (it is on the 8). mine = the player's too, bound or not (a stage whose theme it is: Closing Time).
 export const lastMarks = (sh: Sheet | undefined, m: Memo, s: State, mine = false): Mark[] => (s.phase !== 'play' || s.solids < 0 ? [] : ([0, 1] as const)

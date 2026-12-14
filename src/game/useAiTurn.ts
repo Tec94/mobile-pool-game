@@ -8,7 +8,7 @@ import { choose, moveCue, newRec, setCall, type State } from '../rules/rules';
 import { thinkAsync } from '../ai/think';
 import { type Mood, rated } from '../career/mood';
 import { stickFor, thinkAt, type Wits } from '../career/boss';
-import { lastOf, type Memo } from '../career/sheet';
+import { lastOf, type Memo, onTwo } from '../career/sheet';
 import { choiceFor, type Move, nextSafeties, type Safeties, safetiesArg, softMove, think } from '../ai/turn';
 import type { ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
@@ -22,7 +22,8 @@ const THINK_MS = 800; // the AI takes at least this long, so a fast tier does no
 // reactive opponent's mood (career/mood.ts): its offset goes on level at each think, and on nothing else (the pay reads level).
 // wits = a boss's state (career/boss.ts): a blind think plays lower (thinkAt); struck = the AI's strike is about to be
 // made, from the table as it lies (Game keeps it for a take-back and notes an overdrive in wits).
-// memo = a Career match's rule sheet memo (career/sheet.ts): under a bent lastPocket, the pocket the AI's 8 must go in.
+// memo = a Career match's rule sheet memo (career/sheet.ts): under a bent lastPocket, the pocket the AI's 8 must go in;
+// under threeFouls, on two in a row, a foul loses it the rack (onTwo: its dial's foulOut).
 export interface AiCtx {
   vs: boolean; paused: boolean; rules: State; table: RefObject<Table>; moving: RefObject<boolean>; bot: () => boolean;
   aiCall: RefObject<number>; called: RefObject<number>; lining: RefObject<boolean>; map: RefObject<View>; shot: ShotStore; tip: TipStore;
@@ -101,7 +102,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
       // A pause or a ruling-free remount of this effect reuses the think already asked for this table: the runtime runs
       // one think at a time and cannot cancel, so asking again would queue a second full think behind it.
       if (asked.current?.rules !== s) {
-        const lv = rated(level.current, mood.current), args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, tour?.boss ? thinkAt(tour.boss, lv, wits.current) : lv, seed.current++, safetiesArg(safe.current), tour?.style, tour?.boss?.dial, lastOf(tour?.sheet, memo.current, 1)];
+        const lv = rated(level.current, mood.current), args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, tour?.boss ? thinkAt(tour.boss, lv, wits.current) : lv, seed.current++, safetiesArg(safe.current), tour?.style, onTwo(tour?.sheet, memo.current, s) ? { ...tour?.boss?.dial, foulOut: true } : tour?.boss?.dial, lastOf(tour?.sheet, memo.current, 1)];
         asked.current = { rules: s, args, p: thinkAsync(...args) };
       }
       const { args, p } = asked.current;

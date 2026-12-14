@@ -115,7 +115,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
   // Chapter 4 (#329). Dead stop: his strike and his rollouts take the Plumb's stop (boss.ts stickFor, ai/aim.ts stickOf),
   // so he plans from where his cue ball really stops on a straight hit; three fouls in a row lose a rack, for both.
-  // No offset on his rating: the stop costs him nothing to plan for (src/ai/dez.calib.mjs DEZCAL; 200 racks: 44.0% with it to
+  // No offset on his rating: the stop costs him nothing to plan for (src/ai/dez.calib.mjs DEZCAL; 200 racks: 44.5% with it to
   // the plain tier's 46.0%, 86 dead stops).
   { id: 'hall-10', type: 'boss', name: 'Dez', line: 'Dead stop. Three fouls in a row lose the rack.', goals: ['Win', 'Dare: no foul', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dez', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, star2: 'clean',

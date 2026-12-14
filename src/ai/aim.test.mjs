@@ -205,3 +205,27 @@ const potted = ({ sim, ids, pick }) => sim.potted.includes(ids.indexOf(pick.ball
   assert(straight >= 3, `the dead stop played on ${straight} of 4 straight pots`);
   ok('dead stop: the rollouts predict the cue ball\'s rest as the engine plays the Plumb\'s stop');
 }
+{ // Three fouls (Dez, #329): on two fouls in a row the next loses the rack, and the AI plans for it (sheet.ts onTwo puts
+  // foulOut on its dial). Dez hooked behind a solid, stripes his: unplanned he taps the nearest stripe through the solid
+  // and loses the rack; planned he weighs the foul risk of each shot on the engine and plays the escape. Struck through
+  // think() with his rating, style and dial, as the app does, over eight seeds of strike noise each.
+  const { think } = await import('./turn.ts'), { onTwo, ruled } = await import('../career/sheet.ts');
+  const sheet = { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', bent: { rule: 'threeFouls', binds: 'both' } }, memo = { fouls: [0, 2], last: [-1, -1] };
+  const at = [[1, 1703, 323], [2, 208, 910], [3, 1146, 963], [4, 2022, 444], [8, 1571, 287], [9, 787, 543], [10, 769, 708], [11, 292, 835], [12, 1617, 558]];
+  const ids = [0, ...at.map(([id]) => id)], B = [mk(1.7626, 0.3207), ...at.map(([, x, y]) => mk(x / 1000, y / 1000))];
+  const s = { ...newGame(8, 0, false, false, 1), phase: 'play', turn: 1, solids: 0, balls: ids.slice(1), hand: false };
+  assert.deepStrictEqual([onTwo(sheet, memo, s), onTwo(sheet, { ...memo, fouls: [2, 1] }, s), onTwo({ ...sheet, bent: undefined }, memo, s), onTwo(sheet, memo, { ...s, game: 9 })], [true, false, false, false], 'on two fouls under the rule, 8-ball only');
+  const outs = dial => {
+    let n = 0; const kinds = new Set();
+    for (let seed = 1; seed <= 8; seed++) {
+      const m = think(B.map(b => ({ ...b })), ids, s, 4.7, seed, 0, 'wall', Infinity, dial), b = B.map(x => ({ ...x })), r = newRec(), ev = [];
+      kinds.add(m.kind); strike(b[0], m.shot, { ...CUE, dead: true });
+      for (let k = 0; k < 60000 && (ev.length = 0, step(b, ev)); k++) record(r, ev, b, ids);
+      n += +ruled(sheet, memo, s, r).s.note.startsWith('Three fouls');
+    }
+    return { n, kinds: [...kinds].join() };
+  };
+  const plain = outs({ dead: true }), planned = outs(onTwo(sheet, memo, s) ? { dead: true, foulOut: true } : { dead: true });
+  assert(planned.n < plain.n && planned.n <= 2, `racks lost on the third foul, of 8: ${plain.n} unplanned (${plain.kinds}), ${planned.n} planned (${planned.kinds})`);
+  ok('three fouls: on two, the AI weighs the foul risk and plays the legal escape over the hooked tap');
+}

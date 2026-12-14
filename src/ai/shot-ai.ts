@@ -29,7 +29,10 @@ export interface Tier { name: string; sigma: number; types: ShotType[]; flair: n
   // dial, career/boss.ts: at a low rating the tip's squirt is the whole of a bank's aim error, aim.ts aimSd)
   // over = a speed factor on the strike, past the cue's full power, on the break and on a shot planned at full power (a boss's overdrive)
   // dead = the cue ball stops dead on a straight first hit, as the Plumb's (a boss's dial): the rollouts strike with it (aim.ts stickOf)
-  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean;
+  // foulOut = a foul by this side now loses the rack (a three-fouls sheet, on two in a row: career/sheet.ts onTwo): a planned
+  // scratch is priced as the rack lost, a hooked tier kicks (escape) rather than foul, and a shot whose rollout fouls gives
+  // way to a legal one (aim.ts legalOut)
+  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; foulOut?: boolean;
   // trick hooks, only on the Chinese Masters: tricks = most cushions of a bank or kick, and on: jumps, escapes, double pots and
   // the engine check of every pot (aim.ts verify); show = how much more a checked trick shot is worth; think = ms deadline (aim.ts THINK; a tier with tricks: the hard stop past its ROLLOUTS)
   tricks?: number; show?: number; think?: number;
@@ -469,7 +472,7 @@ export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: 
       for (const lv of leaves(s.G, s.v, s.u, balls, [s.first, s.ball], oppGroup ? POWERS : [300, 1300])) {
         // the next shot is priced without caroms and billiards: they took half of decide()'s time and are rarely the best
         const sub = lv.scratch ? null : plan({ x: lv.x, y: lv.y }, after, group, tier, depth - 1, Math.max(1, width - 2), undefined, false, then?.(s));
-        const value = lv.scratch ? -s.p * (s.ball === win ? WIN : 0.5) : s.score * (1 + tier.wPos * (sub![0] ? sub![0].value : 0)) * (lv.spin ? 1 + (tier.spinLove ?? 0) : 1);
+        const value = lv.scratch ? -s.p * (s.ball === win || tier.foulOut ? WIN : 0.5) : s.score * (1 + tier.wPos * (sub![0] ? sub![0].value : 0)) * (lv.spin ? 1 + (tier.spinLove ?? 0) : 1);
         if (value > s.value) Object.assign(s, { value, leave: lv, next: sub && sub[0] });
       }
     }
@@ -541,9 +544,9 @@ export function decide(cue: Pt, balls: Obj[], group: number[], oppGroup: number[
   const ranked = plan(cue, balls, group, tier, tier.planShare === undefined || rnd() < tier.planShare ? tier.depth : 0, 4, oppGroup, true, ok, then);
   // weigh the best pot against the best safety on the same scale; skip the search when a good pot is on
   if (!ranked.length || (tier.safetyAngles.length && ranked[0].value < (tier.safeAt ?? 0.3) && safetiesInRow < 2)) {
-    // shortcut: a fully hooked AI fouls here but a tier with tricks, which escapes; a hooked Legend could kick too
+    // shortcut: a fully hooked AI fouls here but a tier with tricks, or one a foul now costs the rack (foulOut), which escapes; a hooked Legend could kick too
     const s = safety(cue, balls, group, oppGroup, tier, rnd, !tier.safetyAngles.length);
-    if (!ranked.length) return { ranked, pick: s || (tier.tricks && escape(cue, balls, group)) || { type: 'foul' } };
+    if (!ranked.length) return { ranked, pick: s || ((tier.tricks || tier.foulOut) && escape(cue, balls, group)) || { type: 'foul' } };
     const sv = s && tier.wLeave * ((tier.rack && s.hooked ? HOOK * (tier.hook ?? 1) : 0) - replyCost(tier, balls, oppGroup) * s.oppBest);
     if (s && sv! > ranked[0].value) return { ranked, pick: s };
   }
