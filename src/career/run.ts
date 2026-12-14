@@ -15,17 +15,20 @@ export type Mark =
   | { t: 'ring' | 'rect'; at: number[]; tone: 'gold' | 'red' }
   | { t: 'gate'; a: [number, number]; b: [number, number] }
   | { t: 'ball'; id: number; tone?: 'grey' | 'gold'; fuse?: number };
-// A run stage: rack = that many object balls, laid by the try's seed (racked: in a tight rack, to break), or layouts = set shots by id (sets.ts SET_SHOTS),
-// one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
-// better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand; safety = Ghost with a Safety: safety()), 'felt' = Hot Felt (its
-// rings in marks), 'bank' = Bank the Run (the streak is the run, banked by bank()), 'hazard' = Hazard Balls (its grey ball
-// marks; a ball's id is its place in the rack), 'six' = Six for Six (a count; a pocket closes with its ball), 'gold' = Golden Ball (its gold ball mark), 'runup' = Run It Up (shots = its shot budget; bonus()), 'fuse' = Fuse Balls (its ball marks' fuses, in shots), 'high' = High Run (each shot called: Shot call; the score is the longest
-// run of called pots, its lives the misses), 'gate' = Gates, 'drill' = a drill, 'oneshot' = One Shot (each set shot
-// retried free until made) (SPEC "Stage types and their engines"): a set shot's make is its verdict (sets.ts setVerdict, a
-// gate's through its gate and off a rail first, One Shot's its count potted); marks = the stage's own (closed pockets); targets = the
-// scores of the three stars (career.stars.meaning.arcade, .solo for a count, .drill for a drill); lives = none for a stage
-// without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
-// says which table: a rack, or set shots.
+// A run stage: rack = that many object balls, laid by the try's seed (racked: in a tight rack, to break), or layouts =
+// set shots by id (sets.ts SET_SHOTS), one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' =
+// Three-Ball (the score is the shots, fewer better), 'ghost' = The Ghost (racks = how many racks, each broken then run
+// with the ball in hand; safety = Ghost with a Safety: safety()), 'felt' = Hot Felt (its rings in marks), 'bank' = Bank
+// the Run (the streak is the run, banked by bank()), 'hazard' = Hazard Balls (its grey ball marks; a ball's id is its
+// place in the rack), 'six' = Six for Six (a count; a pocket closes with its ball), 'gold' = Golden Ball (its gold ball
+// mark), 'runup' = Run It Up (shots = its shot budget; bonus()), 'fuse' = Fuse Balls (its ball marks' fuses, in shots),
+// 'high' = High Run (each shot called: Shot call; the score is the longest run of called pots, its lives the misses),
+// 'gate' = Gates, 'drill' = a drill, 'oneshot' = One Shot (each set shot retried free until made) (SPEC "Stage types
+// and their engines"): a set shot's make is its verdict (sets.ts setVerdict, a gate's through its gate and off a rail
+// first, One Shot's its count potted); marks = the stage's own (closed pockets); targets = the scores of the three
+// stars (career.stars.meaning.arcade, .solo for a count, .drill for a drill); lives = none for a stage without them;
+// cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule says
+// which table: a rack, or set shots.
 export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
   & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high' | 'six' | 'gold' | 'runup' | 'fuse'; table: { rack: number; racked?: true; racks?: number; safety?: true; shots?: number } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
