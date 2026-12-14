@@ -111,6 +111,12 @@ def test_7_wrong_tempo_and_missing_beats(base, synth):
         rest = dict(m, onsets=m['onsets'][m['onsets'] < inp + 1], stable=False)       # onsets only at the in-point
         assert 'have an onset within 60 ms' in fails(Q.c7, ctx(base, synth, r, music=rest, locked=locked))
 
+def test_7_double_or_half_tempo_read(base, synth):
+    """R3-3: beats() can read a slow track with off-beat hats at double tempo (R2-4); the spec's true tempo still passes"""
+    m = base[0].music; bpm = base[0].tl.bpm
+    for k in (2, 0.5):
+        st, note = Q.c7(ctx(base, synth, music=dict(m, bpm=bpm * k, stable=True))); assert st == 'PASS', note
+
 
 VO = dict(vo=[{'n': 1, 'text': 'two words', 'start': 1.0}])
 
