@@ -28,12 +28,12 @@ function passed(mark: number, before: number, now: number, every = 1) {
 // diamonds are paid back). The mark is in the stash, so a level a crash left owed pays at the next pay, never twice.
 // Laps past 50 are no levels.
 export function levelCases(s: Stash, from: number, to: number): Income {
-  const m = s.casesPaid < 0 ? Math.max(s.paid, from) : s.casesPaid, top = Math.min(to, MAX_LEVEL), drops: Drop[] = [];
+  const m = s.casesPaid < 0 ? Math.max(s.paid, from) : s.casesPaid, top = Math.min(to, MAX_LEVEL), drops: Drop[] = [], at: number[] = [];
   for (let l = m + 1; l <= top; l++) {
     const c = FAUCETS.levelCases.find(([n]) => l % n === 0);
-    if (c) drops.push({ kind: 'case', case: c[1], n: 1 });
+    if (c) { drops.push({ kind: 'case', case: c[1], n: 1 }); at.push(l); }
   }
-  return top > m ? { drops, mark: { casesPaid: top }, why: `Level ${top}` } : NONE;
+  return top > m ? { drops, mark: { casesPaid: top }, why: `Level${at.length > 1 ? 's' : ''} ${at.join(', ')}` } : NONE; // why: the levels that paid, not the top one
 }
 // The first win of the day (faucets.coins and diamonds firstWinOfDay), on its own day mark (stash.lastDay, faucets.clock.rule):
 // a device day set back pays nothing until it passes the mark. It counts a win-day; every weekCard.days-th pays the week card.

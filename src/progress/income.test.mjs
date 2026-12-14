@@ -84,4 +84,5 @@ test('the card\'s lines: one per source, each with what paid it', () => {
     ['Legends gold: +70 diamonds, +3 wild Legendary pieces', 'Every 12 stars: +4 diamonds, +1 Soft Case', 'Lessons: +1 diamond, +1 Soft Case', 'Daily Table: +3 diamonds']);
   const t = '2026-12-14', y = '2026-12-13';
   eq(gotLines(dailyPay(S({ bestStreak: 0, dailyDay: y, dailyRun: 6 }), t, t, true, 0)), ['Daily Table: +3 diamonds', '7-day streak: +15 diamonds'], 'the streak on its own line');
+  eq([gotLines(levelCases(S({ casesPaid: 9 }), 9, 13)), gotLines(levelCases(S({ casesPaid: 3 }), 3, 21))], [['Level 10: +1 Tour Case'], ['Levels 5, 10, 15, 20: +2 Hard Cases, +2 Tour Cases']], 'a jump names the levels that pay, not the top one');
 });
