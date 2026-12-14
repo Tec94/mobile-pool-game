@@ -41,7 +41,7 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   // The player breaks every new match, or the spot's breaker; the opponent plays at the stage's rating, and the pay is at
   // that rating and the stage's race at every spot (career.pay). Only a stage with spots plays a sheet of its own.
   const tour: TourMatch = {
-    level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: 0, breaker: breakOf(sheet, 0), sheet, live: c.live, save: l => { kept.current = c.save(l); },
+    level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: 0, breaker: breakOf(sheet, 0), sheet, mood: foe.mood, live: c.live, save: l => { kept.current = c.save(l); },
     next: null, stakes: 1, prize: () => null, done: (_won, score, pay, cue) => finish(score, pay, cue), // the score says who won
     forfeit: (score = [0, 0]) => { const s = seen(); finish(score, { ...s.ledger.shots }, s.cue); }, // short of the race, a failed try: the shots still pay
   };

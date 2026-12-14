@@ -4,12 +4,14 @@
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { place } from './progress.ts';
+import type { MoodDef } from './mood.ts';
 import type { RunPlay } from './run.ts';
 import type { Sheet } from './sheet.ts';
 import type { TellId } from './tells.ts';
 
-// An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell.
-export interface Foe { name: string; style?: StyleId; tell: TellId; say: string }
+// An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell;
+// mood = a reactive opponent's mood and its sizes (mood.ts), set on the AI bench (src/ai/mood.calib.mjs).
+export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: TellId; say: string }
 // A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank).
 // spots = a Getting Weight stage's three sheets (full spot, half spot, even): the spot picked is the star earned.
 export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank'; spots?: [Sheet, Sheet, Sheet] }
@@ -25,6 +27,8 @@ export const STAGES: StageDef[] = [
   // Targets are first values, tuned in the content tickets (SPEC "Stage table").
   { id: 'garage-4', type: 'arcade', name: 'Lit Pocket', line: 'One pocket is lit. A pot there scores triple. The light moves after every pot.', goals: ['Reach 12', '12 and a life left', '15, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] } },
+  { id: 'garage-5', type: 'match', name: 'The Coaster', line: 'Sal coasts until you\'re three balls up. Then he wakes.', goals: GARAGE,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Sal', mood: { id: 'coaster', lead: 3, under: -0.3, over: 0.5 }, tell: 'coaster', say: 'Go three up, then expect his best.' }, star2: 'bank' } },
   // The spots are a race per side and who breaks, never balls off the table (SPEC D5, open call 2).
   { id: 'garage-7', type: 'weight', name: 'Getting Weight', line: 'Cole plays the Corner Bar. He needs two racks. You need one, and you break.',
     goals: ['Win with the full spot', 'Win with half the spot', 'Win even'],

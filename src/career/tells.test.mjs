@@ -7,6 +7,7 @@ import { TELLS } from './tells.ts';
 
 // A dial as a number: a liking is its liking for a bank, and a dial a plain tier leaves out is at its default (shot-ai.ts).
 const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' ? t.bankAim ?? 1 : t[k]);
+const MOODS = ['coaster', 'nerves', 'hot'];
 const RATINGS = [0.6, 1, 1.5, 2, 2.5, 3.2, 4, 5.5, 6];
 
 test('a card has a tell line; the plain card has no tag and claims no dial', () => {
@@ -16,13 +17,17 @@ test('a card has a tell line; the plain card has no tag and claims no dial', () 
 });
 
 test('each styled tell names dials that differ from the plain tier, the way its line says, at every rating', () => {
-  const styles = Object.keys(TELLS).filter(id => id !== 'plain');
+  const styles = Object.keys(TELLS).filter(id => id !== 'plain' && !MOODS.includes(id)); // a mood's line is held to its offset (stages.test.mjs)
   assert.ok(styles.length > 0); assert.deepStrictEqual(styles.filter(id => !STYLE_IDS.includes(id)), [], 'a tell that is no plain card is an AI style');
   for (const id of styles) {
     assert.ok(TELLS[id].why.length > 0, `${id}: a line with no dial behind it`);
     for (const r of RATINGS) { const plain = aiParams(r, () => 0.5), own = styled(plain, id);
       for (const [dial, way] of TELLS[id].why) assert.strictEqual(Math.sign(num(own, dial) - num(plain, dial)), way, `${id} at ${r}: ${dial} ${num(plain, dial)} to ${num(own, dial)}`); }
   }
+});
+
+test('a mood\'s tell claims no dial: its offset is no dial of the tier', () => {
+  for (const id of MOODS.filter(id => TELLS[id])) assert.deepStrictEqual(TELLS[id].why, [], id);
 });
 
 test('the Banker: more liking for a bank and a smaller aim error on one', () => {
