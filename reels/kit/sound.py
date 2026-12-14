@@ -223,6 +223,7 @@ def music_bed(reel, n):
 class Mix:
     """stems (voice, sfx, bed) at pre-master level and the placement log"""
     def __init__(self, reel, with_music=True, bed_corr_db=0.0):
+        global rng; rng = np.random.default_rng(7)               # per mix: two renders in one process match
         self.reel = reel; N = reel.N; n = int(N / FPS * SR); self.n = n; END = reel.END; close = END / FPS; ci = int(close * SR)
         voice, fx = np.zeros(n), np.zeros((n, 2)); self.placed = []; self.lines = vo_lines(reel)
         lines = [v for v in self.lines if v['x'] is not None]
