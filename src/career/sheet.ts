@@ -1,8 +1,8 @@
 // The per-side rule sheet (SPEC "E1: the per-side rule sheet"): the rules of a Career match that differ by side, round
 // the rules module's judge(). It adds no field to State and changes no ruling of the rules module, so the replay hash
 // and PROTOCOL stay as they are. What it needs beyond State is its memo, saved with the match (tournament/snap.ts).
-// Built so far: each side's race and who breaks (Getting Weight, #318). bent, clock, limit and from are typed here and
-// built by the tickets that first use them.
+// Built so far: each side's race and who breaks (Getting Weight, #318); bent bank8 (Rafe, #322). The other bent rules,
+// clock, limit and from are typed here and built by the tickets that first use them.
 import { judge, type Player, type Rec, type State } from '../rules/rules.ts';
 import type { CueId } from '../progress/cues.ts';
 
@@ -29,10 +29,13 @@ export const plain = (race: number): Sheet => ({ sides: [{ race }, { race }], br
 export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[0] >= sh.sides[0].race ? 0 : score[1] >= sh.sides[1].race ? 1 : -1);
 // Who breaks a new rack: the sheet's side, or alt, the breaker the alternating break gives (no sheet: alt).
 export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh.breaks !== 'alternate' ? sh.breaks : alt);
+// The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.
+export const bankOf = (sh?: Sheet): 0 | 1 => (sh?.bent?.rule === 'bank8' ? 1 : 0);
 // The ruling on a shot played from s, and the memo after it. by = the ruling without the sheet (judge, or judge as the
-// cue tricks change it: progress/tricks.ts rule).
+// cue tricks change it: progress/tricks.ts rule). bent bank8: the match plays with the bank option on (rules.ts light
+// lights the cushions for a side on the 8), and the cushions go dark when the side to shoot is not bound.
 export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by: (s: State, r: Rec, push: boolean) => State = judge) {
-  const n = by(s, r, push), me = s.turn, pot = r.pots.filter(p => p.id).at(-1), memo: Memo = { fouls: [...m.fouls], last: [...m.last] };
+  const b = by(s, r, push), bent = sh.bent, n = bent?.rule === 'bank8' && bent.binds !== 'both' && bent.binds !== b.turn ? { ...b, lit: [] } : b, me = s.turn, pot = r.pots.filter(p => p.id).at(-1), memo: Memo = { fouls: [...m.fouls], last: [...m.last] };
   memo.fouls[me] = n.foul ? m.fouls[me] + 1 : 0;
   if (pot) memo.last[me] = pot.pocket;
   return { s: n, memo };

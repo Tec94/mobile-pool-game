@@ -4,6 +4,7 @@
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { place } from './progress.ts';
+import type { Boss } from './boss.ts';
 import type { MoodDef } from './mood.ts';
 import type { RunPlay } from './run.ts';
 import type { Sheet } from './sheet.ts';
@@ -12,10 +13,11 @@ import type { TellId } from './tells.ts';
 // An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell;
 // mood = a reactive opponent's mood and its sizes (mood.ts), set on the AI bench (src/ai/mood.calib.mjs).
 export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: TellId; say: string }
-// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank).
-// spots = a Getting Weight stage's three sheets (full spot, half spot, even): the spot picked is the star earned; sheet =
-// the rule sheet of a stage with one of its own (On Loan: the player's cue on loan).
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet }
+// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank), or
+// a boss's dare ('bank8' = the player banked the 8 that won). spots = a Getting Weight stage's three sheets (full spot,
+// half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
+// the player's cue on loan). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'bank8'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -49,6 +51,11 @@ export const STAGES: StageDef[] = [
   // shortcut: a styled opponent plays at its listed rating with no bump (styles.ts bumpOf), so Gus may play a little under it; fit it on the style bench when stage 9 opens to players (#320).
   { id: 'garage-9', type: 'match', name: 'The Cousin', line: 'Gus banks when he doesn\'t need to.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Gus', style: 'banker', tell: 'banker', say: 'Take what he leaves.' }, star2: 'bank' } },
+  // Bank sight: no aim or side tip error on a bank or kick (the banker style's 0.45 aim leaves the tip's squirt), so his
+  // win rate with the bind stays near his rating's (src/ai/rafe.calib.mjs, 300 racks: 51.3% to the plain tier's 50.3%, 26.3% bound with no dial).
+  { id: 'garage-10', type: 'boss', name: 'Rafe', line: 'Rafe never shoots the 8 straight. He banks it.', goals: ['Win', 'Dare: bank the 8 yourself', 'No foul'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Rafe', style: 'banker', tell: 'banker', say: 'He takes banks he needn\'t. Stay patient.' }, star2: 'bank8',
+      boss: { cue: 'banker', power: 'Banks dead true.', bent: { rule: 'bank8', binds: 1 }, dial: { bankAim: 0, bankTip: 0 } } } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

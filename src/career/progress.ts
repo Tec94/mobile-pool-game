@@ -8,6 +8,7 @@ import { CAREER, CASES } from '../progress/economy.ts';
 import type { Drop } from '../progress/loot.ts';
 import type { Pay, Settled } from '../progress/pay.ts';
 import type { Career } from '../progress/stash.ts';
+import { potKind, type Rec } from '../rules/rules.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
@@ -43,9 +44,12 @@ export const payable = (s: { wait: boolean }) => !s.wait;
 // What the free slice checks before a stage plays (account/unlock.ts locked, App.tsx open): its chapter.
 export const wallOf = (st: { c: number }) => ({ chapter: st.c });
 // The rule sheet a stage plays (career/sheet.ts): a Getting Weight stage's at the spot picked (0 full, 1 half, 2 even), a
-// stage's own (On Loan), else both sides race to the stage's race (none = one rack) and the break alternates (a run
-// stage's: unused, it has no sides).
-export const sheetOf = (st: { race?: number; play: StageDef['play'] }, spot = 0) => (st.play.kind === 'match' && (st.play.spots?.[spot] ?? st.play.sheet)) || plain(st.race ?? 1);
+// stage's own (On Loan), else both sides race to the stage's race (none = one rack) and the break alternates, under a
+// boss's bent rule (a run stage's: unused, it has no sides).
+export const sheetOf = (st: { race?: number; play: StageDef['play'] }, spot = 0) => {
+  const p = st.play.kind === 'match' ? st.play : undefined;
+  return p?.spots?.[spot] ?? p?.sheet ?? (p?.boss ? { ...plain(st.race ?? 1), bent: p.boss.bent } : plain(st.race ?? 1));
+};
 // The cue on loan a stage plays (SPEC E1, open call 16): its sheet's for the player's side, or a run's (a drill's).
 // undefined = the player's own. A loan lives in the try alone: it is never written to the player's cues.
 export const loanOf = (st: { play: StageDef['play'] }): CueId | undefined => (st.play.kind === 'match' ? st.play.sheet?.sides[0].cue : st.play.cue);
@@ -133,8 +137,15 @@ export const theirsLeft = (solids: number, on: number[], who = 1) => (solids < 0
 // the match's ledger with that shot noted. The themed goal 'bank' = the player potted a bank (ai/turn.ts potPay counts it).
 // A Getting Weight stage's stars are the spot it was won at (career.stars.meaning.weight), with the easier spots' (SPEC
 // open call 12): full 1, half 1 and 2, even all three.
-export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number }; ledger: { feats?: { bank?: number } } }, spot = 0) {
+// A boss's (career.stars.meaning.boss): the win; the win with his dare ('bank8': the shot that won was the player's and
+// banked the 8 in, rules.ts potKind); the win with no foul by the player (the ledger's fouls), in a longer race with no rack lost.
+// shortcut: the dare is judged on the last shot, so in a longer race only the deciding rack's 8 counts; keep it in the sheet's memo when a boss races to 2.
+export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number; turn?: number }; ledger: { feats?: { bank?: number }; fouls?: number }; rec?: Rec | null }, spot = 0) {
   if (play.spots) return won(play.spots[spot], score) === 0 ? (2 << spot) - 1 : 0;
+  if (play.boss) {
+    const r = t.rules.turn === 0 ? t.rec : null, eight = r?.pots.find(p => p.id === 8);
+    return score[0] < race ? 0 : 1 | (play.star2 === 'bank8' && r && eight && potKind(r, eight).bank ? 2 : 0) | ((race === 1 ? !t.ledger.fouls : !score[1]) ? 4 : 0);
+  }
   const goal = play.star2 === 'bank' && (t.ledger.feats?.bank ?? 0) > 0;
   return matchStars(race, { won: score[0] >= race, goal, left: theirsLeft(t.rules.solids, t.ids.filter((id, i) => id !== 0 && t.B[i].on)), ahead: score[0] - score[1] });
 }
