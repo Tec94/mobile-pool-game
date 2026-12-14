@@ -246,9 +246,10 @@ class Mix:
             top = max(max(p for _, p in pots), 10 ** (POCKET_FLOOR_DB / 20)); pots = [(f, top) for f, _ in pots]   # and at least the floor
             self.game = [(f, kind, x * (top / pk(x)) if kind == 'pocket' else x) for f, kind, x in self.game]
         for i, (f, kind, x) in enumerate(brand):
-            if kind == 'flip' and pots:     # the tick sits >= 12 dB under the drop of the pot it marks
-                pf, pp = min(pots, key=lambda q: abs(q[0] - f)); cap = pp * 10 ** (-FLIP_UNDER_POCKET_DB / 20)
-                if abs(pf - f) <= FPS / 2 and pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
+            if kind == 'flip' and pots:     # the tick sits >= 12 dB under the drop of the pot it marks, else of the loudest pot
+                pf, pp = min(pots, key=lambda q: abs(q[0] - f))
+                cap = (pp if abs(pf - f) <= FPS / 2 else max(p for _, p in pots)) * 10 ** (-FLIP_UNDER_POCKET_DB / 20)
+                if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
         for f, kind, x in self.game + brand: place(f, kind, x)
         place(END, 'thud', close_thud())
         lg = load(LOGO); lg = lg / np.abs(lg).max() * LOGO_PEAK; i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]

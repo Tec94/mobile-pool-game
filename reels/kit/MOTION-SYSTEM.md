@@ -340,7 +340,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Pocket drop | app `pocket-1..5.wav` | the app's `hit('pocket', strength)` | 1.00 (reference) |
 | Rail | synth `sfx.rail` (the app is silent on cushions) | `0.5 * min(1, 0.3 + v / 2)` | - |
 | Slab slam | synth `audio.slam` (thud + knock, 0.3 s) | 0.8 | - |
-| Flip tick | synth `audio.flip` (90 ms) | 0.45, lowered to >= 12 dB under the drop of the pot it marks | - |
+| Flip tick | synth `audio.flip` (90 ms) | 0.45, lowered to >= 12 dB under the drop of the pot it marks; a flip on no pot (a tease or trap flip), >= 12 dB under the loudest pocket | - |
 | Whoosh | synth `sfx.whoosh(d)`: 0.30 s whip, 0.36 s dive | 0.55 whip, 0.8 dive | - |
 | Chalk scratch | synth: band-passed noise 1.5-6 kHz, env attack 10 ms, decay 60 ms; length = the draw-on, min 0.12 s | 0.35; pan -0.3, 0, +0.3 across a set of 3 | - |
 | Countdown tick | app `tick-firm.wav` | 0.5 | - |

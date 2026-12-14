@@ -64,6 +64,15 @@ def test_flip_tick_under_its_pocket_and_pocket_floor(take_dir):
     assert len(pk) == 2 and pk[0] == pytest.approx(pk[1]) and fl and 20 * np.log10(pk[1] / fl[0]['peak']) >= 12 - 1e-6
 
 
+def test_flip_tick_on_no_pot_under_the_loudest_pocket(take_dir):
+    """Pilot 1 review: the tease and trap flips (on a beat and a kiss, no pot) peaked ~1 dB under the pocket"""
+    r = make_reel(take_dir)
+    r = Reel(dict(r.S, slab=r.S['slab'] + [{'at': 'b4', 'in': 'flip', 'face': {'ball': 1, 'tag': '2 OF 2', 'h': 'Two.'}}]), work=str(take_dir))
+    mx = S.Mix(r, with_music=False); top = max(p['peak'] for p in mx.placed if p['kind'] == 'pocket')
+    pots = [p['f'] for p in mx.placed if p['kind'] == 'pocket']; fl = [p for p in mx.placed if p['kind'] == 'flip' and min(abs(p['f'] - q) for q in pots) > 15]
+    assert fl and all(20 * np.log10(top / p['peak']) >= 12 - 1e-6 for p in fl)
+
+
 def test_quiet_pots_are_floored_in_a_no_vo_mix(take_dir):
     """Pilot 1: a slow drop (app pocket ~-23 dB) set the no-VO bed 4.5 dB under it, the music sat ~20 dB under the slam
     and the master could not reach -14 LUFS; every pocket is raised to POCKET_FLOOR_DB at least, the bed follows"""
