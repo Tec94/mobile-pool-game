@@ -232,7 +232,9 @@ def c7(c):
     g = float(np.min(np.abs(on - inp))) if len(on) else 1
     if g > 0.015: bad.append(f'in-point {inp} s is {g * 1000:.0f} ms from an onset')
     bar_gap = min([abs(t - inp) for t in b.get('bars', [])] or [1])
-    if bar_gap > 0.015: bad.append(f'in-point not on a detected bar start ({bar_gap * 1000:.0f} ms)')
+    unsure = []; clear = b.get('bar_margin', 1) >= 0.15                       # bar start not clear: a WARN even when locked
+    if bar_gap > 0.015: (bad if clear else unsure).append(f'in-point not on a detected bar start ({bar_gap * 1000:.0f} ms)'
+                                                          + ('' if clear else f', bar start not clear (margin {b["bar_margin"]:.0%})'))
     used = c.r.END / FPS; err = [float(np.min(np.abs(on - (inp + n * bs)))) for n in range(0, int(used / bs) + 1, 8)]
     hit = [e for e in err if e <= 0.060]                                       # no onset within 60 ms: a rest in the music, not drift (as beats())
     drift = max(hit) if hit else 0
@@ -244,7 +246,7 @@ def c7(c):
     off = abs(60 / c.tl.bpm - 60 / tb) * used / bs if b.get('stable') and tb else 0
     if off > 0.020: wrong.append(f'spec {c.tl.bpm} BPM vs track {tb:g} BPM: {off * 1000:.0f} ms apart by END')
     note = f'kit beats: {b.get("bpm")} BPM, stable {b.get("stable")}; spec {c.tl.bpm}'
-    return ('FAIL' if wrong or (bad and c.locked) else 'WARN' if bad else 'PASS'), '; '.join(wrong + bad + [note])
+    return ('FAIL' if wrong or (bad and c.locked) else 'WARN' if bad or unsure else 'PASS'), '; '.join(wrong + bad + unsure + [note])
 
 
 def _vo(c): return bool(c.S.get('vo')) and bool(c.words)

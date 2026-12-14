@@ -81,6 +81,15 @@ def test_onsets_over_a_pad(bpm, first):
     b = S.beats(y); assert b['stable'] and abs((b['first'] - first + p / 2) % p - p / 2) <= 0.005, b
 
 
+def test_bar_margin():
+    """R3-1: an accented downbeat gives a clear bar start; equal kicks on every beat do not, and beats() says so"""
+    assert S.beats(make_clicks(112.345, 0.3))['bar_margin'] >= 0.15
+    y = np.zeros(40 * SR); p = 60 / 112.345; t = np.arange(int(0.03 * SR)) / SR
+    for j in range(int((40 - 0.4) / p)):
+        i = int((0.3 + j * p) * SR); y[i:i + len(t)] += 0.8 * np.sin(2 * np.pi * 60 * t) * np.exp(-t / 0.01)
+    b = S.beats(y); assert b['stable'] and b['bar_margin'] < 0.15, b
+
+
 def test_beats_tempo_drift_is_not_stable():
     b = S.beats(make_clicks(100, 0.5, drift=0.03)); assert not b['stable'] and b['drift_ms'] > 20, b
 

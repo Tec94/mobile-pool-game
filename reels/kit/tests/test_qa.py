@@ -111,6 +111,14 @@ def test_7_wrong_tempo_and_missing_beats(base, synth):
         rest = dict(m, onsets=m['onsets'][m['onsets'] < inp + 1], stable=False)       # onsets only at the in-point
         assert 'have an onset within 60 ms' in fails(Q.c7, ctx(base, synth, r, music=rest, locked=locked))
 
+def test_7_unclear_bar_start_warns(base, synth):
+    """R3-1: an in-point off the detected bar start fails a locked reel only when beats() is sure of the bar start
+    (margin >= 15%); else it is a WARN that says the bar start is not clear"""
+    m = base[0].music; off = dict(m, bars=[b + 60 / base[0].tl.bpm for b in m['bars']])   # the pick one beat late
+    assert 'in-point not on a detected bar start' in fails(Q.c7, ctx(base, synth, music=dict(off, bar_margin=0.5)))
+    st, note = Q.c7(ctx(base, synth, music=dict(off, bar_margin=0.02))); assert st == 'WARN' and 'bar start not clear (margin 2%)' in note, note
+
+
 def test_7_double_or_half_tempo_read(base, synth):
     """R3-3: beats() can read a slow track with off-beat hats at double tempo (R2-4); the spec's true tempo still passes"""
     m = base[0].music; bpm = base[0].tl.bpm

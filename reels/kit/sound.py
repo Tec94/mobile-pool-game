@@ -369,6 +369,7 @@ def beats(path_or_x, hop=0.005):
     grid = first + np.arange(nb) * period
     low = bp(x, 20, 200); le = np.sqrt(box(low ** 2, int(0.05 * SR)))
     energy = [np.mean([le[min(len(le) - 1, int(t * SR))] for t in grid[p::4]]) for p in range(4)]; bar = int(np.argmax(energy))
+    e2, e1 = sorted(energy)[-2:]; margin = (e1 - e2) / (e2 + 1e-12)          # the bar start is a guess when the best phase is not clearly ahead
     bars = grid[bar::4]
     # drift: the 90th percentile over every beat that has an onset within 60 ms, so a beat without one (a break, a
     # syncopated bar) does not read as drift; stable also needs an onset on >= 60% of the beats
@@ -376,5 +377,5 @@ def beats(path_or_x, hop=0.005):
     drift = float(np.percentile(err[hit], 90)) if hit.any() else 1.0
     stable = bool(hit.mean() >= 0.6 and drift <= 0.020)
     cands = [round(float(t), 3) for t in bars if np.min(np.abs(on - t)) <= 0.015][:12]
-    return dict(bpm=round(60 / period, 3), beat_s=round(period, 5), first=round(float(first), 4), bar_phase=bar,
+    return dict(bpm=round(60 / period, 3), beat_s=round(period, 5), first=round(float(first), 4), bar_phase=bar, bar_margin=round(float(margin), 3),
                 bars=[round(float(t), 3) for t in bars], in_points=cands, drift_ms=round(drift * 1000, 1), stable=stable, onsets=on)
