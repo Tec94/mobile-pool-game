@@ -110,6 +110,7 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
     else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
     else if (s.play.rule === 'hazard') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack - s.play.marks.length, `${s.id}: the targets climb, and the balls not grey reach them`);
     else if (s.play.rule === 'gold') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack + 4, `${s.id}: the targets climb, and every ball with the gold last reaches them`);
+    else if (s.play.rule === 'runup') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1), `${s.id}: the targets climb, and the rack in one row, each the lowest, reaches them`);
     else if (s.play.rule === 'high') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack, `${s.id}: the runs climb, and the whole rack in one run reaches them`);
     else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
@@ -221,4 +222,9 @@ test('Golden Ball: chapter 3\'s arcade, seven balls laid by the seed, one of the
 test('Ghost with a Safety: chapter 5\'s solo, The Ghost with its safety, two tight racks of seven', () => {
   const st = stage('floor-2');
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 4, 1, 'ghost', { rack: 7, racked: true, racks: 2, safety: true }, undefined, [8, 11, 14]]);
+});
+
+test('Run It Up: chapter 5\'s arcade, fifteen balls laid by the seed, sixteen shots, no lives', () => {
+  const st = stage('floor-4');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 4, 3, 'runup', { rack: 15, shots: 16 }, undefined, [25, 40, 60]]);
 });

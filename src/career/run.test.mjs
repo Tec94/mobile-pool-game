@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
+import { bank, bonus, crossed, end, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -485,4 +485,41 @@ test('Ghost with a Safety: the same seed and shots give the same score; stars as
   const shots = [[pot(1, 2), 2], [hid(pot()), 2], [pot(3, 4), 0], [pot(1), 3], [pot(), 3]];
   assert.deepStrictEqual(safe(shots), safe(shots));
   assert.deepStrictEqual([safe(shots).score, safe(shots).done, runStars(SAFE, safe(shots))], [5, 'pass', 1], 'five over two racks, a safety between: the pass');
+});
+
+// Run It Up (arcade): fifteen balls, sixteen shots, no lives. The next pot pays 1 + the pots in a row before it; the
+// lowest-numbered ball on the table pays double. bonus() is what the HUD shows before a shot, and what step pays.
+const UP = { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] };
+// shots = each shot's pots (ids); the balls not yet potted stay on.
+const ups = (...shots) => { let on = Array.from({ length: 15 }, (_, i) => i + 1); return shots.reduce((r, ids) => { on = on.filter(id => !ids.includes(id)); return step(UP, r, pot(...ids), [{ on: true }, ...Array.from({ length: 15 }, (_, i) => ({ on: on.includes(i + 1) }))]); }, start(UP, 1)); };
+test('Run It Up: pots in a row pay more, the lowest ball on the table double', () => {
+  assert.deepStrictEqual(bonus(start(UP, 1)), { next: 1, low: 1 }, 'a new try: the next pot pays one, the 1 doubles');
+  assert.deepStrictEqual([ups([5]).score, ups([5], [6]).score, ups([5], [6], [7]).score], [1, 3, 6], 'not the lowest: 1, then 2, then 3');
+  assert.deepStrictEqual([ups([1]).score, ups([5], [1]).score], [2, 5], 'the lowest: double (1 x 2; then 2 x 2)');
+  assert.deepStrictEqual([ups([5], [], [6]).score, ups([5], [], [6]).streak], [2, 1], 'a miss ends the row: the next pays one again');
+  assert.deepStrictEqual(bonus(ups([1], [2])), { next: 3, low: 3 }, 'the 1 and 2 down: the 3 is the lowest');
+  assert.strictEqual(ups([5, 1]).score, 1 + 2 * 2, 'two on one shot: the first pays the bonus, the second one more, the lowest doubled');
+});
+
+test('Run It Up: the bonus shown before each shot is the bonus paid for it', () => {
+  const shots = [[2], [1], [3], [], [7], [4], [5, 6], [], [8]];
+  let r = start(UP, 1), on = Array.from({ length: 15 }, (_, i) => i + 1);
+  for (const ids of shots) {
+    const shown = bonus(r), paid = ids.reduce((a, id, k) => a + (shown.next + k) * (id === shown.low ? 2 : 1), 0);
+    on = on.filter(id => !ids.includes(id));
+    const n = step(UP, r, pot(...ids), [{ on: true }, ...Array.from({ length: 15 }, (_, i) => ({ on: on.includes(i + 1) }))]);
+    assert.strictEqual(n.score - r.score, paid, `shot ${ids}: shown ${JSON.stringify(shown)}`);
+    r = n;
+  }
+  assert.strictEqual(r.score, 1 + 4 + 6 + 1 + 4 + (6 + 4) + 2, 'the sum, by hand: 1, 2x2, 3x2, a miss, 1, 2x2, 3x2 and 4, a miss, 1x2');
+});
+
+test('Run It Up: a foul pays nothing and ends the row; sixteen shots or the table clear end the try; same shots, same run', () => {
+  const r = ups([5]), foul = step(UP, r, shot([{ id: 6, pocket: 0 }, { id: 0, pocket: 1 }]), fifteen(13));
+  assert.deepStrictEqual([foul.score, foul.streak], [1, 0], 'a scratch: its pot pays nothing');
+  const sixteen = ups(...Array(15).fill([]), []);
+  assert.deepStrictEqual([ups(...Array(15).fill([])).done, sixteen.done], [null, 'fail'], 'the sixteenth shot ends it');
+  const all = ups(...Array.from({ length: 15 }, (_, i) => [i + 1]));
+  assert.deepStrictEqual([all.done, all.score, runStars(UP, all)], ['pass', 240, 7], 'fifteen in a row, each the lowest: 2 x (1 + ... + 15)');
+  assert.deepStrictEqual(ups([3], [1, 2], []), ups([3], [1, 2], []));
 });

@@ -18,7 +18,7 @@ export type Mark =
 // one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
 // better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand; safety = Ghost with a Safety: safety()), 'felt' = Hot Felt (its
 // rings in marks), 'bank' = Bank the Run (the streak is the run, banked by bank()), 'hazard' = Hazard Balls (its grey ball
-// marks; a ball's id is its place in the rack), 'six' = Six for Six (a count; a pocket closes with its ball), 'gold' = Golden Ball (its gold ball mark), 'high' = High Run (each shot called: Shot call; the score is the longest
+// marks; a ball's id is its place in the rack), 'six' = Six for Six (a count; a pocket closes with its ball), 'gold' = Golden Ball (its gold ball mark), 'runup' = Run It Up (shots = its shot budget; bonus()), 'high' = High Run (each shot called: Shot call; the score is the longest
 // run of called pots, its lives the misses), 'gate' = Gates, 'drill' = a drill, 'oneshot' = One Shot (each set shot
 // retried free until made) (SPEC "Stage types and their engines"): a set shot's make is its verdict (sets.ts setVerdict, a
 // gate's through its gate and off a rail first, One Shot's its count potted); marks = the stage's own (closed pockets); targets = the
@@ -26,10 +26,11 @@ export type Mark =
 // without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
 // says which table: a rack, or set shots.
 export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
-  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high' | 'six' | 'gold'; table: { rack: number; racked?: true; racks?: number; safety?: true } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
+  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high' | 'six' | 'gold' | 'runup'; table: { rack: number; racked?: true; racks?: number; safety?: true; shots?: number } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
-// racks over, brk = the next shot breaks a new rack. Hot Felt: double = the next shot that pots scores double.
-export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean }
+// racks over, brk = the next shot breaks a new rack. Hot Felt: double = the next shot that pots scores double. Run It Up:
+// low = the lowest-numbered ball on the table (none: the 1, as a try starts).
+export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean; low?: number }
 // made = a set shot's verdict (sets.ts setVerdict, by the host: run.ts plays no engine); touch = every ball the cue ball
 // hit, in order (the frame loop's, useGameLoop.ts: the record keeps only the first).
 // call = the pocket called before it (High Run: the table's call, rules.ts setCall; -1 none).
@@ -101,6 +102,11 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     const last = pots.length === 1 && golden(run.marks).includes(pots[0].id) && clear, score = run.score + pots.length + (last ? 4 : 0), lives = Math.max(0, run.lives - (pots.length ? 0 : 1));
     return { ...run, score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: lives <= 0 || clear ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
+  if (play.rule === 'runup') { // Run It Up: each pot pays the bonus, one more for each pot before it on the shot, the lowest ball double; sixteen shots
+    const b = bonus(run), score = run.score + pots.reduce((a, p, k) => a + (b.next + k) * (p.id === b.low ? 2 : 1), 0), shots = run.shots + 1;
+    const low = balls.findIndex((x, id) => id > 0 && x.on); // a ball's id is its place on the table
+    return { ...run, score, shots, streak: pots.length ? run.streak + pots.length : 0, low: low > 0 ? low : undefined, done: clear || shots >= play.table.shots! ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
+  }
   if (play.rule === 'count') { // an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
     return { ...run, score, shots: run.shots + 1, done: clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
@@ -119,6 +125,9 @@ export const hazards = (marks: Mark[]) => marks.flatMap(m => (m.t === 'ball' && 
 // object ball (hid: the host's rules.ts hooked() on the table at rest).
 export const safety = (play: RunPlay, run: Run, rec: Shot) =>
   play.rule === 'ghost' && !!play.table.safety && !run.brk && !!rec.hid && !rec.pots.length && !rec.off.includes(0) && (rec.first ?? 0) >= 0;
+// Run It Up: the bonus of the next pot, shown before the shot (the HUD) and paid by step: next = 1 + the pots in a row,
+// low = the lowest-numbered ball on the table, which pays double.
+export const bonus = (run: Run) => ({ next: 1 + run.streak, low: run.low ?? 1 });
 // Golden Ball: the id of the gold ball (the stage's gold ball mark).
 export const golden = (marks: Mark[]) => marks.flatMap(m => (m.t === 'ball' && m.tone === 'gold' ? [m.id] : []));
 // Hazard Balls: what a shot did to the grey balls (bad = their ids): in = how many it potted (a foul's too), touch = the

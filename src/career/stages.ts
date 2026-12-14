@@ -92,6 +92,11 @@ export const STAGES: StageDef[] = [
   // and a dry shot that hides the cue ball keeps the rack with the ball in hand (run.ts safety). Targets are first values.
   { id: 'floor-2', type: 'solo', name: 'Ghost with a Safety', line: 'Two racks of 7. A miss ends the rack unless the cue ball hides.', goals: ['8 balls', '11 balls', '14 balls'],
     play: { kind: 'run', table: { rack: 7, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [8, 11, 14] } },
+  // Run It Up: fifteen balls laid by the seed (not racked: a break would pay its pots by luck, and the order is planned
+  // from the first shot), sixteen shots, no lives. Targets are first values: ten pots in rows of two or three with a few
+  // lowest balls make 25; a row of eight in number order (72) clears 60.
+  { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. Pots in a row and in number order pay more.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
+    play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

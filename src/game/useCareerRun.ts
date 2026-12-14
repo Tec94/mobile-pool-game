@@ -10,7 +10,7 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
+import { bank, bonus, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -87,6 +87,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
         high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
         gold: !got ? [lost, goldIn && 'The gold went in on the foul: no score.'].filter(Boolean).join(' ') : !goldIn ? `+${got}` : got > objs ? `The gold went last: +${got}!` : `+${got}. The gold went early: it scores one.`, // got > the balls: the gold's five
+        runup: got ? `+${got}${rec.pots.some(p => p.id === bonus(was).low) ? `: the ${bonus(was).low} paid double` : ''}` : hand ? 'Scratch: the row starts again. Ball in hand.' : was.streak ? 'No pot: the row starts again.' : 'No pot.',
         hazard: [got && `+${got}`, hz.in ? `${hz.in > 1 ? `${hz.in} grey balls` : 'A grey ball'} went in: ${lives(cost)} lost.${hand ? ' Ball in hand.' : ''}` : hz.touch && !hand ? `${got ? 'The' : 'No pot, and the'} cue ball touched a grey ball: a life lost.` : lost].filter(Boolean).join(' '),
       };
       setSay(words[play.rule] ?? [got ? `${play.rule === 'lit' && got > rec.pots.length ? 'Triple! ' : was.double ? 'Doubled! ' : ''}+${got}` : lost, // Lit Pocket, Hot Felt
@@ -101,10 +102,10 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // shots left, for One Shot the tables to solve, for The Ghost the racks to play.
   const n = sets?.length ?? 0, first = play.targets[0], count = fewer(play), one = play.rule === 'oneshot', racks = play.rule === 'ghost' ? Math.max(1, play.table.racks! - now.rack!) : 0;
   const hud = {
-    flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? worth(now.streak) : undefined,
+    flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? worth(now.streak) : undefined, bonus: play.rule === 'runup' ? bonus(now) : undefined,
     sub: count ? `${first} shots or fewer` : play.rule === 'high' ? `A run of ${first}` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,
     unit: count ? ['shot', 'shots'] as const : play.rule === 'high' ? ['in a row', 'in a row'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0,
-    shots: count ? [Math.max(0, first - now.score), 'left'] as const : play.rule === 'high' ? [now.streak, 'run now'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
+    shots: count ? [Math.max(0, first - now.score), 'left'] as const : play.rule === 'runup' ? [play.table.shots! - now.shots, 'left'] as const : play.rule === 'high' ? [now.streak, 'run now'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
   };
   return {
     play, st, run: now, say, over, loop, table, shot, hud,
