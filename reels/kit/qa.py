@@ -240,8 +240,9 @@ def c7(c):
     # the floor under the rest filter, FAIL also when not beat-locked: a wrong grid is not a rest
     wrong = []; near = [float(np.min(np.abs(on - (inp + n * bs)))) <= 0.060 for n in range(int(used / bs) + 1)]
     if sum(near) < len(near) / 2: wrong.append(f'only {sum(near)} of {len(near)} beats have an onset within 60 ms')
-    off = abs(60 / c.tl.bpm - 60 / b['bpm']) * used / bs if b.get('stable') and b.get('bpm') else 0
-    if off > 0.020: wrong.append(f'spec {c.tl.bpm} BPM vs track {b["bpm"]} BPM: {off * 1000:.0f} ms apart by END')
+    tb = min((b['bpm'] * k for k in (0.5, 1, 2)), key=lambda t: abs(t - c.tl.bpm)) if b.get('bpm') else None   # beats() may read double or half tempo (R2-4)
+    off = abs(60 / c.tl.bpm - 60 / tb) * used / bs if b.get('stable') and tb else 0
+    if off > 0.020: wrong.append(f'spec {c.tl.bpm} BPM vs track {tb:g} BPM: {off * 1000:.0f} ms apart by END')
     note = f'kit beats: {b.get("bpm")} BPM, stable {b.get("stable")}; spec {c.tl.bpm}'
     return ('FAIL' if wrong or (bad and c.locked) else 'WARN' if bad else 'PASS'), '; '.join(wrong + bad + [note])
 
