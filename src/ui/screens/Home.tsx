@@ -29,7 +29,7 @@ type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProp
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
-  const { land, side, pad, width } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
+  const { land, side, pad, width, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
   useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id)), total = totalStars(stars), all = 3 * SCENARIOS.length;
@@ -39,7 +39,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const sz = playSizes(land ? box.w : width - 2 * side, land);
   const tileH = land ? Math.max(52, Math.min(96, (box.h - 24 - ONLINE - 96) / 2)) : box.h < 600 ? 66 : 76; // landscape: two rows under Quick match and Online; Quick match keeps 96 pt at least
   const quickH = land ? box.h - 24 - ONLINE - 2 * tileH : box.h < 600 ? 112 : 132, quickW = land ? sz.left : (sz.hero - 8) * 0.62;
-  const table = Math.min(150, quickW - 24 - 8 - TITLE * 20, (quickH - 60) * 1.75); // beside the title (0.56 of its width tall), over the chips
+  const table = Math.min(150, quickW - 24 - 8 - TITLE * 20 * fs, (quickH - 60) * 1.75); // beside the title, which grows with the system text (0.56 of its width tall), over the chips
   const label = { fontSize: sz.font, lineHeight: Math.round(sz.font * 1.25) };
 
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
