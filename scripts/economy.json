@@ -2971,7 +2971,7 @@
     "cases": {
      "1": "soft",
      "5": "soft",
-     "15": "hard"
+     "13": "hard"
     }
    },
    "onlineWeeklyBoard": {
@@ -2998,7 +2998,14 @@
     "stash.winDays": "days with a win, for the week card",
     "stash.bestStreak": "the longest Daily Table streak paid for",
     "stash.buyDay": "the latest day a Soft Case was bought on",
-    "stash.softBought": "Soft Cases bought on buyDay"
+    "stash.softBought": "Soft Cases bought on buyDay",
+    "stash.dailyDay": "the last day today's Daily Table paid diamonds",
+    "stash.dailyRun": "days in a row up to dailyDay that paid",
+    "stash.starsPaid": "scenario stars paid for; -1 until it first pays",
+    "stash.lessonsPaid": "lessons paid for; -1 until it first pays",
+    "stash.featsPaid": "full feats paid for; -1 until it first pays",
+    "stash.medalsPaid": "per cup, the best medal paid for (0 to 3); -1 until it first pays",
+    "stash.casesPaid": "the player level whose level cases are paid; -1 until it first pays"
    },
    "rule": "Three day marks, each its own, so one never uses up or resets another. The first win of the day (1,000 coins, 3 diamonds, a week card count) pays only when today is later than lastDay, and sets it. The day's Soft Case pays only when today is later than matchDay, and sets it. A bought Soft Case counts in softBought: the count starts again at 0 only when today is later than buyDay, which the purchase then sets. A clock set back pays nothing and resets no count until it passes the mark again. Daily Table diamonds are paid for today's table only: a past day's table pays its XP and coins as now, and no diamonds."
   },

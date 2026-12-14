@@ -104,7 +104,7 @@ test('faucets: the generator writes what play pays from faucets, the numbers in 
   assert.deepStrictEqual(FAUCETS.levelCases, [[10, 'tour'], [5, 'hard']], 'every 10th level a Tour Case, else every 5th a Hard Case (as sim.mjs pays them)');
   assert.deepStrictEqual([FAUCETS.firstWin, FAUCETS.weekCard], [{ coins: F.coins.firstWinOfDay, diamonds: D.firstWinOfDay }, { days: 7, cases: { tour: 1 } }], 'the first win of the day; the week card: every 7th win-day, from its rule');
   assert.deepStrictEqual([FAUCETS.dailyFirst, FAUCETS.dailyStreak, FAUCETS.feat], [3, { every: 7, diamonds: 15 }, 15], 'the Daily Table and a feat');
-  assert.deepStrictEqual([FAUCETS.medal, FAUCETS.stars, FAUCETS.lesson], [[0, 10, 20, 40], { every: 12, diamonds: 4, cases: { soft: 1 } }, { each: 1, cases: { 1: 'soft', 5: 'soft', 15: 'hard' } }], 'a medal by trophy (1 bronze to 3 gold), scenario stars, lessons');
+  assert.deepStrictEqual([FAUCETS.medal, FAUCETS.stars, FAUCETS.lesson], [[0, 10, 20, 40], { every: 12, diamonds: 4, cases: { soft: 1 } }, { each: 1, cases: { 1: 'soft', 5: 'soft', 13: 'hard' } }], 'a medal by trophy (1 bronze to 3 gold), scenario stars, lessons');
   assert.deepStrictEqual(FAUCETS.gold, F.pieces.tournamentGoldFirstTime.map(g => ({ cup: g.cup, wild: g.wild })), 'the wild pieces of a first gold, per cup');
   const dir = mkdtempSync(join((await import('node:os')).tmpdir(), 'faucets-')), bad = join(dir, 'e.json');
   writeFileSync(bad, JSON.stringify({ ...J, faucets: { ...F, diamonds: { ...D, weekCard: { ...D.weekCard, rule: 'Every day with a win' } } } }));
