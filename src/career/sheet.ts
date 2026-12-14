@@ -29,7 +29,7 @@ export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[
 export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh.breaks !== 'alternate' ? sh.breaks : alt);
 // The ruling on a shot played from s, and the memo after it. by = the ruling without the sheet (judge, or judge as the
 // cue tricks change it: progress/tricks.ts rule).
-export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by = judge) {
+export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by: (s: State, r: Rec, push: boolean) => State = judge) {
   const n = by(s, r, push), me = s.turn, pot = r.pots.filter(p => p.id).at(-1), memo: Memo = { fouls: [...m.fouls], last: [...m.last] };
   memo.fouls[me] = n.foul ? m.fouls[me] + 1 : 0;
   if (pot) memo.last[me] = pot.pocket;

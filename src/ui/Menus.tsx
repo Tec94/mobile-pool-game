@@ -36,10 +36,10 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 
 
 // link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it; live = play a live match by its code;
-// playStage = play a Career stage by its id (src/career/stages.ts), or pick its match up;
+// playStage = play a Career stage by its id (src/career/stages.ts), at the spot picked on a Getting Weight stage, or pick its match up;
 // playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game;
 // stowChalk = the Shop opened a case: the Fresh Chalk it gave moves to the daily save; tab = the tab last on show (App.tsx), where Settings goes back to
-type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; playStage: (id: string) => void; screen: Screen; tab: Tab };
+type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; playStage: (id: string, spot?: number) => void; screen: Screen; tab: Tab };
 export function Menus(p: All) {
   const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
   if (screen === 'tour') return <Tournament {...p} />;

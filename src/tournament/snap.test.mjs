@@ -21,6 +21,11 @@ test('a snapshot fits only its own game, version and shape', () => {
     { ...s, ledger: { ...s.ledger, shots: { xp: null, coins: 0 } } }, { ...s, B: [...s.B, s.B[1]], ids: [...s.ids, 1] }])
     assert(!fits(bad, 8));
 });
+test('a snapshot keeps a rule sheet\'s memo beside the table (career/sheet.ts), or none', () => {
+  const s = JSON.parse(JSON.stringify(snapshot(8))), memo = { fouls: [1, 0], last: [3, -1] };
+  assert(fits({ ...s, memo }, 8)); assert.deepStrictEqual(JSON.parse(JSON.stringify({ ...s, memo })).memo, memo);
+  for (const bad of [{ fouls: [1], last: [3, -1] }, { fouls: [1, 'x'], last: [3, -1] }, { fouls: [1, 0] }, 7, null]) assert(!fits({ ...s, memo: bad }, 8), JSON.stringify(bad));
+});
 
 test('a match saved after a ruling goes on the same: the next AI move and its shot', () => {
   // Break, rule on it, save as Game does, read back; then the AI thinks and strikes from both copies.
