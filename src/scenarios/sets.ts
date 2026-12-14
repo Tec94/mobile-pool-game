@@ -1,0 +1,40 @@
+// The Career's set shots, apart from the scenarios: site/worker.js imports scenarios.ts (SCENARIOS), and these are no
+// part of the Worker.
+import { type Lesson, verdict } from '../learn/lessons.ts';
+import type { Ball } from '../physics/engine.ts';
+import type { ShotType } from '../progress/pay.ts';
+import type { Rec } from '../rules/rules.ts';
+
+// The Career's set shots (career/run.ts layouts): a stage's tables, one try each, the same every try. A scenario's fields,
+// with tol = half the aim window that makes it at its reference power with the stick it is played with, measured on the
+// engine by `npm run scenarios -- --stages` (scripts/make-scenarios.mjs), its ref power the one whose window is widest.
+// Off the Rail's banks are the bank lesson's table, three of its variants (learn/variants.ts) and the Banks pack's first
+// table (rail-4), judged as a Banks scenario (verdict, off a lit cushion). A gate shot
+// (Gates) has a gate [a, b] on the cloth: the cue ball goes through it and off a rail before it hits the 1 (setVerdict).
+export type SetShot = Lesson & { type?: ShotType; tol: number; gate?: [[number, number], [number, number]] };
+const BANK = { say: 'Bank the 1 off a lit cushion into the marked pocket.', how: 'Send the 1 into the cushion so it comes off at the same angle it went in, a little shorter at speed.', type: 'bank' as const };
+const GATE = { say: 'Through the gate, off the rail, and pot the 1.', how: 'Aim at the 1 as the rail mirrors it: through the gate, off the rail and into the 1.' };
+const set = (id: string, s: Omit<SetShot, 'id' | 'title'>): [string, SetShot] => [id, { id, title: id, ...s }];
+const tip0 = { x: 0, y: 0, elev: 0 };
+export const SET_SHOTS: Record<string, SetShot> = Object.fromEntries([
+  set('rail-1', { ...BANK, tol: 0.01500, cue: [0.657, 0.541], balls: [[1, 0.719, 0.336]], goal: { pot: 1, pocket: 5 }, ref: { ang: -1.26961, power: 1, tip: tip0 } }),
+  set('rail-2', { ...BANK, tol: 0.01023, cue: [0.7, 0.5176], balls: [[1, 0.76, 0.8176]], goal: { pot: 1, pocket: 4 }, ref: { ang: 1.39104, power: 0.65, tip: tip0 } }),
+  set('rail-3', { ...BANK, tol: 0.00579, cue: [1.583, 0.375], balls: [[1, 1.495, 0.857]], goal: { pot: 1, pocket: 4 }, ref: { ang: 1.73272, power: 0.75, tip: tip0 } }),
+  set('rail-4', { ...BANK, tol: 0.01066, cue: [0.415, 0.358], balls: [[1, 0.364, 0.53], [2, 1.801, 0.395]], goal: { pot: 1, pocket: 0 }, ref: { ang: 1.93855, power: 0.55, tip: tip0 } }),
+  set('rail-5', { ...BANK, tol: 0.00622, cue: [1.594, 0.668], balls: [[1, 1.474, 0.237]], goal: { pot: 1, pocket: 5 }, ref: { ang: 4.44060, power: 1, tip: tip0 } }),
+  set('gates-1', { ...GATE, tol: 0.01860, cue: [1.5, 0.35], balls: [[1, 1.117, 1.03]], goal: { pot: 1, pocket: 5 }, gate: [[1.528, 0.166], [1.375, 0.212]], ref: { ang: -1.82007, power: 0.4, tip: tip0 } }),
+  set('gates-2', { ...GATE, tol: 0.01798, cue: [0.7, 0.75], balls: [[1, 1.117, 0.09]], goal: { pot: 1, pocket: 4 }, gate: [[0.679, 0.944], [0.831, 0.895]], ref: { ang: 1.30323, power: 0.4, tip: tip0 } }),
+  set('gates-3', { ...GATE, tol: 0.00656, cue: [1, 0.3], balls: [[1, 0.15, 0.15]], goal: { pot: 1, pocket: 0 }, gate: [[0.739, 0.66], [0.883, 0.729]], ref: { ang: 1.97337, power: 0.45, tip: tip0 } }),
+  set('gates-4', { ...GATE, tol: 0.00543, cue: [0.5, 0.55], balls: [[1, 2.12, 1]], goal: { pot: 1, pocket: 3 }, gate: [[0.251, 0.509], [0.277, 0.667]], ref: { ang: 2.98596, power: 0.85, tip: tip0 } }),
+  set('gates-5', { ...GATE, tol: 0.00542, cue: [1.8, 0.55], balls: [[1, 0.12, 0.12]], goal: { pot: 1, pocket: 0 }, gate: [[2.016, 0.597], [1.991, 0.439]], ref: { ang: -0.15332, power: 0.85, tip: tip0 } }),
+  set('gates-6', { ...GATE, tol: 0.00462, cue: [0.6, 0.56], balls: [[1, 2, 0.95]], goal: { pot: 1, pocket: 3 }, gate: [[0.911, 0.35], [0.796, 0.239]], ref: { ang: -0.88179, power: 0.45, tip: tip0 } }),
+]);
+// Was a set shot made, and if not, what went wrong: the scenario's verdict (no scratch, the 1 first, the 1 in the marked
+// pocket, a bank off a lit cushion); a gate shot also wants the cue ball through its gate (cross = the gates it crossed
+// before its first hit: career/run.ts crossed) and off a rail before that hit (the rules' cush: the cue ball's are those
+// before its first hit). The one judge of the host (useCareerRun.ts), the measure and its test.
+export function setVerdict(s: SetShot, r: Rec & { cross?: number }, cue: Ball): { ok: boolean; say: string } {
+  const v = verdict(s, { ...r, kick: false, hit: null }, cue);
+  return !v.ok || !s.gate ? v : !r.cross ? { ok: false, say: 'The cue ball missed the gate before the 1.' }
+    : !r.cush.some(c => c[0] === 0) ? { ok: false, say: 'Off the rail before the 1.' } : v;
+}

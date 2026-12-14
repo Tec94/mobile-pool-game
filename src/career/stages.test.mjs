@@ -9,6 +9,7 @@ import { calm, mood } from './mood.ts';
 import { place, tried } from './progress.ts';
 import { stage, STAGES } from './stages.ts';
 import { TELLS, tellLine } from './tells.ts';
+import { SET_SHOTS } from '../scenarios/sets.ts';
 
 test('every defined stage is a stage of the economy, of the same type, under an id of its own', () => {
   assert.ok(STAGES.length >= 2);
@@ -40,7 +41,7 @@ test('stage() gives a defined stage its generated numbers; a stage not built yet
   const nine = stage('garage-9'), gate = CAREER.chapters[0].stages[8];
   assert.deepStrictEqual([nine.name, nine.play.foe.style, nine.n, nine.rating, nine.first], ['The Cousin', 'banker', 8, gate.rating, gate.first], 'The Cousin: Gus, a Banker, with stage 9\'s own numbers');
   assert.ok(nine.rating > one.rating, 'the gatekeeper is rated over the first match');
-  assert.deepStrictEqual([stage('garage-2'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
+  assert.deepStrictEqual([stage('garage-10'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
 });
 
 test('The Coaster: Sal, plain, a coaster who wakes at three balls up, with stage 5\'s own numbers', () => {
@@ -92,11 +93,43 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
   assert.deepStrictEqual([lp.type, lp.name, lp.play.kind, lp.play.table.rack, lp.play.lives, lp.play.targets], ['arcade', 'Lit Pocket', 'run', 6, 3, [12, 12, 15]]);
   for (const s of STAGES.filter(s => s.play.kind === 'run')) {
     const t = s.play.targets, st = stage(s.id);
-    assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
+    if (s.play.rule === 'lit') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
+    else if (s.play.rule === 'count') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
+    else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
     assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
   }
   const NONE = { stars: {}, fails: {}, out: [] }, a = tried(NONE, 'garage-4', 7, data.tryPay.pass);
   assert.deepStrictEqual([a.pay, a.drops], [data.tryPay.pass, [{ kind: 'diamonds', n: 3 * CAREER.star }, { kind: 'coins', n: 100 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'diamonds', n: 5 }]], 'three stars at once: their diamonds, then 100 coins, a Soft Case and 5 diamonds');
   const b = tried(NONE, 'garage-4', 0, data.tryPay.fail);
   assert.deepStrictEqual([b.pay, b.drops, b.career.fails], [data.tryPay.fail, [], { 'garage-4': 1 }], 'a failed try: the fail pay, nothing dropped, and one more fail');
+});
+
+test('Three-Ball: a tight rack of three to break, no lives, the count of shots under 7, 6 and 5', () => {
+  const st = stage('garage-2');
+  assert.deepStrictEqual([st.type, st.n, st.play.table, st.play.rule, st.play.lives, st.play.targets, st.first], ['solo', 1, { rack: 3, racked: true }, 'count', undefined, [7, 6, 5], CAREER.chapters[0].stages[1].first]);
+  assert.ok(st.line.includes('The break counts'), 'the line says the break counts');
+});
+
+test('On Loan: Dot, a gun; the player\'s side plays the Ironwood on loan, the sheet otherwise plain', () => {
+  const st = stage('garage-3');
+  assert.deepStrictEqual([st.type, st.n, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.race, st.play.star2], ['match', 2, 'Dot', 'gun', 'gun', 1, 'bank']);
+  assert.deepStrictEqual(st.play.sheet, { sides: [{ race: 1, cue: 'ironwood' }, { race: 1 }], breaks: 'alternate' }, 'race to 1 each, the break as ever: the loan is the one change');
+  assert.ok(st.line.endsWith('Tonight you play the Ironwood.'));
+});
+
+test('Off the Rail and Gates: set shots the same every try, their counts as stage data', () => {
+  const drill = stage('garage-6'), gates = stage('garage-8');
+  assert.deepStrictEqual([drill.type, drill.n, drill.play.rule, drill.play.cue, drill.play.table.layouts.length, drill.play.targets], ['drill', 5, 'drill', 'banker', 5, [3, 4, 5]], 'five banks on the Banker: 3, 4 and 5 of 5');
+  assert.deepStrictEqual([gates.type, gates.n, gates.play.rule, gates.play.lives, gates.play.table.layouts.length, gates.play.targets], ['arcade', 7, 'gate', undefined, 6, [4, 5, 6]], 'six gates, no lives: 4, 5 and 6 of 6');
+  for (const id of [...drill.play.table.layouts, ...gates.play.table.layouts]) assert.ok(SET_SHOTS[id], `${id}: a set shot`);
+  assert.ok(gates.play.table.layouts.every(id => SET_SHOTS[id].gate) && drill.play.table.layouts.every(id => SET_SHOTS[id].type === 'bank'), 'gates have gates; the drill banks');
+});
+
+test('stages 2, 3, 6 and 8: a first clear pays the generated first clear and the stars\' diamonds once; a replay neither', () => {
+  const NONE = { stars: {}, fails: {}, out: [] };
+  for (const id of ['garage-2', 'garage-3', 'garage-6', 'garage-8']) {
+    const st = stage(id), pay = st.tryPay?.pass ?? { xp: 50, coins: 20 }, a = tried(NONE, id, 7, pay), b = tried(a.career, id, 7, pay);
+    assert.deepStrictEqual(a.drops, [{ kind: 'diamonds', n: 3 * CAREER.star }, ...st.first], `${id}: three stars and the first clear`);
+    assert.deepStrictEqual([b.drops, b.first, b.replay], [[], false, true], `${id}: the same again pays no drop`);
+  }
 });

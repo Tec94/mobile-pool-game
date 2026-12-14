@@ -7,7 +7,11 @@ import { lessonTable, litCushions, newLessonRec, noteLesson, verdict } from '../
 import { potKind } from '../rules/rules.ts';
 import { NEW, PACKS, featCount, toLeave } from '../progress/profile.ts';
 import { stick } from '../progress/cues.ts';
+import { crossed } from '../career/run.ts';
+import { STAGES } from '../career/stages.ts';
+import { statsAt } from '../progress/levels.ts';
 import { clear, clearFeats, isOpen, par, pRef, readStars, SCENARIOS, starsFor, totalStars } from './scenarios.ts';
+import { SET_SHOTS, setVerdict } from './sets.ts';
 
 const kinds = []; // [scenario, what its pot was by what happened], for every shot played below that pots its ball
 const play = (s, ang) => {
@@ -99,5 +103,33 @@ console.log('scenarios: every reference shot clears');
   assert.deepStrictEqual(readStars('[1]'), {}, 'not an object');
   assert.deepStrictEqual(readStars('{"pots-1":3,"pots-2":9,"pots-3":0,"x":1,"pots-4":2.5}'), { 'pots-1': 3 }, 'known ids, bits 1 to 7');
   assert.strictEqual(totalStars({ a: 7, b: 1, c: 6 }), 6, 'star count');
+}
+{ // the Career's set shots, each on the stick it is played with (GameScreen.tsx): the stage's cue on loan at level 1 (Off
+  // the Rail's Banker), else the match stick (House Cue stats). Each reference makes its shot, and so does half its window
+  // either side (scripts/make-scenarios.mjs --stages measured them); every window is ±0.25° or wider.
+  const loaned = id => STAGES.find(st => st.play.kind === 'run' && st.play.table.layouts?.includes(id))?.play.cue;
+  const stickOf = id => (loaned(id) ? stick(loaned(id), false, statsAt(loaned(id), 1)) : stick('house', true));
+  // after = the gates crossed after the cue ball's first hit, which do not count
+  const made = (s, ang) => {
+    const { B, ids } = lessonTable(s), r = newLessonRec(), ev = [], cue = stickOf(s.id), gate = s.gate ? [{ t: 'gate', a: s.gate[0], b: s.gate[1] }] : []; let after = 0;
+    r.cross = 0;
+    strike(B[0], { ang, speed: s.ref.power * cue.maxSpeed, ...shotTip(s.ref.tip) }, cue);
+    for (let i = 0; i < 40000; i++) { ev.length = 0; const x = B[0].x, y = B[0].y, unhit = r.first < 0, mv = step(B, ev); if (B[0].on) { const n = crossed(gate, x, y, B[0].x, B[0].y); if (unhit) r.cross += n; else after += n; } noteLesson(r, ev, B, ids); if (!mv) break; }
+    return { ...setVerdict(s, r, B[0]), r, after };
+  };
+  for (const s of Object.values(SET_SHOTS)) {
+    assert(s.tol >= 0.25 * Math.PI / 180, `${s.id}: a window of ±${s.tol} rad, under ±0.25°`);
+    for (const d of [0, -0.5 * s.tol, 0.5 * s.tol]) assert(made(s, s.ref.ang + d).ok, `${s.id}: not made at ${d} rad off its reference`);
+  }
+  assert.deepStrictEqual(Object.values(SET_SHOTS).map(s => s.gate ? 'gate' : litCushions(s) ? 'bank' : '?').join(), 'bank,bank,bank,bank,bank,gate,gate,gate,gate,gate,gate', 'five banks off lit cushions, six gates');
+  // A gate's make: through its gate before the hit, off a rail before it, the 1 first and in the marked pocket, no scratch.
+  const g = SET_SHOTS['gates-1'], { r, ...ok } = made(g, g.ref.ang), cue = { x: 1, y: 1, on: true };
+  assert.deepStrictEqual(ok, { ok: true, say: 'That is the shot.', after: 0 });
+  assert.strictEqual(setVerdict(g, { ...r, pots: [{ id: 1, pocket: 2 }] }, cue).ok, false, 'the 1 in another pocket: no make');
+  assert.strictEqual(setVerdict(g, { ...r, cross: 0 }, cue).ok, false, 'not through the gate');
+  assert.strictEqual(setVerdict(g, { ...r, cush: r.cush.filter(c => c[0] !== 0) }, cue).ok, false, 'no rail before the hit');
+  assert.strictEqual(setVerdict(g, { ...r, pots: [...r.pots, { id: 0, pocket: 3 }] }, cue).ok, false, 'a scratch');
+  const late = made({ ...g, gate: [[1.028, 0.998], [1.08, 1.06]] }, g.ref.ang); // a gate on the cue ball's way after it hits the 1
+  assert.deepStrictEqual([late.ok, late.after > 0, late.r.cross], [false, true, 0], 'a gate crossed only after the hit does not count');
 }
 console.log('scenario stars, unlocks and pay: all checks passed');

@@ -13,8 +13,9 @@ import type { TellId } from './tells.ts';
 // mood = a reactive opponent's mood and its sizes (mood.ts), set on the AI bench (src/ai/mood.calib.mjs).
 export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: TellId; say: string }
 // A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank).
-// spots = a Getting Weight stage's three sheets (full spot, half spot, even): the spot picked is the star earned.
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank'; spots?: [Sheet, Sheet, Sheet] }
+// spots = a Getting Weight stage's three sheets (full spot, half spot, even): the spot picked is the star earned; sheet =
+// the rule sheet of a stage with one of its own (On Loan: the player's cue on loan).
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -25,15 +26,26 @@ export const STAGES: StageDef[] = [
   { id: 'garage-1', type: 'match', name: 'First Rack', line: '8-ball. Pot your seven, then the 8.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Benji', tell: 'plain', say: 'He leaves shots. Take them.' }, star2: 'bank' } },
   // Targets are first values, tuned in the content tickets (SPEC "Stage table").
+  { id: 'garage-2', type: 'solo', name: 'Three-Ball', line: 'Three balls, fewest shots. The break counts.', goals: ['7 shots', '6 shots', '5 shots'],
+    play: { kind: 'run', table: { rack: 3, racked: true }, rule: 'count', marks: [], targets: [7, 6, 5] } },
+  // A cue on loan (SPEC E1, open call 16): level 1, no play pieces, no pay bonus; never written to the player's cues.
+  { id: 'garage-3', type: 'match', name: 'On Loan', line: 'Dot shoots hard at everything. Leave her long. Tonight you play the Ironwood.', goals: GARAGE,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dot', style: 'gun', tell: 'gun', say: 'Leave her long.' }, star2: 'bank', sheet: { sides: [{ race: 1, cue: 'ironwood' }, { race: 1 }], breaks: 'alternate' } } },
   { id: 'garage-4', type: 'arcade', name: 'Lit Pocket', line: 'One pocket is lit. A pot there scores triple. The light moves after every pot.', goals: ['Reach 12', '12 and a life left', '15, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] } },
   { id: 'garage-5', type: 'match', name: 'The Coaster', line: 'Sal coasts until you\'re three balls up. Then he wakes.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Sal', mood: { id: 'coaster', lead: 3, under: -0.3, over: 0.5 }, tell: 'coaster', say: 'Go three up, then expect his best.' }, star2: 'bank' } },
+  // The drill: five set banks (sets.ts SET_SHOTS), the same every try, on Rafe's spare Banker with its bank sight.
+  { id: 'garage-6', type: 'drill', name: 'Off the Rail', line: 'Rafe\'s spare Banker. Five banks. Make three.', goals: ['3 of 5', '4 of 5', '5 of 5'],
+    play: { kind: 'run', table: { layouts: ['rail-1', 'rail-2', 'rail-3', 'rail-4', 'rail-5'] }, rule: 'drill', cue: 'banker', marks: [], targets: [3, 4, 5] } },
   // The spots are a race per side and who breaks, never balls off the table (SPEC D5, open call 2).
   { id: 'garage-7', type: 'weight', name: 'Getting Weight', line: 'Cole plays the Corner Bar. He needs two racks. You need one, and you break.',
     goals: ['Win with the full spot', 'Win with half the spot', 'Win even'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Cole', style: 'gun', tell: 'gun', say: 'Leave him long.' }, spots: [
       { sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }] } },
+  // Six set shots, each with its gate (sets.ts SET_SHOTS): no lives, a try is the six.
+  { id: 'garage-8', type: 'arcade', name: 'Gates', line: 'Through the gate, off the rail, into the pocket. Four of six.', goals: ['4 of 6', '5 of 6', '6 of 6'],
+    play: { kind: 'run', table: { layouts: ['gates-1', 'gates-2', 'gates-3', 'gates-4', 'gates-5', 'gates-6'] }, rule: 'gate', marks: [], targets: [4, 5, 6] } },
   // shortcut: a styled opponent plays at its listed rating with no bump (styles.ts bumpOf), so Gus may play a little under it; fit it on the style bench when stage 9 opens to players (#320).
   { id: 'garage-9', type: 'match', name: 'The Cousin', line: 'Gus banks when he doesn\'t need to.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Gus', style: 'banker', tell: 'banker', say: 'Take what he leaves.' }, star2: 'bank' } },
