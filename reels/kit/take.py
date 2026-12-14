@@ -181,7 +181,8 @@ def judder(take, tol=0.15, min_px=4.0):
     pic = track_white(take, sorted({k for m in mv for k in (m - 3, m - 2, m - 1, m, m + 1, m + 2)}))
     f0, _ = fit_path(take, pic); bad, mv = [], [k for k in pic if k > f0 + 1 and k - 1 in pic]
     pos = lambda k: take.m2w(*_path_q(take, '0', (k - f0) / take.fpt))
-    mv = [k for k in sorted(mv) if math.dist(pos(k - 1), pos(k)) > min_px]
+    hit = {round(e['f']) + d for e in take.events if e['t'] in ('bb', 'rail') and 0 in (e.get('a'), e.get('b')) for d in (0, 1)}
+    mv = [k for k in sorted(mv) if math.dist(pos(k - 1), pos(k)) > min_px and k not in hit]   # a contact turns the ball inside the frame: the step's length hangs on the sub-frame timing
     for k in mv:
         a, b = pic.get(k - 1), pic.get(k)
         if not (a and b): continue

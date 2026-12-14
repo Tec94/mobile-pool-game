@@ -535,7 +535,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 15 | Frame 0 | all of 3.1's checks | file, manifest, takes |
 | 16 | Dead air | still run <= 15 f before END, by content change (camera taken out, 3.4) | file, timeline |
 | 17 | Duplicate frame in motion | wherever the timeline advances the take and a ball moves > 1 px/f, consecutive output frames differ (>= 20 px changed); no take frame index repeats outside declared hit-stops; `kit check-take`: no duplicated frame inside motion in the take itself | file, timeline, takes |
-| 18 | Capture judder | per take, each frame's cue-ball displacement (the white disc nearest its path position) is within 15% of the engine path's for that frame, on frames where it moves > 4 px | takes, paths |
+| 18 | Capture judder | per take, each frame's cue-ball displacement (the white disc nearest its path position) is within 15% of the engine path's for that frame, on frames where it moves > 4 px (not on the frame of a cue-ball contact or the frame after: the ball turns inside the frame) | takes, paths |
 | 19 | Ball jump across cuts | whip <= 2.0 px, match <= 0.5 px, every ball, world px; diff spike <= 2.0x (px outside both frames' masks) | takes, file |
 | 20 | Cut causes | every cut is whip, match, beat or end and meets 3.2; no cut while a ball moves > 0.5 px/f | timeline |
 | 21 | Camera | overshoot <= max(1 px, 0.2%); within 2 px by start + 17; moves >= 17 f apart; framing limits; slab-band rule | timeline |

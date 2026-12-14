@@ -297,6 +297,19 @@ def test_18_judder(tmp_path):
     fails(Q.c18, types.SimpleNamespace(r=types.SimpleNamespace(takes={'j': Take(p)})))
 
 
+def test_18_judder_skips_the_contact_frame(tmp_path, monkeypatch):
+    """Pilot 1: on the frame of the cue ball's contact the step is 1.5 px off the path's (11.53 against 10.01): the ball
+    turns inside the frame, so the step length hangs on sub-frame timing. The contact frame and the one after are not judged."""
+    from reels.kit import take as T
+    p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110); tk = Take(p)
+    hit = round(next(e for e in tk.events if e['t'] == 'bb')['f']); real = T.track_white
+    def nudged(k):
+        def tw(take, ks): out = real(take, ks); out[k] = (out[k][0] + 4, out[k][1]) if k in out else out.get(k); return out
+        return tw
+    monkeypatch.setattr(T, 'track_white', nudged(hit)); bad, n = T.judder(tk); assert n and hit not in [b[0] for b in bad], bad
+    monkeypatch.setattr(T, 'track_white', nudged(hit - 3)); bad, _ = T.judder(tk); assert hit - 3 in [b[0] for b in bad], bad
+
+
 def test_19_ball_jump(base, synth):
     r = reel_of(synth); r.takes['t2'].side['spec']['balls']['0'][1] += 0.005; assert 'jump 3.0' in fails(Q.c19, Q.Ctx(r))
 
