@@ -265,6 +265,7 @@ def test_static_limits(synth):
     cap = lambda s: s.update(caps=[['b3', 'b3+4f', [['Six words on one caption line', 'w']]]])
     note = fails(Q.c23, Q.Ctx(full(synth, cap))); assert '6 words' in note and 'at rest 0 f' in note
     st, note = Q.c20(Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f100'])))); assert st == 'WARN' and 's2: aim hold' in note, note
+    assert 's2: strike 3 f before the camera settles' in fails(Q.c20, Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f88']))))   # R2-6: hold < 0
     assert 's3: shows take frames -' in fails(Q.c20, Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f63']))))   # A5: a window past its take
     r = full(synth, lambda s: None); r.N = r.END + 62; r.END = r.N - 200; assert 'end card' in fails(Q.c2, Q.Ctx(r))
 

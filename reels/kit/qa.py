@@ -483,7 +483,7 @@ def c20(c):
         hit = [e['t'] for ff, kk, e in tl.events(('bb', 'rail', 'pocket', 'strike')) if kk == k and f - CUT_AFTER_CONTACT <= ff < f]
         if hit and s.type != 'end': bad.append(f'{s.id}: cut f{f} within {CUT_AFTER_CONTACT} f after {hit}')
         if any(a * FPS < f < b * FPS for _, _, a, b in words): bad.append(f'{s.id}: cut f{f} inside a VO word')
-    bad += timeline_rules(c); warn = aim_holds(c)
+    early, warn = aim_holds(c); bad += timeline_rules(c) + early
     st = 'FAIL' if bad else ('WARN' if warn else 'PASS')
     return st, '; '.join(bad + warn) or ', '.join(f'{s.type} f{s.cut}' for s in tl.shots)
 
@@ -518,13 +518,15 @@ def timeline_rules(c):
 
 
 def aim_holds(c):
-    """3.3: >= 12 settled frames before each strike after the first (a WARN: the launch reel holds 4-11 f, CHANGES.md)"""
-    tl, out = c.tl, []
+    """3.3: >= 12 settled frames before each strike after the first. (bad, warn): a strike while the camera still moves
+    (hold < 0) fails; 0 to 11 f warns (the launch reel holds 4-11 f, CHANGES.md)"""
+    tl, bad, warn = c.tl, [], []
     for k, s in enumerate(tl.shots[1:], 1):
         st = tl.frame('strike', k); mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[3] != 'match' and m[0] < st]   # a match cut's move is hidden by the cut
         hold = st - max([s.start] + mv)
-        if hold < AIM_HOLD: out.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
-    return out
+        if hold < 0: bad.append(f'{s.id}: strike {-hold:.0f} f before the camera settles')
+        elif hold < AIM_HOLD: warn.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
+    return bad, warn
 
 
 def c21(c):
