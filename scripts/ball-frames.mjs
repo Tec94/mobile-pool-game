@@ -20,7 +20,7 @@ import { C, CLOTHS, CREAM, RARITY } from '../src/theme.ts';
 import { CASE, CASES, MARKS, open, piece, points, ringed, shown, shut, TABS, VENUES } from '../src/ui/loot/marks.ts';
 import { STAR, TICK, TYPE_MARKS } from '../src/ui/careerPaths.ts';
 import { STAGES } from '../src/career/stages.ts';
-import { lay, start } from '../src/career/run.ts';
+import { lay, start, step } from '../src/career/run.ts';
 
 const require = createRequire(import.meta.url);
 const out = process.argv[2] || 'ball-frames';
@@ -147,6 +147,10 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   for (const land of [true, false]) strip(`stage-felt-${land ? 'land' : 'port'}`, { B: ft, ids: ft.map((_, i) => i), shots: [], n: 1, land, marks: { stage: hf.marks } });
   // Hazard Balls' table as a try lays it, its hazards grey, both ways up, and the slate and blue cloth
   const hz = STAGES.find(s => s.id === 'hall-8').play, ht = [ball(P.L / 4, mid), ...lay(hz.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))], grey = hz.marks.map(m => m.id);
+  // Six for Six's table two shots in: two balls down, their pockets closed (step's own marks)
+  const sx = STAGES.find(s => s.id === 'club-4').play, sxr = [[{ id: 1, pocket: 0 }], [{ id: 2, pocket: 4 }]].reduce((r, pots, i) => step(sx, r, { first: 1, pots, off: [] }, [{ on: true }, ...Array.from({ length: 6 }, (_, k) => ({ on: k > i }))]), start(sx, 1));
+  const st6 = [ball(P.L / 4, mid), ...lay(sx.table.rack, 1, P.L, P.W, P.R).map(([x, y], i) => ({ ...ball(x, y), on: i > 1 }))];
+  for (const land of [true, false]) strip(`stage-six-${land ? 'land' : 'port'}`, { B: st6, ids: st6.map((_, i) => i), shots: [], n: 1, land, marks: { stage: sxr.marks } });
   for (const land of [true, false]) for (const cloth of [0, 1]) if (land || !cloth) strip(`stage-hazard-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { B: ht, ids: ht.map((_, i) => i), shots: [], n: 1, land, cloth, grey, marks: { hand: 'any' } }); }
 // the lit cushions of a bank table, with its marked pocket, as the app draws a lesson: the bank lesson both ways up, a Banks scenario on each cloth
 for (const [name, l, cloth] of [['bank-lesson', LESSONS.find(l => l.id === 'bank'), 0], ['bank-banks-7', SCENARIOS.find(s => s.id === 'banks-7'), 0], ['bank-banks-7-blue', SCENARIOS.find(s => s.id === 'banks-7'), 1]])

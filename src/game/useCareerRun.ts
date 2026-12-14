@@ -10,7 +10,7 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, end, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step, worth } from '../career/run';
+import { bank, end, fewer, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -63,21 +63,24 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // set shots gives the next one's table, to go on in place of this one.
   const shot = (rec: Rec & { cross?: number; touch?: number[] }, t: Table): Table | undefined => {
     const was = cur.current, set = sets && SET_SHOTS[sets[layoutAt(play, was)]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
-    const r = step(play, was, { ...rec, made: v?.ok, call: t.rules.call }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
+    const r = step(play, was, { ...rec, made: v?.ok, call: t.rules.call }, t.B), off = fewer(play) && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
     const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
     const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
     setRolling(false);
     if (r === was) return; // over already (the Result key while it rolled): finished once, by end()
     if (v) setSay(play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : v.say);
     else {
-      if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball: a ball off the table is spotted again (run.ts step: a foul)
+      if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball, Six for Six: a ball off the table is spotted again (run.ts step: a foul)
       if (hand) handCue(t.B, 'any');
       t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on), call: -1 }; // High Run: the next shot is called again
       const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
       const cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // the lives the shot cost (none past the last)
+      const into = rec.pots.flatMap(p => (p.id ? [p.pocket] : [])), shut = into.some(k => was.marks.some(m => m.t === 'pocket' && m.closed && m.pocket === k)); // Six for Six
       const hz = greys(was.marks, rec); // Hazard Balls: the words come from the record, as the cost the lives left can cut short
       const words: Partial<Record<typeof play.rule, string>> = {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
+        six: shut ? 'A ball went in a closed pocket. The try is over.' : new Set(into).size < into.length ? 'Two balls went in one pocket. The try is over.'
+          : [got > 1 && 'Foul: two on the count. Ball in hand.', into.length && (into.length > 1 ? `${into.length} pockets closed.` : 'A pocket closed.')].filter(Boolean).join(' '),
         ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.',
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
         high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
@@ -93,7 +96,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // What the HUD shows (StageHud.tsx): Hot Felt's doubled next pot, Bank the Run's run, the plate's line under the name,
   // the score's word, the lives (none: no chip), and the shots chip: the shots played, or for a count and set shots the
   // shots left, for One Shot the tables to solve, for The Ghost the racks to play.
-  const n = sets?.length ?? 0, first = play.targets[0], count = play.rule === 'count', one = play.rule === 'oneshot', racks = play.rule === 'ghost' ? Math.max(1, play.table.racks! - now.rack!) : 0;
+  const n = sets?.length ?? 0, first = play.targets[0], count = fewer(play), one = play.rule === 'oneshot', racks = play.rule === 'ghost' ? Math.max(1, play.table.racks! - now.rack!) : 0;
   const hud = {
     flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? worth(now.streak) : undefined,
     sub: count ? `${first} shots or fewer` : play.rule === 'high' ? `A run of ${first}` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,

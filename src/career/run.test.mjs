@@ -394,3 +394,38 @@ test('High Run: stars by the score alone (career.stars.meaning.solo), the misses
   assert.deepStrictEqual([5, 6, 8, 10].map(n => runStars(HIGH, best(n))), [0, 1, 3, 7], 'a run of 6 passes, 8 and 10 the stars, with every miss spent');
   assert.deepStrictEqual(best(7), best(7));
 });
+
+// Six for Six (arcade, a count: fewer is better): six balls, one in each pocket. A pocket closes once a ball goes in;
+// a ball into a closed pocket, or two into one pocket on one shot, fails the try. Twelve shots; a foul counts two.
+const SIX = { kind: 'run', table: { rack: 6 }, rule: 'six', marks: [], targets: [12, 11, 8] };
+const six = on => [{ on: true }, ...Array.from({ length: 6 }, (_, i) => ({ on: i < on }))];
+// shots = each shot's pots as [id, pocket]; the balls go down in id order.
+const sixes = shots => { let down = 0; return shots.reduce((r, p) => { down += p.filter(([id]) => id).length; return step(SIX, r, { first: 1, pots: p.map(([id, pocket]) => ({ id, pocket })), off: [] }, six(6 - down)); }, start(SIX, 1)); };
+const shutOf = r => r.marks.filter(m => m.t === 'pocket' && m.closed).map(m => m.pocket).sort();
+test('Six for Six: a pocket closes once a ball goes in it; one in each of the six clears it, a shot a ball', () => {
+  const two = sixes([[[1, 0]], [], [[2, 3]]]);
+  assert.deepStrictEqual([two.score, shutOf(two), two.done], [3, [0, 3], null], 'three shots, two pockets closed');
+  const all = sixes([0, 1, 2, 3, 4, 5].map(k => [[k + 1, k]]));
+  assert.deepStrictEqual([all.done, all.score, runStars(SIX, all)], ['pass', 6, 7], 'six shots, six pockets: all three stars');
+  const two1 = sixes([[[1, 0], [2, 1]]]);
+  assert.deepStrictEqual([shutOf(two1), two1.done], [[0, 1], null], 'two balls in two open pockets on one shot: both close');
+});
+
+test('Six for Six: a ball into a closed pocket, or two into one pocket on one shot, fails the try', () => {
+  assert.strictEqual(sixes([[[1, 0]], [[2, 0]]]).done, 'fail', 'the second ball into the closed pocket');
+  assert.strictEqual(sixes([[[1, 0], [2, 0]]]).done, 'fail', 'two into one open pocket on one shot');
+  assert.strictEqual(sixes([[[1, 0]], [[2, 0], [0, 1]]]).done, 'fail', 'a ball into a closed pocket on a scratch: a fail all the same');
+});
+
+test('Six for Six: a scratch costs a shot more; twelve shots and a ball left fail; no Result key', () => {
+  const s = sixes([[[1, 0], [0, 4]]]);
+  assert.deepStrictEqual([s.score, s.shots, shutOf(s)], [2, 1, [0]], 'a scratch: two on the count, and the ball it potted still closes its pocket');
+  assert.deepStrictEqual([sixes(Array(12).fill([])).done, sixes(Array(11).fill([])).done], ['fail', null], 'out of shots with balls left: a fail; one shot left: it goes on');
+  const late = sixes([...Array(6).fill([]), ...[0, 1, 2, 3, 4, 5].map(k => [[k + 1, k]])]);
+  assert.deepStrictEqual([late.done, late.score, runStars(SIX, late)], ['pass', 12, 1], 'cleared on the twelfth: the pass alone');
+  const bits = n => runStars(SIX, sixes([...Array(n - 6).fill([]), ...[0, 1, 2, 3, 4, 5].map(k => [[k + 1, k]])]));
+  assert.deepStrictEqual([11, 9, 8].map(bits), [3, 3, 7], 'a shot left: star 2; in 8: star 3');
+  const mid = sixes([[[1, 0]]]);
+  assert.deepStrictEqual(sixes([[[1, 0]], [], [[2, 5]]]), sixes([[[1, 0]], [], [[2, 5]]]), 'the same shots: the same run');
+  assert.strictEqual(end(SIX, mid), mid, 'fewer is better: never ended early by the Result key');
+});

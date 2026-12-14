@@ -18,7 +18,7 @@ export type Mark =
 // one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
 // better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand), 'felt' = Hot Felt (its
 // rings in marks), 'bank' = Bank the Run (the streak is the run, banked by bank()), 'hazard' = Hazard Balls (its grey ball
-// marks; a ball's id is its place in the rack), 'high' = High Run (each shot called: Shot call; the score is the longest
+// marks; a ball's id is its place in the rack), 'six' = Six for Six (a count; a pocket closes with its ball), 'high' = High Run (each shot called: Shot call; the score is the longest
 // run of called pots, its lives the misses), 'gate' = Gates, 'drill' = a drill, 'oneshot' = One Shot (each set shot
 // retried free until made) (SPEC "Stage types and their engines"): a set shot's make is its verdict (sets.ts setVerdict, a
 // gate's through its gate and off a rail first, One Shot's its count potted); marks = the stage's own (closed pockets); targets = the
@@ -26,7 +26,7 @@ export type Mark =
 // without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
 // says which table: a rack, or set shots.
 export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
-  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
+  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high' | 'six'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
 // racks over, brk = the next shot breaks a new rack. Hot Felt: double = the next shot that pots scores double.
 export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean }
@@ -45,8 +45,9 @@ function rand(s: number): [number, number] {
 }
 export const litAt = (marks: Mark[]) => marks.flatMap(m => (m.t === 'pocket' && m.lit ? [m.pocket] : []))[0] ?? -1;
 // The light goes to another pocket that is not closed, drawn by the generator.
+const closed = (marks: Mark[]) => marks.flatMap(m => (m.t === 'pocket' && m.closed ? [m.pocket] : []));
 function light(marks: Mark[], rng: number): [Mark[], number] {
-  const was = litAt(marks), shut = marks.flatMap(m => (m.t === 'pocket' && m.closed ? [m.pocket] : []));
+  const was = litAt(marks), shut = closed(marks);
   const open = Array.from({ length: POCKETS }, (_, k) => k).filter(k => k !== was && !shut.includes(k)), [r, next] = rand(rng);
   return [[...marks.filter(m => !(m.t === 'pocket' && m.lit)), { t: 'pocket', pocket: open[Math.floor(r * open.length)], lit: true }], next];
 }
@@ -90,6 +91,11 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     const score = Math.max(run.score, streak);
     return { ...run, score, lives, streak, shots: run.shots + 1, done: lives <= 0 || clear ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
+  if (play.rule === 'six') { // Six for Six: a count, as Three-Ball's; each ball potted (a foul's too) closes its pocket, and one into a closed pocket, or two into one, fails the try
+    const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), into = rec.pots.flatMap(p => (p.id ? [p.pocket] : [])), shut = closed(run.marks);
+    const bad = into.some((k, i) => shut.includes(k) || into.indexOf(k) !== i), marks = [...run.marks, ...[...new Set(into)].map(pocket => ({ t: 'pocket' as const, pocket, closed: true }))];
+    return { ...run, score, marks, shots: run.shots + 1, done: bad ? 'fail' : clear && !off ? (score <= play.targets[0] ? 'pass' : 'fail') : score >= play.targets[0] ? 'fail' : null };
+  }
   if (play.rule === 'count') { // an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
     return { ...run, score, shots: run.shots + 1, done: clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
@@ -120,7 +126,9 @@ export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }
 // The Result key: a run at its first target can end there, a pass. Never a count: fewer is better, so a count at or over
 // its target has not passed (step ends it when the rack is cleared or the count is up).
 // Bank the Run's run is banked first: the try ends, so nothing is left to risk.
-export const end = (play: RunPlay, run: Run): Run => { const r = play.rule === 'bank' ? bank(run) : run; return !r.done && play.rule !== 'count' && r.score >= play.targets[0] ? { ...r, done: 'pass' } : run; };
+export const end = (play: RunPlay, run: Run): Run => { const r = play.rule === 'bank' ? bank(run) : run; return !r.done && !fewer(play) && r.score >= play.targets[0] ? { ...r, done: 'pass' } : run; };
+// A count (Three-Ball, Six for Six): the score is the shots, fewer better.
+export const fewer = (play: RunPlay) => play.rule === 'count' || play.rule === 'six';
 // Bank the Run's Bank key (between shots: the host's): the run moves into the score, where no miss can take it. A run of
 // k pots is worth 1 + 2 + ... + k (worth), so the longer the run the more each pot adds, and the more a miss loses.
 export const bank = (run: Run): Run => (run.done || !run.streak ? run : { ...run, score: run.score + worth(run.streak), streak: 0 });
@@ -132,7 +140,7 @@ export const layoutAt = (play: RunPlay, run: Run) => (play.rule === 'oneshot' ? 
 // third with no life lost. A stage without lives asks only the score, and so does High Run (.solo: its misses are lives); a count (.solo) wants it at the target or under;
 // One Shot's third, each layout solved on its first try: a shot a layout.
 export const runStars = (play: RunPlay, run: Run) => {
-  const [, two, three] = play.targets, at = (t: number) => (play.rule === 'count' ? run.score <= t : run.score >= t), lives = play.rule === 'high' ? 0 : play.lives ?? 0;
+  const [, two, three] = play.targets, at = (t: number) => (fewer(play) ? run.score <= t : run.score >= t), lives = play.rule === 'high' ? 0 : play.lives ?? 0;
   return run.done !== 'pass' ? 0 : 1 | (at(two) && (!lives || run.lives > 0) ? 2 : 0) | (at(three) && (!lives || run.lives === lives) && (play.rule !== 'oneshot' || run.shots === run.score) ? 4 : 0);
 };
 // A racked stage's balls, laid by the try's seed on an L x W table of balls of radius R: n spots at least 4 radii apart

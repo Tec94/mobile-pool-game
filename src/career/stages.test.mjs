@@ -105,7 +105,7 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
   for (const s of STAGES.filter(s => s.play.kind === 'run')) {
     const t = s.play.targets, st = stage(s.id);
     if (s.play.rule === 'lit') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
-    else if (s.play.rule === 'count') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
+    else if (s.play.rule === 'count' || s.play.rule === 'six') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
     else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
     else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
     else if (s.play.rule === 'hazard') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack - s.play.marks.length, `${s.id}: the targets climb, and the balls not grey reach them`);
@@ -203,4 +203,9 @@ test('High Run: chapter 3\'s solo, fifteen balls laid by the seed, three misses,
   const st = stage('club-2');
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 2, 1, 'high', { rack: 15 }, 3, [6, 8, 10]]);
   assert.ok(/call/i.test(st.line) && /miss/.test(st.line), 'the line says each shot is called, and what a miss costs');
+});
+
+test('Six for Six: chapter 3\'s arcade, six balls laid by the seed, no lives, a count of twelve shots', () => {
+  const st = stage('club-4');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 2, 3, 'six', { rack: 6 }, undefined, [12, 11, 8]]);
 });
