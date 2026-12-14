@@ -92,7 +92,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 3 }}>
-          <Txt style={styles.label}>Chapter reward</Txt>
+          <Txt style={parts.label}>Chapter reward</Txt>
           <Drops drops={ch.reward} />
         </View>
       </View>
@@ -139,7 +139,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         <View style={styles.head}>
           <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
           <View style={{ flex: 1 }}>
-            <Txt style={styles.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>
+            <Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>
             <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.name}>{def?.name ?? `Stage ${n + 1}`}</Txt>
           </View>
           <Stars n={starCount(bits)} size={12} />
@@ -150,7 +150,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
             <LoanSlot id={loan} w={slotW} row={land} />
           </> : <>
-            <View style={styles.who}>
+            <View style={parts.who}>
               <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
               <RunTable play={rp} w={tight ? 92 : 112} />
             </View>
@@ -164,17 +164,17 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </> : def && foe && tell ? <>
           <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
-          <View style={styles.card}>
+          <View style={parts.card}>
             <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} />
             {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan in landscape both lines for its slot; show them when the panel gets room */}
             {!spots && !(loan && land) && <>
-              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
-              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{foe.say}</Txt>
             </>}
           </View>
           {loan && <LoanSlot id={loan} w={slotW} row={land} />}
           {spots ? <View style={{ gap: 4 }}>
-            <Txt style={styles.label}>Pick your spot</Txt>
+            <Txt style={parts.label}>Pick your spot</Txt>
             <View style={styles.spots} accessibilityRole="radiogroup" accessibilityLabel="Spot">
               {spots.map((sh, i) => {
                 const on = i === chosen, got = !!(bits >> i & 1); // got = won at this spot: its star bit (full 1, half 2, even 4)
@@ -187,11 +187,11 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
                 );
               })}
             </View>
-            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{spotWords(spots[chosen], foe.name)}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{spotWords(spots[chosen], foe.name)}</Txt>
           </View> : <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />}
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         <View style={styles.first}>
-          <Txt style={styles.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
+          <Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
           <Drops drops={firstOf(c, n)} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
         </View>
       </>}
@@ -226,7 +226,6 @@ const styles = StyleSheet.create({
   small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
   pane: { flex: 1, padding: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
   nodes: { flexDirection: 'row', alignItems: 'flex-start' },
   link: { flex: 1, height: 3, backgroundColor: C.chalk },
   ring: { padding: 2, borderWidth: 2 },
@@ -237,9 +236,6 @@ const styles = StyleSheet.create({
   gate: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 38, paddingHorizontal: 14 },
   gateText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
   type: { width: 34, height: 34, borderRadius: 17, backgroundColor: DONE[0], alignItems: 'center', justifyContent: 'center' },
-  card: { gap: 2 },
-  who: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
-  tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
   keys: { flexDirection: 'row', gap: 8 },
   dev: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, gap: 6, marginLeft: 6 }, // every stage's chip, on as many rows as it takes: the coins and diamonds stay on screen
