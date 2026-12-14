@@ -196,7 +196,7 @@ function Root({ full }: { full: boolean }) {
     const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };
     if (profileDamaged() || !saveDaily(now)) return { ...c, saved: false };
     // the daily table played the player's own cue; today's table pays its diamonds with it (income.ts dailyPay)
-    const k = dayKey(new Date()), gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best, streak(now.stars, k).best));
+    const k = dayKey(new Date()), gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best));
     if (!gained.saved) { if (!saveDaily(daily)) setDaily(now); return { ...c, saved: false }; }
     setDaily(now);
     return { ...c, saved: true, gained };

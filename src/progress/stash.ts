@@ -19,9 +19,9 @@ import type { Live } from '../tournament/bracket.ts';
 // a case gave, owed to the daily save (progress.ts moveChalk). The day marks (faucets.clock, day keys of daily.ts, '' =
 // never): lastDay = the first win's, matchDay = the day's case's, buyDay = of softBought, the Soft Cases bought that day.
 // Income's marks (income.ts): winDays = the days with a first win, for the week card; dailyDay = the last day today's Daily
-// Table paid diamonds; a mode's paid-up-to count, -1 until it first pays (then a save from before it starts at what it
-// had done): bestStreak = the Daily Table streak, starsPaid = scenario stars, lessonsPaid = lessons, featsPaid = full
-// feats, medalsPaid = per cup the best medal (0 to 3).
+// Table paid diamonds, dailyRun = the days in a row up to it that did; a mode's paid-up-to count, -1 until it first pays
+// (then a save from before it starts at what it had done): bestStreak = the best dailyRun paid for, starsPaid = scenario
+// stars, lessonsPaid = lessons, featsPaid = full feats, medalsPaid = per cup the best medal (0 to 3).
 // career: the Career (src/career/progress.ts): stars = per stage id its star bits, 1 to 7, always with bit 1, the pass; fails =
 // the failed tries of a stage since its last pass; out = the stages sat out and not yet cleared; live = the stage match
 // in play (src/game/useCareerMatch.ts), saved at every strike as a cup match is.
@@ -32,7 +32,7 @@ export interface Stash {
   diamonds: number; paid: number; levels: Partial<Record<CueId, number>>; pieces: Partial<Record<CueId, number>>;
   wild: number[]; meter: Partial<Record<CueId, number>>; moved: Partial<Record<CueId, number>>; movedXp: Partial<Record<CueId, number>>; notice: boolean; wait: boolean; rank: number; rankNet: number;
   cases: Cases; chalk: number; lastDay: string; matchDay: string; buyDay: string; softBought: number; career: Career;
-  winDays: number; dailyDay: string; bestStreak: number; starsPaid: number; lessonsPaid: number; featsPaid: number; medalsPaid: number[]; [later: string]: unknown;
+  winDays: number; dailyDay: string; dailyRun: number; bestStreak: number; starsPaid: number; lessonsPaid: number; featsPaid: number; medalsPaid: number[]; [later: string]: unknown;
 }
 
 const whole = (v: unknown, lo: number, hi: number, none: number) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.trunc(v as number))) || 0 : none);
@@ -100,6 +100,7 @@ export function readStash(text: string | null): Stash {
     career: readCareer(o.career),
     winDays: count(o.winDays),
     dailyDay: day(o.dailyDay),
+    dailyRun: count(o.dailyRun),
     bestStreak: whole(o.bestStreak, -1, 1e9, -1),
     starsPaid: whole(o.starsPaid, -1, 1e9, -1),
     lessonsPaid: whole(o.lessonsPaid, -1, 1e9, -1),

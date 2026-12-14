@@ -3,6 +3,7 @@
 // so nothing pays twice. A mode's mark starts at -1 (stash.ts): a save from before it starts at what it had already
 // done, so the modes pay nothing back (SPEC open call 11). Pure: the callers read the clock and the saves.
 import { dropWords } from '../career/progress.ts';
+import { addDays } from '../daily/daily.ts';
 import { due } from './cases.ts';
 import { FAUCETS } from './economy.ts';
 import type { CaseId, Drop } from './loot.ts';
@@ -39,12 +40,15 @@ export function firstWin(s: Stash, today: string): Income {
   const winDays = s.winDays + 1;
   return { drops: [{ kind: 'coins', n: FAUCETS.firstWin.coins }, ...diamonds(FAUCETS.firstWin.diamonds), ...(winDays % FAUCETS.weekCard.days ? [] : held(FAUCETS.weekCard.cases))], mark: { lastDay: today, winDays } };
 }
-// A Daily Table clear of `day`: diamonds for today's table only, its first clear, on its own day mark (dailyDay), and the
-// streak's each time floor(best / every) passes the mark (bestStreak). before, now = the best streak before and after the clear.
-export function dailyPay(s: Stash, day: string, today: string, first: boolean, before: number, now: number): Income {
+// A Daily Table clear of `day`: diamonds for today's table only, its first clear, on its own day mark (dailyDay). The
+// streak is the run of those clears (dailyRun: one more when the last was yesterday, else 1), so past days filled in
+// later never count; it pays each time floor(run / every) passes the best run paid (bestStreak). best = the star map's
+// best streak before the clear: an unset mark starts there, so an old streak pays nothing back.
+export function dailyPay(s: Stash, day: string, today: string, first: boolean, best: number): Income {
   if (!first || day !== today || !due(s.dailyDay, today)) return NONE;
-  const r = passed(s.bestStreak, before, now, FAUCETS.dailyStreak.every);
-  return { drops: diamonds(FAUCETS.dailyFirst + r.n * FAUCETS.dailyStreak.diamonds), mark: { dailyDay: today, bestStreak: r.to } };
+  const run = s.dailyDay === addDays(today, -1) ? s.dailyRun + 1 : 1, m = s.bestStreak < 0 ? best : s.bestStreak, every = FAUCETS.dailyStreak.every;
+  const n = Math.max(0, Math.floor(run / every) - Math.floor(m / every));
+  return { drops: diamonds(FAUCETS.dailyFirst + n * FAUCETS.dailyStreak.diamonds), mark: { dailyDay: today, dailyRun: run, bestStreak: Math.max(m, run) } };
 }
 // Scenario stars, all scenarios together, from before to now: every `every` stars its diamonds and cases.
 export function starsPay(s: Stash, before: number, now: number): Income {

@@ -25,15 +25,20 @@ test('the first win of the day: 1,000 coins and 3 diamonds once a day by its own
   eq([cases(firstWin(S({ winDays: 13 }), '2026-12-14').drops), cases(firstWin(S({ winDays: 7 }), '2026-12-14').drops)], [[['tour', 1]], []], 'the 14th again, not the 8th');
 });
 
-test('the Daily Table: today\'s first clear pays 3 diamonds by its own day mark; the streak pays 15 each time floor(best / 7) rises', () => {
-  const t = '2026-12-14', d = dailyPay(S({ bestStreak: 3 }), t, t, true, 3, 4);
-  eq([d.drops, d.mark], [[{ kind: 'diamonds', n: 3 }], { dailyDay: t, bestStreak: 4 }], 'today\'s first clear');
-  eq([dailyPay(S(), '2026-12-13', t, true, 3, 4), dailyPay(S(), t, t, false, 3, 3), dailyPay(S({ dailyDay: t }), t, t, true, 3, 4), dailyPay(S({ dailyDay: t }), '2026-12-12', '2026-12-12', true, 3, 4)], [NONE, NONE, NONE, NONE],
+test('the Daily Table: today\'s first clear pays 3 diamonds by its own day mark; the run of today-clears pays 15 each time floor(run / 7) passes the best paid', async () => {
+  const { addDays } = await import('../daily/daily.ts'), t = '2026-12-14';
+  // clears today's table on each of n days from `from`, the marks saved between; gives the stash and the streak's diamonds
+  const days = (s, from, n, best = 0) => { let got = 0; for (let i = 0; i < n; i++) { const d = addDays(from, i), p = dailyPay(s, d, d, true, best); got += sum(p.drops, 'diamonds') - (p.drops.length ? 3 : 0); s = { ...s, ...p.mark }; } return { s, got }; };
+  const d = dailyPay(S({ bestStreak: 3 }), t, t, true, 3);
+  eq([d.drops, d.mark], [[{ kind: 'diamonds', n: 3 }], { dailyDay: t, dailyRun: 1, bestStreak: 3 }], 'today\'s first clear');
+  eq([dailyPay(S(), '2026-12-13', t, true, 3), dailyPay(S(), t, t, false, 3), dailyPay(S({ dailyDay: t }), t, t, true, 3), dailyPay(S({ dailyDay: t }), '2026-12-12', '2026-12-12', true, 3)], [NONE, NONE, NONE, NONE],
     'a past day\'s table, a clear that is not the first, a day paid already, the device day set back: no diamonds');
-  eq(sum(dailyPay(S({ bestStreak: 6 }), t, t, true, 6, 7).drops, 'diamonds'), 18, 'best 7: the streak too');
-  eq(sum(dailyPay(S({ bestStreak: 9 }), t, t, true, 3, 4).drops, 'diamonds'), 3, 'a streak built again after a break pays only past the old best');
-  eq(sum(dailyPay(S({ bestStreak: 13 }), t, t, true, 13, 14).drops, 'diamonds'), 18, 'best 14: again');
-  eq([sum(dailyPay(S(), t, t, true, 6, 7).drops, 'diamonds'), dailyPay(S(), t, t, true, 20, 20).mark.bestStreak], [18, 20], 'an old save: its mark starts at the best it had, so 7 pays when reached now, and 20 had before pays nothing');
+  eq(days(S({ bestStreak: 0 }), t, 7).got, 15, '7 today-clears in a row: the streak\'s 15');
+  eq([...Array(97)].map((_, i) => dailyPay(S({ bestStreak: 0 }), addDays(t, -i - 1), t, true, 98)), Array(97).fill(NONE), '97 past days back-filled: nothing');
+  eq(sum(dailyPay(S({ bestStreak: 0, dailyDay: addDays(t, -1), dailyRun: 1 }), t, t, true, 98).drops, 'diamonds'), 3, 'and today after them counts the run of today-clears (2), not the back-filled best');
+  const broke = S({ bestStreak: 9, dailyRun: 9, dailyDay: addDays(t, -2) });
+  eq([days(broke, t, 13).got, days(broke, t, 13).s.dailyRun, days(broke, t, 14).got], [0, 13, 15], 'a break starts the run at 1 again: it pays only when it passes the old best\'s 7s');
+  eq([days(S(), t, 7, 20).got, days(S(), t, 1, 20).s.bestStreak, days(S(), t, 21, 20).got], [0, 20, 15], 'an old save: the mark starts at the best it had, so its 20 pays nothing back and a run of 21 pays');
 });
 
 test('scenario stars: 4 diamonds and a Soft Case each 12; lessons: 1 diamond each and a case at 1, 5 and 15', () => {

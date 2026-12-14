@@ -7,7 +7,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 const NONE = { levels: {}, pieces: {}, wild: [0, 0, 0, 0], meter: {}, moved: {}, movedXp: {}, notice: false, wait: false, rank: 1, rankNet: 0, // a new stash's cue state and quick-match rank
   cases: { seed: null, opened: { soft: 0, hard: 0, tour: 0 }, held: { soft: [], hard: [], tour: [] }, dry: 0 }, chalk: 0, lastDay: '', matchDay: '', buyDay: '', softBought: 0, // its cases and day marks
-  winDays: 0, dailyDay: '', bestStreak: -1, starsPaid: -1, lessonsPaid: -1, featsPaid: -1, medalsPaid: [-1, -1, -1, -1], // income's marks: a mode's at -1 until it first pays
+  winDays: 0, dailyDay: '', dailyRun: 0, bestStreak: -1, starsPaid: -1, lessonsPaid: -1, featsPaid: -1, medalsPaid: [-1, -1, -1, -1], // income's marks: a mode's at -1 until it first pays
   career: { stars: {}, fails: {}, out: [] } }; // its Career
 eq(readStash(JSON.stringify({ diamonds: 35, paid: 8 })), { diamonds: 35, paid: 8, ...NONE }, 'a saved stash reads back');
 for (const t of [null, '', '{oops', 'null', '7', '[1]', '"x"']) eq(readStash(t), { diamonds: 0, paid: 1, ...NONE }, `no stash or a damaged one (${t}): a new one, no diamonds, and level 1 needs none paid`);
@@ -45,9 +45,9 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   ok('readStash: cases, chalk owed and the day marks, one line each');
 }
 { // income's marks (income.ts): each read one line, a mode's -1 (not started) when missing or bad, so an old save starts at what it had done
-  const at = o => readStash(JSON.stringify(o)), good = { winDays: 13, dailyDay: '2026-12-10', bestStreak: 9, starsPaid: 40, lessonsPaid: 0, featsPaid: 3, medalsPaid: [3, -1, 1, 0] };
+  const at = o => readStash(JSON.stringify(o)), good = { winDays: 13, dailyDay: '2026-12-10', dailyRun: 4, bestStreak: 9, starsPaid: 40, lessonsPaid: 0, featsPaid: 3, medalsPaid: [3, -1, 1, 0] };
   eq(at(good), { diamonds: 0, paid: 1, ...NONE, ...good }, 'saved marks read back');
-  eq([at({ winDays: -1 }).winDays, at({ dailyDay: '2026-13-01' }).dailyDay, at({ bestStreak: -7 }).bestStreak, at({ starsPaid: 'x' }).starsPaid, at({ lessonsPaid: 2.5 }).lessonsPaid, at({ featsPaid: null }).featsPaid], [0, '', -1, -1, 2, -1], 'a bad mark: none, or not started');
+  eq([at({ winDays: -1 }).winDays, at({ dailyDay: '2026-13-01' }).dailyDay, at({ dailyRun: -2 }).dailyRun, at({ bestStreak: -7 }).bestStreak, at({ starsPaid: 'x' }).starsPaid, at({ lessonsPaid: 2.5 }).lessonsPaid, at({ featsPaid: null }).featsPaid], [0, '', 0, -1, -1, 2, -1], 'a bad mark: none, or not started');
   eq([at({ medalsPaid: [4, -3, 'x'] }).medalsPaid, at({ medalsPaid: 3 }).medalsPaid], [[3, -1, -1, -1], [-1, -1, -1, -1]], 'a medal per cup, -1 to 3');
   ok('readStash: income\'s marks, one line each');
 }
