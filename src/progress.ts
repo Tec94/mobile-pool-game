@@ -35,6 +35,9 @@ function boot() {
 }
 export const profile = () => (boot(), me!);
 export const stash = () => (boot(), bag!);
+// A fresh player, for the web's first-run match (App.tsx intro): no XP yet and no Career try saved (a match in play, a
+// failed try, a stage sat out or passed), so a relaunch in the middle of a stage goes to Play's Resume.
+export const firstRun = () => { const k = stash().career; return profile().xp === 0 && !k.live && !k.out.length && !Object.keys(k.fails).length && !Object.keys(k.stars).length; };
 // A pull wrote new files (src/account/sync.ts): the next read loads them.
 export const reloadProfile = () => { me = null; bag = null; };
 // Which save files are damaged. Either one holds back every save of play (keep), so the Home alert's "play saves
@@ -48,9 +51,10 @@ export function keep(p: Profile) { if (profileDamaged() || !saveProfile(p)) retu
 const keepStash = (s: Stash) => { if (profileDamaged() || !saveStash(s)) return false; bag = s; return true; };
 // The player chose to start again over a damaged save: a new profile or stash is saved over each damaged one, and a good
 // one is not touched. A file stays damaged until its new one is saved, so a failed Start again keeps the Home alert.
+// The new stash's paid mark starts at the kept profile's level: the lost stash paid those levels' diamonds (levelPay).
 export function resetProfile() {
-  const was = damagedSaves();
-  if (was.stash && saveStash(bag!)) bagHurt = false;
+  const was = damagedSaves(), fresh = { ...bag!, paid: payLevel(me!.xp) };
+  if (was.stash && saveStash(fresh)) { bag = fresh; bagHurt = false; }
   if (was.profile && saveProfile(me!)) damaged = false;
   move();
   return !damaged && !bagHurt;
