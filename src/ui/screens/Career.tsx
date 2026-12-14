@@ -7,11 +7,11 @@ import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
 import { token } from '../../career/boss';
 import { calm, meter } from '../../career/mood';
-import { chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, stageOpen } from '../../career/progress';
+import { canSitOut, chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
-import { stash } from '../../progress';
+import { careerOut, stash } from '../../progress';
 import { type CueId, CUES } from '../../progress/cues';
 import { CAREER } from '../../progress/economy';
 import { lay, litAt, racked, type RunPlay, start } from '../../career/run';
@@ -92,14 +92,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const row = (from: number) => (
     <View style={styles.nodes}>
       {[0, 1, 2, 3, 4].map(j => {
-        const i = from + j, s = ch.stages[i], b = k.stars[idOf(c, i)] ?? 0, done = !!(b & 1), now = !done && open && stageOpen(k, c, i), box = s.first.find(d => d.kind === 'case');
+        const i = from + j, s = ch.stages[i], b = k.stars[idOf(c, i)] ?? 0, sat = !(b & 1) && k.out.includes(idOf(c, i)), done = !!(b & 1) || sat, now = !done && open && stageOpen(k, c, i), box = s.first.find(d => d.kind === 'case');
         return (
           <View key={i} style={[styles.nodes, j > 0 && { flex: 1 }]}>
             {j > 0 && <View style={[styles.link, { marginTop: node / 2 + 2, opacity: done || now ? 0.5 : 0.15 }]} />}
             <View style={{ alignItems: 'center', gap: 3 }}>
               <View style={[styles.ring, { borderRadius: s.type === 'boss' ? 9 : node, borderColor: i === n ? C.chalk : 'transparent' }]}>
                 <Slab paint={now ? CREAM : done ? DONE : SHUT} lip={3} radius={s.type === 'boss' ? 6 : node / 2} onPress={() => setAt({ c, n: i })} hitSlop={4}
-                  accessibilityLabel={`Stage ${i + 1}, ${s.type}, ${done ? `${starCount(b)} of 3 stars` : now ? 'open' : 'locked'}`} accessibilityState={{ selected: i === n }}
+                  accessibilityLabel={`Stage ${i + 1}, ${s.type}, ${sat ? 'sat out, no stars' : done ? `${starCount(b)} of 3 stars` : now ? 'open' : 'locked'}`} accessibilityState={{ selected: i === n }}
                   style={{ width: node, height: node + 3 }} face={styles.center}>
                   <View style={{ opacity: done || now ? 1 : 0.4 }}><TypeMark type={s.type} size={Math.round(node * 0.5)} color={now ? C.ink : C.chalk} /></View>
                 </Slab>
@@ -145,6 +145,10 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
   const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
   const loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // a cue on loan's slot, across the panel
+  // The second key beside Play (SPEC E4): sit the stage out, no stars, after its count of failed tries; only where Play is
+  // the plain key (not Resume, not another stage's match first). Saved, the map moves on to the next stage.
+  // shortcut: a save that fails does nothing and says nothing, as Play's; show a line if players report a dead key.
+  const sit = !paid && can && !!def && payable(bag) && !first && !live && canSitOut(k, id);
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
@@ -152,7 +156,9 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
     : first ? { label: `Resume stage ${first.n + 1} first`, sub: first.c === c ? undefined : CAREER.chapters[first.c].name, onPress: () => setAt({ c: first.c, n: first.n }) }
-    : { label, sub: rp ? undefined : `${mp?.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, chosen) };
+    // an uneven race beside the sit key on a row under 230 wide (667x375) is left to the spot line above: no room for both keys' text
+    : { label, sub: rp ? undefined : `${mp?.game}-ball${races[0] === races[1] ? ` · Race to ${races[0]}` : sit && slotW < 230 ? '' : ` · Race to ${races.join(' – ')}`}`, onPress: () => playStage(id, chosen) };
+  const sitOut = () => { if (careerOut(id)) setAt(next(stash().career) ?? at); };
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight || land ? 6 : 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393 */}
       {!open ? <>
@@ -244,7 +250,12 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </View>
       </>}
       <View style={{ flex: 1 }} />
-      <Cta {...cta} />
+      <View style={styles.keys}>{/* one row, so the panel is no taller at 852x393 */}
+        {sit && <Slab paint={DONE} lip={3} radius={4} onPress={sitOut} accessibilityLabel="Sit one out, no stars" style={{ flex: 1 }} face={styles.sit}>
+          <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.sitText}>{'Sit\u00a0one\u00a0out\u00a0· no\u00a0stars'}</Txt>{/* no-break spaces: it wraps after the dot only */}
+        </Slab>}
+        <View style={{ flex: 1.25 }}><Cta {...cta} /></View>
+      </View>
     </Slab>
   );
   // Dev builds only: every defined stage, played at once, whatever is open.
@@ -334,6 +345,9 @@ const styles = StyleSheet.create({
   pip: { width: 6, height: 11, borderRadius: 1, backgroundColor: C.chalk },
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
+  keys: { flexDirection: 'row', gap: 8 },
+  sit: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  sitText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, textAlign: 'center' },
   key: { width: 62 }, // the boss card's row labels, in a column
   token: { paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
   tokenText: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.ink },

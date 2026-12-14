@@ -31,10 +31,14 @@ export function turn(m: number[], wx: number, wy: number, wz: number, dt: number
   }
 }
 
+// ms of play one advance() runs while the AI's turn is skipped (#323, useGameLoop.ts): an engine step is 1 ms whatever
+// the chunk, so the table comes to rest as it does frame by frame. The loop runs chunks until its time for the frame is
+// spent, so a short chunk keeps a slow phone's frame short.
+export const SKIP = 50;
+const ev: Ev[] = [];
 // Run the table for ms of play (1 step = 1 ms) while run is true, turn the balls and start the effects the engine's
 // events call for. Returns whether balls are still travelling; effects in look.fx can outlive that by a few frames.
 // seen gets each step's events (the rules keep a record of the shot from them).
-const ev: Ev[] = [];
 export function advance(B: Ball[], look: Look, ms: number, run: boolean, seen?: (ev: Ev[]) => void): boolean {
   const { pre, last, fx } = look;
   for (let i = 0; i < B.length; i++) { last[2 * i] = B[i].x; last[2 * i + 1] = B[i].y; }

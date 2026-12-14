@@ -14,7 +14,7 @@ import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
 import { end, type RunPlay, runStars, start } from './run.ts';
 import { plain, won } from './sheet.ts';
-import type { MatchPlay, Stage, StageDef } from './stages.ts';
+import type { MatchPlay, StageDef } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
 export const idOf = (c: number, n: number) => `${CAREER.chapters[c].id}-${n + 1}`;
@@ -32,6 +32,14 @@ export const chapterOpen = (k: Career, c: number) => gateStars(k, c) >= CAREER.c
 // Passed = cleared (bit 1), or sat out (career.sitOut): the next stage opens either way.
 const passed = (k: Career, id: string) => !!((k.stars[id] ?? 0) & 1) || k.out.includes(id);
 export const stageOpen = (k: Career, c: number, n: number) => chapterOpen(k, c) && ids(c).slice(0, n).every(id => passed(k, id));
+// A stage can be sat out (career.sitOut, SPEC E4): open, not passed, after its count of failed tries, a boss only when the rule lets it.
+export function canSitOut(k: Career, id: string) {
+  const at = place(id);
+  return !!at && stageOpen(k, at.c, at.n) && !passed(k, id) && (k.fails[id] ?? 0) >= CAREER.sitOut.fails && (CAREER.sitOut.boss || CAREER.chapters[at.c].stages[at.n].type !== 'boss');
+}
+// The Career after stage id is sat out: on the out list, so it counts as passed for the order (passed). No star bit and
+// no pay: its first clear waits for a real pass (tried takes it off the list then). k as it was when it cannot be.
+export const satOut = (k: Career, id: string): Career => (canSitOut(k, id) ? { ...k, out: [...k.out, id] } : k);
 // The next stage to play: the first one not passed, in order. null = none: all are passed, or its chapter waits for stars.
 export function next(k: Career): { c: number; n: number } | null {
   for (const c of CAREER.chapters.keys()) { const n = ids(c).findIndex(id => !passed(k, id)); if (n >= 0) return chapterOpen(k, c) ? { c, n } : null; }
@@ -115,14 +123,6 @@ export function dropWords(d: Drop, sign = '') {
 // (career.replayPay) on one row, else the match's own rows from its settled pay r. won = the try passed.
 export const payLines = (p: { replay: boolean; paid: Pay }, won: boolean, r: Settled) => (p.replay ? { rows: [{ label: 'Replay pay', ...p.paid }], total: p.paid }
   : { rows: [{ label: won ? 'Match win' : 'Match', ...r.match }, { label: 'Shots', ...r.shots }, ...(r.cue ? [{ label: 'Cue level', ...r.cue }] : [])], total: r.total });
-// What the try gave beside its pay, as plain rows (the drops row comes with #314): each new star's diamonds, and the
-// first clear (with a boss, the chapter reward). None when the try was not saved.
-export function tryNotes(p: { saved: boolean; stars: number; first: boolean }, st: Pick<Stage, 'c' | 'first' | 'reward'>) {
-  if (!p.saved) return [];
-  const clear = p.first ? [...st.first, ...(st.reward ? CAREER.chapters[st.c].reward : [])].map(d => dropWords(d, '+')).join(', ') : '';
-  return [p.stars && `${p.stars > 1 ? `${p.stars} new stars` : 'A new star'}: ${dropWords({ kind: 'diamonds', n: p.stars * CAREER.star }, '+')}`, clear && `First clear: ${clear}`].filter((t): t is string => !!t);
-}
-
 // A match stage's bits (career.stars.meaning.match): the win; the win with the stage's themed goal; the win by the
 // margin: in a race to 1, the opponent's balls left on the table, in a longer race the racks ahead.
 export const matchStars = (race: number, r: { won: boolean; goal: boolean; left: number; ahead: number }) =>

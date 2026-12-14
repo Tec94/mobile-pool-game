@@ -6,7 +6,7 @@ import { cancelAnimation, Easing, useAnimatedReaction, useDerivedValue, useFrame
 import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { type Ball, type Cue, P, type Shot } from '../physics/engine';
-import { advance, drawBalls, makeKit } from '../render/balls';
+import { advance, drawBalls, makeKit, SKIP } from '../render/balls';
 import { drawMarks, SETTLE } from '../render/marks';
 import { drawBank } from '../render/bank';
 import { frameOf, newPace, nextFrame, type Pace, refresh, type Slot, spent } from '../render/pace';
@@ -53,9 +53,10 @@ export interface LoopCtx {
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
   tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S?: Scenario; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
   run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void }>;
+  fast?: RefObject<boolean>; // Skip (#323): the AI's shots run to rest in SKIP chunks, muted, and only the table at rest is drawn
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, fast }: LoopCtx) {
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
@@ -162,12 +163,16 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         const first = !p;
         if (!p) p = pace.current = newPace(frameOf(seen.value[4]));
         if (!on) { on = true; clearTimeout(timer); live.current.setActive(true); }
-        for (let n = 0, ms; n < 4 && busy() && (ms = nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
+        // quick = a skipped AI shot: the same engine steps (1 ms each) in SKIP chunks, so it rests where it would have; chunks
+        // run until 12 ms of this turn are spent (one at least), then the frame yields, so Pause still answers.
+        const quick = !!fast?.current && !!rec && bot(), from = performance.now();
+        for (let n = 0, ms; (quick ? !n || performance.now() - from < 12 : n < 4) && busy() && (ms = quick ? SKIP : nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
           const t0 = performance.now(), hits: Hit[] = []; let k = 0;
-          if (rec && rec !== heard.current) { heard.current = rec; sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
+          if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
           moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) for (const e of ev) if (e.t === 'bb' && !ids[e.a]) ((rec as Rec & { touch?: number[] }).touch ??= []).push(ids[e.b!]); });
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
+          if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
@@ -175,6 +180,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           const cost = performance.now() - t0; spent(p, cost); made.current[0]++; made.current[1] += cost;
         }
         if (!busy()) pace.current = null; // the last frame stays on screen: a shot struck before the next turn starts its frames again
+        if (quick && !busy()) paint(false);
       } else if (rec) { // the shot is over: when its last frame is on screen, the rules say what it was
         if (!queue.value.length && L) { table.current.rec = null; ended.current(rec as LessonRec); }
         else if (!queue.value.length && run) { table.current.rec = null; run.current.step(rec as Rec); }

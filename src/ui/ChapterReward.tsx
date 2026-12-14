@@ -1,7 +1,7 @@
 // The reward screen of a boss's first clear (SPEC "Stars, gates, rewards", prototype shot 18): the chapter reward, which
 // the try's pay gave (progress.ts careerDone), then the Tour Case it gave, opened here as the Shop opens one (openCase).
 // Both go through newCues: a cue its pieces complete is unlocked and shows as the cue. One opaque sheet, as the results are (MatchHud.tsx Results).
-// shortcut: plain rows of words; play the loot kit's ChestOpen and drop tiles here once they are wired (#314).
+// shortcut: plain rows of words; the Shop's ChestOpen and drop tiles (#313) are wired but new motion here, so they come with chapter 1 end to end (#324).
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { dropWords } from '../career/progress';
