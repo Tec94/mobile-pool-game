@@ -316,6 +316,7 @@ class Marks:
             if st: alpha *= 1 - (1 - STRUCK_OP) * E_OUT(clamp01((f - st[0]['t0']) / STRUCK_DIM))
             if m.get('answer_at') is not None and f >= m['answer_at']: col = BLUE
             if m.get('dim_at') is not None and f >= m['dim_at']: alpha *= 1 - (1 - STRUCK_OP) * E_OUT(clamp01((f - m['dim_at']) / STRUCK_DIM))
+            if m.get('trap_at') is not None and f >= m['trap_at']: col, alpha = RED, m.get('op', 1.0)   # the trap's letter, red at its trouble
         elif ty == 'strike':
             w = self.by_id[m['word']]; x, y = P(w['xy']); half = (font('hand', w.get('size', 129)).getlength(w['text']) / 2 + 30) * s
             ang = math.radians(-11); dx, dy = math.cos(ang) * half, math.sin(ang) * half

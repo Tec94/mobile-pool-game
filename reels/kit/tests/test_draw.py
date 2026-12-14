@@ -130,3 +130,21 @@ def test_countdown_size_and_place():
     assert cap_width([['3', 'w']], 150) > 2 * cap_width([['3', 'w']])
     x = expand({'stem': 'q', 'template': 'quiz', 'params': {'countdown_at': [720, 1340], 'countdown_size': 150}})
     assert [c[3] for c in x['caps']] == [{'tick': True, 'at': [720, 1340], 'size': 150}] * 3
+
+
+def test_trap_letter_turns_red(monkeypatch):
+    """Pilot 1 review: the trap's letter left at b16 and the trap was hard to read. With trap_at the letter dims on the
+    answer pot like the other wrong options, then comes back red at full opacity on the trap's trouble frame."""
+    from reels.kit.templates import expand
+    from reels.kit.tokens import RED
+    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)
+    m = {'type': 'letter', 'text': 'B', 't0': 0, 't1': 99, 'xy': (540, 900), 'dim_at': 10, 'trap_at': 40}
+    def px(f):
+        out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, f, WIDE_C, []); return out[out.max(2) > 1].max(0)
+    lit, dim, red = px(5), px(30), px(45)
+    assert dim.max() < 0.7 * lit.max() and np.abs(red - np.array(RED, np.float32)).max() < 3 and red[0] > red[2] + 60
+    opts = [{'type': 'letter', 'text': L, 'at': {'ball': b}} for L, b in (('A', 2), ('B', 3), ('C', 1))]
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {'options': opts, 'answer': {'take': 'A', 'ball': 1, 'option': 2, 'h': 'C.'},
+                                                            'trap': {'take': 'T', 'event': 'bb:8', 'beat': 18, 'h': 'B clips the 8.', 'option': 1,
+                                                                     'tease': 'Picked B?', 'tease_sub': 'It looks straight…'}}})
+    b = x['marks'][1]; assert (b['t1'], b['trap_at'], b['dim_at']) == ('b24', 'T.bb:8', 'A.pocket:1') and x['marks'][0]['t1'] == 'b16'

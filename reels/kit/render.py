@@ -63,7 +63,7 @@ class Reel:
             m['xy'] = (p[0] + v[0] / l * 130, p[1] + v[1] / l * 130)
         elif ty in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'): m['xy'] = tl.pt(m['at'], k)
         elif ty != 'strike': raise ValueError(f'mark type {ty}')
-        for key in ('answer_at', 'dim_at'):
+        for key in ('answer_at', 'dim_at', 'trap_at'):
             if key in m: m[key] = round(tl.frame(m[key]))
         return m
 

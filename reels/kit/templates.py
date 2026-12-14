@@ -86,9 +86,11 @@ def quiz(p, stem):
     if p['count']: slab.append({'at': 'b21', 'in': 'swap', 'face': {'kind': 'trap', 'h': t['h'], 'sub': p['count'], 'sub_style': 'count'}})
     marks = []
     for j, m in enumerate(p['options']):
-        m = dict(m, t0=m.get('t0', 'f0'), t1=m.get('t1', 'b16'))
+        trap = j == t.get('option')                              # the trap's letter stays up to END and turns red on its trouble
+        m = dict(m, t0=m.get('t0', 'f0'), t1=m.get('t1', f'b{END}' if trap else 'b16'))
         if j == a['option']: m['answer_at'] = f'A.pocket:{a["ball"]}'
         else: m['dim_at'] = f'A.pocket:{a["ball"]}'
+        if trap: m['trap_at'] = f'T.{t["event"]}'
         marks.append(m)
     cd = {'tick': True, 'at': p['countdown_at'], 'size': p['countdown_size']}   # place it in clear felt, away from numbered balls
     caps = [[f'b{5 + j}', f'b{6 + j}', [[str(3 - j), 'w']], cd] for j in range(3)] if p['countdown'] else []

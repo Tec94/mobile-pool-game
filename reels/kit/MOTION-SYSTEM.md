@@ -475,7 +475,7 @@ VO on (3-4 lines). Music `quiz-tick_4`, nominal 100 BPM (18 f/beat). Takes: A (t
 |---|---|
 | `series` | `call` (1-ball yellow) or `spin` (2-ball blue); others from `SERIES` work unchanged |
 | `options` | 3, all plausible; the right letter rotates across episodes; one tempting wrong answer with a filmed, typical failure |
-| `answer`, `trap` | take names + the events that carry Pa and the trouble frame |
+| `answer`, `trap` | take names + the events that carry Pa and the trouble frame; `trap.option` = the trap's option: its letter stays up to END and turns red at full opacity on the trouble frame (`trap_at` on a letter mark) |
 | `count` | the engine count line and its `CHECKS.md` source |
 | `countdown` | on (3 beats). Off = Q3 shrinks to 1 beat. |
 | `badge` | the series faces' disc: default `?` on a cue disc, since the series ball (the 1 for CALL IT) can be the answer ball; `null` = the series ball. The answer face shows the answer option's letter on its disc. |
