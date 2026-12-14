@@ -21,6 +21,8 @@ export interface Sheet {
 // The sheet's memo: each side's fouls in a row, and the pocket of each side's last pot (-1 = none yet).
 export interface Memo { fouls: [number, number]; last: [number, number] }
 export const fresh = (): Memo => ({ fouls: [0, 0], last: [-1, -1] });
+// A saved memo (tournament/snap.ts) if it is well formed, else a fresh one.
+export const memoOf = (x: any): Memo => ([x?.fouls, x?.last].every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) ? x : fresh());
 // A match as every match was before the sheet: both sides race to race, and the break alternates.
 export const plain = (race: number): Sheet => ({ sides: [{ race }, { race }], breaks: 'alternate' });
 // The side that won the match with this score (racks won, the player's first): the one at its own race. -1 = none yet.

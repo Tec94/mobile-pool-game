@@ -41,7 +41,7 @@ import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
 import { theirsLeft } from '../career/progress';
-import { breakOf, fresh as newMemo, ruled } from '../career/sheet';
+import { breakOf, fresh as newMemo, memoOf, ruled } from '../career/sheet';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
@@ -159,7 +159,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // A tournament match is saved at every strike (with the shot, so a relaunch plays the same shot again) and ruling.
   // The sheet's memo, saved with the table, new with each rack (three fouls and the last pocket count within a rack).
   // shortcut: a ruling the Hindsight takes back stays in the memo; no rule reads the memo yet (#318), so rule on the shot kept when one does.
-  const memo = useRef(snap0?.memo ?? newMemo());
+  const memo = useRef(memoOf(snap0?.memo));
   const snap = (shot?: Shot) => {
     if (!tour) return;
     const t = table.current, B = t.B.map(b => ({ ...b }));

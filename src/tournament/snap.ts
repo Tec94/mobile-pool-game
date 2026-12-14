@@ -7,10 +7,10 @@ import type { Ball, Shot } from '../physics/engine.ts';
 import type { State } from '../rules/rules.ts';
 import type { Ledger } from '../progress/pay.ts';
 import type { Safeties } from '../ai/turn.ts';
-import type { Memo } from '../career/sheet.ts';
 
-export interface Snap { v: 1; B: Ball[]; ids: number[]; rules: State; push: boolean; ledger: Ledger; safe: Safeties; seed: number; cue: CueId; stats: { power: number; spin: number; aim: number }; shot?: Shot; memo?: Memo }
+export interface Snap { v: 1; B: Ball[]; ids: number[]; rules: State; push: boolean; ledger: Ledger; safe: Safeties; seed: number; cue: CueId; stats: { power: number; spin: number; aim: number }; shot?: Shot; memo?: unknown } // memo: read through career/sheet.ts memoOf
 // A snapshot from another app version, or of another game, may not fit: then the match starts a fresh rack at its saved score.
+// The memo is not checked here: a bad one costs only the memo (memoOf), not the table.
 export function fits(t: unknown, game: 8 | 9): t is Snap {
   const s = t as Snap, num = (x: unknown) => Number.isFinite(x), all = (o: any, ks: string[]) => !!o && ks.every((k) => num(o[k]));
   return !!s && s.v === 1 && Array.isArray(s.B) && Array.isArray(s.ids) && s.ids.length === (game === 8 ? 16 : 10) && s.B.length === s.ids.length
@@ -18,5 +18,4 @@ export function fits(t: unknown, game: 8 | 9): t is Snap {
     && s.rules?.game === game && typeof s.rules.phase === 'string' && Array.isArray(s.rules.balls) && typeof s.push === 'boolean'
     && all(s.ledger?.shots, ['xp', 'coins']) && all(s.ledger, ['run', 'fouls', 'own']) && all(s.safe, ['row', 'rack']) && num(s.seed) && !!CUES[s.cue]
     && all(s.stats, ['power', 'spin', 'aim']) && (s.shot === undefined || all(s.shot, ['ang', 'speed', 'a', 'b'])) // a shot in flight is struck again
-    && (s.memo === undefined || [s.memo?.fouls, s.memo?.last].every((p) => Array.isArray(p) && p.length === 2 && p.every(num)));
 }

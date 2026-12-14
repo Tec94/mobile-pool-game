@@ -6,6 +6,7 @@ import { step, strike } from '../physics/engine.ts';
 import { judge, newRec, record } from '../rules/rules.ts';
 import { think } from '../ai/turn.ts';
 import { fits } from './snap.ts';
+import { fresh, memoOf } from '../career/sheet.ts';
 import { snapshot } from './fixtures.mjs';
 
 const play = (s) => { const B = s.B.map((b) => ({ ...b })); strike(B[0], s.shot); for (let k = 0; k < 60000 && step(B); k++); return B; };
@@ -21,10 +22,12 @@ test('a snapshot fits only its own game, version and shape', () => {
     { ...s, ledger: { ...s.ledger, shots: { xp: null, coins: 0 } } }, { ...s, B: [...s.B, s.B[1]], ids: [...s.ids, 1] }])
     assert(!fits(bad, 8));
 });
-test('a snapshot keeps a rule sheet\'s memo beside the table (career/sheet.ts), or none', () => {
+test('a snapshot keeps a rule sheet\'s memo beside the table (career/sheet.ts); a bad memo costs only the memo', () => {
   const s = JSON.parse(JSON.stringify(snapshot(8))), memo = { fouls: [1, 0], last: [3, -1] };
-  assert(fits({ ...s, memo }, 8)); assert.deepStrictEqual(JSON.parse(JSON.stringify({ ...s, memo })).memo, memo);
-  for (const bad of [{ fouls: [1], last: [3, -1] }, { fouls: [1, 'x'], last: [3, -1] }, { fouls: [1, 0] }, 7, null]) assert(!fits({ ...s, memo: bad }, 8), JSON.stringify(bad));
+  assert(fits({ ...s, memo }, 8)); assert.deepStrictEqual(memoOf(JSON.parse(JSON.stringify({ ...s, memo })).memo), memo);
+  for (const bad of [{ fouls: [1], last: [3, -1] }, { fouls: [1, 'x'], last: [3, -1] }, { fouls: [1, 0] }, 7, null, undefined]) {
+    assert(fits({ ...s, memo: bad }, 8), JSON.stringify(bad)); assert.deepStrictEqual(memoOf(bad), fresh(), JSON.stringify(bad));
+  }
 });
 
 test('a match saved after a ruling goes on the same: the next AI move and its shot', () => {
