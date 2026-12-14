@@ -7,6 +7,7 @@ import { CUE, P, rack, strike } from '../src/physics/engine.ts';
 import { advance, drawBalls, makeKit, newLook } from '../src/render/balls.ts';
 import { drawCue, drawDial, drawRail, shotLayout } from '../src/render/cue.ts';
 import { drawMarks } from '../src/render/marks.ts';
+import { FROM } from '../src/career/from.ts';
 import { drawBank } from '../src/render/bank.ts';
 import { LESSONS, lessonTable, litCushions } from '../src/learn/lessons.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
@@ -141,6 +142,12 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   // Gates' first set shot (sets.ts SET_SHOTS): its gate on the cloth and its marked pocket, both ways up
   const g = SET_SHOTS['gates-1'], gt = lessonTable(g);
   for (const land of [true, false]) strip(`stage-gate-${land ? 'land' : 'port'}`, { ...gt, shots: [], n: 1, land, marks: { call: g.goal.pocket, stage: [{ t: 'gate', a: g.gate[0], b: g.gate[1] }] } }); }
+// last pocket (career/sheet.ts lastMarks): each side's 8 pocket ring in its colour, both in one pocket, with a call asked
+// and then made; then Closing Time's set start (career/from.ts) with the player's ring on pocket 0, whole window, both ways up
+{ const T = () => ({ B: [ball(0.5, 0.35), ball(0.25, 0.2)], ids: [0, 8], shots: [], n: 1, w: 0.9, h: 0.75, at: [0.3, 0.2] }), both = [{ t: 'pocket', pocket: 0, side: 0 }, { t: 'pocket', pocket: 0, side: 1 }];
+  strip('stage-last-pocket', { ...T(), marks: { ask: true, stage: both } }); strip('stage-last-pocket-call', { ...T(), marks: { ask: true, call: 0, stage: both } });
+  const t = FROM['closing-time'];
+  for (const land of [true, false]) strip(`stage-closing-time-${land ? 'land' : 'port'}`, { B: t.B.map(b => ({ ...b })), ids: t.ids, shots: [], n: 1, land, marks: { stage: [{ t: 'pocket', pocket: 0, side: 0 }] } }); }
 // the lit cushions of a bank table, with its marked pocket, as the app draws a lesson: the bank lesson both ways up, a Banks scenario on each cloth
 for (const [name, l, cloth] of [['bank-lesson', LESSONS.find(l => l.id === 'bank'), 0], ['bank-banks-7', SCENARIOS.find(s => s.id === 'banks-7'), 0], ['bank-banks-7-blue', SCENARIOS.find(s => s.id === 'banks-7'), 1]])
   for (const land of [true, false]) { if (cloth && !land) continue; const { B, ids } = lessonTable(l); strip(`${name}-${land ? 'land' : 'port'}`, { B, ids, shots: [], n: 1, land, cloth, marks: { call: l.goal.pocket }, bank: litCushions(l) }); }

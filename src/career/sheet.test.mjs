@@ -3,7 +3,12 @@ import assert from 'node:assert';
 import { register } from 'node:module';
 import test from 'node:test';
 import { judge, newGame, newRec } from '../rules/rules.ts';
-import { bankOf, breakOf, fresh, plain, ruled, won } from './sheet.ts';
+import { readStash } from '../progress/stash.ts';
+import { snapshot } from '../tournament/fixtures.mjs';
+import { fits } from '../tournament/snap.ts';
+import { picked } from './progress.ts';
+import { bankOf, breakOf, fresh, lastMarks, memoOf, plain, ruled, won } from './sheet.ts';
+import { stage } from './stages.ts';
 
 const odds = { sides: [{ race: 1 }, { race: 2 }], breaks: 'alternate' }; // the player needs one rack, the opponent two
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -53,6 +58,68 @@ test('bent bank8 binding Rafe (side 1): he must bank the 8, the player need not,
   assert.strictEqual(ruled(rafe, mine.memo, { ...mine.s, call: 2 }, rec(8, [[8, 2]])).s.winner, 0, 'Rafe pots the 8 straight: he loses the rack');
   const both = { ...rafe, bent: { rule: 'bank8', binds: 'both' } };
   assert.strictEqual(ruled(both, mine.memo, mine.s, rec(8)).s.lit.length, 2, 'binds both: the player must bank it too');
+});
+
+// Both sides on the 8 (the player solids, the opponent stripes, none left), as a last-pocket match reaches it.
+const onThe8 = (turn, more = {}) => ({ ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [8], turn, ...more });
+const last = { ...plain(1), bent: { rule: 'lastPocket', binds: 'both' } };
+
+test('bent lastPocket: the 8 in the pocket of the shooter\'s last ball wins the rack; the 8 in another pocket loses it', () => {
+  const memo = { fouls: [0, 0], last: [3, 5] }; // the player's last ball went in pocket 3, the opponent's in pocket 5
+  assert.strictEqual(ruled(last, memo, { ...onThe8(0), call: 3 }, rec(8, [[8, 3]])).s.winner, 0, 'the player: the 8 in pocket 3, its last ball\'s');
+  const wrong = ruled(last, memo, { ...onThe8(0), call: 2 }, rec(8, [[8, 2]])).s;
+  assert.deepStrictEqual([wrong.phase, wrong.winner], ['over', 1], 'the player: the 8 in pocket 2, called, is a rack lost');
+  assert.match(wrong.note, /last ball/);
+  assert.strictEqual(ruled(last, memo, { ...onThe8(1), call: 5 }, rec(8, [[8, 5]])).s.winner, 1, 'the opponent: the 8 in pocket 5, its last ball\'s');
+  assert.strictEqual(ruled(last, memo, { ...onThe8(1), call: 3 }, rec(8, [[8, 3]])).s.winner, 0, 'the opponent: the 8 in the player\'s pocket is not its own');
+  const one = { ...last, bent: { rule: 'lastPocket', binds: 1 } };
+  assert.strictEqual(ruled(one, memo, { ...onThe8(0), call: 2 }, rec(8, [[8, 2]])).s.winner, 0, 'binds the opponent only: the player\'s 8 goes anywhere called');
+  assert.strictEqual(ruled(one, memo, { ...onThe8(1), call: 2 }, rec(8, [[8, 2]])).s.winner, 0, 'binds the opponent only: its 8 elsewhere loses');
+});
+
+test('lastPocket memo: it follows each side\'s last ball, the later of two on one shot, whoever potted it', () => {
+  const s = { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 3, 5, 8, 9, 12], turn: 0 }; // the player solids
+  let x = ruled(last, fresh(), s, rec(2, [[2, 1], [5, 4]])); // two of the player's on one shot: the 5 fell later, in pocket 4
+  assert.deepStrictEqual(x.memo.last, [4, -1], 'the later of the two');
+  x = ruled(last, x.memo, x.s, rec(3, [[3, 0], [12, 2]])); // the player's 3, then the opponent's 12 on the same shot
+  assert.deepStrictEqual(x.memo.last, [0, 2], 'each ball to its own side: the 12 is the opponent\'s last ball, though the player potted it');
+  x = ruled(last, x.memo, { ...x.s, turn: 1 }, rec(9, [[9, 5], [3, 1]])); // the opponent pots its 9, then the player's 3 (a foul: wrong ball)
+  assert.deepStrictEqual(x.memo.last, [1, 5], 'the player\'s ball potted by the opponent is the player\'s last ball');
+  const open = { ...newGame(8, 0, false), phase: 'play', hand: false, balls: [3, 8, 12], turn: 1 }; // no groups yet
+  x = ruled(last, fresh(), open, rec(3, [[3, 4], [0, 2]])); // the opponent pots the 3 and scratches: the table stays open
+  assert.deepStrictEqual(x.memo.last, [-1, 4], 'an open table: the ball is the shooter\'s');
+});
+
+test('lastPocket tie: the side\'s last ball and the 8 on one shot lose the rack as the 8 down early, whatever the pocket', () => {
+  // One of the player's left (the 2) and the 8: the 2 in pocket 3, the 8 after it in pocket 1, called.
+  const s = { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 8], turn: 0, call: 1 };
+  const x = ruled(last, { fouls: [0, 0], last: [0, -1] }, s, rec(2, [[2, 3], [8, 1]]));
+  assert.deepStrictEqual([x.s.winner, x.s.early], [1, true], 'not on the 8 when the shot began: lost, as the rules have it');
+  const fair = ruled(last, x.memo, { ...s, balls: [8], call: 3 }, rec(8, [[8, 3]]));
+  assert.strictEqual(fair.s.winner, 0, 'on the 8, in the pocket of the last ball before it: won');
+  assert.deepStrictEqual(x.memo.last, [3, -1], 'the 8 is no side\'s last ball');
+});
+
+test('lastPocket memo survives a relaunch: saved with the table as the table screen saves it (Snap.memo), read back through the stash, Juno\'s match picked up, it rules the same', () => {
+  const x = ruled(last, fresh(), { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [5, 8, 9], turn: 0 }, rec(5, [[5, 2]]));
+  const table = { ...snapshot(8), memo: x.memo }; // GameScreen.tsx snap(): the table, the rules, the ledger and the sheet's memo
+  const st = stage('club-10'), live = picked(readStash(JSON.stringify({ career: { stars: {}, fails: {}, out: [], live: { id: st.id, score: [0, 0], table } } })).career.live, st);
+  assert.ok(live && fits(live.table, 8), 'the stash keeps the match in play and its table, and Juno\'s stage picks it up');
+  const back = memoOf(live.table.memo);
+  assert.deepStrictEqual(back, { fouls: [0, 0], last: [2, -1] });
+  assert.strictEqual(ruled(last, back, { ...onThe8(0), balls: [8, 9], call: 4 }, rec(8, [[8, 4]])).s.winner, 1, 'after the relaunch the 8 still must go in pocket 2');
+});
+
+test('lastPocket marks: a side\'s 8 pocket is marked in its colour once its last ball is down, and only then', () => {
+  const memo = { fouls: [0, 0], last: [3, 5] }, at = (balls, solids = 0) => ({ ...newGame(8, 0, false), phase: 'play', solids, hand: false, balls, turn: 0 });
+  assert.deepStrictEqual(lastMarks(last, memo, at([2, 8, 9])), [], 'both sides have balls left: no mark');
+  assert.deepStrictEqual(lastMarks(last, memo, at([8, 9])), [{ t: 'pocket', pocket: 3, side: 0 }], 'the player is on the 8: its pocket, its colour');
+  assert.deepStrictEqual(lastMarks(last, memo, at([8, 9], 1)), [{ t: 'pocket', pocket: 5, side: 1 }], 'the player has stripes: the opponent (solids) is on the 8');
+  assert.deepStrictEqual(lastMarks(last, memo, at([8])), [{ t: 'pocket', pocket: 3, side: 0 }, { t: 'pocket', pocket: 5, side: 1 }], 'both on the 8');
+  assert.deepStrictEqual(lastMarks({ ...last, bent: { rule: 'lastPocket', binds: 1 } }, memo, at([8])), [{ t: 'pocket', pocket: 5, side: 1 }], 'only a bound side is marked');
+  assert.deepStrictEqual([lastMarks(plain(1), memo, at([8])), lastMarks(last, fresh(), at([8])), lastMarks(last, memo, { ...at([8]), phase: 'over' })], [[], [], []], 'no rule, no pocket yet, or the rack over: none');
+  assert.deepStrictEqual(lastMarks(plain(1), memo, at([8]), true), [{ t: 'pocket', pocket: 3, side: 0 }], 'mine (a stage whose theme is the last pocket, Closing Time): the player\'s pocket with no rule');
+  assert.deepStrictEqual([lastMarks(plain(1), memo, at([2, 8]), true), lastMarks(plain(1), fresh(), at([8]), true)], [[], []], 'mine: not before the player is on the 8, nor with no ball of its down');
 });
 
 test('a sheet with equal races, alternate breaks and no other field judges every state of the rules tests as judge does', async () => {

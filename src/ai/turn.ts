@@ -51,12 +51,13 @@ function railPoint(bx: number, by: number, h: number, c: number): [number, numbe
 // null = no such spot is legal (it stays where the rules put it). shortcut: straight-in lines and one-cushion mirror
 // banks only, scored by length, not by the picker; good enough to give the picker an easy pot, add the picker's value
 // if the AI places badly.
-export function placeCue(B: Ball[], ids: number[], hand: Hand, legal: number[], lit: number[] = []): [number, number] | null {
+export function placeCue(B: Ball[], ids: number[], hand: Hand, legal: number[], lit: number[] = [], only = -1): [number, number] | null {
   let best = -Infinity, at: [number, number] | null = null;
   for (const id of legal) {
     const i = ids.indexOf(id), b = B[i];
     if (i < 0 || !b.on) continue;
     HOLES.forEach((h, k) => {
+      if (only >= 0 && k !== only) return; // last pocket: the one pocket the 8 may go in
       for (const a of lit.length ? lit.map((c) => railPoint(b.x, b.y, k, c)) : [h]) { // where the ball is sent: the pocket, or the lit cushion
         if (!a) continue;
         const dx = a[0] - b.x, dy = a[1] - b.y, l1 = Math.sqrt(dx * dx + dy * dy), ux = dx / l1, uy = dy / l1, l2 = Math.hypot(h[0] - a[0], h[1] - a[1]), l = l1 + l2;
@@ -137,8 +138,9 @@ export const onLit = (lit: number[], c: Cand) => {
 // level = the AI's rating on the tier scale (aiParams: TIERS index + 1, or the Rival's). safeties = safetiesInRow for aiShot (see nextSafeties).
 // style = a tournament opponent's style (src/ai/styles.ts); none = the plain tier. deadline = ms in place of the tier's
 // think (tests pass Infinity: no clock, so the same search on any machine). dial = a boss's numbers over the styled tier
-// (career/boss.ts): plain data, so it crosses to the worklet runtime.
-export function think(B: Ball[], ids: number[], s: State, level: number, seed: number, safeties: number, style?: StyleId, deadline?: number, dial?: Partial<Tier>): Move {
+// (career/boss.ts): plain data, so it crosses to the worklet runtime. pocket = the one pocket the AI's 8 may go in (a Career
+// sheet's last pocket, career/sheet.ts lastOf), -1 = any: on the 8, the pots, the cue ball in hand and the call keep to it; on the last ball before it, it plans for it.
+export function think(B: Ball[], ids: number[], s: State, level: number, seed: number, safeties: number, style?: StyleId, deadline?: number, dial?: Partial<Tier>, pocket = -1): Move {
   const t0 = now(), rnd = rng(seed), T = { ...styled({ ...aiParams(level, rnd), ...(deadline === undefined ? {} : { think: deadline }) }, style, s.game === 9 ? s.balls.length : s.solids < 0 ? 8 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === s.turn)).length + 1), ...dial };
   if (s.phase === 'break') return { shot: T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), at: null, call: -1, safety: false };
   // open table: the group it would pick from where the cue ball lies now. By value: on the runtime its SOLIDS is a copy
@@ -146,8 +148,9 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
   // From the kitchen a ball behind the head string may not be hit first (rules.ts, crossed): leave those out, unless no other is left.
   // shortcut: 9-ball keeps NINE whole (the picker knows it by its length), so a lowest ball behind the line is still a foul.
   const ahead = (l: number[]) => { const k = s.hand === 'kitchen' ? l.filter(id => { const b = B[ids.indexOf(id)]; return b && b.on && b.x >= P.L / 4; }) : l; return k.length ? k : l; };
+  const only = onEight(s) ? pocket : -1; // last pocket binds the 8 only
   if (s.hand) { // place first, then shoot from there
-    let at = placeCue(B, ids, s.hand, ahead(legalIds(s, g[0])), s.lit);
+    let at = placeCue(B, ids, s.hand, ahead(legalIds(s, g[0])), s.lit, only);
     const combo = s.game === 9 && T.types.includes('combo') ? comboSpot(B, ids, s.hand, legalIds(s, g[0])[0]) : null;
     if (combo) { // the combo spot when the 9 is its best shot and wins the rack more often (by EDGE, as nineValue; Hustler by spot) than the
       // best shot from the straight-in spot (or where the cue ball lies). shortcut: two more plan() calls, about 7 ms (Node JIT).
@@ -157,10 +160,15 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
     }
     if (at) { B[0].x = at[0]; B[0].y = at[1]; }
   }
-  const lit = s.lit, ok = lit.length ? (c: Cand) => onLit(lit, c) : undefined; // bank shots: no other pot counts
+  const lit = s.lit, ok = lit.length || only >= 0 ? (c: Cand) => (!lit.length || onLit(lit, c)) && (only < 0 || holeOf(c) === only) : undefined; // bank shots, last pocket: no other pot counts
   const T2 = T.think === undefined ? T : { ...T, think: T.think - (now() - t0) }; // the deadline counts the cue ball's placement too
-  const { shot, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit);
-  return { shot, at: s.hand ? [B[0].x, B[0].y] : null, call: callFor(s, pick, B, ids), safety: pick.type === 'safety', kind: kindOf(pick) };
+  // On its last ball of the group under a last pocket, the shot after it is the 8 into that ball's pocket: plan the
+  // pocket (plan's then). Bound is pocket >= 0: by the last ball the side has six balls down. shortcut: a side bound
+  // with none of its balls down yet (an authored layout) does not plan; pass the rule itself if one ever needs to.
+  const then = pocket >= 0 && s.game === 8 && s.solids >= 0 && s.balls.filter(id => g[0].includes(id)).length === 1 ? (c: Cand) => { const k = holeOf(c); return (n: Cand) => holeOf(n) === k; } : undefined;
+  const { shot, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then);
+  const call = only >= 0 && (pick.type === 'safety' || pick.type === 'foul') ? only : callFor(s, pick, B, ids); // an 8 that drops on a safety drops where it may
+  return { shot, at: s.hand ? [B[0].x, B[0].y] : null, call, safety: pick.type === 'safety', kind: kindOf(pick) };
 }
 
 // The AI's move when think() itself fails: a soft hit at the nearest legal ball (as aiShot's 'foul' pick), so the match goes on.

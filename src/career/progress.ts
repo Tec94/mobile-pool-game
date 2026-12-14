@@ -13,7 +13,7 @@ import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
 import { end, type RunPlay, runStars, start } from './run.ts';
-import { plain, won } from './sheet.ts';
+import { type Memo, plain, won } from './sheet.ts';
 import type { MatchPlay, StageDef } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
@@ -125,8 +125,9 @@ export const payLines = (p: { replay: boolean; paid: Pay }, won: boolean, r: Set
   : { rows: [{ label: won ? 'Match win' : 'Match', ...r.match }, { label: 'Shots', ...r.shots }, ...(r.cue ? [{ label: 'Cue level', ...r.cue }] : [])], total: r.total });
 // A match stage's bits (career.stars.meaning.match): the win; the win with the stage's themed goal; the win by the
 // margin: in a race to 1, the opponent's balls left on the table, in a longer race the racks ahead.
-export const matchStars = (race: number, r: { won: boolean; goal: boolean; left: number; ahead: number }) =>
-  !r.won ? 0 : 1 | (r.goal ? 2 : 0) | ((race === 1 ? r.left >= CAREER.margin.balls : r.ahead >= CAREER.margin.racks) ? 4 : 0);
+// third = the stage's own third star (stages.ts MatchPlay.star3) in place of the margin.
+export const matchStars = (race: number, r: { won: boolean; goal: boolean; left: number; ahead: number; third?: boolean }) =>
+  !r.won ? 0 : 1 | (r.goal ? 2 : 0) | ((r.third ?? (race === 1 ? r.left >= CAREER.margin.balls : r.ahead >= CAREER.margin.racks)) ? 4 : 0);
 // The opponent's balls left on an 8-ball table, for the margin: solids = who has balls 1 to 7 (rules.ts State.solids: the
 // player is 0, -1 = the table is open, where all 7 count), on = the object balls still on the table. who = whose balls:
 // the opponent's, or the loser's for the Rival's rating (GameScreen.tsx).
@@ -134,18 +135,19 @@ export const theirsLeft = (solids: number, on: number[], who = 1) => (solids < 0
 // The stars of a try of a match stage (useCareerMatch.ts), from the table as Game holds it when the match ends. score =
 // the racks won, the player's first: the try is won when the player has the race, so a forfeit, whose score is short of
 // it, is a failed try. t = the balls after the last shot, the rules before its ruling goes on (it changes no group), and
-// the match's ledger with that shot noted. The themed goal 'bank' = the player potted a bank (ai/turn.ts potPay counts it).
+// the match's ledger with that shot noted, and the sheet's memo after it. The themed goal 'bank' = the player potted a bank
+// (ai/turn.ts potPay counts it); 'last' = the shot that won was the player's and put the 8 in its last ball's pocket
+// (sheet.ts Memo.last). The third star 'nomiss' = no miss by the player (the ledger's misses).
 // A Getting Weight stage's stars are the spot it was won at (career.stars.meaning.weight), with the easier spots' (SPEC
 // open call 12): full 1, half 1 and 2, even all three.
 // A boss's (career.stars.meaning.boss): the win; the win with his dare ('bank8': the shot that won was the player's and
-// banked the 8 in, rules.ts potKind); the win with no foul by the player (the ledger's fouls), in a longer race with no rack lost.
+// banked the 8 in, rules.ts potKind; 'hook2': the player left the boss hooked twice in one rack, the ledger's hooks); the
+// win with no foul by the player (the ledger's fouls), in a longer race with no rack lost.
 // shortcut: the dare is judged on the last shot, so in a longer race only the deciding rack's 8 counts; keep it in the sheet's memo when a boss races to 2.
-export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number; turn?: number }; ledger: { feats?: { bank?: number }; fouls?: number }; rec?: Rec | null }, spot = 0) {
+export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number; turn?: number }; ledger: { feats?: { bank?: number }; fouls?: number; misses?: number; hooks?: [number, number] }; rec?: Rec | null; memo?: Memo }, spot = 0) {
   if (play.spots) return won(play.spots[spot], score) === 0 ? (2 << spot) - 1 : 0;
-  if (play.boss) {
-    const r = t.rules.turn === 0 ? t.rec : null, eight = r?.pots.find(p => p.id === 8);
-    return score[0] < race ? 0 : 1 | (play.star2 === 'bank8' && r && eight && potKind(r, eight).bank ? 2 : 0) | ((race === 1 ? !t.ledger.fouls : !score[1]) ? 4 : 0);
-  }
-  const goal = play.star2 === 'bank' && (t.ledger.feats?.bank ?? 0) > 0;
-  return matchStars(race, { won: score[0] >= race, goal, left: theirsLeft(t.rules.solids, t.ids.filter((id, i) => id !== 0 && t.B[i].on)), ahead: score[0] - score[1] });
+  const r = t.rules.turn === 0 ? t.rec : null, eight = r?.pots.find(p => p.id === 8); // the shot that won, when it was the player's
+  if (play.boss) return score[0] < race ? 0 : 1 | ((play.star2 === 'bank8' && r && eight && potKind(r, eight).bank) || (play.star2 === 'hook2' && (t.ledger.hooks?.[1] ?? 0) >= 2) ? 2 : 0) | ((race === 1 ? !t.ledger.fouls : !score[1]) ? 4 : 0);
+  const goal = play.star2 === 'bank' ? (t.ledger.feats?.bank ?? 0) > 0 : play.star2 === 'last' && !!eight && eight.pocket === t.memo?.last[0];
+  return matchStars(race, { won: score[0] >= race, goal, left: theirsLeft(t.rules.solids, t.ids.filter((id, i) => id !== 0 && t.B[i].on)), ahead: score[0] - score[1], third: play.star3 === 'nomiss' ? !t.ledger.misses : undefined });
 }

@@ -52,10 +52,11 @@ export interface LoopCtx {
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
   tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S?: Scenario; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
   run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void }>;
+  pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   fast?: RefObject<boolean>; // Skip (#323): the AI's shots run to rest in SKIP chunks, muted, and only the table at rest is drawn
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, fast }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, fast }: LoopCtx) {
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
@@ -78,7 +79,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const rec = Skia.PictureRecorder(), { B, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone, pulse: false, stage: run?.current.marks, font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   // Frames of play wait in queue and the UI thread shows one on each display refresh (see src/render/pace.ts).
@@ -189,7 +190,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
             const p = potPay(s.phase === 'break' ? [] : candsFor(pre.current, ids, s), rec, s, next, won.current.run, foe(), inPlay.current.cue.tipLimit, pushOut ? undefined : won.current.aura, free ? tr.k.flukes : undefined, tr.k.omen.plain); // a push-out neither adds to the Aura's run nor ends it
             if (snooker.current && !pushOut && !next.foul && rec.first >= 0 && !tr.k.omen.plain) p.feats.push('escape'); // out of a snooker with a legal hit
             tr.k.omen.plain = false; // the Seer's price is paid on one shot
-            noteShot(won.current, p, next.foul && next.phase !== 'over', s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me);
+            noteShot(won.current, p, next.foul && next.phase !== 'over', s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me, next.phase !== 'over' && next.turn !== me);
           } // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
           if (warns(next)) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
           tr.k.brake.live = false; tr.k.brake.frames = []; // the braked shot is over, tapped or not

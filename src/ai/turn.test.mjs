@@ -232,3 +232,44 @@ for (const [game, tiers, seed] of [[8, [2, 2], 10], [8, [1, 3], 20], [9, [2, 2],
   eq([style.kind, rafe.kind, rafe.shot.a, style.shot.a !== 0], ['bank', 'bank', 0, true], 'a bank both ways: struck dead centre with the dial, off centre by the style\'s tip error without');
   ok('a boss\'s dial plays in the think');
 }
+{ // Last pocket (career/sheet.ts lastOf): on the 8 the AI plays the 8 into its last ball's pocket only, through the
+  // filter think already takes (as the lit cushions of bank shots). Seeded tables, the cue ball where it lies or in hand;
+  // the AI on the 8 (solids, none left) with three stripes of the opponent's about. Its call is the pocket of any pot it plays;
+  // from ball in hand it places for that pocket (placed for any pocket, it pots 3 of the 12, the filter then refusing them).
+  const rnd = rng(327), at = () => [0.15 + rnd() * (P.L - 0.3), 0.15 + rnd() * (P.W - 0.3)], ids = [0, 8, 9, 10, 11];
+  let pots = 0, placed = 0;
+  for (let i = 0; i < 24; i++) {
+    const pts = []; while (pts.length < 5) { const q = at(); if (pts.every(o => Math.hypot(o[0] - q[0], o[1] - q[1]) > 3 * P.R)) pts.push(q); }
+    const B = pts.map(([x, y]) => mk(x, y)), pocket = i % 6, hand = i % 2 ? 'any' : false;
+    const m = clocked(B, ids, play8({ turn: 0, hand, balls: [8, 9, 10, 11] }), 3.9, i, 0, undefined, Infinity, undefined, pocket);
+    if (m.safety || m.kind === 'foul') continue;
+    eq(m.call, pocket, `table ${i}: a pot of the 8 is called into its last ball's pocket ${pocket}, not ${m.call}`);
+    pots++; if (hand) placed++;
+  }
+  assert(pots >= 7 && placed >= 5, `the AI still pots the 8 where it may (${pots} of 24, ${placed} of 12 from ball in hand)`);
+  ok('last pocket: the AI pots the 8 only into its last ball\'s pocket, and places the cue ball for it');
+}
+{ // Last pocket, planned (SPEC "Boss sheets", Juno: the AI must plan the pocket): bound to a last pocket and on its last
+  // ball of the group, the AI picks the pot and the leave that give the 8 a pot into that ball's pocket. Seeded tables:
+  // the AI's last solid (the 2), the 8 and three stripes, each move played on the engine, bound and unbound from the same
+  // seed. Counted: moves that pot the 2 cleanly and leave the 8 a straight pot into the 2's pocket.
+  const rnd = rng(3271), at = () => [0.15 + rnd() * (P.L - 0.3), 0.15 + rnd() * (P.W - 0.3)], ids = [0, 2, 8, 9, 10, 11], N = 60;
+  const leaves8 = (m, B) => {
+    const T = B.map(b => ({ ...b })), r = newRec(), ev = [];
+    strike(T[0], m.shot); for (let k = 0; k < 60000 && (ev.length = 0, step(T, ev)); k++) record(r, ev, T, ids);
+    const p = r.pots.find(q => q.id === 2);
+    if (!p || r.first !== 2 || r.pots.some(q => q.id === 0 || q.id === 8)) return 0;
+    const balls = T.flatMap((b, i) => (i && b.on ? [{ id: ids[i], x: b.x * 1000, y: b.y * 1000 }] : []));
+    return +enumerate({ x: T[0].x * 1000, y: T[0].y * 1000 }, balls, [8]).some(c => c.type === 'direct' && holeOf(c) === p.pocket);
+  };
+  let bound = 0, free = 0;
+  for (let i = 0; i < N; i++) {
+    const pts = []; while (pts.length < 6) { const q = at(); if (pts.every(o => Math.hypot(o[0] - q[0], o[1] - q[1]) > 3 * P.R)) pts.push(q); }
+    const B = pts.map(([x, y]) => mk(x, y)), s = play8({ turn: 0, hand: false, balls: [2, 8, 9, 10, 11] }), cp = () => B.map(b => ({ ...b }));
+    free += leaves8(clocked(cp(), ids, s, 4, i, 0, undefined, Infinity), B);
+    bound += leaves8(clocked(cp(), ids, s, 4, i, 0, undefined, Infinity, undefined, i % 6), B);
+  }
+  console.log(`# last ball, 8 left a pot into its pocket: bound ${bound} of ${N}, unbound ${free}`);
+  assert(bound >= free + 4, `bound, the AI plans the pocket: ${bound} of ${N} leave the 8 a pot into the last ball's pocket, against ${free} unbound`);
+  ok('last pocket: on its last ball the AI plans the pocket the 8 must go in');
+}

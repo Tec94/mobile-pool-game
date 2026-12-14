@@ -9,7 +9,7 @@ import type { Rec } from '../rules/rules.ts';
 // at = [x, y, r] and [x, y, w, h] in metres; a gate runs from a to b; ball = a ball the stage names (a hazard is grey).
 // The pocket and gate marks are drawn (src/render/marks.ts); the others are drawn by the tickets that first use them.
 export type Mark =
-  | { t: 'pocket'; pocket: number; lit?: boolean; closed?: boolean; label?: string }
+  | { t: 'pocket'; pocket: number; lit?: boolean; closed?: boolean; label?: string; side?: 0 | 1 } // side = a side's own pocket, in its colour (sheet.ts lastMarks)
   | { t: 'ring' | 'rect'; at: number[]; tone: 'gold' | 'red' }
   | { t: 'gate'; a: [number, number]; b: [number, number] }
   | { t: 'ball'; id: number; tone: 'grey' | 'gold'; fuse?: number };

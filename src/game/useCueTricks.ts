@@ -9,6 +9,7 @@ import { farAhead } from '../shot/far';
 import { maxPick, profile } from '../progress';
 import type { Ledger } from '../progress/pay';
 import type { Mood } from '../career/mood';
+import type { Memo } from '../career/sheet';
 import { nextSaved } from '../saves';
 import type { CueId, Stat } from '../progress/cues';
 import { maxStats } from '../progress/mastery';
@@ -22,12 +23,12 @@ import type { Table } from './GameScreen';
 // may be called only after the render.
 export interface TrickCtx {
   vs: boolean; own: CueId; lv: number; table: RefObject<Table>; moving: RefObject<boolean>; shot: ShotStore; tip: TipStore;
-  won: RefObject<Ledger>; snooker: RefObject<boolean>; mood: RefObject<Mood | null>; apply: RefObject<(s: State) => void>; redraw: () => void; snap: () => void;
+  won: RefObject<Ledger>; snooker: RefObject<boolean>; mood: RefObject<Mood | null>; memo: RefObject<Memo>; apply: RefObject<(s: State) => void>; redraw: () => void; snap: () => void;
   bot: () => boolean; shut: () => boolean; struck: () => Cue; shotOf: (power: number) => Shot; setStats: (st: ReturnType<typeof maxStats>) => void;
   dirty: () => void; paint: () => void;
 }
 
-export function useCueTricks({ vs, own, lv, table, moving, shot, tip, won, snooker, mood, apply, redraw, snap, bot, shut, struck, shotOf, setStats, dirty, paint }: TrickCtx) {
+export function useCueTricks({ vs, own, lv, table, moving, shot, tip, won, snooker, mood, memo, apply, redraw, snap, bot, shut, struck, shotOf, setStats, dirty, paint }: TrickCtx) {
   // The Maxxed's Statmaxxing: one stat is 10. The pick is free before the break shot of a rack. Once a rack the player may
   // pick again at the start of a turn (visit = the shots of this visit to the table); the pick is spent at the strike,
   // when it is another stat than the turn began with (from), so the button can step through the three.
@@ -65,7 +66,7 @@ export function useCueTricks({ vs, own, lv, table, moving, shot, tip, won, snook
     tr.k.past = spendPast(tr.k.past); stay.current = null;
     t.B.splice(0, t.B.length, ...w.B); t.look.m = w.m; t.look.fx = [];
     Object.assign(t, { rules: { ...w.rules, call: -1, hand: false }, rec: null, push: false }); // the call is cleared, and ball in hand is not given again
-    won.current = w.ledger; snooker.current = w.snooker; mood.current = w.mood; // the shot's pay, feat counts and the opponent's mood go back too
+    won.current = w.ledger; snooker.current = w.snooker; mood.current = w.mood; memo.current = w.memo; // the shot's pay, feat counts, the opponent's mood and the sheet's memo go back too
     tip.set(LEVEL); paint(); redraw(); snap();
     shot.set({ aim: Math.atan2(P.W / 2 - t.B[0].y, P.L / 2 - t.B[0].x), power: 0, fine: false, locked: shut() }); // lined up from nothing: the cue points at the centre spot, not at a ball
   };
