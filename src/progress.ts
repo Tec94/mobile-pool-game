@@ -6,7 +6,7 @@ import type { Stat } from './progress/cues';
 import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { readAccount } from './account/account';
 import { type Career, levelPay, type Stash } from './progress/stash';
-import { tried } from './career/progress';
+import { payable, satOut, tried } from './career/progress';
 import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
@@ -246,6 +246,13 @@ export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
 // A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):
 // in the stash beside the record, so the pay that ends the match also drops it, in one write (careerDone).
 // false = not saved: memory stays as on disk, and a relaunch picks the match up from the last save.
+// Stage id sat out (src/career/progress.ts satOut): the record alone, in the stash, as a match in play is saved; nothing is
+// paid. false = not saved: a stage that cannot be sat out, a waiting stash (no stage moves before the server's Career
+// meets it, as Play: payable) or a failed write.
+export function careerOut(id: string) {
+  const k = stash().career, to = satOut(k, id);
+  return to !== k && payable(stash()) && keepStash({ ...stash(), career: to });
+}
 export function careerLive(live: NonNullable<Career['live']>) {
   return keepStash({ ...stash(), career: { ...stash().career, live } });
 }

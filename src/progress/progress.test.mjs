@@ -1007,6 +1007,14 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     globalThis.__fail = 'stash.new.json';
     eq([a.careerLive(live), a.stash().career.live.score, onDisk()[1].career.live.score], [false, [1, 0], [1, 0]], 'not saved: memory stays as on disk');
     globalThis.__fail = undefined; }
+  { const k = { stars: { 'garage-1': 1 }, fails: { 'garage-2': CAREER.sitOut.fails }, out: [] }, [p0, s0] = start({ coins: 5 }, { diamonds: 1, career: k }), a = await app(); // sitting out (career/progress.ts satOut)
+    eq([a.careerOut('garage-3'), onDisk()], [false, [p0, s0]], 'a stage that cannot be sat out: nothing written');
+    globalThis.__fail = 'stash.new.json';
+    eq([a.careerOut('garage-2'), a.stash().career.out, onDisk()[1].career.out], [false, [], []], 'not saved: memory stays as on disk');
+    globalThis.__fail = undefined;
+    eq([a.careerOut('garage-2'), onDisk()[1].career, onDisk()[0], onDisk()[1].diamonds], [true, { ...k, out: ['garage-2'] }, p0, 1], 'saved: on the out list with no star, and nothing paid');
+    const files = (start({ coins: 5 }, { career: k }), disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })), disk.set('stash.json', JSON.stringify({ ...onDisk()[1], wait: true })), [disk.get('profile.json'), disk.get('stash.json')]), b = await app();
+    eq([b.careerOut('garage-2'), [disk.get('profile.json'), disk.get('stash.json')]], [false, files], 'a waiting stash: refused, as Play is'); }
   ok('a Career try: one pay, the stash first; the first clear once, across a failed first save, a failed second save and a crash between them');
 }
 { // income on the pay path (income.ts): each faucet paid in its pay's own save, once; a failed save pays nothing
