@@ -48,8 +48,8 @@ test('unlock by pieces: a cue not owned, with its rarity\'s unlock count; an Hei
 
 test('pieces in: a cue takes the pieces it still needs for level 10; each one past that pays its rarity\'s coins', () => {
   // The House Cue (Common) needs 430 pieces from level 1 to 10; at level 9, 138.
-  eq(addPieces(at({}), 'house', 5, true), { stash: at({}, { pieces: { house: 5 } }), coins: 0 }, 'kept');
-  eq(addPieces(at({ house: 9 }, { pieces: { house: 130 } }), 'house', 10, true), { stash: at({ house: 9 }, { pieces: { house: 138 } }), coins: 2 * 5 }, '8 kept, 2 paid at 5 coins');
+  eq(addPieces(at({}), 'house', 5, true), { stash: at({}, { pieces: { house: 5 } }), coins: 0, kept: 5 }, 'kept');
+  eq(addPieces(at({ house: 9 }, { pieces: { house: 130 } }), 'house', 10, true), { stash: at({ house: 9 }, { pieces: { house: 138 } }), coins: 2 * 5, kept: 8 }, '8 kept, 2 paid at 5 coins');
   eq(addPieces(at({ house: 10 }), 'house', 3, true).coins, 15, 'level 10: every piece pays');
   eq(addPieces(at({ heirloom: 10 }), 'heirloom', 1, true).coins, 150, 'a Legendary piece pays 150');
   eq(addPieces(at({}, { pieces: { banker: 300 } }), 'banker', 40, false).stash.pieces.banker, 15 + 318, 'a cue not owned takes its unlock count too (Rare: 15 + 318)');
@@ -58,8 +58,8 @@ test('pieces in: a cue takes the pieces it still needs for level 10; each one pa
 
 test('play pieces: XP with a cue in hand fills its meter, and each full meter is a piece of it', () => {
   const s = at({}, { meter: { house: 250 } });
-  eq(playPieces(s, 'house', 400, true), { stash: at({}, { meter: { house: 50 }, pieces: { house: 2 } }), coins: 0, pieces: 2 }, 'Common: a piece a 300 XP');
-  eq(playPieces(s, 'house', 49, true), { stash: at({}, { meter: { house: 299 } }), coins: 0, pieces: 0 }, 'not yet');
+  eq(playPieces(s, 'house', 400, true), { stash: at({}, { meter: { house: 50 }, pieces: { house: 2 } }), coins: 0, kept: 2, pieces: 2 }, 'Common: a piece a 300 XP');
+  eq(playPieces(s, 'house', 49, true), { stash: at({}, { meter: { house: 299 } }), coins: 0, kept: 0, pieces: 0 }, 'not yet');
   eq(playPieces(at({}), 'heirloom', 6100, true).pieces, 2, 'Legendary: 3,000 XP a piece');
   eq(playPieces(at({ house: 10 }), 'house', 900, true).coins, 15, 'a cue at level 10: its pieces pay coins');
   assert.strictEqual(playPieces(s, 'house', 0, true).stash, s, 'no XP: the same stash');

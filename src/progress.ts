@@ -10,7 +10,7 @@ import { payable, satOut, tried } from './career/progress';
 import { payOnce } from './saves';
 import type { Aura, Pay } from './progress/pay';
 import { type Mood, rate, score, START } from './progress/rival';
-import { buy, due, given, grant, open, playerBand } from './progress/cases';
+import { buy, due, grant, open, playerBand } from './progress/cases';
 import { CHALK, DAY_CASE } from './progress/economy';
 import type { CaseId, Drop } from './progress/loot';
 import type { Daily } from './daily/daily';
@@ -103,7 +103,7 @@ export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: Cue
   const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q), lc = s.wait ? NONE : levelCases(s, g.from, to), inc = s.wait ? NONE : income;
   const i = piecesIn(q, marked(rank(lv), inc, f, lc), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
   const got = [...lc.drops, ...f.drops, ...inc.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash);
-  return { ...g, saved, drops: [...newOnes(saved, was, d.profile), ...(saved && stash() === d.stash ? [...diamonds(lv.diamonds - s.diamonds), ...got, ...piecesDrops(i)] : [])] };
+  return { ...g, saved, drops: [...newOnes(saved, was, d.profile), ...(saved && stash() === d.stash ? [...diamonds(lv.diamonds - s.diamonds), ...d.paid, ...piecesDrops(i)] : [])] };
 }
 // A count of diamonds as drops: none when there are none.
 const diamonds = (n: number): Drop[] => (n > 0 ? [{ kind: 'diamonds', n }] : []);
@@ -141,7 +141,7 @@ export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); r
 // diamonds of the feats it filled and the pieces of the routes they passed (when the stash was saved).
 export function featsDone(counts: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
   const p = profile(), q = matchEnd(p, counts, won, aura), f = featsIn(p, q), i = piecesIn(q, marked(stash(), f), routed(p, q)), d = grant(i.profile, i.stash, f.drops), saved = keepPay(d.profile, p, d.stash);
-  return { saved, drops: [...newOnes(saved, p, q), ...(saved && stash() === d.stash ? [...f.drops, ...piecesDrops(i)] : [])] };
+  return { saved, drops: [...newOnes(saved, p, q), ...(saved && stash() === d.stash ? [...d.paid, ...piecesDrops(i)] : [])] };
 }
 // A strike in a match that counts for the streak: the first one marks the match in the save, so that closing the app
 // in it is a loss at the next launch (matchLeft), as leaving it is. A match left before its first strike is no loss.
@@ -194,21 +194,23 @@ export const unlockByPieces = (id: CueId) => keepBoth(pieceUnlock(profile(), sta
 const seeded = (s: Stash): Stash => (s.cases.seed === null ? { ...s, cases: { ...s.cases, seed: Math.floor(Math.random() * 2 ** 32) } } : s);
 // Give drops (cases.ts grant: anything a case or a reward gives), saved as a pay: the stash first, then the profile (src/saves.ts
 // payOnce); a profile not saved puts the stash back. then = a change to the stash and also = one to the profile, saved
-// with the drops (a case opened, a price, a day mark). false = not saved: a damaged file, a waiting stash or a failed write.
+// with the drops (a case opened, a price, a day mark). Gives the drops as paid (cases.ts grant: a maxed cue's pieces as
+// coins), for the tiles; null = not saved: a damaged file, a waiting stash or a failed write.
 export function give(drops: Drop[], then = (s: Stash) => s, also = (p: Profile) => p) {
-  return keepBoth(grant(also(profile()), seeded(then(stash())), drops), true);
+  const g = grant(also(profile()), seeded(then(stash())), drops);
+  return keepBoth(g, true) ? g.paid : null;
 }
 // The first held case of a kind, opened (cases.ts open): its contents and opened + 1 in one stash save, so the same case
-// shows again until that save, never after. null = none held, or not saved: nothing to show.
+// shows again until that save, never after. drops = its contents as paid (give). null = none held, or not saved: nothing to show.
 // Its first caller is the Shop (#313).
 export function openCase(id: CaseId) {
-  const s = seeded(stash()), o = open(profile(), s, id);
-  return o && give(o.drops, () => ({ ...s, cases: o.cases })) ? { drops: o.drops } : null;
+  const s = seeded(stash()), o = open(profile(), s, id), paid = o && give(o.drops, () => ({ ...s, cases: o.cases }));
+  return paid ? { drops: paid } : null;
 }
 // A case bought (cases.ts buy) and opened at once, at the player's band, in the same two saves. null = refused or not saved.
 export function buyCase(id: CaseId, today: string) {
-  const b = buy(profile(), seeded(stash()), id, today), o = b && open(b.profile, b.stash, id, playerBand(b.profile));
-  return o && give(o.drops, () => ({ ...b!.stash, cases: o.cases }), () => b!.profile) ? { drops: o.drops } : null;
+  const b = buy(profile(), seeded(stash()), id, today), o = b && open(b.profile, b.stash, id, playerBand(b.profile)), paid = o && give(o.drops, () => ({ ...b!.stash, cases: o.cases }), () => b!.profile);
+  return paid ? { drops: paid } : null;
 }
 // The drops of an opened case as its reveal shows them (the Shop, #313): each cue the pieces complete is unlocked for
 // them (unlockByPieces: slice 2's piece unlock), saved before the reveal plays, and its piece drops become the one cue
@@ -223,13 +225,13 @@ export function newCues(drops: Drop[]): Drop[] {
 // Gives its drops for the results card when given and saved, else none.
 export function dayCase(today: string, lostEarly: boolean): Drop[] {
   const d = Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n }));
-  return !lostEarly && due(stash().matchDay, today) && give(d, s => ({ ...s, matchDay: today })) ? d : [];
+  return (!lostEarly && due(stash().matchDay, today) && give(d, s => ({ ...s, matchDay: today }))) || [];
 }
 // A win against the AI: the first of the day pays its coins and diamonds, and every 7th win-day the week card (income.ts
 // firstWin), on its own day mark (stash.lastDay). Gives its drops for the results card; none: not the first, or not saved.
 export function dayWin(today: string) {
   const w = firstWin(stash(), today);
-  return w.drops.length && give(w.drops, s => marked(s, w)) ? w.drops : [];
+  return (w.drops.length && give(w.drops, s => marked(s, w))) || [];
 }
 // Fresh Chalk a case gave (owed in the stash) into the daily save (SPEC open call 9), by its own payOnce: the stash
 // first, so a failed write can lose it but never pay it twice. Each one over the cap stays owed until it is paid as coins
@@ -244,20 +246,21 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
 }
 
 // A try of a Career stage is over (src/career/progress.ts tried): its record (the stars, the fails, the match in play
-// gone), its drops (each new star's diamonds, the first clear) and its pay ride one pay, through give(): the stash first,
+// gone), its drops (each new star's diamonds, the first clear) and its pay ride one pay, saved as give() saves: the stash first,
 // then the profile; a profile not saved puts the stash back. The first clear is in the pay that first sets bit 1, so it
 // needs no mark of its own: a failed write pays it with the next pass, and after a crash between the two writes the
 // stage is cleared, so it is never paid twice (that try's coins and XP are lost). bits = the stars the try earned (0 =
 // failed); cue = the player's own cue played for it, for its play pieces, as award() gives them.
 // Gives what award() gives, for the results card (drops: a level's cue, then the try's own: each new star's diamonds
-// and the first clear, then its level's diamonds and cases and its pieces; an owned cue as its pieces: cases.ts given), the
-// chapter reward as given (reward: the reward screen's, none when not saved), and the try's stars and pay as paid; saved
+// and the first clear, then its level's diamonds and cases and its pieces; each as paid: cases.ts grant), the chapter
+// reward as paid (reward: the reward screen's, none when not saved), and the try's stars and pay as paid; saved
 // false = none of it was kept.
 export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
   const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career, to = payLevel(g.profile.xp);
-  const i = piecesIn(g.profile, levelPay(stash(), to, payLevel(was.xp)), routed(was, g.profile), cue, t.pay.xp), lc = levelCases(stash(), g.from, to), got = lc.drops;
-  const own = (d: Drop) => given(i.profile, d), drops = t.drops.map(own), saved = give([...drops, ...got], () => marked({ ...i.stash, career }, lc), () => i.profile);
-  return { ...g, saved, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? [...newOnes(saved, was, i.profile), ...drops, ...diamonds(i.stash.diamonds - had), ...got, ...piecesDrops(i)] : [], reward: saved ? t.reward.map(own) : [], paid: t.pay };
+  const i = piecesIn(g.profile, levelPay(stash(), to, payLevel(was.xp)), routed(was, g.profile), cue, t.pay.xp), lc = levelCases(stash(), g.from, to);
+  // The reward (the tail of t.drops) granted on its own, so its tiles are its own as paid.
+  const a = grant(i.profile, seeded(marked({ ...i.stash, career }, lc)), t.drops.slice(0, t.drops.length - t.reward.length)), b = grant(a.profile, a.stash, t.reward), c = grant(b.profile, b.stash, lc.drops), saved = keepBoth(c, true);
+  return { ...g, saved, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? [...newOnes(saved, was, i.profile), ...a.paid, ...b.paid, ...diamonds(i.stash.diamonds - had), ...c.paid, ...piecesDrops(i)] : [], reward: saved ? b.paid : [], paid: t.pay };
 }
 // Stage id sat out (src/career/progress.ts satOut): the record alone, in the stash, as a match in play is saved; nothing is
 // paid. false = not saved: a stage that cannot be sat out, a waiting stash (no stage moves before the server's Career

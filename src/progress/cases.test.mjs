@@ -106,7 +106,21 @@ test('grant lands every kind of drop in its file', () => {
   assert.deepStrictEqual([again.profile, again.stash.pieces.ram], [has, LEVELS.unlockPieces[r]], 'a cue already owned: its unlock count in its own pieces (levels.alreadyOwned)');
   const banked = LEVELS.piecesToLevel[r].reduce((a, b) => a + b, 0);
   assert.strictEqual(grant(has, at({ pieces: { ram: banked } }), [{ kind: 'cue', id: 'ram', n: 1 }]).profile.coins, 10 + LEVELS.unlockPieces[r] * LEVELS.maxedPieceCoins[r], 'and as coins once its bank covers level 10');
-  assert.deepStrictEqual(grant(p, s, []), { profile: p, stash: s }, 'nothing: the same files');
+  assert.deepStrictEqual(grant(p, s, []), { profile: p, stash: s, paid: [] }, 'nothing: the same files');
+});
+
+test('grant gives each drop as paid: the pieces a cue kept, the coins of the rest (#403)', () => {
+  const p = { ...NEW, coins: 10, owned: ['house', 'ironwood', 'ram'] }, c = LEVELS.maxedPieceCoins, piece = n => ({ kind: 'piece', id: 'ironwood', n, rarity: 0 });
+  assert.deepStrictEqual(grant(p, at({ levels: { ironwood: 10 } }), [piece(3)]).paid, [{ kind: 'coins', n: 3 * c[0] }], 'a cue at level 10: its coins, no pieces');
+  const two = LEVELS.piecesToLevel[0].reduce((a, b) => a + b, 0) - 2;
+  assert.deepStrictEqual(grant(p, at({ pieces: { ironwood: two } }), [piece(3)]).paid, [piece(2), { kind: 'coins', n: c[0] }], 'room for two: the pieces it kept, then the coins of the rest');
+  const r = CUE_LEVELS.ram.rarity;
+  assert.deepStrictEqual(grant(p, at({ levels: { ram: 10 } }), [{ kind: 'cue', id: 'ram', n: 1, rarity: r }]).paid, [{ kind: 'coins', n: LEVELS.unlockPieces[r] * c[r] }], 'a cue owned at level 10: its unlock count as coins');
+  const rest = [{ kind: 'coins', n: 5 }, { kind: 'diamonds', n: 1 }, piece(2), { kind: 'wild', rarity: 1, n: 2 }, { kind: 'chalk', n: 1 }, { kind: 'case', case: 'soft', n: 1 }];
+  assert.deepStrictEqual(grant(p, at(), rest).paid, rest, 'the rest as given');
+  const one = LEVELS.piecesToLevel[0].reduce((a, b) => a + b, 0) - 1, drops = [piece(2), { kind: 'coins', n: 5 }, { kind: 'diamonds', n: 1 }, piece(3)], copy = structuredClone(drops);
+  assert.deepStrictEqual(grant(p, at({ pieces: { ironwood: one } }), drops).paid, [piece(1), { kind: 'coins', n: c[0] + 5 + 3 * c[0] }, { kind: 'diamonds', n: 1 }], 'one coins tile, every coin in it, at the first coins place: a case shows at most its slots + 1 tiles');
+  assert.deepStrictEqual(drops, copy, 'the drops given are not changed');
 });
 
 test('buying: a Soft Case for coins, at most perDay a day; Hard and Tour for diamonds', () => {

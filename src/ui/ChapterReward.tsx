@@ -18,7 +18,7 @@ import { Txt, TYPE } from './slab';
 import { Part } from './TabNav';
 
 // c = the chapter beaten; drops = its reward as the pay gave it (progress.ts careerDone reward: an owned cue as its
-// pieces); rules = the table's, for the sheet; done = on to Career.
+// pieces, or their coins at level 10); rules = the table's, for the sheet; done = on to Career.
 export function ChapterReward({ c, drops, rules, done }: { c: number; drops: Drop[]; rules: State; done: () => void }) {
   const { width, height, scale } = useFrame(); // the reveal is laid out in stage points: on the web it is drawn at the stage's scale, as the Shop's (TabNav.tsx Cover)
   const ch = CAREER.chapters[c], [got, setGot] = useState<Drop[] | null | undefined>(); // the case's drops; undefined = not opened yet, null = it could not be opened

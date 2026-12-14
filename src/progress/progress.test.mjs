@@ -859,21 +859,23 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const start = (p, s) => { disk.clear(); disk.set('profile.json', JSON.stringify({ ...NEW, ...p })); disk.set('stash.json', JSON.stringify(s)); return onDisk(); };
   const drops = [{ kind: 'coins', n: 50 }, { kind: 'diamonds', n: 3 }, { kind: 'case', case: 'hard', n: 1 }];
   { start({ coins: 5 }, { diamonds: 1 }); const a = await app();
-    eq([a.give(drops), onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].cases.held.hard, a.profile().coins], [true, 55, 4, [1], 55], 'saved: coins in the profile, diamonds and the case in the stash');
+    eq([a.give(drops), onDisk()[0].coins, onDisk()[1].diamonds, onDisk()[1].cases.held.hard, a.profile().coins], [drops, 55, 4, [1], 55], 'saved (the drops as paid): coins in the profile, diamonds and the case in the stash');
     eq(typeof onDisk()[1].cases.seed, 'number', 'the first give draws the case seed and saves it');
     const seed = onDisk()[1].cases.seed; a.give(drops); eq(onDisk()[1].cases.seed, seed, 'and never changes it'); }
+  { const { LEVELS } = await import('./economy.ts'), c = LEVELS.maxedPieceCoins[CUES.house.rarity]; start({ coins: 5 }, { levels: { house: 10 } }); const a = await app();
+    eq([a.give([{ kind: 'piece', id: 'house', n: 2, rarity: CUES.house.rarity }]), onDisk()[0].coins], [[{ kind: 'coins', n: 2 * c }], 5 + 2 * c], 'pieces for a cue at level 10: paid and given back as coins (#403)'); }
   for (const f of ['stash.new.json', 'profile.new.json']) {
     const was = start({ coins: 5 }, { diamonds: 1, cases: { seed: 9 } }), a = await app(); globalThis.__fail = f;
-    eq([a.give(drops), onDisk(), [a.profile(), a.stash()]], [false, was, was], `${f} fails: neither file changed, on disk or in memory (the stash put back)`);
+    eq([a.give(drops), onDisk(), [a.profile(), a.stash()]], [null, was, was], `${f} fails: neither file changed, on disk or in memory (the stash put back)`);
     globalThis.__fail = undefined;
   }
   { start({ coins: 5 }, { diamonds: 1, cases: { seed: 9 } }); const a = await app(); let n = 0; globalThis.__fail = f => f === 'profile.new.json' || (f === 'stash.new.json' && ++n > 1); // the profile fails, then putting the stash back fails
-    eq([a.give(drops), onDisk()[0].coins, onDisk()[1].diamonds], [false, 5, 4], 'two writes fail: the stash was written first, so it keeps the drops it holds, never the profile\'s without them');
+    eq([a.give(drops), onDisk()[0].coins, onDisk()[1].diamonds], [null, 5, 4], 'two writes fail: the stash was written first, so it keeps the drops it holds, never the profile\'s without them');
     globalThis.__fail = undefined; }
   start({ coins: 5 }, { diamonds: 1 }); disk.set('profile.json', '{oops');
-  { const a = await app(); eq([a.give(drops), disk.get('profile.json'), readStash(disk.get('stash.json')).diamonds], [false, '{oops', 1], 'a damaged profile: nothing written'); }
+  { const a = await app(); eq([a.give(drops), disk.get('profile.json'), readStash(disk.get('stash.json')).diamonds], [null, '{oops', 1], 'a damaged profile: nothing written'); }
   start({ coins: 5 }, { diamonds: 1 }); disk.set('stash.json', '{oops'); disk.set('stash.bak.json', '{oops');
-  { const a = await app(); eq([a.give(drops), disk.get('stash.json'), readProfile(disk.get('profile.json')).coins], [false, '{oops', 5], 'a damaged stash: nothing written'); }
+  { const a = await app(); eq([a.give(drops), disk.get('stash.json'), readProfile(disk.get('profile.json')).coins], [null, '{oops', 5], 'a damaged stash: nothing written'); }
   ok('give: the stash, then the profile, or neither');
 }
 { // opening a case: one stash save writes opened + 1 and the stash's drops, so a relaunch before it shows the same case and after it never rolls it twice
@@ -905,6 +907,19 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([d.buyCase('tour', '2026-12-07') !== null, onDisk()[1].cases.opened.tour], [true, 1], 'a Tour Case for diamonds');
   disk.set('stash.json', JSON.stringify({ cases: { seed: 5 } }));
   eq([(await app()).buyCase('hard', '2026-12-07'), onDisk()[1].cases.opened.hard], [null, 0], 'too few diamonds: refused, nothing written');
+  { // pieces past what their cue can take: the reveal shows the coins they paid (#403)
+    const { LEVELS, CUE_LEVELS } = await import('./economy.ts'), { unlockPieces } = await import('./levels.ts');
+    const pieces = Object.fromEntries(CUE_IDS.map(id => [id, (NEW.owned.includes(id) ? 0 : unlockPieces(id)) + LEVELS.piecesToLevel[CUE_LEVELS[id].rarity].reduce((a, b) => a + b, 0) - 1])); // room for one each
+    let seed = 0; const stashOf = () => JSON.stringify({ pieces, cases: { seed, held: { soft: [1] } } });
+    const hit = () => open(NEW, readStash(stashOf()), 'soft').drops.some(x => x.kind === 'piece' && x.n > 1);
+    do ++seed; while (seed < 1000 && !hit());
+    eq(hit(), true, 'a seed whose case gives a cue more pieces than it can take');
+    disk.set('profile.json', JSON.stringify(NEW)); disk.set('stash.json', stashOf());
+    const got = (await app()).openCase('soft').drops, coins = got.filter(x => x.kind === 'coins').reduce((t, x) => t + x.n, 0);
+    eq([got.every(x => x.kind !== 'piece' || x.n === 1), onDisk()[0].coins - NEW.coins], [true, coins], 'one piece kept, the rest shown as coins: the reveal\'s coins are the wallet\'s');
+    disk.set('profile.json', JSON.stringify({ ...NEW, coins: CASES.soft.price.coins })); disk.set('stash.json', JSON.stringify({ pieces, cases: { seed } }));
+    const bought = (await app()).buyCase('soft', '2026-12-07').drops, tiles = bought.filter(x => x.kind === 'coins');
+    eq([bought.every(x => x.kind !== 'piece' || x.n === 1), tiles.length, onDisk()[0].coins], [true, 1, tiles[0].n], 'bought: the drops as paid too, its coins one tile'); }
   ok('a case opens once: the same contents until its save, never again after');
 }
 { // a case's pieces that complete a cue unlock it (slice 2's piece unlock) before the reveal plays, and the reveal shows the cue as new (#313)
@@ -930,7 +945,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   // one cue in two drops (a case's piece drop and its bonus): unlocked once, shown once
   start({ [id]: need - 2 });
   const g = await app(), bit = { kind: 'piece', id, n: 1, rarity: CUES[id].rarity }, two = [bit, { kind: 'coins', n: 5 }, bit];
-  eq([g.give(two), g.newCues(two), own()], [true, [{ kind: 'coins', n: 5 }, { kind: 'cue', id, n: 1, rarity: CUES[id].rarity }], 0], 'two drops of one cue: one cue drop');
+  eq([g.give(two), g.newCues(two), own()], [two, [{ kind: 'coins', n: 5 }, { kind: 'cue', id, n: 1, rarity: CUES[id].rarity }], 0], 'two drops of one cue: one cue drop');
   // wild pieces are the player's to spend: a cue that only they would complete stays for the Cues screen
   start({ [id]: need - n - 1 }, { s: { wild: [50, 50, 50, 50] } });
   const c = await app(), kept = c.openCase('soft').drops, wild = onDisk()[1].wild; // with what the case itself gave
@@ -1068,7 +1083,11 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
       const tile = owned.length > 1 ? { kind: 'piece', id: 'heirloom', n: LEVELS.unlockPieces[cue.rarity], rarity: cue.rarity } : cue; // #400: the tiles show what was given
       eq([r.drops.filter(d => d.id === 'heirloom'), r.reward], [[tile], reward.map(d => (d === cue ? tile : d))], owned.length > 1 ? 'owned: the drops and the reward screen show its pieces, not a new cue' : 'not owned: the cue');
       eq([a.careerDone('penthouse-10', 1, PAY).drops, a.careerDone('penthouse-10', 1, PAY).reward], [[], []], 'beaten again: no second reward');
-    } }
+    }
+    start({ coins: 5, owned: ['house', 'heirloom'] }, { levels: { heirloom: 10 } }); const a = await app(), r = a.careerDone('penthouse-10', 1, PAY), boss = CAREER.chapters[5].stages[9].first; // #403
+    const tile = { kind: 'coins', n: LEVELS.unlockPieces[cue.rarity] * LEVELS.maxedPieceCoins[cue.rarity] }, shown = reward.map(d => (d === cue ? tile : d)), coins = l => l.reduce((n, d) => n + (d.kind === 'coins' ? d.n : 0), 0);
+    eq([r.saved, r.drops.slice(1), r.reward, onDisk()[0].coins], [true, [...boss, ...shown], shown, 5 + PAY.coins + coins(boss) + coins(shown)],
+      'the Heirloom owned at level 10: its pieces paid as coins, and the drops and the reward screen show the coins'); }
   { start(); const a = await app();
     eq([a.careerLive(live), onDisk()[1].career.live, a.stash().career.live], [true, live, live], 'the match in play is saved in the stash, beside the record');
     eq([a.careerLive({ ...live, score: [1, 0] }), onDisk()[1].career.live.score, a.stash().career.live.score], [true, [1, 0], [1, 0]], 'saved again at each strike');
