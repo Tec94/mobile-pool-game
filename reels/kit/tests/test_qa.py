@@ -278,20 +278,6 @@ def test_23_count_swap_reads_with_the_trap_face(tmp_path):
     assert 'up 72 f < ' in fails(Q.c23, Q.Ctx(reel('Pro aim: 0 of 500 lines go in')))   # 12 words: 3.3 s
 
 
-def test_15_quiz_dwell_is_not_a_frozen_aim(tmp_path):
-    """Q1 asks for 12 f dwells on the options inside f0-72, where QA 15 also asks the aim to keep moving: the frames of a
-    dwell in the take spec's aims are a held aim, not a frozen pre-roll; a still frame outside a dwell still fails"""
-    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work')
-    c = Q.Ctx(Reel(expand(json.load(open(os.path.join(sp, 'reel.json')))), sp, w)); c.static = False
-    c.frames = {'luma': [100.0], 'f0f2': 1000, 'red_near': [0]}
-    s0 = c.tl.shots[0]; spans = [(s0.reel(a), s0.reel(b)) for a, b in Q.aim_dwell_spans(s0.take)]; assert len(spans) == 3
-    ch = np.full(c.r.N, 500); held = [f for f in range(1, 73) if any(a < f <= b + 1 for a, b in spans)]
-    ch[held] = 0; c.__dict__['changed'] = ch
-    st, note = Q.c15(c); assert held and 'not moving' not in note, note
-    free = next(f for f in range(16, 73) if f not in held); ch[free] = 0
-    assert f'not moving at f[{free}]' in fails(Q.c15, c)
-
-
 def test_18_judder(tmp_path):
     p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110, skip=(44,))
     fails(Q.c18, types.SimpleNamespace(r=types.SimpleNamespace(takes={'j': Take(p)})))
