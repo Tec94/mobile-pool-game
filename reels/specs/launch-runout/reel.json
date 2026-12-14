@@ -1,6 +1,6 @@
 {
  "kit": 1, "stem": "launch-runout", "template": "runout", "app_commit": "1fa506e",
- "notes": "The launch reel (Dec 2026) as a runout spec. Takes: reels/work/launch-runout/takes (t1-t5, the 33.33 ms captures; run kit lag on each). Chain recipe: chain.json. kit beats finds tips-bounce_4 stable at 111.984 BPM (drift 12.1 ms); the launch frames keep the launch table's 112.345 BPM, which drifts against the track (in-point 22 ms from an onset), so beat_locked is false; the pots still sit on onsets (QA 6).",
+ "notes": "The launch reel (Dec 2026) as a runout spec. Takes: reels/work/launch-runout/takes (t1-t5, the 33.33 ms captures; run kit lag on each). Chain recipe: chain.json. kit beats finds tips-bounce_4 stable at 111.974 BPM (drift 15.5 ms); the launch frames keep the launch table's 112.345 BPM, which drifts against the track (in-point 16 ms from an onset), so beat_locked is false (legacy); the pots still sit on onsets (QA 6). Known FAIL: QA 7 (spec grid drifts vs track, 46 ms by END), QA 18 (capture judder).",
  "params": {
   "shots": [
    {"take": "t1", "ball": 1, "type": "stop", "name": "Stop shot."},
