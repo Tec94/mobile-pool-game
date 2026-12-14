@@ -46,10 +46,8 @@ export const sheetOf = (st: { race?: number; play: Pick<MatchPlay, 'spots'> }, s
 // The match in play that stage st picks up (App.tsx playStage, Career.tsx Resume): the saved one when it is that stage's
 // and no score has reached its side's race at the saved spot. A score at the race (a damaged save, or a race made shorter
 // while the match was in play) could never end the match and pay it. null = it starts a new match.
-export const picked = (live: Career['live'], st: { id: string; race?: number; play: Pick<MatchPlay, 'spots'> }) => {
-  const sh = live?.id === st.id ? sheetOf(st, live.spot) : null;
-  return sh && won(sh, live!.score) < 0 ? live! : null;
-};
+export const picked = (live: Career['live'], st: { id: string; race?: number; play: Pick<MatchPlay, 'spots'> }) =>
+  (live?.id === st.id && won(sheetOf(st, live.spot), live.score) < 0 ? live : null);
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first
