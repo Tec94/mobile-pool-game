@@ -151,7 +151,7 @@ const total = (k: Career) => CAREER.chapters.reduce((a, _, c) => a + chapterStar
 function Track({ k, c, at }: { k: Career; c: number; at: number }) {
   const ss = CAREER.chapters[c].stages, done = (i: number) => !!((k.stars[idOf(c, i)] ?? 0) & 1) || k.out.includes(idOf(c, i));
   const cases = ss.map((s, i) => (s.first.some(d => d.kind === 'case') ? i + 1 : 0)).filter(Boolean);
-  const name = `${at >= 0 ? `Stage ${at + 1} of ${ss.length}. ` : ''}${ss.filter((_, i) => done(i)).length} passed. Cases at stages ${cases.slice(0, -1).join(', ')} and ${cases.at(-1)}.`;
+  const name = `${at >= 0 ? `Stage ${at + 1} of ${ss.length}. ` : ''}${ss.filter((_, i) => done(i)).length} passed.${cases.length ? ` Cases at stages ${cases.join(', ')}.` : ''}`;
   return (
     <View style={styles.track} accessible accessibilityRole="text" accessibilityLabel={name}>
       <View style={styles.rail} />
