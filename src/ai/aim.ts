@@ -1,7 +1,7 @@
 'worklet'; // every function here also runs on the AI's worklet runtime (src/ai/think.ts): define a function before its callers
 // The AI's shot on the real engine: correct the picker's ghost-ball aim for throw, squirt and swerve, refine aim, speed
 // and tip with noise-free rollouts within the tier's budget, and turn a pick into an engine Shot with the tier's strike noise. Port of the ai-progression prototype (engine-aim.js) plus the glue.
-import { type Ball, CUE, type Ev, P, type Shot, step, strike } from '../physics/engine.ts';
+import { type Ball, CUE, type Cue, type Ev, P, type Shot, step, strike } from '../physics/engine.ts';
 import { stick } from '../progress/cues.ts';
 import { banked, newRec, record } from '../rules/rules.ts';
 import { type Cand, decide, dist, enumerate, escape, fancy, legalFor, nine, type Obj, oppBest, type Pick, type Planned, plays, POCKETS, potFor, type Pt, nineValue, rackOdds, safety, type Safety, type Then, type Tier, tierProb, winBall } from './shot-ai.ts';
@@ -69,8 +69,9 @@ function speedFor(paths: Pt[][], power: number, v: Pt, u: Pt, b: number, slow: n
 // strict: ball k counts as potted only in pk's pocket (a tier with tricks: a 3-cushion line can find another pocket), and
 // any ball off the table is a foul (rules.ts), counted as a scratch. pots = the balls that dropped in a pocket.
 // lit = Bank shots' lit cushions (ids: the balls' numbers): ball k counts as potted only in pk's pocket and banked as
-// rules.ts judges it, so the search cannot drift off the bank to a pot that does not count.
-function rollout(B: Ball[], shot: Shot, k: number, first: number, pk: Pt | null, G: Pt, cr = 0, or = 0, strict = false, ids: number[] = [], lit: number[] = []) {
+// rules.ts judges it, so the search cannot drift off the bank to a pot that does not count. stick = the cue the AI
+// strikes with when it is not the engine's (stickOf: a dead stop).
+function rollout(B: Ball[], shot: Shot, k: number, first: number, pk: Pt | null, G: Pt, cr = 0, or = 0, strict = false, ids: number[] = [], lit: number[] = [], stick?: Cue) {
   const S = B.map((b) => ({ ...b })), ev: Ev[] = [], c = S[0], o = S[k], pots: number[] = [], rec = lit.length && pk ? newRec() : null;
   let hit = -1, rail = false, pot = false, scratch = false, near = Infinity, err = 0, drop = 0, legs = 0, near2 = Infinity, err2 = 0, got = false;
   const watch = (q: Ball, p: Pt) => { // closest approach of a moving ball q to p, signed by which side it passes on
@@ -78,7 +79,7 @@ function rollout(B: Ball[], shot: Shot, k: number, first: number, pk: Pt | null,
     if (v && d < near) { near = d; err = (q.vx * dy - q.vy * dx) / v; }
     if (v && d < near2 && legs >= (hit < 0 ? cr : or)) { near2 = d; err2 = (q.vx * dy - q.vy * dx) / v; got = true; }
   };
-  strike(c, shot);
+  strike(c, shot, stick);
   for (let n = 0; n < 12000; n++) {
     const v = Math.sqrt(o.vx * o.vx + o.vy * o.vy);
     ev.length = 0;
@@ -123,6 +124,10 @@ function reply(S: Ball[], ids: number[], opp: number[]) {
   S.forEach((b, i) => i && b.on && balls.push({ id: ids[i], x: b.x * 1000, y: b.y * 1000 }));
   return oppBest({ x: S[0].x * 1000, y: S[0].y * 1000 }, balls, opp);
 }
+// The cue a tier's rollouts strike with: the engine's, or with the Plumb's dead stop (Tier.dead, a boss's dial), so the
+// search plans from where the cue ball really stops on a straight hit.
+const DEAD: Cue = { ...CUE, dead: true };
+const stickOf = (tier: Tier) => (tier.dead ? DEAD : undefined);
 type Roll = ReturnType<typeof rollout> & { shot: Shot; score: number; next: number; nextNine: boolean; extra: number; sure: number };
 const SPEEDS = [1, 1.3, 0.8, 1.7, 0.65, 2.2, 0.5]; // a safety's speeds, tried in this order, times the starting speed
 const DRAW = -(CUE.tipLimit - 0.05);
@@ -161,7 +166,7 @@ function verify(B: Ball[], ids: number[], group: number[], tier: Tier, s: Shot, 
   for (const t of ts) {
     if (over(clk)) return -1;
     clk.n++;
-    const r = rollout(B, t, k, first, to, g, cr, or, true, ids, lit);
+    const r = rollout(B, t, k, first, to, g, cr, or, true, ids, lit, stickOf(tier));
     n += +(to ? r.pot && r.legal && (nine(group) || w <= 0 || w === k || r.S[w].on) : r.legal && r.rail && !r.scratch);
   }
   return n * 6 / ts.length; // of six: a jump's eight (its tilt 2 TILT either way too) scaled to six
@@ -185,7 +190,7 @@ function refine(B: Ball[], ids: number[], group: number[], tier: Tier, k: number
   const done = (r: Omit<Roll, 'sure'>) => r.legal && (!pk || (r.pot && Math.abs(r.err) < 0.004));
   const run = (s: Shot): Roll => {
     sims--; clk.n++;
-    const r = rollout(B, s, k, first, to, g, cr, or, !!tier.tricks, ids, lit), c = r.S[0], np = pk && r.pot && r.legal ? nextP(B, r.S, ids, group, tier, nextOk) : { p: 0, nine: false }, p = np.p;
+    const r = rollout(B, s, k, first, to, g, cr, or, !!tier.tricks, ids, lit, stickOf(tier)), c = r.S[0], np = pk && r.pot && r.legal ? nextP(B, r.S, ids, group, tier, nextOk) : { p: 0, nine: false }, p = np.p;
     if (p < 0) r.pot = false; // the 8 went down early: the rack is lost
     const extra = tier.tricks && r.pot && r.legal ? r.pots.filter((j) => j !== k && group.includes(ids[j]) && ids[j] !== winBall(group)).length : 0;
     const off = Math.abs(r.err) * 5 + (pk ? 1 - Math.max(0, p) : opp ? reply(r.S, ids, opp) : Math.hypot(c.x * 1000 - leave.x, c.y * 1000 - leave.y) / 4000);
@@ -244,6 +249,38 @@ const SHOW_MIN = 0.8; // a reel shot plays only checked on 5 of 6 (0.97 x 5/6)
 // with 60 it lost points. bench:why prints aiShot's ms a rollout: 5.5 on Node JIT, 74 on the interpreter (planning too).
 export const ROLLOUTS = 90; // a safety may run 2 x SPARE past it (tricksTail)
 const SURE = 0.97, SHOW_GAP = 0.05, SAFE_P = 0.5, RESCUE = 12, RESCUE_SIMS = 20, SPARE = 10; // a trick shot's chance when verify() pots all six; the most make chance show gives up
+// foulOut: of a run's shot nudged as verify() nudges it (1 sd, not 2: the noise it will be struck with), how many rollouts
+// foul: ball k not hit first, a scratch, or no pot and no cushion. A run with no rollout counts all six.
+function risk(B: Ball[], ids: number[], tier: Tier, x: Run, clk: Clock) {
+  if (!x.r) return 6;
+  const s = x.shot, sd = aimSd(tier, x.c.type), f = tier.speedErr / 100, k = ids.indexOf(x.c.ball), first = ids.indexOf(x.c.type === 'safety' ? x.c.ball : x.c.first), g = { x: x.c.G.x / 1000, y: x.c.G.y / 1000 };
+  const ts = [{ ...s, ang: s.ang + sd }, { ...s, ang: s.ang - sd }, { ...s, speed: Math.min(HOUSE.maxSpeed, s.speed * (1 + f)) }, { ...s, speed: s.speed * (1 - f) }, { ...s, a: s.a + tier.tipErr }, { ...s, a: s.a - tier.tipErr }];
+  let n = 0;
+  for (const t of ts) { clk.n++; const r = rollout(B, t, k, first, null, g, 0, 0, false, ids, [], stickOf(tier)); n += +(!r.legal || r.scratch || !(r.rail || r.pot)); }
+  return n;
+}
+// A safety or escape whose best rollout fouls (wrong ball first, no cushion, a scratch) gives way to the best safety at
+// each other angle, least left to the opponent first, then the escape: the first that rolls out legal is played. Under
+// foulOut (a foul loses the rack) a pot whose rollout fouls does too, and a pot that misses legally to a cushion counts legal.
+function legalOut(won: Run, srch: Search, cue: Obj, balls: Obj[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, B: Ball[] = [], ids: number[] = []): Run {
+  const { mkRun, score, late, stopped, clk } = srch;
+  // foulOut (aiShot passes the table): how many of the shot's six nudged rollouts foul (risk), the fewest played; else whether its best rollout fouls
+  const fouls = (x: Run) => (tier.foulOut && B.length ? risk(B, ids, tier, x, clk) : +(x.c.type === 'safety' && !(x.r?.legal && x.r.rail && !x.r.scratch)));
+  let best = won, n = fouls(won);
+  if (!n) return won;
+  clk.cap = Math.max(clk.cap, clk.n + SPARE); // its SPARE rollouts past the budget (tricksTail's spare)
+  const alts = [...tier.safetyAngles.map((a) => safety(cue, balls, group, oppGroup, { ...tier, safetyAngles: [a] }, rnd, false)).sort((a, b) => (a?.oppBest ?? 9) - (b?.oppBest ?? 9)), escape(cue, balls, group)];
+  for (const s of alts) {
+    if (late() || stopped()) break;
+    if (!s || (s.ball === won.c.ball && Math.abs(s.aim - won.c.aim) < 1e-9)) continue;
+    const x = mkRun(s, true);
+    score(x, SPARE);
+    const m = fouls(x);
+    if (m < n) { best = x; n = m; }
+    if (!n) break;
+  }
+  return best;
+}
 // The Chinese Masters' last word on a shot, after the search (aiShot): a rescue search when no pot is trusted, the
 // fancier pot for show, the reel shot, and the safety it falls back on. won = the best run so far; returns the one to play.
 export function tricksTail(won: Run, srch: Search, cands: (Planned | Safety)[], cue: Obj, balls: Obj[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow: number, ok?: (c: Cand) => boolean): Run {
@@ -291,27 +328,15 @@ export function tricksTail(won: Run, srch: Search, cands: (Planned | Safety)[], 
     const s = safety(cue, balls, group, oppGroup, tier, rnd, false) ?? escape(cue, balls, group);
     if (s) { spare(); won = mkRun(s, true); score(won, RESCUE_SIMS); }
   }
-  // A safety or escape whose best rollout fouls (wrong ball first, no cushion, a scratch) gives way to the best safety at
-  // each other angle, least left to the opponent first, then the escape: the first that rolls out legal is played.
-  const fouls = (x: Run) => x.c.type === 'safety' && !(x.r?.legal && x.r.rail && !x.r.scratch);
-  if (fouls(won)) {
-    spare();
-    const alts = [...tier.safetyAngles.map((a) => safety(cue, balls, group, oppGroup, { ...tier, safetyAngles: [a] }, rnd, false)).sort((a, b) => (a?.oppBest ?? 9) - (b?.oppBest ?? 9)), escape(cue, balls, group)];
-    for (const s of alts) {
-      if (late() || stopped()) break;
-      if (!s || (s.ball === won.c.ball && Math.abs(s.aim - won.c.aim) < 1e-9)) continue;
-      const x = mkRun(s, true);
-      score(x, SPARE);
-      if (!fouls(x)) { won = x; break; }
-    }
-  }
-  return won;
+  return legalOut(won, srch, cue, balls, group, oppGroup, tier, rnd);
 }
 // The AI's turn on the engine table. B and ids as rules.ts has them (ball i is number ids[i], ball 0 the cue ball), in
-// metres. Returns the Shot for strike(), the pick (picker units, mm) and the ms spent picking and correcting the aim.
+// metres. Returns the Shot for strike(), the pick (picker units, mm), the ms spent picking and correcting the aim, and
+// rest = where the rollout of the noise-free shot (aim) left the cue ball, in metres (none = no rollout of it); only aim.test.mjs
+// reads it, the seam that proves the rollouts run on the engine (the dead stop).
 // ok = the pots it may try (decide); none = every pot. lit = Bank shots' lit cushions: a rollout's pot counts only banked off one.
 // then = the pots the shot after a pot may try (decide, and the next shot each rollout leaves: nextP).
-export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean, lit: number[] = [], then?: Then): { shot: Shot; aim: Shot; pick: Pick; ms: [number, number]; rollouts: number } {
+export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean, lit: number[] = [], then?: Then): { shot: Shot; aim: Shot; pick: Pick; ms: [number, number]; rollouts: number; rest?: Pt } {
   const t0 = now(), mm = (b: Ball, i: number): Obj => ({ id: ids[i], x: b.x * 1000, y: b.y * 1000 });
   const cue = mm(B[0], 0), balls = B.map(mm).filter((_, i) => i && B[i].on), { pick, ranked } = decide(cue, balls, group, oppGroup, tier, rnd, safetiesInRow, ok, then);
   const t1 = now();
@@ -322,8 +347,8 @@ export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: numb
     // and leaves the 8 up: a ball to a cushion, or one in with no bank, which only passes the turn (a foul would hand ball
     // in hand to an opponent who may be as stuck). Else tap softer until the ball stays up.
     if (ok && near) {
-      const k = ids.indexOf(near.id), safe = [SOFT, 1.5, 2, 3, 0.6].find((v) => { const r = rollout(B, { ...shot, speed: v }, k, k, null, cue); return r.legal && !r.scratch && (r.rail || r.pots.length > 0) && !r.pots.some((j) => ids[j] === 8); });
-      if (safe) shot.speed = safe; else for (const v of [0.6, 0.35, 0.2]) { if (!rollout(B, shot, k, k, null, cue).pot) break; shot.speed = v; }
+      const k = ids.indexOf(near.id), safe = [SOFT, 1.5, 2, 3, 0.6].find((v) => { const r = rollout(B, { ...shot, speed: v }, k, k, null, cue, 0, 0, false, [], [], stickOf(tier)); return r.legal && !r.scratch && (r.rail || r.pots.length > 0) && !r.pots.some((j) => ids[j] === 8); });
+      if (safe) shot.speed = safe; else for (const v of [0.6, 0.35, 0.2]) { if (!rollout(B, shot, k, k, null, cue, 0, 0, false, [], [], stickOf(tier)).pot) break; shot.speed = v; }
     }
     return { shot, aim: shot, pick, ms: [t1 - t0, 0], rollouts: 0 };
   }
@@ -403,10 +428,12 @@ export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: numb
     settle();
   }
   let won = best();
-  if (tier.tricks) won = tricksTail(won, { runs, mkRun, score, checkRun, late, stopped, clk }, cands, cue, balls, group, oppGroup, tier, rnd, safetiesInRow, ok);
+  const srch = { runs, mkRun, score, checkRun, late, stopped, clk };
+  if (tier.tricks) won = tricksTail(won, srch, cands, cue, balls, group, oppGroup, tier, rnd, safetiesInRow, ok);
+  else if (tier.foulOut) won = legalOut(won, srch, cue, balls, group, oppGroup, tier, rnd, B, ids);
   const aim = won.shot, played = won.c;
   const t2 = now(), g = () => gauss(rnd);
   const te = tipSd(tier, played.type), tip = (x: number) => Math.max(-HOUSE.tipLimit, Math.min(HOUSE.tipLimit, x + g() * te)); // tipErr is in ball radii, as a and b are
   const shot: Shot = { ang: aim.ang + g() * aimSd(tier, played.type), speed: Math.min(HOUSE.maxSpeed, Math.max(0.5, aim.speed * (1 + g() * tier.speedErr / 100))), a: tip(0), b: tip(aim.b), ...(aim.elev ? { elev: Math.min(CUE.maxElev, aim.elev + g() * TILT) } : {}) };
-  return { shot, aim, pick: played, ms: [t1 - t0, t2 - t1], rollouts: clk.n };
+  return { shot, aim, pick: played, ms: [t1 - t0, t2 - t1], rollouts: clk.n, ...(won.r && { rest: { x: won.r.S[0].x, y: won.r.S[0].y } }) };
 }

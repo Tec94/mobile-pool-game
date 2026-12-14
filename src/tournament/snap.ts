@@ -1,7 +1,7 @@
 // A tournament match as it is saved in the run (Run.live.table, written by Game in src/game/GameScreen.tsx at every strike and ruling):
 // the table, the rules, the pay so far, the AI's counters, the cue as tuned, the shot struck if one was in flight, and a
 // Career match's rule sheet memo (career/sheet.ts), its opponent's mood (career/mood.ts), its boss's Wits (career/boss.ts)
-// and the player's clock (career/clock.ts).
+// the player's clock (career/clock.ts) and Vesper's picks (career/racks.ts).
 // The engine is deterministic, so that shot plays out the same again after a relaunch.
 import { CUES, type CueId } from '../progress/cues.ts';
 import type { Ball, Shot } from '../physics/engine.ts';
@@ -9,7 +9,7 @@ import type { State } from '../rules/rules.ts';
 import type { Ledger } from '../progress/pay.ts';
 import type { Safeties } from '../ai/turn.ts';
 
-export interface Snap { v: 1; B: Ball[]; ids: number[]; rules: State; push: boolean; ledger: Ledger; safe: Safeties; seed: number; cue: CueId; stats: { power: number; spin: number; aim: number }; shot?: Shot; memo?: unknown; mood?: unknown; boss?: unknown; clock?: unknown } // read through career/sheet.ts memoOf, mood.ts moodOf, boss.ts witsOf, clock.ts clockOf
+export interface Snap { v: 1; B: Ball[]; ids: number[]; rules: State; push: boolean; ledger: Ledger; safe: Safeties; seed: number; cue: CueId; stats: { power: number; spin: number; aim: number }; shot?: Shot; memo?: unknown; mood?: unknown; boss?: unknown; clock?: unknown; picks?: unknown } // read through career/sheet.ts memoOf, mood.ts moodOf, boss.ts witsOf, clock.ts clockOf, racks.ts picksOf
 // A snapshot from another app version, or of another game, may not fit: then the match starts a fresh rack at its saved score.
 // The memo, the mood, the Wits and the clock are not checked here: a bad one costs only itself (memoOf, moodOf, witsOf, clockOf), not the table.
 export function fits(t: unknown, game: 8 | 9): t is Snap {

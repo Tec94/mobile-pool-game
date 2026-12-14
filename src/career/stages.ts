@@ -21,7 +21,11 @@ export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: Tell
 // ('nomiss' = no miss by the player, from the ledger). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
 // the player's cue on loan; Closing Time: its set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'clean' | 'bank8' | 'last' | 'hook2' | 'hookBlind' | 'spendEarly'; star3?: 'nomiss'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
+// foe = a list: one opponent a rack (Winner Stays, #329; racks.ts rackAt). 'run6' = the player potted six of their own in
+// one visit (the ledger's best, chapter 6's theme); 'plumb' = the player won a rack Vesper played with the Plumb (racks.ts
+// plumbed); 'sweep' = every rack of the sheet's racks won. picks = Vesper's: the boss stages whose cue she may play a rack,
+// in chapter order (racks.ts offer).
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe | Foe[]; star2?: 'bank' | 'clean' | 'bank8' | 'last' | 'hook2' | 'hookBlind' | 'spendEarly' | 'run6' | 'plumb'; star3?: 'nomiss' | 'sweep'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss; picks?: string[] }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -109,6 +113,13 @@ export const STAGES: StageDef[] = [
   // life, as Lit Pocket's. Targets are first values: the six others.
   { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
+  // Chapter 4 (#329). Dead stop: his strike and his rollouts take the Plumb's stop (boss.ts stickFor, ai/aim.ts stickOf),
+  // so he plans from where his cue ball really stops on a straight hit; three fouls in a row lose a rack, for both.
+  // No offset on his rating: the stop costs him nothing to plan for (src/ai/dez.calib.mjs DEZCAL; 200 racks: 44.5% with it to
+  // the plain tier's 46.0%, 86 dead stops).
+  { id: 'hall-10', type: 'boss', name: 'Dez', line: 'Dead stop. Three fouls in a row lose the rack.', goals: ['Win', 'Dare: no foul', 'No rack lost'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dez', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, star2: 'clean',
+      boss: { cue: 'plumb', power: 'Straight hits stop his cue ball dead.', bent: { rule: 'threeFouls', binds: 'both' }, dial: { dead: true } } } },
   // Chapter 5 (#326): played from the dev stage list only until floor-1 is built; floor-1 holds the rest locked.
   // Ghost with a Safety (named Safety Ghost: the SPEC's name is cut on the HUD plate and the 667x375 card): The Ghost on two tight racks of seven,
   // and a dry shot that hides the lowest ball from the cue ball keeps the rack with the ball in hand (run.ts safety; the
@@ -130,6 +141,18 @@ export const STAGES: StageDef[] = [
   { id: 'floor-10', type: 'boss', name: 'Mara', line: '30 s a shot, 1 extension a rack. A time out is a foul.', goals: ['Win', 'Dare: early take-backs', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Mara', style: 'closer', tell: 'closer', say: 'Make her spend it early.' }, star2: 'spendEarly',
       boss: { cue: 'hindsight', power: 'Her first miss a rack.', clock: { shot: 30, extensions: 1 }, dial: {}, off: -0.5, blind: 2, back: true } } },
+  // Chapter 6 (#329): played from the dev stage list only until penthouse-1 is built (#331); penthouse-1 holds the rest locked.
+  // Winner Stays: three regulars met before, one a rack (racks.ts rackAt), each at the stage's rating with its own style;
+  // two racks win, and the third is played on at 2-0 for the sweep (sheet.ts racks). The theme is chapter 6's, a run of six.
+  { id: 'penthouse-3', type: 'match', name: 'Winner Stays', line: 'Three regulars, one rack each. Win two.', goals: ['Win two racks', 'Win, with a run of six', 'Win all three'],
+    play: { kind: 'match', game: 8, callAll: false, star2: 'run6', star3: 'sweep', sheet: { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 },
+      foe: [{ name: 'Dot', style: 'gun', tell: 'gun', say: 'Leave her long.' }, { name: 'Bruno', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, { name: 'Corin', style: 'closer', tell: 'closer', say: 'Stop him early.' }] } },
+  // Vesper: a race to 3 (SPEC open call 3; her pay stays the generated race's). Each rack she plays the cue, trick, bent
+  // rule and clock of a boss the player has beaten, picked by the player from two (racks.ts offer); the fifth rack is the
+  // Heirloom's: no trick, no bent rule, every shot called. Her own boss is the Heirloom, which has no power.
+  { id: 'penthouse-10', type: 'boss', name: 'Vesper', line: 'Each rack she plays a beaten boss\'s cue. You pick which.', goals: ['Win', 'Dare: win her Plumb rack', 'No rack lost'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Vesper', tell: 'plain', say: 'Pick the cue you can beat.' }, star2: 'plumb', sheet: { sides: [{ race: 3 }, { race: 3 }], breaks: 'alternate' },
+      picks: ['garage-10', 'bar-10', 'club-10', 'hall-10', 'floor-10'], boss: { cue: 'heirloom' } } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

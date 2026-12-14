@@ -7,13 +7,13 @@
 // between rulings is Wits, saved with the table; the AI's turn (useAiTurn.ts), the calibration (kit.calib.mjs,
 // mara.calib.mjs) and the tokens read it through the same functions here.
 import type { Tier } from '../ai/shot-ai.ts';
-import type { Ball } from '../physics/engine.ts';
+import { type Ball, type Cue, type Ev, STRAIGHT } from '../physics/engine.ts';
 import { CUES, type CueId } from '../progress/cues.ts';
 import type { State } from '../rules/rules.ts';
 import type { ClockDef } from './clock.ts';
 import { seenOf } from './mood.ts';
 import { theirsLeft } from './progress.ts';
-import type { Sheet } from './sheet.ts';
+import { fresh, type Memo, type Sheet } from './sheet.ts';
 
 // cue = the boss's cue: its trick names the token, and the chapter reward builds it; power = the card's line for what
 // the dial does (40 characters at most); bent = the rule he plays under; clock = the player's clock; dial = the tier's
@@ -42,27 +42,45 @@ const backLeft = (b: Boss, w: Wits) => !!b.back && !w.spent;
 export const takesBack = (b: Boss, w: Wits, before: State, next: State, safety = false) => backLeft(b, w) && !safety && before.turn === 1 && before.phase === 'play' && !next.foul && next.phase === 'play' && next.turn !== 1;
 // After the take-back: spent, and the replay thinks blind.
 export const tookBack = (w: Wits, before: State): Wits => ({ ...w, spent: true, blind: true, early: !lockedIn(before) });
-// The table as it was at the strike, for a take-back: the balls copied, the rules as they were, and whether the shot was a safety.
-export const kept = (B: Ball[], rules: State, safety = false) => ({ B: B.map(b => ({ ...b })), rules, safety });
+// The table as it was at the strike, for a take-back: the balls copied, the rules and the sheet's memo (fouls in a row,
+// last pockets: sheet.ts Memo) as they were, and whether the shot was a safety.
+export const kept = (B: Ball[], rules: State, safety = false, memo: Memo = fresh()) => ({ B: B.map(b => ({ ...b })), rules, safety, memo: { fouls: [...memo.fouls], last: [...memo.last] } as Memo });
 // After a ruling from was to s on table B: Kit's dare is met when her blind turn starts hooked (mood.ts seenOf: hooked()
 // at the start of a turn, not with ball in hand).
 export const hookedBlind = (w: Wits, was: State, s: State, B: Ball[], ids: number[]): Wits => (w.blind && !w.hooked && seenOf(was, s, B, ids).hooked ? { ...w, hooked: true } : w);
+// The cue the AI strikes with (useAiTurn.ts, the calibration's boss-rack.mjs): base, with the Plumb's dead stop for a boss
+// whose dial has it (Dez, #329), but not on the break, as the player's Plumb (GameScreen.tsx struck).
+export const stickFor = <C extends Cue>(b: Boss | undefined, s: Pick<State, 'phase'>, base: C): C => (b?.dial?.dead && s.phase !== 'break' ? { ...base, dead: true } : base);
+// A first hit the dead stop stops (engine.ts land): the cue ball's, straight, on the cloth. Game's loop marks Dez's shot by it.
+export const deadStop = (e: Ev) => e.t === 'bb' && e.a === 0 && !e.air && (e.cut ?? Math.PI) <= STRAIGHT;
+// Dez's token lit after a ruling on a shot played from s: his shot lights it when its first hit stopped dead (stop: the
+// loop's record, useGameLoop.ts), else dims it; the player's shot leaves it as it was (lit until his next shot is ruled).
+export const stopAfter = (was: boolean, s: Pick<State, 'turn' | 'phase'>, stop: boolean) => (s.turn === 1 ? s.phase !== 'break' && stop : was);
 // The opponent's token (MatchHud.tsx Trick). Rafe: the cue's trick, lit while the shot the AI chose is a bank (kindOf:
 // 'bank', or 'bank2' off two cushions); kind = the AI's move in play; none = it has not chosen one. Kit: "Blind" (short: her plate
 // shares the row with the clock), lit while her next think plays blind. Mara: her take-back's pip, full while it is left, "Locked in" at two balls out.
+// Dez: "Stop", lit from a shot of his the engine stopped dead (stop, deadStop) until his next shot is ruled.
+// hers = Vesper plays the boss's cue (career/racks.ts): her name leaves no room for the word on a portrait plate, so the
+// token is a pip, full when lit (her rule line names the trick: GameScreen.tsx), and it is read out as hers.
 // null = a boss with no power.
-export function token(b: Boss, kind?: string, w = sharp(), s?: State) {
+export function token(b: Boss, kind?: string, w = sharp(), s?: State, stop = false, hers = false) {
+  const t = own(b, kind, w, s, stop, hers ? ['she', 'her'] : ['he', 'his']);
+  return t && hers ? { ...t, text: t.dim ? '○' : '●' } : t;
+}
+function own(b: Boss, kind: string | undefined, w: Wits, s: State | undefined, stop: boolean, [he, his]: string[]) {
   if (!b.power) return null;
   const name = CUES[b.cue].trick ?? CUES[b.cue].name;
+  if (b.dial?.dead) return { text: 'Stop', dim: !stop, label: stop ? `${name}: ${his} cue ball stopped dead` : `${name}: lights when ${his} cue ball stops dead` }; // short: "Dead stop" cuts his name on a portrait plate
   if (b.back) {
     return !backLeft(b, w) ? { text: '○', dim: true, label: `${name}: spent this rack` } : s && lockedIn(s) ? { text: 'Locked in', dim: false, label: `${name}: Locked in, two balls out` } : { text: '●', dim: false, label: `${name}: her first miss this rack is taken back` };
   }
   if (b.dial?.over) { const blind = thinkAt(b, 0, w) < thinkAt(b, 0, sharp()); return { text: 'Blind', dim: !blind, label: blind ? 'Blind: her next shot plays lower' : `Blind: lights after her ${name}` }; }
   const on = !!kind?.startsWith('bank');
-  return { text: name, dim: !on, label: on ? `${name}: he lines up a bank` : `${name}: lights when he lines up a bank` };
+  return { text: name, dim: !on, label: on ? `${name}: ${he} lines up a bank` : `${name}: lights when ${he} lines up a bank` };
 }
 // The note on the player's winning card: the rules write a rack lost by an 8 with no bank, and the sheet one by an 8 in
-// another pocket than the last ball's, from the shooter's side, so a bound boss who lost it so is named instead (rules.ts
-// judge, sheet.ts ruled: their notes, held by the boss tests).
+// another pocket than the last ball's or by a third foul in a row, from the shooter's side, so a bound boss who lost it so
+// is named instead (rules.ts judge, sheet.ts ruled: their notes, held by the boss tests).
 export const winNote = (s: State, foe: string) => (s.winner !== 0 ? s.note : s.note.endsWith('went in without a bank.') ? `${foe} shot the 8 straight. The rack is yours.`
-  : s.note.endsWith('than the last ball\'s.') ? `${foe} put the 8 in the wrong pocket. The rack is yours.` : s.note);
+  : s.note.endsWith('than the last ball\'s.') ? `${foe} put the 8 in the wrong pocket. The rack is yours.`
+  : s.note.startsWith('Three fouls in a row') ? `${foe} fouled three times in a row. The rack is yours.` : s.note);

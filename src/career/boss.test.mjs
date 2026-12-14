@@ -6,12 +6,13 @@ import { aiParams } from '../ai/shot-ai.ts';
 import { styled } from '../ai/styles.ts';
 import { think } from '../ai/turn.ts';
 import { stateHash } from '../online/replay.ts';
-import { breakSpot, CUE, rack, step, strike } from '../physics/engine.ts';
+import { breakSpot, CUE, rack, simulate, step, STRAIGHT, strike } from '../physics/engine.ts';
 import { hooked, judge, newGame, newRec, record } from '../rules/rules.ts';
-import { hookedBlind, kept, nextRack, sharp, struck, takesBack, thinkAt, token, tookBack, winNote, witsOf } from './boss.ts';
+import { deadStop, hookedBlind, kept, nextRack, sharp, stickFor, stopAfter, struck, takesBack, thinkAt, token, tookBack, winNote, witsOf } from './boss.ts';
 import { stageResult } from './progress.ts';
 import { fresh, plain, ruled } from './sheet.ts';
 import { sheetOf } from './progress.ts';
+import { noPicks, pick, rackAt } from './racks.ts';
 import { stage } from './stages.ts';
 
 // The cue ball's line error on a shot (rad): the aim's scatter and the side tip's squirt (aim.ts aimSd, aiShot's strike).
@@ -129,6 +130,13 @@ test('Mara\'s take-back: only a miss with no foul that ends her turn, at most on
   strike(B[0], { ang: 0.3, speed: 3, a: 0, b: 0 }); for (let i = 0; i < 60000 && (ev.length = 0, step(B, ev)); i++) record(r, ev, B, ids4);
   assert.notStrictEqual(stateHash(B, s), hash, 'the balls moved');
   assert.strictEqual(stateHash(k.B, k.rules), hash, 'the kept table: state hash equal');
+  // inside a Vesper rack with her cue picked: the sheet's memo counts the miss she takes back, and the kept one is restored
+  const v = stage('penthouse-10'), rk = rackAt(v, 1, pick(noPicks(), 1, 'floor-10')), m0 = { fouls: [1, 2], last: [-1, 3] }, km = kept(B, on, false, m0);
+  const x = ruled(rk.sheet, m0, on, rec(9));
+  assert.ok(rk.boss.back && takesBack(rk.boss, sharp(), km.rules, x.s), 'her miss in the Vesper rack: taken back');
+  assert.deepStrictEqual(x.memo.fouls, [1, 0], 'the ruling counted it: her fouls in a row reset');
+  m0.fouls[1] = 9; // the caller's memo changes after the strike: the kept one does not
+  assert.deepStrictEqual(km.memo, { fouls: [1, 2], last: [-1, 3] }, 'the take-back restores the memo as it was at the strike');
 });
 
 test('Mara\'s dare: in every rack she spends the take-back before she is two balls out', () => {
@@ -150,4 +158,44 @@ test('Juno, her rule alone: no token on the HUD, and her 8 in the wrong pocket n
   const s = { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [8], turn: 1, call: 2 }; // Juno (stripes) on the 8, her last ball in pocket 5
   const lost = ruled(sheetOf(st), { fouls: [0, 0], last: [3, 5] }, s, rec(8, [[8, 2]])).s, note = winNote(lost, 'Juno');
   assert.deepStrictEqual([lost.winner, note], [0, 'Juno put the 8 in the wrong pocket. The rack is yours.']);
+});
+
+test('Dez\'s dead stop: his strike takes a cue with the dead flag, not on the break; no other boss\'s does (#329)', () => {
+  const dez = stage('hall-10').play.boss, play = { ...newGame(8, 1, false), phase: 'play' }, brk = newGame(8, 1, false);
+  assert.deepStrictEqual([stickFor(dez, play, CUE).dead, stickFor(dez, brk, CUE).dead], [true, undefined], 'his shots in play stop dead; his break does not');
+  for (const id of ['garage-10', 'bar-10', 'club-10', 'floor-10']) assert.strictEqual(stickFor(stage(id).play.boss, play, CUE), CUE, `${id}: the cue as it is`);
+  assert.strictEqual(stickFor(undefined, play, CUE), CUE, 'no boss: the cue as it is');
+});
+
+test('Dez\'s token: "Stop", lit after a shot whose first hit the engine stopped dead, as the loop sees its events (#329)', () => {
+  const dez = stage('hall-10').play.boss, ev = (cut, more = {}) => ({ t: 'bb', a: 0, b: 1, x: 0, y: 0, cut, ...more });
+  assert.deepStrictEqual([deadStop(ev(0)), deadStop(ev(STRAIGHT)), deadStop(ev(STRAIGHT + 1e-3)), deadStop(ev(0, { air: true })), deadStop(ev(0, { a: 2 })), deadStop({ t: 'rail', a: 0, x: 0, y: 0 })],
+    [true, true, false, false, false, false], 'a straight hit by the cue ball on the cloth, as the engine stops it (engine.ts land)');
+  // the engine's own events: a straight hit with the dead flag stops the cue ball where it hits, and deadStop says so
+  const B = [{ x: 0.5, y: 0.5, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }, { x: 1, y: 0.5, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }], S = B.map(b => ({ ...b })), seen = [];
+  strike(S[0], { ang: 0, speed: 2, a: 0, b: 0.3 }, stickFor(dez, { phase: 'play' }, CUE));
+  for (let k = 0; k < 20000 && !seen.some(deadStop); k++) { const e = []; if (!step(S, e)) break; seen.push(...e); }
+  assert.ok(seen.some(deadStop) && !S[0].vx && !S[0].vy && Math.abs(S[0].x - (1 - 2 * 0.028575)) < 1e-3, `the event marks the stop: the cue ball has no speed at the hit (${S[0].x.toFixed(4)})`);
+  const off = token(dez, 'direct'), on = token(dez, 'direct', sharp(), undefined, true);
+  assert.deepStrictEqual([off.text, off.dim, on.text, on.dim], ['Stop', true, 'Stop', false], 'short, for a portrait plate');
+  assert.ok(off.label.startsWith('Dead stop:'), 'read out by the trick\'s name');
+  assert.ok(off.label.length > 8 && on.label !== off.label);
+  const play = turn => ({ turn, phase: 'play' });
+  assert.deepStrictEqual([stopAfter(false, play(1), true), stopAfter(true, play(0), false), stopAfter(true, play(1), false), stopAfter(false, { turn: 1, phase: 'break' }, true)], [true, true, false, false],
+    'lit by his dead stop, kept through the player\'s shot, dimmed by his next shot that does not stop (design call 3), never by a break');
+  const out = { ...newGame(8, 0, false), phase: 'over', winner: 0, note: ruled(sheetOf(stage('hall-10')), { fouls: [0, 2], last: [-1, -1] }, { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 9], turn: 1 }, { ...newRec(), first: -1 }).s.note };
+  assert.strictEqual(winNote(out, 'Dez'), 'Dez fouled three times in a row. The rack is yours.', 'his third foul: the player\'s card says who lost the rack');
+});
+
+test('a boss\'s token on Vesper\'s plate: a pip, lit or dim, read out as hers (#329 QA r1: "Ves… Bank si…", "his cue ball")', () => {
+  const ids = ['garage-10', 'bar-10', 'hall-10', 'floor-10'], two = { ...newGame(8, 0, false), phase: 'play', solids: 0, balls: [1, 8, 9, 10, 11, 12, 13, 14, 15], turn: 1 };
+  for (const id of ids) {
+    const b = stage(id).play.boss;
+    for (const [kind, w, s, stop] of [['bank', sharp(), undefined, true], ['direct', struck(sharp(), true), two, false], [undefined, tookBack(sharp(), two), two, false]]) {
+      const own = token(b, kind, w, s, stop), hers = token(b, kind, w, s, stop, true);
+      assert.deepStrictEqual([hers.text, hers.dim], [own.dim ? '○' : '●', own.dim], `${id}: a pip, lit as his token is`);
+      assert.ok(!/\b(he|his)\b/.test(hers.label) && hers.label.split(':')[0] === own.label.split(':')[0], `${id}: read out as hers, by the trick's name: ${hers.label}`);
+    }
+  }
+  assert.strictEqual(token(stage('club-10').play.boss, 'bank', sharp(), undefined, false, true), null, 'Juno: no power, no token');
 });

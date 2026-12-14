@@ -6,7 +6,7 @@ import { STYLE_IDS, styled } from '../ai/styles.ts';
 import { TELLS } from './tells.ts';
 
 // A dial as a number: a liking is its liking for a bank, and a dial a plain tier leaves out is at its default (shot-ai.ts).
-const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' ? t.bankAim ?? 1 : t[k]);
+const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' || k === 'hook' ? t[k] ?? 1 : t[k]);
 const MOODS = ['coaster', 'nerves', 'hot'];
 const RATINGS = [0.6, 1, 1.5, 2, 2.5, 3.2, 4, 5.5, 6];
 

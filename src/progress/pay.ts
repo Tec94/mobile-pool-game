@@ -89,7 +89,7 @@ export const online = (friend: boolean, foe = 0, stakes = 1) => ({ tier: 3, tour
 // npm run bench:masters 300 <game> <rating> (2026-11-24, at b3d4209), the AI at that rating against the Masters: racks won
 // 9-ball rating 1 3.0%, rating 3 5.0%, 8-ball rating 3 2.7%; x10 wins (its own shot ran the rack out) 9-ball 1 and 6 of
 // 300, 8-ball 5; on 2 balls potted or fewer 9-ball 1 and 1, 8-ball 0.
-export interface Ledger { shots: Pay; run: number; fouls: number; own: number; theirs?: number; misses?: number; hooks?: [number, number]; brk?: number; feats?: Partial<Record<FeatId, number>>; turn?: { ids: number[]; hot?: boolean; pair?: boolean }; pairs?: number; behind?: boolean; down?: boolean; held?: Pay; aura?: Aura; lucky?: boolean }
+export interface Ledger { shots: Pay; run: number; fouls: number; own: number; theirs?: number; misses?: number; hooks?: [number, number]; brk?: number; best?: number; feats?: Partial<Record<FeatId, number>>; turn?: { ids: number[]; hot?: boolean; pair?: boolean }; pairs?: number; behind?: boolean; down?: boolean; held?: Pay; aura?: Aura; lucky?: boolean }
 export interface Aura { run: number; owed: boolean }
 export const newLedger = (): Ledger => ({ shots: { xp: 0, coins: 0 }, run: 0, fouls: 0, own: 0 });
 // The opponent left hooked at the start of its turn (rules.ts hooked, GameScreen.tsx apply): hooks = this rack's count and
@@ -106,6 +106,7 @@ export function noteShot(l: Ledger, p: { pay: Pay; run: number; own: number; fea
   if (brkWin) l.brk = (l.brk ?? 0) + 1;
   for (const f of p.feats ?? []) count(l, f);
   const t = l.turn ??= { ids: [] }; t.ids.push(...(p.mine ?? []));
+  if (t.ids.length > (l.best ?? 0)) l.best = t.ids.length; // the most of the player's own balls in one visit (a run of six: chapter 6's theme)
   if (hard && !t.hot && t.ids.length >= 7) { t.hot = true; count(l, 'heater'); }                               // Heater: 7 of your balls in one turn
   if (hard && !t.pair && t.ids.includes(6) && t.ids.includes(7)) { t.pair = true; l.pairs = (l.pairs ?? 0) + 1; if (p.held) to.coins += Math.round(80 * (p.cut ?? 1)); } // Thirteen: the 6 and the 7 in one turn. With the Six Seven each of the two is topped up from 27 to 67 coins, x the rank cut
   if (!p.run) delete l.turn; // the turn is over

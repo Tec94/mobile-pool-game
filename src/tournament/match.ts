@@ -1,6 +1,7 @@
 import type { StyleId } from '../ai/styles.ts';
 import type { Boss } from '../career/boss.ts';
 import type { MoodDef } from '../career/mood.ts';
+import type { Picks } from '../career/racks.ts';
 import type { Sheet } from '../career/sheet.ts';
 import type { CueId } from '../progress/cues.ts';
 import type { Pay } from '../progress/pay.ts';
@@ -19,7 +20,11 @@ export interface TourMatch<Paid = unknown> {
   stakes: number; prize: (won: boolean) => Pay | null; // the round's pay multiplier; the prize the end of this match would pay, if it ends the run
   done: (won: boolean, score: [number, number], pay: Pay, cue: CueId) => Paid | null; // cue = the cue the match was played with, for its play pieces
   forfeit: (score?: [number, number]) => void; // score: the match's saved score unless given
+  // racks = a Career match whose opponent changes between racks (career/racks.ts): the match of rack k (from 0) with
+  // Vesper's picks p, and the cues her pick card offers before it (none: no card).
+  racks?: { at: (k: number, p: Picks) => Rack; offer: (k: number, p: Picks) => string[] };
 }
+export type Rack = Pick<TourMatch, 'name' | 'style' | 'boss' | 'sheet' | 'callAll' | 'bank'> & { say: string };
 
 // The player's next match of the run io.get() holds, or undefined when the run is over. io.put saves a run (false if
 // the save failed), io.pay pays a saved run's earnings, io.keep saves the live match without a render.

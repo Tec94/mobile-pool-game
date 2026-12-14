@@ -6,8 +6,8 @@ import { judge, newGame, newRec } from '../rules/rules.ts';
 import { readStash } from '../progress/stash.ts';
 import { snapshot } from '../tournament/fixtures.mjs';
 import { fits } from '../tournament/snap.ts';
-import { picked } from './progress.ts';
-import { bankOf, breakOf, fresh, lastMarks, memoOf, plain, ruled, won } from './sheet.ts';
+import { picked, sheetOf } from './progress.ts';
+import { bankOf, breakOf, fresh, lastMarks, matchEnd, memoOf, plain, ruled, won } from './sheet.ts';
 import { stage } from './stages.ts';
 
 const odds = { sides: [{ race: 1 }, { race: 2 }], breaks: 'alternate' }; // the player needs one rack, the opponent two
@@ -16,6 +16,19 @@ const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.m
 test('the match ends when either side reaches its own race', () => {
   assert.deepStrictEqual([won(odds, [0, 0]), won(odds, [1, 0]), won(odds, [0, 1]), won(odds, [0, 2])], [-1, 0, -1, 1], 'the player at 1; the opponent not at 1, at 2');
   assert.deepStrictEqual([won(plain(2), [1, 1]), won(plain(2), [2, 1]), won(plain(2), [1, 2])], [-1, 0, 1], 'equal races: the first to the race');
+});
+
+test('racks: every rack is played while the player can still win them all (Winner Stays: win two of three, #329)', () => {
+  const ws = { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 };
+  assert.deepStrictEqual([[0, 0], [1, 0], [2, 0], [3, 0], [2, 1], [1, 1], [0, 2], [1, 2]].map(sc => won(ws, sc)), [-1, -1, -1, 0, 0, -1, 1, 1], 'two up plays the third; two of three wins; the opponent at two wins');
+});
+
+test('matchEnd: the match is settled by the sheet, not by the last rack (GameScreen.tsx apply, #329 review r1)', () => {
+  const ws = { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 };
+  assert.deepStrictEqual(matchEnd(ws, [2, 1], true), { over: true, won: true, early: false }, '2-1 with the third rack lost, on an early 8: a win, paid as one');
+  assert.deepStrictEqual(matchEnd(ws, [2, 0], false), { over: false, won: false, early: false }, '2-0: the third rack is played');
+  assert.deepStrictEqual([matchEnd(ws, [3, 0], false), matchEnd(ws, [1, 2], true), matchEnd(ws, [0, 2], false)], [{ over: true, won: true, early: false }, { over: true, won: false, early: true }, { over: true, won: false, early: false }], 'the sweep; a loss on an early 8; a loss');
+  assert.deepStrictEqual([matchEnd(plain(1), [0, 1], true), matchEnd(plain(3), [3, 2], false), matchEnd(plain(3), [2, 2], false)], [{ over: true, won: false, early: true }, { over: true, won: true, early: false }, { over: false, won: false, early: false }], 'no sheet: the race');
 });
 
 test('breaks: 0 gives the player every break, 1 the opponent every break, alternate the break as today', () => {
@@ -134,4 +147,43 @@ export function judge(s, r, push = false) { const a = j(s, r, push), b = ruled(p
   register('data:text/javascript,' + encodeURIComponent(hooks));
   await import(at('../rules/rules.test.mjs'));
   assert.ok(globalThis.sheeted > 100, `the rules tests judged ${globalThis.sheeted} states through the sheet`);
+});
+
+// Three fouls in a row lose the rack (Dez's bent rule, SPEC "Boss sheets"): the memo's fouls in a row, per side.
+const three = { ...plain(1), bent: { rule: 'threeFouls', binds: 'both' } };
+const opened = (turn = 0) => ({ ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 3, 8, 9, 12], turn });
+
+test('bent threeFouls: a third foul in a row by one side loses that side the rack, in 8-ball', () => {
+  let x = ruled(three, { fouls: [2, 0], last: [-1, -1] }, opened(0), rec(-1)); // the player's third foul in a row: no ball hit
+  assert.deepStrictEqual([x.s.phase, x.s.winner, x.s.hand, x.memo.fouls], ['over', 1, false, [3, 0]], 'the player loses the rack');
+  assert.match(x.s.note, /[Tt]hree fouls/);
+  x = ruled(three, { fouls: [0, 2], last: [-1, -1] }, opened(1), rec(9, [[0, 2]])); // the opponent scratches for its third
+  assert.deepStrictEqual([x.s.phase, x.s.winner], ['over', 0], 'the opponent loses the rack');
+  x = ruled(three, { fouls: [1, 0], last: [-1, -1] }, opened(0), rec(-1));
+  assert.deepStrictEqual([x.s.phase, x.memo.fouls], ['play', [2, 0]], 'a second foul: play goes on');
+  assert.match(x.s.note, /^Foul: .+\. Next foul loses the rack\.$/, 'the second foul warns on the ruling (the banner)');
+  assert.doesNotMatch(ruled(three, fresh(), opened(0), rec(-1)).s.note, /Next foul/, 'the first does not');
+  assert.doesNotMatch(ruled({ ...three, bent: { rule: 'threeFouls', binds: 1 } }, { fouls: [1, 0], last: [-1, -1] }, opened(0), rec(-1)).s.note, /Next foul/, 'nor a side the rule does not bind');
+});
+
+test('bent threeFouls: a legal shot resets the side\'s count, and the count is per side', () => {
+  let x = ruled(three, { fouls: [2, 2], last: [-1, -1] }, opened(0), rec(2)); // the player (solids) hits the 2 first: legal, a miss
+  assert.deepStrictEqual([x.s.phase, x.memo.fouls], ['play', [0, 2]], 'the player\'s legal miss: its count is 0, the opponent\'s stays 2');
+  x = ruled(three, x.memo, x.s, rec(-1)); // the opponent's third foul in a row: the player's fouls between do not break it
+  assert.deepStrictEqual([x.s.phase, x.s.winner], ['over', 0]);
+  const one = { ...three, bent: { rule: 'threeFouls', binds: 1 } };
+  assert.strictEqual(ruled(one, { fouls: [2, 0], last: [-1, -1] }, opened(0), rec(-1)).s.phase, 'play', 'binds the opponent only: the player\'s third foul is a foul');
+  assert.strictEqual(ruled(plain(1), { fouls: [2, 0], last: [-1, -1] }, opened(0), rec(-1)).s.phase, 'play', 'no rule: a foul');
+  const nine = { ...newGame(9, 0, false), phase: 'play', hand: false, balls: [3, 9], turn: 0 }; // the rules' own count (5.8) is at 0
+  assert.strictEqual(ruled(three, { fouls: [2, 0], last: [-1, -1] }, nine, rec(-1)).s.phase, 'play', '9-ball: the rules\' own three fouls rule, not the sheet\'s');
+});
+
+test('threeFouls memo survives a relaunch: saved with the table (Snap.memo), Dez\'s match picked up, the next foul is the third (#329)', () => {
+  const sh = sheetOf(stage('hall-10'));
+  let x = ruled(sh, fresh(), opened(0), rec(-1)); x = ruled(sh, x.memo, { ...x.s, turn: 0 }, rec(-1)); // two fouls in a row by the player
+  const st = stage('hall-10'), live = picked(readStash(JSON.stringify({ career: { stars: {}, fails: {}, out: [], live: { id: st.id, score: [1, 0], table: { ...snapshot(8), memo: x.memo } } } })).career.live, st);
+  assert.ok(live && fits(live.table, 8), 'the stash keeps Dez\'s match in play');
+  const back = memoOf(live.table.memo);
+  assert.deepStrictEqual(back.fouls, [2, 0]);
+  assert.deepStrictEqual([ruled(sh, back, opened(0), rec(-1)).s.phase, ruled(sh, back, opened(0), rec(-1)).s.winner], ['over', 1], 'after the relaunch the player\'s next foul loses the rack');
 });

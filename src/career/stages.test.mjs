@@ -89,9 +89,9 @@ test('Getting Weight: Cole, a gun, at three spots of race and break only', () =>
 });
 
 test('a scouting card is true of its opponent: the tell is its style\'s, and its dials hold at the stage\'s own rating', () => {
-  const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' ? t.bankAim ?? 1 : t[k]);
-  for (const s of STAGES.filter(s => s.play.kind === 'match')) {
-    const f = s.play.foe, tell = TELLS[f.tell], r = stage(s.id).rating;
+  const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' || k === 'hook' ? t[k] ?? 1 : t[k]);
+  for (const s of STAGES.filter(s => s.play.kind === 'match')) for (const f of [s.play.foe].flat()) { // Winner Stays: each of its list
+    const tell = TELLS[f.tell], r = stage(s.id).rating;
     assert.ok(tell, `${s.id}: no tell ${f.tell}`); assert.strictEqual(f.tell, f.mood?.id ?? f.style ?? 'plain', `${s.id}: the card's tell is the opponent's mood, or else its style`);
     assert.ok(f.name && f.say.length > 8 && f.say.length <= 40, `${s.id}: a name and what to do`);
     const plain = aiParams(r, () => 0.5), own = styled(plain, f.style, 2); // at two balls out, where a closer's dials play
@@ -243,6 +243,15 @@ test('Kit and Mara: bosses of chapters 2 and 5, their cues the economy\'s and th
     assert.ok(st.play.boss.power.length <= 40 && !st.play.boss.bent, `${id}: a short power; her rule is the clock, no bent rule`);
     assert.strictEqual(st.goals[2], 'No rack lost', `${id}: a race to ${st.race}: the third star is no rack lost`);
   }
+});
+
+test('Dez: the boss of chapter 4, a wall on the Plumb: his dial has the dead stop, three fouls lose a rack for both, his dare is no foul (#329)', () => {
+  const st = stage('hall-10'), data = CAREER.chapters[3].stages[9], boss = st.play.boss;
+  assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.play.game, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.reward], ['boss', 3, 9, 'Dez', 8, 'Dez', 'wall', 'wall', data.rating, data.race, true]);
+  assert.deepStrictEqual([boss.cue, boss.dial.dead, boss.bent, sheetOf(st).bent, st.play.star2], ['plumb', true, { rule: 'threeFouls', binds: 'both' }, { rule: 'threeFouls', binds: 'both' }, 'clean']);
+  assert.ok(CAREER.chapters[3].reward.some(d => d.kind === 'piece' && d.id === 'plumb'), 'the chapter reward is his cue\'s pieces');
+  assert.ok(boss.power.length <= 40 && st.line.length <= 64 && !sheetOf(st).clock, 'a short power and line; no clock');
+  assert.deepStrictEqual(st.goals, ['Win', 'Dare: no foul', 'No rack lost']);
 });
 
 test('High Run: chapter 3\'s solo, fifteen balls laid by the seed, three misses, runs of 6, 8 and 10', () => {
