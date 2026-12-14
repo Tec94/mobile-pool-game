@@ -83,6 +83,11 @@ def test_trail(take_dir):
     out = np.zeros((H, W, 3), np.float32); trail(out, tk, tl, 0, tr, f, c, [])
     yy, xx = np.mgrid[0:H, 0:W]; assert out[(xx - g[0]) ** 2 + (yy - g[1]) ** 2 < 26 ** 2].max() == 0 and out.max() > 100
     out = np.zeros((H, W, 3), np.float32); trail(out, tk, tl, 0, tr, s.cut - 1, c, []); assert out.max() == 0
+    tl = Timeline({'shots': [{'id': 's1', 'take': 't1', 'sync': ['strike', 'f0'], 'ramp': {'from': 'strike', 'rate': 3},
+                              'cut': {'type': 'end', 'at': 'f60'}}]}, {'t1': tk})      # P11: under a 3x ramp the tail fades in reel frames
+    s = tl.shots[0]; st = tk.ev('strike')['f']; f = round(s.reel(st)) + 6; p = tk.ball_at('0', st + 1)
+    out = np.zeros((H, W, 3), np.float32); trail(out, tk, tl, 0, {'ball': '0', 'from': 'strike', 'to': 'rest', 'fade': 'tail'}, f, c, [])
+    assert out[round(p[1]) - 3:round(p[1]) + 4, round(p[0]) - 3:round(p[0]) + 4].max() > 50
 
 
 def test_caption_and_hook():

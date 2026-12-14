@@ -325,7 +325,7 @@ class Marks:
 
 
 def trail(out, take, tl, shot_k, tr, f, c, balls):
-    """P8 chalk trail of tr['ball'] between two events of the shot's take; head 2 take frames behind the ball"""
+    """P8 chalk trail of tr['ball'] between two events of the shot's take; head 2 take frames behind the ball, tail fades over TRAIL_TAIL reel frames"""
     s = tl.shots[shot_k]; tf = s.tf(f); a, b = s.ev_f(tr['from']), s.ev_f(tr['to'])
     if tf <= a: return
     end = min(tf, b); steps = np.arange(a, end + 1e-6, 0.25)
@@ -337,7 +337,7 @@ def trail(out, take, tl, shot_k, tr, f, c, balls):
         if tf - steps[j] < 2.0 and tf <= b: return 0.0
         if any(math.dist(pts[j], g) < 32 * c[0] for g in gaps): return 0.0
         if hold_a is not None: return hold_a
-        return max(0.0, 1 - (tf - steps[j]) / TRAIL_TAIL)
+        return max(0.0, 1 - (f - s.reel(steps[j])) / TRAIL_TAIL)            # fade in reel frames: the same speed under a ramp
     A = [al(j) for j in range(len(pts))]
     if max(A) <= 0: return
     big = blank(); d = ImageDraw.Draw(big)
