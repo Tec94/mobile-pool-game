@@ -114,7 +114,7 @@ export function LoanSlot({ id, w, row = false }: { id: CueId; w: number; row?: b
 
 export const styles = StyleSheet.create({
   label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
-  drops: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  drops: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }, // wraps where its row is narrow (the Play hero at 667x375)
   drop: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 6, borderRadius: 3, backgroundColor: '#0A151366' },
   life: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.chalk },
   dropText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk, ...TYPE.num },
