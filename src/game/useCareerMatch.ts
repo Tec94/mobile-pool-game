@@ -38,7 +38,7 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   const end = useRef<{ bits: number; paid: Paid } | null>(null), kept = useRef(!!c?.live); // the try that just ended, for the results; kept = the match in play is in the stash, as of its last strike
   const play = c?.stage.play;
   if (!c || play?.kind !== 'match') return { tour: cup, stage: undefined }; // a run stage plays through useCareerRun.ts
-  const st = c.stage, { game, spots } = play, race = st.race ?? 1, beaten = c.beaten ?? [];
+  const st = c.stage, { game } = play, race = st.race ?? 1, beaten = c.beaten ?? [];
   const rack = (k: number, p: Picks): Rack => { const r = rackAt(st, k, p, c.spot); return { name: r.foe.name, style: r.foe.style, say: r.foe.say, boss: r.boss, sheet: r.sheet, callAll: r.callAll, bank: bankOf(r.sheet) }; };
   const { sheet, boss, ...now } = rack(k, picks), foe = foesOf(play)[0], need = sheet?.sides[0].race ?? race; // need = the racks a win takes (Vesper: 3; her pay stays the stage's race)
   // shortcut: a try whose pay is not saved is picked up and ended again, and Game counts its feats again then (GameScreen.tsx featsDone runs before the pay); mark the saved match as counted if a feat count is seen to jump.
