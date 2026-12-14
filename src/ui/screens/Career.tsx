@@ -8,7 +8,7 @@ import { locked } from '../../account/unlock';
 import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { foesOf } from '../../career/racks';
-import { canSitOut, chapterOpen, chapterStars, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, stageOpen } from '../../career/progress';
+import { canSitOut, chapterOpen, chapterStars, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
@@ -114,7 +114,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined; // a match's card, or a run's table
   const foes = mp && foesOf(mp), foe = foes?.[0], boss = mp?.boss, tell = foe && TELLS[foe.tell], gauge = foe?.mood && meter(foe.mood, calm(foe.mood)), live = !!mp && !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play'; // a run left after a shot ends where it was saved (App.tsx playStage): no Resume
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
-  const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
+  const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = def && mp ? sheetOf(def, chosen).sides.map(x => x.race) : [def?.race, def?.race]; // the sheet's, as the Play hero's: Winner Stays and Vesper race further than they pay
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
   const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
   const from = fromOf(mp?.sheet); // a match's set start (Closing Time): a picture of its table beside the line
