@@ -57,6 +57,13 @@ export function pieceUnlock(p: Profile, s: Stash, id: CueId): Both {
   if (p.owned.includes(id) || piecesOf(p, s, id) < unlockPieces(id)) return null;
   return { profile: unlock(p, id), stash: spend(s, id, unlockPieces(id)) };
 }
+// The panel key of a cue now: up = a tap levels it up (owned) or unlocks it; else what is missing. need/have = its pieces
+// against the next level (owned) or the unlock; top = level 10; wild = the wild pieces the tap spends (its own first: spend).
+export function cueKey(p: Pick<Profile, 'owned' | 'coins'>, s: Stash, id: CueId) {
+  const owned = p.owned.includes(id), next = owned ? nextLevel(s, id) : null, need = owned ? next?.pieces ?? 0 : unlockPieces(id), coins = next?.coins ?? 0;
+  const have = piecesOf(p, s, id), short = { pieces: Math.max(0, need - have), coins: Math.max(0, coins - p.coins) }, top = owned && !next;
+  return { up: !top && !s.wait && !short.pieces && !short.coins, top, wait: s.wait, have, need, coins, short, wild: Math.max(0, need - (s.pieces[id] ?? 0)) };
+}
 // n pieces of a cue in: it keeps what it still needs to reach level 10 (and to unlock, when not owned); each one past
 // that pays its rarity's coins, which the caller adds to the profile.
 export function addPieces(s: Stash, id: CueId, n: number, owned: boolean) {
