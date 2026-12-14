@@ -231,11 +231,16 @@ def c7(c):
     bar_gap = min([abs(t - inp) for t in b.get('bars', [])] or [1])
     if bar_gap > 0.015: bad.append(f'in-point not on a detected bar start ({bar_gap * 1000:.0f} ms)')
     used = c.r.END / FPS; err = [float(np.min(np.abs(on - (inp + n * bs)))) for n in range(0, int(used / bs) + 1, 8)]
-    err = [e for e in err if e <= 0.060]                                       # no onset within 60 ms: a rest in the music, not drift (as beats())
-    drift = max(err) if err else 0
-    if drift > 0.020: bad.append(f'drift {drift * 1000:.0f} ms (onset vs every 8th beat: {[round(e * 1000) for e in err]})')
+    hit = [e for e in err if e <= 0.060]                                       # no onset within 60 ms: a rest in the music, not drift (as beats())
+    drift = max(hit) if hit else 0
+    if drift > 0.020: bad.append(f'drift {drift * 1000:.0f} ms (onset vs every 8th beat: {[round(e * 1000) for e in hit]})')
+    # the floor under the rest filter, FAIL also when not beat-locked: a wrong grid is not a rest
+    wrong = []; near = [float(np.min(np.abs(on - (inp + n * bs)))) <= 0.060 for n in range(int(used / bs) + 1)]
+    if sum(near) < len(near) / 2: wrong.append(f'only {sum(near)} of {len(near)} beats have an onset within 60 ms')
+    off = abs(60 / c.tl.bpm - 60 / b['bpm']) * used / bs if b.get('stable') and b.get('bpm') else 0
+    if off > 0.020: wrong.append(f'spec {c.tl.bpm} BPM vs track {b["bpm"]} BPM: {off * 1000:.0f} ms apart by END')
     note = f'kit beats: {b.get("bpm")} BPM, stable {b.get("stable")}; spec {c.tl.bpm}'
-    return (('FAIL' if c.locked else 'WARN') if bad else 'PASS'), '; '.join(bad + [note])
+    return ('FAIL' if wrong or (bad and c.locked) else 'WARN' if bad else 'PASS'), '; '.join(wrong + bad + [note])
 
 
 def _vo(c): return bool(c.S.get('vo')) and bool(c.words)

@@ -90,6 +90,18 @@ def test_7_beat_grid(base, synth):
     r = reel_of(synth); r.S['music'] = dict(r.S['music'], **{'in': 0.6}); fails(Q.c7, ctx(base, synth, r))
 
 
+def test_7_wrong_tempo_and_missing_beats(base, synth):
+    """R2-2: a stable track at another tempo fails, and so does a grid where most sampled beats have no onset near them,
+    also when the reel is not beat-locked (the rest filter must not hide a wrong grid)"""
+    m = base[0].music; inp = base[0].S['music']['in']
+    for locked in (True, False):
+        r = reel_of(synth); r.S['music'] = dict(r.S['music'], beat_locked=locked)
+        slow = dict(m, bpm=100.0, stable=True)                                        # the track reads 100 BPM, the spec says 112.345
+        assert 'spec 112.345 BPM' in fails(Q.c7, ctx(base, synth, r, music=slow, locked=locked))
+        rest = dict(m, onsets=m['onsets'][m['onsets'] < inp + 1], stable=False)       # onsets only at the in-point
+        assert 'have an onset within 60 ms' in fails(Q.c7, ctx(base, synth, r, music=rest, locked=locked))
+
+
 VO = dict(vo=[{'n': 1, 'text': 'two words', 'start': 1.0}])
 
 

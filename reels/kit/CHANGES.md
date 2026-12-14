@@ -51,3 +51,8 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **QA 7.** An 8th beat with no onset within 60 ms is a rest in the music, not drift (the same rule as `beats()`).
 - **Hook position.** The `hook` template takes an optional `hook.at`: a `close_pull` open frames the balls close, and the default place can sit on a ball.
 - **Chain tools (Pilot 2).** `chain.mjs`: draw scores the cue ball's travel back along the shot line (it was any direction); follow uses powers 0.25-0.45 (0.45-0.65 rejected almost every layout under the 2.2 s roll limit); a `kick` generator (the cue ball meets a rail before the object ball); `two_rails` counts only rails more than 12 cm from a pocket and limits the roll after the pot to 2.4 s; the first shot may be any type (a stop keeps the fixed opening layout; any other type starts from the cue ball at (0.56, 0.56) and may use a side pocket). `sweep.mjs paths` writes 0.1 mm, not 1 mm: a 1 mm step is a 0.6 px jitter at hires, which `judder()` read as uneven steps.
+
+## kit 1, code review r2
+
+- **QA 12.** The tail after the logo is measured to N / FPS, not to the end of the decoded audio. The AAC encoder pads 0 to 20 ms past the last frame, by frame count, and 3 of every 16 lengths failed.
+- **QA 7 floor.** The rest filter stays, with two FAILs under it (also when `beat_locked` is false): fewer than half the beats from the in-point to END have an onset within 60 ms; or `beats` is stable and the spec tempo and the track tempo are more than 20 ms apart by END. The launch spec (112.345 on a 111.984 track, 45 ms by END) now fails QA 7.
