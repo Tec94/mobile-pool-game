@@ -28,7 +28,7 @@ const racks = (n: number) => `${n} ${n === 1 ? 'rack' : 'racks'}`;
 
 type HeroProps = Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void };
 export function PlayHero({ go, full, wall, playStage }: HeroProps) {
-  const { height, fs } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [, redo] = useState(0);
+  const { height, fs } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [used, setUsed] = useState(0), [, redo] = useState(0); // used = the middle's content, measured
   const bag = stash(), k = bag.career, h = heroOf(k, full, stage), last = CAREER.chapters.length - 1;
   const c = h.kind === 'done' ? last : h.c, ch = CAREER.chapters[c], short = height < 430; // a short landscape phone: the tighter gaps
   const measure = (e: LayoutChangeEvent) => { const { width: w, height: hh } = e.nativeEvent.layout; if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh }); };
@@ -52,10 +52,15 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   // phone, a big window) the three star lines under it, and over a match's card a table racked for it.
   // A match's card is 86 pt tall with its tell line, 70 without (FoeRow, two lines of rule, the tell); what does not fit is left out.
   // Text heights in points at 1.0x, times fs: larger system text needs more room.
-  const lines = mid.h >= (rp ? 150 : 170) * fs, card = rp ? 0 : 86 * fs, spare = mid.h - (lines ? 62 * fs : 0);
-  const pic = rp ? Math.max(0, Math.min(0.45 * mid.w, (spare - (loan ? 32 : 2)) / 0.56, 180)) : Math.min(0.8 * mid.w, 260, (spare - card - 8) / 0.56);
-  const tellOn = (!rp && pic >= 90 ? spare - pic * 0.56 - 8 : spare) >= card, ruleN = rp ? Math.max(1, Math.min(4, Math.floor((mid.h - 28) / (17 * fs)))) : mid.h >= 70 * fs ? 2 : 1;
   const sit = h.kind === 'stage' && h.sit && payable(bag), sitOut = () => { if (careerOut(id)) redo(n => n + 1); };
+  // Sit one out takes the foot's first-clear slot, so its chips go under the middle's content (30 pt, 38 with a case): the
+  // table and the star lines leave them their row, the card's lines do not, and they show where the measured content
+  // leaves the row free. shortcut: at 667x375 and 375x667 (and a cue on loan at 942x558) the content leaves no row, so no
+  // chips there; give the foot more room if players miss them.
+  const chipH = sit ? (firstOf(c, h.n).some(d => d.kind === 'case') ? 38 : 30) * fs : 0, room = mid.h - chipH, chips = sit && used > 0 && mid.h - used >= chipH;
+  const lines = room >= (rp ? 150 : 170) * fs, card = rp ? 0 : 86 * fs, spare = room - (lines ? 62 * fs : 0);
+  const pic = rp ? Math.max(0, Math.min(0.45 * mid.w, (spare - (loan ? 32 : 2)) / 0.56, 180)) : Math.min(0.8 * mid.w, 260, (spare - card - 8) / 0.56);
+  const tellOn = (!rp && pic >= 90 ? spare - pic * 0.56 - 8 : spare) + chipH >= card, ruleN = rp ? Math.max(1, Math.min(4, Math.floor((mid.h - 28) / (17 * fs)))) : mid.h >= 70 * fs ? 2 : 1;
   const stars = def && lines && <StarLines goals={def.goals} bits={bits} row={18} />;
   const table = !rp && pic >= 90 && <View style={{ alignItems: 'center' }}><MiniTable width={pic} {...rackOf(mp?.game ?? 8)} /></View>;
   // Nothing in the middle until its room is measured: a cue on loan's art needs a width (Skia makes no surface of 0 pt).
@@ -102,9 +107,8 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     </View>
     {/* the stage's name; a boss's is his own, on his card */}
     {def?.name !== foe?.name && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.name, { marginTop: -4 }]}>{def?.name ?? `Stage ${h.n + 1}`}</Txt>}
-    <Mid onLayout={measure}>{middle}</Mid>
+    <Mid onLayout={measure}><View style={styles.midIn} onLayout={e => { const u = e.nativeEvent.layout.height; if (u !== used) setUsed(u); }}>{middle}</View>{chips && <View style={styles.row}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}</Mid>
     <Track k={k} c={c} at={h.n} />
-    {sit && !short && <View style={styles.row}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} /></View>}
     <View style={styles.foot}>
       {sit ? <Slab paint={DONE} lip={3} radius={4} onPress={sitOut} accessibilityLabel="Sit one out, no stars" style={{ flex: 1, alignSelf: 'stretch' }} face={styles.sit}>
         <Txt numberOfLines={2} style={styles.sitText}>{'Sit one out · no stars'}</Txt>{/* no-break spaces: it wraps after the dot only */}
