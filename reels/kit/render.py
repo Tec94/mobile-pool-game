@@ -15,6 +15,7 @@ SPEC_KEYS = {'kit', 'stem', 'template', 'series', 'episode', 'app_commit', 'take
              'caps', 'vo', 'sfx', 'end', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
 SHOT_KEYS = {'id', 'take', 'sync', 'frame', 'cut', 'ramp', 'hit_stop', 'follow', 'pull_out', 'creep', 'trail', 'rate', 'answer'}
 FELT_MID = ((FELT[0] + FELT[2]) / 2, (FELT[1] + FELT[3]) / 2)
+LAYERS = ('plate', 'chalk', 'dive', 'hook', 'caps', 'slab', 'fade')   # 2.0 order, bottom up; 'end' is the end card
 
 
 def load_spec(path):
@@ -40,7 +41,7 @@ class Reel:
         self.hook_exit = self.slab.t0() if self.hook else None
         self.marks = D.Marks([self.mark(m) for m in spec.get('marks', [])])
         self.caps = [dict(t0=round(tl.frame(c[0])), t1=round(tl.frame(c[1])), parts=c[2], at=tuple((c[3] if len(c) > 3 else {}).get('at', (516, 1056))),
-                          tick=bool((c[3] if len(c) > 3 else {}).get('tick'))) for c in spec.get('caps', [])]
+                          tick=bool((c[3] if len(c) > 3 else {}).get('tick')), size=(c[3] if len(c) > 3 else {}).get('size', 63)) for c in spec.get('caps', [])]
         self.end_lines = tuple((spec.get('end') or {}).get('lines', ['Play free: runout.win/play', 'Also on the App Store']))
         self.readers = {}
 
@@ -63,7 +64,7 @@ class Reel:
             m['xy'] = (p[0] + v[0] / l * 130, p[1] + v[1] / l * 130)
         elif ty in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'): m['xy'] = tl.pt(m['at'], k)
         elif ty != 'strike': raise ValueError(f'mark type {ty}')
-        for key in ('answer_at', 'dim_at'):
+        for key in ('answer_at', 'dim_at', 'trap_at'):
             if key in m: m[key] = round(tl.frame(m[key]))
         return m
 
@@ -76,43 +77,49 @@ class Reel:
     def balls(self, f):
         k, tf = self.tl.take_at(f); return list(self.tl.shots[k].take.balls_at(tf).values())
 
-    def footage(self, f):
-        k, tf = self.tl.take_at(f); tk = self.tl.shots[k].take
-        img = self.reader(k).get(math.floor(tf + 0.5)); acc = None; offs = self.cam.samples(f)
-        for o in offs:
-            o_ = cv2.warpAffine(img, affine(self.cam(f + o), tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
+    def footage(self, f, k=None):
+        """the camera-applied, masked take frame at f; k = a shot to read outside its window (an edit handle: the
+        take runs on, the camera holds the shot's first or last frame)"""
+        if k is None: k, tf = self.tl.take_at(f); cf = f
+        else: s = self.tl.shots[k]; tf = s.tf(f); cf = min(max(f, s.start), s.cut - 1)
+        tk = self.tl.shots[k].take
+        img = self.reader(k).get(math.floor(tf + 0.5)); acc = None; offs = self.cam.samples(cf)
+        for o in offs:                                      # the masks go on each blur sample: a mask on the blended frame lets the HUD smear in (dive)
+            c = self.cam(cf + o); o_ = cv2.warpAffine(img, affine(c, tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
+            a = mask_alpha(c)
+            if a > 0: rows, cols = mask_rows_cols(c); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
             acc = o_ if acc is None else acc + o_
         return acc / len(offs)
 
-    def frame(self, f, screen=True):
-        """the reel frame f (float RGB); screen=False leaves out the hook, captions and slab (the cover's footage)"""
-        if f >= self.END: return D.end_card(f, self.END, self.end_lines)
-        c = self.cam(f); out = self.footage(f)
-        a = mask_alpha(c, self.cam.in_dive(f))
-        if a > 0:
-            rows, cols = mask_rows_cols(c); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a
-            out = out * (1 - g) + np.array(GROUND, np.float32) * g
-        balls = self.balls(f); k = self.tl.shot_at(f)
-        tr = self.tl.shots[k].d.get('trail')
-        if tr: D.trail(out, self.tl.shots[k].take, self.tl, k, tr, f, c, balls)
-        self.marks.draw(out, f, c, balls)
-        for P, kk, e in self.tl.pots():
-            D.pocket_ring(out, c, self.tl.shots[kk].take.hole(e['pocket']), f, round(P), BLUE if self.tl.shots[kk].d.get('answer') else CHALK)
-        if self.cam.dive and f >= self.cam.dive[0] + 1:
+    def frame(self, f, screen=True, layer=None, bg=0.0):
+        """the reel frame f (float RGB); screen=False leaves out the hook, captions and slab (the cover's footage).
+        layer = one of LAYERS or 'end': only that layer, drawn over a flat bg (the edit export's overlay layers)"""
+        on = lambda n: layer in (None, n)
+        if f >= self.END: return D.end_card(f, self.END, self.end_lines) if on('end') else np.full((H, W, 3), bg, np.float32)
+        c = self.cam(f); out = self.footage(f) if on('plate') else np.full((H, W, 3), bg, np.float32)
+        if on('chalk'):
+            balls = self.balls(f); k = self.tl.shot_at(f)
+            tr = self.tl.shots[k].d.get('trail')
+            if tr: D.trail(out, self.tl.shots[k].take, self.tl, k, tr, f, c, balls)
+            self.marks.draw(out, f, c, balls)
+            for P, kk, e in self.tl.pots():
+                D.pocket_ring(out, c, self.tl.shots[kk].take.hole(e['pocket']), f, round(P), BLUE if self.tl.shots[kk].d.get('answer') else CHALK)
+        if on('dive') and self.cam.dive and f >= self.cam.dive[0] + 1:
             o = to_screen(c, self.cam.dive[1]); r = DIVE_DISC * c[0] * clamp01((f - self.cam.dive[0] - 1) / 3)
             m = np.zeros((H, W), np.float32); cv2.circle(m, (int(o[0]), int(o[1])), int(min(r, 4000)), 1.0, -1, cv2.LINE_AA)
             out = out * (1 - m[..., None]) + np.array(POCKET_BLACK, np.float32) * m[..., None]
         j = round(self.slab.jolt(f))
         if j:                                               # the slam jolt moves layers 2-6 as one: masks and chalk stay on the footage
-            sh = np.empty_like(out); sh[:] = GROUND
+            sh = np.empty_like(out); sh[:] = GROUND if on('plate') else bg
             if j > 0: sh[j:] = out[:-j]
             else: sh[:j] = out[-j:]
             out = sh
         if screen:
-            if self.hook: D.draw_hook(out, self.hook, f, self.hook_exit)
-            for cap in self.caps: D.draw_cap(out, cap, f)
-            self.slab.draw(out, f)
-        if self.cam.dive and f >= self.END - DIVE_LERP:
+            if self.hook and on('hook'): D.draw_hook(out, self.hook, f, self.hook_exit)
+            if on('caps'):
+                for cap in self.caps: D.draw_cap(out, cap, f)
+            if on('slab'): self.slab.draw(out, f)
+        if self.cam.dive and f >= self.END - DIVE_LERP and on('fade'):
             u = (f - (self.END - DIVE_LERP) + 1) / DIVE_LERP; out = out * (1 - u) + np.array(GROUND, np.float32) * u
         return out
 
@@ -143,7 +150,7 @@ class Reel:
             cuts=[dict(f=s.cut, type=s.type) for s in self.tl.shots],
             marks=[dict(type=m['type'], t0=m['t0'], t1=m['t1'], text=m.get('text'), size=m.get('size'),
                         xy=m.get('xy'), pts=m.get('pts')) for m in self.marks.m],
-            caps=[dict(t0=c['t0'], t1=c['t1'], text=''.join(p[0] for p in c['parts']), at=c['at'], width=D.cap_width(c['parts'])) for c in self.caps],
+            caps=[dict(t0=c['t0'], t1=c['t1'], text=''.join(p[0] for p in c['parts']), at=c['at'], width=D.cap_width(c['parts'], c['size'])) for c in self.caps],
             end=dict(END=self.END, N=self.N, lines=list(self.end_lines), boxes=D.end_boxes(self.end_lines)))
 
 
