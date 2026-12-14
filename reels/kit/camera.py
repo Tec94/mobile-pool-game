@@ -46,9 +46,9 @@ def framing(pts, smin=1.12, smax=1.42, pad=70, hires=True, shift=(0, 0), name='s
         s = max(smin, round(s - 0.02, 4))
 
 
-def mask_alpha(c, dive=False):
-    """world masks (HUD, power bar) strength: 0 at s <= 1, full at s >= 1.08; off in the dive"""
-    return 0.0 if dive else clamp01((c[0] - 1.0) / 0.08)
+def mask_alpha(c):
+    """world masks (HUD, aim slider, power bar) strength: 0 at s <= 1, full at s >= 1.08; on through the dive"""
+    return clamp01((c[0] - 1.0) / 0.08)
 
 
 def mask_rows_cols(c):

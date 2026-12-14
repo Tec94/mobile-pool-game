@@ -9,7 +9,7 @@ import cv2
 from PIL import Image
 from . import sound as S
 from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C
-from .motion import bf, read_time
+from .motion import bf, read_time, clamp01
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
 from .take import lag, judder, duplicates
@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -67,8 +67,12 @@ class Ctx:
                     q = to_screen(c, tl.shots[tl.shot_at(f)].take.hole(k))
                     x0, y0, x1, y1 = int(max(0, q[0] - 80)), int(max(0, q[1] - 80)), int(min(W, q[0] + 80)), int(min(H, q[1] + 80))
                     if x1 > x0 and y1 > y0: rn += int((red[y0:y1, x0:x1] & ((xx[y0:y1, x0:x1] - q[0]) ** 2 + (yy[y0:y1, x0:x1] - q[1]) ** 2 < 6400)).sum())
-                if c[0] >= 1.08 and not cam.in_dive(f):
-                    reg = masked(c, yy, xx)
+                cs = [cam(f + o) for o in cam.samples(f)]           # each blur sample carries its own masks: test the px all of them cover
+                if min(x[0] for x in cs) >= 1.08:
+                    reg = np.logical_and.reduce([masked(x, yy, xx) for x in cs])
+                    if cam.dive and f >= cam.dive[0] + 1:             # the dive disc covers the masks too
+                        o = to_screen(c, cam.dive[1]); rr = DIVE_DISC * c[0] * clamp01((f - cam.dive[0] - 1) / 3) + 4
+                        reg &= (xx - o[0]) ** 2 + (yy - o[1]) ** 2 > rr * rr
                     reg[SLAB[1] - 70:SLAB[3] + 20, SLAB[0] - 40:SLAB[2] + 40] = False   # a flipping slab is up to ~37 px wider in perspective
                     for bx in self.hook_boxes(f): reg[int(bx[1]) - 12:int(bx[3]) + 12, int(bx[0]) - 12:int(bx[2]) + 12] = False
                     sv = int((reg & (np.abs(a.astype(np.int16) - gnd).max(2) > 6)).sum())
@@ -377,7 +381,7 @@ def cut_diff(c, f):
     G = c.frames['G']; d = np.abs(G[f].astype(np.int16) - G[f - 1]) > STILL_LV
     for g in (f - 1, f):
         cm = c.cam(g)
-        if mask_alpha(cm, c.cam.in_dive(g)) > 0:
+        if mask_alpha(cm) > 0:
             x1, y1 = to_screen(cm, (MASK_X, MASK_Y)); y2 = to_screen(cm, (MASK_X, MASK_YB))[1]
             d[:max(0, math.ceil(y1 / 2))] = False; d[max(0, int(y2 / 2)):] = False; d[:, max(0, int(x1 / 2)):] = False
     return int(d.sum())

@@ -126,7 +126,7 @@ The slam jolt shifts layers 2-6 as one composed picture (Ground fills the rows i
 | Inputs | world points: cue ball start, object ball, target pocket, cue-ball rest (paths), plus the rail contact (bank), the blocker (jump), the path samples that matter. From sidecar `spec.balls`, `ev`, paths. |
 | Behaviour | Bounding box of pts + pad each side. `s = clamp(min(880 / bw, 870 / bh), smin, smax)`. Centre the box on BOX's centre (500, 1035). Then the slab-band rule: screen y of world y 168 (table top edge) must be >= 548, or screen y of world y 252 (felt top) must be <= 290. If broken, shift cy by the smaller fix; if a pt then leaves BOX, lower s in 0.02 steps to smin and retry; if it still fails raise an error naming the shot. |
 | Limits | Hires take (1620 wide): s <= 1.45. Normal take: s <= 1.30. Frame 0 is always wide (1.00) unless the hook opens `close_pull` (section 5.4). |
-| World masks | When s > 1.00: Ground over world y < 167, world y > 1690 (the aim slider and spin ball) and world x > 862, alpha `clamp((s - 1) / 0.08)`, linear ramp over the 30 screen px outside each line. |
+| World masks | When s > 1.00: Ground over world y < 167, world y > 1690 (the aim slider and spin ball) and world x > 862, alpha `clamp((s - 1) / 0.08)`, linear ramp over the 30 screen px outside each line. Applied to each blur sample with that sample's camera, and on through the dive. |
 | Test | For 50 random point sets: every pt inside BOX; s within limits; slab-band rule holds. Mask: on a synthetic white frame at s 1.3, zero non-Ground px above (screen y of world 167) - 30 and right of (screen x of world 862) + 30 (launch r3 slivers). |
 | Port | `lm/render.py` `framing`, `corner_frame`, `shot_pts`, `M`, the mask block in `frame()`. |
 
@@ -541,7 +541,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 21 | Camera | overshoot <= max(1 px, 0.2%); within 2 px by start + 17; moves >= 17 f apart; framing limits; slab-band rule | timeline |
 | 22 | Safe zones | 3.6, from the manifest boxes and the paths through the camera | manifest, timeline |
 | 23 | Type and read time | every text >= 42 px; rest time >= read time; slab limits; banned strings | manifest, spec |
-| 24 | Mask slivers, HUD leaks | on frames with s > 1.02: zero non-Ground px (+-6 levels) in the masked world regions 8 px past their ramps, slab and chalk excluded | file, timeline |
+| 24 | Mask slivers, HUD leaks | on frames whose blur samples all have s >= 1.08, dive frames included: zero non-Ground px (+-6 levels) in the world regions every sample masks, 8 px past their ramps; slab, hook chalk and the dive disc excluded | file, timeline |
 | 25 | App UI leaks | no `ui` event inside a shown take window after f0; red px near a pocket <= 120 on f0 and on any frame held >= 15 f; dive red <= 0.5% | takes, file |
 | 26 | Slab motion | slam and flip values per P6, P7 on their frames; each face up >= its minimum | timeline |
 | 27 | End card | visible on END; identical frames from END + 26; text matches `end_lines` | file |
