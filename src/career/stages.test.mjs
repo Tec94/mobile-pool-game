@@ -182,3 +182,10 @@ test('Hazard Balls: chapter 4\'s arcade, three lives, its hazards grey balls of 
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives], ['arcade', 3, 7, 'hazard', 3]);
   assert.ok(grey.length >= 1 && grey.every(m => m.t === 'ball' && m.tone === 'grey' && m.id >= 1 && m.id <= st.play.table.rack), 'grey ball marks, each a ball of the rack');
 });
+
+test('One Shot: chapter 2\'s arcade, three set tables that each want three balls potted in one shot', () => {
+  const st = stage('bar-4'), sets = st.play.table.layouts.map(id => SET_SHOTS[id]);
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, st.play.cue, st.play.targets], ['arcade', 1, 3, 'oneshot', undefined, undefined, [2, 3, 3]]);
+  assert.deepStrictEqual(sets.map(s => s?.count), [3, 3, 3], 'three tables, pot three each (scenarios.test.mjs makes each one on its reference)');
+  assert.ok(sets.every(s => s.balls.length >= 3), 'each table has three balls or more');
+});

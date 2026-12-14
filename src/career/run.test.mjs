@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, crossed, end, lay, racked, runStars, start, step } from './run.ts';
+import { bank, crossed, end, lay, layoutAt, racked, runStars, start, step } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -314,4 +314,25 @@ test('Hazard Balls: a hazard hit by an object ball costs nothing; the run ends w
   assert.deepStrictEqual([all.score, all.done, runStars(HAZ, all)], [6, 'pass', 7], 'the hazards are left on the table: it is over, no life lost');
   assert.deepStrictEqual(haz(hz([1], [3]), hz([], [1])), haz(hz([1], [3]), hz([], [1])), 'the same seed and shots: the same run');
   assert.strictEqual(haz(hz([3], [3]), hz([], [1])).done, 'fail', 'the lives gone: a fail');
+});
+
+// One Shot (arcade): set layouts; one shot must pot the listed count (the host's verdict, made); a miss is retried free on
+// the same layout. The score is the layouts solved; star 3 wants each solved on its first try.
+const ONE = { kind: 'run', table: { layouts: ['o1', 'o2', 'o3'] }, rule: 'oneshot', marks: [], targets: [2, 3, 3] };
+const tries = makes => makes.reduce((r, m) => step(ONE, r, { pots: [], off: [], made: m }, one), start(ONE, 1));
+test('One Shot: a miss is retried free on the same layout; a make moves to the next', () => {
+  const miss = tries([false]);
+  assert.deepStrictEqual([miss.score, miss.shots, miss.done, layoutAt(ONE, miss)], [0, 1, null, 0], 'a miss: no score, no life, the same layout again');
+  const made = tries([false, true]);
+  assert.deepStrictEqual([made.score, layoutAt(ONE, made)], [1, 1], 'solved on the retry: the next layout');
+  assert.strictEqual(layoutAt(GATES, step(GATES, start(GATES, 1), { pots: [], off: [], made: false }, one)), 1, 'a gate shot is tried once: the next either way');
+});
+
+test('One Shot: the try is over with every layout solved; stars at 2, at 3, and at 3 each on its first try', () => {
+  const all = tries([true, false, false, true, true]);
+  assert.deepStrictEqual([all.done, all.score, runStars(ONE, all)], ['pass', 3, 3], 'three solved, one with retries: two stars');
+  assert.deepStrictEqual([tries([true, true, true]).done, runStars(ONE, tries([true, true, true]))], ['pass', 7], 'three first tries: all three');
+  const two = tries(Array(50).fill(false).concat([true, true]));
+  assert.deepStrictEqual([two.done, runStars(ONE, end(ONE, two))], [null, 1], 'free retries never end the try; two solved, ended by the Result key: the pass');
+  assert.deepStrictEqual(tries([false, true, true]), tries([false, true, true]), 'the same shots: the same run');
 });

@@ -60,6 +60,9 @@ export const STAGES: StageDef[] = [
   // The Ghost: two tight racks of four; Penthouse's runs the nine (rack). Targets are first values.
   { id: 'bar-2', type: 'solo', name: 'The Ghost', line: 'Break. Ball in hand. Run the four. A miss ends the rack. Two racks.', goals: ['5 balls', '7 balls', '8 balls'],
     play: { kind: 'run', table: { rack: 4, racked: true, racks: 2 }, rule: 'ghost', marks: [], targets: [5, 7, 8] } },
+  // One Shot: three set tables (sets.ts SET_SHOTS), pot three of each with one shot, retried free; the house stick.
+  { id: 'bar-4', type: 'arcade', name: 'One Shot', line: 'One shot. Pot three. Three layouts.', goals: ['2 solved', '3 solved', '3, each on the first try'],
+    play: { kind: 'run', table: { layouts: ['one-1', 'one-2', 'one-3'] }, rule: 'oneshot', marks: [], targets: [2, 3, 3] } },
   // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
   { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop the cue ball on gold: the next pot doubles. Stop on red: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },

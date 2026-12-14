@@ -179,7 +179,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             </View>
             <View style={styles.drops}>
               {!!rp.lives && <View style={styles.drop}>{Array.from({ length: rp.lives }, (_, i) => <View key={i} style={styles.life} />)}<Txt style={styles.dropText}>{`${rp.lives} lives`}</Txt></View>}
-              <View style={styles.drop}><Txt style={styles.dropText}>{'racks' in rp.table ? `${rp.table.racks} racks of ${rp.table.rack}` : 'rack' in rp.table ? `${rp.table.rack} balls` : `${rp.table.layouts.length} set shots`}</Txt></View>
+              <View style={styles.drop}><Txt style={styles.dropText}>{'racks' in rp.table ? `${rp.table.racks} racks of ${rp.table.rack}` : 'rack' in rp.table ? `${rp.table.rack} balls` : `${rp.table.layouts.length} ${rp.rule === 'oneshot' ? 'tables' : 'set shots'}`}</Txt></View>
             </View>
           </>}
           <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
@@ -269,7 +269,7 @@ function RunTable({ play, w }: { play: RunPlay; w: number }) {
   const grey = play.marks.flatMap(m => (m.t === 'ball' && m.tone === 'grey' ? [m.id] : [])); // Hazard Balls: a ball's id is its place in the rack
   const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
-    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : grey.length ? `, ${grey.length} of them grey` : ''}`}>
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set?.count ? `A set table of ${set.balls.length} balls` : set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : grey.length ? `, ${grey.length} of them grey` : ''}`}>
       <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
       {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
       {play.marks.map((m, k) => m.t === 'ring' && <View key={k} style={[dot(m.at[0], m.at[1], 2 * m.at[2] * s), { borderWidth: 1.5, borderColor: m.tone === 'gold' ? C.gold : C.warn }]} />)}{/* Hot Felt's rings */}
