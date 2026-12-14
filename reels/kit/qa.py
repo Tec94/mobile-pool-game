@@ -61,6 +61,7 @@ class Ctx:
             rn = rf = sv = 0
             if f < r.END:
                 c = cam(f); red = (a[..., 0] > 170) & (a[..., 1] < 120) & (a[..., 2] < 120)
+                if r.slab.pose(f): red[SLAB[1] - 70:SLAB[3] + 20, SLAB[0] - 40:SLAB[2] + 40] = False   # a red slab face is not app UI
                 rf = float(red.mean())
                 for k in range(6):
                     q = to_screen(c, tl.shots[tl.shot_at(f)].take.hole(k))

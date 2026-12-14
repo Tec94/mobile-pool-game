@@ -152,14 +152,6 @@ def test_15_frame0(base, synth):
     r = reel_of(synth); f, k, fc = r.slab.e[0]; r.slab.e[0] = (0, k, fc); fails(Q.c15, Q.Ctx(r))
 
 
-def test_16_dead_air(base, synth):
-    fails(Q.c16, ctx(base, synth, changed=np.zeros(len(base[0].changed))))
-
-
-def test_17_duplicate(base, synth):
-    ch = base[0].changed.copy(); ch[30] = 0; assert 'f30' in fails(Q.c17, ctx(base, synth, changed=ch))
-
-
 def test_18_judder(tmp_path):
     p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110, skip=(44,))
     fails(Q.c18, types.SimpleNamespace(r=types.SimpleNamespace(takes={'j': Take(p)})))
@@ -195,28 +187,12 @@ def test_23_type_and_strings(base, synth):
     assert Q.c23(Q.Ctx(reel_of(synth, hook=['Free to play.', 'No catch.'])))[0] == 'PASS'
 
 
-def test_24_mask_slivers(base, synth):
-    fr = dict(base[0].frames, sliver=[0] * 100 + [40]); fails(Q.c24, ctx(base, synth, frames=fr))
-
-
 def test_25_app_ui(base, synth):
     r = reel_of(synth); tk = r.takes['t1']; tk.events.append({'t': 'ui', 'text': 'Solids.', 'frame': 60, 'f': 60}); fails(Q.c25, Q.Ctx(r))
 
 
 def test_26_slab_motion(base, synth):
     r = reel_of(synth); r.slab.pose = lambda f: (None, 0.0, 1.0, 0.0); fails(Q.c26, Q.Ctx(r))
-
-
-def test_27_end_card(base, synth):
-    ch = base[0].changed.copy(); ch[-2] = 5000; fails(Q.c27, ctx(base, synth, changed=ch))
-
-
-def test_28_flashing(base, synth):
-    fr = dict(base[0].frames, luma=np.array([20.0, 200.0] * 30)); fails(Q.c28, ctx(base, synth, frames=fr))
-
-
-def test_29_black(base, synth):
-    l = base[0].frames['luma'].copy(); l[30] = 5; fails(Q.c29, ctx(base, synth, frames=dict(base[0].frames, luma=l)))
 
 
 def test_30_cover(base, synth, tmp_path):
@@ -244,3 +220,61 @@ def test_static_limits(synth):
     st, note = Q.c20(Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f100'])))); assert st == 'WARN' and 's2: aim hold' in note, note
     assert 's3: shows take frames -' in fails(Q.c20, Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f63']))))   # A5: a window past its take
     r = full(synth, lambda s: None); r.N = r.END + 62; r.END = r.N - 200; assert 'end card' in fails(Q.c2, Q.Ctx(r))
+
+
+@pytest.fixture(scope='module')
+def broken(base, synth, tmp_path_factory):
+    """the synthetic reel with one defect per picture check painted into its frames, re-encoded and decoded by the real
+    frames() (S2): a 25 f freeze, a repeated frame in motion, a black frame, a white flash, a mask sliver, a red blob by a
+    pocket on f0, a red slab, and an end card that moves at N - 2"""
+    import cv2
+    from reels.kit.camera import to_screen
+    from reels.kit.tokens import W, H, MASK_X, MASK_Y, MASK_RAMP, SLAB
+    c0 = base[0]; r, cam, ch = c0.r, c0.cam, c0.changed; END, N = r.END, r.N
+    held = {f for s in r.tl.shots for f in s.held()}
+    def ball_moves(f):
+        (k0, a), (k1, b) = r.tl.take_at(f - 1), r.tl.take_at(f)
+        return k0 == k1 and f not in held and not r.slab.pose(f) and Q.moves_px(r.tl.shots[k1].take, a, b) > 3
+    wide = lambda f: cam(f)[0] < 1.08
+    dup = next(f for f in range(10, END) if ball_moves(f) and wide(f)); still = dup + 20
+    zoom = next(f for f in range(still + 28, END) if cam(f)[0] >= 1.12 and not cam.in_dive(f) and to_screen(cam(f), (MASK_X, MASK_Y))[1] > MASK_RAMP + 30)
+    black = next(f for f in range(zoom + 3, END) if wide(f)); flash = END + 2
+    slab = next(f for f in range(r.slab.t0() + 20, END) if r.slab.pose(f) and abs(f - zoom) > 3 and abs(f - black) > 3 and not dup <= f <= still + 26)
+    hole = next(q for q in (to_screen(cam(0), r.tl.shots[0].take.hole(k)) for k in range(6)) if 100 < q[0] < W - 100 and 300 < q[1] < H - 300)
+    d = str(tmp_path_factory.mktemp('broken'))
+    for f in os.listdir(c0.od):
+        if not f.endswith('.mp4'): os.symlink(os.path.join(c0.od, f), os.path.join(d, f))
+    dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-i', c0.mp4, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-',
+                            '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '15', '-pix_fmt', 'yuv420p', os.path.join(d, 'synth.mp4')], stdin=subprocess.PIPE)
+    prev = frozen = None
+    for f in range(N):
+        a = np.frombuffer(dec.stdout.read(W * H * 3), np.uint8).reshape(H, W, 3).copy()
+        if f == still: frozen = a
+        if still <= f < still + 25: a = frozen.copy()
+        if f == dup: a = prev.copy()
+        if f == black: a[:] = 0
+        if f in (flash, flash + 2, flash + 4): a[:] = 255
+        if f == zoom: a[0:12, 480:600] = 230
+        if f == 0: cv2.circle(a, (int(hole[0]), int(hole[1])), 14, (230, 20, 20), -1)
+        if f == slab: a[SLAB[1]:SLAB[3], SLAB[0]:SLAB[2]] = (230, 20, 20)
+        if f == N - 2: a[800:900, 400:700] = 255
+        prev = a; enc.stdin.write(a.tobytes())
+    enc.stdin.close(); enc.wait(); dec.wait()
+    c = Q.Ctx(reel_of(synth), d); c.frames
+    return c, dict(dup=dup, still=still, black=black, flash=flash, zoom=zoom, slab=slab)
+
+
+def test_picture_detectors_fire(base, broken):
+    """each picture check fails on its own defect, found by its detector in the decoded frames"""
+    c, at = broken
+    assert f'from f{at["still"] + 1})' in fails(Q.c16, c)
+    assert f'f{at["dup"]} equals' in fails(Q.c17, c)
+    fails(Q.c24, c); z = at['zoom']; assert c.frames['sliver'][z] > 0 and base[0].frames['sliver'][z] == 0
+    assert 'red px by a pocket on f0' in fails(Q.c15, c)
+    assert 'end card moves' in fails(Q.c27, c)
+    assert int(fails(Q.c28, c).split()[1]) >= 4                                   # the flash, not only the black frame's two swings
+    assert f'dark frames [{at["black"]}]' in fails(Q.c29, c)
+    f, b = at['slab'], base[0].frames                                             # A7: a red slab is not app UI
+    assert c.frames['red_near'][f] == b['red_near'][f] and abs(c.frames['red_frac'][f] - b['red_frac'][f]) < 1e-3
+
