@@ -250,7 +250,7 @@ function Root({ full }: { full: boolean }) {
   // shortcut: one match in play for the whole Career (stash.career.live): Play on another stage starts a new table, and its first save replaces that match, with no fail counted and its shot pay gone. Only the dev list reaches it while one stage is built; the key of another stage must read "Resume stage n first" when a second stage opens (#318).
   const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
   const playStage = (id: string) => { const st = careerStage(id); if (st && payable(stash())) open(wallOf(st), () => {
-    career.current = { stage: st, live: picked(stash().career.live, id, st.race), save: l => !tabOld() && careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
+    career.current = { stage: st, live: picked(stash().career.live, st), save: l => !tabOld() && careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
     setTries(n => n + 1); show('stage');
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));

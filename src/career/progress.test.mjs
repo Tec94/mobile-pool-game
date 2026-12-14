@@ -130,14 +130,31 @@ test('a try\'s stars are judged from the score, the ledger and the balls left on
   assert.deepStrictEqual([stageResult(play, m.racks + 1, [m.racks + 1, 1], table(0, [])), stageResult(play, m.racks + 1, [m.racks + 1, 2], table(0, many))], [5, 1], 'a longer race: the margin is the racks ahead, the player\'s less the opponent\'s');
 });
 
+test('Getting Weight: the spot picked is the star earned, and a win at a harder spot sets the easier stars too', () => {
+  const w = stage('garage-7'), t = table(0, stripes(7), { bank: 1 });
+  assert.deepStrictEqual([0, 1, 2].map(k => stageResult(w.play, w.race, [1, 0], t, k)), [1, 3, 7], 'a win at the full spot, half the spot, even');
+  assert.strictEqual(stageResult(w.play, w.race, [1, 1], t, 0), 1, 'the full spot: one rack wins it, with Cole a rack short of his two');
+  assert.deepStrictEqual([0, 1, 2].map(k => stageResult(w.play, w.race, [0, 1], t, k)), [0, 0, 0], 'a loss, or a forfeit short of the race: no star');
+  const a = tried(NONE, 'garage-7', stageResult(w.play, w.race, [1, 0], t, 2), PAY);
+  assert.deepStrictEqual([a.career.stars, a.stars, tried(a.career, 'garage-7', 1, PAY).career.stars], [{ 'garage-7': 7 }, 3, { 'garage-7': 7 }], 'even: all three stars; a later win at the full spot takes none away');
+  assert.deepStrictEqual(a.drops.slice(1), CAREER.chapters[0].stages[6].first, 'the first clear: the stage\'s generated reward');
+  assert.ok(a.drops.some(d => d.kind === 'case' && d.case === 'hard') && a.drops.some(d => d.kind === 'wild'), 'a Hard Case and a wild piece');
+});
+
 test('a saved match is picked up by its own stage only, and only while it is still in play', () => {
-  const live = { id: 'garage-1', score: [0, 0], table: {} }, at = score => ({ ...live, score });
-  assert.strictEqual(picked(live, 'garage-1', 1), live);
-  assert.strictEqual(picked(live, 'garage-9', 1), null, 'another stage starts a new match');
-  assert.strictEqual(picked(undefined, 'garage-1', 1), null, 'none saved');
-  assert.deepStrictEqual([picked(live, 'garage-1', undefined), picked(at([1, 0]), 'garage-1', undefined)], [live, null], 'a stage with no race of its own is one rack');
-  assert.deepStrictEqual([picked(at([1, 0]), 'garage-1', 1), picked(at([0, 1]), 'garage-1', 1), picked(at([5, 0]), 'garage-1', 1)], [null, null, null], 'a score at or over the race is a match that is over: it could never end and be paid');
-  assert.deepStrictEqual([picked(at([1, 1]), 'garage-1', 2)?.score, picked(at([2, 1]), 'garage-1', 2), picked(at([1, 2]), 'garage-1', 2)], [[1, 1], null, null], 'a longer race: every score under it');
+  const live = { id: 'garage-1', score: [0, 0], table: {} }, at = score => ({ ...live, score }), on = race => ({ id: 'garage-1', race, play: {} });
+  assert.strictEqual(picked(live, on(1)), live);
+  assert.strictEqual(picked(live, { ...on(1), id: 'garage-9' }), null, 'another stage starts a new match');
+  assert.strictEqual(picked(undefined, on(1)), null, 'none saved');
+  assert.deepStrictEqual([picked(live, on(undefined)), picked(at([1, 0]), on(undefined))], [live, null], 'a stage with no race of its own is one rack');
+  assert.deepStrictEqual([picked(at([1, 0]), on(1)), picked(at([0, 1]), on(1)), picked(at([5, 0]), on(1))], [null, null, null], 'a score at or over the race is a match that is over: it could never end and be paid');
+  assert.deepStrictEqual([picked(at([1, 1]), on(2))?.score, picked(at([2, 1]), on(2)), picked(at([1, 2]), on(2))], [[1, 1], null, null], 'a longer race: every score under it');
+});
+
+test('a saved Getting Weight match is picked up at its own spot: each side under its own race', () => {
+  const w = stage('garage-7'), at = (score, spot) => ({ id: 'garage-7', score, table: {}, ...(spot !== undefined && { spot }) });
+  assert.deepStrictEqual([picked(at([0, 1], 0), w)?.spot, picked(at([0, 1], 1), w), picked(at([0, 1], 2), w)], [0, null, null], 'the full spot: Cole needs two racks; half and even: one');
+  assert.deepStrictEqual([picked(at([0, 1]), w)?.score, picked(at([1, 0], 0), w)], [[0, 1], null], 'a save with no spot is the full spot; the player needs one rack');
 });
 
 test('a stage is behind the unlock when its chapter is not in the free slice', () => {
