@@ -1,7 +1,7 @@
 // Run: npm test   (cases: seeded contents, bands, pity, the cue pick, buying, and give's drops)
 import assert from 'node:assert';
 import test from 'node:test';
-import { bandOf, buy, due, grant, open, playerBand } from './cases.ts';
+import { bandOf, buy, due, grant, open, playerBand, preview } from './cases.ts';
 import { CASES, LEVELS } from './economy.ts';
 import { CUE_IDS } from './cues.ts';
 import { CUE_LEVELS } from './economy.ts';
@@ -121,6 +121,17 @@ test('grant gives each drop as paid: the pieces a cue kept, the coins of the res
   const one = LEVELS.piecesToLevel[0].reduce((a, b) => a + b, 0) - 1, drops = [piece(2), { kind: 'coins', n: 5 }, { kind: 'diamonds', n: 1 }, piece(3)], copy = structuredClone(drops);
   assert.deepStrictEqual(grant(p, at({ pieces: { ironwood: one } }), drops).paid, [piece(1), { kind: 'coins', n: c[0] + 5 + 3 * c[0] }, { kind: 'diamonds', n: 1 }], 'one coins tile, every coin in it, at the first coins place: a case shows at most its slots + 1 tiles');
   assert.deepStrictEqual(drops, copy, 'the drops given are not changed');
+});
+
+test('a preview shows a drop as grant would pay it: a maxed cue\'s pieces as coins (#408)', () => {
+  const p = { ...NEW, coins: 10, owned: ['house', 'ironwood'] }, piece = { kind: 'piece', id: 'ironwood', n: 3, rarity: 0 }, drops = [{ kind: 'coins', n: 5 }, piece];
+  assert.deepStrictEqual(preview(p, at({ levels: { ironwood: 10 } }), drops), [{ kind: 'coins', n: 5 + 3 * LEVELS.maxedPieceCoins[0] }], 'a cue at level 10: coins, no piece');
+  assert.deepStrictEqual(preview(p, at(), drops), drops, 'a cue short of level 10: its pieces');
+  const two = LEVELS.piecesToLevel[0].reduce((a, b) => a + b, 0) - 2;
+  assert.deepStrictEqual(preview(p, at({ pieces: { ironwood: two } }), drops), [{ kind: 'coins', n: 5 + LEVELS.maxedPieceCoins[0] }, { ...piece, n: 2 }], 'a cue filled part way: the pieces it keeps, the rest in the coins drop');
+  const s = at({ levels: { ironwood: 10 } }), was = [structuredClone(p), structuredClone(s)];
+  preview(p, s, drops);
+  assert.deepStrictEqual([p, s], was, 'the profile and stash given are not changed');
 });
 
 test('buying: a Soft Case for coins, at most perDay a day; Hard and Tour for diamonds', () => {
