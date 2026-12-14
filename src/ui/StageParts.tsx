@@ -12,6 +12,7 @@ import { CAREER } from '../progress/economy';
 import type { Drop } from '../progress/loot';
 import { RAIL } from '../render/table';
 import { SET_SHOTS } from '../scenarios/sets';
+import { NICK } from '../tournament/bracket';
 import type { Snap } from '../tournament/snap';
 import { BALLS, C, CLOTHS, FONT, MODE } from '../theme';
 import { CueArt } from './CuePicture';
@@ -66,7 +67,7 @@ export function FoeRow({ foe, rating, tag, gauge }: { foe: Foe; rating: number; 
   );
 }
 // A card's second line for a stage of more than one opponent (Winner Stays): the ones after the first, with their styles.
-export const thenLine = (foes: Foe[]) => `Then ${foes.slice(1).map(f => (f.style ? `${f.name}, ${f.style}` : f.name)).join('; ')}.`; // style ids, short: the line is cut at 667x375 with the styles' nicknames
+export const thenLine = (foes: Foe[]) => `Then ${foes.slice(1).map(f => (f.style ? `${f.name}, ${NICK[f.style].replace(/^The /, '')}` : f.name)).join('; ')}.`; // the nicknames without "The": with it the line is cut at 667x375
 // The boss card: who he is, his power (its token, named by his cue's trick and lit, in the label column, so the power's
 // line has the row's width to wrap in at 667x375), and his bent rule or the player's clock (the stage's line).
 export function BossCard({ foe, boss, line, rating, tag }: { foe: Foe; boss: Boss; line: string; rating: number; tag?: string }) {

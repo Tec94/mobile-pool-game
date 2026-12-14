@@ -20,7 +20,7 @@ import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf } from '../MiniTable';
 import { type Action, Cta, useFrame } from '../shell';
-import { BossCard, DONE, Drops, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts } from '../StageParts';
+import { BossCard, DONE, Drops, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
 import { Chip, Slab, Txt } from '../slab';
 
 
@@ -43,7 +43,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
 
   // The stage: its def (undefined = not in this build yet) and the parts its type draws.
   const id = h.kind === 'stage' ? h.id : '', def = stage(id), st = h.kind === 'stage' ? ch.stages[h.n] : undefined, bits = k.stars[id] ?? 0;
-  const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined, foe = mp && foesOf(mp)[0], tell = foe && TELLS[foe.tell]; // Winner Stays: its first opponent
+  const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined, foes = mp ? foesOf(mp) : [], foe = foes[0], tell = foe && TELLS[foe.tell]; // Winner Stays: its first opponent
   const loan = def && loanOf(def), spot = h.kind === 'stage' && h.live ? k.live!.spot ?? 0 : 0; // the hero plays the full spot; the Map picks another
   const races = def && mp ? sheetOf(def, spot).sides.map(x => x.race) : [];
   // The middle's room, measured: a run's table beside its line (0.56 of its width tall); with room to spare (a tall
@@ -83,7 +83,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
         <Txt numberOfLines={ruleN} style={styles.body}>{def.line}</Txt>
         {/* the scouting card's tell, or the spot the hero plays; a cue on loan its slot, as the Career panel shows them */}
         {!tellOn ? null : mp?.spots ? <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{`Full spot: ${racks(races[0])} to ${foe.name}'s ${races[1]}. More on the Map.`}</Txt>
-          : loan ? <LoanSlot id={loan} w={mid.w} row /> : <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>}
+          : loan ? <LoanSlot id={loan} w={mid.w} row /> : <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{foes.length > 1 ? thenLine(foes) : tellLine(foe.tell, foe.mood)}</Txt>}{/* Winner Stays: who comes after the first */}
       </View>
       {stars}
     </> : null;
