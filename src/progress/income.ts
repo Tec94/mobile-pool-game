@@ -46,6 +46,7 @@ export function firstWin(s: Stash, today: string): Income {
 // streak is the run of those clears (dailyRun: one more when the last was yesterday, else 1), so past days filled in
 // later never count; it pays each time floor(run / every) passes the best run paid (bestStreak). best = the star map's
 // best streak before the clear: an unset mark starts there, so an old streak pays nothing back.
+// shortcut: a streak live at the update, a table cleared past midnight or while the stash waits restart the paid run at 1 (late diamonds, never lost or doubled); seed dailyRun if players notice.
 export function dailyPay(s: Stash, day: string, today: string, first: boolean, best: number): Income {
   if (!first || day !== today || !due(s.dailyDay, today)) return NONE;
   const run = s.dailyDay === addDays(today, -1) ? s.dailyRun + 1 : 1, m = s.bestStreak < 0 ? best : s.bestStreak, every = FAUCETS.dailyStreak.every;
