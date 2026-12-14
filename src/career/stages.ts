@@ -1,6 +1,7 @@
 // The Career's stages (SPEC "Stage definition", "Stage table"): what the designer owns. A stage's rating, minutes, race
 // and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
-// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; Closing Time and Juno: #327).
+// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; the run formats of chapters 2 and 4: #325;
+// Closing Time and Juno: #327).
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { place } from './progress.ts';
@@ -58,6 +59,16 @@ export const STAGES: StageDef[] = [
   { id: 'garage-10', type: 'boss', name: 'Rafe', line: 'Rafe never shoots the 8 straight. He banks it.', goals: ['Win', 'Dare: bank the 8 yourself', 'No foul'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Rafe', style: 'banker', tell: 'banker', say: 'He takes banks he needn\'t. Stay patient.' }, star2: 'bank8',
       boss: { cue: 'banker', power: 'Banks dead true.', bent: { rule: 'bank8', binds: 1 }, dial: { bankAim: 0, bankTip: 0 } } } },
+  // Chapter 2 (#325): played from the dev stage list only until bar-1 is built (#330); bar-1 holds the rest locked.
+  // The Ghost: two tight racks of four; Penthouse's runs the nine (rack). Targets are first values.
+  { id: 'bar-2', type: 'solo', name: 'The Ghost', line: 'Break. Ball in hand. Run the four. A miss ends the rack. Two racks.', goals: ['5 balls', '7 balls', '8 balls'],
+    play: { kind: 'run', table: { rack: 4, racked: true, racks: 2 }, rule: 'ghost', marks: [], targets: [5, 7, 8] } },
+  // One Shot: three set tables (sets.ts SET_SHOTS), pot three of each with one shot, retried free; the house stick.
+  { id: 'bar-4', type: 'arcade', name: 'One Shot', line: 'One shot. Pot three. Three layouts.', goals: ['2 solved', '3 solved', '3, each on the first try'],
+    play: { kind: 'run', table: { layouts: ['one-1', 'one-2', 'one-3'] }, rule: 'oneshot', marks: [], targets: [2, 3, 3] } },
+  // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
+  { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop on gold: next pot doubles. Red, or a miss: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },
   // A set start (sheet.from, from.ts): Arlo is on the 8, the player on three and the 8, and shoots. It plays no bent rule:
   // the theme is the chapter's (the 8 in your last ball's pocket), the third star a win without a miss.
   { id: 'club-3', type: 'match', name: 'Closing Time', line: 'Arlo needs the 8. You need three and the 8. Your shot.', goals: ['Win', '8 in your last ball\'s pocket', 'Win without a miss'],
@@ -68,6 +79,14 @@ export const STAGES: StageDef[] = [
   { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: two hooks in a rack', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Juno', style: 'spin', tell: 'spin', say: 'Pick your last ball for the 8.' }, star2: 'hook2',
       boss: { cue: 'coil', bent: { rule: 'lastPocket', binds: 'both' } } } },
+  // Chapter 4 (#325): Bank the Run: fifteen balls laid by the seed, three misses (lives). Targets are first values: a run
+  // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
+  { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Tap Bank to keep it. A miss loses the run.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
+  // Hazard Balls: nine balls laid by the seed, three of them grey (solids, so the grey reads), three lives; a miss costs a
+  // life, as Lit Pocket's. Targets are first values: the six others.
+  { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
+    play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

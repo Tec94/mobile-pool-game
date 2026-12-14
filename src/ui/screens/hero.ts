@@ -1,12 +1,11 @@
-// The Home hero's sizes (Home.tsx), pure: its width from the body's, and its row of three keys. Play is the key that
-// stretches: it keeps PLAY pt (its label is 66 pt wide), and the two side keys share the room left, up to their own widths.
-const PAD = 12, GAP = 8, PLAY = 84; // the hero's padding and its row's gap (Home.tsx styles.hero, styles.pair)
-const LABEL = 67 / 20; // "Career", the wider side label, is 67 pt wide at 20 pt: the web does not shrink a label to its key
-
-// body = the room the hero and the tiles share (landscape: the measured row, so a rail beside it counts; portrait: the
-// column). w = the hero's width; career, online = the side keys' widths; font = their label's size.
-export function heroKeys(body: number, land: boolean) {
-  const w = land ? Math.min(300, Math.max(240, 0.37 * body)) : body, share = (w - 2 * PAD - 2 * GAP - PLAY) / 2;
-  const career = Math.min(land ? 86 : 100, share), online = Math.min(land ? 86 : 110, share);
-  return { w, career, online, font: Math.min(20, Math.floor((Math.min(career, online) - 4) / LABEL)) };
+// The Play tab's sizes (Home.tsx), pure. body = the room Play lays out in: landscape the row beside the tab rail,
+// portrait the column. Landscape: the Career hero on the right takes 56% of the row (300 to 470 pt), the left column
+// the rest, its small tiles three to a row; portrait: the hero across the column, the five small tiles in one row.
+const GAP = 8, PAD = 4; // the gap between keys (Home.tsx styles.pair) and a small tile's side padding (styles.small)
+const WORD = 5.887 * 1.02; // "Tournament" in InstrumentSans-Bold, the widest word of the small tiles' labels, per pt of type (and 2% spare)
+export function playSizes(body: number, land: boolean) {
+  const hero = land ? Math.min(470, Math.max(300, 0.56 * body)) : body, left = land ? body - hero - GAP : body;
+  const small = land ? (left - 2 * GAP) / 3 : (body - 4 * GAP) / 5;
+  // The web breaks a word wider than its line, so the type is sized to the word: in half points, 13 at most.
+  return { hero, left, small, font: Math.min(13, Math.floor(2 * (small - 2 * PAD) / WORD) / 2) };
 }

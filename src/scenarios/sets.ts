@@ -11,9 +11,13 @@ import type { Rec } from '../rules/rules.ts';
 // Off the Rail's banks are the bank lesson's table, three of its variants (learn/variants.ts) and the Banks pack's first
 // table (rail-4), judged as a Banks scenario (verdict, off a lit cushion). A gate shot
 // (Gates) has a gate [a, b] on the cloth: the cue ball goes through it and off a rail before it hits the 1 (setVerdict).
-export type SetShot = Lesson & { type?: ShotType; tol: number; gate?: [[number, number], [number, number]] };
+// A One Shot table has a count: one shot pots that many of its balls, any of them, in any pocket. Its three tables were
+// found by a search of the engine (two touching balls that point at a pocket, a ball at another pocket's mouth, a pair
+// more to be wrong about) and measured as the rest, on the house stick: ±3.35°, ±0.86° and ±0.44°.
+export type SetShot = Lesson & { type?: ShotType; tol: number; gate?: [[number, number], [number, number]]; count?: number };
 const BANK = { say: 'Bank the 1 off a lit cushion into the marked pocket.', how: 'Send the 1 into the cushion so it comes off at the same angle it went in, a little shorter at speed.', type: 'bank' as const };
 const GATE = { say: 'Through the gate, off the rail, and pot the 1.', how: 'Aim at the 1 as the rail mirrors it: through the gate, off the rail and into the 1.' };
+const ONE = { say: 'Pot three balls with one shot.', how: 'Two touching balls point at a pocket. Hit the back one: the front one goes in, and the back one runs on.', count: 3 };
 const set = (id: string, s: Omit<SetShot, 'id' | 'title'>): [string, SetShot] => [id, { id, title: id, ...s }];
 const tip0 = { x: 0, y: 0, elev: 0 };
 export const SET_SHOTS: Record<string, SetShot> = Object.fromEntries([
@@ -28,12 +32,20 @@ export const SET_SHOTS: Record<string, SetShot> = Object.fromEntries([
   set('gates-4', { ...GATE, tol: 0.00543, cue: [0.5, 0.55], balls: [[1, 2.12, 1]], goal: { pot: 1, pocket: 3 }, gate: [[0.251, 0.509], [0.277, 0.667]], ref: { ang: 2.98596, power: 0.85, tip: tip0 } }),
   set('gates-5', { ...GATE, tol: 0.00542, cue: [1.8, 0.55], balls: [[1, 0.12, 0.12]], goal: { pot: 1, pocket: 0 }, gate: [[2.016, 0.597], [1.991, 0.439]], ref: { ang: -0.15332, power: 0.85, tip: tip0 } }),
   set('gates-6', { ...GATE, tol: 0.00462, cue: [0.6, 0.56], balls: [[1, 2, 0.95]], goal: { pot: 1, pocket: 3 }, gate: [[0.911, 0.35], [0.796, 0.239]], ref: { ang: -0.88179, power: 0.45, tip: tip0 } }),
+  set('one-1', { ...ONE, tol: 0.05840, cue: [0.6892, 0.2842], balls: [[1, 0.5885, 0.5453], [2, 0.6284, 0.5869], [3, 0.4406, 0.2252], [4, 0.4958, 0.2085], [5, 0.0545, 1.0694]], goal: {}, ref: { ang: 1.97584, power: 0.5, tip: tip0 } }),
+  set('one-2', { ...ONE, tol: 0.01495, cue: [1.3414, 0.609], balls: [[1, 0.5562, 0.5121], [2, 0.5961, 0.5537], [3, 1.3137, 0.4531], [4, 1.2899, 0.4006], [5, 0.0822, 0.0832]], goal: {}, ref: { ang: -1.93275, power: 0.45, tip: tip0 } }),
+  set('one-3', { ...ONE, tol: 0.00770, cue: [1.824, 0.157], balls: [[1, 0.578, 0.5408], [2, 0.5358, 0.5014], [3, 1.6715, 0.4474], [4, 1.7169, 0.4118], [5, 0.0836, 1.0528]], goal: {}, ref: { ang: 2.84154, power: 0.52, tip: tip0 } }),
 ]);
 // Was a set shot made, and if not, what went wrong: the scenario's verdict (no scratch, the 1 first, the 1 in the marked
 // pocket, a bank off a lit cushion); a gate shot also wants the cue ball through its gate (cross = the gates it crossed
 // before its first hit: career/run.ts crossed) and off a rail before that hit (the rules' cush: the cue ball's are those
-// before its first hit). The one judge of the host (useCareerRun.ts), the measure and its test.
+// before its first hit). A One Shot table's make is its count potted, with no scratch. The one judge of the host
+// (useCareerRun.ts), the measure and its test.
 export function setVerdict(s: SetShot, r: Rec & { cross?: number }, cue: Ball): { ok: boolean; say: string } {
+  if (s.count) {
+    const n = r.pots.length; // the cue ball among them is a scratch, judged first
+    return r.pots.some(p => !p.id) || r.off.includes(0) ? { ok: false, say: 'The cue ball went in.' } : n >= s.count ? { ok: true, say: 'That is the shot.' } : { ok: false, say: `${n} of ${s.count} went in.` };
+  }
   const v = verdict(s, { ...r, kick: false, hit: null }, cue);
   return !v.ok || !s.gate ? v : !r.cross ? { ok: false, say: 'The cue ball missed the gate before the 1.' }
     : !r.cush.some(c => c[0] === 0) ? { ok: false, say: 'Off the rail before the 1.' } : v;

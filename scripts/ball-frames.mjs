@@ -41,9 +41,9 @@ const ball = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
 // One scenario: n cells, each `every` frames (16 ms each) apart, showing w x h metres centred on at(B) or a fixed point.
 // w = 0 shows the whole phone window instead. aim = a shot to draw the aim guide for, as the app does while the player aims;
-// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks;
+// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks; grey = hazard balls;
 // pull = the power on the rail, which draws the cue stick behind the cue ball as well; aimStat = the Aim of the cue (House Cue's when left out); art = the player's own cue, drawn in place of the plain stick.
-function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, calm = false, skip = 0, cloth = 0, aim, aimStat, pull, art, marks, tick = 300, bank }) {
+function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, calm = false, skip = 0, cloth = 0, aim, aimStat, pull, art, marks, tick = 300, bank, grey }) {
   const { dpr } = PHONE, W = land ? PHONE.h : PHONE.w, H = land ? PHONE.w : PHONE.h, lay = shotLayout(W, H, SAFE[land ? 'land' : 'port']), v = { ...lay.view, dpr, calm }, look = newLook(B);
   const cw = Math.round(w ? (land ? w : h) * v.s * dpr : W * dpr), ch = Math.round(w ? (land ? h : w) * v.s * dpr : H * dpr);
   const surface = CanvasKit.MakeSurface(n * cw + (n - 1) * 4, ch);
@@ -58,7 +58,7 @@ function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, c
     drawTable(Skia, c, v, CLOTHS[cloth]); if (aim) { const g = aimGuide(B, aim, aimStat ?? CUES.house.aim); drawAim(Skia, c, v, g.path, g.ghost, g.lands, g.lost, g.ob, false, g.stub); if (pull !== undefined) drawCue(Skia, c, v, B[0].x, B[0].y, aim.ang, pull, art); } // as src/game/useGameLoop.ts does
     if (bank) drawBank(Skia, c, v, bank);
     if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, ...marks });
-    drawBalls(kit, c, B, ids, look, v);
+    drawBalls(kit, c, B, ids, look, v, grey);
     if (!w) { // the whole window: the shot controls where the app puts them (the tools button is its outline)
       const put = (box, draw) => { c.save(); c.translate(box.left, box.top); draw(box.width, box.height); c.restore(); }, edge = Skia.Paint(); edge.setAntiAlias(true); edge.setStyle(1); edge.setColor(Skia.Color(C.chalk)); edge.setAlphaf(0.4);
       put(lay.rail, (bw, bh) => drawRail(Skia, c, bw, bh, pull || 0)); put(lay.dial, (bw, bh) => drawDial(Skia, c, bw, bh, aim ? aim.ang : 0));
@@ -132,7 +132,8 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   strip('call-calm', { ...T(), n: 2, calm: true, marks: { ask: true } });
   for (const land of [true, false]) for (const cloth of [0, 1]) strip(`call-screen-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { ...T(), n: 1, w: 0, land, cloth, marks: { ask: true, call: land ? 0 : 4 } }); }
 // a solo run's pocket marks (src/career/run.ts): the lit pocket (the called pocket's ring in gold) at a corner and at a
-// side pocket, a closed pocket with a label, then Lit Pocket's table as a try lays it, whole window, both ways up, and a gate
+// side pocket, a closed pocket with a label, then Lit Pocket's table as a try lays it, whole window, both ways up, a gate,
+// Hot Felt's rings and Hazard Balls' grey balls
 { const T = () => ({ B: [ball(0.5, 0.35), ball(0.25, 0.2)], ids: [0, 1], shots: [], w: 0.9, h: 0.75, at: [0.3, 0.2] });
   strip('stage-lit', { ...T(), n: 1, marks: { stage: [{ t: 'pocket', pocket: 0, lit: true }] } });
   strip('stage-lit-side', { ...T(), n: 1, at: [P.L / 2, 0.2], marks: { stage: [{ t: 'pocket', pocket: 4, lit: true }] } });
@@ -141,7 +142,13 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   for (const land of [true, false]) strip(`stage-lit-pocket-${land ? 'land' : 'port'}`, { B, ids: B.map((_, i) => i), shots: [], n: 1, land, marks: { hand: 'any', stage: start(lp, 1).marks } });
   // Gates' first set shot (sets.ts SET_SHOTS): its gate on the cloth and its marked pocket, both ways up
   const g = SET_SHOTS['gates-1'], gt = lessonTable(g);
-  for (const land of [true, false]) strip(`stage-gate-${land ? 'land' : 'port'}`, { ...gt, shots: [], n: 1, land, marks: { call: g.goal.pocket, stage: [{ t: 'gate', a: g.gate[0], b: g.gate[1] }] } }); }
+  for (const land of [true, false]) strip(`stage-gate-${land ? 'land' : 'port'}`, { ...gt, shots: [], n: 1, land, marks: { call: g.goal.pocket, stage: [{ t: 'gate', a: g.gate[0], b: g.gate[1] }] } });
+  // Hot Felt's table as a try lays it: its gold ring and red ring, the cue ball resting on gold, both ways up
+  const hf = STAGES.find(s => s.id === 'bar-8').play, gold = hf.marks.find(m => m.tone === 'gold').at, ft = [ball(gold[0], gold[1]), ...lay(hf.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))];
+  for (const land of [true, false]) strip(`stage-felt-${land ? 'land' : 'port'}`, { B: ft, ids: ft.map((_, i) => i), shots: [], n: 1, land, marks: { stage: hf.marks } });
+  // Hazard Balls' table as a try lays it, its hazards grey, both ways up, and the slate and blue cloth
+  const hz = STAGES.find(s => s.id === 'hall-8').play, ht = [ball(P.L / 4, mid), ...lay(hz.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))], grey = hz.marks.map(m => m.id);
+  for (const land of [true, false]) for (const cloth of [0, 1]) if (land || !cloth) strip(`stage-hazard-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { B: ht, ids: ht.map((_, i) => i), shots: [], n: 1, land, cloth, grey, marks: { hand: 'any' } }); }
 // last pocket (career/sheet.ts lastMarks): each side's 8 pocket ring in its colour, both in one pocket, with a call asked
 // and then made; then Closing Time's set start (career/from.ts) with the player's ring on pocket 0, whole window, both ways up
 { const T = () => ({ B: [ball(0.5, 0.35), ball(0.25, 0.2)], ids: [0, 8], shots: [], n: 1, w: 0.9, h: 0.75, at: [0.3, 0.2] }), both = [{ t: 'pocket', pocket: 0, side: 0 }, { t: 'pocket', pocket: 0, side: 1 }];

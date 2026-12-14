@@ -6,7 +6,7 @@ import { aiParams } from '../ai/shot-ai.ts';
 import { styled } from '../ai/styles.ts';
 import { CAREER } from '../progress/economy.ts';
 import { calm, mood } from './mood.ts';
-import { place, sheetOf, tried } from './progress.ts';
+import { place, sheetOf, stageOpen, tried } from './progress.ts';
 import { stage, STAGES } from './stages.ts';
 import { TELLS, tellLine } from './tells.ts';
 import { SET_SHOTS } from '../scenarios/sets.ts';
@@ -125,6 +125,10 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
     const t = s.play.targets, st = stage(s.id);
     if (s.play.rule === 'lit') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
     else if (s.play.rule === 'count') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
+    else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
+    else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
+    else if (s.play.rule === 'hazard') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack - s.play.marks.length, `${s.id}: the targets climb, and the balls not grey reach them`);
+    else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
     assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
   }
@@ -162,4 +166,53 @@ test('stages 2, 3, 6 and 8: a first clear pays the generated first clear and the
     assert.deepStrictEqual(a.drops, [{ kind: 'diamonds', n: 3 * CAREER.star }, ...st.first], `${id}: three stars and the first clear`);
     assert.deepStrictEqual([b.drops, b.first, b.replay], [[], false, true], `${id}: the same again pays no drop`);
   }
+});
+
+test('The Ghost: chapter 2\'s solo, two tight racks of four to break, its rack size and count as stage data', () => {
+  const st = stage('bar-2');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 1, 1, 'ghost', { rack: 4, racked: true, racks: 2 }, undefined, [5, 7, 8]]);
+  assert.ok(st.line.includes('Run the four') && st.line.includes('Two racks'), 'the line names the rack size and count');
+});
+
+test('the run stages of chapters 2 and 4 open to no player yet: each stage 1 before them is not built (#330, #331)', () => {
+  const all = { stars: Object.fromEntries(STAGES.filter(s => place(s.id).c === 0).map(s => [s.id, 7])), fails: {}, out: [] };
+  for (const s of STAGES.filter(s => place(s.id).c > 0)) {
+    const { c, n } = place(s.id);
+    assert.ok(!stage(`${CAREER.chapters[c].id}-1`) && !stageOpen({ ...all, stars: { ...all.stars, ...Object.fromEntries(CAREER.chapters.slice(1, c).flatMap(ch => ch.stages.map((_, i) => [`${ch.id}-${i + 1}`, 7]))) } }, c, n), `${s.id}: locked behind stage 1 of its chapter`);
+  }
+});
+
+test('Hot Felt: chapter 2\'s arcade, a gold ring and a red ring apart on the cloth, three lives', () => {
+  const st = stage('bar-8'), rings = st.play.marks.filter(m => m.t === 'ring');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, rings.map(m => m.tone)], ['arcade', 1, 7, 'felt', 3, ['gold', 'red']]);
+  const [g, r] = rings.map(m => m.at);
+  assert.ok(Math.hypot(g[0] - r[0], g[1] - r[1]) > g[2] + r[2], 'the rings do not overlap');
+  for (const [x, y, rad] of [g, r]) assert.ok(x - rad > 0.1 && x + rad < 2.1 && y - rad > 0.1 && y + rad < 1.0, 'each ring on the cloth, clear of the cushions');
+});
+
+test('Bank the Run: chapter 4\'s arcade, fifteen balls and three misses', () => {
+  const st = stage('hall-4');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives], ['arcade', 3, 3, 'bank', { rack: 15 }, 3]);
+  assert.ok(st.line.includes('Tap Bank'), 'the line names the key');
+});
+
+test('Hazard Balls: chapter 4\'s arcade, three lives, its hazards grey balls of its own rack', () => {
+  const st = stage('hall-8'), grey = st.play.marks;
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives], ['arcade', 3, 7, 'hazard', 3]);
+  assert.ok(grey.length >= 1 && grey.every(m => m.t === 'ball' && m.tone === 'grey' && m.id >= 1 && m.id <= st.play.table.rack), 'grey ball marks, each a ball of the rack');
+});
+
+test('Hot Felt and Hazard Balls: the line says that a miss costs a life, and fits the card and the banner', () => {
+  for (const id of ['bar-8', 'hall-8']) {
+    const { line } = stage(id);
+    assert.ok(/a miss: lose a life/.test(line), `${id}: the line names the miss rule (run.ts step)`);
+    assert.ok(line.length <= 64, `${id}: the line fits the stage panel's four lines at 667x375 (QA 325 qa2: 79 and 85 were cut) (${line.length})`);
+  }
+});
+
+test('One Shot: chapter 2\'s arcade, three set tables that each want three balls potted in one shot', () => {
+  const st = stage('bar-4'), sets = st.play.table.layouts.map(id => SET_SHOTS[id]);
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, st.play.cue, st.play.targets], ['arcade', 1, 3, 'oneshot', undefined, undefined, [2, 3, 3]]);
+  assert.deepStrictEqual(sets.map(s => s?.count), [3, 3, 3], 'three tables, pot three each (scenarios.test.mjs makes each one on its reference)');
+  assert.ok(sets.every(s => s.balls.length >= 3), 'each table has three balls or more');
 });
