@@ -6,7 +6,7 @@ import { CUE_IDS, CUES, dial, STATS } from './cues.ts';
 import { CUE_LEVELS, LEVELS } from './economy.ts';
 import { fit, readOne, tunable } from './mastery.ts';
 import { readStash } from './stash.ts';
-import { addPieces, cueBonus, migrate, cueStats, levelUp, pieceUnlock, piecesIn, piecesNote, playPieces, statsAt, tricksOf } from './levels.ts';
+import { addPieces, cueBonus, migrate, cueStats, levelUp, pieceUnlock, piecesDrops, piecesIn, playPieces, statsAt, tricksOf } from './levels.ts';
 const eq = assert.deepStrictEqual;
 const at = (levels, more = {}) => ({ ...readStash(null), levels, ...more });
 
@@ -71,12 +71,12 @@ test('an empty meter is left out, as the saved stash reads back', () => {
 test('a pay\'s pieces: the routes passed with the cue owned, then the cue in hand; coins past level 10 go to the profile', () => {
   const p = { ...NEW, coins: 7, owned: ['house', 'banker'] }, i = piecesIn(p, at({}), ['banker'], 'house', 650);
   eq([i.stash.pieces, i.stash.meter, i.got, i.profile.coins], [{ banker: 15, house: 2 }, { house: 50 }, { banker: 15, house: 2 }, 7], 'the Banker\'s 15 and 2 play pieces');
-  eq(piecesNote(i), 'Banker +15 pieces · House Cue +2 pieces', 'the results card line');
+  eq(piecesDrops(i), [{ kind: 'piece', id: 'banker', n: 15, rarity: CUES.banker.rarity }, { kind: 'piece', id: 'house', n: 2, rarity: 0 }], 'the results card\'s drops, each cue on its tier');
   const full = piecesIn(p, at({ house: 10 }), [], 'house', 300);
-  eq([full.profile.coins, piecesNote(full)], [12, '+5 coins for pieces'], 'a maxed cue: its piece pays 5 coins');
-  eq(piecesNote(piecesIn(p, at({}), [], 'house', 300)), 'House Cue +1 piece', 'one piece');
+  eq([full.profile.coins, piecesDrops(full)], [12, [{ kind: 'coins', n: 5 }]], 'a maxed cue: its piece pays 5 coins');
+  eq(piecesDrops(piecesIn(p, at({}), [], 'house', 300)), [{ kind: 'piece', id: 'house', n: 1, rarity: 0 }], 'one piece');
   const none = piecesIn(p, at({}), [], undefined, 900);
-  eq([none.profile, piecesNote(none)], [p, ''], 'no cue in hand (a lesson): no pieces');
+  eq([none.profile, piecesDrops(none)], [p, []], 'no cue in hand (a lesson): no pieces');
 });
 
 test('pay bonus: the XP and coins levels up to the cue\'s own add up; a trick level adds no bonus (it turns a dial)', () => {

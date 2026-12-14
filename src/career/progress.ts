@@ -13,7 +13,7 @@ import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
 import { end, type RunPlay, runStars, start } from './run.ts';
 import { plain, won } from './sheet.ts';
-import type { MatchPlay, Stage, StageDef } from './stages.ts';
+import type { MatchPlay, StageDef } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
 export const idOf = (c: number, n: number) => `${CAREER.chapters[c].id}-${n + 1}`;
@@ -87,14 +87,6 @@ export function dropWords(d: Drop, sign = '') {
 // (career.replayPay) on one row, else the match's own rows from its settled pay r. won = the try passed.
 export const payLines = (p: { replay: boolean; paid: Pay }, won: boolean, r: Settled) => (p.replay ? { rows: [{ label: 'Replay pay', ...p.paid }], total: p.paid }
   : { rows: [{ label: won ? 'Match win' : 'Match', ...r.match }, { label: 'Shots', ...r.shots }, ...(r.cue ? [{ label: 'Cue level', ...r.cue }] : [])], total: r.total });
-// What the try gave beside its pay, as plain rows (the drops row comes with #314): each new star's diamonds, and the
-// first clear (with a boss, the chapter reward). None when the try was not saved.
-export function tryNotes(p: { saved: boolean; stars: number; first: boolean }, st: Pick<Stage, 'c' | 'first' | 'reward'>) {
-  if (!p.saved) return [];
-  const clear = p.first ? [...st.first, ...(st.reward ? CAREER.chapters[st.c].reward : [])].map(d => dropWords(d, '+')).join(', ') : '';
-  return [p.stars && `${p.stars > 1 ? `${p.stars} new stars` : 'A new star'}: ${dropWords({ kind: 'diamonds', n: p.stars * CAREER.star }, '+')}`, clear && `First clear: ${clear}`].filter((t): t is string => !!t);
-}
-
 // A match stage's bits (career.stars.meaning.match): the win; the win with the stage's themed goal; the win by the
 // margin: in a race to 1, the opponent's balls left on the table, in a longer race the racks ahead.
 export const matchStars = (race: number, r: { won: boolean; goal: boolean; left: number; ahead: number }) =>

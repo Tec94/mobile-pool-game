@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { chapterOpen, chapterStars, dropWords, gateStars, idOf, leftTry, matchStars, next, payable, payLines, picked, place, runLeft, stageOpen, stageResult, theirsLeft, tried, tryNotes, wallOf } from './progress.ts';
+import { chapterOpen, chapterStars, dropWords, gateStars, idOf, leftTry, matchStars, next, payable, payLines, picked, place, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -186,14 +186,13 @@ test('a drop in words: a count and what it counts, or a cue by its name', () => 
   assert.deepStrictEqual([{ kind: 'coins', n: 100 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'case', case: 'soft', n: 2 }, { kind: 'cue', id: 'house', n: 1, rarity: 0 }].map(d => dropWords(d, '+')), ['+100 coins', '+1 Soft Case', '+2 Soft Cases', 'the House Cue'], 'on the results a count has its sign; a cue has none');
 });
 
-test('a try on the results card: its pay rows and what it gave beside them', () => {
-  const st = stage('garage-1'), r = { match: { xp: 50, coins: 20 }, shots: { xp: 9, coins: 4 }, chalk: null, cue: { xp: 3, coins: 1 }, total: { xp: 62, coins: 25 } };
+test('a try on the results card: its pay rows', () => {
+  const r = { match: { xp: 50, coins: 20 }, shots: { xp: 9, coins: 4 }, chalk: null, cue: { xp: 3, coins: 1 }, total: { xp: 62, coins: 25 } };
   const one = tried(NONE, 'garage-1', 1 | 4, PAY), again = tried(one.career, 'garage-1', 1 | 2, PAY);
-  const clear = first('garage-1').map(d => dropWords(d, '+')).join(', ');
-  assert.deepStrictEqual([payLines({ replay: one.replay, paid: one.pay }, true, r), tryNotes({ saved: true, ...one }, st)],
-    [{ rows: [{ label: 'Match win', ...r.match }, { label: 'Shots', ...r.shots }, { label: 'Cue level', ...r.cue }], total: r.total }, [`2 new stars: +${2 * CAREER.star} diamonds`, `First clear: ${clear}`]], 'a first clear: the match rows, the new stars and the first clear');
-  assert.deepStrictEqual([payLines({ replay: again.replay, paid: again.pay }, true, r), tryNotes({ saved: true, ...again }, st)],
-    [{ rows: [{ label: 'Replay pay', xp: share(PAY.xp), coins: share(PAY.coins) }], total: { xp: share(PAY.xp), coins: share(PAY.coins) } }, [`A new star: +${CAREER.star} diamond${CAREER.star === 1 ? '' : 's'}`]], 'a replay: one row of its share, and its new star only');
+  assert.deepStrictEqual(payLines({ replay: one.replay, paid: one.pay }, true, r),
+    { rows: [{ label: 'Match win', ...r.match }, { label: 'Shots', ...r.shots }, { label: 'Cue level', ...r.cue }], total: r.total }, 'a first clear: the match rows');
+  assert.deepStrictEqual(payLines({ replay: again.replay, paid: again.pay }, true, r),
+    { rows: [{ label: 'Replay pay', xp: share(PAY.xp), coins: share(PAY.coins) }], total: { xp: share(PAY.xp), coins: share(PAY.coins) } }, 'a replay: one row of its share');
   const lost = tried(NONE, 'garage-1', 0, PAY);
-  assert.deepStrictEqual([payLines({ replay: lost.replay, paid: lost.pay }, false, { ...r, cue: undefined }).rows.map(x => x.label), tryNotes({ saved: false, ...one }, st)], [['Match', 'Shots'], []], 'a lost try has no win row; an unsaved try gives no notes');
+  assert.deepStrictEqual(payLines({ replay: lost.replay, paid: lost.pay }, false, { ...r, cue: undefined }).rows.map(x => x.label), ['Match', 'Shots'], 'a lost try has no win row');
 });

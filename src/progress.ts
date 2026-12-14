@@ -1,7 +1,7 @@
 // The player's progress for the app: the profile and the stash, loaded once, and the pay of a finished match. The model is in src/progress/.
 import { cupOwe, type FeatId, FEATS, featCount, gain, matchEnd, passPlay, payLevel, routed, runOwe, unlock, type Profile } from './progress/profile';
 import { type CueId, CUES } from './progress/cues';
-import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, piecesIn, piecesNote, unlockPieces } from './progress/levels';
+import { asMoved, cueBonus, cueLevel, cueStats, levelUp, migrate, pieceUnlock, piecesDrops, piecesIn, unlockPieces } from './progress/levels';
 import type { Stat } from './progress/cues';
 import { loadJson, loadProfile, loadStash, saveProfile, saveStash } from './progress/save';
 import { readAccount } from './account/account';
@@ -14,7 +14,7 @@ import { buy, due, grant, open, playerBand } from './progress/cases';
 import { CHALK, DAY_CASE } from './progress/economy';
 import type { CaseId, Drop } from './progress/loot';
 import type { Daily } from './daily/daily';
-import { featsPay, firstWin, fullFeats, gotLines, type Income, levelCases, medalPay, NONE } from './progress/income';
+import { featsPay, firstWin, fullFeats, type Income, levelCases, medalPay, NONE } from './progress/income';
 
 // Pass and play pays a flat amount for a finished match, whoever wins (progression design: 40 XP and 20 coins), for
 // the first 3 of a day (profile.ts passPlay). mark goes to award() with the pay, so the count is saved with it.
@@ -81,9 +81,11 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 }
 // Add the pay and save. cue = the player's own cue played for it (not a matched cue): the pay's XP fills its play meter
 // (levels.ts playPieces). A cue whose level or feat this pay passed while it was owned takes its pieces (profile.ts routed).
-// Gives the levels before and after, the coins of the level-ups and the pieces line, for the results card, and saved:
-// false = none of it was kept, so the card must not show it. A level's diamonds can stay owed with saved true: the
-// stash's paid mark pays them at the next pay.
+// Gives the levels before and after and the coins of the level-ups, for the results card, and saved: false = none of it
+// was kept, so the card must not show it. drops = what the pay saved beside its pay rows, for the drops row: the level's
+// diamonds and cases, the feats' diamonds, the mode's income, the pieces and the coins of pieces a full cue could not
+// take; none when the stash was not saved. A level's diamonds can stay owed with saved true: the stash's paid mark pays
+// them at the next pay.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
 // A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
@@ -96,9 +98,11 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: CueId[] = [], rank = (s: Stash) => s, income: Income = NONE) {
   const was = profile(), s = stash(), g = gain(was, pay), q = then(g.profile), to = payLevel(g.profile.xp), lv = levelPay(s, to, payLevel(was.xp)), f = featsIn(was, q), lc = s.wait ? NONE : levelCases(s, g.from, to), inc = s.wait ? NONE : income;
   const i = piecesIn(q, marked(rank(lv), inc, f, lc), [...routed(was, q), ...also.filter(id => was.owned.includes(id))], cue, pay.xp);
-  const got = [...lc.drops, ...f.drops, ...inc.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash), kept = stash() === d.stash;
-  return { ...g, pieces: kept ? piecesNote(i) : '', saved, diamonds: kept ? lv.diamonds - s.diamonds : 0, got: kept ? got : [], lines: kept ? gotLines(lc, f, inc) : [] }; // diamonds (a level's), pieces and got (the rest beside the pay, lines: by source): those saved, for the card
+  const got = [...lc.drops, ...f.drops, ...inc.drops], d = grant(i.profile, i.stash, got), saved = keepPay(d.profile, was, d.stash);
+  return { ...g, saved, drops: stash() === d.stash ? [...diamonds(lv.diamonds - s.diamonds), ...got, ...piecesDrops(i)] : [] };
 }
+// A count of diamonds as drops: none when there are none.
+const diamonds = (n: number): Drop[] => (n > 0 ? [{ kind: 'diamonds', n }] : []);
 // The marks an income moves, on the stash; none: the same stash, so a pay with nothing new writes none.
 const marked = (s: Stash, ...m: Income[]) => (m.some(x => Object.keys(x.mark).length) ? Object.assign({}, s, ...m.map(x => x.mark)) as Stash : s);
 // The feats a change fills (was to q, the stash to t), each paying its diamonds once (income.ts featsPay). NONE when it
@@ -126,10 +130,10 @@ export function maxPick(pick: Stat) { const p = profile(); return p.maxxed === p
 export function unlockCue(id: CueId) { const p = profile(), q = unlock(p, id); return q === p || keep(q); }
 // A match against the AI is over: count its feats and its part in the Unbeaten streak (profile.ts matchEnd), and save.
 // Gives the names of the cues this gave, for the results card (none when not saved). aura = the Aura's run as the match left it.
-// drops = the diamonds of the feats it filled, when saved.
+// drops = the diamonds of the feats it filled and the pieces of the routes they passed, when saved.
 export function featsDone(counts: Partial<Record<FeatId, number>>, won?: boolean, aura?: Aura) {
   const p = profile(), q = matchEnd(p, counts, won, aura), f = featsIn(p, q), i = piecesIn(q, marked(stash(), f), routed(p, q)), d = grant(i.profile, i.stash, f.drops), saved = keepPay(d.profile, p, d.stash);
-  return { got: saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name) : [], saved, drops: stash() === d.stash ? f.drops : [] };
+  return { got: saved ? q.owned.filter(id => !p.owned.includes(id)).map(id => CUES[id].name) : [], saved, drops: stash() === d.stash ? [...f.drops, ...piecesDrops(i)] : [] };
 }
 // A strike in a match that counts for the streak: the first one marks the match in the save, so that closing the app
 // in it is a loss at the next launch (matchLeft), as leaving it is. A match left before its first strike is no loss.
@@ -208,14 +212,16 @@ export function newCues(drops: Drop[]): Drop[] {
 }
 // The first finished match of the day against the AI, won or lost (faucets.cases.firstMatchOfDay): the day's Soft Case,
 // held, on its own day mark (stash.matchDay). lostEarly = lost by an early 8, which is no finished match: no case.
-// true = given and saved, for the results card.
-export const dayCase = (today: string, lostEarly: boolean) =>
-  !lostEarly && due(stash().matchDay, today) && give(Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n })), s => ({ ...s, matchDay: today }));
+// Gives its drops for the results card when given and saved, else none.
+export function dayCase(today: string, lostEarly: boolean): Drop[] {
+  const d = Object.entries(DAY_CASE).map(([id, n]) => ({ kind: 'case' as const, case: id as CaseId, n }));
+  return !lostEarly && due(stash().matchDay, today) && give(d, s => ({ ...s, matchDay: today })) ? d : [];
+}
 // A win against the AI: the first of the day pays its coins and diamonds, and every 7th win-day the week card (income.ts
-// firstWin), on its own day mark (stash.lastDay). Gives its drops for the results card, or null: not the first, or not saved.
+// firstWin), on its own day mark (stash.lastDay). Gives its drops for the results card; none: not the first, or not saved.
 export function dayWin(today: string) {
   const w = firstWin(stash(), today);
-  return w.drops.length && give(w.drops, s => marked(s, w)) ? w.drops : null;
+  return w.drops.length && give(w.drops, s => marked(s, w)) ? w.drops : [];
 }
 // Fresh Chalk a case gave (owed in the stash) into the daily save (SPEC open call 9), by its own payOnce: the stash
 // first, so a failed write can lose it but never pay it twice. Each one over the cap stays owed until it is paid as coins
@@ -235,13 +241,14 @@ export function moveChalk(d: Daily, save: (d: Daily) => boolean): Daily {
 // needs no mark of its own: a failed write pays it with the next pass, and after a crash between the two writes the
 // stage is cleared, so it is never paid twice (that try's coins and XP are lost). bits = the stars the try earned (0 =
 // failed); cue = the player's own cue played for it, for its play pieces, as award() gives them.
-// Gives what award() gives, for the results card (diamonds = those of its level-ups: the drops name their own), and the
-// try's stars, drops and pay as paid; saved false = none of it was kept.
+// Gives what award() gives, for the results card (drops: the try's own first, each new star's diamonds and the first
+// clear, then its level's diamonds and cases and its pieces), and the try's stars and pay as paid; saved false = none of
+// it was kept.
 export function careerDone(id: string, bits: number, pay: Pay, cue?: CueId) {
   const was = profile(), had = stash().diamonds, t = tried(stash().career, id, bits, pay), g = gain(was, t.pay), { live: _, ...career } = t.career, to = payLevel(g.profile.xp);
   const i = piecesIn(g.profile, levelPay(stash(), to, payLevel(was.xp)), routed(was, g.profile), cue, t.pay.xp), lc = levelCases(stash(), g.from, to), got = lc.drops;
   const saved = give([...t.drops, ...got], () => marked({ ...i.stash, career }, lc), () => i.profile);
-  return { ...g, pieces: saved ? piecesNote(i) : '', saved, diamonds: saved ? i.stash.diamonds - had : 0, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? t.drops : [], got: saved ? got : [], lines: saved ? gotLines(lc) : [], paid: t.pay };
+  return { ...g, saved, stars: t.stars, first: t.first, replay: t.replay, drops: saved ? [...t.drops, ...diamonds(i.stash.diamonds - had), ...got, ...piecesDrops(i)] : [], paid: t.pay };
 }
 // A Career match in play (src/game/useCareerMatch.ts), saved at every strike and ruling as a cup match is (src/tournament/snap.ts):
 // in the stash beside the record, so the pay that ends the match also drops it, in one write (careerDone).

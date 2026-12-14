@@ -1,7 +1,7 @@
 // Run: npm test   (income: what play pays beside its pay, src/progress/income.ts)
 import assert from 'node:assert';
 import test from 'node:test';
-import { dailyPay, featsPay, firstWin, gotLines, levelCases, lessonsPay, medalPay, NONE, paidLine, starsPay, winLine } from './income.ts';
+import { dailyPay, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, starsPay } from './income.ts';
 import { readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const cases = drops => drops.filter(d => d.kind === 'case').map(d => [d.case, d.n]);
@@ -12,7 +12,7 @@ test('level cases: a Hard Case every 5th level, a Tour Case every 10th, once by 
   eq(cases(levelCases(S({ casesPaid: 9 }), 9, 10).drops), [['tour', 1]], 'level 10: a Tour Case, in place of the Hard Case');
   eq(cases(levelCases(S({ casesPaid: 3 }), 3, 21).drops), [['hard', 1], ['tour', 1], ['hard', 1], ['tour', 1]], 'a jump past four: each');
   eq([levelCases(S({ casesPaid: 6 }), 6, 9).drops, levelCases(S({ casesPaid: 10 }), 3, 10), levelCases(S(), 30, 31).drops, levelCases(S(), 34, 35).drops.length, levelCases(S({ paid: 9 }), 1, 6)], [[], NONE, [], 1, NONE], 'none between, none paid twice (the mark), none for the levels a save had (back pay is for diamonds only), none again for a profile started again below the diamonds\' mark');
-  eq([levelCases(S({ casesPaid: 9 }), 10, 10), levelCases(S({ casesPaid: 10 }), 10, 10)], [{ drops: [{ kind: 'case', case: 'tour', n: 1 }], mark: { casesPaid: 10 }, why: 'Level 10' }, NONE], 'the profile saved at 10 and the stash not (a crash): the next pay pays its case, once');
+  eq([levelCases(S({ casesPaid: 9 }), 10, 10), levelCases(S({ casesPaid: 10 }), 10, 10)], [{ drops: [{ kind: 'case', case: 'tour', n: 1 }], mark: { casesPaid: 10 } }, NONE], 'the profile saved at 10 and the stash not (a crash): the next pay pays its case, once');
   eq([cases(levelCases(S({ casesPaid: 49 }), 49, 60).drops), levelCases(S({ casesPaid: 49 }), 49, 60).mark], [[['tour', 1]], { casesPaid: 50 }], 'laps past 50 are no levels: only 50 pays a case');
 });
 
@@ -63,28 +63,19 @@ test('feats: 15 diamonds each; cup medals: once per cup and medal, a higher one 
   eq([medalPay(S(), [3, 0, 0, 0], 0, 3).drops, medalPay(S(), [3, 0, 0, 0], 0, 1).drops, medalPay(S({ medalsPaid: [3, -1, -1, -1] }), [0, 0, 0, 0], 0, 2).drops], [[], [], []], 'an old save\'s Club gold: no medal pays back, and no wild pieces; a profile started again waits for its mark');
 });
 
-test('a paid line: each kind once, in words, ready for the card', () => {
-  eq(paidLine([{ kind: 'diamonds', n: 3 }, { kind: 'case', case: 'tour', n: 1 }, { kind: 'diamonds', n: 15 }, { kind: 'wild', rarity: 1, n: 5 }]), '+18 diamonds, +1 Tour Case, +5 wild Rare pieces');
-  eq(paidLine([]), '', 'nothing: no line');
-});
-
 test('a first gold\'s wild pieces are listed per cup in the bracket\'s order', async () => {
   const { FAUCETS } = await import('./economy.ts'), { CUPS } = await import('../tournament/bracket.ts');
   eq(FAUCETS.gold.map(g => g.cup), CUPS.map(c => c.name));
 });
 
-test('the first win\'s line: its pay, and the week card\'s case when it came', () => {
-  eq(winLine(firstWin(S(), '2026-12-14').drops), 'First win of the day: +1,000 coins, +3 diamonds');
-  eq(winLine(firstWin(S({ winDays: 6 }), '2026-12-14').drops), 'First win of the day: +1,000 coins, +3 diamonds · Week card: +1 Tour Case');
-});
-
-test('the card\'s lines: one per source, each with what paid it', () => {
-  eq(gotLines(levelCases(S({ casesPaid: 9 }), 9, 10), featsPay(S({ featsPaid: 0 }), 0, 1), NONE, medalPay(S(), [0, 0, 0, 0], 0, 1)), ['Level 10: +1 Tour Case', 'Feat: +15 diamonds', 'Club bronze: +10 diamonds']);
-  eq(gotLines(medalPay(S(), [0, 0, 0, 0], 3, 3), starsPay(S({ starsPaid: 23 }), 23, 24), lessonsPay(S({ lessonsPaid: 0 }), 0, 1), dailyPay(S(), '2026-12-14', '2026-12-14', true, 0)),
-    ['Legends gold: +70 diamonds, +3 wild Legendary pieces', 'Every 12 stars: +4 diamonds, +1 Soft Case', 'Lessons: +1 diamond, +1 Soft Case', 'Daily Table: +3 diamonds']);
-  const t = '2026-12-14', y = '2026-12-13';
-  eq(gotLines(dailyPay(S({ bestStreak: 0, dailyDay: y, dailyRun: 6 }), t, t, true, 0)), ['Daily Table: +3 diamonds', '7-day streak: +15 diamonds'], 'the streak on its own line');
-  eq([gotLines(levelCases(S({ casesPaid: 9 }), 9, 13)), gotLines(levelCases(S({ casesPaid: 3 }), 3, 21))], [['Level 10: +1 Tour Case'], ['Levels 5, 10, 15, 20: +2 Hard Cases, +2 Tour Cases']], 'a jump names the levels that pay, not the top one');
+test('the drops row: one drop per kind of thing, the rarest kinds first, the tiles it has room for and the rest in words', () => {
+  const t = '2026-12-14', win = firstWin(S({ winDays: 6 }), t).drops, gold = medalPay(S(), [0, 0, 0, 0], 3, 3).drops, lv = levelCases(S({ casesPaid: 9 }), 9, 10).drops;
+  const pieces = [{ kind: 'piece', id: 'house', n: 2, rarity: 0 }, { kind: 'coins', n: 5 }], all = [...win, { kind: 'case', case: 'soft', n: 1 }, ...featsPay(S({ featsPaid: 0 }), 0, 1).drops, ...gold, { kind: 'diamonds', n: 5 }, ...lv, ...pieces];
+  eq(dropsRow(all, 4), { tiles: [{ kind: 'case', case: 'tour', n: 2 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'wild', rarity: 3, n: 3 }, { kind: 'diamonds', n: 3 + 15 + 70 + 5 }], rest: '+2 House Cue pieces, +1,005 coins' },
+    'a cup final\'s worst case (the week card, the day\'s case, a feat, Legends gold, level 10, play pieces): the two Tour Cases one tile, the diamonds one, and the coins and pieces past the four tiles in words');
+  eq(dropsRow(all, 3).rest, '+93 diamonds, +2 House Cue pieces, +1,005 coins', 'beside a level-up\'s tile, room for three');
+  eq(dropsRow([{ kind: 'coins', n: 1000 }, { kind: 'diamonds', n: 3 }], 4), { tiles: [{ kind: 'diamonds', n: 3 }, { kind: 'coins', n: 1000 }], rest: '' }, 'room for all: no words');
+  eq([dropsRow([], 4), dropsRow([{ kind: 'piece', id: 'house', n: 1, rarity: 0 }, { kind: 'piece', id: 'banker', n: 15, rarity: 1 }], 4).tiles.length], [{ tiles: [], rest: '' }, 2], 'nothing: no row; two cues\' pieces: a tile each');
 });
 
 test('every lesson case is earnable: none past the last lesson', async () => {
