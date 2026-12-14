@@ -79,7 +79,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
         <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={foe.mood && meter(foe.mood, calm(foe.mood))} />
         <Txt numberOfLines={ruleN} style={styles.body}>{def.line}</Txt>
         {/* the scouting card's tell, or the spot the hero plays; a cue on loan its slot, as the Career panel shows them */}
-        {!tellOn ? null : mp?.spots ? <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{`Full spot: you need ${racks(races[0])}, ${foe.name} ${racks(races[1])}. Harder spots on the Map.`}</Txt>
+        {!tellOn ? null : mp?.spots ? <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{`Full spot: ${racks(races[0])} to ${foe.name}'s ${races[1]}. More on the Map.`}</Txt>
           : loan ? <LoanSlot id={loan} w={mid.w} row /> : <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>}
       </View>
       {stars}
