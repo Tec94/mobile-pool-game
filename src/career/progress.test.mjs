@@ -154,6 +154,20 @@ test('a try\'s stars are judged from the score, the ledger and the balls left on
   assert.deepStrictEqual([stageResult(play, m.racks + 1, [m.racks + 1, 1], table(0, [])), stageResult(play, m.racks + 1, [m.racks + 1, 2], table(0, many))], [5, 1], 'a longer race: the margin is the racks ahead, the player\'s less the opponent\'s');
 });
 
+test('a boss try: the pass, the dare (the player banks the 8 that wins) and no foul by the player (a longer race: no rack lost)', () => {
+  const play = stage('garage-10').play, BANK = [[8, 1, 1]], STRAIGHT = [[8, 4, 1]]; // the 8 off cushion 1 into pocket 2, or down cushion 4, which ends at pocket 2
+  const end = ({ turn = 0, cush = BANK, fouls = 0, pots = [{ id: 8, pocket: 2 }] } = {}) => ({ ...table(0, []), rules: { solids: 0, turn }, rec: { first: 8, pots, cush }, ledger: { shots: { xp: 9, coins: 4 }, fouls } });
+  assert.strictEqual(stageResult(play, 1, [1, 0], end()), 7, 'the 8 banked in by the player, no foul: all three');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ cush: STRAIGHT })), 5, 'the 8 straight in: the pass and no foul, not the dare');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ fouls: 1 })), 3, 'a foul by the player on the way: the dare, not the third star');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ turn: 1 })), 5, 'won on Rafe\'s shot (the 8 banked in on his foul): no dare');
+  assert.strictEqual(stageResult(play, 1, [1, 0], { ...end(), rec: null }), 5, 'no shot record: no dare');
+  assert.strictEqual(stageResult(play, 1, [0, 1], end()), 0, 'the rack lost: no star');
+  assert.deepStrictEqual([stageResult(play, 2, [2, 0], end({ fouls: 2 })), stageResult(play, 2, [2, 1], end())], [7, 3], 'a race to 2: the third star is no rack lost, fouls or not');
+  assert.strictEqual(stageResult(play, 2, [1, 0], end()), 0, 'a race to 2 left at 1-0: a failed try');
+  assert.strictEqual(stageResult({ ...play, star2: undefined }, 1, [1, 0], end()), 5, 'a boss with no dare of banking the 8: the banked 8 is no dare');
+});
+
 test('Getting Weight: the spot picked is the star earned, and a win at a harder spot sets the easier stars too', () => {
   const w = stage('garage-7'), t = table(0, stripes(7), { bank: 1 });
   assert.deepStrictEqual([0, 1, 2].map(k => stageResult(w.play, w.race, [1, 0], t, k)), [1, 3, 7], 'a win at the full spot, half the spot, even');

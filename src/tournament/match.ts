@@ -1,4 +1,5 @@
 import type { StyleId } from '../ai/styles.ts';
+import type { Boss } from '../career/boss.ts';
 import type { MoodDef } from '../career/mood.ts';
 import type { Sheet } from '../career/sheet.ts';
 import type { CueId } from '../progress/cues.ts';
@@ -11,8 +12,9 @@ import { fits } from './snap.ts';
 // sheet = a Career match's rule sheet (career/sheet.ts): its race per side and who breaks win over race and the
 // alternating break, and its memo is saved with the table. None = both race to race, the break alternates.
 // mood = a Career opponent's mood (career/mood.ts): it reacts to the match, and its state is saved with the table.
+// boss = a Career boss (career/boss.ts): his dial goes into each think, and his token is the opponent's on the HUD.
 export interface TourMatch<Paid = unknown> {
-  level: number; style?: StyleId; name: string; round: string; game: 8 | 9; race: number; callAll: boolean; bank: 0 | 1 | 2; breaker: 0 | 1; sheet?: Sheet; mood?: MoodDef;
+  level: number; style?: StyleId; name: string; round: string; game: 8 | 9; race: number; callAll: boolean; bank: 0 | 1 | 2; breaker: 0 | 1; sheet?: Sheet; mood?: MoodDef; boss?: Boss;
   live: Live | null; save: (l: Live) => void; next: string | null; // next = the round a win goes to, null in the final
   stakes: number; prize: (won: boolean) => Pay | null; // the round's pay multiplier; the prize the end of this match would pay, if it ends the run
   done: (won: boolean, score: [number, number], pay: Pay, cue: CueId) => Paid | null; // cue = the cue the match was played with, for its play pieces

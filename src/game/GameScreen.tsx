@@ -44,7 +44,9 @@ import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
 import { earner, loanOf, theirsLeft } from '../career/progress';
 import { breakOf, fresh as newMemo, memoOf, ruled } from '../career/sheet';
+import { token as bossToken, winNote } from '../career/boss';
 import { calm as calmMood, meter, mood as moodAfter, moodOf, seenOf } from '../career/mood';
+import { ChapterReward } from '../ui/ChapterReward';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
@@ -119,8 +121,9 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, snap0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined;
   const game = live ? live.game : wk ? 8 : tour ? tour.game : vs ? set.aiGame : set.game, race = live ? live.race : wk ? 1 : tour ? tour.race : vs ? set.aiRace : set.race;
   // A Career match's rule sheet (career/sheet.ts, useCareerMatch.ts): each side's race and who breaks. races = the racks
-  // each side needs to win the match; long = a match of more than one rack for either side.
-  const ruleSheet = tour?.sheet, races = ruleSheet ? ruleSheet.sides.map(x => x.race) : [race, race], long = Math.max(...races) > 1;
+  // each side needs to win the match; long = a match of more than one rack for either side; uneven = the sides race to
+  // different counts, the only time the HUD's race chips say something ("0 of 1" twice is room a boss's plate needs).
+  const ruleSheet = tour?.sheet, races = ruleSheet ? ruleSheet.sides.map(x => x.race) : [race, race], long = Math.max(...races) > 1, uneven = races[0] !== races[1];
   const callAll = live ? live.callAll : wk ? true : tour ? tour.callAll : set.callAll, bankRule = live || wk ? 0 : tour ? tour.bank : set.bank; // the weekly table: as the server replays it (week.ts run)
   // The AI's rating on the tier scale. The Rival's is frozen for the match and read again for a rematch; a tournament
   // opponent plays its style's bump on top of the rating it is shown at.
@@ -176,6 +179,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     const saved: Snap = { v: 1, B, ids: [...t.ids], rules: t.rules, push: t.push, ledger: won.current, safe: safe.current, seed: seed.current, cue: own, stats: mine, shot, ...(ruleSheet && { memo: memo.current }), ...(temper.current && { mood: temper.current }) };
     tour.save({ score: [...score.current], table: saved });
   };
+  const [claim, setClaim] = useState(false); // the chapter reward screen is up (ChapterReward.tsx)
   const [sure, setSure] = useState<boolean | 'leave'>(false); // a tournament match is left by forfeit, a live one conceded (true) or left ('leave'), a second tap
   const last = useRef<Shot | null>(null); // the player's last strike: a scenario's clearing shot
   const [green, setGreen] = useState<boolean | 'out'>(() => profile().xp === 0); // a player new to the game: hud.ts FIRST_SHOT until their first stroke, then no hint until it is ruled ('out')
@@ -398,7 +402,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     t.rec = newRec(sh); strike(t.B[0], sh, t.rules.turn === 0 ? struck() : STICK); moving.current = true; shot.set({ power: 0, locked: true }); paint(); redraw();
   }, []);
   // No Skip of the AI's turn in quick match (#316): the wait for the AI to finish is what makes a thrown rack cost time. #323's Skip is Career's only.
-  const { thinking } = useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, tour, skip });
+  const { thinking, chose } = useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, tour, skip });
   useEffect(() => { if (rules.turn !== 1 || rules.phase === 'over') setSkip(false); }, [rules]);
   // Where the finger is about the cue ball: its angle in the table frame and its distance on the screen.
   const finger = (px: number, py: number) => { const p = toTable(map.current, px, py), c = table.current.B[0]; return { ang: Math.atan2(p.y - c.y, p.x - c.x), lever: Math.hypot(p.x - c.x, p.y - c.y) * map.current.s }; };
@@ -531,7 +535,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
-      {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={moody && meter(moody, temper.current!)} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={long || ruleSheet ? score.current : undefined} races={ruleSheet && races}
+      {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={tour?.boss ? bossToken(tour.boss, chose) : moody && meter(moody, temper.current!)} free={free} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
@@ -603,8 +607,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {/* The tip and cue angle sheet, at the centre of the window. A touch outside it closes it and does nothing else; the rail still shoots. */}
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? lowTip(lv) : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
-      {(over || cut) && !paused && !wk && (
-        <Results rules={cut ? { ...rules, note: '' } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
+      {(over || cut) && !paused && !wk && !claim && (
+        <Results rules={cut ? { ...rules, note: '' } : tour?.boss ? { ...rules, note: winNote(rules, names[1]) } : rules} kind={stg ? stg.kind : tour ? `Tournament · ${tour.round}` : stakes ? 'Friend cup' : unrated ? 'Unrated · vs AI' : vs ? 'Quick match' : net ? (net.net.async ? 'Turn-by-turn match' : ranked ? (net.net.rated === false ? 'Ranked · unrated' : 'Ranked match') : again ? 'Rematch · unrated' : 'Live match') : undefined} title={stg && done ? stg.name : tour && done ? (win ? 'Knocked out' : tour.next ? `Through to the ${tour.next.toLowerCase()}` : 'Champion') : `${names[win]} wins${long ? done ? ' the match' : ' the frame' : ''}`} gold={net ? win === seat : !vs || win === 0}
           score={long || (stg && done) ? score.current : undefined} names={names} foot={cut ? `${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.` : done ? [moved.current, rankLine.current].filter(Boolean).join('\n') : ''}
           pay={paid ? stg?.lines(paid) ?? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
@@ -624,7 +628,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && !stg && !gained.current && extra.some(Boolean) && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{extra.filter(Boolean).join(' · ')}</Text>}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
-              {stg.cleared && <Act paint={CREAM} label="Next" onPress={onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
+              {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
             </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
               {done && net && <Act paint={CREAM} label={net.net.offers[seat as 0 | 1] ? 'Rematch sent' : ranked || again ? 'Rematch · unrated' : 'Rematch'} onPress={() => net.feed({ t: 'rematch' })} />}{/* both asked: Live goes to the new match */}
@@ -636,6 +640,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           </View>
         </Results>
       )}
+      {claim && stg && <ChapterReward c={stg.c} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
       {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => relay(sr.again())} home={career!.home} />}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
           week is over the table is closed: the Boards get the new week. */}

@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
+import { token } from '../../career/boss';
 import { calm, meter } from '../../career/mood';
 import { canSitOut, chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
@@ -138,7 +139,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
 
   // A reactive opponent's card: its mood's tell, and its meter as a new rack starts (the HUD's token, MatchHud.tsx).
   const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined; // a match's card, or a run's table
-  const foe = mp?.foe, tell = foe && TELLS[foe.tell], gauge = foe?.mood && meter(foe.mood, calm(foe.mood)), live = !!mp && !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play'; // a run left after a shot ends where it was saved (App.tsx playStage): no Resume
+  const foe = mp?.foe, boss = mp?.boss, tell = foe && TELLS[foe.tell], gauge = foe?.mood && meter(foe.mood, calm(foe.mood)), live = !!mp && !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play'; // a run left after a shot ends where it was saved (App.tsx playStage): no Resume
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
   const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
@@ -188,6 +189,26 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             </View>
           </>}
           <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
+        </> : def && foe && tell && boss ? <>
+          {/* the boss card: who he is, his power with its token as the HUD lights it, his bent rule (the stage's line); the cue to win is on the first clear row */}
+          <View style={styles.card}>
+            <View style={styles.who}>
+              <BallArt n={foe.name.charCodeAt(0) % 7 + 1} size={24} label={foe.name[0]} />
+              <Txt numberOfLines={1} style={[styles.foe, { flexShrink: 1 }]}>{foe.name}</Txt>
+              <Pips rating={def.rating} />
+              {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
+            </View>
+            <View style={styles.who}>
+              <Txt style={[styles.label, styles.key]}>Power</Txt>
+              <View style={styles.token}><Txt style={styles.tokenText}>{token(boss).text}</Txt></View>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
+            </View>
+            <View style={styles.who}>
+              <Txt style={[styles.label, styles.key]}>Bent rule</Txt>
+              <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{def.line}</Txt>
+            </View>
+          </View>
+          <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
         </> : def && foe && tell ? <>
           <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
@@ -225,7 +246,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         <View style={styles.first}>
           <Txt style={styles.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
-          <Drops drops={st.first} dim={!!(bits & 1)} />
+          <Drops drops={boss ? [...st.first, ...ch.reward.filter(d => d.kind === 'piece' && d.id === boss.cue)] : st.first} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
         </View>
       </>}
       <View style={{ flex: 1 }} />
@@ -325,6 +346,9 @@ const styles = StyleSheet.create({
   keys: { flexDirection: 'row', gap: 8 },
   sit: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   sitText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, textAlign: 'center' },
+  key: { width: 62 }, // the boss card's row labels, in a column
+  token: { paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
+  tokenText: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.ink },
   dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
   spots: { flexDirection: 'row', gap: 5 },
   spotTop: { flexDirection: 'row', alignItems: 'center', gap: 2 },

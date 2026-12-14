@@ -28,12 +28,15 @@ export interface AiCtx {
 
 export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, tour, skip = false }: AiCtx) {
   const asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null), [thinking, setThinking] = useState(false);
+  // The shot the AI chose (turn.ts kindOf), from its line-up until a ruling, or a pause before the strike: a boss's token lights from it (career/boss.ts token).
+  const [chose, setChose] = useState<string | undefined>();
   // The AI's shot: its cue ball in hand, its line-up, its call, then the strike as fire() makes it. The AI strikes with
   // the House Cue (STICK), its speed and tip held to that cue; every tier plans inside those limits (aim.ts HOUSE).
   // stage: 0 slides the cue ball in hand, 1 places it and lines up, 2 strikes.
   const play = (m: Move, stage = 0) => {
     const t = table.current;
     if (moving.current || t.rec || t.rules.phase === 'over' || !bot()) { aiCall.current = -1; return; } // no stale call ring if the turn went
+    if (!stage) setChose(m.kind);
     if (!stage && m.call >= 0) { aiCall.current = m.call; called.current = performance.now(); paint(false); wake.current(); } // the call shows from the AI's first move; its ring settles as the player's does
     if (!stage && m.at) { carry(m.at, () => play(m, 1)); return; }
     const top = t.rules.phase === 'break' ? STICK.breakSpeed : STICK.maxSpeed, hold = (x: number) => Math.max(-STICK.tipLimit, Math.min(STICK.tipLimit, x));
@@ -81,6 +84,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
   // or shoot. A pause, a new ruling or leaving the match drops a think that is still running; its result is ignored.
   useEffect(() => {
     const t = table.current, s = t.rules;
+    if (!t.rec) setChose(undefined); // a strike (its call) keeps the shot chosen; a ruling, or a pause before the strike, drops it
     if (!vs || paused || s.turn !== 1 || s.phase === 'over' || t.rec || moving.current) return;
     let live = true, wait: ReturnType<typeof setTimeout> | undefined;
     const t0 = Date.now(), then = (f: () => void) => { if (live) wait = setTimeout(() => { setThinking(false); f(); }, Math.max(0, (skip ? 0 : THINK_MS) - (Date.now() - t0))); };
@@ -90,7 +94,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
       // A pause or a ruling-free remount of this effect reuses the think already asked for this table: the runtime runs
       // one think at a time and cannot cancel, so asking again would queue a second full think behind it.
       if (asked.current?.rules !== s) {
-        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, rated(level.current, mood.current), seed.current++, safetiesArg(safe.current), tour?.style];
+        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, rated(level.current, mood.current), seed.current++, safetiesArg(safe.current), tour?.style, tour?.boss?.dial];
         asked.current = { rules: s, args, p: thinkAsync(...args) };
       }
       const { args, p } = asked.current;
@@ -98,7 +102,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
         if (__DEV__) console.warn('AI think failed off the JS thread', e);
         then(() => {
           let m: Move;
-          try { m = think(args[0].map(b => ({ ...b })), [...args[1]], s, args[3], args[4], args[5], args[6]); }
+          try { m = think(args[0].map(b => ({ ...b })), [...args[1]], s, args[3], args[4], args[5], args[6], undefined, args[7]); }
           catch (e2) { if (__DEV__) console.warn('AI think failed', e2); m = softMove(t.B, t.ids, s); }
           play(m);
         });
@@ -106,5 +110,5 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
     }
     return () => { live = false; clearTimeout(wait); setThinking(false); drop.current(); };
   }, [rules, paused, skip]);
-  return { thinking };
+  return { thinking, chose };
 }

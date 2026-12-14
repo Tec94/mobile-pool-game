@@ -225,4 +225,10 @@ for (const [game, tiers, seed] of [[8, [2, 2], 10], [8, [1, 3], 20], [9, [2, 2],
     eq(judge(setCall(s, m.call), r).winner, 0, `Masters, lit ${s.lit}: the 8 banked in the called pocket (${judge(setCall(s, m.call), r).note})`);
   }
   ok('bank shots, the 8 in hand: placed for a bank off a lit cushion');
+  // A boss's dial goes over the styled tier in the think (career/boss.ts): Rafe's bank sight strikes a bank with no side
+  // tip error, where the banker style alone strikes it with some.
+  const B = mid(0.5, 0.3), s = play8({ turn: 0, bank: 1, hand: 'any', balls: [8, 9, 10], lit: [0, 1] }), go = dial => clocked(B.map(b => ({ ...b })), ids, s, 1.7, 5, 0, 'banker', Infinity, dial);
+  const style = go(), rafe = go({ bankAim: 0, bankTip: 0 });
+  eq([style.kind, rafe.kind, rafe.shot.a, style.shot.a !== 0], ['bank', 'bank', 0, true], 'a bank both ways: struck dead centre with the dial, off centre by the style\'s tip error without');
+  ok('a boss\'s dial plays in the think');
 }
