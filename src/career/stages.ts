@@ -1,6 +1,7 @@
 // The Career's stages (SPEC "Stage definition", "Stage table"): what the designer owns. A stage's rating, minutes, race
 // and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
-// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; the run formats of chapters 2 and 4: #325).
+// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; the run formats of chapters 2 and 4: #325;
+// Closing Time and Juno: #327).
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { place } from './progress.ts';
@@ -13,11 +14,13 @@ import type { TellId } from './tells.ts';
 // An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell;
 // mood = a reactive opponent's mood and its sizes (mood.ts), set on the AI bench (src/ai/mood.calib.mjs).
 export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: TellId; say: string }
-// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank), or
-// a boss's dare ('bank8' = the player banked the 8 that won). spots = a Getting Weight stage's three sheets (full spot,
+// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank) or
+// the sheet's memo ('last' = the player's 8 that won went in its last ball's pocket), or a boss's dare ('bank8' = the
+// player banked the 8 that won; 'hook2' = the player hooked the boss twice in one rack, from the ledger); star3 = a third star of the stage's
+// own in place of the margin ('nomiss' = no miss by the player, from the ledger). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
-// the player's cue on loan). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'bank8'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
+// the player's cue on loan; Closing Time: its set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'bank8' | 'last' | 'hook2'; star3?: 'nomiss'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -66,11 +69,16 @@ export const STAGES: StageDef[] = [
   // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
   { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop on gold: next pot doubles. Red, or a miss: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },
-  // Chapter 3 (#326): played from the dev stage list only until club-1 is built; club-1 holds the rest locked.
+  // Chapter 3 (#326, #327): played from the dev stage list only until club-1 is built; club-1 holds the rest locked.
   // High Run: fifteen balls laid by the seed, each shot called with the match's call (the call ring); three misses
   // (lives). The score is the longest run (career.stars.meaning.solo: the misses ask no star). Targets from the SPEC table.
   { id: 'club-2', type: 'solo', name: 'High Run', line: 'Call each pot. Wrong pocket ends the run, not a miss. 3 misses.', goals: ['6 in a row', '8 in a row', '10 in a row'],
     play: { kind: 'run', table: { rack: 15 }, rule: 'high', lives: 3, marks: [], targets: [6, 8, 10] } },
+  // A set start (sheet.from, from.ts): Arlo is on the 8, the player on three and the 8, and shoots. It plays no bent rule:
+  // the theme is the chapter's (the 8 in your last ball's pocket), the third star a win without a miss.
+  { id: 'club-3', type: 'match', name: 'Closing Time', line: 'Arlo needs the 8. You need three and the 8. Your shot.', goals: ['Win', '8 in your last ball\'s pocket', 'Win without a miss'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Arlo', style: 'banker', tell: 'banker', say: 'Miss once and he banks the 8.' }, star2: 'last', star3: 'nomiss',
+      sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', from: 'closing-time' } } },
   // Six for Six: six balls laid by the seed, one for each pocket; a count (fewer better, career.stars.meaning.solo's
   // sense with the arcade's lines): twelve shots, one left for star 2, eight for star 3 (SPEC table).
   { id: 'club-4', type: 'arcade', name: 'Six for Six', line: 'One ball in each pocket. A used pocket closes. Twelve shots.', goals: ['Clear in 12 shots', 'Clear with a shot left', 'Clear in 8 shots'],
@@ -79,6 +87,11 @@ export const STAGES: StageDef[] = [
   // costs a life, as Lit Pocket's. Targets are first values: every ball potted (7) passes, the gold last (6 + 5) is 11.
   { id: 'club-8', type: 'arcade', name: 'Golden Ball', line: 'The gold scores 5, but only last. Miss or scratch: lose a life.', goals: ['Reach 7', '7 and a life left', '11, no life lost'],
     play: { kind: 'run', table: { rack: 7 }, rule: 'gold', lives: 3, marks: [{ t: 'ball', id: 1, tone: 'gold' }], targets: [7, 7, 11] } },
+  // Juno with her rule alone (SPEC "Boss sheets", ticket 22): no power and no dial until her curve ships, so her card
+  // names none. Her dare and third star as the stage table has them.
+  { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: two hooks in a rack', 'No rack lost'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Juno', style: 'spin', tell: 'spin', say: 'Pick your last ball for the 8.' }, star2: 'hook2',
+      boss: { cue: 'coil', bent: { rule: 'lastPocket', binds: 'both' } } } },
   // Chapter 4 (#325): Bank the Run: fifteen balls laid by the seed, three misses (lives). Targets are first values: a run
   // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
   { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Tap Bank to keep it. A miss loses the run.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],

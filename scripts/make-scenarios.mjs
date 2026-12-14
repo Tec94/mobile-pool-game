@@ -127,6 +127,26 @@ if (process.argv.includes('--stages')) {
   process.exit(0);
 }
 
+// `npm run scenarios -- --from`: the Career's set starts (career/from.ts FROM): from the table as it is laid, on the match
+// stick with House Cue stats (game/stick.ts STICK, as stickOf), each ball the side to shoot must pot (its group and the 8)
+// in the pocket and at the power, 0.3 to 1 by 0.1, whose aim window is widest. None may be empty. Writes nothing.
+if (process.argv.includes('--from')) {
+  const { FROM } = await import('../src/career/from.ts'), { HOLES } = await import('../src/physics/engine.ts'), st = stick('house', true), d2 = t => (t * 180 / Math.PI).toFixed(2);
+  for (const [id, t] of Object.entries(FROM)) {
+    const on = t.ids.flatMap((b, i) => (b && t.B[i].on ? [[b, t.B[i].x, t.B[i].y]] : [])), c = t.B[t.ids.indexOf(0)], me = t.rules.turn;
+    for (const [b, x, y] of on.filter(([b]) => b === 8 || (b < 8) === (t.rules.solids === me))) {
+      let best = null;
+      HOLES.forEach(([hx, hy], k) => {
+        const l = Math.hypot(hx - x, hy - y), gx = x - 2 * R * (hx - x) / l, gy = y - 2 * R * (hy - y) / l, a0 = Math.atan2(gy - c.y, gx - c.x); // the ghost ball's line
+        for (let p = 0.3; p <= 1.001; p += 0.1) { const s = { cue: [c.x, c.y], balls: on, goal: { pot: b, pocket: k }, ref: { ang: a0, power: +p.toFixed(1), tip: TIP0 }, stick: st, how: '' }, w = window(s, a0); if (w && (!best || w.tol > best.tol)) best = { k, p: s.ref.power, ...w }; }
+      });
+      if (!best) throw new Error(`${id}: the ${b} cannot be potted from the start`);
+      console.log(`${id}: the ${b} in pocket ${best.k} at power ${best.p}: aim ${best.mid.toFixed(5)}, window ±${best.tol.toFixed(5)} rad (±${d2(best.tol)}°)`);
+    }
+  }
+  process.exit(0);
+}
+
 const out = [];
 PACKS.forEach(([name], pack) => {
   const kind = PACK_KIND[pack], got = [];

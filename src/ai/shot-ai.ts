@@ -16,6 +16,7 @@ export type ShotType = 'direct' | 'bank' | 'kick' | 'combo' | 'carom' | 'billiar
 // rails = the cushions of a bank or kick (1 when left out), elev = a jump's starting cue elevation (radians), set by the finders of a tier with tricks.
 export interface Cand { type: ShotType; ball: number; pocket: number; aim: number; tol: number; cut: number; paths: Pt[][]; G: Pt; v: Pt; u: Pt; first: number; via?: number; rails?: number; elev?: number }
 export interface Leave extends Pt { spin: number; power: number; path: Pt[]; travelled: number; scratch: boolean }
+export type Then = (s: Cand) => ((c: Cand) => boolean) | undefined; // the pots the shot after s may try (plan)
 export interface Planned extends Cand { p: number; score: number; value: number; leave?: Leave; next?: Planned; deep?: boolean } // deep: plan() searched its leaves
 // G, v and u are kept on a safety (the prototype dropped them) so the engine glue maps it like a pot.
 // An escape (a hooked tier with tricks kicks or jumps to a legal hit) is a safety with rails or elev, as a Cand has them.
@@ -439,8 +440,9 @@ export function plays(tier: Tier, s: Cand, balls: Obj[]) {
   const at = (id?: number) => balls.find((b) => b.id === id)!;
   return tier.types.includes(s.type) && (s.type !== 'carom' || dist(at(s.via), at(s.ball)) - 2 * R <= tier.caromGap);
 }
-// ok = the pots this shot may try (bank shots: a bank or kick off a lit cushion); the shots after it are not filtered.
-export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: number, width: number, oppGroup?: number[], kisses = true, ok?: (c: Cand) => boolean): Planned[] {
+// ok = the pots this shot may try (bank shots: a bank or kick off a lit cushion); the shots after it are not filtered,
+// but by then = the pots the next shot may try after shot s (last pocket: the 8 into the last ball's pocket).
+export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: number, width: number, oppGroup?: number[], kisses = true, ok?: (c: Cand) => boolean, then?: Then): Planned[] {
   const win = winBall(group);
   // tricks only for the shot in hand: the shots after it are priced without them, as without kisses
   let cands = enumerate(cue, balls, legalFor(balls, group), potFor(balls, group), kisses, kisses ? tier.tricks ?? 0 : 0);
@@ -464,7 +466,7 @@ export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: 
       s.value = -Infinity; s.deep = true;
       for (const lv of leaves(s.G, s.v, s.u, balls, [s.first, s.ball], oppGroup ? POWERS : [300, 1300])) {
         // the next shot is priced without caroms and billiards: they took half of decide()'s time and are rarely the best
-        const sub = lv.scratch ? null : plan({ x: lv.x, y: lv.y }, after, group, tier, depth - 1, Math.max(1, width - 2), undefined, false);
+        const sub = lv.scratch ? null : plan({ x: lv.x, y: lv.y }, after, group, tier, depth - 1, Math.max(1, width - 2), undefined, false, then?.(s));
         const value = lv.scratch ? -s.p * (s.ball === win ? WIN : 0.5) : s.score * (1 + tier.wPos * (sub![0] ? sub![0].value : 0)) * (lv.spin ? 1 + (tier.spinLove ?? 0) : 1);
         if (value > s.value) Object.assign(s, { value, leave: lv, next: sub && sub[0] });
       }
@@ -532,9 +534,9 @@ export function escape(cue: Pt, balls: Obj[], group: number[]): Safety | null {
 // pick is a pot (with .leave and .next), a safety, or { type: 'foul' } when no ball can be reached.
 // safetiesInRow = visits in a row this side has ended with a safety. After two, it must take its best pot, so a rack cannot stall.
 // The caller also passes 2 once this side has played four safeties in the rack (critique/probe5.js F).
-export function decide(cue: Pt, balls: Obj[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean): { ranked: Planned[]; pick: Pick } {
+export function decide(cue: Pt, balls: Obj[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean, then?: Then): { ranked: Planned[]; pick: Pick } {
   // planShare: the share of turns on which the tier plans at all (Hustler). Trust (wPos) barely moves run length, this does.
-  const ranked = plan(cue, balls, group, tier, tier.planShare === undefined || rnd() < tier.planShare ? tier.depth : 0, 4, oppGroup, true, ok);
+  const ranked = plan(cue, balls, group, tier, tier.planShare === undefined || rnd() < tier.planShare ? tier.depth : 0, 4, oppGroup, true, ok, then);
   // weigh the best pot against the best safety on the same scale; skip the search when a good pot is on
   if (!ranked.length || (tier.safetyAngles.length && ranked[0].value < (tier.safeAt ?? 0.3) && safetiesInRow < 2)) {
     // shortcut: a fully hooked AI fouls here but a tier with tricks, which escapes; a hooked Legend could kick too

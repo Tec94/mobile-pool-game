@@ -11,7 +11,7 @@ import type { Rec } from '../rules/rules.ts';
 // The pocket, gate and ring marks are drawn (src/render/marks.ts), a grey ball by the balls' own drawing (render/balls.ts);
 // a gold ball gold (balls.ts); a rect is drawn by the ticket that first uses it.
 export type Mark =
-  | { t: 'pocket'; pocket: number; lit?: boolean; closed?: boolean; label?: string }
+  | { t: 'pocket'; pocket: number; lit?: boolean; closed?: boolean; label?: string; side?: 0 | 1 } // side = a side's own pocket, in its colour (sheet.ts lastMarks)
   | { t: 'ring' | 'rect'; at: number[]; tone: 'gold' | 'red' }
   | { t: 'gate'; a: [number, number]; b: [number, number] }
   | { t: 'ball'; id: number; tone?: 'grey' | 'gold'; fuse?: number };
