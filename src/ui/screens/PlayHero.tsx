@@ -52,7 +52,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   const sit = h.kind === 'stage' && h.sit && payable(bag), sitOut = () => { if (careerOut(id)) redo(n => n + 1); };
   // Sit one out takes the foot's first-clear slot, so its chips go under the middle's content (30 pt, 38 with a case): the
   // table and the star lines leave them their row, the card's lines do not, and they show where the measured content
-  // leaves the row free. shortcut: at 667x375 and 375x667 (and a cue on loan at 942x558) the content leaves no row, so no
+  // leaves the row free. shortcut: at 667x375 and 375x667 (and a cue on loan at 942x558 and 852x393) the content leaves no row, so no
   // chips there; give the foot more room if players miss them.
   const chipH = sit ? (firstOf(c, h.n).some(d => d.kind === 'case') ? 38 : 30) * fs : 0, room = mid.h - chipH, chips = sit && used > 0 && mid.h - used >= chipH;
   const lines = room >= (rp ? 150 : 170) * fs, card = rp ? 0 : 86 * fs, spare = room - (lines ? 62 * fs : 0);
