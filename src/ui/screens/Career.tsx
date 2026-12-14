@@ -131,7 +131,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
 
   const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
-  const spots = def?.play.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race];
+  const spots = def?.play.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
