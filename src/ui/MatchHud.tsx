@@ -171,6 +171,8 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // rule = the rack's rule (a Vesper rack). In landscape it stands dim when the banner has nothing else to say; in portrait
 // the banner lies on the cloth, so it does not stand there (GameScreen.tsx puts it under the controls).
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
+// On a narrow banner (portrait, 667x375) the hint waits for the note to go: a long note and the hint cut each other there.
+const NARROW = 300; // a banner narrower than this holds a long note or a hint in two lines, not both (852x393's holds both)
 function Banner({ rules, push, calm, wait, tag, free, rule, fill, style }: { rules: State; push: boolean; calm: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
   const { note, foul, hint } = banner(rules, push, wait, free, tag), [shown, setShown] = useState({ n: 0, old: true }), last = useRef<{ note: string; balls: number[] } | null>(null);
   useEffect(() => { // a new shot (its balls) or a new ruling pops the note; anything else ends it
@@ -180,13 +182,13 @@ function Banner({ rules, push, calm, wait, tag, free, rule, fill, style }: { rul
     const t = setTimeout(() => setShown(s => ({ ...s, old: true })), foul ? 2800 : 2600);
     return () => clearTimeout(t);
   }, [note, foul, rules.balls]);
-  const say = shown.old ? '' : note, stand = !say && !hint && !!fill && !!rule, small = !!fill && !hint && (stand || say === rule);
+  const say = shown.old ? '' : note, tip = say && fill < NARROW ? '' : hint, stand = !say && !tip && !!fill && !!rule, small = !!fill && !tip && (stand || say === rule);
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
-      {!!(say || hint || stand) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
+      {!!(say || tip || stand) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || (say && say !== rule) || hint ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid may take a third line (Hindsight's is long) */}
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && hint ? ' ' : ''}{hint}{stand && <Text style={styles.rule}>{rule}</Text>}
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || say !== rule ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid may take a third line (Hindsight's is long) */}
+            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && tip ? ' ' : ''}{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
