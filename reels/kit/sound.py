@@ -230,7 +230,7 @@ class Mix:
         if lines:
             common = 0.7 / max(np.abs(v['x']).max() for v in lines) if reel.S.get('vo_level', 'staged') == 'staged' else None
             for v in lines:
-                a = v['x'] * (common if common else 0.7 / np.abs(v['x']).max()); i = int(v['t'] * SR); voice[i:i + len(a)] += a[:n - i]
+                a = v['x'] * (common if common else 0.7 / np.abs(v['x']).max()) * 10 ** (v.get('gain_db', 0) / 20); i = int(v['t'] * SR); voice[i:i + len(a)] += a[:n - i]
             voice = deess(voice); voice = crest(np.stack([voice, voice], 1), VO_CREST_DB)[:, 0]; voice *= 0.7 / np.abs(voice).max()   # takes peak ~20 dB over their body: the master limited them 7 dB
         self.words = [(v['n'], w, v['t'] + a, v['t'] + b) for v in lines for w, a, b in word_spans(v['path'], v['x'])]
         wdb = reel.S.get('sfx_word_db', -20)

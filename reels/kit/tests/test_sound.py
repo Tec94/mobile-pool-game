@@ -256,6 +256,16 @@ def test_deess_holds_a_hot_sibilant_and_leaves_the_rest():
     assert np.allclose(S.bp(y, 0, 6000), S.bp(x, 0, 6000), atol=1e-4)   # gain changes spill < -60 dB
 
 
+def test_vo_line_gain_db_trims_one_line(take_dir):
+    """callit-1 d6: the hook line sat 4.3 dB under the verdict under one common gain. A line's `gain_db` trims it alone"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 0.5)
+    vo = [{'n': 1, 'start': 'f0', 'text': 'One.'}, {'n': 2, 'start': 'f30', 'text': 'Two.', 'wav': 'vo/a_01.wav', 'gain_db': -6}]
+    mx = S.Mix(Reel(dict(r.S, vo=vo, room_db=-120), work=str(take_dir)), with_music=False)
+    d = S.db(mx.voice[SR + 4800:3 * SR // 2 - 4800]) - S.db(mx.voice[4800:SR // 2 - 4800])   # line 2 from f30 = 1.0 s
+    assert abs(d + 6) < 0.5, d
+
+
 def test_one_shots_stay_under_the_voice(take_dir):
     """the synthetic VO quiz: the slam peaked 3 dB over the voice and the master limited 5.7 dB (QA 33). In a VO mix every
     one-shot but the pocket peaks >= 2 dB under the voice's peak"""
