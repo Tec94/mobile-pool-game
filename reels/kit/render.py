@@ -18,8 +18,10 @@ FELT_MID = ((FELT[0] + FELT[2]) / 2, (FELT[1] + FELT[3]) / 2)
 
 
 def load_spec(path):
+    """(full spec, spec dir): a template spec ("params") is expanded by its template"""
+    from .templates import expand
     p = os.path.join(path, 'reel.json') if os.path.isdir(path) else path
-    return json.load(open(p)), os.path.dirname(os.path.abspath(p))
+    return expand(json.load(open(p))), os.path.dirname(os.path.abspath(p))
 
 
 class Reel:
