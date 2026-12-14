@@ -53,15 +53,15 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
 }
 { // a level-up pays diamonds, by the paid mark, so a crash between the profile and the stash never pays twice or loses them
   const s = { diamonds: 10, paid: 4 };
-  eq(levelPay(s, 6), { diamonds: 18, paid: 6 }, 'two levels passed: 4 each (faucets.diamonds.levelUp.perLevel), and the mark moves');
-  assert.strictEqual(levelPay(s, 4), s, 'no level passed: the same stash, nothing to save');
-  eq(levelPay({ diamonds: 20, paid: 6 }, 6), { diamonds: 20, paid: 6 }, 'paid already: nothing again');
-  eq(levelPay(s, 6), { diamonds: 18, paid: 6 }, 'the profile saved and the stash not (a crash, or an older app levelled up): the rest is paid at the next pay');
+  eq(levelPay(s, 6, 4), { diamonds: 18, paid: 6 }, 'two levels passed: 4 each (faucets.diamonds.levelUp.perLevel), and the mark moves');
+  assert.strictEqual(levelPay(s, 4, 4), s, 'no level passed: the same stash, nothing to save');
+  eq(levelPay({ diamonds: 20, paid: 6 }, 6, 6), { diamonds: 20, paid: 6 }, 'paid already: nothing again');
+  eq(levelPay(s, 6, 6), { diamonds: 18, paid: 6 }, 'the profile saved and the stash not (a crash, or an older app levelled up): the rest is paid at the next pay');
   const ahead = { diamonds: 30, paid: 9 }; // a profile behind the mark: started again, or an older stash beside it after a sign-in
-  eq([levelPay(ahead, 2), levelPay(ahead, 3), levelPay(ahead, 9)], [ahead, ahead, ahead], 'a level paid once never pays again, and the mark never comes down');
-  eq(levelPay(ahead, 10), { diamonds: 34, paid: 10 }, 'past the mark, only the new level pays');
-  eq([levelPay({ diamonds: 0, paid: 19 }, 20).diamonds, levelPay({ diamonds: 0, paid: 49 }, 50).diamonds], [6, 13], 'the table rises with the level');
-  eq(levelPay({ diamonds: 1e9, paid: 1 }, 2).diamonds, 1e9, 'held at 1e9');
+  eq([levelPay(ahead, 2, 1), levelPay(ahead, 3, 2), levelPay(ahead, 9, 8)], [ahead, ahead, ahead], 'a level paid once never pays again, and the mark never comes down');
+  eq(levelPay(ahead, 10, 9), { diamonds: 34, paid: 10 }, 'past the mark, only the new level pays');
+  eq([levelPay({ diamonds: 0, paid: 19 }, 20, 19).diamonds, levelPay({ diamonds: 0, paid: 49 }, 50, 49).diamonds], [6, 13], 'the table rises with the level');
+  eq(levelPay({ diamonds: 1e9, paid: 1 }, 2, 1).diamonds, 1e9, 'held at 1e9');
   ok('levelPay: the diamonds of the levels passed, once, by the table');
 }
 { // past level 50 a lap of XP pays as a level would, and paid counts on; the first pay after the update pays every level reached
@@ -71,7 +71,7 @@ ok('readStash: missing, wrong, negative or huge values take the default or are h
   eq([levelPay({ diamonds: 0, paid: 50 }, 52, 50), levelPay({ diamonds: 0, paid: 49 }, 51, 49)], [{ diamonds: 20, paid: 52 }, { diamonds: 23, paid: 51 }], 'a lap pays 10, and the mark counts past 50');
   eq([levelPay({ diamonds: 0, paid: 1 }, 82, 81).diamonds, levelPay({ diamonds: 0, paid: 50 }, 82, 81), levelPay({ diamonds: 0, paid: 53 }, 55, 55)], [at[50] + 10, { diamonds: 10, paid: 82 }, { diamonds: 20, paid: 55 }], 'no lap back pay: only the laps of this pay\'s XP; past 50, the mark pays a lap a crash left owed');
   eq([readStash('{"paid":53}').paid, readStash('{"paid":1e12}').paid], [53, 1e9], 'a paid mark past 50 reads back');
-  for (const l of [10, 20, 30, 40, 50]) eq(levelPay(readStash(null), payLevel(xpAt(l))).diamonds, at[l], `back pay at level ${l}: migration.backPay`);
+  for (const l of [10, 20, 30, 40, 50]) eq(levelPay(readStash(null), payLevel(xpAt(l)), payLevel(xpAt(l))).diamonds, at[l], `back pay at level ${l}: migration.backPay`);
   ok('levelPay: laps past 50, and the back pay of the levels already reached');
 }
 { // a waiting stash meets the server's (account.ts settle): wild pieces add like pieces
