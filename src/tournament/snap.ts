@@ -17,5 +17,5 @@ export function fits(t: unknown, game: 8 | 9): t is Snap {
     && s.B.every((b) => all(b, ['x', 'y', 'vx', 'vy', 'wx', 'wy', 'wz']) && typeof b.on === 'boolean')
     && s.rules?.game === game && typeof s.rules.phase === 'string' && Array.isArray(s.rules.balls) && typeof s.push === 'boolean'
     && all(s.ledger?.shots, ['xp', 'coins']) && all(s.ledger, ['run', 'fouls', 'own']) && all(s.safe, ['row', 'rack']) && num(s.seed) && !!CUES[s.cue]
-    && all(s.stats, ['power', 'spin', 'aim']) && (s.shot === undefined || all(s.shot, ['ang', 'speed', 'a', 'b'])) // a shot in flight is struck again
+    && all(s.stats, ['power', 'spin', 'aim']) && (s.shot === undefined || all(s.shot, ['ang', 'speed', 'a', 'b'])); // a shot in flight is struck again
 }
