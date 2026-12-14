@@ -47,7 +47,7 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
 // its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; children?: ReactNode }) {
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; children?: ReactNode }) {
   const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: over the
   // foot rail, between the corner pockets.
@@ -66,7 +66,7 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
       {races && <Txt aria-hidden style={[styles.raceText, !i && { color: C.ink }]}>{`of ${races[i]}`}</Txt>}
     </Slab>
   );
-  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} fill={view.land ? room : 0} style={view.land ? styles.over : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
+  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} fill={view.land ? room : 0} style={view.land ? styles.over : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
     <>
       {/* Landscape: the rail starts under the HUD, so the row spans the window. The plates are as wide as their text and
@@ -168,7 +168,8 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // The ruling on the last shot for a moment (a foul a little longer, in red), then only what the player still has to do
 // (drag the cue ball in hand, call the 8, push out on), which stays until it is done.
 // fill = landscape: the banner is as tall as the row, at most this wide; 0 = portrait: it is as small as its text.
-function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: State; push: boolean; calm: boolean; wait?: string; tag?: string; free?: boolean; fill: number; style: ViewStyle }) {
+// rule = the rack's standing rule (a Vesper rack), shown dim when the banner has nothing else to say.
+function Banner({ rules, push, calm, wait, tag, free, rule, fill, style }: { rules: State; push: boolean; calm: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
   const { note, foul, hint } = banner(rules, push, wait, free, tag), [shown, setShown] = useState({ n: 0, old: true }), last = useRef<{ note: string; balls: number[] } | null>(null);
   useEffect(() => { // a new shot (its balls) or a new ruling pops the note; anything else ends it
     if (!fresh(last.current, note, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
@@ -180,10 +181,10 @@ function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: St
   const say = shown.old ? '' : note;
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
-      {!!(say || hint) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
+      {!!(say || hint || rule) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
           <Text maxFontSizeMultiplier={1.3} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.bannerText}>
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && hint ? ' ' : ''}{hint}
+            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && hint ? ' ' : ''}{hint}{!say && !hint && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
@@ -372,6 +373,7 @@ const styles = StyleSheet.create({
   banner: { maxWidth: '100%' },
   bannerFace: { paddingVertical: 4, paddingHorizontal: 12, justifyContent: 'center' },
   bannerText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center' },
+  rule: { color: C.chalk + 'B3' }, // the standing rule reads under a fresh ruling
   sheet: { backgroundColor: C.menu }, // opaque: a screen of its own, not a card over the table
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   mosaic: { gap: 16 },
