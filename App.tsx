@@ -12,7 +12,7 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
-import { award, careerDone, careerLive, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
+import { award, careerDone, careerLive, cueDrop, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
 import { leftRun, payable, picked, wallOf } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
@@ -22,7 +22,7 @@ import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor, totalSta
 import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay, streak } from './src/daily/daily';
 import { loadDaily, saveDaily } from './src/daily/save';
 import { loadStars, saveStars } from './src/scenarios/save';
-import { type CueId, CUES } from './src/progress/cues';
+import { type CueId } from './src/progress/cues';
 import { loadSettings, saveSettings } from './src/settings/save';
 import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
@@ -210,7 +210,7 @@ function Root({ full }: { full: boolean }) {
     const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [], undefined, lessonsPay(stash(), done.length, now.length))));
     setDone(r.hold);
     const had = profile().owned.includes('surveyor'), sv = r.saved && now.length >= PENCIL_AT && unlockCue('surveyor') && !had; // the Surveyor this pass unlocked: a cue drop on the card
-    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, gained: sv ? { ...r.gained!, drops: [{ kind: 'cue', id: 'surveyor', n: 1, rarity: CUES.surveyor.rarity }, ...r.gained!.drops] } : r.gained! }) : null;
+    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, gained: sv ? { ...r.gained!, drops: [cueDrop('surveyor'), ...r.gained!.drops] } : r.gained! }) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.
   const [loaded] = useState(loadRun), [run, setRun] = useState(loaded.run), runRef = useRef(run);

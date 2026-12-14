@@ -84,8 +84,8 @@ function keepPay(q: Profile, was: Profile, s: Stash) {
 // Gives the levels before and after and the coins of the level-ups, for the results card, and saved: false = none of it
 // was kept, so the card must not show it. drops = what the pay saved beside its pay rows, for the drops row: the cues it
 // unlocked (a level's, a feat `then` filled), the level's diamonds and cases, the feats' diamonds, the mode's income,
-// the pieces and the coins of pieces a full cue could not take; none but the cues when the stash was not saved. A level's diamonds can stay owed with saved true: the stash's paid mark pays
-// them at the next pay.
+// the pieces and the coins of pieces a full cue could not take; none but the cues when the stash was not saved. A
+// level's diamonds can stay owed with saved true: the stash's paid mark pays them at the next pay.
 // then = a change saved in the same write (a tournament's paid mark and trophy), so the two cannot part.
 // A level's diamonds go to the stash after the profile (src/saves.ts payOnce: a stash not saved puts the profile back),
 // and its paid mark (stash.ts levelPay) pays the rest at the next pay if the app dies between the two: never twice.
@@ -103,8 +103,10 @@ export function award(pay: Pay, cue?: CueId, then = (p: Profile) => p, also: Cue
 }
 // A count of diamonds as drops: none when there are none.
 const diamonds = (n: number): Drop[] => (n > 0 ? [{ kind: 'diamonds', n }] : []);
+// A cue as a drop: its tile on the drops row.
+export const cueDrop = (id: CueId): Drop => ({ kind: 'cue', id, n: 1, rarity: CUES[id].rarity });
 // The cues a saved pay unlocked (a level's, a feat's), as cue drops: a tile on the card, not words. None when not saved.
-const newOnes = (saved: boolean, was: Profile, q: Profile): Drop[] => (saved ? q.owned.filter(id => !was.owned.includes(id)).map(id => ({ kind: 'cue', id, n: 1, rarity: CUES[id].rarity })) : []);
+const newOnes = (saved: boolean, was: Profile, q: Profile): Drop[] => (saved ? q.owned.filter(id => !was.owned.includes(id)).map(cueDrop) : []);
 // The marks an income moves, on the stash; none: the same stash, so a pay with nothing new writes none.
 const marked = (s: Stash, ...m: Income[]) => (m.some(x => Object.keys(x.mark).length) ? Object.assign({}, s, ...m.map(x => x.mark)) as Stash : s);
 // The feats a change fills (was to q, the stash to t), each paying its diamonds once (income.ts featsPay). NONE when it

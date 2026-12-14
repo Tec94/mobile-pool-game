@@ -81,7 +81,8 @@ export function medalPay(s: Stash, trophies: number[], cup: number, won: number)
 // The drops of the pays that end a match, a lesson, a scenario or a Daily Table for their results' drops row (MatchHud
 // Results, the lesson and scenario card): one drop per kind of thing (summed), a new cue first, then the currencies, then
 // the things, the first `room` as tiles and the rest in words, so a pay with more kinds than the row has tiles loses none.
-// Currencies before cases: the biggest figures of a pay (+104 diamonds, +1,000 coins) must not be the ones left in small words.
+// Currencies before cases: the biggest figures of a pay (+104 diamonds, +1,000 coins) are not left in small words, unless a
+// new cue and a level tile take two of the three tiles (then the coins go to words: a new cue is the bigger news).
 const RANK: Drop['kind'][] = ['cue', 'diamonds', 'coins', 'case', 'wild', 'piece', 'chalk', 'xp'];
 // Inside a kind the highest first: a Tour Case before the day's Soft Case, a Legendary piece before a Common one.
 const TIER: CaseId[] = ['soft', 'hard', 'tour'], tier = (d: Drop) => d.rarity ?? (d.case ? TIER.indexOf(d.case) : 0);
