@@ -364,11 +364,16 @@ def c14(c):
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or ('one continuous segment' if not j else f'{len(j)} joins >= 40 ms')
 
 
-def aim_dwells(tk):
-    """frames the pre-roll aim holds still on each option: the runs of equal angle in the take spec's `aims` keys"""
+def aim_dwell_spans(tk):
+    """(start, end) take frames of each pre-roll aim dwell: the runs of equal angle in the take spec's `aims` keys"""
     sp = tk.mp4[:-4] + '.spec.json'
     aims = json.load(open(sp)).get('aims') if os.path.exists(sp) else None
-    return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if a[1] == b[1]] if aims else []
+    return [(a[0] * FPS, b[0] * FPS) for a, b in zip(aims, aims[1:]) if a[1] == b[1]] if aims else []
+
+
+def aim_dwells(tk):
+    """frames the pre-roll aim holds still on each option"""
+    return [round(b - a) for a, b in aim_dwell_spans(tk)]
 
 
 def ring_band(c, tl, f, yy, xx):
@@ -439,7 +444,8 @@ def c15(c):
         low = [f for f in range(1, 16) if c.changed[f] * 4 < 50]
         if low: bad.append(f'no change at f{low}')
         if c.template == 'quiz':
-            still = [f for f in range(1, min(73, r.END)) if c.changed[f] < STILL_PX]
+            s0 = tl.shots[0]; held = [(s0.reel(a), s0.reel(b) + 1) for a, b in aim_dwell_spans(s0.take)]   # Q1: a dwell holds the aim on purpose
+            still = [f for f in range(1, min(73, r.END)) if c.changed[f] < STILL_PX and not any(a < f <= b for a, b in held)]
             if still: bad.append(f'quiz aim not moving at f{still[:6]}')
         if fr['red_near'][0] > 120: bad.append(f'{fr["red_near"][0]} red px by a pocket on f0')
     return ('FAIL' if bad else 'WARN' if warn else 'PASS'), '; '.join(bad + warn) or 'wide, hook in place, moving, first action in time'

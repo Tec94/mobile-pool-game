@@ -264,7 +264,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 | Hook text | Big chalk on the felt, screen-fixed. Question or number first. Size: the largest whole size <= 129 px at which every line is <= 620 px (the felt is 672 px wide; Shantell runs about 0.57 em a character). Short hook (<= 4 words): <= 2 lines, floor 96 px. Spoken hook (9-12 words): <= 4 lines, floor 72 px. | manifest: size at or over its floor, box inside y 270-1500 and on the felt (x 108-780; default centre (444, 540), the felt's middle), >= 36 px from every ball and from the shot's paths until it exits |
 | No spoiler | No app called-pocket ring, no red no-entry marker, and the aim line dwells the same time (+-3 f) on every option. | port `check_frame0`; sweep dwell from the take spec's `aims` |
 | Slab arrival | On the first pot (trick-shot) or the first bar start after the hook line ends (quiz, tip, hook). The hook chalk exits under it (5 f). | cause in spec |
-| First action | Trick-shot: strike <= f24, pot <= f48. Quiz: aim moving f0-f72, answer strike <= 5.0 s. Tip and hook: a real strike <= 3.5 s. | `kit plan` |
+| First action | Trick-shot: strike <= f24, pot <= f48. Quiz: aim moving f0-f72 outside the option dwells (the equal-angle runs of the take spec's `aims`; the first after f15, where every frame must change), answer strike <= 5.0 s. Tip and hook: a real strike <= 3.5 s. | `kit plan` |
 
 ### 3.2 Cuts
 
