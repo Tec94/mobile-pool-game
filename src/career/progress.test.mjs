@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { canSitOut, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, tryNotes, wallOf } from './progress.ts';
+import { canSitOut, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, tryNotes, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -264,4 +264,37 @@ test('a cue on loan: On Loan\'s sheet gives the player the Ironwood, the drill i
   assert.deepStrictEqual([sheetOf(loan).sides[0].cue, loanOf(loan), loanOf(stage('garage-6'))], ['ironwood', 'ironwood', 'banker']);
   assert.deepStrictEqual(['garage-1', 'garage-2', 'garage-4', 'garage-7', 'garage-8'].map(id => loanOf(stage(id))), [undefined, undefined, undefined, undefined, undefined]);
   assert.deepStrictEqual([sheetOf(stage('garage-7'), 1).sides.map(x => x.race), sheetOf(stage('garage-1'))], [[1, 1], { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate' }], 'a spot\'s sheet, or the plain one');
+});
+
+// The Play hero (Home): what it shows from the progress model. stageOf = stages.ts stage; full = the unlock.
+test('the Play hero shows the next stage to play, with its fails and whether it can be sat out', () => {
+  assert.deepStrictEqual(heroOf(NONE, false, stage), { kind: 'stage', c: 0, n: 0, id: 'garage-1', live: false, fails: 0, sit: false }, 'a new save: stage 1');
+  const three = { ...NONE, stars: { 'garage-1': 1 }, fails: { 'garage-2': CAREER.sitOut.fails } };
+  assert.deepStrictEqual(heroOf(three, false, stage), { kind: 'stage', c: 0, n: 1, id: 'garage-2', live: false, fails: CAREER.sitOut.fails, sit: true }, 'stage 2 failed to the count: its fails, and Sit one out');
+});
+
+test('a match in play takes the Play hero, as the Career screen opens on it; a run left after a shot or a stage not built does not', () => {
+  const k = { ...NONE, stars: { 'garage-1': 1, 'garage-2': 1, 'garage-3': 1 }, fails: { 'garage-3': 4 }, live: { id: 'garage-3', score: [0, 0], table: {} } };
+  assert.deepStrictEqual(heroOf(k, false, stage), { kind: 'stage', c: 0, n: 2, id: 'garage-3', live: true, fails: 4, sit: false }, 'a replay of stage 3 in play: Resume');
+  const own = { ...NONE, stars: { 'garage-1': 1, 'garage-2': 1 }, fails: { 'garage-3': CAREER.sitOut.fails }, live: { id: 'garage-3', score: [0, 0], table: {} } };
+  assert.deepStrictEqual(heroOf(own, false, stage), { kind: 'stage', c: 0, n: 2, id: 'garage-3', live: true, fails: CAREER.sitOut.fails, sit: false }, 'its match in play: Resume, never Sit one out');
+  const run = { ...NONE, stars: { 'garage-1': 1 }, live: { id: 'garage-2', score: [0, 0], table: { seed: 7, shots: 2, score: 2, lives: 0 } } };
+  assert.deepStrictEqual(heroOf(run, false, stage), { kind: 'stage', c: 0, n: 1, id: 'garage-2', live: false, fails: 0, sit: false }, 'a run left after a shot: Play (it ends first, App.tsx playStage)');
+  const later = { ...NONE, stars: { 'garage-1': 1 }, live: { id: 'nope-1', score: [0, 0], table: {} } };
+  assert.deepStrictEqual(heroOf(later, false, () => undefined), heroOf({ ...NONE, stars: { 'garage-1': 1 } }, false, stage), 'a match of a stage this app does not have: the next stage');
+});
+
+test('a chapter done: the Play hero shows the next chapter\'s gate, shut by stars or by the unlock', () => {
+  const few = { ...NONE, stars: { 'garage-1': 1, 'garage-10': 1 }, out: Array.from({ length: 8 }, (_, n) => idOf(0, n + 1)) }; // two stars, the rest sat out
+  assert.deepStrictEqual(heroOf(few, true, stage), { kind: 'gate', c: 1, have: 2, need: CAREER.chapters[1].gate, paid: false }, 'too few stars, with the unlock');
+  assert.deepStrictEqual(heroOf(few, false, stage), { kind: 'gate', c: 1, have: 2, need: CAREER.chapters[1].gate, paid: true }, 'too few stars, free: the unlock too');
+  const got = full(1);
+  assert.deepStrictEqual(heroOf(got, false, stage), { kind: 'gate', c: 1, have: 30, need: CAREER.chapters[1].gate, paid: true }, 'the stars, free: the unlock alone');
+  assert.deepStrictEqual(heroOf(got, true, stage), { kind: 'stage', c: 1, n: 0, id: 'bar-1', live: false, fails: 0, sit: false }, 'the stars and the unlock: chapter 2\'s stage 1');
+  const pass = { ...NONE, stars: Object.fromEntries([0, 1].flatMap(c => Array.from({ length: 10 }, (_, n) => [idOf(c, n), 1]))) };
+  assert.deepStrictEqual(heroOf(pass, true, stage), { kind: 'gate', c: 2, have: 20, need: CAREER.chapters[2].gate, paid: false }, 'two chapters at one star each: chapter 3 waits for stars');
+});
+
+test('every stage passed: the Play hero shows the Career finished', () => {
+  assert.deepStrictEqual(heroOf(full(CAREER.chapters.length), true, stage), { kind: 'done' });
 });
