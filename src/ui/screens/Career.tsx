@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   key: { width: 62 }, // the boss card's row labels, in a column
   token: { paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
   tokenText: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.ink },
-  dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
+  dev: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, gap: 6, marginLeft: 6 }, // every stage's chip, on as many rows as it takes: the coins and diamonds stay on screen
   spots: { flexDirection: 'row', gap: 5 },
   spotTop: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   spot: { height: 40, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 3 },
