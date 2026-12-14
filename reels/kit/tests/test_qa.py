@@ -78,6 +78,16 @@ def test_4_quiet_sound_before_a_loud_one():
     st, note = Q.c4(c); assert st == 'PASS' and '3 sounds' in note, note
 
 
+def test_4_unmeasured_pot_sound_warns():
+    """R2-5: a pocket 1 f after a louder rail cannot be measured; QA 4 says so with a WARN naming its frame, not a PASS"""
+    n = 2 * SR; x = np.zeros(n); t = np.arange(int(0.3 * SR)) / SR
+    put = lambda at, y: x.__setitem__(slice(int(at * SR), int(at * SR) + len(y)), x[int(at * SR):int(at * SR) + len(y)] + y)
+    put(1.0, 0.6 * np.exp(-t / 0.08) * np.sin(2 * np.pi * 200 * t)); put(1.0 + 1 / FPS, 0.3 * np.exp(-t / 0.05) * np.sin(2 * np.pi * 300 * t))
+    placed = [dict(kind='rail', t=1.0, f=30.0, peak=0.6, len=0.3), dict(kind='pocket', t=1.0 + 1 / FPS, f=31.0, peak=0.3, len=0.3)]
+    c = types.SimpleNamespace(stems={'sfx': x}, sound={'placed': placed, 'master': {'main': {'gain_db': 0.0}}})
+    st, note = Q.c4(c); assert st == 'WARN' and 'pocket f31' in note, note
+
+
 def test_5_sync_picture(base, synth):
     r = reel_of(synth); r.takes['t1'].lag['strike'] = 3; fails(Q.c5, ctx(base, synth, r))
 

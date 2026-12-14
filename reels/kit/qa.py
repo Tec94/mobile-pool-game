@@ -193,7 +193,10 @@ def c4(c):
         if t is None: bad.append(f'{p["kind"]} f{p["f"]:.1f}: no onset'); continue
         d = t - p['t']; worst = max(worst, abs(d) * FPS)
         if abs(d) > tol + 0.5 / SR: bad.append(f'{p["kind"]} f{p["f"]:.1f} heard {d * FPS:+.2f} f')
-    return ('FAIL' if bad else 'PASS'), '; '.join(bad[:6]) or f'{n} sounds, worst {worst:.2f} f off' + (f'; under a louder tail: {", ".join(masked)}' if masked else '')
+    pots = [m for m in masked if m.startswith('pocket')]                      # a pot sound is never skipped in silence
+    st = 'FAIL' if bad else 'WARN' if pots else 'PASS'
+    return st, '; '.join(bad[:6]) or (f'pot sound not measured (under a louder tail): {", ".join(pots)}; ' if pots else '') + \
+        f'{n} sounds, worst {worst:.2f} f off' + (f'; under a louder tail: {", ".join(masked)}' if masked else '')
 
 
 def c5(c):
