@@ -97,7 +97,8 @@ const pre = Math.round((spec.pre ?? 1.0) * FPS), post = Math.round((spec.post ??
 const aimAt = (t) => { const k = spec.aims; if (!k?.length) return null; if (t <= k[0][0]) return k[0][1]; for (let j = 1; j < k.length; j++) if (t <= k[j][0]) return k[j - 1][1] + (k[j][1] - k[j - 1][1]) * (t - k[j - 1][0]) / (k[j][0] - k[j - 1][0]); return null; };
 for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null && d !== false) await p.evaluate((a) => { globalThis.__g.shot.set({ aim: a }); globalThis.__g.dirty(); }, d * Math.PI / 180); else if (!ai && spec.aims) await pose(0); await frame(); }
 if (!ai) { // the pull on the rail, then the strike with the spec's exact engine shot
-  const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round(0.5 * FPS);
+  // spec.pull_s: the pull's length (default 0.5 s). The app's guide drops out for ~2 frames as the pull starts: a longer pull puts that before a reel's in-point
+  const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round((spec.pull_s ?? 0.5) * FPS);
   for (let i = 1; i <= n; i++) { await pose(pull * i / n); await frame(); }
   await p.evaluate((sh) => { globalThis.__forceShot = sh; globalThis.__g.fire(0.5); globalThis.__forceShot = undefined; }, sh);
 }

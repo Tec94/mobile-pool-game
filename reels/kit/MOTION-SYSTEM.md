@@ -688,7 +688,7 @@ The v4 kit's `segs` (absolute seconds, rate 0 freezes) and `plate` are not carri
 |---|---|---|---|
 | Find the shot or chain | `sweep.mjs`, `chain.mjs` on `src/physics/engine.ts` | take specs, counts for `CHECKS.md` | specs and logs yes |
 | Build the capture app | `build-web.sh <scratch> <repo>`, served on localhost | `dist/` | no |
-| Film | `capture.mjs`, `"hires": true` (1620x2880), `guide` on, match mode, `pre` >= 1.0 s with `aims` keys | mp4 + sidecar | no |
+| Film | `capture.mjs`, `"hires": true` (1620x2880), `guide` on, match mode, `pre` >= 1.0 s with `aims` keys; `pull_s` (default 0.5 s) sets the pull on the rail, and the app's guide drops out for ~2 frames as a pull starts, so a first shot needs that before its in-point | mp4 + sidecar | no |
 | Paths | `sweep.mjs paths --take` | `paths.json` | no |
 | Verify | `kit lag`, `kit check-take` | `lag` in the sidecar; pass or fail | no |
 
