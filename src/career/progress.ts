@@ -101,16 +101,16 @@ export function leftRun(live: Career['live'], stageOf: (id: string) => { play: S
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first
-// pass the first clear, and a boss's chapter reward), the new stars, and whether this was the first clear or a replay.
+// pass the first clear, and a boss's chapter reward, also on its own: reward), the new stars, and whether this was the first clear or a replay.
 export function tried(k: Career, id: string, bits: number, pay: Pay) {
   const at = place(id);
   if (!at) throw new Error(`no Career stage ${id}`);
   const had = k.stars[id] ?? 0, pass = !!(bits & 1), now = pass ? had | (bits & 7) : had, stars = starCount(now) - starCount(had), replay = !!(had & 1), first = pass && !replay;
   const st = CAREER.chapters[at.c].stages[at.n], share = replay ? CAREER.replayPay : 1, { [id]: _, ...rest } = k.fails;
-  const drops: Drop[] = [...(stars ? [{ kind: 'diamonds' as const, n: stars * CAREER.star }] : []), ...(first ? [...st.first, ...(st.reward ? CAREER.chapters[at.c].reward : [])] : [])];
+  const reward = first && st.reward ? CAREER.chapters[at.c].reward : [], drops: Drop[] = [...(stars ? [{ kind: 'diamonds' as const, n: stars * CAREER.star }] : []), ...(first ? [...st.first, ...reward] : [])];
   return {
     career: { ...k, stars: now ? { ...k.stars, [id]: now } : k.stars, fails: pass ? rest : { ...k.fails, [id]: (k.fails[id] ?? 0) + 1 }, out: pass ? k.out.filter(x => x !== id) : k.out },
-    pay: { xp: Math.round(pay.xp * share), coins: Math.round(pay.coins * share) }, drops, stars, first, replay,
+    pay: { xp: Math.round(pay.xp * share), coins: Math.round(pay.coins * share) }, drops, reward, stars, first, replay,
   };
 }
 
