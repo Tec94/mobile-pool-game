@@ -75,12 +75,12 @@ FAIR BY DESIGN
 Runout is made by an independent developer. Questions or ideas: support@runout.win
 ```
 
-### What's New (4000), version 1.2.0
+### What's New (4000), version 1.3.0
 ```whatsnew
-• Online play: quick matches, ranked 8-ball and 9-ball, cups and turn-by-turn games with friends, and leaderboards
-• Sign in with Apple or an email code to keep your progress in the cloud
-• New players get a tip on how to shoot before their first stroke
-• Menus fit better on every screen, in portrait and landscape
+• New Week Pass: the whole game for 7 days, one payment, never renews
+• Week Pass players can keep the full game later at a lower upgrade price
+• Quieter default sound
+• Menus fit better on more screens
 
 Enjoying Runout? A rating helps other pool players find it.
 ```
