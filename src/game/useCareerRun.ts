@@ -109,7 +109,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   const hud = {
     flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? worth(now.streak) : undefined, bonus: play.rule === 'runup' ? bonus(now) : undefined,
     sub: count ? `${first} shots or fewer` : play.rule === 'high' ? `A run of ${first}` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,
-    unit: count ? ['shot', 'shots'] as const : play.rule === 'high' ? ['in a row', 'in a row'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0,
+    unit: count ? ['shot', 'shots'] as const : play.rule === 'high' ? ['in a row', 'in a row'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0, misses: play.rule === 'high',
     shots: count ? [Math.max(0, first - now.score), 'left'] as const : play.rule === 'runup' ? [play.table.shots! - now.shots, 'left'] as const : play.rule === 'high' ? [now.streak, 'run now'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
   };
   return {
