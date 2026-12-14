@@ -64,3 +64,19 @@ def test_jolt_moves_the_chalk_with_the_footage(synth):
     r.marks.draw = chalk; r.slab.jolt = lambda f: 0.0; a = r.frame(f, screen=False)
     r.slab.jolt = lambda f: 5.0; b = r.frame(f, screen=False); r.close()
     assert a[900:910, 500:510].min() == 255 and b[905:915, 500:510].min() == 255 and b[900:905, 500:510].max() < 255
+
+
+def test_masks_hold_through_the_dive(synth):
+    """Pilot 2 review d3 T1: the world masks dropped on the first dive frame and the app HUD showed sharp. Every px that
+    each blur sample's masks cover (s >= 1.08) is Ground on the dive frames, outside the dive disc"""
+    from reels.kit.camera import mask_alpha
+    from reels.kit.tokens import GROUND, H, W, DIVE_DISC
+    r = reel(synth); d0 = r.cam.dive[0]; yy, xx = np.mgrid[0:H, 0:W]; n = 0
+    for f in range(int(d0), int(d0) + 6):
+        cs = [r.cam(f + o) for o in r.cam.samples(f)]
+        if min(mask_alpha(c) for c in cs) < 1: continue
+        reg = np.logical_and.reduce([Q.masked(c, yy, xx) for c in cs]); o = Q.to_screen(r.cam(f), r.cam.dive[1])
+        rr = DIVE_DISC * r.cam(f)[0] * min(1, max(0, (f - d0 - 1) / 3)) + 4; reg &= (xx - o[0]) ** 2 + (yy - o[1]) ** 2 > rr * rr
+        if reg.sum() < 1000: continue
+        n += 1; assert np.abs(r.frame(f, screen=False)[reg] - np.array(GROUND)).max() < 1.5, f
+    r.close(); assert n
