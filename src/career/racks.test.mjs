@@ -76,5 +76,6 @@ test('Vesper\'s picks: every pick order offers only cues not played, one alone w
   assert.deepStrictEqual(offer(st, ['hall-10', 'garage-10'], pick(noPicks(), 0, 'hall-10'), 1), ['garage-10'], 'one left: shown alone');
   assert.deepStrictEqual(offer(st, ['hall-10'], pick(noPicks(), 0, 'hall-10'), 1), [], 'none left: the Heirloom');
   assert.deepStrictEqual(offer(stage('hall-10'), BOSSES, noPicks(), 0), [], 'a stage with no picks offers none');
+  assert.deepStrictEqual([offer(st, BOSSES, pick(noPicks(), 0, 'garage-10'), 0), offer(st, BOSSES, pick(noPicks(), 0, null), 0)], [[], []], 'rack k picked: no card, so play unlocks (GameScreen.tsx shut reads it live)');
   for (const bad of [null, {}, { ids: ['nope-1'], won: [] }, { ids: [], won: [2] }, { ids: 'garage-10', won: [] }]) assert.deepStrictEqual(picksOf(bad, st), noPicks(), `a bad save: no picks (${JSON.stringify(bad)})`);
 });

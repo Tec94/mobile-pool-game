@@ -219,8 +219,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const rules = table.current.rules, [, redraw] = useReducer((n: number) => n + 1, 0); // the rules live with the table; redraw shows a change
   // Vesper's pick card (career/racks.ts offer): over a rack laid and not yet broken whose cue is not picked. Play waits for
   // it (shut, the AI's pause, the clock); a tap lays the rack again under the pick and saves it, so a relaunch shows no new pick.
-  const offered = tour?.racks && rules.phase === 'break' && !table.current.rec && picks.current.ids[rackK.current] === undefined ? tour.racks.offer(rackK.current, picks.current) : [];
-  const choosing = useRef(false); choosing.current = offered.length > 0;
+  // Read from the refs at each call, never kept from a render: the tap's apply must see the card gone (#329 QA r1: a pick
+  // on the player's break left the controls shut).
+  const offerNow = () => { const t = table.current; return tour?.racks && t.rules.phase === 'break' && !t.rec ? tour.racks.offer(rackK.current, picks.current) : []; };
+  const offered = offerNow();
   const pickRack = (id: string) => {
     const t = table.current, k = rackK.current; picks.current = pickCue(picks.current, k, id);
     const next = { ...tour!, ...tour!.racks!.at(k, picks.current) }; now.current = next;
@@ -256,7 +258,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const shotOf = (power: number): Shot => { const c = !lining.current ? inPlay.current.cue : net ? cueAt(live!, table.current.rules.turn) : STICK; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (table.current.rules.phase === 'break' ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue; a live friend's aim on their seat's cue, as sent
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
-  const shut = () => { const t = table.current; return choosing.current || moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!wk && visited(t.rules)) || !!sr?.done() || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
+  const shut = () => { const t = table.current; return offerNow().length > 0 || moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!wk && visited(t.rules)) || !!sr?.done() || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
   // The AI's line-up (useAiTurn.ts lineUp): lining = draw the stick though the controls are shut.
   const lining = useRef(false), aiCall = useRef(-1); // aiCall = the AI's pocket, shown from its first move; the rules get it at the strike
   // Skip (#323, Career only): the rest of the AI's turn plays at once, its shots run to rest muted and undrawn (useAiTurn.ts,
@@ -582,7 +584,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const tag = net && (net.net.rated === false ? 'Unrated today.' : again ? 'Unrated rematch.' : ''), opening = tag && !over && !net!.net.steps.length ? tag : '';
   // Skip (#323): on the HUD row in landscape, where it takes the spacer's place. Portrait: in the tools slot under the table,
   // instead of a trick key (shut on the AI's turn), as the row has no width to spare beside the plates' balls. Shown on until the turn passes.
-  const skipKey = !!stg && rules.turn === 1 && !over && <Btn label={skip ? 'Skip\non' : 'Skip'} name={skip ? "Skip on: the opponent's turn plays at once" : "Skip the opponent's turn"} on={skip} onPress={() => setSkip(true)} />;
+  const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn label={skip ? 'Skip\non' : 'Skip'} name={skip ? "Skip on: the opponent's turn plays at once" : "Skip the opponent's turn"} on={skip} onPress={() => setSkip(true)} />;
   const tool = view.land || !skipKey; // a trick key in the tools slot
   // The clock against the AI (#328): new keys go where Skip's does. Landscape: the HUD row's spacer slot, Skip's on the
   // AI's turn (the clock is still then). Portrait: the tools slot, right of a trick key if the cue has one (the dial gives way).

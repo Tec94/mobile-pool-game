@@ -20,10 +20,11 @@ export const picksOf = (x: any, st?: { play: Stage['play'] }): Picks => {
 export const lastRack = (sh: Sheet) => sh.sides[0].race + sh.sides[1].race - 2;
 
 // What the pick card offers before rack k: the first two (in chapter order) of the bosses beaten whose cue she has not
-// played this match; one left is offered alone. [] = the Heirloom's rack: the last rack, or none left.
+// played this match; one left is offered alone. [] = no card: rack k is picked already, or it is the Heirloom's (the last
+// rack, or none left).
 export function offer(st: Stage, beaten: readonly string[], p: Picks, k: number): string[] {
   const mp = st.play as MatchPlay;
-  if (!mp.picks || !mp.sheet || k >= lastRack(mp.sheet)) return [];
+  if (!mp.picks || !mp.sheet || k >= lastRack(mp.sheet) || p.ids[k] !== undefined) return [];
   return mp.picks.filter(id => beaten.includes(id) && !p.ids.includes(id)).slice(0, 2);
 }
 // The pick for rack k (id, or null for the Heirloom); a rack already picked keeps its pick.
