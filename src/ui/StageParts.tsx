@@ -3,7 +3,6 @@
 // caller, which has it from useFrame().
 import { StyleSheet, View } from 'react-native';
 import type { Boss } from '../career/boss';
-import { token } from '../career/boss';
 import { dropWords, idOf } from '../career/progress';
 import { hazards, lay, litAt, racked, type RunPlay, start } from '../career/run';
 import { type Foe, stage } from '../career/stages';
@@ -65,19 +64,20 @@ export function FoeRow({ foe, rating, tag, gauge }: { foe: Foe; rating: number; 
     </View>
   );
 }
-// The boss card: who he is, his power with its token as the HUD lights it, his bent rule (the stage's line).
+// The boss card: who he is, his power (its token, named by his cue's trick and lit, in the label column, so the power's
+// line has the row's width to wrap in at 667x375), and his bent rule or the player's clock (the stage's line).
 export function BossCard({ foe, boss, line, rating, tag }: { foe: Foe; boss: Boss; line: string; rating: number; tag?: string }) {
+  const trick = CUES[boss.cue].trick;
   return (
     <View style={styles.card}>
       <FoeRow foe={foe} rating={rating} tag={tag} />
       <View style={styles.who}>
-        <Txt style={[styles.label, styles.key]}>Power</Txt>
-        <View style={styles.token}><Txt style={styles.tokenText}>{token(boss).text}</Txt></View>
-        <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
+        <View style={styles.key} accessible accessibilityLabel={`Power: ${trick}`}><View style={styles.token}><Txt numberOfLines={1} style={styles.tokenText}>{trick}</Txt></View></View>
+        <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
       </View>
       <View style={styles.who}>
-        <Txt style={[styles.label, styles.key]}>Bent rule</Txt>
-        <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{line}</Txt>
+        <Txt style={[styles.label, styles.key]}>{boss.bent ? 'Bent rule' : 'Your clock'}</Txt>
+        <Txt numberOfLines={3} style={[styles.tell, { flex: 1 }]}>{line}</Txt>
       </View>
     </View>
   );
@@ -147,8 +147,8 @@ export const styles = StyleSheet.create({
   pips: { flexDirection: 'row', gap: 2 },
   pip: { width: 6, height: 11, borderRadius: 1, backgroundColor: C.chalk },
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
-  key: { width: 62 }, // the boss card's row labels, in a column
-  token: { paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
+  key: { width: 72 }, // the boss card's row labels and power token, in a column
+  token: { alignSelf: 'flex-start', paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
   tokenText: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.ink },
   loan: { borderRadius: 4, overflow: 'hidden', backgroundColor: '#0A1513' },
   loanRow: { flexDirection: 'row' },

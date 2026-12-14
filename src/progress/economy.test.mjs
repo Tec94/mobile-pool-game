@@ -93,7 +93,7 @@ test('career: six chapters of ten typed stages, gates that rise, a free first ch
   assert.deepStrictEqual(Object.keys(CAREER.meaning).sort(), ['arcade', 'boss', 'drill', 'match', 'solo', 'weight'], 'three star lines per stage type');
   assert.ok(Object.values(CAREER.meaning).every(m => m.length === 3 && m.every(Boolean)));
   assert.deepStrictEqual(CAREER.meaning, K.stars.meaning, 'the star lines as the json words them');
-  assert.deepStrictEqual([CAREER.star, CAREER.replayPay, CAREER.sitOut, CAREER.freeTopRating, CAREER.margin], [J.faucets.diamonds.careerStar, K.replayPay, { fails: K.sitOut.fails, boss: K.sitOut.boss }, K.freeTopRating, { balls: 3, racks: 2 }], 'a star\'s diamonds, the replay share, the sit-out rule, the free tier\'s top rating and the margin of star 3');
+  assert.deepStrictEqual([CAREER.star, CAREER.replayPay, CAREER.sitOut, CAREER.freeTopRating, CAREER.margin], [J.faucets.diamonds.careerStar, K.replayPay, { fails: K.sitOut.fails, boss: K.sitOut.boss }, K.freeTopRating, { balls: 3, nine: 3, racks: 2 }], 'a star\'s diamonds, the replay share, the sit-out rule, the free tier\'s top rating and the margin of star 3');
 });
 
 test('faucets: the generator writes what play pays from faucets, the numbers in words read from their words', async () => {

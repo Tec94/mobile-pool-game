@@ -5,7 +5,7 @@ import { afterSoft, auraLine, brakeAt, brakeLine, flukeLine, gold, maxLine, newB
 import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
 import { CUE_IDS, CUES, cueRack, specLine, specs, stick } from './cues.ts';
 import { readdirSync, readFileSync } from 'node:fs';
-import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, online, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
+import { hustler, matchFeats, matchPay, newLedger, noteShot, NOT_RUN, online, timedOut, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { masteryLevel, maxStats, nextPick, readMastery } from './mastery.ts';
 import { cueStats } from './levels.ts';
 import { readStash } from './stash.ts';
@@ -318,6 +318,12 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   rackOver(l, true, true); eq([l.feats.thirteen, l.pairs, l.turn], [1, 0, undefined], 'a rack that ends counts its pair');
   noteShot(l, pot([6]), false, false, true); noteShot(l, pot([], 0), false, false, true); noteShot(l, pot([7]), false, false, true);
   eq(l.pairs, 0, 'the 6 and the 7 in two turns are no pair');
+  { const t = newLedger(); for (const id of [1, 2, 3, 6]) noteShot(t, pot([id], 4), false, false, true); timedOut(t);
+    eq([t.run, t.turn, t.fouls, t.shots], [0, undefined, 1, { xp: 4, coins: 4 }], 'a time out (#328): a foul that pays nothing and ends the run and the turn');
+    for (const id of [4, 5, 7]) noteShot(t, pot([id], 1), false, false, true);
+    eq([t.feats, t.pairs], [undefined, undefined], 'pots after a time out start a new turn: no Heater, no 6 and 7 pair across it'); }
+  { const t = newLedger(); noteShot(t, { ...pot([6], 4), held: true }, false, false, true); timedOut(t, true); rackOver(t, false, true);
+    eq([t.held, t.shots], [undefined, { xp: 0, coins: 0 }], 'a time out that loses the rack (a third foul): the Six Seven\'s held pay is dropped, as on a losing shot'); }
   noteShot(l, pot([6]), false, false, true); noteShot(l, pot([], 0), true, false, true, true); rackOver(l, false, true);
   eq(l.feats.thirteen, 1, 'a pair in a rack the player loses on their own shot is dropped');
   l = newLedger(); for (const id of [1, 2, 3, 4, 5, 6, 7]) noteShot(l, pot([id]), false);

@@ -9,7 +9,7 @@ import { tap } from '../sound/play';
 import { snap } from './stage';
 
 const PRESS = 3; // pt the face moves down when pressed
-const SLOP = { top: 9, bottom: 9, left: 5, right: 5 }, BACK = { ...SLOP, left: 7, right: 7 }; // a 36 x 34 pt key or a 26 pt tall chip takes a 44 pt touch at least; the 30 pt wide back chip needs 7 at its sides
+export const SLOP = { top: 9, bottom: 9, left: 5, right: 5 }; const BACK = { ...SLOP, left: 7, right: 7 }; // a 36 x 34 pt key or a 26 pt tall chip takes a 44 pt touch at least; the 30 pt wide back chip needs 7 at its sides
 
 // A haptic, never on the web (the QA build): feel(Haptics.selectionAsync) when a choice changes. A haptic that fails
 // (no engine, low power mode) is not worth a red screen.

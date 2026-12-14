@@ -77,6 +77,7 @@ export const online = (friend: boolean, foe = 0, stakes = 1) => ({ tier: 3, tour
 // player's own balls potted this turn; pairs = the 6 and the 7 potted in one turn this rack, counted when the rack
 // ends and not when the player's own shot loses it (or the pair and then the 8 on a foul is a loop); behind = this
 // 8-ball rack the opponent was 3 balls or more ahead; down = this match the player was 2 racks down.
+// theirs = the object balls the opponent potted this rack (useGameLoop.ts), for a 9-ball stage's margin (career/progress.ts).
 // held = the Six Seven's pay this rack: paid when the rack ends, and not when the player's own shot loses it.
 // aura = the Aura's run of pots and whether the next pot is owed (pays nothing): from the profile at the start of the
 // match, changed by potPay, saved when the match settles.
@@ -86,7 +87,7 @@ export const online = (friend: boolean, foe = 0, stakes = 1) => ({ tier: 3, tour
 // npm run bench:masters 300 <game> <rating> (2026-11-24, at b3d4209), the AI at that rating against the Masters: racks won
 // 9-ball rating 1 3.0%, rating 3 5.0%, 8-ball rating 3 2.7%; x10 wins (its own shot ran the rack out) 9-ball 1 and 6 of
 // 300, 8-ball 5; on 2 balls potted or fewer 9-ball 1 and 1, 8-ball 0.
-export interface Ledger { shots: Pay; run: number; fouls: number; own: number; brk?: number; feats?: Partial<Record<FeatId, number>>; turn?: { ids: number[]; hot?: boolean; pair?: boolean }; pairs?: number; behind?: boolean; down?: boolean; held?: Pay; aura?: Aura; lucky?: boolean }
+export interface Ledger { shots: Pay; run: number; fouls: number; own: number; theirs?: number; brk?: number; feats?: Partial<Record<FeatId, number>>; turn?: { ids: number[]; hot?: boolean; pair?: boolean }; pairs?: number; behind?: boolean; down?: boolean; held?: Pay; aura?: Aura; lucky?: boolean }
 export interface Aura { run: number; owed: boolean }
 export const newLedger = (): Ledger => ({ shots: { xp: 0, coins: 0 }, run: 0, fouls: 0, own: 0 });
 const count = (l: Ledger, id: FeatId, n = 1) => { if (n) (l.feats ??= {})[id] = (l.feats[id] ?? 0) + n; };
@@ -103,6 +104,9 @@ export function noteShot(l: Ledger, p: { pay: Pay; run: number; own: number; fea
   if (!p.run) delete l.turn; // the turn is over
   if (lost) { l.pairs = 0; delete l.held; }
 }
+// A time out on the clock against the AI (GameScreen.tsx): a foul that pays nothing and ends the player's run and turn.
+// lost = it lost the rack (a third foul in 9-ball): noted as the shot path notes a losing foul (useGameLoop.ts), the held pay dropped.
+export const timedOut = (l: Ledger, lost = false) => noteShot(l, { pay: { xp: 0, coins: 0 }, run: 0, own: 0 }, !lost, false, false, lost);
 // A rack is over. Counts its pairs, pays what the Six Seven held, and in 8-ball a comeback (Nine Lives): won after the opponent was 3 balls ahead.
 // ran = the player's own shot won it with none of their balls left (Ledger lucky).
 export function rackOver(l: Ledger, won: boolean, hard: boolean, ran = true) {

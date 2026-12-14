@@ -3,7 +3,7 @@
 // A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; the run formats of chapters 2 and 4: #325).
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
-import { place } from './progress.ts';
+import { NINE_MARGIN, place } from './progress.ts';
 import type { Boss } from './boss.ts';
 import type { MoodDef } from './mood.ts';
 import type { RunPlay } from './run.ts';
@@ -13,11 +13,11 @@ import type { TellId } from './tells.ts';
 // An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell;
 // mood = a reactive opponent's mood and its sizes (mood.ts), set on the AI bench (src/ai/mood.calib.mjs).
 export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: TellId; say: string }
-// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank), or
-// a boss's dare ('bank8' = the player banked the 8 that won). spots = a Getting Weight stage's three sheets (full spot,
+// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank;
+// 'clean' = no foul), or a boss's dare ('bank8' = the player banked the 8 that won; 'hookBlind', 'spendEarly': progress.ts dared). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
 // the player's cue on loan). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'bank8'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'clean' | 'bank8' | 'hookBlind' | 'spendEarly'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -66,6 +66,14 @@ export const STAGES: StageDef[] = [
   // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
   { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop on gold: next pot doubles. Red, or a miss: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },
+  // Overdrive: 20% past full power on the break and on a shot she plans at full power, then one think two tiers lower, and
+  // 0.2 under her rating to pay for it. The player's clock: 20 seconds a shot, no extension (src/ai/kit.calib.mjs: KITCAL).
+  { id: 'bar-10', type: 'boss', name: 'Kit', line: '20 s a shot. A time out is a foul.', goals: ['Win', 'Dare: hook her Blind', 'No rack lost'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Kit', style: 'gun', tell: 'gun', say: 'When she\'s Blind, leave her long.' }, star2: 'hookBlind',
+      boss: { cue: 'ram', power: 'Past full power, then a blind shot.', clock: { shot: 20 }, dial: { over: 1.2 }, off: -0.2, blind: 2 } } },
+  // On the Clock: a plain 9-ball match against a gun, 90 seconds of aiming a rack on the player (clock.ts bank).
+  { id: 'hall-3', type: 'match', name: 'On the Clock', line: '9-ball. A 90 s aiming bank a rack. A time out is a foul.', goals: ['Win', 'Win with no foul', `Win, Cal pots ${NINE_MARGIN} or fewer`],
+    play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Cal', style: 'gun', tell: 'gun', say: 'Leave him long.' }, star2: 'clean', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', clock: { bank: 90 } } } },
   // Chapter 4 (#325): Bank the Run: fifteen balls laid by the seed, three misses (lives). Targets are first values: a run
   // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
   { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Tap Bank to keep it. A miss loses the run.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],
@@ -74,6 +82,12 @@ export const STAGES: StageDef[] = [
   // life, as Lit Pocket's. Targets are first values: the six others.
   { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
+  // Chapter 5 (#328). Take back: her first turn-ending miss a rack is taken back and played again two tiers lower, and
+  // she plays 0.5 under her rating to pay for it. The player's clock: 30 seconds a shot, one extension a rack (src/ai/mara.calib.mjs:
+  // MARACAL; 100 racks: 53.0% with it to the plain tier's 48.0%).
+  { id: 'floor-10', type: 'boss', name: 'Mara', line: '30 s a shot, 1 extension a rack. A time out is a foul.', goals: ['Win', 'Dare: early take-backs', 'No rack lost'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Mara', style: 'closer', tell: 'closer', say: 'Make her spend it early.' }, star2: 'spendEarly',
+      boss: { cue: 'hindsight', power: 'Her first miss a rack.', clock: { shot: 30, extensions: 1 }, dial: {}, off: -0.5, blind: 2, back: true } } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

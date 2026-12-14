@@ -126,7 +126,7 @@ type Roll = ReturnType<typeof rollout> & { shot: Shot; score: number; next: numb
 const SPEEDS = [1, 1.3, 0.8, 1.7, 0.65, 2.2, 0.5]; // a safety's speeds, tried in this order, times the starting speed
 const DRAW = -(CUE.tipLimit - 0.05);
 // Every tier plans on the House Cue's speed and tip limits, as the app strikes it (src/game/useAiTurn.ts play()).
-const HOUSE = stick('house', true);
+export const HOUSE = stick('house', true);
 // A pot's speeds (times the starting speed) and tip heights, spread out first so a small budget still sees draw, follow
 // and long and short rolls; later points fill in between.
 const GRID: [number, number][] = [[1, DRAW], [1, TIP], [1.6, DRAW], [1.6, 0], [0.7, 0], [1.3, TIP], [2.2, DRAW], [0.7, TIP],

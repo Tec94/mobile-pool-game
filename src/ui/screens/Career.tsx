@@ -139,10 +139,10 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         <View style={styles.head}>
           <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
           <View style={{ flex: 1 }}>
-            <Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>
+            {/* the stars on the label's line: the name gets the card's width (web has no adjustsFontSizeToFit: "On the Clock" clipped at 667x375) */}
+            <View style={styles.head}><Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt><Stars n={starCount(bits)} size={12} /></View>
             <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.name}>{def?.name ?? `Stage ${n + 1}`}</Txt>
           </View>
-          <Stars n={starCount(bits)} size={12} />
         </View>
         {def && rp ? <>
           {/* a run: the rule line beside a small table with its marks, its lives and balls as chips, then the three goals; a drill: the line and its cue on loan (shot 27) */}
