@@ -1,0 +1,2 @@
+{"shots": [{"type": "stop", "ball": 1}, {"type": "draw", "ball": 2}, {"type": "bank", "ball": 4},
+           {"type": "jump", "ball": 6, "blocker": 11}, {"type": "two_rails", "ball": 8}]}

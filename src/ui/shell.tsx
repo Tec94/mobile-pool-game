@@ -52,7 +52,8 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
       <View style={[styles.row, { minHeight: 32 }]}>
         {back ? <>
           <Chip back onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
-          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: 1 }]}>{title}</Txt>
+          {/* beside a fact the title stays whole and the fact gives way; alone it is cut before a chip leaves the strip */}
+          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: extra ? 0 : 1 }]}>{title}</Txt>
           {extra}
         </> : <>
           {/* the web game (runout.win/play) is a page of the site: its way back there */}
@@ -73,15 +74,15 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
 }
 
 // The body of a screen with a panel: choices on the left (scrolling), the panel on the right. Portrait: the panel under them.
-// at = the offset to open scrolled to (Infinity = the end).
-export function Split({ children, panel, at, wide }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean }) {
+// at = the offset to open scrolled to (Infinity = the end); onRoom = told the height the choices have, at each change.
+export function Split({ children, panel, at, wide, onRoom }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean; onRoom?: (h: number) => void }) {
   const { land, side, pad } = useFrame(), w = usePanel(wide), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land);
   if (seen.current !== land) { seen.current = land; dragged.current = false; } // a turn of the phone lays the screen out anew
   // again on each size or layout change (the More strip shrinks the box after the first try), until the player touches the screen
   const open = () => { if (!at || dragged.current) return; if (at === Infinity) scroll.current?.scrollToEnd({ animated: false }); else scroll.current?.scrollTo({ y: at, animated: false }); };
   return (
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
-      <Scroll scrollRef={scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
+      <Scroll scrollRef={scroll} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
       <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
     </View>
@@ -92,14 +93,15 @@ export function Split({ children, panel, at, wide }: { children: ReactNode; pane
 // small "More" slab sits in its own strip beyond it, so it never covers content. A press on the strip, or up to 12 pt
 // past its far edge (never into the list), pages on. Scrolled to the end, the slab reads "Top"; scrolled at all, the
 // near edge fades too. The strip stays while the content overflows, so the view never jumps. It is hidden from screen
-// readers, which scroll on their own. Menus fit their screen; this is for what cannot.
-export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null> }) {
+// readers, which scroll on their own. Menus fit their screen; this is for what cannot. onRoom = told the whole view's
+// length (the strip's too, so the strip showing cannot change it), for content that sizes itself to fit.
+export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; onRoom?: (len: number) => void }) {
   const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: 0, box: 0, size: 0, at: 0 }), [more, setMore] = useState(false), [over, setOver] = useState(false), [top, setTop] = useState(false), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
   const check = () => { const { outer, box, size, at } = m.current; setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
   const page = () => { const { box, at } = m.current, to = more ? at + box * 0.8 : 0; ref.current?.scrollTo(horizontal ? { x: to } : { y: to }); };
   return (
-    <View style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); }}>
+    <View style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); onRoom?.(m.current.outer); }}>
       <View style={styles.fill}>
         <ScrollView ref={ref} horizontal={horizontal} style={styles.fill} alwaysBounceVertical={false} scrollEventThrottle={32}
           showsHorizontalScrollIndicator={false} {...rest}
@@ -129,10 +131,10 @@ export function Gap({ gap }: { gap: number }) { return <View style={{ height: us
 // The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only with PIC pt of room, unless always),
 // what else it holds (scrolls when tall), and the screen's one button at its foot. A landscape panel with a picture takes
 // its content's height, a Gap above the picture and one under what follows it, centred in its column; one without fills it.
-// foot = what must always show above the button (it never scrolls away).
+// foot = what must always show above the button (it never scrolls away); wide = it stands in a wide Split.
 const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
-export function Panel({ head, picture, always, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action }) {
-  const { land, height, pad } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
+export function Panel({ head, picture, always, wide, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; wide?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action }) {
+  const { land, height, pad } = useFrame(), w = usePanel(wide) - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
   return (
     <Slab paint={DARK} style={land && !pic ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>

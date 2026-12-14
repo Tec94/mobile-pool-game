@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, panelWidth, room, snap, spread, stage, stretch } from './stage.ts';
+import { fitGrid, panelWidth, room, snap, spread, stage, stretch, tableFit } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -95,4 +95,20 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
     assert.ok(r.top + rows * r.th + (rows - 1) * r.gap <= h + 1e-9 && r.gap <= 40 && r.th <= max && r.top >= 0, `${h} pt, ${rows} rows: inside the room`);
   }
   ok('the spare height spreads');
+}
+{ // a portrait setup's spare height: the spaces between the groups to twice a row gap, then the table, then the spaces again
+  const near = (r, sp, table, msg) => assert.ok(Math.abs(r.sp - sp) < 1e-9 && Math.abs(r.table - table) < 1e-9, `${msg}: ${JSON.stringify(r)}`); // 18 + 184 * 0.56 - 18 is a hair off 184 * 0.56
+  eq(tableFit(9, 3, 14, 18, 334, 280), { sp: 17, table: 280 }, 'the spaces take the spare first, shared evenly');
+  eq(tableFit(12, 3, 14, 18, 334, 280), { sp: 18, table: 280 }, 'up to mid, where the groups read as groups');
+  near(tableFit(18 + 70, 3, 6, 12, 319, 150), 12, 150 + 70 / 0.56, 'a 375 x 667 window: 70 pt past the spaces makes the table 275 pt wide');
+  near(tableFit(18 + 184 * 0.56, 3, 6, 12, 334, 150), 12, 334, 'the table stops at the panel\'s width');
+  near(tableFit(18 + 184 * 0.56 + 12, 3, 6, 12, 334, 150), 16, 334, 'past a full table the spaces grow again');
+  eq(tableFit(900, 3, 6, 12, 334, 150), { sp: 40, table: 334 }, 'to 40 pt at most: the rest stays above and under the rows');
+  eq(tableFit(-40, 3, 6, 12, 334, 150), { sp: 6, table: 150 }, 'no spare: the least spaces and the least table (the rows scroll)');
+  eq(tableFit(20, 0, 14, 18, 334, 280), { sp: 14, table: 280 + 20 / 0.56 }, 'no space to grow: the table takes it all');
+  for (const free of [0, 10, 18, 19, 60, 121, 122, 150, 190, 400]) {
+    const r = tableFit(free, 3, 6, 12, 334, 150), used = 3 * (r.sp - 6) + (r.table - 150) * 0.56;
+    assert.ok(used <= free + 1e-9 && r.sp <= 40 && r.table <= 334 && (used >= free - 1e-9 || (r.sp === 40 && r.table === 334)), `${free} pt spare: all of it used, or the spaces and the table are full`);
+  }
+  ok('the spare height of a portrait setup');
 }
