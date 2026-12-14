@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# v4 capture build (after App.tsx was split into src/game/*; anchors re-fit to main 1fa506e on 2026-12-07): qa-web.sh + __g hook + ?ins= shim + capture hooks, in a scratch copy.
-# Usage: build-web-v4.sh <scratch-dir> <repo>. Serve <scratch-dir>/app/dist.
+# Reel capture build: qa-web.sh + __g hook + ?ins= shim + capture hooks (strike, engine events, sounds), in a scratch copy.
+# Never touches the repo. Every anchor is asserted: the patch fails loudly when the app's code moves.
+# Usage: build-web.sh <scratch-dir> <repo>. Serve: python3 -m http.server 8766 --bind 127.0.0.1 -d <scratch-dir>/app/dist
 set -euo pipefail
 dir=${1:?dir}; repo=${2:?repo}
 "$repo/scripts/qa-web.sh" "$dir" >/dev/null
@@ -14,6 +15,10 @@ sub(G, a, a + "  (globalThis as any).__g = { get table() { return table; }, get 
 sub(G, "const sh = shotOf(power); if (wk || net)", "const sh = (globalThis as any).__forceShot ?? shotOf(power); (globalThis as any).__strike?.(sh, 0); if (wk || net)")
 sub('src/game/useAiTurn.ts', "b: hold(m.shot.b) }; snap(sh); opened();", "b: hold(m.shot.b) }; (globalThis as any).__strike?.(sh, 1); snap(sh); opened();")
 sub('src/game/useGameLoop.ts', "if (rec) L ? noteLesson", "if (rec) (globalThis as any).__ev?.(ev, B), L ? noteLesson")
+# sound taps: every sound the app plays passes through globalThis.__snd (capture.mjs logs it as a `snd` event)
+S = "((globalThis as any).__snd ?? ((h: any) => h))"
+sub('src/game/useGameLoop.ts', "sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0)));", f"sound.one({S}(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))));")
+sub('src/game/useGameLoop.ts', "sound.table(mixFrame(hits), p.next - ms - t);", f"sound.table({S}(mixFrame(hits)), p.next - ms - t);")
 sub('App.tsx', "scen={SCENARIOS[scen]} onClear", "scen={(globalThis as any).__REEL ?? SCENARIOS[scen]} onClear")
 m = open('metro.config.js').read()
 a = "c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file-system'"

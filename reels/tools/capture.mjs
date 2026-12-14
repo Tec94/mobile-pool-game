@@ -1,4 +1,4 @@
-// Film one shot of the real app (web build + capture.patch, served on :8766) from a take spec. Virtual clock (Playwright
+// Film one shot of the real app (web build from build-web.sh, served on :8766) from a take spec. Virtual clock (Playwright
 // page.clock): every output frame is exactly 1/30 s of app time, however slow the headless renderer is.
 // Usage: node capture.mjs <spec.json> [out-base]      -> <out>.mp4 (1080x1920, 30 fps) + <out>.json sidecar
 //        node capture.mjs <spec.json> [out-base] --still   -> <out>-guide.png and <out>-noguide.png (frozen layout, aimed)
@@ -73,6 +73,8 @@ await p.evaluate(() => {
     if (e.b !== undefined) o.b = e.t === 'bb' ? ids[e.b] : e.b;
     if (e.t === 'pocket') o.pocket = H.reduce((m, h, q) => (Math.hypot(h[0] - e.x, h[1] - e.y) < Math.hypot(H[m][0] - e.x, H[m][1] - e.y) ? q : m), 0);
     L.push(o); } };
+  // sound taps (build-web.sh): every sound the app plays, with its take and gain; returns the hits unchanged
+  globalThis.__snd = (h) => { for (const x of Array.isArray(h) ? h : [h]) if (x) L.push({ t: 'snd', at: performance.now(), k: x.k, take: x.take, gain: x.gain }); return h; };
 });
 const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', VF, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
 const times = [], ui = []; let lastText = '', lastRules = '';
@@ -109,6 +111,6 @@ if (!ai) { // the engine run of the same shot (sweep.mjs) must land where the ap
   side.engineCheck = { maxDiffM: r3(d), ok: d < 0.005 }; console.log(`engine check: app vs sweep final positions, max diff ${(d * 1000).toFixed(1)} mm${d < 0.005 ? '' : '  MISMATCH (out of play balls or a different build?)'}`);
   writeFileSync(`${out}.json`, JSON.stringify(side, null, 1));
 }
-for (const e of ev) if (e.t !== 'bb' && e.t !== 'rail') console.log(e.s.toFixed(2), e.t, e.t === 'pocket' ? `${e.a} in ${e.pocket}` : e.t === 'strike' ? `v ${r3(e.v)} by ${e.who ? 'AI' : 'you'}` : e.t === 'ui' ? e.text.slice(0, 120) : e.t === 'rules' ? JSON.stringify({ turn: e.turn, phase: e.phase, foul: e.foul, winner: e.winner, note: e.note }) : '');
+for (const e of ev) if (e.t !== 'bb' && e.t !== 'rail' && e.t !== 'snd') console.log(e.s.toFixed(2), e.t, e.t === 'pocket' ? `${e.a} in ${e.pocket}` : e.t === 'strike' ? `v ${r3(e.v)} by ${e.who ? 'AI' : 'you'}` : e.t === 'ui' ? e.text.slice(0, 120) : e.t === 'rules' ? JSON.stringify({ turn: e.turn, phase: e.phase, foul: e.foul, winner: e.winner, note: e.note }) : '');
 console.log('final', JSON.stringify(side.final), `\n${out}.mp4 ${times.length} frames${side.timedOut ? ' (TIMED OUT before rest)' : ''}`);
 await b.close();
