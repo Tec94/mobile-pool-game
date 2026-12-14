@@ -161,9 +161,9 @@ test('bent threeFouls: a third foul in a row by one side loses that side the rac
   assert.deepStrictEqual([x.s.phase, x.s.winner], ['over', 0], 'the opponent loses the rack');
   x = ruled(three, { fouls: [1, 0], last: [-1, -1] }, opened(0), rec(-1));
   assert.deepStrictEqual([x.s.phase, x.memo.fouls], ['play', [2, 0]], 'a second foul: play goes on');
-  assert.match(x.s.note, /^Foul: .+\. Two in a row: the next foul loses the rack\.$/, 'the second foul warns on the ruling (the banner)');
-  assert.doesNotMatch(ruled(three, fresh(), opened(0), rec(-1)).s.note, /in a row/, 'the first does not');
-  assert.doesNotMatch(ruled({ ...three, bent: { rule: 'threeFouls', binds: 1 } }, { fouls: [1, 0], last: [-1, -1] }, opened(0), rec(-1)).s.note, /in a row/, 'nor a side the rule does not bind');
+  assert.match(x.s.note, /^Foul: .+\. Next foul loses the rack\.$/, 'the second foul warns on the ruling (the banner)');
+  assert.doesNotMatch(ruled(three, fresh(), opened(0), rec(-1)).s.note, /Next foul/, 'the first does not');
+  assert.doesNotMatch(ruled({ ...three, bent: { rule: 'threeFouls', binds: 1 } }, { fouls: [1, 0], last: [-1, -1] }, opened(0), rec(-1)).s.note, /Next foul/, 'nor a side the rule does not bind');
 });
 
 test('bent threeFouls: a legal shot resets the side\'s count, and the count is per side', () => {

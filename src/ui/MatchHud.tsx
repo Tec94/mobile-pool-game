@@ -183,7 +183,7 @@ function Banner({ rules, push, calm, wait, tag, free, rule, fill, style }: { rul
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
       {!!(say || hint || rule) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.bannerText}>
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={(say && say !== rule) || hint ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.bannerText}>{/* the rack's rule, as laid or standing, may take a third line (Hindsight's is long) */}
             {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && hint ? ' ' : ''}{hint}{!say && !hint && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>

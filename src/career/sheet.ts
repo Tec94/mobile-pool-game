@@ -68,5 +68,5 @@ export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by: (s
   // counts, in the order the engine saw them fall. The 8 is no side's last ball: a side's last ball and the 8 on one shot is
   // already the 8 down early (rules.ts), so the 8 goes in the pocket of the last ball down before it.
   for (const p of r.pots) if (p.id && !(s.game === 8 && p.id === 8)) memo.last[n.solids < 0 ? me : (p.id < 8) === (n.solids === 0) ? 0 : 1] = p.pocket;
-  return { s: bound && memo.fouls[me] === 2 ? { ...n, note: `${n.note} Two in a row: the next foul loses the rack.` } : n, memo };
+  return { s: bound && memo.fouls[me] === 2 ? { ...n, note: `${n.note} Next foul loses the rack.` } : n, memo };
 }
