@@ -243,7 +243,7 @@ class Mix:
             fx[i:i + len(x)] += x[:n - i]; self.clips.append((f, kind, x[:n - i])); self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
         self.game = game_sounds(reel.tl); brand = brand_sounds(reel); pk = lambda x: float(np.abs(x).max())
         pots = [(f, pk(x)) for f, kind, x in self.game if kind == 'pocket']
-        if pots and not lines:      # the no-VO bed peaks 4.5 dB under the loudest pocket: a quiet app pocket is floored there (Pilot 2 review L4)
+        if pots:                    # the pot is the payoff, VO or not: a quiet app pocket is raised to the loudest one and floored (Pilot 2 review L4, Pilot 1 d6 review)
             top = max(max(p for _, p in pots), 10 ** (POCKET_FLOOR_DB / 20)); pots = [(f, top) for f, _ in pots]   # and at least the floor
             self.game = [(f, kind, x * (top / pk(x)) if kind == 'pocket' else x) for f, kind, x in self.game]
         for i, (f, kind, x) in enumerate(brand):

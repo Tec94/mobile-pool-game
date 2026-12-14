@@ -222,6 +222,16 @@ def test_voice_peaks_held_over_its_body(take_dir):
     assert abs(np.abs(v).max() - 0.7) < 1e-3 and crest(v) <= S.VO_CREST_DB + 2.5, crest(v)
 
 
+def test_pocket_floored_in_a_vo_mix(take_dir):
+    """callit-1 d6: the floor was for no-VO mixes only, so the pot (0.138) sat under the cue hit (0.251). In a VO mix too the
+    pocket peaks at least at POCKET_FLOOR_DB and over the cue hit"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 1.2)
+    mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}]), work=str(take_dir)), with_music=False)
+    pk = {p['kind']: p['peak'] for p in mx.placed}
+    assert pk['pocket'] >= 10 ** (S.POCKET_FLOOR_DB / 20) - 1e-6 and pk['pocket'] > pk.get('cue', 0), pk
+
+
 def test_one_shots_stay_under_the_voice(take_dir):
     """the synthetic VO quiz: the slam peaked 3 dB over the voice and the master limited 5.7 dB (QA 33). In a VO mix every
     one-shot but the pocket peaks >= 2 dB under the voice's peak"""
