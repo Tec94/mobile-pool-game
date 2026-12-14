@@ -63,6 +63,10 @@ export const STAGES: StageDef[] = [
   // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
   { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop the cue ball on gold: the next pot doubles. Stop on red: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },
+  // Chapter 4 (#325): Bank the Run: fifteen balls laid by the seed, three misses (lives). Targets are first values: a run
+  // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
+  { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Tap Bank to keep it. A miss loses the run.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {

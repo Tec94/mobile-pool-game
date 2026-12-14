@@ -21,17 +21,21 @@ import { Slab, Txt, TYPE } from './slab';
 // Screen units the HUD takes above the table: a row (as the match HUD's), and in portrait the banner's row under it.
 export const stageHud = (land: boolean) => (land ? 56 : 92);
 
-// hud = Hot Felt's flag (the next pot doubles: a gold ×2 chip), the plate's line, the score's word, the lives of the stage (0: no chip), and the shots chip's number and word
+// hud = Hot Felt's flag (the next pot doubles: a gold ×2 chip), Bank the Run's run (on its Bank key), the plate's line, the score's word, the lives of the stage (0: no chip), and the shots chip's number and word
 // (useCareerRun.ts hud).
-export type Hud = { flag?: string; sub: string; unit: string; lives: number; shots: readonly [number, string] };
-export function StageHud({ name, hud: { flag, sub, unit, lives, shots }, run, line, say, pause, end }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void }) {
+export type Hud = { flag?: string; run?: number; sub: string; unit: string; lives: number; shots: readonly [number, string] };
+// bank = Bank the Run's Bank key (none between shots without a run, or while one rolls: the key is shown off).
+export function StageHud({ name, hud: { flag, run: worth, sub, unit, lives, shots }, run, line, say, pause, end, bank }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void; bank?: () => void }) {
   const { land, pad } = useFrame();
   const banner = (
     <Slab paint={DARK} lip={3} radius={3} style={styles.flex} face={styles.bannerFace}>
       <Text role="status" accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, !!say && styles.say]}>{say || line}</Text>
     </Slab>
   );
-  const key = end && <Btn label="Result ›" name="End the try here and see the result" onPress={end} />;
+  const key = <>
+    {worth !== undefined && <Btn label={`Bank +${worth}`} name={`Bank the run of ${worth}`} off={!bank} onPress={() => bank?.()} />}
+    {end && <Btn label="Result ›" name="End the try here and see the result" onPress={end} />}
+  </>;
   return (
     <View style={[styles.hud, { top: pad.top + 4, left: Math.max(pad.left, 8), right: Math.max(pad.right, 8) }]}>
       <View style={styles.row}>

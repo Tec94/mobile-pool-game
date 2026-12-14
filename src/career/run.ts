@@ -16,13 +16,13 @@ export type Mark =
 // A run stage: rack = that many object balls, laid by the try's seed (racked: in a tight rack, to break), or layouts = set shots by id (sets.ts SET_SHOTS),
 // one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
 // better), 'ghost' = The Ghost (racks = how many racks, each broken then run with the ball in hand), 'felt' = Hot Felt (its
-// rings in marks), 'gate' = Gates, 'drill' = a drill (SPEC "Stage types and their engines"): a set shot's make is its verdict
+// rings in marks), 'bank' = Bank the Run (the streak is the run, banked by bank()), 'gate' = Gates, 'drill' = a drill (SPEC "Stage types and their engines"): a set shot's make is its verdict
 // (sets.ts setVerdict, a gate's through its gate and off a rail first); marks = the stage's own (closed pockets); targets = the
 // scores of the three stars (career.stars.meaning.arcade, .solo for a count, .drill for a drill); lives = none for a stage
 // without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
 // says which table: a rack, or set shots.
 export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
-  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill'; table: { layouts: string[] } });
+  & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank'; table: { rack: number; racked?: true; racks?: number } } | { rule: 'gate' | 'drill'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
 // racks over, brk = the next shot breaks a new rack. Hot Felt: double = the next shot that pots scores double.
 export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean }
@@ -69,6 +69,10 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     const got = run.brk ? rec.pots.filter(p => p.id).length : pots.length, over = clear || (!run.brk && !got), rack = run.rack! + (over ? 1 : 0), score = run.score + got;
     return { ...run, score, shots: run.shots + 1, rack, brk: over, done: rack < play.table.racks! ? null : score >= play.targets[0] ? 'pass' : 'fail' };
   }
+  if (play.rule === 'bank') { // the run is the streak; a miss loses it, and a table cleared banks it, as nothing is left to risk
+    const streak = pots.length ? run.streak + pots.length : 0, lives = run.lives - (pots.length ? 0 : 1), r = { ...run, streak, lives, shots: run.shots + 1 }, b = clear ? bank(r) : r;
+    return { ...b, done: lives <= 0 || clear ? (b.score >= play.targets[0] ? 'pass' : 'fail') : null };
+  }
   if (play.rule === 'count') { // an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
     return { ...run, score, shots: run.shots + 1, done: clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
@@ -83,7 +87,11 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
 }
 // The Result key: a run at its first target can end there, a pass. Never a count: fewer is better, so a count at or over
 // its target has not passed (step ends it when the rack is cleared or the count is up).
-export const end = (play: RunPlay, run: Run): Run => (!run.done && play.rule !== 'count' && run.score >= play.targets[0] ? { ...run, done: 'pass' } : run);
+// Bank the Run's run is banked first: the try ends, so nothing is left to risk.
+export const end = (play: RunPlay, run: Run): Run => { const r = play.rule === 'bank' ? bank(run) : run; return !r.done && play.rule !== 'count' && r.score >= play.targets[0] ? { ...r, done: 'pass' } : run; };
+// Bank the Run's Bank key (between shots: the host's): the run moves into the score, where no miss can take it. A run of
+// k pots is worth 1 + 2 + ... + k, so the longer the run the more each pot adds, and the more a miss loses.
+export const bank = (run: Run): Run => (run.done || !run.streak ? run : { ...run, score: run.score + run.streak * (run.streak + 1) / 2, streak: 0 });
 // A run's star bits (career.stars.meaning.arcade): the pass (the first target); the second target with a life left; the
 // third with no life lost. A stage without lives asks only the score; a count (.solo) wants it at the target or under.
 export const runStars = (play: RunPlay, run: Run) => {

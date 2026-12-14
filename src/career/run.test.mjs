@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { crossed, end, lay, racked, runStars, start, step } from './run.ts';
+import { bank, crossed, end, lay, racked, runStars, start, step } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -257,4 +257,37 @@ test('Hot Felt: the same seed and shots give the same score; stars follow career
     .reduce((r, [rec, b]) => step(FELT, r, rec, b), start(FELT, 4));
   assert.deepStrictEqual(play(), play());
   assert.deepStrictEqual([play().score, play().done, runStars(FELT, play())], [11, 'pass', 7], 'one, then five doubled: 11, no life lost');
+});
+
+// Bank the Run (arcade): fifteen balls, three misses. The kth pot of a run adds k to it; Bank moves the run into the score;
+// a miss loses the run and a life.
+const BANK = { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] };
+const fifteen = on => [{ on: true }, ...Array.from({ length: 15 }, (_, i) => ({ on: i < on }))];
+test('Bank the Run: each pot adds to the run, the kth pot k; Bank moves the run into the score', () => {
+  const three = [pot(1), pot(2, 3)].reduce((r, rec, i) => step(BANK, r, rec, fifteen(14 - 2 * i)), start(BANK, 1));
+  assert.deepStrictEqual([three.score, three.streak], [0, 3], 'three pots: a run of three, nothing banked yet');
+  const banked = bank(three);
+  assert.deepStrictEqual([banked.score, banked.streak], [6, 0], 'banked: 1 + 2 + 3');
+  assert.strictEqual(bank(banked), banked, 'no run: Bank does nothing');
+});
+
+test('Bank the Run: a miss loses the run and a life; a banked run cannot be lost', () => {
+  const run = step(BANK, start(BANK, 1), pot(1, 2), fifteen(13)), lost = step(BANK, run, pot(), fifteen(13));
+  assert.deepStrictEqual([lost.score, lost.streak, lost.lives], [0, 0, 2], 'the run of two is lost, and a miss');
+  const kept = step(BANK, bank(run), pot(), fifteen(13));
+  assert.deepStrictEqual([kept.score, kept.lives], [3, 2], 'banked first: the miss costs a life, not the score');
+  const foul = step(BANK, run, shot([{ id: 3, pocket: 0 }, { id: 0, pocket: 1 }]), fifteen(12));
+  assert.deepStrictEqual([foul.score, foul.streak, foul.lives], [0, 0, 2], 'a scratch is a miss, its pot no part of the run');
+  const out = [pot(), pot()].reduce((r, rec) => step(BANK, r, rec, fifteen(13)), bank(step(BANK, kept, pot(3), fifteen(12))));
+  assert.deepStrictEqual([out.done, out.score], ['fail', 4], 'the misses gone: the try is over with the banked score');
+  assert.strictEqual(bank({ ...run, done: 'pass' }).score, 0, 'a try that is over banks nothing');
+});
+
+test('Bank the Run: the table cleared banks the run; the Result key banks it too; same seed and shots, same score', () => {
+  const clear = Array.from({ length: 15 }, (_, i) => pot(i + 1)).reduce((r, rec, i) => step(BANK, r, rec, fifteen(14 - i)), start(BANK, 1));
+  assert.deepStrictEqual([clear.score, clear.streak, clear.done, runStars(BANK, clear)], [120, 0, 'pass', 7], 'fifteen in one run: 120, nothing left to risk');
+  const eight = Array.from({ length: 8 }, (_, i) => pot(i + 1)).reduce((r, rec, i) => step(BANK, r, rec, fifteen(14 - i)), start(BANK, 1));
+  assert.deepStrictEqual([end(BANK, eight).done, end(BANK, eight).score], ['pass', 36], 'at the target with the run banked: a pass');
+  const play = () => [pot(1), pot(), pot(2, 3)].reduce((r, rec, i) => step(BANK, r, rec, fifteen(14 - i)), start(BANK, 5));
+  assert.deepStrictEqual(play(), play());
 });

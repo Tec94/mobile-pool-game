@@ -107,6 +107,7 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
     if (s.play.rule === 'lit') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
     else if (s.play.rule === 'count') assert.ok(t[0] >= t[1] && t[1] >= t[2] && t[2] >= s.play.table.rack, `${s.id}: a count's targets come down (fewer is better), and a shot a ball reaches them`);
     else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
+    else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
     else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
     assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
@@ -167,4 +168,10 @@ test('Hot Felt: chapter 2\'s arcade, a gold ring and a red ring apart on the clo
   const [g, r] = rings.map(m => m.at);
   assert.ok(Math.hypot(g[0] - r[0], g[1] - r[1]) > g[2] + r[2], 'the rings do not overlap');
   for (const [x, y, rad] of [g, r]) assert.ok(x - rad > 0.1 && x + rad < 2.1 && y - rad > 0.1 && y + rad < 1.0, 'each ring on the cloth, clear of the cushions');
+});
+
+test('Bank the Run: chapter 4\'s arcade, fifteen balls and three misses', () => {
+  const st = stage('hall-4');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives], ['arcade', 3, 3, 'bank', { rack: 15 }, 3]);
+  assert.ok(st.line.includes('Tap Bank'), 'the line names the key');
 });
