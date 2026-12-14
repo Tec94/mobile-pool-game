@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { bank, crossed, end, lay, layoutAt, racked, runStars, start, step } from './run.ts';
+import { bank, crossed, end, lay, layoutAt, onRing, racked, runStars, start, step } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -250,6 +250,13 @@ test('Hot Felt: the cue ball stopped on red costs a life; "on" is the centre ins
   assert.deepStrictEqual([0.625, 0.626].map(x => step(FELT, r, pot(1), felt(x, 0.5, 5)).double), [true, false], 'gold\'s edge the same');
   const scratch = step(FELT, r, shot([{ id: 1, pocket: 0 }, { id: 0, pocket: 1 }]), [{ on: false, x: 1.5, y: 0.5 }, ...felt(0, 0, 5).slice(1)]);
   assert.deepStrictEqual([scratch.lives, scratch.score], [2, 0], 'a scratch stops on nothing: the foul\'s life only');
+});
+
+test('Hot Felt: a miss that stops on red at one life leaves none, not less; onRing says where the cue ball stopped', () => {
+  const one = { ...start(FELT, 1), lives: 1 }, last = step(FELT, one, pot(), felt(1.5, 0.5));
+  assert.deepStrictEqual([last.lives, last.done], [0, 'fail'], 'two lives due, one left: none left, and the try is over');
+  assert.deepStrictEqual(['red', 'gold'].map(t => onRing(FELT.marks, { on: true, x: 1.5, y: 0.5 }, t)), [true, false], 'the host reads red from the table, as step does');
+  assert.strictEqual(onRing(FELT.marks, { on: false, x: 1.5, y: 0.5 }, 'red'), false, 'a cue ball off the table is on no ring');
 });
 
 test('Hot Felt: the same seed and shots give the same score; stars follow career.stars.meaning.arcade', () => {

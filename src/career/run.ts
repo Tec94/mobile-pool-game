@@ -87,14 +87,17 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
     return { ...run, score, shots: run.shots + 1, done: clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
   }
-  // Hot Felt: the cue ball's centre at rest in a ring (its edge too) of the tone; gold doubles the next shot that pots.
-  const cue = balls[0], on = (tone: 'gold' | 'red') => cue.on && run.marks.some(m => m.t === 'ring' && m.tone === tone && (cue.x - m.at[0]) ** 2 + (cue.y - m.at[1]) ** 2 <= m.at[2] ** 2);
+  // Hot Felt: gold doubles the next shot that pots.
+  const on = (tone: 'gold' | 'red') => onRing(run.marks, balls[0], tone);
   const at = litAt(run.marks), score = run.score + (run.double ? 2 : 1) * pots.reduce((a, p) => a + (p.pocket === at ? 3 : 1), 0);
   const [marks, rng] = play.rule === 'lit' && pots.length ? light(run.marks, run.rng) : [run.marks, run.rng];
-  const lives = run.lives - (pots.length ? 0 : 1) - (on('red') ? 1 : 0), over = lives <= 0 || clear;
+  const lives = Math.max(0, run.lives - (pots.length ? 0 : 1) - (on('red') ? 1 : 0)), over = lives <= 0 || clear;
   return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null, rng,
     ...(play.rule === 'felt' && { double: on('gold') || (!!run.double && !pots.length) }) };
 }
+// Hot Felt: the cue ball's centre at rest in a ring (its edge too) of the tone; a cue ball off the table is on none.
+export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }, tone: 'gold' | 'red') =>
+  cue.on && marks.some(m => m.t === 'ring' && m.tone === tone && (cue.x - m.at[0]) ** 2 + (cue.y - m.at[1]) ** 2 <= m.at[2] ** 2);
 // The Result key: a run at its first target can end there, a pass. Never a count: fewer is better, so a count at or over
 // its target has not passed (step ends it when the rack is cleared or the count is up).
 // Bank the Run's run is banked first: the try ends, so nothing is left to risk.

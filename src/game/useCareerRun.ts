@@ -10,7 +10,7 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, end, lay, layoutAt, type Mark, racked, type Run, runStars, start, step } from '../career/run';
+import { bank, end, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -63,6 +63,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
     const was = cur.current, set = sets && SET_SHOTS[sets[layoutAt(play, was)]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
     const r = step(play, was, { ...rec, made: v?.ok }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
     const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
+    const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
     setRolling(false);
     if (r === was) return; // over already (the Result key while it rolled): finished once, by end()
     if (v) setSay(play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : v.say);
@@ -72,7 +73,6 @@ export function useCareerRun(c: CareerMatch | undefined) {
       t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on) };
       const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
       const worth = (k: number) => k * (k + 1) / 2, cost = was.lives - r.lives; // Bank the Run: a run of k pots; the lives the shot cost
-      const red = play.rule === 'felt' && cost > (got ? 0 : 1); // Hot Felt: a life more than the shot's own miss
       const words: Partial<Record<typeof play.rule, string>> = {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
         ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.',
