@@ -5,6 +5,7 @@ import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { place } from './progress.ts';
 import type { MoodDef } from './mood.ts';
+import type { RunPlay } from './run.ts';
 import type { Sheet } from './sheet.ts';
 import type { TellId } from './tells.ts';
 
@@ -15,7 +16,7 @@ export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: Tell
 // spots = a Getting Weight stage's three sheets (full spot, half spot, even): the spot picked is the star earned.
 export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank'; spots?: [Sheet, Sheet, Sheet] }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
-export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay }
+export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
 // Chapter 1's theme is a bank potted; the third star of a one-rack match is the margin (career.stars.meaning.match).
 const GARAGE: StageDef['goals'] = ['Win', 'Win, and pot a bank', `Win with ${CAREER.margin.balls} of theirs left`];
@@ -23,6 +24,9 @@ const GARAGE: StageDef['goals'] = ['Win', 'Win, and pot a bank', `Win with ${CAR
 export const STAGES: StageDef[] = [
   { id: 'garage-1', type: 'match', name: 'First Rack', line: '8-ball. Pot your seven, then the 8.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Benji', tell: 'plain', say: 'He leaves shots. Take them.' }, star2: 'bank' } },
+  // Targets are first values, tuned in the content tickets (SPEC "Stage table").
+  { id: 'garage-4', type: 'arcade', name: 'Lit Pocket', line: 'One pocket is lit. A pot there scores triple. The light moves after every pot.', goals: ['Reach 12', '12 and a life left', '15, no life lost'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] } },
   { id: 'garage-5', type: 'match', name: 'The Coaster', line: 'Sal coasts until you\'re three balls up. Then he wakes.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Sal', mood: { id: 'coaster', lead: 3, under: -0.3, over: 0.5 }, tell: 'coaster', say: 'Go three up, then expect his best.' }, star2: 'bank' } },
   // The spots are a race per side and who breaks, never balls off the table (SPEC D5, open call 2).
