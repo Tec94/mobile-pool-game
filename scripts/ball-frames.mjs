@@ -40,7 +40,7 @@ const ball = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
 // One scenario: n cells, each `every` frames (16 ms each) apart, showing w x h metres centred on at(B) or a fixed point.
 // w = 0 shows the whole phone window instead. aim = a shot to draw the aim guide for, as the app does while the player aims;
-// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks; grey = hazard balls;
+// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks; grey = ball marks (hazards) when marks.stage has none;
 // pull = the power on the rail, which draws the cue stick behind the cue ball as well; aimStat = the Aim of the cue (House Cue's when left out); art = the player's own cue, drawn in place of the plain stick.
 function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, calm = false, skip = 0, cloth = 0, aim, aimStat, pull, art, marks, tick = 300, bank, grey }) {
   const { dpr } = PHONE, W = land ? PHONE.h : PHONE.w, H = land ? PHONE.w : PHONE.h, lay = shotLayout(W, H, SAFE[land ? 'land' : 'port']), v = { ...lay.view, dpr, calm }, look = newLook(B);
@@ -57,7 +57,7 @@ function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, c
     drawTable(Skia, c, v, CLOTHS[cloth]); if (aim) { const g = aimGuide(B, aim, aimStat ?? CUES.house.aim); drawAim(Skia, c, v, g.path, g.ghost, g.lands, g.lost, g.ob, false, g.stub); if (pull !== undefined) drawCue(Skia, c, v, B[0].x, B[0].y, aim.ang, pull, art); } // as src/game/useGameLoop.ts does
     if (bank) drawBank(Skia, c, v, bank);
     if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, ...marks });
-    drawBalls(kit, c, B, ids, look, v, grey);
+    drawBalls(kit, c, B, ids, look, v, grey ?? marks?.stage);
     if (!w) { // the whole window: the shot controls where the app puts them (the tools button is its outline)
       const put = (box, draw) => { c.save(); c.translate(box.left, box.top); draw(box.width, box.height); c.restore(); }, edge = Skia.Paint(); edge.setAntiAlias(true); edge.setStyle(1); edge.setColor(Skia.Color(C.chalk)); edge.setAlphaf(0.4);
       put(lay.rail, (bw, bh) => drawRail(Skia, c, bw, bh, pull || 0)); put(lay.dial, (bw, bh) => drawDial(Skia, c, bw, bh, aim ? aim.ang : 0));
@@ -146,11 +146,14 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   const hf = STAGES.find(s => s.id === 'bar-8').play, gold = hf.marks.find(m => m.tone === 'gold').at, ft = [ball(gold[0], gold[1]), ...lay(hf.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))];
   for (const land of [true, false]) strip(`stage-felt-${land ? 'land' : 'port'}`, { B: ft, ids: ft.map((_, i) => i), shots: [], n: 1, land, marks: { stage: hf.marks } });
   // Hazard Balls' table as a try lays it, its hazards grey, both ways up, and the slate and blue cloth
-  const hz = STAGES.find(s => s.id === 'hall-8').play, ht = [ball(P.L / 4, mid), ...lay(hz.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))], grey = hz.marks.map(m => m.id);
+  const hz = STAGES.find(s => s.id === 'hall-8').play, ht = [ball(P.L / 4, mid), ...lay(hz.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))], grey = hz.marks;
   // Six for Six's table two shots in: two balls down, their pockets closed (step's own marks)
   const sx = STAGES.find(s => s.id === 'club-4').play, sxr = [[{ id: 1, pocket: 0 }], [{ id: 2, pocket: 4 }]].reduce((r, pots, i) => step(sx, r, { first: 1, pots, off: [] }, [{ on: true }, ...Array.from({ length: 6 }, (_, k) => ({ on: k > i }))]), start(sx, 1));
   const st6 = [ball(P.L / 4, mid), ...lay(sx.table.rack, 1, P.L, P.W, P.R).map(([x, y], i) => ({ ...ball(x, y), on: i > 1 }))];
   for (const land of [true, false]) strip(`stage-six-${land ? 'land' : 'port'}`, { B: st6, ids: st6.map((_, i) => i), shots: [], n: 1, land, marks: { stage: sxr.marks } });
+  // Golden Ball's table as a try lays it: the gold ball in its ring
+  const gb = STAGES.find(s => s.id === 'club-8').play, gt7 = [ball(P.L / 4, mid), ...lay(gb.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))];
+  for (const land of [true, false]) strip(`stage-gold-${land ? 'land' : 'port'}`, { B: gt7, ids: gt7.map((_, i) => i), shots: [], n: 1, land, marks: { hand: 'any', stage: gb.marks } });
   for (const land of [true, false]) for (const cloth of [0, 1]) if (land || !cloth) strip(`stage-hazard-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { B: ht, ids: ht.map((_, i) => i), shots: [], n: 1, land, cloth, grey, marks: { hand: 'any' } }); }
 // the lit cushions of a bank table, with its marked pocket, as the app draws a lesson: the bank lesson both ways up, a Banks scenario on each cloth
 for (const [name, l, cloth] of [['bank-lesson', LESSONS.find(l => l.id === 'bank'), 0], ['bank-banks-7', SCENARIOS.find(s => s.id === 'banks-7'), 0], ['bank-banks-7-blue', SCENARIOS.find(s => s.id === 'banks-7'), 1]])

@@ -109,6 +109,7 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
     else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
     else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
     else if (s.play.rule === 'hazard') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack - s.play.marks.length, `${s.id}: the targets climb, and the balls not grey reach them`);
+    else if (s.play.rule === 'gold') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack + 4, `${s.id}: the targets climb, and every ball with the gold last reaches them`);
     else if (s.play.rule === 'high') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack, `${s.id}: the runs climb, and the whole rack in one run reaches them`);
     else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
@@ -184,10 +185,10 @@ test('Hazard Balls: chapter 4\'s arcade, three lives, its hazards grey balls of 
   assert.ok(grey.length >= 1 && grey.every(m => m.t === 'ball' && m.tone === 'grey' && m.id >= 1 && m.id <= st.play.table.rack), 'grey ball marks, each a ball of the rack');
 });
 
-test('Hot Felt and Hazard Balls: the line says that a miss costs a life, and fits the card and the banner', () => {
-  for (const id of ['bar-8', 'hall-8']) {
+test('Hot Felt, Hazard Balls and Golden Ball: the line says that a miss costs a life, and fits the card and the banner', () => {
+  for (const id of ['bar-8', 'hall-8', 'club-8']) {
     const { line } = stage(id);
-    assert.ok(/a miss: lose a life/.test(line), `${id}: the line names the miss rule (run.ts step)`);
+    assert.ok(/a miss: lose a life/i.test(line), `${id}: the line names the miss rule (run.ts step)`);
     assert.ok(line.length <= 64, `${id}: the line fits the stage panel's four lines at 667x375 (QA 325 qa2: 79 and 85 were cut) (${line.length})`);
   }
 });
@@ -208,4 +209,11 @@ test('High Run: chapter 3\'s solo, fifteen balls laid by the seed, three misses,
 test('Six for Six: chapter 3\'s arcade, six balls laid by the seed, no lives, a count of twelve shots', () => {
   const st = stage('club-4');
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 2, 3, 'six', { rack: 6 }, undefined, [12, 11, 8]]);
+});
+
+test('Golden Ball: chapter 3\'s arcade, seven balls laid by the seed, one of them gold, three lives', () => {
+  const st = stage('club-8');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 2, 7, 'gold', { rack: 7 }, 3, [7, 7, 11]]);
+  const gold = st.play.marks.filter(m => m.t === 'ball' && m.tone === 'gold');
+  assert.ok(gold.length === 1 && gold[0].id >= 1 && gold[0].id <= 7, 'one gold ball, a ball of the rack');
 });

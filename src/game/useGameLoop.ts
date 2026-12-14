@@ -14,7 +14,7 @@ import { drawCue } from '../render/cue';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
-import { crossed, hazards, type Mark, touches } from '../career/run';
+import { crossed, type Mark, touches } from '../career/run';
 import { candsFor, potPay } from '../ai/turn';
 import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
@@ -43,7 +43,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it).
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
-// and every ball the cue ball hit (touch: Hazard Balls); its grey ball marks draw those balls grey.
+// and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
   shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
@@ -72,7 +72,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
     const rec = Skia.PictureRecorder(), { B, ids, look } = table.current;
-    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run && hazards(run.current.marks));
+    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run?.current.marks);
     return rec.finishRecordingAsPicture();
   };
   mark.current = () => {

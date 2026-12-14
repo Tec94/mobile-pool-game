@@ -429,3 +429,29 @@ test('Six for Six: a scratch costs a shot more; twelve shots and a ball left fai
   assert.deepStrictEqual(sixes([[[1, 0]], [], [[2, 5]]]), sixes([[[1, 0]], [], [[2, 5]]]), 'the same shots: the same run');
   assert.strictEqual(end(SIX, mid), mid, 'fewer is better: never ended early by the Result key');
 });
+
+// Golden Ball (arcade): seven balls, one gold (a ball mark). Each pot scores one; the gold scores five when it goes
+// last: alone on the table before the shot. Three lives: a miss or a foul costs one.
+const GOLD = { kind: 'run', table: { rack: 7 }, rule: 'gold', lives: 3, marks: [{ t: 'ball', id: 4, tone: 'gold' }], targets: [7, 7, 11] };
+const seven = on => [{ on: true }, ...[1, 2, 3, 4, 5, 6, 7].map(id => ({ on: on.includes(id) }))];
+// shots = each shot's pots (ids); the balls not yet potted stay on.
+const golds = (...shots) => { let on = [1, 2, 3, 4, 5, 6, 7]; return shots.reduce((r, ids) => { on = on.filter(id => !ids.includes(id)); return step(GOLD, r, pot(...ids), seven(on)); }, start(GOLD, 1)); };
+test('Golden Ball: a pot scores one; the gold scores five only when it goes last', () => {
+  assert.deepStrictEqual([golds([1]).score, golds([4]).score], [1, 1], 'an ordinary ball, and the gold potted early: one each');
+  const last = golds([1, 2], [3, 5], [6, 7], [4]);
+  assert.deepStrictEqual([last.score, last.done, runStars(GOLD, last)], [11, 'pass', 7], 'the gold alone, potted last: five, eleven in all');
+  const early = golds([4], [1, 2, 3], [5, 6, 7]);
+  assert.deepStrictEqual([early.score, early.done, runStars(GOLD, early)], [7, 'pass', 3], 'the gold early: the pass with a life left, no third star');
+  assert.strictEqual(golds([1, 2, 3], [5, 6], [7, 4]).score, 7, 'the gold with the last other ball on one shot: not last, one');
+});
+
+test('Golden Ball: a miss or a foul costs a life, a foul\'s pots score nothing; lives stop at none', () => {
+  const miss = golds([]);
+  assert.deepStrictEqual([miss.lives, miss.score], [2, 0], 'a miss: a life');
+  const scratch = step(GOLD, start(GOLD, 1), shot([{ id: 1, pocket: 0 }, { id: 0, pocket: 1 }]), seven([2, 3, 4, 5, 6, 7]));
+  assert.deepStrictEqual([scratch.lives, scratch.score], [2, 0], 'a scratch: a life, its pot nothing');
+  const out = golds([], [], []);
+  assert.deepStrictEqual([out.lives, out.done], [0, 'fail'], 'three misses: none left, a fail');
+  assert.strictEqual(step(GOLD, { ...start(GOLD, 1), lives: 1 }, pot(), seven([1, 2, 3, 4, 5, 6, 7])).lives, 0, 'never under none');
+  assert.deepStrictEqual(golds([1], [], [4]), golds([1], [], [4]), 'the same seed and shots: the same run');
+});

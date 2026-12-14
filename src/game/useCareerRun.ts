@@ -10,7 +10,7 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, end, fewer, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step, worth } from '../career/run';
+import { bank, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -76,6 +76,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
       const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
       const cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // the lives the shot cost (none past the last)
       const into = rec.pots.flatMap(p => (p.id ? [p.pocket] : [])), shut = into.some(k => was.marks.some(m => m.t === 'pocket' && m.closed && m.pocket === k)); // Six for Six
+      const goldIn = rec.pots.some(p => golden(was.marks).includes(p.id)), objs = rec.pots.filter(p => p.id).length; // Golden Ball
       const hz = greys(was.marks, rec); // Hazard Balls: the words come from the record, as the cost the lives left can cut short
       const words: Partial<Record<typeof play.rule, string>> = {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
@@ -84,6 +85,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.',
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
         high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
+        gold: !got ? [lost, goldIn && 'The gold went in on the foul: no score.'].filter(Boolean).join(' ') : !goldIn ? `+${got}` : got > objs ? `The gold went last: +${got}!` : `+${got}. The gold went early: it scores one.`, // got > the balls: the gold's five
         hazard: [got && `+${got}`, hz.in ? `${hz.in > 1 ? `${hz.in} grey balls` : 'A grey ball'} went in: ${lives(cost)} lost.${hand ? ' Ball in hand.' : ''}` : hz.touch && !hand ? `${got ? 'The' : 'No pot, and the'} cue ball touched a grey ball: a life lost.` : lost].filter(Boolean).join(' '),
       };
       setSay(words[play.rule] ?? [got ? `${play.rule === 'lit' && got > rec.pots.length ? 'Triple! ' : was.double ? 'Doubled! ' : ''}+${got}` : lost, // Lit Pocket, Hot Felt
