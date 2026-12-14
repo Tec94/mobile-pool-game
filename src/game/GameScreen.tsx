@@ -761,7 +761,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Paused</Text>
             {!L && (long || tour) && (
               <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>
-                {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), long && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\nRace to ${races[0] === races[1] ? races[0] : races.join(' – ')}`].filter(Boolean).join('\n')}
+                {[tour && (stg ? `${stg.kind} · ${stg.name}` : `${tour.round} · pays ×${tour.stakes}`), long && `${names[0]} – ${names[1]}\n${score.current[0]} – ${score.current[1]}\n${ruleSheet?.racks && score.current[0] >= races[0] ? `Rack ${score.current[0] + score.current[1] + 1} of ${ruleSheet.racks}: the sweep` : `Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`}`].filter(Boolean).join('\n')}
               </Text>
             )}
             <Act paint={CREAM} label="Resume" onPress={() => { setPaused(false); setSure(false); }} />
