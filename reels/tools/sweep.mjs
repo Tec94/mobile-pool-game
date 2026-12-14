@@ -53,6 +53,7 @@ export function run(B0, ids, shot, cue = HOUSE, dt = 0) {
 const made = (r, tg) => r.pots.some((p) => p.ball === tg.ball && (tg.pocket === undefined || p.pocket === tg.pocket)) && !r.scratch && (tg.first === undefined ? r.first === tg.ball : r.first === tg.first);
 const range = (s, d) => { if (!s) return d; const [a, b, st] = s.split(':').map(Number); const o = []; for (let v = a; v <= b + 1e-9; v += st) o.push(+v.toFixed(6)); return o; };
 const r3 = (v) => Math.round(v * 1000) / 1000;
+const r4 = (v) => Math.round(v * 10000) / 10000;   // paths: 0.1 mm (1 mm is a 0.6 px step at hires, which take.judder() reads as uneven steps)
 const tierOf = (name) => { const t = SA.TIERS.find((t) => t.name.toLowerCase() === String(name).toLowerCase()); assert(t, `tier ${name}: one of ${SA.TIERS.map((t) => t.name).join(', ')}`); return t; };
 // the tier's strike noise on a chosen shot, as aim.ts aiShot applies it (aimSd for a direct pot, speedErr %, tipErr radii)
 export function noisy(shot, tier, rnd, type = 'direct') {
@@ -88,7 +89,7 @@ export function paths(spec, o) {
   const tk = o.take && JSON.parse(readFileSync(o.take, 'utf8')), v = tk?.mapping.view, s0 = tk?.ev.find((e) => e.t === 'strike')?.s ?? 0;
   const d = 3 * (v?.k ?? 1), cx = v?.cx ?? 0, cy = v?.cy ?? 0, px = v && ((x, y) => v.land ? [d * (v.ox + x * v.s) - cx, d * (v.oy + (P.W - y) * v.s) - cy] : [d * (v.ox + (P.W - y) * v.s) - cx, d * (v.oy + (P.L - x) * v.s) - cy]);
   if (px) for (const pts of r.paths) for (const q of pts) q.push(...px(q[1], q[2]).map(Math.round), r3(s0 + q[0]));
-  return { fields: px ? 't, x, y, px, py, src_t' : 't, x, y',  shot: { ...sh, aimDeg: r3(sh.ang / D) }, ids, paths: Object.fromEntries(ids.map((id, k) => [id, r.paths[k].map((p) => p.map(r3))])), pots: r.pots, first: r.first, scratch: r.scratch, final: Object.fromEntries(ids.map((id, k) => [id, r.balls[k].on ? [r3(r.balls[k].x), r3(r.balls[k].y)] : null])) };
+  return { fields: px ? 't, x, y, px, py, src_t' : 't, x, y',  shot: { ...sh, aimDeg: r3(sh.ang / D) }, ids, paths: Object.fromEntries(ids.map((id, k) => [id, r.paths[k].map((p) => p.map(r4))])), pots: r.pots, first: r.first, scratch: r.scratch, final: Object.fromEntries(ids.map((id, k) => [id, r.balls[k].on ? [r4(r.balls[k].x), r4(r.balls[k].y)] : null])) };
 }
 // force a ball order: each shot the tier may only pot the next ball (aiShot ok filter); a run clears when every ball in
 // order drops with no scratch and no ball out of turn first. shortcut: other balls potted on the way stay down (no spot).
