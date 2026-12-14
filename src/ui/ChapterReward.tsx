@@ -5,11 +5,17 @@
 // its drops stay under it as tiles.
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { unlock } from '../account/device';
+import { locked } from '../account/unlock';
+import { chapterStars, gateStars, idOf } from '../career/progress';
+import { stage } from '../career/stages';
 import { newCues, openCase, profile, stash } from '../progress';
 import { CAREER, CASES } from '../progress/economy';
 import type { Drop } from '../progress/loot';
 import type { State } from '../rules/rules';
+import { starCount } from '../scenarios/scenarios';
 import { C, CREAM, FONT } from '../theme';
+import { Star } from './CareerMarks';
 import { ChestOpen } from './loot/ChestOpen';
 import { DropsRow } from './loot/DropTile';
 import { Act, Results } from './MatchHud';
@@ -26,7 +32,7 @@ export function ChapterReward({ c, drops, rules, done }: { c: number; drops: Dro
   const [wallet, setWallet] = useState<{ coins: number; diamonds: number } | null>(null); // the balances before the case: its reveal plays while set
   const open = () => { const was = { coins: profile().coins, diamonds: stash().diamonds }, o = openCase('tour'); at.current = Date.now(); setGot(o ? newCues(o.drops) : null); if (o) setWallet(was); };
   return <>
-    <Results rules={{ ...rules, note: '' }} bare kind={`Chapter ${c + 1} complete`} title={ch.name} gold names={[]} drops={reward}>
+    <Results rules={{ ...rules, note: '' }} bare kind={`Chapter ${c + 1} complete`} title={ch.name} gold names={[]} drops={reward} onSlab={<Summary c={c} />} foot={nextLine(c)}>
       <Txt style={styles.head}>{CASES.tour.name}</Txt>
       {got === undefined ? null : got ? <DropsRow drops={got} size={68} /> : <Txt style={styles.row}>It could not be opened now. It waits for you in the Shop.</Txt>}
       <View style={styles.acts}>
@@ -37,7 +43,43 @@ export function ChapterReward({ c, drops, rules, done }: { c: number; drops: Dro
   </>;
 }
 
+// The slab's foot: what the next chapter needs (stars, or the full game).
+function nextLine(c: number) {
+  const nx = CAREER.chapters[c + 1], need = nx ? Math.max(0, nx.gate - gateStars(stash().career, c + 1)) : 0;
+  return !nx ? 'Career complete' : locked({ chapter: c + 1 }, unlock.full()) ? `Next: ${nx.name}, in the full game` : need ? `Next: ${nx.name}, ${need} more stars` : `Next: ${nx.name}, open now`;
+}
+// The chapter on the slab, as a stage's result shows its score: its stars of all, each stage's stars and the boss beaten.
+function Summary({ c }: { c: number }) {
+  const k = stash().career, ids = CAREER.chapters[c].stages.map((_, n) => idOf(c, n)), got = chapterStars(k, c), boss = stage(ids[ids.length - 1])?.name;
+  return (
+    <View style={styles.sum}>
+      <View style={styles.total} accessible accessibilityRole="text" accessibilityLabel={`${got} of ${3 * ids.length} stars`}>
+        <Star size={30} color={C.ink} />
+        <Txt maxFontSizeMultiplier={1} style={styles.big}>{got}<Txt style={styles.of}>{` / ${3 * ids.length} stars`}</Txt></Txt>
+      </View>
+      <View style={styles.strip} accessible accessibilityRole="text" accessibilityLabel={ids.map((id, n) => `Stage ${n + 1}: ${starCount(k.stars[id])}`).join(', ')}>
+        {ids.map((id, n) => <View key={id} style={styles.cell}>
+          <Txt maxFontSizeMultiplier={1} style={styles.num}>{n + 1}</Txt>
+          <View style={styles.pips}>{[0, 1, 2].map(i => <View key={i} style={[styles.pip, i < starCount(k.stars[id]) && styles.on]} />)}</View>
+        </View>)}
+      </View>
+      {!!boss && <Txt style={styles.line}>{`${boss} beaten`}</Txt>}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  sum: { marginTop: 10, gap: 8 },
+  total: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  big: { fontFamily: FONT.display, fontSize: 40, lineHeight: 44, color: C.ink, ...TYPE.num },
+  of: { fontFamily: FONT.bold, fontSize: 16 },
+  strip: { flexDirection: 'row', gap: 3 },
+  cell: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 4, borderRadius: 3, backgroundColor: '#16191A1A' },
+  num: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 12, color: C.ink, ...TYPE.num },
+  pips: { gap: 2 },
+  pip: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#16191A33' },
+  on: { backgroundColor: C.ink },
+  line: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.ink },
   head: { ...TYPE.small, opacity: 0.7, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 4 },
   row: { color: C.chalk, fontFamily: FONT.semi, fontSize: 14, lineHeight: 19 },
   acts: { flexDirection: 'row', gap: 8, marginTop: 4 },
