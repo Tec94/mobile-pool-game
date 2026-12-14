@@ -5,7 +5,7 @@ import { FREE_TIERS } from '../account/unlock.ts';
 import { aiParams } from '../ai/shot-ai.ts';
 import { styled } from '../ai/styles.ts';
 import { CAREER } from '../progress/economy.ts';
-import { place } from './progress.ts';
+import { place, tried } from './progress.ts';
 import { stage, STAGES } from './stages.ts';
 import { TELLS } from './tells.ts';
 
@@ -23,7 +23,8 @@ test('every defined stage is a stage of the economy, of the same type, under an 
 test('chapter 1 holds no 9-ball and no rating above the free tier', () => {
   const garage = STAGES.filter(s => place(s.id).c === 0);
   assert.ok(garage.length >= 2, 'chapter 1 has its two plain matches');
-  for (const s of garage) {
+  for (const s of garage) assert.ok(stage(s.id).rating <= CAREER.freeTopRating && stage(s.id).rating <= FREE_TIERS, `${s.id}: rated ${stage(s.id).rating}, over the free tier`);
+  for (const s of garage.filter(s => s.play.kind === 'match')) {
     assert.strictEqual(s.play.game, 8, `${s.id}: 8-ball`);
     assert.strictEqual(s.play.callAll, false, `${s.id}: calls the 8 only, as a new player's first match does`);
     if (s.type === 'match') assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
@@ -50,11 +51,25 @@ test('Getting Weight: Cole, a gun, at three spots of race and break only', () =>
 
 test('a scouting card is true of its opponent: the tell is its style\'s, and its dials hold at the stage\'s own rating', () => {
   const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' ? t.bankAim ?? 1 : t[k]);
-  for (const s of STAGES) {
+  for (const s of STAGES.filter(s => s.play.kind === 'match')) {
     const f = s.play.foe, tell = TELLS[f.tell], r = stage(s.id).rating;
     assert.ok(tell, `${s.id}: no tell ${f.tell}`); assert.strictEqual(f.tell, f.style ?? 'plain', `${s.id}: the card's tell is the opponent's style`);
     assert.ok(f.name && f.say.length > 8 && f.say.length <= 40, `${s.id}: a name and what to do`);
     const plain = aiParams(r, () => 0.5), own = styled(plain, f.style);
     for (const [dial, way] of tell.why) assert.strictEqual(Math.sign(num(own, dial) - num(plain, dial)), way, `${s.id}: ${f.name}'s ${dial} at ${r}`);
   }
+});
+
+test('Lit Pocket: six balls, three lives, three targets that climb; its try pays the stage\'s try pay and its first clear the generated reward', () => {
+  const lp = stage('garage-4'), data = CAREER.chapters[0].stages[3];
+  assert.deepStrictEqual([lp.type, lp.name, lp.play.kind, lp.play.table.rack, lp.play.lives, lp.play.targets], ['arcade', 'Lit Pocket', 'run', 6, 3, [12, 12, 15]]);
+  for (const s of STAGES.filter(s => s.play.kind === 'run')) {
+    const t = s.play.targets, st = stage(s.id);
+    assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
+    assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
+  }
+  const NONE = { stars: {}, fails: {}, out: [] }, a = tried(NONE, 'garage-4', 7, data.tryPay.pass);
+  assert.deepStrictEqual([a.pay, a.drops], [data.tryPay.pass, [{ kind: 'diamonds', n: 3 * CAREER.star }, { kind: 'coins', n: 100 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'diamonds', n: 5 }]], 'three stars at once: their diamonds, then 100 coins, a Soft Case and 5 diamonds');
+  const b = tried(NONE, 'garage-4', 0, data.tryPay.fail);
+  assert.deepStrictEqual([b.pay, b.drops, b.career.fails], [data.tryPay.fail, [], { 'garage-4': 1 }], 'a failed try: the fail pay, nothing dropped, and one more fail');
 });

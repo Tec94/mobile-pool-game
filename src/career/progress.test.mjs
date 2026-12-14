@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { chapterOpen, chapterStars, dropWords, gateStars, idOf, matchStars, next, payable, payLines, picked, place, stageOpen, stageResult, theirsLeft, tried, tryNotes, wallOf } from './progress.ts';
+import { chapterOpen, chapterStars, dropWords, gateStars, idOf, leftTry, matchStars, next, payable, payLines, picked, place, runLeft, stageOpen, stageResult, theirsLeft, tried, tryNotes, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -155,6 +155,23 @@ test('a saved Getting Weight match is picked up at its own spot: each side under
   const w = stage('garage-7'), at = (score, spot) => ({ id: 'garage-7', score, table: {}, ...(spot !== undefined && { spot }) });
   assert.deepStrictEqual([picked(at([0, 1], 0), w)?.spot, picked(at([0, 1], 1), w), picked(at([0, 1], 2), w)], [0, null, null], 'the full spot: Cole needs two racks; half and even: one');
   assert.deepStrictEqual([picked(at([0, 1]), w)?.score, picked(at([1, 0], 0), w)], [[0, 1], null], 'a save with no spot is the full spot; the player needs one rack');
+});
+
+test('a run\'s try left after a shot (a relaunch, or Career from the pause card) is found, so it ends where it was saved', () => {
+  const run = shots => ({ id: 'garage-4', score: [0, 0], table: { seed: 7, shots } });
+  assert.deepStrictEqual([runLeft(run(1), 'garage-4'), runLeft(run(5), 'garage-4')], [true, true], 'one shot played or more: the try was left');
+  assert.deepStrictEqual([runLeft(run(0), 'garage-4'), runLeft({ id: 'garage-4', score: [0, 0], table: { seed: 7 } }, 'garage-4')], [false, false], 'no shot played: nothing to count');
+  assert.deepStrictEqual([runLeft(run(1), 'garage-9'), runLeft(undefined, 'garage-4')], [false, false], 'another stage\'s, or none saved');
+  assert.strictEqual(runLeft({ id: 'garage-1', score: [0, 0], table: { v: 1, B: [] } }, 'garage-1'), false, 'a match in play is picked up, not counted');
+});
+
+test('a left run ends where its last strike saved it: a pass at the target with the stars it held, else a fail', () => {
+  const play = stage('garage-4').play, [t1, t2, t3] = play.targets, at = (score, lives) => leftTry(play, { id: 'garage-4', score: [0, 0], table: { seed: 7, shots: 3, score, lives } });
+  assert.deepStrictEqual(at(t1 - 1, play.lives), { bits: 0, pass: false }, 'short of the target: a fail');
+  assert.deepStrictEqual(at(t1, 0), { bits: 1, pass: true }, 'at the target with no life left: the pass alone');
+  assert.deepStrictEqual(at(t2, 1), { bits: 1 | 2 | (t2 >= t3 && play.lives === 1 ? 4 : 0), pass: true }, 'the second target with a life left');
+  assert.deepStrictEqual(at(t3, play.lives), { bits: 7, pass: true }, 'the top target, no life lost: three stars');
+  assert.deepStrictEqual(leftTry(play, { id: 'garage-4', score: [0, 0], table: { seed: 7, shots: 3 } }), { bits: 0, pass: false }, 'a save with no score: a fail');
 });
 
 test('a stage is behind the unlock when its chapter is not in the free slice', () => {

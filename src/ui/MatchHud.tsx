@@ -176,7 +176,7 @@ function Banner({ rules, push, calm, wait, tag, free, fill, style }: { rules: St
 // sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
-export function Results({ rules, title, kind = 'Pass and play', gold, score, names, foot, pay, level, drops, onSlab, children }: { rules: State; title: string; kind?: string; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; onSlab?: ReactNode; children: ReactNode }) {
+export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, names, foot, pay, level, drops, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; onSlab?: ReactNode; children: ReactNode }) {
   const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
@@ -230,7 +230,7 @@ export function Results({ rules, title, kind = 'Pass and play', gold, score, nam
           <View style={land ? [styles.wide, { width: band }] : [styles.mosaic, { width: Math.min(361, width - 32) }]}>
             <Animated.View style={[land && { width: band >= 700 ? 280 : 240 }, slab]}>
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
-                <Txt style={[TYPE.small, { color: ink }]}>{kind} · {rules.game}-ball</Txt>
+                <Txt style={[TYPE.small, { color: ink }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
                 <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
                 {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{rules.note}</Txt>}
                 {onSlab}
