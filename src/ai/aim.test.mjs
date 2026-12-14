@@ -188,3 +188,20 @@ const potted = ({ sim, ids, pick }) => sim.potted.includes(ids.indexOf(pick.ball
   }
   ok('bank shots: the engine search keeps to a bank off a lit cushion');
 }
+{ // Dead stop (a boss's dial, Dez's Plumb): on a straight shot the rollouts strike with the dead flag, so the cue ball's
+  // rest they plan from is where the engine stops it. Straight-in pots to a corner pocket from a few distances; the rest
+  // the search predicted against the noise-free shot struck on the engine with the Plumb's stop.
+  const DEAD = { ...CUE, dead: true }, tier = { ...TIERS[5], depth: 0, types: ['direct'], dead: true };
+  let straight = 0;
+  for (const [d, e] of [[0.3, 0.25], [0.5, 0.2], [0.35, 0.1], [0.6, 0.15]]) {
+    const u = Math.SQRT1_2, ox = 0.3 + e, oy = 0.3 + e, B = [mk(ox + d * u, oy + d * u), mk(ox, oy), mk(1.9, 0.9)], ids = [0, 1, 9]; // the 1 on the line to pocket 0, a stripe far off
+    const r = aiShot(B.map(b => ({ ...b })), ids, SOLIDS, STRIPES, tier, rng(7));
+    assert.equal(r.pick.type, 'direct', `a ${d} m straight pot is played`);
+    const sim = simulate(B, r.aim, DEAD), c = sim.balls[0], gx = ox + 2 * P.R * u, gy = oy + 2 * P.R * u;
+    if (Math.hypot(c.x - gx, c.y - gy) > 0.01) continue; // the refined shot was not within the Plumb's 3 degrees: no stop to predict
+    straight++;
+    assert(r.rest && Math.hypot(r.rest.x - c.x, r.rest.y - c.y) < 1e-6, `${d} m: the rollout's rest ${r.rest && [r.rest.x, r.rest.y].map(v => v.toFixed(4))} is the engine's ${[c.x, c.y].map(v => v.toFixed(4))}`);
+  }
+  assert(straight >= 3, `the dead stop played on ${straight} of 4 straight pots`);
+  ok('dead stop: the rollouts predict the cue ball\'s rest as the engine plays the Plumb\'s stop');
+}

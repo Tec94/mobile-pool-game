@@ -28,7 +28,8 @@ export interface Tier { name: string; sigma: number; types: ShotType[]; flair: n
   // bankAim = aim error on a bank or kick times this; bankTip = the side tip error on a bank or kick times this (a boss's
   // dial, career/boss.ts: at a low rating the tip's squirt is the whole of a bank's aim error, aim.ts aimSd)
   // over = a speed factor on the strike, past the cue's full power, on the break and on a shot planned at full power (a boss's overdrive)
-  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number;
+  // dead = the cue ball stops dead on a straight first hit, as the Plumb's (a boss's dial): the rollouts strike with it (aim.ts stickOf)
+  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean;
   // trick hooks, only on the Chinese Masters: tricks = most cushions of a bank or kick, and on: jumps, escapes, double pots and
   // the engine check of every pot (aim.ts verify); show = how much more a checked trick shot is worth; think = ms deadline (aim.ts THINK; a tier with tricks: the hard stop past its ROLLOUTS)
   tricks?: number; show?: number; think?: number;
