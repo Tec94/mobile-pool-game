@@ -79,8 +79,9 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
 }
 
 // The body of a screen with a panel: choices on the left (scrolling), the panel on the right. Portrait: the panel under them.
-// at = the offset to open scrolled to (Infinity = the end); onRoom = told the height the choices have, at each change.
-export function Split({ children, panel, at, wide, onRoom }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean; onRoom?: (h: number) => void }) {
+// at = the offset to open scrolled to (Infinity = the end); onRoom = told the height the choices have, at each change;
+// tall = in portrait the panel may take more than its 60%, the height it needs (the choices scroll in what is left).
+export function Split({ children, panel, at, wide, onRoom, tall }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean; onRoom?: (h: number) => void; tall?: boolean }) {
   const { land, side, pad } = useFrame(), w = usePanel(wide), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land);
   if (seen.current !== land) { seen.current = land; dragged.current = false; } // a turn of the phone lays the screen out anew
   // again on each size or layout change (the More strip shrinks the box after the first try), until the player touches the screen
@@ -89,7 +90,7 @@ export function Split({ children, panel, at, wide, onRoom }: { children: ReactNo
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
       <Scroll scrollRef={scroll} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
-      <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
+      <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: tall ? '100%' : '60%' }]}>{panel}</View>
     </View>
   );
 }
@@ -137,15 +138,16 @@ export function Gap({ gap }: { gap: number }) { return <View style={{ height: us
 // what else it holds (scrolls when tall), and the screen's one button at its foot. A landscape panel with a picture takes
 // its content's height, a Gap above the picture and one under what follows it, centred in its column; one without fills it.
 // foot = what must always show above the button (it never scrolls away); wide = it stands in a wide Split. cta = the button, or keys side by side (the first narrower: Use beside Level up).
+// onRoom = told the height the middle has, at each change (Scroll's onRoom), for a screen that fits its middle in it.
 const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
-export function Panel({ head, picture, always, wide, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; wide?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action | Action[] }) {
+export function Panel({ head, picture, always, wide, children, foot, cta, onRoom }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; wide?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action | Action[]; onRoom?: (h: number) => void }) {
   const { land, height, pad } = useFrame(), w = usePanel(wide) - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
   return (
     <Slab paint={DARK} style={land && !pic ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>
       {pic && <Gap gap={8} />}
       {pic && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
-      {(children || !pic) && <Scroll bg={DARK[0]} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
+      {(children || !pic) && <Scroll bg={DARK[0]} onRoom={onRoom} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
       {pic && <Gap gap={8} />}
       {foot}
       {Array.isArray(cta) ? <View style={styles.keys}>{cta.map((a, i) => <View key={a.label} style={{ flex: i ? 1.6 : 1 }}><Cta {...a} /></View>)}</View> : <Cta {...cta} />}

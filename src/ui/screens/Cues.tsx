@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
 import { cueStash, keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
@@ -22,7 +22,9 @@ const n = (v: number) => v.toLocaleString('en-US');
 
 // The cue rack: each cue in its rarity slot (loot/RaritySlot.tsx), with its level and pieces, or its pieces to unlock. The
 // panel shows the chosen cue: its rarity, trick, stats as blocks against the top of 10 (the points of its levels in chalk),
-// its level and pieces, its play meter, its next level's gain, its trick milestones (earned or to come), and its keys. The trick text has the numbers of its level. Advanced swaps the trick text for the real numbers and fine print; upgrading never hides behind it.
+// its level and pieces, its play meter (owned, under level 10), its next level's gain, in portrait its trick milestones
+// where room is left, and its keys. The trick text has the numbers of its level and shows whole: the panel never scrolls,
+// it gives up its lesser parts where it is short (gives, below). Advanced swaps the trick text for the real numbers and fine print; upgrading never hides behind it.
 // shortcut: pass and play stays on House Cue stats, so the pick only counts once a mode with own cues lands.
 export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const [p, setP] = useState(profile), [s, setS] = useState(cueStash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
@@ -41,7 +43,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   // The keys, in order of need: Use (owned, not in use) beside Level up; Unlock once it has the pieces; Buy; else the
   // unlock, off, with what is missing. An off key's sub line names it. A waiting stash (progress.ts boot) holds level-ups
   // and unlocks off until the cloud save meets it.
-  const k = cueKey(p, s, id), why = k.wait ? 'Syncing your cues' : k.short.pieces ? `${n(k.short.pieces)} more piece${k.short.pieces > 1 ? 's' : ''}` : `${n(k.short.coins)} more coins`;
+  const k = cueKey(p, s, id), why = k.wait ? 'Syncing your cues' : k.short.pieces ? `${n(k.short.pieces)} more piece${k.short.pieces > 1 ? 's' : ''}` : `${n(k.short.coins)} more coin${k.short.coins > 1 ? 's' : ''}`;
   const wild = k.wild ? `, using ${k.wild} wild piece${k.wild > 1 ? 's' : ''}` : '', wilds = k.wild ? ` · ${k.wild} wild` : '';
   const off = (label: string): Action => ({ label, sub: why, name: `${label} ${c.name}: ${why}`, off: true, onPress: () => {} }); // a forced tap takes nothing
   const level: Action = k.up ? { label: 'Level up', sub: `${n(k.coins)}${wilds}`, coin: true, name: `Level up ${c.name} for ${k.need} pieces and ${k.coins} coins${wild}`, quiet: true, onPress: () => both(levelUpCue(id)) } : off('Level up');
@@ -52,57 +54,74 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
     : off('Unlock');
   const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id, true), R = c.rarity;
+  // A grid row: RaritySlot's art + 54 + 18 for its steps, and the grid's rowGap. The grid's 8 pt paddingTop stays over the row opened to, as over the first.
   const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16)), rowH = slotArt(cw).h + 54 + 18 + 13;
   // The play meter: the cue XP toward its next piece (levels.ts playPieces). The next level's gain, worded from its step.
   const per = MIGRATION.xpPerPiece[R], xp = s.meter[id] ?? 0, step = owned && !k.top ? CUE_LEVELS[id].levels[lv - 1] : undefined;
   const gain = !step ? '' : step.type === 'stat' ? `${cap(step.stat)} +${step.value}` : step.type === 'trick' ? levelText(id, step.text) : `+${step.value}% ${step.type === 'xp' ? 'XP' : 'coins'}`;
   // The trick milestones, in portrait only and where no route or next level line takes their room; never on the Advanced
   // face (its text needs the room).
-  const shown = adv || land || rest.length || step ? [] : tricksOf(id, lv);
-  const lines = land ? (height < 390 ? 2 : 4) : undefined; // the trick text in landscape: the lines its room holds at 667 x 375 and 852 x 393 (its name has it whole)
+  const miles = adv || land || rest.length || step ? [] : tricksOf(id, lv);
+  // What the panel gives up, in this order, while its middle (the trick text) has less room than it needs: the picture,
+  // the milestones, the play meter (owned, under level 10: its pieces turn to coins at 10), the stats and lines pack
+  // closer, then in portrait the panel takes the room it needs from the grid (which scrolls). Landscape cannot grow, so
+  // last there: the sync line where the off key's sub line says it too, the rarity, family and wild row, then the move's
+  // notice (said on the roomier cues this visit). The keys, trick, stats, level, gain and Not saved lines always stay.
+  // cut = how many are gone; one more at each measure that comes up short, back to none for each cue, face, size or state.
+  const synced = s.wait && (owned || !k.short.pieces); // the sync line; the off Level up or Unlock key says it too under level 10
+  const gives = [!land && height >= 700 && 'pic', miles.length > 0 && 'miles', owned && !k.top && 'meter', 'tight', !land && 'tall',
+    synced && !k.top && 'sync', 'head2', said && 'notice'].filter(Boolean);
+  const sig = `${id} ${owned} ${adv} ${width} ${height} ${unsaved} ${lv} ${s.wait}`, [fit, setFit] = useState({ sig, cut: 0 }), cut = fit.sig === sig ? fit.cut : 0;
+  const m = useRef({ room: 0, text: 0 }), check = () => { if (m.current.text > m.current.room + 1 && cut < gives.length) setFit({ sig, cut: cut + 1 }); };
+  const gone = (g: string) => { const i = gives.indexOf(g); return i >= 0 && i < cut; }, on = (g: string) => gives.includes(g) && !gone(g), tight = gone('tight');
+  // and two frames after each cut: a middle squeezed to 0 stays at 0 while the cut is not yet enough, so no new measure comes
+  useEffect(() => { let f = requestAnimationFrame(() => { f = requestAnimationFrame(check); }); return () => cancelAnimationFrame(f); }, [sig, cut]);
   return (
     <Shell settings={() => go('settings')}>{/* a tab (TabNav.tsx): the strip every tab has */}
-      <Split wide at={Math.floor(up / cols) * rowH} panel={
+      <Split wide tall={gone('tall')} at={Math.floor(up / cols) * rowH} panel={
         <Panel key={id} head={<View style={{ flex: 1, gap: 2 }}>
           <View style={styles.line}>
-            <Txt numberOfLines={1} style={styles.head}>{c.name}</Txt>
+            <Txt numberOfLines={1} accessibilityRole="header" style={styles.head}>{c.name}</Txt>
             <View style={{ flex: 1 }} />
             <Pressable onPress={() => setAdv(!adv)} accessibilityRole="switch" accessibilityState={{ checked: adv }} accessibilityLabel="Advanced stats" hitSlop={10}
               style={[styles.adv, adv && styles.advOn]}>
               <Txt style={[styles.advText, adv && { color: C.ink }]}>Advanced</Txt>
             </Pressable>
           </View>
-          <View style={styles.line}>
-            <Txt numberOfLines={1} style={[TYPE.small, styles.family]}>{`${RARITY[R].name} · ${family}`}</Txt>
+          {!gone('head2') && <View style={styles.line}>
+            {/* the family gives way, never the rarity */}
+            <Txt style={[TYPE.small, styles.family, { flexShrink: 0 }]}>{RARITY[R].name}</Txt>
+            <Txt numberOfLines={1} style={[TYPE.small, styles.family, { marginLeft: -3 }]}>{`· ${family}`}</Txt>
             <View style={{ flex: 1 }} />
-            <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${w} ${RARITY[r].name}`).join(', ')}`}>
-              {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{`×${w}`}</Txt></View>)}
+            <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
+              {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{`×${n(w)}`}</Txt></View>)}
             </View>
-          </View>
-        </View>} cta={cta}
-          picture={land || height < 700 ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={PIC} whole />}
-          foot={<View style={{ gap: land ? 5 : 7 }}>{/* landscape packs it closer, so the trick line keeps its room at 667 x 375 */}
+          </View>}
+        </View>} cta={cta} onRoom={h => { m.current.room = h; check(); }}
+          picture={!on('pic') ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={PIC} whole />}
+          foot={<View style={{ gap: tight ? 3 : land ? 5 : 7 }}>
             {unsaved && <Txt accessibilityRole="alert" style={[TYPE.small, styles.bold]}>Not saved, so nothing changed.</Txt>}
-            {s.wait && (owned || !k.short.pieces) && <Txt style={[TYPE.small, styles.bold]}>{SYNC}</Txt>}
-            {said && <Txt accessibilityRole="alert" style={[TYPE.small, { color: C.gold }]}>{MIGRATION.notice}</Txt>}
+            {synced && !gone('sync') && <Txt style={[TYPE.small, styles.bold]}>{SYNC}</Txt>}
+            {on('notice') && <Txt accessibilityRole="alert" style={[TYPE.small, { color: C.gold }]}>{MIGRATION.notice}</Txt>}
             {rest.length > 0 && <Txt style={[TYPE.small, styles.bold, { color: C.gold }]}>{rest.join(' · ')}</Txt>}
-            <View style={{ gap: 3 }}>
-              {STATS.map(k => <StatRow key={k} s={k} value={st[k]} tuned={owned ? Math.max(0, st[k] - c[k]) : 0} barW={barW} />)}
+            <View style={{ gap: tight ? 1 : 3 }}>
+              {STATS.map(k => <StatRow key={k} s={k} value={st[k]} tuned={owned ? Math.max(0, st[k] - c[k]) : 0} barW={barW} tight={land || tight} />)}
             </View>
             {(owned || k.have > 0) && <Level owned={owned} level={lv} have={k.have} need={k.top ? undefined : k.need} />}
-            <View style={styles.level} accessible accessibilityLabel={`Play meter: ${per - xp} XP to the next piece`}>
+            {on('meter') && <View style={styles.level} accessible accessibilityLabel={`Play meter: ${per - xp} XP to the next piece`}>
               <View style={styles.meter}><View style={[styles.fill, { transform: [{ scaleX: xp / per }] }]} /></View>
               <Txt style={[TYPE.small, TYPE.num]}>{`${n(per - xp)} XP to next piece`}</Txt>
-            </View>
-            {/* landscape: a sync or not-saved line takes its room */}
-            {!!step && !(land && (s.wait || unsaved)) && <Txt numberOfLines={1} style={TYPE.small}><Txt style={[styles.bold, TYPE.num]}>{`Next, Lv ${lv + 1}: `}</Txt>{gain}</Txt>}
-            {shown.map(m => <Mile key={m.n} m={m} />)}
+            </View>}
+            {!!step && <Txt numberOfLines={1} style={TYPE.small}><Txt style={[styles.bold, TYPE.num]}>{`Next, Lv ${lv + 1}: `}</Txt>{gain}</Txt>}
+            {on('miles') && miles.map(m => <Mile key={m.n} m={m} />)}
           </View>}>
-          {adv ? <Advanced id={id} st={st} lv={lv} quip={c.quip} note={[c.cost, c.note].filter(Boolean).join(' ')} /> : (
-            <Txt style={TYPE.small} numberOfLines={lines} accessibilityLabel={`${c.trick ? `Trick: ${c.trick}. ` : ''}${c.does} ${c.cost}`}>
-              {!!c.trick && <Txt style={styles.bold}>{`${c.trick}. `}</Txt>}{c.does}
-            </Txt>
-          )}
+          <View onLayout={e => { m.current.text = e.nativeEvent.layout.height; check(); }}>
+            {adv ? <Advanced id={id} st={st} lv={lv} quip={c.quip} note={[c.cost, c.note].filter(Boolean).join(' ')} /> : (
+              <Txt style={TYPE.small} accessibilityLabel={`${c.trick ? `Trick: ${c.trick}. ` : ''}${c.does} ${c.cost}`}>
+                {!!c.trick && <Txt style={styles.bold}>{`${c.trick}. `}</Txt>}{c.does}
+              </Txt>
+            )}
+          </View>
         </Panel>}>
         <View style={styles.grid}>
           {rack.map((id, i) => {
@@ -121,10 +140,10 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
 }
 
 // A stat: its name, its blocks (the points of its levels in chalk) and its value.
-function StatRow({ s, value, tuned, barW }: { s: Stat; value: number; tuned: number; barW: number }) {
-  const name = cap(s), { land } = useFrame();
+function StatRow({ s, value, tuned, barW, tight }: { s: Stat; value: number; tuned: number; barW: number; tight: boolean }) {
+  const name = cap(s);
   return (
-    <View style={[styles.stat, land && { minHeight: 17 }]} accessible accessibilityLabel={`${name} ${value} of 10${tuned ? `, ${tuned} from levels` : ''}`}>
+    <View style={[styles.stat, tight && { minHeight: 17 }]} accessible accessibilityLabel={`${name} ${value} of 10${tuned ? `, ${tuned} from levels` : ''}`}>
       <Txt style={[TYPE.body, styles.statName]}>{name}</Txt>
       <Blocks value={value} tuned={tuned} width={barW} />
       <Txt style={[TYPE.body, TYPE.num, styles.bold, { width: 23, textAlign: 'right' }]}>{value}</Txt>
