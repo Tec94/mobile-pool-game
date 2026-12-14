@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, DEESS_DB, TAIL_RISE, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, DEESS_DB, DEESS_SHARE, TAIL_RISE, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -297,12 +297,13 @@ class Mix:
 
 
 def deess(x, db=DEESS_DB):
-    """x with its 7-16 kHz band held to `db` over x's RMS where it plays (5 ms envelope): a hot /s/ took 91% of its energy
-    over 8 kHz to near full scale; the rest of the voice is untouched"""
+    """x with its 7-16 kHz band held to `db` over x's RMS where it plays, in the 5 ms frames where that band holds over
+    DEESS_SHARE of the energy (an /s/): a hot /s/ took 91% of its energy over 8 kHz to near full scale. Other consonants keep their band"""
     on = np.abs(x) > 1e-4
     if not on.any(): return x
-    w = int(0.005 * SR); hf = bp(x, 7000, 16000); e = np.sqrt(box(hf ** 2, w)) + 1e-12
-    return x + hf * (box(np.minimum(1, np.sqrt(np.mean(x[on] ** 2)) * 10 ** (db / 20) / e), w) - 1)
+    w = int(0.005 * SR); hf = bp(x, 7000, 16000); e2 = box(hf ** 2, w); e = np.sqrt(e2) + 1e-12
+    g = np.where(e2 > DEESS_SHARE * box(x ** 2, w), np.minimum(1, np.sqrt(np.mean(x[on] ** 2)) * 10 ** (db / 20) / e), 1)
+    return x + hf * box(g - 1, w)   # smooth the cut, not the gain: box pads with 0, i.e. no cut at the edges
 
 
 def crest(x, db):

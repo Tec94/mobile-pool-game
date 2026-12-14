@@ -261,14 +261,16 @@ def test_click_ducked_by_its_onset_in_a_word(take_dir):
 
 
 def test_deess_holds_a_hot_sibilant_and_leaves_the_rest():
-    """callit-1 d6: the /s/ of "C!" peaked near full scale with 91% of its energy over 8 kHz. The 7-16 kHz band is held to
-    DEESS_DB over the voice's RMS; under 7 kHz nothing changes"""
+    """callit-1 d6: the /s/ of "C!" peaked near full scale with 91% of its energy over 8 kHz. Where the 7-16 kHz band holds
+    most of the energy it is held to DEESS_DB over the voice's RMS; under 7 kHz nothing changes, nor does hiss under a vowel"""
     t = np.arange(SR) / SR; x = 0.1 * np.sin(2 * np.pi * 200 * t) * (1 + np.sin(2 * np.pi * 4 * t)) / 2
     s = S.bp(np.random.default_rng(3).standard_normal(SR), 8000, 12000); x[24000:26400] += 0.8 * s[24000:26400] / np.abs(s).max()
     y = S.deess(x); band = lambda z: np.sqrt(np.mean(S.bp(z, 7000, 16000)[24000:26400] ** 2))
     rms = np.sqrt(np.mean(x[np.abs(x) > 1e-4] ** 2)) * 10 ** (S.DEESS_DB / 20)
     assert band(x) > 2 * rms and band(y) < 1.15 * rms, (band(x), band(y), rms)
-    assert np.allclose(S.bp(y, 0, 6000), S.bp(x, 0, 6000), atol=1e-4)   # gain changes spill < -60 dB
+    assert np.allclose(S.bp(y, 0, 6000), S.bp(x, 0, 6000), atol=2e-4)   # gain changes spill < -60 dB
+    z = 0.5 * np.sin(2 * np.pi * 200 * t); z[24000:26400] += 0.15 * s[24000:26400] / np.abs(s).max()   # hiss under a loud vowel: not an /s/
+    assert np.allclose(S.deess(z), z)
 
 
 def test_vo_line_gain_db_trims_one_line(take_dir):
