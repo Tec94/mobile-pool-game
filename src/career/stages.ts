@@ -77,7 +77,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 6 }, rule: 'six', marks: [], targets: [12, 11, 8] } },
   // Golden Ball: seven balls laid by the seed, the 1 gold (so no other yellow ball reads as gold), three lives; a miss
   // costs a life, as Lit Pocket's. Targets are first values: every ball potted (7) passes, the gold last (6 + 5) is 11.
-  { id: 'club-8', type: 'arcade', name: 'Golden Ball', line: 'The gold ball scores five, but only last. A miss: lose a life.', goals: ['Reach 7', '7 and a life left', '11, no life lost'],
+  { id: 'club-8', type: 'arcade', name: 'Golden Ball', line: 'The gold scores 5, but only last. Miss or scratch: lose a life.', goals: ['Reach 7', '7 and a life left', '11, no life lost'],
     play: { kind: 'run', table: { rack: 7 }, rule: 'gold', lives: 3, marks: [{ t: 'ball', id: 1, tone: 'gold' }], targets: [7, 7, 11] } },
   // Chapter 4 (#325): Bank the Run: fifteen balls laid by the seed, three misses (lives). Targets are first values: a run
   // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.

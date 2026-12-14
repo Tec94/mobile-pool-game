@@ -190,7 +190,7 @@ test('Hazard Balls: chapter 4\'s arcade, three lives, its hazards grey balls of 
 test('Hot Felt, Hazard Balls and Golden Ball: the line says that a miss costs a life, and fits the card and the banner', () => {
   for (const id of ['bar-8', 'hall-8', 'club-8']) {
     const { line } = stage(id);
-    assert.ok(/a miss: lose a life/i.test(line), `${id}: the line names the miss rule (run.ts step)`);
+    assert.ok(/miss(?: or scratch)?: lose a life/i.test(line), `${id}: the line names the miss rule (run.ts step)`);
     assert.ok(line.length <= 64, `${id}: the line fits the stage panel's four lines at 667x375 (QA 325 qa2: 79 and 85 were cut) (${line.length})`);
   }
 });
