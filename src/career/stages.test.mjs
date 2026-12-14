@@ -159,7 +159,7 @@ test('The Ghost: chapter 2\'s solo, two tight racks of four to break, its rack s
   assert.ok(st.line.includes('Run the four') && st.line.includes('Two racks'), 'the line names the rack size and count');
 });
 
-test('the run stages of chapters 2 and 4 open to no player yet: each stage 1 before them is not built (#330, #331)', () => {
+test('the run stages of chapters 2 to 5 open to no player yet: each stage 1 before them is not built (#330, #331)', () => {
   const all = { stars: Object.fromEntries(STAGES.filter(s => place(s.id).c === 0).map(s => [s.id, 7])), fails: {}, out: [] };
   for (const s of STAGES.filter(s => place(s.id).c > 0)) {
     const { c, n } = place(s.id);
