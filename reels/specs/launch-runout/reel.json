@@ -1,0 +1,19 @@
+{
+ "kit": 1, "stem": "launch-runout", "template": "runout", "app_commit": "1fa506e",
+ "notes": "The launch reel (Dec 2026) as a runout spec. Takes: reels/work/launch-runout/takes (t1-t5, the 33.33 ms captures; run kit lag on each). Chain recipe: chain.json. kit beats finds no stable grid in tips-bounce_4 (112.218 BPM, drift 42 ms), so beat_locked is false; the pots still sit on onsets (QA 6).",
+ "params": {
+  "shots": [
+   {"take": "t1", "ball": 1, "type": "stop", "name": "Stop shot."},
+   {"take": "t2", "ball": 2, "type": "position", "name": "Position.", "cut": "rest+2f", "cut_type": "match"},
+   {"take": "t3", "ball": 4, "type": "bank", "name": "Bank.", "cut": "rest+2f"},
+   {"take": "t4", "ball": 6, "type": "jump", "blocker": 11, "name": "Jump shot."},
+   {"take": "t5", "ball": 8, "type": "stop", "name": "That's a runout.",
+    "frame": {"pts": [{"ball": 0}, [528.9, 853.8]], "shift": [0, -115]},
+    "follow": {"at": "strike+3f", "pts": [{"ball": 8}, {"pocket": 2}, {"ev": "bb:0"}]}}
+  ],
+  "pots": [2.5, 6.5, 11, 14, 18],
+  "deal": true,
+  "music": {"file": "tips-bounce_4.mp3", "bpm": 112.345, "in": 8.591, "beat_locked": false},
+  "cover_hook": "5 balls. 1 turn."
+ }
+}
