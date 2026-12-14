@@ -362,7 +362,7 @@ def aim_dwells(tk):
 
 
 def c15(c):
-    tl, r, bad = c.tl, c.r, []
+    tl, r, bad, warn = c.tl, c.r, [], []
     if (c.S.get('hook') or {}).get('open') != 'close_pull' and np.abs(c.cam(0) - WIDE_C).max() > 1e-6: bad.append('f0 camera is not wide')
     if r.slab.t0() is not None and r.slab.t0() <= 0: bad.append('slab on f0')
     if r.hook:
@@ -390,7 +390,8 @@ def c15(c):
         k = next((j for j, s in enumerate(tl.shots) if s.d.get('answer')), 0); sa = tl.frame('strike', k)
         if sa > 5.0 * FPS: bad.append(f'answer strike f{sa:.0f} after 5.0 s')
         dw = aim_dwells(tl.shots[0].take)
-        if dw and max(dw) - min(dw) > 6: bad.append(f'aim dwells {dw} f: not the same +-3 f (a spoiler)')
+        if not dw: warn.append('no aim dwells in the take spec: the no-spoiler check did not run')
+        elif max(dw) - min(dw) > 6: bad.append(f'aim dwells {dw} f: not the same +-3 f (a spoiler)')
     if not c.static:
         fr = c.frames
         if fr['luma'][0] < 16: bad.append(f'f0 mean luma {fr["luma"][0]:.1f}')
@@ -401,7 +402,7 @@ def c15(c):
             still = [f for f in range(1, min(73, r.END)) if c.changed[f] < STILL_PX]
             if still: bad.append(f'quiz aim not moving at f{still[:6]}')
         if fr['red_near'][0] > 120: bad.append(f'{fr["red_near"][0]} red px by a pocket on f0')
-    return ('FAIL' if bad else 'PASS'), '; '.join(bad) or 'wide, hook in place, moving, first action in time'
+    return ('FAIL' if bad else 'WARN' if warn else 'PASS'), '; '.join(bad + warn) or 'wide, hook in place, moving, first action in time'
 
 
 def still_runs(c):

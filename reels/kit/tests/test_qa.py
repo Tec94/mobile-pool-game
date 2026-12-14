@@ -8,7 +8,7 @@ from reels.kit.render import Reel
 from reels.kit.take import Take
 from reels.kit.templates import expand
 from reels.kit.tokens import SR, FPS
-from conftest import make_take, make_mp4
+from conftest import make_take, make_mp4, make_quiz
 
 
 def reel_of(synth, **params):
@@ -188,6 +188,15 @@ def test_15_quiz_aim_dwell(tmp_path):
     assert Q.aim_dwells(tk) == [12, 12, 12]
     json.dump({'aims': [[0, 80], [0.4, 80], [0.5, 100], [1.2, 100]]}, open(p + '.spec.json', 'w'))
     dw = Q.aim_dwells(tk); assert dw == [12, 21] and max(dw) - min(dw) > 6
+
+
+def test_15_quiz_without_aims_warns(tmp_path):
+    """R2-7: with no aims in the take spec the no-spoiler dwell cannot be checked: a WARN that says so, not a PASS"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work')
+    reel = lambda: Reel(expand(json.load(open(os.path.join(sp, 'reel.json')))), sp, w)
+    st, note = Q.c15(Q.Ctx(reel())); assert st == 'PASS', note
+    os.remove(os.path.join(w, 'takes', 'A.spec.json'))
+    st, note = Q.c15(Q.Ctx(reel())); assert st == 'WARN' and 'no-spoiler check did not run' in note, note
 
 
 def test_18_judder(tmp_path):
