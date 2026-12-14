@@ -310,7 +310,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 
 | Rule | Value |
 |---|---|
-| Read time | `max(0.8, 0.3 + 0.25 * words)` s at rest and full opacity. Numbers count as one word per group ("2,485" = 1). |
+| Read time | `max(0.8, 0.3 + 0.25 * words)` s at rest and full opacity. Numbers count as one word per group ("2,485" = 1). A sub-line swap keeps the tag and headline up: the swapped face needs its read time over all its words from the flip, and the face before the swap has no read time of its own (Q6-Q7: trap flip b20, count swap b21). |
 | Slab face | >= max(1.6 s, read time of tag + headline + sub-line). Headline <= 22 characters per line, <= 2 lines; a 2-line headline has no sub-line. Sub-line <= 759 px. |
 | One thing at a time | New slab text and new felt text never start within 6 f of each other, except on a pot frame. |
 | VO | Written for 2.6 words/s; heard pace <= 4.5 words/s per line; one line per slab face, < 9 words. |

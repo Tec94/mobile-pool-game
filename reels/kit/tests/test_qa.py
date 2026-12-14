@@ -255,6 +255,16 @@ def test_15_quiz_without_aims_warns(tmp_path):
     st, note = Q.c15(Q.Ctx(reel())); assert st == 'WARN' and 'no-spoiler check did not run' in note, note
 
 
+def test_23_count_swap_reads_with_the_trap_face(tmp_path):
+    """Q6-Q7: the count swaps in under the trap headline one beat after the flip; the read time runs from the flip to the
+    end over every word of the swapped face, not per entry (the template's own b20 flip and b21 swap failed at 18 f)"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    reel = lambda count: Reel(expand(dict(spec, params=dict(spec['params'], count=count))), sp, w)
+    st, note = Q.c23(Q.Ctx(reel('Pro: 0 OF 500')))
+    assert 'Too thin' not in note, note                       # 8 words: 69 f, up 72 f from the flip
+    assert 'up 72 f < ' in fails(Q.c23, Q.Ctx(reel('Pro aim: 0 of 500 lines go in')))   # 12 words: 3.3 s
+
+
 def test_18_judder(tmp_path):
     p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110, skip=(44,))
     fails(Q.c18, types.SimpleNamespace(r=types.SimpleNamespace(takes={'j': Take(p)})))
