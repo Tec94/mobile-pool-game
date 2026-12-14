@@ -88,12 +88,6 @@ class Reel:
         """the reel frame f (float RGB); screen=False leaves out the hook, captions and slab (the cover's footage)"""
         if f >= self.END: return D.end_card(f, self.END, self.end_lines)
         c = self.cam(f); out = self.footage(f)
-        j = round(self.slab.jolt(f))
-        if j:
-            sh = np.empty_like(out); sh[:] = GROUND
-            if j > 0: sh[j:] = out[:-j]
-            else: sh[:j] = out[-j:]
-            out = sh
         a = mask_alpha(c, self.cam.in_dive(f))
         if a > 0:
             rows, cols = mask_rows_cols(c); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a
@@ -108,6 +102,12 @@ class Reel:
             o = to_screen(c, self.cam.dive[1]); r = DIVE_DISC * c[0] * clamp01((f - self.cam.dive[0] - 1) / 3)
             m = np.zeros((H, W), np.float32); cv2.circle(m, (int(o[0]), int(o[1])), int(min(r, 4000)), 1.0, -1, cv2.LINE_AA)
             out = out * (1 - m[..., None]) + np.array(POCKET_BLACK, np.float32) * m[..., None]
+        j = round(self.slab.jolt(f))
+        if j:                                               # the slam jolt moves layers 2-6 as one: masks and chalk stay on the footage
+            sh = np.empty_like(out); sh[:] = GROUND
+            if j > 0: sh[j:] = out[:-j]
+            else: sh[:j] = out[-j:]
+            out = sh
         if screen:
             if self.hook: D.draw_hook(out, self.hook, f, self.hook_exit)
             for cap in self.caps: D.draw_cap(out, cap, f)

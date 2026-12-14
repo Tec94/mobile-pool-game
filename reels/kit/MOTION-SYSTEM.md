@@ -108,7 +108,7 @@ Each is one function. "Inputs" names the sidecar events it needs. "Test" is a py
 | # | Layer | Space |
 |---|---|---|
 | 1 | Ground #101F1C | screen |
-| 2 | Footage through the camera (with blur), shifted by the slam jolt | world |
+| 2 | Footage through the camera (with blur) | world |
 | 3 | World masks (HUD, power bar) to Ground when s > 1.00 | world |
 | 4 | Felt chalk: trails, lines, rings, zones, letters, chalk words. Trails and lines have alpha 0 inside (ball radius + 1 px) of any ball on the table, so they sit under the balls. | world |
 | 5 | Pocket ring | world |
@@ -116,6 +116,8 @@ Each is one function. "Inputs" names the sidecar events it needs. "Test" is a py
 | 7 | Hook chalk, captions | screen |
 | 8 | Slab | screen |
 | 9 | Dive Ground lerp, then the end card (replaces 1-8) | screen |
+
+The slam jolt shifts layers 2-6 as one composed picture (Ground fills the rows it opens), so a mask or a chalk mark never slides off the footage under it.
 
 ### P1. Camera framing: `framing(pts, smin=1.12, smax=1.42, pad=70) -> (s, cx, cy)`
 

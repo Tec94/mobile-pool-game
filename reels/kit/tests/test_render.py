@@ -54,3 +54,13 @@ def test_encode_error_leaves_no_file(tmp_path):
 def test_unknown_template_is_named():
     import pytest
     with pytest.raises(ValueError, match="unknown template 'quizz'"): expand({'kit': 1, 'stem': 'x', 'template': 'quizz', 'params': {}})
+
+
+def test_jolt_moves_the_chalk_with_the_footage(synth):
+    """A12: the slam jolt shifts the composed felt layers, so chalk keeps its place on the footage"""
+    r = reel(synth); f = r.slab.t0() + 1
+    r.footage = lambda f: np.full((1920, 1080, 3), 60, np.float32)
+    def chalk(out, f, c, balls): out[900:910, 500:510] = 255
+    r.marks.draw = chalk; r.slab.jolt = lambda f: 0.0; a = r.frame(f, screen=False)
+    r.slab.jolt = lambda f: 5.0; b = r.frame(f, screen=False); r.close()
+    assert a[900:910, 500:510].min() == 255 and b[905:915, 500:510].min() == 255 and b[900:905, 500:510].max() < 255
