@@ -7,6 +7,7 @@ import { LEVEL } from '../render/tip';
 import { choose, moveCue, newRec, setCall, type State } from '../rules/rules';
 import { thinkAsync } from '../ai/think';
 import { type Mood, rated } from '../career/mood';
+import { lastOf, type Memo } from '../career/sheet';
 import { choiceFor, type Move, nextSafeties, type Safeties, safetiesArg, softMove, think } from '../ai/turn';
 import type { ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
@@ -18,15 +19,16 @@ const THINK_MS = 800; // the AI takes at least this long, so a fast tier does no
 // The refs and calls of Game that the AI's turn plays through. rules and paused start a turn again when they change;
 // lining and aiCall are read by the frame loop and the marks too; level, seed and safe go into each think. mood = a
 // reactive opponent's mood (career/mood.ts): its offset goes on level at each think, and on nothing else (the pay reads level).
+// memo = a Career match's rule sheet memo (career/sheet.ts): under a bent lastPocket, the pocket the AI's 8 must go in.
 export interface AiCtx {
   vs: boolean; paused: boolean; rules: State; table: RefObject<Table>; moving: RefObject<boolean>; bot: () => boolean;
   aiCall: RefObject<number>; called: RefObject<number>; lining: RefObject<boolean>; map: RefObject<View>; shot: ShotStore; tip: TipStore;
   paint: (again?: boolean) => void; wake: RefObject<() => void>; redraw: () => void; apply: RefObject<(s: State) => void>; snap: (shot?: Shot) => void; opened: () => void;
-  safe: RefObject<Safeties>; seed: RefObject<number>; level: RefObject<number>; mood: RefObject<Mood | null>; tour?: TourMatch;
+  safe: RefObject<Safeties>; seed: RefObject<number>; level: RefObject<number>; mood: RefObject<Mood | null>; memo: RefObject<Memo>; tour?: TourMatch;
   skip?: boolean; // Skip (#323): no THINK_MS floor and no tweens; a press starts the turn again from the think it asked for
 }
 
-export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, tour, skip = false }: AiCtx) {
+export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, memo, tour, skip = false }: AiCtx) {
   const asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null), [thinking, setThinking] = useState(false);
   // The shot the AI chose (turn.ts kindOf), from its line-up until a ruling, or a pause before the strike: a boss's token lights from it (career/boss.ts token).
   const [chose, setChose] = useState<string | undefined>();
@@ -94,7 +96,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
       // A pause or a ruling-free remount of this effect reuses the think already asked for this table: the runtime runs
       // one think at a time and cannot cancel, so asking again would queue a second full think behind it.
       if (asked.current?.rules !== s) {
-        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, rated(level.current, mood.current), seed.current++, safetiesArg(safe.current), tour?.style, tour?.boss?.dial];
+        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, rated(level.current, mood.current), seed.current++, safetiesArg(safe.current), tour?.style, tour?.boss?.dial, lastOf(tour?.sheet, memo.current, 1)];
         asked.current = { rules: s, args, p: thinkAsync(...args) };
       }
       const { args, p } = asked.current;
@@ -102,7 +104,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
         if (__DEV__) console.warn('AI think failed off the JS thread', e);
         then(() => {
           let m: Move;
-          try { m = think(args[0].map(b => ({ ...b })), [...args[1]], s, args[3], args[4], args[5], args[6], undefined, args[7]); }
+          try { m = think(args[0].map(b => ({ ...b })), [...args[1]], s, args[3], args[4], args[5], args[6], undefined, args[7], args[8]); }
           catch (e2) { if (__DEV__) console.warn('AI think failed', e2); m = softMove(t.B, t.ids, s); }
           play(m);
         });

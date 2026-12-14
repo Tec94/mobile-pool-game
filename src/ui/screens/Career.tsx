@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
 import { token } from '../../career/boss';
+import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { canSitOut, chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
@@ -20,6 +21,7 @@ import { RAIL } from '../../render/table';
 import type { Drop } from '../../progress/loot';
 import { starCount } from '../../scenarios/scenarios';
 import { SET_SHOTS } from '../../scenarios/sets';
+import type { Snap } from '../../tournament/snap';
 import { BALLS, C, CLOTHS, CREAM, DARK, FONT, MODE } from '../../theme';
 import { Star, StarLines, Stars, Tick, TypeMark } from '../CareerMarks';
 import { CueArt } from '../CuePicture';
@@ -144,6 +146,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
   const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
+  const start = fromOf(mp?.sheet); // a match's set start (Closing Time): a picture of its table beside the line
   const loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // a cue on loan's slot, across the panel
   // The second key beside Play (SPEC E4): sit the stage out, no stars, after its count of failed tries; only where Play is
   // the plain key (not Resume, not another stage's match first). Saved, the map moves on to the next stage.
@@ -198,11 +201,11 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
               <Pips rating={def.rating} />
               {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
             </View>
-            <View style={styles.who}>
+            {boss.power && <View style={styles.who}>{/* a boss with his rule alone names no power (Juno, until ticket 22) */}
               <Txt style={[styles.label, styles.key]}>Power</Txt>
-              <View style={styles.token}><Txt style={styles.tokenText}>{token(boss).text}</Txt></View>
+              <View style={styles.token}><Txt style={styles.tokenText}>{token(boss)?.text}</Txt></View>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
-            </View>
+            </View>}
             <View style={styles.who}>
               <Txt style={[styles.label, styles.key]}>Bent rule</Txt>
               <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{def.line}</Txt>
@@ -210,7 +213,10 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           </View>
           <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
         </> : def && foe && tell ? <>
-          <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
+          {start ? <View style={styles.who}>
+            <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
+            <FromTable t={start} w={tight ? 92 : 112} />
+          </View> : <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>}
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={styles.card}>
             <View style={styles.who}>
@@ -220,8 +226,8 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
               {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
               {gauge && <Txt accessibilityLabel={`Meter: ${gauge.label}`} style={styles.tell}>{gauge.text}</Txt>}
             </View>
-            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan in landscape both lines for its slot; show them when the panel gets room */}
-            {!spots && !(loan && land) && <>
+            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan or a start table (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
+            {!spots && !((loan || start) && land) && <>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
             </>}
@@ -272,20 +278,32 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
 // A run stage's table, small: its balls and its marks as a try lays them (seed 1; a racked stage its rack; set shots the
 // first, with its cue ball, its marked pocket and its gate), for the panel. w = its width in points.
 function RunTable({ play, w }: { play: RunPlay; w: number }) {
-  const s = w / (P.L + 2 * RAIL), h = (P.W + 2 * RAIL) * s, at = (x: number, y: number) => ({ left: (x + RAIL) * s, top: (P.W + RAIL - y) * s }); // landscape, as the table screen draws it: y up
-  const dot = (x: number, y: number, d: number) => ({ ...at(x, y), position: 'absolute' as const, width: d, height: d, borderRadius: d / 2, marginLeft: -d / 2, marginTop: -d / 2 });
   const set = 'layouts' in play.table ? SET_SHOTS[play.table.layouts[0]] : undefined, tb = play.table as { rack: number; racked?: true };
   const balls = set ? set.balls.map(([, x, y]) => [x, y]) : tb.racked ? racked(tb.rack, P.L, P.W, P.R) : lay(tb.rack, 1, P.L, P.W, P.R);
-  const ring = set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6), g = set?.gate;
+  return <TableArt w={w} cue={set?.cue} balls={balls.map(([x, y], i) => [x, y, BALLS[i % 8]])} ring={set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks)} gate={set?.gate}
+    label={set ? `A set shot${set.gate ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : ' with one pocket lit'}`} />;
+}
+// A match's set start (career/from.ts), small: the cue ball and the balls left, each in its colour, for the panel.
+function FromTable({ t, w }: { t: Snap; w: number }) {
+  const on = t.ids.flatMap((id, i) => (id && t.B[i].on ? [id] : [])), c = t.B[t.ids.indexOf(0)];
+  return <TableArt w={w} cue={[c.x, c.y]} balls={on.map(id => { const b = t.B[t.ids.indexOf(id)]; return [b.x, b.y, BALLS[(id - 1) % 8]]; })} ring={-1}
+    label={`The table you start from: the cue ball, the ${on.filter(id => id !== 8).join(', ')} and the 8`} />;
+}
+// A table, small, landscape as the table screen draws it (y up): its pockets, a ring round pocket ring (-1 none), a
+// gate, the cue ball and the balls [x, y, colour]. w = its width in points.
+function TableArt({ w, cue, balls, ring, gate: g, label }: { w: number; cue?: number[]; balls: [number, number, string][]; ring: number; gate?: [[number, number], [number, number]]; label: string }) {
+  const s = w / (P.L + 2 * RAIL), h = (P.W + 2 * RAIL) * s, at = (x: number, y: number) => ({ left: (x + RAIL) * s, top: (P.W + RAIL - y) * s });
+  const dot = (x: number, y: number, d: number) => ({ ...at(x, y), position: 'absolute' as const, width: d, height: d, borderRadius: d / 2, marginLeft: -d / 2, marginTop: -d / 2 });
+  const pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6);
   const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
-    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : ' with one pocket lit'}`}>
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={label}>
       <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
       {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
       {HOLES.map(([x, y], k) => k === ring && <View key={k} style={[dot(x, y, pocket + 6), { borderWidth: 2, borderColor: C.gold }]} />)}{/* the lit (or marked) pocket: a gold ring round it */}
       {gate && <View style={{ position: 'absolute', left: gate.left - gate.width / 2, top: gate.top - 1, width: gate.width, height: 2, backgroundColor: C.gold, transform: [{ rotate: `${gate.ang}rad` }] }} />}
-      {set && <View style={[dot(...set.cue, d), { backgroundColor: C.white }]} />}
-      {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: BALLS[i % 8] }]} />)}
+      {cue && <View style={[dot(cue[0], cue[1], d), { backgroundColor: C.white }]} />}
+      {balls.map(([x, y, hex], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: hex }]} />)}
     </View>
   );
 }

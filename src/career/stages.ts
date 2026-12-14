@@ -1,6 +1,6 @@
 // The Career's stages (SPEC "Stage definition", "Stage table"): what the designer owns. A stage's rating, minutes, race
 // and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
-// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322).
+// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; Closing Time and Juno: #327).
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { place } from './progress.ts';
@@ -13,11 +13,13 @@ import type { TellId } from './tells.ts';
 // An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell;
 // mood = a reactive opponent's mood and its sizes (mood.ts), set on the AI bench (src/ai/mood.calib.mjs).
 export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: TellId; say: string }
-// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank), or
-// a boss's dare ('bank8' = the player banked the 8 that won). spots = a Getting Weight stage's three sheets (full spot,
+// A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank) or
+// the sheet's memo ('last' = the player's 8 that won went in its last ball's pocket), or a boss's dare ('bank8' = the
+// player banked the 8 that won; 'hook2' = the player hooked the boss twice in one rack, from the ledger); star3 = a third star of the stage's
+// own in place of the margin ('nomiss' = no miss by the player, from the ledger). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
-// the player's cue on loan). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'bank8'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
+// the player's cue on loan; Closing Time: its set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2?: 'bank' | 'bank8' | 'last' | 'hook2'; star3?: 'nomiss'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -56,6 +58,16 @@ export const STAGES: StageDef[] = [
   { id: 'garage-10', type: 'boss', name: 'Rafe', line: 'Rafe never shoots the 8 straight. He banks it.', goals: ['Win', 'Dare: bank the 8 yourself', 'No foul'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Rafe', style: 'banker', tell: 'banker', say: 'He takes banks he needn\'t. Stay patient.' }, star2: 'bank8',
       boss: { cue: 'banker', power: 'Banks dead true.', bent: { rule: 'bank8', binds: 1 }, dial: { bankAim: 0, bankTip: 0 } } } },
+  // A set start (sheet.from, from.ts): Arlo is on the 8, the player on three and the 8, and shoots. It plays no bent rule:
+  // the theme is the chapter's (the 8 in your last ball's pocket), the third star a win without a miss.
+  { id: 'club-3', type: 'match', name: 'Closing Time', line: 'Arlo needs the 8. You need three and the 8. Your shot.', goals: ['Win', '8 in your last ball\'s pocket', 'Win without a miss'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Arlo', style: 'banker', tell: 'banker', say: 'Miss once and he banks the 8.' }, star2: 'last', star3: 'nomiss',
+      sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', from: 'closing-time' } } },
+  // Juno with her rule alone (SPEC "Boss sheets", ticket 22): no power and no dial until her curve ships, so her card
+  // names none. Her dare and third star as the stage table has them.
+  { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: hook her twice in one rack', 'No rack lost'],
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Juno', style: 'spin', tell: 'spin', say: 'Pick your last ball for the 8.' }, star2: 'hook2',
+      boss: { cue: 'coil', bent: { rule: 'lastPocket', binds: 'both' } } } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {
