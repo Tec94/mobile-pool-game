@@ -147,4 +147,5 @@ def test_trap_letter_turns_red(monkeypatch):
     x = expand({'stem': 'q', 'template': 'quiz', 'params': {'options': opts, 'answer': {'take': 'A', 'ball': 1, 'option': 2, 'h': 'C.'},
                                                             'trap': {'take': 'T', 'event': 'bb:8', 'beat': 18, 'h': 'B clips the 8.', 'option': 1,
                                                                      'tease': 'Picked B?', 'tease_sub': 'It looks straight…'}}})
-    b = x['marks'][1]; assert (b['t1'], b['trap_at'], b['dim_at']) == ('b24', 'T.bb:8', 'A.pocket:1') and x['marks'][0]['t1'] == 'b16'
+    lt = [m for m in x['marks'] if m['type'] == 'letter']; b = lt[1]
+    assert (b['t1'], b['trap_at'], b['dim_at']) == ('b24', 'T.bb:8', 'A.pocket:1') and lt[0]['t1'] == 'b16'
