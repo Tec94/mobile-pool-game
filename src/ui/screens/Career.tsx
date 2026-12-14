@@ -277,10 +277,10 @@ function RunTable({ play, w }: { play: RunPlay; w: number }) {
   const set = 'layouts' in play.table ? SET_SHOTS[play.table.layouts[0]] : undefined, tb = play.table as { rack: number; racked?: true };
   const balls = set ? set.balls.map(([, x, y]) => [x, y]) : tb.racked ? racked(tb.rack, P.L, P.W, P.R) : lay(tb.rack, 1, P.L, P.W, P.R);
   const ring = set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6), g = set?.gate;
-  const grey = hazards(play.marks), gold = golden(play.marks), low = play.rule === 'runup' ? 1 : 0, fuse = play.rule === 'fuse', call = play.rule === 'high' ? 2 : -1; // Hazard Balls; High Run: a pocket called, in the call ring's red
+  const grey = hazards(play.marks), gold = golden(play.marks), low = play.rule === 'runup', fuse = play.rule === 'fuse', call = play.rule === 'high' ? 2 : -1; // Hazard Balls; High Run: a pocket called, in the call ring's red
   const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
-    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set?.count ? `A set table of ${set.balls.length} balls` : set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : call >= 0 ? ', a pocket called' : play.rule === 'six' ? ', one for each pocket' : gold.length ? ', one of them gold' : low ? ', the lowest ringed: it pays double' : fuse ? ', each on a fuse' : grey.length ? `, ${grey.length} of them grey` : ''}`}>
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set?.count ? `A set table of ${set.balls.length} balls` : set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : call >= 0 ? ', a pocket called' : play.rule === 'six' ? ', one for each pocket' : gold.length ? ', one of them gold' : low ? ', the lowest pays double' : fuse ? ', each on a fuse' : grey.length ? `, ${grey.length} of them grey` : ''}`}>
       <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
       {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
       {play.marks.map((m, k) => m.t === 'ring' && <View key={k} style={[dot(m.at[0], m.at[1], 2 * m.at[2] * s), { borderWidth: 1.5, borderColor: m.tone === 'gold' ? C.gold : C.warn }]} />)}{/* Hot Felt's rings */}
@@ -289,7 +289,7 @@ function RunTable({ play, w }: { play: RunPlay; w: number }) {
       {gate && <View style={{ position: 'absolute', left: gate.left - gate.width / 2, top: gate.top - 1, width: gate.width, height: 2, backgroundColor: C.gold, transform: [{ rotate: `${gate.ang}rad` }] }} />}
       {set && <View style={[dot(...set.cue, d), { backgroundColor: C.white }]} />}
       {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: grey.includes(i + 1) ? C.hazard : gold.includes(i + 1) ? C.gold : BALLS[i % 8] }]} />)}
-      {balls.map(([x, y], i) => (gold.includes(i + 1) || low === i + 1 || fuse) && <View key={i} style={[dot(x, y, d + 5), { borderWidth: 1.5, borderColor: low ? C.chalk : fuse ? C.warn : C.gold }]} />)}{/* Golden Ball: the gold's ring, as on the table; Run It Up: the lowest ball, the one that pays double; Fuse Balls: each ball lit, as a fuse (its number is too small to read here) */}
+      {balls.map(([x, y], i) => gold.includes(i + 1) && <View key={i} style={[dot(x, y, d + 5), { borderWidth: 1.5, borderColor: C.gold }]} />)}{/* Golden Ball: the gold's ring, as on the table (only the rings play draws) */}
     </View>
   );
 }
