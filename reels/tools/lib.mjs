@@ -1,4 +1,4 @@
-const REPO = process.env.REPO || '/home/claude/pool-main';
+const REPO = process.env.REPO || new URL('../..', import.meta.url).pathname.replace(/\/$/, '');   // default: the repo these tools are in
 const E = await import(`${REPO}/src/physics/engine.ts`);
 const { stick } = await import(`${REPO}/src/progress/cues.ts`);
 export const { P, HOLES } = E; export const HOUSE = stick('house'); export const D = Math.PI / 180;
