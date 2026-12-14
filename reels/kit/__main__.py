@@ -81,7 +81,10 @@ def cmd_cover(a):
 def cmd_qa(a):
     r = reel_of(a.spec, a.work); od = out_dir(r, a.out)
     only = [int(x) for x in a.only.split(',')] if a.only else None
-    res = Q.run(r, od, a.final, only); Q.write(res, od, r.S['stem']); code = report(res); print(os.path.join(od, 'qa.md')); sys.exit(code)
+    res = Q.run(r, od, a.final, only); code = report(res)
+    if only: print('--only: qa.md and qa.json not written (a partial run is not the gate)')
+    else: Q.write(res, od, r.S['stem']); print(os.path.join(od, 'qa.md'))
+    sys.exit(code)
 
 
 def cmd_beats(a):
