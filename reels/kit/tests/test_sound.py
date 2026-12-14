@@ -70,8 +70,26 @@ def test_beats_phase_and_tempo(bpm, first):
     assert abs((b['first'] - first + p / 2) % p - p / 2) <= 0.005, b                     # phase within 5 ms (mod one beat)
 
 
+@pytest.mark.parametrize('bpm, first', [(85, 0.4), (100, 0.5), (112.345, 0.211), (128, 0.25), (140, 0.3)])
+def test_onsets_over_a_pad(bpm, first):
+    """R2-3: a sustained pad under the hits (as make_music, the synthetic reel's track) must not pull the onsets early:
+    each sits within 5 ms of its hit, which leaves 10 ms of QA 7's 15 ms"""
+    y = make_clicks(bpm, first, pad=True); p = 60 / bpm; on = S.onsets(y)
+    hits = first + np.arange(int((40 - 0.1 - first) / p)) * p
+    d = np.array([on[np.argmin(np.abs(on - h))] - h for h in hits])
+    assert np.abs(d).max() <= 0.005, (np.median(d), d.min(), d.max())
+    b = S.beats(y); assert b['stable'] and abs((b['first'] - first + p / 2) % p - p / 2) <= 0.005, b
+
+
 def test_beats_tempo_drift_is_not_stable():
     b = S.beats(make_clicks(100, 0.5, drift=0.03)); assert not b['stable'] and b['drift_ms'] > 20, b
+
+
+def test_master_on_white_noise(tmp_path):
+    """R2-10: the AAC encode reads 1.2 LU under the pre-encode measure on white noise; the two corrections undid each
+    other for 20 rounds"""
+    w = np.random.default_rng(2).standard_normal((8 * SR, 2)) * 0.1
+    I, TP, _ = S.master(w, str(tmp_path / 'w.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
 
 
 def test_master_on_pink_noise(tmp_path):

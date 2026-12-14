@@ -284,15 +284,15 @@ def master(y, out, vid=None, target=LUFS, tp_max=TP_MAX):
     """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 192k (muxed with vid when given); lowers the ceiling until the final
     file's true peak passes. Returns (LUFS, dBTP, gain dB from the pre-master mix to the final file)."""
     tmp = out + '.mix.wav'; k = 0.5 / (np.abs(y).max() + 1e-9); write_wav(tmp, y * k)
-    g = target - measure(tmp)[0]; lim = 0.84; I2 = TP = None
+    g = target - measure(tmp)[0]; lim = 0.84; I2 = TP = None; off = 0.0     # off: encoded minus pre-encode loudness, one target for both
     for _ in range(20):                                         # a peaky mix (quiet bed, loud hits) needs ~9 dB of limiting and more rounds
         af = f'volume={g:.3f}dB,alimiter=limit={lim:.4f}:attack=1:release=40:level=false,aresample=48000'
         I, _ = measure(tmp, af)
-        if abs(I - target) > 0.2: g += target - I; continue
+        if abs(I + off - target) > 0.2: g += target - off - I; continue
         cmd = ['ffmpeg', '-v', 'error', '-y'] + (['-i', vid] if vid else []) + ['-i', tmp, '-af', af] + \
               (['-map', '0:v', '-map', '1:a', '-c:v', 'copy'] if vid else []) + ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', out]
         subprocess.run(cmd, check=True)
-        I2, TP = measure(out)
+        I2, TP = measure(out); off = I2 - I
         if TP <= tp_max and abs(I2 - target) <= 0.5: os.remove(tmp); return I2, TP, 20 * math.log10(k) + g
         if TP > tp_max: lim *= 10 ** ((tp_max - 0.2 - TP) / 20)
         g += target - I2
@@ -333,9 +333,13 @@ def onsets(x, hop=0.005):
         nov, _ = onset_env(y, hop); thr = nov.mean() + 2 * nov.std(); r = int(0.05 / hop); got = []
         for i in np.flatnonzero(nov > thr):
             if nov[i] == nov[max(0, i - r):i + r + 1].max() and (not got or i - got[-1] > r): got.append(i)
-        for i in got:   # to the sample, on the full band: the first sample 10% of the way from the level before to the peak
-            a, b = max(0, int((i * hop - 0.02) * SR)), min(len(e), int((i * hop + 0.02) * SR)); seg = e[a:b]; k = int(np.argmax(seg))
-            base = seg[:k + 1].min(); out.append((a + int(np.argmax(seg > base + 0.1 * (seg[k] - base)))) / SR)
+        for i in got:   # to the sample, on the full band: walking back from the peak, the last rise past 10% of the way up
+            # from the background (the highest level 20-10 ms before the novelty frame: a sustained pad ripples over its minimum)
+            a, b = max(0, int((i * hop - 0.02) * SR)), min(len(e), int((i * hop + 0.02) * SR)); seg = e[a:b]; m = int(0.01 * SR)
+            if len(seg) <= m: continue
+            bg = seg[:m].max(); k = m + int(np.argmax(seg[m:]))
+            if seg[k] <= bg: continue                                                   # no rise over the level before it
+            out.append((a + np.flatnonzero(seg[:k + 1] <= bg + 0.1 * (seg[k] - bg))[-1] + 1) / SR)
     out = np.sort(np.array(out, float))
     return out[np.concatenate([[True], np.diff(out) > 0.025])] if len(out) else out      # one onset per hit across the two bands
 

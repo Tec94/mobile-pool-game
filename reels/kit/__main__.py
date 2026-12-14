@@ -50,7 +50,7 @@ def cmd_plan(a):
     gaps = [(b - a, a) for a, b in zip(ev, ev[1:]) if b - a > FPS]
     if gaps: print(f'  WARN nothing new for {max(gaps)[0]} f from f{max(gaps)[1]} (3.4: something new every 1.0 s)')
     m = r.S.get('music') or {}
-    if m.get('beat_locked') is False: print('  WARN music.beat_locked is false: pots are not held to the beat (qa 6 and 7 warn, not fail)')
+    if m.get('beat_locked') is False: print('  WARN music.beat_locked is false (legacy): qa 6 and the in-point, bar and drift parts of qa 7 warn; qa 7 still fails a wrong tempo or a grid with few onsets')
     sys.exit(report(Q.run(r)))
 
 

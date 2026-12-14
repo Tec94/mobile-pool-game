@@ -8,7 +8,7 @@ from reels.kit.render import Reel
 from reels.kit.take import Take
 from reels.kit.templates import expand
 from reels.kit.tokens import SR, FPS
-from conftest import make_take, make_mp4
+from conftest import make_take, make_mp4, make_quiz
 
 
 def reel_of(synth, **params):
@@ -78,6 +78,16 @@ def test_4_quiet_sound_before_a_loud_one():
     st, note = Q.c4(c); assert st == 'PASS' and '3 sounds' in note, note
 
 
+def test_4_unmeasured_pot_sound_warns():
+    """R2-5: a pocket 1 f after a louder rail cannot be measured; QA 4 says so with a WARN naming its frame, not a PASS"""
+    n = 2 * SR; x = np.zeros(n); t = np.arange(int(0.3 * SR)) / SR
+    put = lambda at, y: x.__setitem__(slice(int(at * SR), int(at * SR) + len(y)), x[int(at * SR):int(at * SR) + len(y)] + y)
+    put(1.0, 0.6 * np.exp(-t / 0.08) * np.sin(2 * np.pi * 200 * t)); put(1.0 + 1 / FPS, 0.3 * np.exp(-t / 0.05) * np.sin(2 * np.pi * 300 * t))
+    placed = [dict(kind='rail', t=1.0, f=30.0, peak=0.6, len=0.3), dict(kind='pocket', t=1.0 + 1 / FPS, f=31.0, peak=0.3, len=0.3)]
+    c = types.SimpleNamespace(stems={'sfx': x}, sound={'placed': placed, 'master': {'main': {'gain_db': 0.0}}})
+    st, note = Q.c4(c); assert st == 'WARN' and 'pocket f31' in note, note
+
+
 def test_5_sync_picture(base, synth):
     r = reel_of(synth); r.takes['t1'].lag['strike'] = 3; fails(Q.c5, ctx(base, synth, r))
 
@@ -88,6 +98,18 @@ def test_6_pots_on_beats(base, synth):
 
 def test_7_beat_grid(base, synth):
     r = reel_of(synth); r.S['music'] = dict(r.S['music'], **{'in': 0.6}); fails(Q.c7, ctx(base, synth, r))
+
+
+def test_7_wrong_tempo_and_missing_beats(base, synth):
+    """R2-2: a stable track at another tempo fails, and so does a grid where most sampled beats have no onset near them,
+    also when the reel is not beat-locked (the rest filter must not hide a wrong grid)"""
+    m = base[0].music; inp = base[0].S['music']['in']
+    for locked in (True, False):
+        r = reel_of(synth); r.S['music'] = dict(r.S['music'], beat_locked=locked)
+        slow = dict(m, bpm=100.0, stable=True)                                        # the track reads 100 BPM, the spec says 112.345
+        assert 'spec 112.345 BPM' in fails(Q.c7, ctx(base, synth, r, music=slow, locked=locked))
+        rest = dict(m, onsets=m['onsets'][m['onsets'] < inp + 1], stable=False)       # onsets only at the in-point
+        assert 'have an onset within 60 ms' in fails(Q.c7, ctx(base, synth, r, music=rest, locked=locked))
 
 
 VO = dict(vo=[{'n': 1, 'text': 'two words', 'start': 1.0}])
@@ -139,6 +161,25 @@ def test_12_close(base, synth):
     st2, note = Q.c12(ctx(base, synth, stems=dict(st, voice=st['voice'] + room))); assert st2 == 'PASS', note
 
 
+def audio_to(base, path, dur):
+    """the reel with its audio cut or padded to exactly dur s (PCM in mkv: no encoder padding)"""
+    return remux(base[0].mp4, path, '-c:v', 'copy', '-af', f'apad=whole_dur={dur},atrim=end={dur}', '-c:a', 'pcm_s16le')
+
+
+def test_12_tail_ignores_aac_end_padding(base, synth, tmp_path):
+    """R2-1: the encoder pads the audio up to 20 ms past the last frame for some lengths; the tail is read on the timeline"""
+    c = ctx(base, synth); c.mp4 = audio_to(base, str(tmp_path / 'pad.mkv'), c.r.N / FPS + 0.020)
+    st, note = Q.c12(c); assert st == 'PASS', note
+
+
+def test_12_audio_length(base, synth, tmp_path):
+    """R3-2: the file's audio ends 0 to 25 ms (one AAC frame) after the last frame: cut short or padded long fails"""
+    N = base[0].r.N / FPS
+    for name, dur in (('short', N - 0.45), ('long', N + 0.060)):
+        c = ctx(base, synth); c.mp4 = audio_to(base, str(tmp_path / f'{name}.mkv'), dur)
+        assert 'audio ends' in fails(Q.c12, c)
+
+
 def test_13_dropouts(base, synth, tmp_path):
     c = ctx(base, synth); c.mp4 = remux(base[0].mp4, str(tmp_path / 'gap.mp4'), '-c:v', 'copy', '-af', "volume=enable='between(t,3,3.5)':volume=0")
     fails(Q.c13, c)
@@ -166,6 +207,15 @@ def test_15_quiz_aim_dwell(tmp_path):
     assert Q.aim_dwells(tk) == [12, 12, 12]
     json.dump({'aims': [[0, 80], [0.4, 80], [0.5, 100], [1.2, 100]]}, open(p + '.spec.json', 'w'))
     dw = Q.aim_dwells(tk); assert dw == [12, 21] and max(dw) - min(dw) > 6
+
+
+def test_15_quiz_without_aims_warns(tmp_path):
+    """R2-7: with no aims in the take spec the no-spoiler dwell cannot be checked: a WARN that says so, not a PASS"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work')
+    reel = lambda: Reel(expand(json.load(open(os.path.join(sp, 'reel.json')))), sp, w)
+    st, note = Q.c15(Q.Ctx(reel())); assert st == 'PASS', note
+    os.remove(os.path.join(w, 'takes', 'A.spec.json'))
+    st, note = Q.c15(Q.Ctx(reel())); assert st == 'WARN' and 'no-spoiler check did not run' in note, note
 
 
 def test_18_judder(tmp_path):
@@ -234,6 +284,7 @@ def test_static_limits(synth):
     cap = lambda s: s.update(caps=[['b3', 'b3+4f', [['Six words on one caption line', 'w']]]])
     note = fails(Q.c23, Q.Ctx(full(synth, cap))); assert '6 words' in note and 'at rest 0 f' in note
     st, note = Q.c20(Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f100'])))); assert st == 'WARN' and 's2: aim hold' in note, note
+    assert 's2: strike 3 f before the camera settles' in fails(Q.c20, Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f88']))))   # R2-6: hold < 0
     assert 's3: shows take frames -' in fails(Q.c20, Q.Ctx(full(synth, shot(1, sync=['pocket:2', 'f63']))))   # A5: a window past its take
     r = full(synth, lambda s: None); r.N = r.END + 62; r.END = r.N - 200; assert 'end card' in fails(Q.c2, Q.Ctx(r))
 

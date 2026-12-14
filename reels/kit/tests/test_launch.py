@@ -35,3 +35,7 @@ def test_qa_19_to_21_and_24(launch):
     aim = lambda r: r[0] == 20 and r[2] == 'WARN' and all('aim hold' in x for x in r[3].split('; '))   # the launch's short aim holds: a WARN, CHANGES.md
     bad = [r for r in res if r[2] != 'PASS' and not aim(r)]
     assert not bad, bad
+
+def test_qa_7_is_a_known_fail(launch):
+    """the launch grid is the table's 112.345 BPM, not the track's: QA 7 fails on the tempo by design (reel.json notes)"""
+    st, note = Q.c7(Q.Ctx(launch, '/nonexistent')); assert st == 'FAIL' and 'spec 112.345 BPM vs track' in note, note

@@ -193,7 +193,10 @@ def c4(c):
         if t is None: bad.append(f'{p["kind"]} f{p["f"]:.1f}: no onset'); continue
         d = t - p['t']; worst = max(worst, abs(d) * FPS)
         if abs(d) > tol + 0.5 / SR: bad.append(f'{p["kind"]} f{p["f"]:.1f} heard {d * FPS:+.2f} f')
-    return ('FAIL' if bad else 'PASS'), '; '.join(bad[:6]) or f'{n} sounds, worst {worst:.2f} f off' + (f'; under a louder tail: {", ".join(masked)}' if masked else '')
+    pots = [m for m in masked if m.startswith('pocket')]                      # a pot sound is never skipped in silence
+    st = 'FAIL' if bad else 'WARN' if pots else 'PASS'
+    return st, '; '.join(bad[:6]) or (f'pot sound not measured (under a louder tail): {", ".join(pots)}; ' if pots else '') + \
+        f'{n} sounds, worst {worst:.2f} f off' + (f'; under a louder tail: {", ".join(masked)}' if masked else '')
 
 
 def c5(c):
@@ -231,11 +234,16 @@ def c7(c):
     bar_gap = min([abs(t - inp) for t in b.get('bars', [])] or [1])
     if bar_gap > 0.015: bad.append(f'in-point not on a detected bar start ({bar_gap * 1000:.0f} ms)')
     used = c.r.END / FPS; err = [float(np.min(np.abs(on - (inp + n * bs)))) for n in range(0, int(used / bs) + 1, 8)]
-    err = [e for e in err if e <= 0.060]                                       # no onset within 60 ms: a rest in the music, not drift (as beats())
-    drift = max(err) if err else 0
-    if drift > 0.020: bad.append(f'drift {drift * 1000:.0f} ms (onset vs every 8th beat: {[round(e * 1000) for e in err]})')
+    hit = [e for e in err if e <= 0.060]                                       # no onset within 60 ms: a rest in the music, not drift (as beats())
+    drift = max(hit) if hit else 0
+    if drift > 0.020: bad.append(f'drift {drift * 1000:.0f} ms (onset vs every 8th beat: {[round(e * 1000) for e in hit]})')
+    # the floor under the rest filter, FAIL also when not beat-locked: a wrong grid is not a rest
+    wrong = []; near = [float(np.min(np.abs(on - (inp + n * bs)))) <= 0.060 for n in range(int(used / bs) + 1)]
+    if sum(near) < len(near) / 2: wrong.append(f'only {sum(near)} of {len(near)} beats have an onset within 60 ms')
+    off = abs(60 / c.tl.bpm - 60 / b['bpm']) * used / bs if b.get('stable') and b.get('bpm') else 0
+    if off > 0.020: wrong.append(f'spec {c.tl.bpm} BPM vs track {b["bpm"]} BPM: {off * 1000:.0f} ms apart by END')
     note = f'kit beats: {b.get("bpm")} BPM, stable {b.get("stable")}; spec {c.tl.bpm}'
-    return (('FAIL' if c.locked else 'WARN') if bad else 'PASS'), '; '.join(bad + [note])
+    return ('FAIL' if wrong or (bad and c.locked) else 'WARN' if bad else 'PASS'), '; '.join(wrong + bad + [note])
 
 
 def _vo(c): return bool(c.S.get('vo')) and bool(c.words)
@@ -324,8 +332,10 @@ def c12(c):
     # the logo's last sound from the placement log and the logo file: the voice stem also holds VO room tone to the end
     lo = next(p for p in c.sound['placed'] if p['kind'] == 'logo'); x = S.load(LOGO)
     last = lo['t'] + np.flatnonzero(np.abs(x) > np.abs(x).max() * 10 ** (-60 / 20))[-1] / SR
-    tail = len(y) / SR - last
+    tail = c.r.N / FPS - last   # on the timeline: the AAC end padding (0-20 ms, by frame count) is not the reel's
     if not 0.50 <= tail <= 0.60: bad.append(f'file ends {tail:.2f} s after the logo')
+    ext = len(y) / SR - c.r.N / FPS                                           # the file's audio: to the last frame plus at most one AAC frame
+    if not -0.001 <= ext <= 0.025: bad.append(f'audio ends {ext * 1000:+.0f} ms from the last frame (0 to +25 ms)')
     after = np.abs(c.stems['bed'][int((END + 0.001) * SR):]).max() if len(c.stems['bed']) > END * SR else 0
     if after > 1e-4: bad.append('music after END')
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or f'thud {(t - END) * FPS:+.2f} f, silence {sil:.0f} dBFS, logo {(lg - END - LOGO_AT) * FPS:+.2f} f, tail {tail:.2f} s'
@@ -354,7 +364,7 @@ def aim_dwells(tk):
 
 
 def c15(c):
-    tl, r, bad = c.tl, c.r, []
+    tl, r, bad, warn = c.tl, c.r, [], []
     if (c.S.get('hook') or {}).get('open') != 'close_pull' and np.abs(c.cam(0) - WIDE_C).max() > 1e-6: bad.append('f0 camera is not wide')
     if r.slab.t0() is not None and r.slab.t0() <= 0: bad.append('slab on f0')
     if r.hook:
@@ -383,7 +393,8 @@ def c15(c):
         k = next((j for j, s in enumerate(tl.shots) if s.d.get('answer')), 0); sa = tl.frame('strike', k)
         if sa > 5.0 * FPS: bad.append(f'answer strike f{sa:.0f} after 5.0 s')
         dw = aim_dwells(tl.shots[0].take)
-        if dw and max(dw) - min(dw) > 6: bad.append(f'aim dwells {dw} f: not the same +-3 f (a spoiler)')
+        if not dw: warn.append('no aim dwells in the take spec: the no-spoiler check did not run')
+        elif max(dw) - min(dw) > 6: bad.append(f'aim dwells {dw} f: not the same +-3 f (a spoiler)')
     if not c.static:
         fr = c.frames
         if fr['luma'][0] < 16: bad.append(f'f0 mean luma {fr["luma"][0]:.1f}')
@@ -394,7 +405,7 @@ def c15(c):
             still = [f for f in range(1, min(73, r.END)) if c.changed[f] < STILL_PX]
             if still: bad.append(f'quiz aim not moving at f{still[:6]}')
         if fr['red_near'][0] > 120: bad.append(f'{fr["red_near"][0]} red px by a pocket on f0')
-    return ('FAIL' if bad else 'PASS'), '; '.join(bad) or 'wide, hook in place, moving, first action in time'
+    return ('FAIL' if bad else 'WARN' if warn else 'PASS'), '; '.join(bad + warn) or 'wide, hook in place, moving, first action in time'
 
 
 def still_runs(c):
@@ -475,7 +486,7 @@ def c20(c):
         hit = [e['t'] for ff, kk, e in tl.events(('bb', 'rail', 'pocket', 'strike')) if kk == k and f - CUT_AFTER_CONTACT <= ff < f]
         if hit and s.type != 'end': bad.append(f'{s.id}: cut f{f} within {CUT_AFTER_CONTACT} f after {hit}')
         if any(a * FPS < f < b * FPS for _, _, a, b in words): bad.append(f'{s.id}: cut f{f} inside a VO word')
-    bad += timeline_rules(c); warn = aim_holds(c)
+    early, warn = aim_holds(c); bad += timeline_rules(c) + early
     st = 'FAIL' if bad else ('WARN' if warn else 'PASS')
     return st, '; '.join(bad + warn) or ', '.join(f'{s.type} f{s.cut}' for s in tl.shots)
 
@@ -510,13 +521,15 @@ def timeline_rules(c):
 
 
 def aim_holds(c):
-    """3.3: >= 12 settled frames before each strike after the first (a WARN: the launch reel holds 4-11 f, CHANGES.md)"""
-    tl, out = c.tl, []
+    """3.3: >= 12 settled frames before each strike after the first. (bad, warn): a strike while the camera still moves
+    (hold < 0) fails; 0 to 11 f warns (the launch reel holds 4-11 f, CHANGES.md)"""
+    tl, bad, warn = c.tl, [], []
     for k, s in enumerate(tl.shots[1:], 1):
         st = tl.frame('strike', k); mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[3] != 'match' and m[0] < st]   # a match cut's move is hidden by the cut
         hold = st - max([s.start] + mv)
-        if hold < AIM_HOLD: out.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
-    return out
+        if hold < 0: bad.append(f'{s.id}: strike {-hold:.0f} f before the camera settles')
+        elif hold < AIM_HOLD: warn.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
+    return bad, warn
 
 
 def c21(c):

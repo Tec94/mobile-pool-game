@@ -31,23 +31,20 @@ Then a review per `MOTION-SYSTEM.md` 6.2 (fresh reviewer, reads `qa.md` first).
 
 ## 2. The spec
 
-A template spec is `{"kit": 1, "stem", "template", "params"}`. The kit expands it when it loads (`templates.py`). A top-level key beside `params` replaces the template's value; `shots` entries merge by `id`. The launch reel, as a real example (`reels/specs/launch-runout/reel.json`):
+A template spec is `{"kit": 1, "stem", "template", "params"}`. The kit expands it when it loads (`templates.py`). A top-level key beside `params` replaces the template's value; `shots` entries merge by `id`. A spec that passes every check: the synthetic reel of the tests (`tests/conftest.py` `synthetic_spec`, 112.345 BPM clicks over a pad, beat 0 at 0.5 s):
 
 ```json
-{"kit": 1, "stem": "launch-runout", "template": "runout", "app_commit": "1fa506e",
+{"kit": 1, "stem": "synth", "template": "runout",
  "params": {
   "shots": [
    {"take": "t1", "ball": 1, "type": "stop", "name": "Stop shot."},
-   {"take": "t2", "ball": 2, "type": "position", "name": "Position.", "cut": "rest+2f", "cut_type": "match"},
-   {"take": "t3", "ball": 4, "type": "bank", "name": "Bank.", "cut": "rest+2f"},
-   {"take": "t4", "ball": 6, "type": "jump", "blocker": 11, "name": "Jump shot."},
-   {"take": "t5", "ball": 8, "type": "stop", "name": "That's a runout.",
-    "frame": {"pts": [{"ball": 0}, [528.9, 853.8]], "shift": [0, -115]},
-    "follow": {"at": "strike+3f", "pts": [{"ball": 8}, {"pocket": 2}, {"ev": "bb:0"}]}}],
-  "pots": [2.5, 6.5, 11, 14, 18], "deal": true,
-  "music": {"file": "tips-bounce_4.mp3", "bpm": 112.345, "in": 8.591, "beat_locked": false},
-  "cover_hook": "5 balls. 1 turn."}}
+   {"take": "t2", "ball": 2, "type": "draw", "name": "Draw."},
+   {"take": "t3", "ball": 3, "type": "stop", "name": "That's a runout."}],
+  "pots": [2.5, 6.5, 11],
+  "music": {"file": "music.wav", "bpm": 112.345, "in": 0.5}}}
 ```
+
+`reels/specs/launch-runout/reel.json` is a fuller real example (`cut`, `cut_type`, `blocker`, `frame`, `follow`, `deal`, `cover_hook`). It is legacy: its frames are fixed by the launch table's 112.345 BPM, which is not the track's tempo, so it fails QA 7 by design (and QA 18, capture judder). Do not copy its `music` block.
 
 The full schema (every key of an expanded spec) is `MOTION-SYSTEM.md` 7.3. Time expressions:
 
@@ -71,7 +68,7 @@ Points: `[x, y]` world px, `{"m": [x, y]}`, `{"ball": id}`, `{"ball": id, "take"
 | `tip` | `series`, `episode`, `title`, `hook`, `slam_beat`, `mistake`, `reset_beat`, `fix`, `aids`, `count`, `end_beat`, `vo`, `music` | mistake and fix from the same layout; one chalk aid at a time |
 | `hook` | `base`, `base_params`, `hook` (`kind`, `text`, `open`, `slam_tag`, optional `at`: a `close_pull` open frames the balls close, so the hook may need another place) | every frame after the base's slam + 17 f is the base's (test_render) |
 
-Music is a parameter: any audio file ffmpeg reads, as an absolute path or a name under `RUNOUT_MUSIC`. Measure it with `kit beats`. If `beats` says the beat is not stable, set `"beat_locked": false`: QA 6 and 7 then warn, not fail.
+Music is a parameter: any audio file ffmpeg reads, as an absolute path or a name under `RUNOUT_MUSIC`. Measure it with `kit beats`. New reels are beat-locked: take `bpm` and `in` from `kit beats` (`in` from its `in_points`). `"beat_locked": false` is for legacy reels whose frames are fixed by another tempo (the launch reel): it turns QA 6 and the in-point, bar-start and drift parts of QA 7 into WARNs. QA 7 still fails when fewer than half the beats have an onset within 60 ms, or when the spec tempo and a stable track tempo are more than 20 ms apart by END. So a track with no steady beat cannot pass.
 
 ## 4. What fails a reel most often
 
