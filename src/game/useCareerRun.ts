@@ -80,16 +80,18 @@ export function useCareerRun(c: CareerMatch | undefined) {
       const cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // the lives the shot cost (none past the last)
       const into = rec.pots.flatMap(p => (p.id ? [p.pocket] : [])), shut = into.some(k => was.marks.some(m => m.t === 'pocket' && m.closed && m.pocket === k)); // Six for Six
       const goldIn = rec.pots.some(p => golden(was.marks).includes(p.id)), objs = rec.pots.filter(p => p.id).length; // Golden Ball
+      const left = Math.max(0, play.targets[0] - r.score); // Six for Six: the shots left on the count
       const hz = greys(was.marks, rec); // Hazard Balls: the words come from the record, as the cost the lives left can cut short
       const words: Partial<Record<typeof play.rule, string>> = {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
         six: shut ? 'A ball went in a closed pocket. The try is over.' : new Set(into).size < into.length ? 'Two balls went in one pocket. The try is over.'
-          : [got > 1 && 'Foul: two on the count. Ball in hand.', into.length && (into.length > 1 ? `${into.length} pockets closed.` : 'A pocket closed.')].filter(Boolean).join(' '),
-        ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : saved ? 'Safety: the lowest ball is hidden. Ball in hand.' : 'Ball in hand.',
+          : [got > 1 && 'Foul: two on the count. Ball in hand.', into.length && (into.length > 1 ? `${into.length} pockets closed.` : 'A pocket closed.')].filter(Boolean).join(' ')
+            || `No pot. ${left} ${left === 1 ? 'shot' : 'shots'} left.`,
+        ghost: rackOver ? (got ? `+${got}. The rack is over.` : hand ? 'Scratch: the rack is over.' : 'A miss: the rack is over.') : got ? `+${got}` : saved ? 'Safety: the lowest ball is hidden. Ball in hand.' : 'Ball in hand.',
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
         high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
-        gold: !got ? [lost, goldIn && 'The gold went in on the foul: no score.'].filter(Boolean).join(' ') : !goldIn ? `+${got}` : got > objs ? `The gold went last: +${got}!` : `+${got}. The gold went early: it scores one.`, // got > the balls: the gold's five
-        runup: got ? `+${got}${rec.pots.some(p => p.id === bonus(was).low) ? `: the ${bonus(was).low} paid double` : ''}` : hand ? 'Scratch: the row starts again. Ball in hand.' : was.streak ? 'No pot: the row starts again.' : 'No pot.',
+        gold: !got ? [lost, goldIn && 'The gold went in on the foul: no score.'].filter(Boolean).join(' ') : !goldIn ? `+${got}` : got > objs ? `The gold went last: +${got}!` : `+${got}. The gold went ${objs > 1 || rec.off.some(id => id) ? 'with another ball' : 'early'}: it scores one.`, // got > the balls: the gold's five
+        runup: got ? `+${got}${rec.pots.some(p => p.id === bonus(was).low) ? `: the ${bonus(was).low} paid double` : ''}` : hand ? `Scratch${was.streak ? ': the row starts again' : ''}. Ball in hand.` : was.streak ? 'No pot: the row starts again.' : 'No pot.',
         fuse: [got && `+${got}`, out.length && `Fuse out: the ${out.join(' and the ')} ${out.length > 1 ? 'are' : 'is'} off.`, hand && 'Scratch.', cost && `${cost === 1 ? 'A life' : `${cost} lives`} lost.`, hand && 'Ball in hand.'].filter(Boolean).join(' ') || 'No pot. The fuses burn on.',
         hazard: [got && `+${got}`, hz.in ? `${hz.in > 1 ? `${hz.in} grey balls` : 'A grey ball'} went in: ${lives(cost)} lost.${hand ? ' Ball in hand.' : ''}` : hz.touch && !hand ? `${got ? 'The' : 'No pot, and the'} cue ball touched a grey ball: a life lost.` : lost].filter(Boolean).join(' '),
       };
