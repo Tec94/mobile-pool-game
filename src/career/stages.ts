@@ -21,7 +21,7 @@ export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: Tell
 // ('nomiss' = no miss by the player, from the ledger). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
 // the player's cue on loan; Closing Time: its set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
-// foe = a list: one opponent a rack (Winner Stays, #329; racks.ts rackOf). 'run6' = the player potted six of their own in
+// foe = a list: one opponent a rack (Winner Stays, #329; racks.ts rackAt). 'run6' = the player potted six of their own in
 // one visit (the ledger's best, chapter 6's theme); 'plumb' = the player won a rack Vesper played with the Plumb (racks.ts
 // plumbed); 'sweep' = every rack of the sheet's racks won. picks = Vesper's: the boss stages whose cue she may play a rack,
 // in chapter order (racks.ts offer).
@@ -142,7 +142,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Mara', style: 'closer', tell: 'closer', say: 'Make her spend it early.' }, star2: 'spendEarly',
       boss: { cue: 'hindsight', power: 'Her first miss a rack.', clock: { shot: 30, extensions: 1 }, dial: {}, off: -0.5, blind: 2, back: true } } },
   // Chapter 6 (#329): played from the dev stage list only until penthouse-1 is built (#331); penthouse-1 holds the rest locked.
-  // Winner Stays: three regulars met before, one a rack (racks.ts rackOf), each at the stage's rating with its own style;
+  // Winner Stays: three regulars met before, one a rack (racks.ts rackAt), each at the stage's rating with its own style;
   // two racks win, and the third is played on at 2-0 for the sweep (sheet.ts racks). The theme is chapter 6's, a run of six.
   { id: 'penthouse-3', type: 'match', name: 'Winner Stays', line: 'Three regulars, one rack each. Win two.', goals: ['Win two racks', 'Win, with a run of six', 'Win all three'],
     play: { kind: 'match', game: 8, callAll: false, star2: 'run6', star3: 'sweep', sheet: { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 },

@@ -1,6 +1,6 @@
 // A Career match whose opponent changes between racks (#329): Winner Stays (a list of opponents, one a rack) and Vesper
 // (a sheet a rack: the cue, trick, bent rule and clock of a beaten boss the player picks). Pure, so racks.test.mjs checks
-// it; useCareerMatch.ts builds the match of the rack in play from rackAt, and GameScreen.tsx shows the pick card (PickCard.tsx).
+// it; useCareerMatch.ts builds the match of the rack in play from rackAt, and GameScreen.tsx shows the pick card (inline there).
 import { CUES } from '../progress/cues.ts';
 import type { Boss } from './boss.ts';
 import { sheetOf } from './progress.ts';

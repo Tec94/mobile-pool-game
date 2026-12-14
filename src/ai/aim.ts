@@ -314,7 +314,8 @@ export function tricksTail(won: Run, srch: Search, cands: (Planned | Safety)[], 
 }
 // The AI's turn on the engine table. B and ids as rules.ts has them (ball i is number ids[i], ball 0 the cue ball), in
 // metres. Returns the Shot for strike(), the pick (picker units, mm), the ms spent picking and correcting the aim, and
-// rest = where the rollout of the noise-free shot (aim) left the cue ball, in metres (none = no rollout of it).
+// rest = where the rollout of the noise-free shot (aim) left the cue ball, in metres (none = no rollout of it); only aim.test.mjs
+// reads it, the seam that proves the rollouts run on the engine (the dead stop).
 // ok = the pots it may try (decide); none = every pot. lit = Bank shots' lit cushions: a rollout's pot counts only banked off one.
 // then = the pots the shot after a pot may try (decide, and the next shot each rollout leaves: nextP).
 export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean, lit: number[] = [], then?: Then): { shot: Shot; aim: Shot; pick: Pick; ms: [number, number]; rollouts: number; rest?: Pt } {
