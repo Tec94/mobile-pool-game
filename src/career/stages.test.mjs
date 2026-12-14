@@ -206,7 +206,7 @@ test('High Run: chapter 3\'s solo, fifteen balls laid by the seed, three misses,
   const st = stage('club-2');
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 2, 1, 'high', { rack: 15 }, 3, [6, 8, 10]]);
   assert.ok(/call/i.test(st.line) && /miss/.test(st.line), 'the line says each shot is called, and what a miss costs');
-  assert.ok(/wrong pocket ends the run, free/.test(st.line), 'the line says a pot in another pocket ends the run and costs no miss (run.ts step)');
+  assert.ok(/Wrong pocket ends the run, not a miss/.test(st.line), 'the line says a pot in another pocket ends the run and costs no miss (run.ts step)');
 });
 
 test('Six for Six: chapter 3\'s arcade, six balls laid by the seed, no lives, a count of twelve shots', () => {

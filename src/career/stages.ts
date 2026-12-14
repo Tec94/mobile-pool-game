@@ -69,7 +69,7 @@ export const STAGES: StageDef[] = [
   // Chapter 3 (#326): played from the dev stage list only until club-1 is built; club-1 holds the rest locked.
   // High Run: fifteen balls laid by the seed, each shot called with the match's call (the call ring); three misses
   // (lives). The score is the longest run (career.stars.meaning.solo: the misses ask no star). Targets from the SPEC table.
-  { id: 'club-2', type: 'solo', name: 'High Run', line: 'Call each pot. A wrong pocket ends the run, free. Three misses.', goals: ['6 in a row', '8 in a row', '10 in a row'],
+  { id: 'club-2', type: 'solo', name: 'High Run', line: 'Call each pot. Wrong pocket ends the run, not a miss. 3 misses.', goals: ['6 in a row', '8 in a row', '10 in a row'],
     play: { kind: 'run', table: { rack: 15 }, rule: 'high', lives: 3, marks: [], targets: [6, 8, 10] } },
   // Six for Six: six balls laid by the seed, one for each pocket; a count (fewer better, career.stars.meaning.solo's
   // sense with the arcade's lines): twelve shots, one left for star 2, eight for star 3 (SPEC table).
