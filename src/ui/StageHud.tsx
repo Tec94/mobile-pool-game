@@ -1,6 +1,6 @@
 // A Career run's HUD and result (SPEC "Stage HUD and results", prototype shots 33 and 35). The HUD: pause, a plate with
 // the stage's name and target, the score, a banner with the rule line (or what the last shot did), the lives as pips,
-// the shots, and once the target is reached the Result key. Landscape: one row; portrait: the banner and the key on a
+// the shots (a drill or set shots: the makes as the score and the shots left), and once the target is reached the Result key. Landscape: one row; portrait: the banner and the key on a
 // second row. The result is the match results sheet (MatchHud.tsx Results) with the run's score and goals on its slab.
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -21,7 +21,10 @@ import { Slab, Txt, TYPE } from './slab';
 // Screen units the HUD takes above the table: a row (as the match HUD's), and in portrait the banner's row under it.
 export const stageHud = (land: boolean) => (land ? 56 : 92);
 
-export function StageHud({ name, target, run, lives, line, say, pause, end }: { name: string; target: number; run: Run; lives: number; line: string; say: string; pause: ReactNode; end?: () => void }) {
+// hud = the plate's line, the score's word, the lives of the stage (0: no chip), and the shots chip's number and word
+// (useCareerRun.ts hud).
+export type Hud = { sub: string; unit: string; lives: number; shots: readonly [number, string] };
+export function StageHud({ name, hud: { sub, unit, lives, shots }, run, line, say, pause, end }: { name: string; hud: Hud; run: Run; line: string; say: string; pause: ReactNode; end?: () => void }) {
   const { land, pad } = useFrame();
   const banner = (
     <Slab paint={DARK} lip={3} radius={3} style={styles.flex} face={styles.bannerFace}>
@@ -35,17 +38,17 @@ export function StageHud({ name, target, run, lives, line, say, pause, end }: { 
         {pause}
         <Slab paint={CREAM} lip={3} radius={3} face={styles.plate}>
           <Txt numberOfLines={1} style={styles.name}>{name}</Txt>
-          <Txt numberOfLines={1} style={styles.sub}>{`Reach ${target}`}</Txt>
+          <Txt numberOfLines={1} style={styles.sub}>{sub}</Txt>
         </Slab>
-        <Txt accessibilityLiveRegion="polite" accessibilityLabel={`${run.score} points`} style={styles.score}>{run.score}</Txt>
+        <Txt accessibilityLiveRegion="polite" accessibilityLabel={`${run.score} ${unit}`} style={styles.score}>{run.score}</Txt>
         {land ? banner : <View style={styles.flex} />}
-        <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${run.lives} of ${lives} lives`}>
+        {lives > 0 && <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${run.lives} of ${lives} lives`}>
           <View style={styles.pips}>{Array.from({ length: lives }, (_, i) => <View key={i} style={[styles.pip, i >= run.lives && styles.lost]} />)}</View>
           <Txt style={styles.chipText}>{`${run.lives} ${run.lives === 1 ? 'life' : 'lives'}`}</Txt>
-        </Slab>
-        <Slab paint={DARK} lip={3} radius={3} face={styles.chip}>
-          <Txt style={styles.chipNum}>{run.shots}</Txt>
-          <Txt style={styles.chipText}>{run.shots === 1 ? 'shot' : 'shots'}</Txt>
+        </Slab>}
+        <Slab paint={DARK} lip={3} radius={3} face={styles.chip} accessible accessibilityRole="text" accessibilityLabel={`${shots[0]} ${shots[1] === 'left' ? 'shots left' : shots[1]}`}>
+          <Txt style={styles.chipNum}>{shots[0]}</Txt>
+          <Txt style={styles.chipText}>{shots[1]}</Txt>
         </Slab>
         {land && key}
       </View>
@@ -57,14 +60,14 @@ export function StageHud({ name, target, run, lives, line, say, pause, end }: { 
 // The result of a try: the score, the stage, its stars and its goals ticked on the slab; the pay (the stage's try pay, or a replay's
 // share) with the XP bar, and what else it paid on the drops row (the stars' diamonds, the first clear, a level's; the kinds
 // past its tiles in words); then Next (once the stage is cleared), Again and Home. A try not saved: Home only, as a match stage's.
-export function StageResult({ st, rules, over, next, again, home }: { st: Stage; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: () => void; again: () => void; home: () => void }) {
+export function StageResult({ st, unit, rules, over, next, again, home }: { st: Stage; unit: string; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: () => void; again: () => void; home: () => void }) {
   const { land } = useFrame(), { run, bits, paid: p } = over, pass = run.done === 'pass', cleared = pass || p.replay, ink = pass ? C.ink : C.chalk, row = dropsRow(p.drops, ROW - +(p.to > p.from));
   return (
     <Results rules={{ ...rules, note: '' }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`} title={st.name} gold={pass} names={[]}
       pay={p.saved ? { rows: [{ label: p.replay ? 'Replay pay' : pass ? 'Stage pass' : 'Try', ...p.paid }], total: p.paid } : undefined}
       level={p.saved ? { from: over.xp0, to: p.profile.xp } : undefined} drops={row.tiles}
       onSlab={<View style={styles.goals}>
-        <Txt style={[styles.points, { color: ink }]}>{run.score}<Txt style={[styles.pointsWord, { color: ink }]}> points</Txt></Txt>
+        <Txt style={[styles.points, { color: ink }]}>{run.score}<Txt style={[styles.pointsWord, { color: ink }]}>{` ${unit}`}</Txt></Txt>
         <Stars n={starCount(bits)} size={28} color={ink} />
         <StarLines goals={st.goals} bits={bits} color={ink} />
       </View>}>

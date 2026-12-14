@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { chapterOpen, chapterStars, dropWords, gateStars, idOf, leftTry, matchStars, next, payable, payLines, picked, place, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -130,6 +130,20 @@ test('a try\'s stars are judged from the score, the ledger and the balls left on
   assert.deepStrictEqual([stageResult(play, m.racks + 1, [m.racks + 1, 1], table(0, [])), stageResult(play, m.racks + 1, [m.racks + 1, 2], table(0, many))], [5, 1], 'a longer race: the margin is the racks ahead, the player\'s less the opponent\'s');
 });
 
+test('a boss try: the pass, the dare (the player banks the 8 that wins) and no foul by the player (a longer race: no rack lost)', () => {
+  const play = stage('garage-10').play, BANK = [[8, 1, 1]], STRAIGHT = [[8, 4, 1]]; // the 8 off cushion 1 into pocket 2, or down cushion 4, which ends at pocket 2
+  const end = ({ turn = 0, cush = BANK, fouls = 0, pots = [{ id: 8, pocket: 2 }] } = {}) => ({ ...table(0, []), rules: { solids: 0, turn }, rec: { first: 8, pots, cush }, ledger: { shots: { xp: 9, coins: 4 }, fouls } });
+  assert.strictEqual(stageResult(play, 1, [1, 0], end()), 7, 'the 8 banked in by the player, no foul: all three');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ cush: STRAIGHT })), 5, 'the 8 straight in: the pass and no foul, not the dare');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ fouls: 1 })), 3, 'a foul by the player on the way: the dare, not the third star');
+  assert.strictEqual(stageResult(play, 1, [1, 0], end({ turn: 1 })), 5, 'won on Rafe\'s shot (the 8 banked in on his foul): no dare');
+  assert.strictEqual(stageResult(play, 1, [1, 0], { ...end(), rec: null }), 5, 'no shot record: no dare');
+  assert.strictEqual(stageResult(play, 1, [0, 1], end()), 0, 'the rack lost: no star');
+  assert.deepStrictEqual([stageResult(play, 2, [2, 0], end({ fouls: 2 })), stageResult(play, 2, [2, 1], end())], [7, 3], 'a race to 2: the third star is no rack lost, fouls or not');
+  assert.strictEqual(stageResult(play, 2, [1, 0], end()), 0, 'a race to 2 left at 1-0: a failed try');
+  assert.strictEqual(stageResult({ ...play, star2: undefined }, 1, [1, 0], end()), 5, 'a boss with no dare of banking the 8: the banked 8 is no dare');
+});
+
 test('Getting Weight: the spot picked is the star earned, and a win at a harder spot sets the easier stars too', () => {
   const w = stage('garage-7'), t = table(0, stripes(7), { bank: 1 });
   assert.deepStrictEqual([0, 1, 2].map(k => stageResult(w.play, w.race, [1, 0], t, k)), [1, 3, 7], 'a win at the full spot, half the spot, even');
@@ -172,6 +186,29 @@ test('a left run ends where its last strike saved it: a pass at the target with 
   assert.deepStrictEqual(at(t2, 1), { bits: 1 | 2 | (t2 >= t3 && play.lives === 1 ? 4 : 0), pass: true }, 'the second target with a life left');
   assert.deepStrictEqual(at(t3, play.lives), { bits: 7, pass: true }, 'the top target, no life lost: three stars');
   assert.deepStrictEqual(leftTry(play, { id: 'garage-4', score: [0, 0], table: { seed: 7, shots: 3 } }), { bits: 0, pass: false }, 'a save with no score: a fail');
+  const three = stage('garage-2').play, count = score => leftTry(three, { id: 'garage-2', score: [0, 0], table: { seed: 7, shots: score, score, lives: 0 } });
+  assert.deepStrictEqual([count(3), count(three.targets[0]), count(three.targets[0] + 2)], [{ bits: 0, pass: false }, { bits: 0, pass: false }, { bits: 0, pass: false }], 'a count left with its rack on the table is a fail, under, at or over its target');
+});
+
+test('a left run, of any stage, ends before a new try: its own stage\'s stars and pay; nothing else is ended', () => {
+  const play = stage('garage-4').play, at = (id, score) => ({ id, score: [0, 0], table: { seed: 7, shots: 3, score, lives: 0 } });
+  assert.deepStrictEqual(leftRun(at('garage-4', play.targets[0]), stage), { id: 'garage-4', bits: 1, pay: stage('garage-4').tryPay.pass }, 'at its target: a pass, its pass pay');
+  assert.deepStrictEqual(leftRun(at('garage-2', 3), stage), { id: 'garage-2', bits: 0, pay: { xp: 0, coins: 0 } }, 'a count left on the table: a fail, paying nothing');
+  assert.strictEqual(leftRun({ id: 'garage-4', score: [0, 0], table: { seed: 7, shots: 0 } }, stage), null, 'no shot played: nothing to end');
+  assert.strictEqual(leftRun({ id: 'garage-1', score: [0, 0], table: { v: 1, B: [] } }, stage), null, 'a match in play: picked up, not ended');
+  assert.deepStrictEqual([leftRun(at('garage-x', 9), stage), leftRun(undefined, stage)], [null, null], 'no stage of this app, or none saved');
+});
+
+test('another stage\'s match in play holds the key ("Resume stage n first"); a run left after a shot does not, nor the stage\'s own save', () => {
+  const match = { id: 'garage-1', score: [0, 0], table: { v: 1, B: [] } }, run = { id: 'garage-4', score: [0, 0], table: { seed: 7, shots: 2 } };
+  assert.strictEqual(resumeFirst(match, stage('garage-1'))?.id, 'garage-1', 'a match in play of another stage');
+  assert.strictEqual(resumeFirst({ ...match, score: [1, 0] }, stage('garage-1')), undefined, 'a match already won: nothing to resume');
+  assert.deepStrictEqual([resumeFirst(run, stage('garage-4')), resumeFirst(undefined, undefined)], [undefined, undefined], 'a left run is ended as any stage opens; none saved');
+});
+
+test('a cue on loan earns no cue bonus and no play pieces; the player\'s own cue earns both, in the Career and out of it', () => {
+  assert.deepStrictEqual([earner(stage('garage-3'), 'ironwood'), earner(stage('garage-6'), 'banker')], [undefined, undefined], 'On Loan\'s Ironwood, the drill\'s Banker');
+  assert.deepStrictEqual([earner(stage('garage-1'), 'whisper'), earner(undefined, 'whisper')], ['whisper', 'whisper'], 'a stage with no loan, or no stage');
 });
 
 test('a stage is behind the unlock when its chapter is not in the free slice', () => {
@@ -195,4 +232,11 @@ test('a try on the results card: its pay rows', () => {
     { rows: [{ label: 'Replay pay', xp: share(PAY.xp), coins: share(PAY.coins) }], total: { xp: share(PAY.xp), coins: share(PAY.coins) } }, 'a replay: one row of its share');
   const lost = tried(NONE, 'garage-1', 0, PAY);
   assert.deepStrictEqual(payLines({ replay: lost.replay, paid: lost.pay }, false, { ...r, cue: undefined }).rows.map(x => x.label), ['Match', 'Shots'], 'a lost try has no win row');
+});
+
+test('a cue on loan: On Loan\'s sheet gives the player the Ironwood, the drill its Banker; every other stage plays the player\'s own', () => {
+  const loan = stage('garage-3');
+  assert.deepStrictEqual([sheetOf(loan).sides[0].cue, loanOf(loan), loanOf(stage('garage-6'))], ['ironwood', 'ironwood', 'banker']);
+  assert.deepStrictEqual(['garage-1', 'garage-2', 'garage-4', 'garage-7', 'garage-8'].map(id => loanOf(stage(id))), [undefined, undefined, undefined, undefined, undefined]);
+  assert.deepStrictEqual([sheetOf(stage('garage-7'), 1).sides.map(x => x.race), sheetOf(stage('garage-1'))], [[1, 1], { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate' }], 'a spot\'s sheet, or the plain one');
 });

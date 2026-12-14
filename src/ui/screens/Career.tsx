@@ -5,21 +5,24 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
+import { token } from '../../career/boss';
 import { calm, meter } from '../../career/mood';
-import { chapterOpen, chapterStars, dropWords, gateStars, idOf, next, payable, picked, place, stageOpen } from '../../career/progress';
+import { chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
 import { stash } from '../../progress';
-import { CUES } from '../../progress/cues';
+import { type CueId, CUES } from '../../progress/cues';
 import { CAREER } from '../../progress/economy';
-import { lay, litAt, type RunPlay, start } from '../../career/run';
+import { lay, litAt, racked, type RunPlay, start } from '../../career/run';
 import { HOLES, P } from '../../physics/engine';
 import { RAIL } from '../../render/table';
 import type { Drop } from '../../progress/loot';
 import { starCount } from '../../scenarios/scenarios';
-import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../../theme';
+import { SET_SHOTS } from '../../scenarios/sets';
+import { BALLS, C, CLOTHS, CREAM, DARK, FONT, MODE } from '../../theme';
 import { Star, StarLines, Stars, Tick, TypeMark } from '../CareerMarks';
+import { CueArt } from '../CuePicture';
 import { Glyph } from '../Glyph';
 import { CaseArt, Mark, Piece } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
@@ -136,18 +139,22 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
 
   // A reactive opponent's card: its mood's tell, and its meter as a new rack starts (the HUD's token, MatchHud.tsx).
   const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined; // a match's card, or a run's table
-  const foe = mp?.foe, tell = foe && TELLS[foe.tell], gauge = foe?.mood && meter(foe.mood, calm(foe.mood)), live = !!mp && !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play'; // a run left after a shot ends where it was saved (App.tsx playStage): no Resume
+  const foe = mp?.foe, boss = mp?.boss, tell = foe && TELLS[foe.tell], gauge = foe?.mood && meter(foe.mood, calm(foe.mood)), live = !!mp && !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play'; // a run left after a shot ends where it was saved (App.tsx playStage): no Resume
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
   const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
+  // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
+  const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
+  const loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // a cue on loan's slot, across the panel
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
+    : first ? { label: `Resume stage ${first.n + 1} first`, sub: first.c === c ? undefined : CAREER.chapters[first.c].name, onPress: () => setAt({ c: first.c, n: first.n }) }
     : { label, sub: rp ? undefined : `${mp?.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, chosen) };
   const panel = (
-    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight ? 6 : 8 }]}>
+    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight || land ? 6 : 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393 */}
       {!open ? <>
         <Txt accessibilityRole="header" style={styles.title}>Locked</Txt>
         <Txt style={TYPE.body}>{paid ? `The ${ch.name} is in the full game. It opens at ${ch.gate} stars.` : `The ${ch.name} opens at ${ch.gate} stars. You have ${before}: replay a stage for the stars you missed.`}</Txt>
@@ -161,14 +168,39 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <Stars n={starCount(bits)} size={12} />
         </View>
         {def && rp ? <>
-          {/* a run: the rule line beside a small table with its marks, its lives and balls as chips, then the three goals */}
-          <View style={styles.who}>
-            <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
-            <RunTable play={rp} w={tight ? 92 : 112} />
-          </View>
-          <View style={styles.drops}>
-            <View style={styles.drop}>{Array.from({ length: rp.lives }, (_, i) => <View key={i} style={styles.life} />)}<Txt style={styles.dropText}>{`${rp.lives} lives`}</Txt></View>
-            <View style={styles.drop}><Txt style={styles.dropText}>{`${rp.table.rack} balls`}</Txt></View>
+          {/* a run: the rule line beside a small table with its marks, its lives and balls as chips, then the three goals; a drill: the line and its cue on loan (shot 27) */}
+          {loan ? <>
+            <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
+            <LoanSlot id={loan} w={slotW} row={land} />
+          </> : <>
+            <View style={styles.who}>
+              <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
+              <RunTable play={rp} w={tight ? 92 : 112} />
+            </View>
+            <View style={styles.drops}>
+              {!!rp.lives && <View style={styles.drop}>{Array.from({ length: rp.lives }, (_, i) => <View key={i} style={styles.life} />)}<Txt style={styles.dropText}>{`${rp.lives} lives`}</Txt></View>}
+              <View style={styles.drop}><Txt style={styles.dropText}>{'rack' in rp.table ? `${rp.table.rack} balls` : `${rp.table.layouts.length} set shots`}</Txt></View>
+            </View>
+          </>}
+          <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
+        </> : def && foe && tell && boss ? <>
+          {/* the boss card: who he is, his power with its token as the HUD lights it, his bent rule (the stage's line); the cue to win is on the first clear row */}
+          <View style={styles.card}>
+            <View style={styles.who}>
+              <BallArt n={foe.name.charCodeAt(0) % 7 + 1} size={24} label={foe.name[0]} />
+              <Txt numberOfLines={1} style={[styles.foe, { flexShrink: 1 }]}>{foe.name}</Txt>
+              <Pips rating={def.rating} />
+              {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
+            </View>
+            <View style={styles.who}>
+              <Txt style={[styles.label, styles.key]}>Power</Txt>
+              <View style={styles.token}><Txt style={styles.tokenText}>{token(boss).text}</Txt></View>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
+            </View>
+            <View style={styles.who}>
+              <Txt style={[styles.label, styles.key]}>Bent rule</Txt>
+              <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{def.line}</Txt>
+            </View>
           </View>
           <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
         </> : def && foe && tell ? <>
@@ -182,12 +214,13 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
               {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
               {gauge && <Txt accessibilityLabel={`Meter: ${gauge.label}`} style={styles.tell}>{gauge.text}</Txt>}
             </View>
-            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393; show it when the panel gets room */}
-            {!spots && <>
+            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan in landscape both lines for its slot; show them when the panel gets room */}
+            {!spots && !(loan && land) && <>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
             </>}
           </View>
+          {loan && <LoanSlot id={loan} w={slotW} row={land} />}
           {spots ? <View style={{ gap: 4 }}>
             <Txt style={styles.label}>Pick your spot</Txt>
             <View style={styles.spots} accessibilityRole="radiogroup" accessibilityLabel="Spot">
@@ -207,7 +240,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         <View style={styles.first}>
           <Txt style={styles.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
-          <Drops drops={st.first} dim={!!(bits & 1)} />
+          <Drops drops={boss ? [...st.first, ...ch.reward.filter(d => d.kind === 'piece' && d.id === boss.cue)] : st.first} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
         </View>
       </>}
       <View style={{ flex: 1 }} />
@@ -225,17 +258,39 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   );
 }
 
-// A run stage's table, small: its balls and its marks as a try lays them (seed 1), for the panel. w = its width in points.
+// A run stage's table, small: its balls and its marks as a try lays them (seed 1; a racked stage its rack; set shots the
+// first, with its cue ball, its marked pocket and its gate), for the panel. w = its width in points.
 function RunTable({ play, w }: { play: RunPlay; w: number }) {
   const s = w / (P.L + 2 * RAIL), h = (P.W + 2 * RAIL) * s, at = (x: number, y: number) => ({ left: (x + RAIL) * s, top: (P.W + RAIL - y) * s }); // landscape, as the table screen draws it: y up
   const dot = (x: number, y: number, d: number) => ({ ...at(x, y), position: 'absolute' as const, width: d, height: d, borderRadius: d / 2, marginLeft: -d / 2, marginTop: -d / 2 });
-  const lit = litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s;
+  const set = 'layouts' in play.table ? SET_SHOTS[play.table.layouts[0]] : undefined, tb = play.table as { rack: number; racked?: true };
+  const balls = set ? set.balls.map(([, x, y]) => [x, y]) : tb.racked ? racked(tb.rack, P.L, P.W, P.R) : lay(tb.rack, 1, P.L, P.W, P.R);
+  const ring = set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6), g = set?.gate;
+  const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
-    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={`A table of ${play.table.rack} balls with one pocket lit`}>
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : ' with one pocket lit'}`}>
       <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
       {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
-      {HOLES.map(([x, y], k) => k === lit && <View key={k} style={[dot(x, y, pocket + 6), { borderWidth: 2, borderColor: C.gold }]} />)}{/* the lit pocket: a gold ring round it */}
-      {lay(play.table.rack, 1, P.L, P.W, P.R).map(([x, y], i) => <View key={i} style={[dot(x, y, Math.max(5, 2 * P.R * s * 1.6)), { backgroundColor: BALLS[i % 8] }]} />)}
+      {HOLES.map(([x, y], k) => k === ring && <View key={k} style={[dot(x, y, pocket + 6), { borderWidth: 2, borderColor: C.gold }]} />)}{/* the lit (or marked) pocket: a gold ring round it */}
+      {gate && <View style={{ position: 'absolute', left: gate.left - gate.width / 2, top: gate.top - 1, width: gate.width, height: 2, backgroundColor: C.gold, transform: [{ rotate: `${gate.ang}rad` }] }} />}
+      {set && <View style={[dot(...set.cue, d), { backgroundColor: C.white }]} />}
+      {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: BALLS[i % 8] }]} />)}
+    </View>
+  );
+}
+// A cue on loan (prototype shot 27): the whole cue on a dark slot, and under it a bar with its name and trick, tonight
+// only. w = its width in points. row = one row, a short cue beside the bar in smaller type (landscape: the slot takes the
+// height of one line, so the key stays in the panel at 852x393); a narrower phone fits or cuts the name and trick, never
+// tonight only.
+function LoanSlot({ id, w, row = false }: { id: CueId; w: number; row?: boolean }) {
+  const cue = CUES[id], art = row ? Math.round(0.22 * w) : w - 16;
+  return (
+    <View style={[styles.loan, row && styles.loanRow]} accessible accessibilityRole="text" accessibilityLabel={`On loan, tonight only: the ${cue.name}. ${cue.trick}: ${cue.does}`}>
+      <View style={[styles.loanArt, row && { height: 22, width: art + 12 }]}><CueArt id={id} w={art} h={row ? 12 : 18} whole /></View>
+      <View style={[styles.loanBar, row && { flex: 1, height: 22 }]}>
+        <Txt numberOfLines={1} adjustsFontSizeToFit={row} minimumFontScale={0.7} style={[styles.loanText, row && styles.loanTextRow, { flexShrink: 1 }]}>{`${cue.name} · ${cue.trick}`}</Txt>
+        <Txt numberOfLines={1} style={[styles.loanText, row && styles.loanTextRow, { flexShrink: 0 }]}>Tonight only</Txt>
+      </View>
     </View>
   );
 }
@@ -277,9 +332,18 @@ const styles = StyleSheet.create({
   pip: { width: 6, height: 11, borderRadius: 1, backgroundColor: C.chalk },
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
   first: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 22 },
+  key: { width: 62 }, // the boss card's row labels, in a column
+  token: { paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
+  tokenText: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.ink },
   dev: { flexDirection: 'row', gap: 6, marginLeft: 6 },
   spots: { flexDirection: 'row', gap: 5 },
   spotTop: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   spot: { height: 40, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 3 },
   spotName: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.chalk },
+  loan: { borderRadius: 4, overflow: 'hidden', backgroundColor: '#0A1513' },
+  loanRow: { flexDirection: 'row' },
+  loanArt: { height: 26, alignItems: 'center', justifyContent: 'center' },
+  loanBar: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 8, height: 18, alignItems: 'center', backgroundColor: MODE.cues[0] },
+  loanText: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.ink, textTransform: 'uppercase', letterSpacing: 0.5 },
+  loanTextRow: { fontSize: 9, lineHeight: 11, letterSpacing: 0.3 },
 });

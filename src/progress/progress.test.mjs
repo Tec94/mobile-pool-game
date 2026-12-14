@@ -998,6 +998,17 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   { const was = start({ coins: 5 }, { career: { live } }); disk.set('account.json', JSON.stringify({ v: 1, id: 'A'.repeat(26), rev: 3, dirty: false, sync: true })); disk.set('stash.json', JSON.stringify({ ...was[1], wait: true }));
     const a = await app(), files = [disk.get('profile.json'), disk.get('stash.json')];
     eq([a.careerDone('garage-1', 7, PAY, 'house').saved, [disk.get('profile.json'), disk.get('stash.json')]], [false, files], 'a waiting stash: no pay and nothing written (as give)'); }
+  { // the boss's first clear: the stage's reward and the chapter reward in the one pay; the Banker owned already takes its pieces
+    const boss = CAREER.chapters[0].stages[9].first, reward = CAREER.chapters[0].reward, n = (l, k) => l.find(d => d.kind === k)?.n ?? 0, bank = reward.find(d => d.kind === 'piece');
+    for (const owned of [['house'], ['house', bank.id]]) {
+      start({ coins: 5, owned }, { diamonds: 1 }); const a = await app(), r = a.careerDone('garage-10', 1, PAY), [p, s] = onDisk(), wild = reward.find(d => d.kind === 'wild');
+      eq([r.saved, r.first, r.drops.slice(1), p.coins, s.cases.held.tour.length, s.pieces[bank.id], s.wild[wild.rarity], s.diamonds, p.owned], [true, true, [...boss, ...reward], 5 + PAY.coins + n(boss, 'coins'), n(boss, 'case'), bank.n, wild.n, 1 + star + n(reward, 'diamonds'), owned],
+        `a first clear with the ${owned.length > 1 ? 'Banker owned' : 'Banker not owned'}: its coins and Tour Case, the Banker's pieces, the wild pieces and the diamonds, in one pay`);
+      eq([a.careerDone('garage-10', 1, PAY).drops, onDisk()[1].cases.held.tour.length, onDisk()[1].pieces[bank.id]], [[], n(boss, 'case'), bank.n], 'beaten again: nothing of it twice');
+      const shown = a.newCues(reward); // the reward screen (ChapterReward.tsx): the pieces that complete the Banker hand it over
+      eq([shown.filter(d => d.kind === 'cue').map(d => d.id), onDisk()[0].owned.filter(id => id === bank.id).length, onDisk()[1].pieces[bank.id] ?? 0], owned.length > 1 ? [[], 1, bank.n] : [[bank.id], 1, 0],
+        owned.length > 1 ? 'the Banker owned: its pieces only, no second Banker' : 'the Banker not owned: unlocked by its pieces, shown as the cue');
+    } }
   { start(); const a = await app();
     eq([a.careerLive(live), onDisk()[1].career.live, a.stash().career.live], [true, live, live], 'the match in play is saved in the stash, beside the record');
     eq([a.careerLive({ ...live, score: [1, 0] }), onDisk()[1].career.live.score, a.stash().career.live.score], [true, [1, 0], [1, 0]], 'saved again at each strike');

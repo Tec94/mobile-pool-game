@@ -1,4 +1,5 @@
 // Writes src/scenarios/data.ts: 12 tables for each of the nine scenario packs. Run: npm run scenarios (about a minute).
+// With --stages it measures the Career's set shots instead (below).
 // Each table is drawn from a seeded random layout, its shot found by the AI's geometry (enumerate) or by a scan, then
 // measured on the engine: the aim window that clears it gives the reference aim (its middle) and the difficulty (tol,
 // half its width). A pack keeps 12 of its candidates spread from easiest to hardest. Same seed, same file.
@@ -8,6 +9,11 @@ import { writeFileSync } from 'node:fs';
 import { CUE, P, step, strike } from '../src/physics/engine.ts';
 import { enumerate, rng } from '../src/ai/shot-ai.ts';
 import { LESSONS, newLessonRec, noteLesson, lessonTable, verdict } from '../src/learn/lessons.ts';
+import { crossed } from '../src/career/run.ts';
+import { STAGES } from '../src/career/stages.ts';
+import { stick } from '../src/progress/cues.ts';
+import { statsAt } from '../src/progress/levels.ts';
+import { SET_SHOTS, setVerdict } from '../src/scenarios/sets.ts';
 import { PACKS } from '../src/progress/profile.ts';
 import { shotTip } from '../src/render/tip.ts';
 
@@ -16,11 +22,15 @@ const L = id => LESSONS.find(l => l.id === id);
 const r3 = v => Math.round(v * 1000) / 1000;
 const rnd = rng(20261111);
 
+// One shot on the engine: made or not, and the cue ball at rest. A Career set shot (it has a stick: stages below) is judged
+// as the game judges it (sets.ts setVerdict), its gates counted step by step before the cue ball's first hit, as the
+// frame loop counts them frame by frame; a scenario pack's table by its verdict, on the stock cue.
 function sim(s, ang) {
-  const { B, ids } = lessonTable(s), r = newLessonRec(), ev = [];
-  strike(B[0], { ang, speed: s.ref.power * CUE.maxSpeed, ...shotTip(s.ref.tip) });
-  for (let i = 0; i < 40000; i++) { ev.length = 0; const mv = step(B, ev); noteLesson(r, ev, B, ids); if (!mv) break; }
-  return { ok: verdict(s, r, B[0]).ok, cue: B[0] };
+  const { B, ids } = lessonTable(s), r = newLessonRec(), ev = [], cue = s.stick ?? CUE, gate = s.gate ? [{ t: 'gate', a: s.gate[0], b: s.gate[1] }] : [];
+  r.cross = 0;
+  strike(B[0], { ang, speed: s.ref.power * cue.maxSpeed, ...shotTip(s.ref.tip) }, cue);
+  for (let i = 0; i < 40000; i++) { ev.length = 0; const x = B[0].x, y = B[0].y, unhit = r.first < 0, mv = step(B, ev); if (unhit && B[0].on) r.cross += crossed(gate, x, y, B[0].x, B[0].y); noteLesson(r, ev, B, ids); if (!mv) break; }
+  return { ok: s.stick ? setVerdict(s, r, B[0]).ok : verdict(s, r, B[0]).ok, cue: B[0] };
 }
 // The run of clearing aims around a0 (coarse scan, then the edges by bisection): its middle and half width.
 function window(s, a0, span = 0.03, d = 0.0005) {
@@ -98,6 +108,24 @@ const SAY = {
 };
 const PACK_KIND = ['pots', 'cut', 'bank', 'position', 'nine', 'combo', 'kick', 'safety', 'trick'];
 const make = kind => kind === 'nine' || kind === 'combo' ? combo(kind === 'nine') : kind === 'safety' ? safety() : kind === 'trick' ? trick(rnd() < 0.5) : potShot(kind);
+
+// `npm run scenarios -- --stages`: the Career's set shots (sets.ts SET_SHOTS) only, each with the stick it is played
+// with (GameScreen.tsx): its stage's cue on loan at level 1 (Off the Rail: the Banker), else the match stick, House Cue
+// stats (game/stick.ts STICK), as a run stage is not against the AI. Prints each one's aim window at its reference power
+// (for the PR and its tol) and the power, 0.3 to 1 by 0.05, whose window is widest (for its ref). None may be empty.
+// Writes nothing.
+if (process.argv.includes('--stages')) {
+  const stickOf = id => { const c = STAGES.find(s => s.play.kind === 'run' && s.play.table.layouts?.includes(id))?.play.cue; return c ? stick(c, false, statsAt(c, 1)) : stick('house', true); };
+  const deg = t => (t * 180 / Math.PI).toFixed(2);
+  for (const s0 of Object.values(SET_SHOTS)) {
+    const s = { ...s0, stick: stickOf(s0.id) }, w = window(s, s.ref.ang);
+    if (!w) throw new Error(`${s.id}: no aim makes it`);
+    let best = { power: s.ref.power, ...w };
+    for (let p = 0.3; p <= 1.001; p += 0.05) { const c = { ...s, ref: { ...s.ref, power: +p.toFixed(2) } }, v = window(c, s.ref.ang); if (v && v.tol > best.tol) best = { power: c.ref.power, ...v }; }
+    console.log(`${s.id}: ${s.stick.maxSpeed.toFixed(3)} m/s top; at power ${s.ref.power}: aim ${w.mid.toFixed(5)}, window ±${w.tol.toFixed(5)} rad (±${deg(w.tol)}°); widest at power ${best.power}: aim ${best.mid.toFixed(5)}, ±${best.tol.toFixed(5)} rad (±${deg(best.tol)}°)`);
+  }
+  process.exit(0);
+}
 
 const out = [];
 PACKS.forEach(([name], pack) => {
