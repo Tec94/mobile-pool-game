@@ -175,3 +175,16 @@ test('Dez\'s token: "Stop", lit after a shot whose first hit the engine stopped 
   const out = { ...newGame(8, 0, false), phase: 'over', winner: 0, note: ruled(sheetOf(stage('hall-10')), { fouls: [0, 2], last: [-1, -1] }, { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 9], turn: 1 }, { ...newRec(), first: -1 }).s.note };
   assert.strictEqual(winNote(out, 'Dez'), 'Dez fouled three times in a row. The rack is yours.', 'his third foul: the player\'s card says who lost the rack');
 });
+
+test('a boss\'s token on Vesper\'s plate: a pip, lit or dim, read out as hers (#329 QA r1: "Ves… Bank si…", "his cue ball")', () => {
+  const ids = ['garage-10', 'bar-10', 'hall-10', 'floor-10'], two = { ...newGame(8, 0, false), phase: 'play', solids: 0, balls: [1, 8, 9, 10, 11, 12, 13, 14, 15], turn: 1 };
+  for (const id of ids) {
+    const b = stage(id).play.boss;
+    for (const [kind, w, s, stop] of [['bank', sharp(), undefined, true], ['direct', struck(sharp(), true), two, false], [undefined, tookBack(sharp(), two), two, false]]) {
+      const own = token(b, kind, w, s, stop), hers = token(b, kind, w, s, stop, true);
+      assert.deepStrictEqual([hers.text, hers.dim], [own.dim ? '○' : '●', own.dim], `${id}: a pip, lit as his token is`);
+      assert.ok(!/\b(he|his)\b/.test(hers.label) && hers.label.split(':')[0] === own.label.split(':')[0], `${id}: read out as hers, by the trick's name: ${hers.label}`);
+    }
+  }
+  assert.strictEqual(token(stage('club-10').play.boss, 'bank', sharp(), undefined, false, true), null, 'Juno: no power, no token');
+});

@@ -56,17 +56,23 @@ export const deadStop = (e: Ev) => e.t === 'bb' && e.a === 0 && !e.air && (e.cut
 // 'bank', or 'bank2' off two cushions); kind = the AI's move in play; none = it has not chosen one. Kit: "Blind" (short: her plate
 // shares the row with the clock), lit while her next think plays blind. Mara: her take-back's pip, full while it is left, "Locked in" at two balls out.
 // Dez: "Stop", lit from a shot of his the engine stopped dead (stop, deadStop) until his next shot is ruled.
+// hers = Vesper plays the boss's cue (career/racks.ts): her name leaves no room for the word on a portrait plate, so the
+// token is a pip, full when lit (her rule line names the trick: GameScreen.tsx), and it is read out as hers.
 // null = a boss with no power.
-export function token(b: Boss, kind?: string, w = sharp(), s?: State, stop = false) {
+export function token(b: Boss, kind?: string, w = sharp(), s?: State, stop = false, hers = false) {
+  const t = own(b, kind, w, s, stop, hers ? ['she', 'her'] : ['he', 'his']);
+  return t && hers ? { ...t, text: t.dim ? '○' : '●' } : t;
+}
+function own(b: Boss, kind: string | undefined, w: Wits, s: State | undefined, stop: boolean, [he, his]: string[]) {
   if (!b.power) return null;
   const name = CUES[b.cue].trick ?? CUES[b.cue].name;
-  if (b.dial?.dead) return { text: 'Stop', dim: !stop, label: stop ? `${name}: his cue ball stopped dead` : `${name}: lights when his cue ball stops dead` }; // short: "Dead stop" cuts his name on a portrait plate
+  if (b.dial?.dead) return { text: 'Stop', dim: !stop, label: stop ? `${name}: ${his} cue ball stopped dead` : `${name}: lights when ${his} cue ball stops dead` }; // short: "Dead stop" cuts his name on a portrait plate
   if (b.back) {
     return !backLeft(b, w) ? { text: '○', dim: true, label: `${name}: spent this rack` } : s && lockedIn(s) ? { text: 'Locked in', dim: false, label: `${name}: Locked in, two balls out` } : { text: '●', dim: false, label: `${name}: her first miss this rack is taken back` };
   }
   if (b.dial?.over) { const blind = thinkAt(b, 0, w) < thinkAt(b, 0, sharp()); return { text: 'Blind', dim: !blind, label: blind ? 'Blind: her next shot plays lower' : `Blind: lights after her ${name}` }; }
   const on = !!kind?.startsWith('bank');
-  return { text: name, dim: !on, label: on ? `${name}: he lines up a bank` : `${name}: lights when he lines up a bank` };
+  return { text: name, dim: !on, label: on ? `${name}: ${he} lines up a bank` : `${name}: lights when ${he} lines up a bank` };
 }
 // The note on the player's winning card: the rules write a rack lost by an 8 with no bank, and the sheet one by an 8 in
 // another pocket than the last ball's or by a third foul in a row, from the shooter's side, so a bound boss who lost it so
