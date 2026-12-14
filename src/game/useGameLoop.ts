@@ -14,7 +14,7 @@ import { drawCue } from '../render/cue';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
-import { crossed, hazards, type Mark, touches } from '../career/run';
+import { crossed, type Mark, touches } from '../career/run';
 import { candsFor, potPay } from '../ai/turn';
 import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
@@ -43,7 +43,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it).
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
-// and every ball the cue ball hit (touch: Hazard Balls); its grey ball marks draw those balls grey.
+// and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
   shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
@@ -73,7 +73,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
     const rec = Skia.PictureRecorder(), { B, ids, look } = table.current;
-    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run && hazards(run.current.marks));
+    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run?.current.marks);
     return rec.finishRecordingAsPicture();
   };
   mark.current = () => {
@@ -146,7 +146,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
       if (redo.current) { // the stick follows the finger every frame; the line is the newest guide there is, a few frames old when it came from the other thread
         const rec = Skia.PictureRecorder(), c = rec.beginRecording(), { aim, power } = shot.get(), g = line.current;
         if (!shut() || watching() || lining.current) {
-          const bad = !!g && !L && !pushOut && g.first > 0 && !legalFirst(s, ids[g.first]); // the ghost meets a ball the rules do not allow first
+          const bad = !!g && !L && !run && !pushOut && g.first > 0 && !legalFirst(s, ids[g.first]); // the ghost meets a ball the rules do not allow first (a Career run has no first-ball rule: its table's 8-ball state would refuse the 8)
           const coiled = vs && s.turn === 0 && own === 'coil' && tip.get().elev >= 4; // the Coil's price: with the cue raised the guide stops 20 cm from the cue ball
           if (g) { if (!off) peeked.current = true; if (coiled) drawAim(Skia, c, map.current, shorten(g.path, 0.2)); else if (off) drawAim(Skia, c, map.current, g.path, g.ghost, g.lands, g.lost, [], bad); else {
               // The Optic's Range, for the speed the guide shows: a mark where the cue ball's roll would end before the first ball, and a ring of the first ball's reach. A ring wider than 2.5 m is a number by the ball.

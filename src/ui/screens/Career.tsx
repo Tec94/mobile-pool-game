@@ -142,7 +142,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
           <View style={{ flex: 1 }}>
             <Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>
-            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.name}>{def?.name ?? `Stage ${n + 1}`}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={[parts.name, tight && parts.nameTight]}>{def?.name ?? `Stage ${n + 1}`}</Txt>{/* tight: a size down, as the web has no adjustsFontSizeToFit (QA 326: Safety Ghost was cut at 667x375) */}
           </View>
           <Stars n={starCount(bits)} size={12} />
         </View>

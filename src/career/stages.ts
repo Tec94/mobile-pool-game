@@ -69,11 +69,24 @@ export const STAGES: StageDef[] = [
   // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
   { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop on gold: next pot doubles. Red, or a miss: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },
+  // Chapter 3 (#326, #327): played from the dev stage list only until club-1 is built; club-1 holds the rest locked.
+  // High Run: fifteen balls laid by the seed, each shot called with the match's call (the call ring); three misses
+  // (lives). The score is the longest run (career.stars.meaning.solo: the misses ask no star). Targets from the SPEC table.
+  { id: 'club-2', type: 'solo', name: 'High Run', line: 'Call each pot. Wrong pocket ends the run, not a miss. 3 misses.', goals: ['6 in a row', '8 in a row', '10 in a row'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'high', lives: 3, marks: [], targets: [6, 8, 10] } },
   // A set start (sheet.from, from.ts): Arlo is on the 8, the player on three and the 8, and shoots. It plays no bent rule:
   // the theme is the chapter's (the 8 in your last ball's pocket), the third star a win without a miss.
   { id: 'club-3', type: 'match', name: 'Closing Time', line: 'Arlo needs the 8. You need three and the 8. Your shot.', goals: ['Win', '8 in your last ball\'s pocket', 'Win without a miss'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Arlo', style: 'banker', tell: 'banker', say: 'Miss once and he banks the 8.' }, star2: 'last', star3: 'nomiss',
       sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', from: 'closing-time' } } },
+  // Six for Six: six balls laid by the seed, one for each pocket; a count (fewer better, career.stars.meaning.solo's
+  // sense with the arcade's lines): twelve shots, one left for star 2, eight for star 3 (SPEC table).
+  { id: 'club-4', type: 'arcade', name: 'Six for Six', line: 'One ball in each pocket. A used pocket closes. Twelve shots.', goals: ['Clear in 12 shots', 'Clear with a shot left', 'Clear in 8 shots'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'six', marks: [], targets: [12, 11, 8] } },
+  // Golden Ball: seven balls laid by the seed, the 1 gold (so no other yellow ball reads as gold), three lives; a miss
+  // costs a life, as Lit Pocket's. Targets are first values: every ball potted (7) passes, the gold last (6 + 5) is 11.
+  { id: 'club-8', type: 'arcade', name: 'Golden Ball', line: 'The gold scores 5, but only last. Miss or scratch: lose a life.', goals: ['Reach 7', '7 and a life left', '11, no life lost'],
+    play: { kind: 'run', table: { rack: 7 }, rule: 'gold', lives: 3, marks: [{ t: 'ball', id: 1, tone: 'gold' }], targets: [7, 7, 11] } },
   // Juno with her rule alone (SPEC "Boss sheets", ticket 22): no power and no dial until her curve ships, so her card
   // names none. Her dare and third star as the stage table has them.
   { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: two hooks in a rack', 'No rack lost'],
@@ -87,6 +100,21 @@ export const STAGES: StageDef[] = [
   // life, as Lit Pocket's. Targets are first values: the six others.
   { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
+  // Chapter 5 (#326): played from the dev stage list only until floor-1 is built; floor-1 holds the rest locked.
+  // Ghost with a Safety (named Safety Ghost: the SPEC's name is cut on the HUD plate and the 667x375 card): The Ghost on two tight racks of seven,
+  // and a dry shot that hides the lowest ball from the cue ball keeps the rack with the ball in hand (run.ts safety; the
+  // lowest, as 9-ball's first ball, as with every ball legal the nearest is always in view). Targets are first values.
+  { id: 'floor-2', type: 'solo', name: 'Safety Ghost', line: 'Two racks of 7. A miss ends a rack unless the lowest is hidden.', goals: ['8 balls', '11 balls', '14 balls'],
+    play: { kind: 'run', table: { rack: 7, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [8, 11, 14] } },
+  // Run It Up: fifteen balls laid by the seed (not racked: a break would pay its pots by luck, and the order is planned
+  // from the first shot), sixteen shots, no lives. Targets are first values: ten pots in rows of two or three with a few
+  // lowest balls make 25; a row of eight in number order (72) clears 60.
+  { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
+    play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
+  // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
+  // or a foul costs a life; a miss does not, as the fuses are the pressure. Targets are first values: four of six pass.
+  { id: 'floor-8', type: 'arcade', name: 'Fuse Balls', line: 'Fuses fall per shot. At 0, or scratch: lose a life. Miss: free.', goals: ['Reach 4', '4 and a life left', '6, no life lost'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'fuse', lives: 3, marks: [4, 5, 6, 8, 10, 12].map((fuse, i) => ({ t: 'ball' as const, id: i + 1, fuse })), targets: [4, 4, 6] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
 export function stage(id: string) {
