@@ -62,6 +62,25 @@ test('Rafe: the boss of stage 10, a Banker bound to bank the 8, racing the gener
   assert.ok(st.play.boss.power.length <= 40, 'the power line fits the card');
 });
 
+test('Closing Time: Arlo, a banker, from a set table; the chapter\'s theme and a win without a miss', () => {
+  const st = stage('club-3'), data = CAREER.chapters[2].stages[2];
+  assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first], ['match', 2, 2, 'Closing Time', 'Arlo', 'banker', 'banker', data.rating, data.race, data.first]);
+  assert.strictEqual(st.line, 'Arlo needs the 8. You need three and the 8. Your shot.');
+  assert.deepStrictEqual([st.play.game, st.play.star2, st.play.star3], [8, 'last', 'nomiss']);
+  assert.deepStrictEqual(sheetOf(st), { sides: [{ race: st.race }, { race: st.race }], breaks: 'alternate', from: 'closing-time' }, 'a plain sheet with its set start: no bent rule');
+  assert.deepStrictEqual(st.goals, ['Win', '8 in your last ball\'s pocket', 'Win without a miss']);
+});
+
+test('Juno: the boss of chapter 3 with her rule alone, last pocket for both, on the Coil, and no power named', () => {
+  const st = stage('club-10'), data = CAREER.chapters[2].stages[9], b = st.play.boss;
+  assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first, st.reward], ['boss', 2, 9, 'Juno', 'Juno', 'spin', 'spin', data.rating, data.race, data.first, true]);
+  assert.strictEqual(st.line, 'Last pocket: the 8 goes where your last ball went.');
+  assert.deepStrictEqual(sheetOf(st), { sides: [{ race: st.race }, { race: st.race }], breaks: 'alternate', bent: { rule: 'lastPocket', binds: 'both' } }, 'the 8 in the last ball\'s pocket, for both');
+  assert.deepStrictEqual([b.cue, b.power, b.dial], ['coil', undefined, undefined], 'her cue, and no power: the curve is its own ticket, never faked (SPEC Boss sheets)');
+  assert.ok(CAREER.chapters[2].reward.some(d => d.kind === 'piece' && d.id === b.cue), 'the chapter reward is her cue\'s pieces');
+  assert.deepStrictEqual([st.play.star2, st.goals], ['hook2', ['Win', 'Dare: two hooks in a rack', 'No rack lost']], 'her dare and the third star as the stage table prints them');
+});
+
 test('Getting Weight: Cole, a gun, at three spots of race and break only', () => {
   const w = stage('garage-7'), data = CAREER.chapters[0].stages[6];
   assert.deepStrictEqual([w.type, w.n, w.play.foe.name, w.play.foe.style, w.rating, w.first], ['weight', 6, 'Cole', 'gun', data.rating, data.first]);

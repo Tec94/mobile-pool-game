@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
+import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { canSitOut, chapterOpen, chapterStars, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
@@ -19,7 +20,7 @@ import { Glyph } from '../Glyph';
 import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame } from '../shell';
-import { BossCard, DONE, Drops, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts } from '../StageParts';
+import { BossCard, DONE, Drops, FoeRow, FromTable, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts } from '../StageParts';
 import { Chip, feel, Slab, Txt, TYPE } from '../slab';
 
 const SHUT = ['#142622', '#0A1513'] as const; // a node not open yet
@@ -115,6 +116,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
   const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
+  const from = fromOf(mp?.sheet); // a match's set start (Closing Time): a picture of its table beside the line
   const loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // a cue on loan's slot, across the panel
   // The second key beside Play (SPEC E4): sit the stage out, no stars, after its count of failed tries; only where Play is
   // the plain key (not Resume, not another stage's match first). Saved, the map moves on to the next stage.
@@ -162,12 +164,15 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <BossCard foe={foe} boss={boss} line={def.line} rating={def.rating} tag={tell.tag} />
           <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
         </> : def && foe && tell ? <>
-          <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
+          {from ? <View style={parts.who}>
+            <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
+            <FromTable t={from} w={tight ? 92 : 112} />
+          </View> : <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>}
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={parts.card}>
             <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} />
-            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan in landscape both lines for its slot; show them when the panel gets room */}
-            {!spots && !(loan && land) && <>
+            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
+            {!spots && !((loan || from) && land) && <>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{foe.say}</Txt>
             </>}

@@ -8,6 +8,7 @@ import { CUE } from '../physics/engine.ts';
 import { judge, newGame, newRec } from '../rules/rules.ts';
 import { token, winNote } from './boss.ts';
 import { fresh, plain, ruled } from './sheet.ts';
+import { sheetOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 // The cue ball's line error on a shot (rad): the aim's scatter and the side tip's squirt (aim.ts aimSd, aiShot's strike).
@@ -34,4 +35,12 @@ test('Rafe potting the 8 straight: the player\'s winning card names him, not a l
   assert.ok(note.length <= 60, 'one short line');
   const mine = judge({ ...s0, call: 2 }, rec(8, [[8, 2]]));
   assert.strictEqual(winNote(mine, 'Rafe'), mine.note, 'the player\'s own 8: the rules\' note');
+});
+
+test('Juno, her rule alone: no token on the HUD, and her 8 in the wrong pocket names her on the player\'s winning card', () => {
+  const st = stage('club-10'), b = st.play.boss, rec = (first, pots = []) => ({ ...newRec(), first, pots: pots.map(([id, pocket]) => ({ id, pocket })), railAfter: true, crossed: true });
+  assert.deepStrictEqual([token(b, 'bank'), token(b)], [null, null], 'no power: no token, lit or dim');
+  const s = { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [8], turn: 1, call: 2 }; // Juno (stripes) on the 8, her last ball in pocket 5
+  const lost = ruled(sheetOf(st), { fouls: [0, 0], last: [3, 5] }, s, rec(8, [[8, 2]])).s, note = winNote(lost, 'Juno');
+  assert.deepStrictEqual([lost.winner, note], [0, 'Juno put the 8 in the wrong pocket. The rack is yours.']);
 });

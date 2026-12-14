@@ -11,9 +11,12 @@ import { toScreen, type View } from './table.ts';
 // player called the pocket (none = long ago); zone = a lesson's ring [x, y, r] in metres, where the cue ball must stop;
 // pulse = draw the ring that grows out of the cue ball in hand (false: the app draws it on the UI thread).
 // stage = a solo run's marks (src/career/run.ts): a pocket mark is drawn (lit: the called pocket's ring in gold, at rest;
-// closed: a chalk cross over the hole; label: its text by the pocket, with font), a gate (two gold posts and a line) and a
-// ring (Hot Felt's zones: the lesson ring in gold or red). A rect is not drawn yet; a hazard ball is (balls.ts drawBalls).
+// closed: a chalk cross over the hole; label: its text by the pocket, with font; side: a ring at the hole's edge in that
+// side's colour, outside the call rings, the player's wider than the opponent's so both show in one pocket), a gate (two
+// gold posts and a line) and a ring (Hot Felt's zones: the lesson ring in gold or red). A rect is not drawn yet; a hazard
+// ball is (balls.ts drawBalls).
 export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; pulse?: boolean; stage?: Mark[]; font?: SkFont | null }
+const SIDE = [C.accent, C.gold]; // the player's colour (the blue of its cue ball in hand), the opponent's (gold: clear on the hole, apart from the chalk and red call rings)
 export const SETTLE = 240; // ms the called pocket takes to close its ring: the frame loop redraws the marks that long
 export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks) {
   const r = P.R * v.s, p = api.Paint(); p.setAntiAlias(true);
@@ -52,6 +55,7 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
     if (k.t !== 'pocket') continue;
     const [x, y, rad] = HOLES[k.pocket], c = toScreen(v, x, y), R = rad * v.s, d = 0.4 * R;
     if (k.lit) lit(k.pocket, C.gold, 1);
+    if (k.side !== undefined) ring(c.x, c.y, (k.side ? 0.78 : 0.92) * R, SIDE[k.side], 1, 0.12 * R);
     if (k.closed) { p.setStyle(1); p.setStrokeCap(1); p.setColor(api.Color(C.chalk)); p.setAlphaf(0.8); p.setStrokeWidth(0.17 * R); canvas.drawLine(c.x - d, c.y - d, c.x + d, c.y + d, p); canvas.drawLine(c.x - d, c.y + d, c.x + d, c.y - d, p); }
     if (k.label && m.font) { const f = api.Paint(); f.setAntiAlias(true); f.setColor(api.Color(C.chalk)); canvas.drawText(k.label, c.x + 1.2 * R, c.y + 1.2 * R, f, m.font); }
   }

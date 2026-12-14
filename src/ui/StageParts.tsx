@@ -1,5 +1,5 @@
 // The parts of a Career stage that the Career screen's panel and the Play hero (Home.tsx) both draw: what a first clear
-// gives, the opponent's row, the boss card, a run's table and its chips, and a cue on loan. Every size comes in from the
+// gives, the opponent's row, the boss card, a run's table and its chips, a match's set start, and a cue on loan. Every size comes in from the
 // caller, which has it from useFrame().
 import { StyleSheet, View } from 'react-native';
 import type { Boss } from '../career/boss';
@@ -13,6 +13,7 @@ import { CAREER } from '../progress/economy';
 import type { Drop } from '../progress/loot';
 import { RAIL } from '../render/table';
 import { SET_SHOTS } from '../scenarios/sets';
+import type { Snap } from '../tournament/snap';
 import { BALLS, C, CLOTHS, FONT, MODE } from '../theme';
 import { CueArt } from './CuePicture';
 import { CaseArt, Mark, Piece } from './loot/icons';
@@ -70,11 +71,11 @@ export function BossCard({ foe, boss, line, rating, tag }: { foe: Foe; boss: Bos
   return (
     <View style={styles.card}>
       <FoeRow foe={foe} rating={rating} tag={tag} />
-      <View style={styles.who}>
+      {!!boss.power && <View style={styles.who}>{/* a boss with his rule alone names no power (Juno, until ticket 22) */}
         <Txt style={[styles.label, styles.key]}>Power</Txt>
-        <View style={styles.token}><Txt style={styles.tokenText}>{token(boss).text}</Txt></View>
+        <View style={styles.token}><Txt style={styles.tokenText}>{token(boss)?.text}</Txt></View>
         <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
-      </View>
+      </View>}
       <View style={styles.who}>
         <Txt style={[styles.label, styles.key]}>Bent rule</Txt>
         <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{line}</Txt>
@@ -95,22 +96,35 @@ export function RunChips({ play }: { play: RunPlay }) {
 // A run stage's table, small: its balls and its marks as a try lays them (seed 1; a racked stage its rack; set shots the
 // first, with its cue ball, its marked pocket and its gate). w = its width in points.
 export function RunTable({ play, w }: { play: RunPlay; w: number }) {
-  const s = w / (P.L + 2 * RAIL), h = (P.W + 2 * RAIL) * s, at = (x: number, y: number) => ({ left: (x + RAIL) * s, top: (P.W + RAIL - y) * s }); // landscape, as the table screen draws it: y up
-  const dot = (x: number, y: number, d: number) => ({ ...at(x, y), position: 'absolute' as const, width: d, height: d, borderRadius: d / 2, marginLeft: -d / 2, marginTop: -d / 2 });
   const set = 'layouts' in play.table ? SET_SHOTS[play.table.layouts[0]] : undefined, tb = play.table as { rack: number; racked?: true };
   const balls = set ? set.balls.map(([, x, y]) => [x, y]) : tb.racked ? racked(tb.rack, P.L, P.W, P.R) : lay(tb.rack, 1, P.L, P.W, P.R);
-  const ring = set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6), g = set?.gate;
-  const grey = hazards(play.marks); // Hazard Balls
+  const grey = hazards(play.marks), g = set?.gate; // Hazard Balls
+  return <TableArt w={w} cue={set?.cue} balls={balls.map(([x, y], i) => [x, y, grey.includes(i + 1) ? C.hazard : BALLS[i % 8]])} ring={set ? set.goal.pocket ?? -1 : litAt(start(play, 1).marks)} gate={g}
+    rings={play.marks.flatMap(m => (m.t === 'ring' ? [m] : []))}
+    label={set?.count ? `A set table of ${set.balls.length} balls` : set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : grey.length ? `, ${grey.length} of them grey` : ''}`} />;
+}
+// A match's set start (career/from.ts), small: the cue ball and the balls left, each in its colour, for the panel.
+export function FromTable({ t, w }: { t: Snap; w: number }) {
+  const on = t.ids.flatMap((id, i) => (id && t.B[i].on ? [id] : [])), c = t.B[t.ids.indexOf(0)];
+  return <TableArt w={w} cue={[c.x, c.y]} balls={on.map(id => { const b = t.B[t.ids.indexOf(id)]; return [b.x, b.y, BALLS[(id - 1) % 8]]; })} ring={-1}
+    label={`The table you start from: the cue ball, the ${on.filter(id => id !== 8).join(', ')} and the 8`} />;
+}
+// A table, small, landscape as the table screen draws it (y up): its pockets, rings on the cloth (Hot Felt's), a ring
+// round pocket ring (-1 none), a gate, the cue ball and the balls [x, y, colour]. w = its width in points.
+function TableArt({ w, cue, balls, ring, gate: g, rings = [], label }: { w: number; cue?: readonly number[]; balls: [number, number, string][]; ring: number; gate?: [[number, number], [number, number]]; rings?: { at: number[]; tone: string }[]; label: string }) {
+  const s = w / (P.L + 2 * RAIL), h = (P.W + 2 * RAIL) * s, at = (x: number, y: number) => ({ left: (x + RAIL) * s, top: (P.W + RAIL - y) * s });
+  const dot = (x: number, y: number, d: number) => ({ ...at(x, y), position: 'absolute' as const, width: d, height: d, borderRadius: d / 2, marginLeft: -d / 2, marginTop: -d / 2 });
+  const pocket = 2 * HOLES[0][2] * s, d = Math.max(5, 2 * P.R * s * 1.6);
   const gate = g && { ...at((g[0][0] + g[1][0]) / 2, (g[0][1] + g[1][1]) / 2), width: Math.hypot(g[1][0] - g[0][0], g[1][1] - g[0][1]) * s, ang: Math.atan2(g[0][1] - g[1][1], g[1][0] - g[0][0]) }; // the gate's middle, length and slope on screen (y down)
   return (
-    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={set?.count ? `A set table of ${set.balls.length} balls` : set ? `A set shot${g ? ' with a gate' : ''} and its pocket marked` : `A table of ${tb.rack} balls${tb.racked ? ', racked' : play.rule === 'lit' ? ' with one pocket lit' : play.rule === 'felt' ? ' with a gold ring and a red ring' : grey.length ? `, ${grey.length} of them grey` : ''}`}>
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={label}>
       <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
       {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
-      {play.marks.map((m, k) => m.t === 'ring' && <View key={k} style={[dot(m.at[0], m.at[1], 2 * m.at[2] * s), { borderWidth: 1.5, borderColor: m.tone === 'gold' ? C.gold : C.warn }]} />)}{/* Hot Felt's rings */}
+      {rings.map((m, k) => <View key={k} style={[dot(m.at[0], m.at[1], 2 * m.at[2] * s), { borderWidth: 1.5, borderColor: m.tone === 'gold' ? C.gold : C.warn }]} />)}
       {HOLES.map(([x, y], k) => k === ring && <View key={k} style={[dot(x, y, pocket + 6), { borderWidth: 2, borderColor: C.gold }]} />)}{/* the lit (or marked) pocket: a gold ring round it */}
       {gate && <View style={{ position: 'absolute', left: gate.left - gate.width / 2, top: gate.top - 1, width: gate.width, height: 2, backgroundColor: C.gold, transform: [{ rotate: `${gate.ang}rad` }] }} />}
-      {set && <View style={[dot(...set.cue, d), { backgroundColor: C.white }]} />}
-      {balls.map(([x, y], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: grey.includes(i + 1) ? C.hazard : BALLS[i % 8] }]} />)}
+      {cue && <View style={[dot(cue[0], cue[1], d), { backgroundColor: C.white }]} />}
+      {balls.map(([x, y, hex], i) => <View key={i} style={[dot(x, y, d), { backgroundColor: hex }]} />)}
     </View>
   );
 }

@@ -1,10 +1,11 @@
 // The per-side rule sheet (SPEC "E1: the per-side rule sheet"): the rules of a Career match that differ by side, round
 // the rules module's judge(). It adds no field to State and changes no ruling of the rules module, so the replay hash
 // and PROTOCOL stay as they are. What it needs beyond State is its memo, saved with the match (tournament/snap.ts).
-// Built so far: each side's race and who breaks (Getting Weight, #318); bent bank8 (Rafe, #322). The other bent rules,
-// clock, limit and from are typed here and built by the tickets that first use them.
+// Built so far: each side's race and who breaks (Getting Weight, #318); bent bank8 (Rafe, #322); bent lastPocket and from
+// (Closing Time and Juno, #327). The other bent rule, clock and limit are typed here and built by the tickets that first use them.
 import { judge, type Player, type Rec, type State } from '../rules/rules.ts';
 import type { CueId } from '../progress/cues.ts';
+import type { Mark } from './run.ts';
 
 // race = the racks the side needs to win the match; cue = side 0's cue on loan, side 1's cue for its card and token;
 // trick = the side plays its cue's trick.
@@ -18,7 +19,7 @@ export interface Sheet {
   limit?: { power?: number; guide?: number }; // the player only
   from?: string; // an authored layout: the match starts mid-rack
 }
-// The sheet's memo: each side's fouls in a row, and the pocket of each side's last pot (-1 = none yet).
+// The sheet's memo: each side's fouls in a row, and the pocket of each side's last ball down (-1 = none yet).
 export interface Memo { fouls: [number, number]; last: [number, number] }
 export const fresh = (): Memo => ({ fouls: [0, 0], last: [-1, -1] });
 // A saved memo (tournament/snap.ts) if it is well formed, else a fresh one.
@@ -31,12 +32,25 @@ export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[
 export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh.breaks !== 'alternate' ? sh.breaks : alt);
 // The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.
 export const bankOf = (sh?: Sheet): 0 | 1 => (sh?.bent?.rule === 'bank8' ? 1 : 0);
+// The pocket side's 8 must go in under a bent lastPocket that binds it: its last ball's (memo.last). -1 = any pocket (no
+// such rule, or no ball of the side's is down yet).
+export const lastOf = (sh: Sheet | undefined, m: Memo, side: Player) => (sh?.bent?.rule === 'lastPocket' && (sh.bent.binds === 'both' || sh.bent.binds === side) ? m.last[side] : -1);
+// The table's marks under a bent lastPocket (render/marks.ts): each bound side's 8 pocket, in that side's colour, once
+// its last ball is down (it is on the 8). mine = the player's too, bound or not (a stage whose theme it is: Closing Time).
+export const lastMarks = (sh: Sheet | undefined, m: Memo, s: State, mine = false): Mark[] => (s.phase !== 'play' || s.solids < 0 ? [] : ([0, 1] as const)
+  .filter(p => (lastOf(sh, m, p) >= 0 || (mine && !p && m.last[0] >= 0)) && !s.balls.some(id => id !== 8 && (id < 8) === (s.solids === p))).map(p => ({ t: 'pocket', pocket: m.last[p], side: p })));
 // The ruling on a shot played from s, and the memo after it. by = the ruling without the sheet (judge, or judge as the
 // cue tricks change it: progress/tricks.ts rule). bent bank8: the match plays with the bank option on (rules.ts light
-// lights the cushions for a side on the 8), and the cushions go dark when the side to shoot is not bound.
+// lights the cushions for a side on the 8), and the cushions go dark when the side to shoot is not bound. bent
+// lastPocket: a rack the shooter won with the 8 in another pocket than its last ball's (lastOf) is lost.
 export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by: (s: State, r: Rec, push: boolean) => State = judge) {
-  const b = by(s, r, push), bent = sh.bent, n = bent?.rule === 'bank8' && bent.binds !== 'both' && bent.binds !== b.turn ? { ...b, lit: [] } : b, me = s.turn, pot = r.pots.filter(p => p.id).at(-1), memo: Memo = { fouls: [...m.fouls], last: [...m.last] };
+  const b = by(s, r, push), bent = sh.bent, me = s.turn, memo: Memo = { fouls: [...m.fouls], last: [...m.last] };
+  const lit = bent?.rule === 'bank8' && bent.binds !== 'both' && bent.binds !== b.turn ? { ...b, lit: [] } : b, at = lastOf(sh, m, me), eight = r.pots.find(p => p.id === 8);
+  const n: State = at >= 0 && lit.winner === me && eight && eight.pocket !== at ? { ...lit, winner: (1 - me) as Player, note: 'Lost the rack: the 8 went in another pocket than the last ball\'s.' } : lit;
   memo.fouls[me] = n.foul ? m.fouls[me] + 1 : 0;
-  if (pot) memo.last[me] = pot.pocket;
+  // Each ball potted is its side's last ball, whoever potted it (open table: the shooter's); of two on one shot the later
+  // counts, in the order the engine saw them fall. The 8 is no side's last ball: a side's last ball and the 8 on one shot is
+  // already the 8 down early (rules.ts), so the 8 goes in the pocket of the last ball down before it.
+  for (const p of r.pots) if (p.id && !(s.game === 8 && p.id === 8)) memo.last[n.solids < 0 ? me : (p.id < 8) === (n.solids === 0) ? 0 : 1] = p.pocket;
   return { s: n, memo };
 }
