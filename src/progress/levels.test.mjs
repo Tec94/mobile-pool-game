@@ -6,7 +6,7 @@ import { CUE_IDS, CUES, dial, STATS } from './cues.ts';
 import { CUE_LEVELS, LEVELS } from './economy.ts';
 import { fit, readOne, tunable } from './mastery.ts';
 import { readStash } from './stash.ts';
-import { addPieces, cueBonus, migrate, cueStats, levelUp, pieceUnlock, piecesDrops, piecesIn, playPieces, statsAt, tricksOf } from './levels.ts';
+import { addPieces, cueBonus, cueKey, migrate, cueStats, levelUp, pieceUnlock, piecesDrops, piecesIn, playPieces, statsAt, tricksOf } from './levels.ts';
 const eq = assert.deepStrictEqual;
 const at = (levels, more = {}) => ({ ...readStash(null), levels, ...more });
 
@@ -155,4 +155,32 @@ test('the Maxxed\'s other 2 stats follow its level only where its dial acts (aga
   const p = { ...NEW, maxxed: 'aim' }, s = at({ maxxed: LEVELS.max }), on = cueStats(p, s, 'maxxed', true), off = cueStats(p, s, 'maxxed');
   eq([on.aim, off.aim, off.power], [10, 10, cueStats(p, at({}), 'maxxed', true).power], 'off: as a level 1 Maxxed');
   assert.ok(on.power > off.power, `on: ${on.power} over ${off.power}`);
+});
+
+test('the panel key: up exactly when a tap would level up or unlock; else what is missing', () => {
+  const p = { ...NEW, coins: 1000, owned: ['house', 'ironwood', 'heirloom'] };
+  const k = cueKey(p, at({}, { pieces: { ironwood: 4 }, wild: [3, 0, 0, 0] }), 'ironwood'); // Common, level 1 to 2: 6 pieces and 150 coins
+  eq([k.up, k.have, k.need, k.coins, k.wild], [true, 7, 6, 150, 2], '4 of its own and 2 wild');
+  eq(cueKey(p, at({}, { pieces: { ironwood: 9 } }), 'ironwood').wild, 0, 'its own enough: no wild');
+  eq(cueKey(p, at({}, { pieces: { ironwood: 1 } }), 'ironwood').short, { pieces: 5, coins: 0 }, '5 pieces short');
+  eq(cueKey({ ...p, coins: 100 }, at({}, { pieces: { ironwood: 6 } }), 'ironwood').short, { pieces: 0, coins: 50 }, '50 coins short');
+  eq(cueKey(p, at({}, { pieces: { ironwood: 6 }, wait: true }), 'ironwood').up, false, 'a waiting stash: off');
+  eq(cueKey(p, at({}, { pieces: { ironwood: 6 }, wait: true }), 'ironwood').wait, true, 'and says so');
+  const top = cueKey(p, at({ ironwood: 10 }, { pieces: { ironwood: 500 } }), 'ironwood');
+  eq([top.up, top.top], [false, true], 'level 10: the top');
+  const u = cueKey(NEW, at({}, { pieces: { banker: 12 }, wild: [0, 5, 0, 0] }), 'banker'); // Rare: 15 to unlock
+  eq([u.up, u.have, u.need, u.coins, u.wild], [true, 17, 15, 0, 3], 'unlock: 12 of its own and 3 wild, no coins');
+  eq(cueKey(NEW, at({}, { pieces: { heirloom: 29 }, wild: [0, 0, 0, 30] }), 'heirloom').short.pieces, 1, 'an Heirloom not owned counts no wild');
+});
+
+test('the key\'s up agrees with levelUp and pieceUnlock, and its wild count with what they spend', () => {
+  const ps = [0, 149, 1000, 1e5].map(coins => ({ ...NEW, coins, owned: ['house', 'ironwood', 'heirloom'] }));
+  const ss = [at({}), at({}, { pieces: { ironwood: 5, banker: 14 }, wild: [1, 0, 0, 0] }), at({}, { pieces: { ironwood: 3, heirloom: 30 }, wild: [3, 1, 0, 3] }),
+    at({ ironwood: 9, house: 10 }, { pieces: { ironwood: 140 }, wild: [0, 20, 0, 0] }), at({ heirloom: 4 }, { pieces: { heirloom: 2 }, wild: [9, 9, 9, 9] })];
+  for (const p of ps) for (const s of ss) for (const id of ['house', 'ironwood', 'heirloom', 'banker']) {
+    const k = cueKey(p, s, id), r = p.owned.includes(id) ? levelUp(p, s, id) : pieceUnlock(p, s, id), at_ = `${id} with ${p.coins} coins`;
+    assert.strictEqual(k.up, r !== null, at_);
+    if (r) eq(k.wild, s.wild[CUES[id].rarity] - r.stash.wild[CUES[id].rarity], `${at_}: wild spent`);
+    assert.strictEqual(cueKey(p, { ...s, wait: true }, id).up, false, `${at_}, waiting`);
+  }
 });
