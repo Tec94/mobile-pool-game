@@ -99,8 +99,8 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
     const bad = into.some((k, i) => shut.includes(k) || into.indexOf(k) !== i), marks = [...run.marks, ...[...new Set(into)].map(pocket => ({ t: 'pocket' as const, pocket, closed: true }))];
     return { ...run, score, marks, shots: run.shots + 1, done: bad ? 'fail' : clear && !off ? (score <= play.targets[0] ? 'pass' : 'fail') : score >= play.targets[0] ? 'fail' : null };
   }
-  if (play.rule === 'gold') { // Golden Ball: a pot one, the gold five when it goes last (no other object ball on the table as the shot starts); a miss or a foul a life
-    const last = pots.length === 1 && golden(run.marks).includes(pots[0].id) && clear, score = run.score + pots.length + (last ? 4 : 0), lives = run.lives - (pots.length ? 0 : 1); // a life a shot at most
+  if (play.rule === 'gold') { // Golden Ball: a pot one, the gold five when it goes last (no other object ball on the table as the shot starts: none off on it either); a miss or a foul a life
+    const last = pots.length === 1 && golden(run.marks).includes(pots[0].id) && clear && !rec.off.some(id => id > 0), score = run.score + pots.length + (last ? 4 : 0), lives = run.lives - (pots.length ? 0 : 1); // a life a shot at most
     return { ...run, score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: lives <= 0 || clear ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
   }
   if (play.rule === 'runup') { // Run It Up: each pot pays the bonus, one more for each pot before it on the shot, the lowest ball double; sixteen shots

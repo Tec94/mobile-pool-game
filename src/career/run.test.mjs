@@ -444,6 +444,8 @@ test('Golden Ball: a pot scores one; the gold scores five only when it goes last
   const early = golds([4], [1, 2, 3], [5, 6, 7]);
   assert.deepStrictEqual([early.score, early.done, runStars(GOLD, early)], [7, 'pass', 3], 'the gold early: the pass with a life left, no third star');
   assert.strictEqual(golds([1, 2, 3], [5, 6], [4, 7]).score, 7, 'the gold with the last other ball on one shot: not last, one');
+  const jumped = step(GOLD, golds([1, 2, 3], [5, 6]), { ...pot(4), off: [7] }, seven([]));
+  assert.deepStrictEqual([jumped.score, jumped.done], [6, 'fail'], 'the gold as the last other ball leaves the table: not last, one (review 326 r1 #1)');
 });
 
 test('Golden Ball: a miss or a foul costs a life, a foul\'s pots score nothing; lives stop at none', () => {
