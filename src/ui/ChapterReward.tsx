@@ -17,7 +17,7 @@ import { starCount } from '../scenarios/scenarios';
 import { C, CREAM, FONT } from '../theme';
 import { Star } from './CareerMarks';
 import { ChestOpen } from './loot/ChestOpen';
-import { DropsRow } from './loot/DropTile';
+import { DropTile } from './loot/DropTile';
 import { Act, Results } from './MatchHud';
 import { useFrame } from './shell';
 import { Txt, TYPE } from './slab';
@@ -26,18 +26,23 @@ import { Part } from './TabNav';
 // c = the chapter beaten; drops = its reward as the pay gave it (progress.ts careerDone reward: an owned cue as its
 // pieces, or their coins at level 10); rules = the table's, for the sheet; done = on to Career.
 export function ChapterReward({ c, drops, rules, done }: { c: number; drops: Drop[]; rules: State; done: () => void }) {
-  const { width, height, scale } = useFrame(); // the reveal is laid out in stage points: on the web it is drawn at the stage's scale, as the Shop's (TabNav.tsx Cover)
+  const { width, height, scale, land } = useFrame(), narrow = width < 800, gap = narrow ? 4 : 6; // the gaps of Results' Drops row (MatchHud.tsx), so the two rows line up // the reveal is laid out in stage points: on the web it is drawn at the stage's scale, as the Shop's (TabNav.tsx Cover)
   const ch = CAREER.chapters[c], [got, setGot] = useState<Drop[] | null | undefined>(); // the case's drops; undefined = not opened yet, null = it could not be opened
   const [reward] = useState(() => newCues(drops)), at = useRef(0); // at = when the reveal ended: Done comes up in Open's place, so a double tap does not skip the drops
   const [wallet, setWallet] = useState<{ coins: number; diamonds: number } | null>(null); // the balances before the case: its reveal plays while set
   const open = () => { const was = { coins: profile().coins, diamonds: stash().diamonds }, o = openCase('tour'); at.current = Date.now(); setGot(o ? newCues(o.drops) : null); if (o) setWallet(was); };
   return <>
     <Results rules={{ ...rules, note: '' }} bare kind={`Chapter ${c + 1} complete`} title={ch.name} gold names={[]} drops={reward} onSlab={<Summary c={c} />} foot={nextLine(c)}>
-      <Txt style={styles.head}>{CASES.tour.name}</Txt>
-      {got === undefined ? null : got ? <DropsRow drops={got} size={68} /> : <Txt style={styles.row}>It could not be opened now. It waits for you in the Shop.</Txt>}
-      <View style={styles.acts}>
-        {got === undefined ? <Act paint={CREAM} label={`Open the ${CASES.tour.name}`} onPress={open} /> : !wallet && <Act paint={CREAM} label="Done" onPress={() => { if (Date.now() - at.current > 300) done(); }} />}{/* none under the reveal: it would take focus and Enter */}
+      {/* the case as a second Drops row: its name in the label column, then its tiles (or the key that opens it) in the tiles' column */}
+      <View style={[styles.case, { paddingHorizontal: land ? 16 : 8, gap, alignItems: got ? 'flex-start' : 'center' }]}>
+        <View style={got && styles.first}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>{CASES.tour.name}</Txt></View>{/* tiles: the name stays on their first row */}
+        <View style={[styles.tiles, { gap }]}>
+          {got === undefined ? <Act paint={CREAM} label="Open it" onPress={open} />
+            : got ? got.map((d, i) => <DropTile key={i} drop={d} size={68} />) : <Txt style={styles.row}>It could not be opened now. It waits for you in the Shop.</Txt>}
+        </View>
       </View>
+      <View style={styles.flex} />{/* landscape: the rows stay under the pay, Done goes to its foot */}
+      {got !== undefined && !wallet && <View style={styles.acts}><Act paint={CREAM} label="Done" onPress={() => { if (Date.now() - at.current > 300) done(); }} /></View>}{/* none under the reveal: it would take focus and Enter */}
     </Results>
     {wallet && got && <View style={StyleSheet.absoluteFill}><Part w={width} h={height} scale={scale}><ChestOpen case="tour" drops={got} wallet={wallet} onDone={() => { at.current = Date.now(); setWallet(null); }} /></Part></View>}
   </>;
@@ -80,7 +85,11 @@ const styles = StyleSheet.create({
   pip: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#16191A33' },
   on: { backgroundColor: C.ink },
   line: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.ink },
-  head: { ...TYPE.small, opacity: 0.7, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: 4 },
+  case: { flexDirection: 'row', paddingTop: 2 },
+  label: { minWidth: 74, opacity: 0.7 }, // Results' Drops label (MatchHud.tsx styles.label, dealt to 0.7)
+  first: { height: 80, justifyContent: 'center' }, // a 68 tile's height
+  tiles: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  flex: { flexGrow: 1 },
   row: { color: C.chalk, fontFamily: FONT.semi, fontSize: 14, lineHeight: 19 },
-  acts: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  acts: { flexDirection: 'row', gap: 8 },
 });
