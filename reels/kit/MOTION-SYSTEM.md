@@ -285,7 +285,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 |---|---|
 | Sync | Each shot pins one take event to one reel frame (`sync`). Pots land on a beat or half-beat within 1 f. Fit by choosing shots and trimming the aim hold. |
 | Take rate | 1.00. 0.95-1.05 allowed to land a sync. Never more. |
-| Tail ramp | After a pot, 8 take frames at 1x, then the roll to rest plays at 3x until the cut. Only after the pot, only on shots that end in a whip or match cut. |
+| Tail ramp | After a pot the roll to rest plays faster until the cut. Default (the runout template): 8 take frames at 1x, then 3x. A spec may set `ramp.from` and `ramp.rate`, up to 6x (Pilot 2: 6x, 5x and 4.5x). The ramp starts no earlier than the pot frame, and starts on the pot frame only when the speed step lands under the pot accent (gulp, ring, flip). Only on shots that end in a cut (whip, match or beat). The kit does not enforce these limits and QA does not check them: the reviewer checks them on frame-step. |
 | Aim hold | >= 12 settled frames (camera at rest, cue visible) before each strike after the first. |
 | App UI | No `ui` event (banner, toast, result card) may fall inside a shown take window, except the f0 HUD. Cut before it or pick the frames before it. |
 | Capture lag | Picture lags the sidecar stamp: `strike` 1 f, `bb` / `rail` / `pocket` 3 f. `kit lag` measures it per take and writes `lag` into the sidecar; the kit uses the measured values and fails if a take disagrees with itself by more than 1 f. |
