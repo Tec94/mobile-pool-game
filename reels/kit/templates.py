@@ -115,7 +115,7 @@ def tip(p, stem):
 def hook(p, stem):
     """a base template with a different first 3 s: the hook chalk (and open) change, nothing after the base's slam + 17 f"""
     base = expand({'kit': 1, 'stem': stem, 'template': p['base'], 'params': p['base_params']})
-    h = p['hook']; base['hook'] = dict(base['hook'], lines=h['text'], open=h.get('open', 'wide'))
+    h = p['hook']; base['hook'] = dict(base['hook'], lines=h['text'], open=h.get('open', 'wide'), **({'at': h['at']} if h.get('at') else {}))   # a close open may need the hook clear of the balls
     if h.get('slam_tag'): base['slab'][0]['face'] = dict(base['slab'][0]['face'], tag=h['slam_tag'])
     return {k: v for k, v in base.items() if k not in ('kit', 'stem', 'template', 'params')}
 

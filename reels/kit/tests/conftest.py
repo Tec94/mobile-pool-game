@@ -11,30 +11,31 @@ BPM = 112.345
 
 
 def make_take(d, name='t1', n=90, strike=10, dt=32, pot_t=0.6, ui=(), rest_t=0.9, extra_ev=(), cue=(1.0, 0.7), obj=('1', (1.0, 0.3)),
-              contact=(1.0, 0.33), pocket=4, others=None, cue_end=None, snd=True):
+              contact=(1.0, 0.33), pocket=4, others=None, cue_end=None, snd=True, obj_end=None, aims=None, contact_t=0.3):
     """write <d>/<name>.json + .paths.json: the cue ball rolls cue -> contact in 0.3 s (then on to cue_end by rest_t);
-    the object ball rolls from obj into `pocket` at pot_t; the others do not move. Event stamps are the path times minus
+    the object ball rolls from obj into `pocket` at pot_t (pocket None: to obj_end, no pot); the others do not move. Event stamps are the path times minus
     the default lags."""
-    others = {'2': (1.6, 0.5)} if others is None else others; oid, op = obj; hole = HOLES[pocket]; ce = cue_end or contact
+    others = {'2': (1.6, 0.5)} if others is None else others; oid, op = obj; hole = HOLES[pocket] if pocket is not None else obj_end; ce = cue_end or contact
     fpt = 1000 / dt; st = lambda t, lag: int(round(strike + 1 + t * fpt - lag))
     lerp = lambda a, b, u: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]
     ts = np.linspace(0, rest_t, 61)
-    p0 = [[t] + (lerp(cue, contact, t / 0.3) if t <= 0.3 else lerp(contact, ce, (t - 0.3) / (rest_t - 0.3))) for t in ts]
-    p1 = [[t] + lerp(op, hole, max(0, t - 0.3) / (pot_t - 0.3)) for t in ts if t <= pot_t]
+    p0 = [[t] + (lerp(cue, contact, t / contact_t) if t <= contact_t else lerp(contact, ce, (t - contact_t) / (rest_t - contact_t))) for t in ts]
+    p1 = [[t] + lerp(op, hole, min(1, max(0, t - contact_t) / (pot_t - contact_t))) for t in ts if t <= pot_t or pocket is None]
     paths = {'0': p0, oid: p1, **{b: [[0, *q], [rest_t, *q]] for b, q in others.items()}}
     ev = [{'t': 'ui', 'text': 'HUD', 'frame': 0}, {'t': 'strike', 'v': 2.0, 'frame': strike},
-          {'t': 'bb', 'a': 0, 'b': int(oid), 'x': contact[0], 'y': contact[1], 'frame': st(0.3, 3)},
-          {'t': 'pocket', 'a': int(oid), 'x': hole[0], 'y': hole[1], 'pocket': pocket, 'frame': st(pot_t, 3)}]
-    if snd: ev += [{'t': 'snd', 'k': 'cue', 'take': 1, 'gain': 0.4, 'frame': strike}, {'t': 'snd', 'k': 'clack', 'take': 3, 'gain': 0.35, 'frame': st(0.3, 3)},
-                   {'t': 'snd', 'k': 'pocket', 'take': 2, 'gain': 0.3, 'frame': st(pot_t, 3)}]
+          {'t': 'bb', 'a': 0, 'b': int(oid), 'x': contact[0], 'y': contact[1], 'frame': st(contact_t, 3)},
+          {'t': 'pocket', 'a': int(oid), 'x': hole[0], 'y': hole[1], 'pocket': pocket, 'frame': st(pot_t, 3)}][:4 if pocket is not None else 3]
+    if snd: ev += [{'t': 'snd', 'k': 'cue', 'take': 1, 'gain': 0.4, 'frame': strike}, {'t': 'snd', 'k': 'clack', 'take': 3, 'gain': 0.35, 'frame': st(contact_t, 3)},
+                   {'t': 'snd', 'k': 'pocket', 'take': 2, 'gain': 0.3, 'frame': st(pot_t, 3)}][:3 if pocket is not None else 2]
     ev += [{'t': 'ui', 'text': 'Solids.', 'frame': f} for f in ui] + list(extra_ev)
     balls = {'0': list(cue), oid: list(op), **{b: list(q) for b, q in others.items()}}
     side = {'spec': {'balls': balls, 'hires': True}, 'fps': 30, 'times': [5000 + dt * k for k in range(n)], 'ev': ev,
-            'final': {'0': list(ce), oid: None, **{b: list(q) for b, q in others.items()}},
+            'final': {'0': list(ce), oid: None if pocket is not None else list(obj_end), **{b: list(q) for b, q in others.items()}},
             'mapping': {'note': NOTE, 'view': {'sc': 1.5}}, 'engineCheck': {'maxDiffM': 0.0, 'ok': True}}
     p = os.path.join(d, name)
     json.dump(side, open(p + '.json', 'w'))
-    json.dump({'paths': paths, 'pots': [{'ball': int(oid), 't': pot_t}]}, open(p + '.paths.json', 'w'))
+    json.dump({'paths': paths, 'pots': [{'ball': int(oid), 't': pot_t}] if pocket is not None else []}, open(p + '.paths.json', 'w'))
+    if aims: json.dump({'aims': aims}, open(p + '.spec.json', 'w'))
     return p
 
 
@@ -80,6 +81,53 @@ def make_chain(d, skip=None):
                       pot_t=0.9, rest_t=2.6 if hero else 1.15, cue_end=end)
         make_mp4(p, 150 if hero else 110, skip=(skip or {}).get(k + 1, ())); out.append(p); cue = end or c
     return out
+
+
+def write_wav(path, y, sr=48000):
+    with wave.open(path, 'wb') as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(sr); f.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes())
+    return path
+
+
+def make_voice(path, dur, sr=48000):
+    """a speech-like line, not the stub buzz: a gliding 190 Hz voice with breath noise and a 4 Hz syllable swell"""
+    t = np.arange(int(dur * sr)) / sr; ph = 2 * np.pi * np.cumsum(190 * (1 + 0.08 * np.sin(2 * np.pi * 1.3 * t))) / sr
+    y = sum(np.sin(k * ph) / k for k in range(1, 8)) + 0.3 * np.random.default_rng(1).standard_normal(len(t))
+    env = (0.6 + 0.4 * np.abs(np.sin(4 * np.pi * t))) * np.minimum(1, np.minimum(t, dur - t) / 0.02)
+    return write_wav(path, 0.3 * y * env / np.abs(y).max(), sr)
+
+
+def make_quiz(d):
+    """a quiz on two takes of one layout, 100 BPM, with VO: A pots ball 1 after a 5 s pre-roll whose aim line sweeps three
+    options (12 f dwell each); T sends the cue ball into a rail and pots nothing. Returns the spec dir."""
+    tk = os.path.join(d, 'work', 'takes'); os.makedirs(tk, exist_ok=True); os.makedirs(os.path.join(d, 'work', 'vo')); os.makedirs(os.path.join(d, 'spec'))
+    lay = dict(cue=(1.0, 0.75), obj=('1', (1.0, 0.3)), others={'2': (0.6, 0.5)})
+    a = make_take(tk, 'A', n=300, strike=150, contact_t=0.6, pot_t=1.19, rest_t=1.95, pocket=4, contact=contact_of((1.0, 0.75), (1.0, 0.3), HOLES[4]),
+                  cue_end=(1.25, 0.55), aims=[[0, 80], [0.4, 80], [0.5, 100], [0.9, 100], [1.0, 120], [1.4, 120]], **lay)
+    t = make_take(tk, 'T', n=250, strike=150, contact_t=1.0, pot_t=1.6, rest_t=3.0, pocket=None, contact=(1.05, 0.33), obj_end=(0.96, 0.27),
+                  cue_end=(0.4, 0.95), extra_ev=[{'t': 'rail', 'a': 0, 'frame': 170}], **lay)
+    make_mp4(a, 300); make_mp4(t, 250)
+    make_music(os.path.join(d, 'music.wav'), bpm=100)
+    make_voice(os.path.join(d, 'work', 'vo', 'a_01.wav'), 1.5); make_voice(os.path.join(d, 'work', 'vo', 'a_03.wav'), 1.4)
+    json.dump([{'n': 1, 'text': 'Which pocket?', 'start': 'f0'}, {'n': 3, 'text': 'The side.', 'start': 'b12+4f'}],
+              open(os.path.join(d, 'spec', 'vo.json'), 'w'))
+    spec = {'kit': 1, 'stem': 'quiz', 'template': 'quiz', 'params': {'music': {'file': os.path.join(d, 'music.wav'), 'bpm': 100, 'in': 0.5, 'beat_locked': True}}}
+    json.dump(spec, open(os.path.join(d, 'spec', 'reel.json'), 'w')); return os.path.join(d, 'spec')
+
+
+def make_tip(d):
+    """a tip on two takes of one layout, 100 BPM, no VO: B (the mistake) sends the cue ball on into a rail after the pot;
+    A (the fix) pots ball 1 and the cue ball rolls on to the close. Returns the spec dir."""
+    tk = os.path.join(d, 'work', 'takes'); os.makedirs(tk, exist_ok=True); os.makedirs(os.path.join(d, 'spec'))
+    lay = dict(cue=(1.0, 0.75), obj=('1', (1.0, 0.3)), others={'2': (0.6, 0.5)}); c = contact_of((1.0, 0.75), (1.0, 0.3), HOLES[4])
+    b = make_take(tk, 'B', n=240, strike=100, pot_t=0.9, rest_t=3.4, pocket=4, contact=c, cue_end=(1.6, 0.15),
+                  extra_ev=[{'t': 'rail', 'a': 0, 'frame': 145}], **lay)
+    a = make_take(tk, 'A', n=300, strike=150, pot_t=0.9, rest_t=3.0, pocket=4, contact=c, cue_end=(1.5, 0.6), **lay)
+    make_mp4(b, 240); make_mp4(a, 300); make_music(os.path.join(d, 'music.wav'), bpm=100)
+    spec = {'kit': 1, 'stem': 'tip', 'template': 'tip', 'params': {
+        'music': {'file': os.path.join(d, 'music.wav'), 'bpm': 100, 'in': 0.5, 'beat_locked': True}, 'vo': None, 'end_beat': 24,
+        'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rail:0', 'h': 'Too much follow.'}}}
+    json.dump(spec, open(os.path.join(d, 'spec', 'reel.json'), 'w')); return os.path.join(d, 'spec')
 
 
 def make_music(path, bpm=BPM, first=0.5, dur=30):

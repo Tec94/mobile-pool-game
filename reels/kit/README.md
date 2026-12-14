@@ -69,7 +69,7 @@ Points: `[x, y]` world px, `{"m": [x, y]}`, `{"ball": id}`, `{"ball": id, "take"
 | `runout` | `shots` (3-5: `take`, `ball`, `type` stop/draw/position/follow/bank/kick/jump/two_rails/masse, `name`, optional `blocker`, `cut`, `cut_type`, `frame`, `follow`), `pots` (beats), `deal`, `hook`, `music`, `end_lines`, `cover_hook` | a real chain only (take k+1 starts on take k's final layout); pots on beats; END = last pot + 8 beats with the deal, + 4 without |
 | `quiz` | `series`, `episode`, `question`, `task`, `options`, `answer`, `trap`, `answer_beat`, `answer_cut`, `count`, `countdown`, `vo`, `music` | answer and trap from the same layout; the count line from `CHECKS.md` |
 | `tip` | `series`, `episode`, `title`, `hook`, `slam_beat`, `mistake`, `reset_beat`, `fix`, `aids`, `count`, `end_beat`, `vo`, `music` | mistake and fix from the same layout; one chalk aid at a time |
-| `hook` | `base`, `base_params`, `hook` (`kind`, `text`, `open`, `slam_tag`) | every frame after the base's slam + 17 f is the base's (test_render) |
+| `hook` | `base`, `base_params`, `hook` (`kind`, `text`, `open`, `slam_tag`, optional `at`: a `close_pull` open frames the balls close, so the hook may need another place) | every frame after the base's slam + 17 f is the base's (test_render) |
 
 Music is a parameter: any audio file ffmpeg reads, as an absolute path or a name under `RUNOUT_MUSIC`. Measure it with `kit beats`. If `beats` says the beat is not stable, set `"beat_locked": false`: QA 6 and 7 then warn, not fail.
 
