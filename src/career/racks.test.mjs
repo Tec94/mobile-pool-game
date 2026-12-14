@@ -23,6 +23,7 @@ test('Winner Stays: rack k\'s opponent, style and rating are the list\'s k-th, a
   const t = (more = {}) => ({ B: [], ids: [], rules: { solids: -1, turn: 1 }, ledger: { fouls: 0, ...more } });
   const res = (score, more) => stageResult(st.play, sh.sides[0].race, score, t(more));
   assert.deepStrictEqual([res([2, 1]), res([3, 0]), res([1, 2]), res([2, 1], { best: 6 }), res([3, 0], { best: 5 }), res([3, 0], { best: 6 })], [1, 5, 0, 3, 5, 7], 'a win; a sweep is star 3; a loss is none; a run of six is star 2');
+  assert.deepStrictEqual([res([2, 0]), res([2, 0], { best: 6 }), res([1, 0]), res([0, 0])], [0, 0, 0, 0], 'a forfeit at 2-0 (useCareerMatch.ts forfeit: the score so far) is a loss, as its button says: no win, no sweep');
 });
 
 test('Vesper: race to 3, her own boss the Heirloom with no power, her dare the Plumb\'s rack, the chapter reward on her first clear', () => {

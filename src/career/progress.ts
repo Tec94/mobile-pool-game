@@ -140,8 +140,8 @@ export const matchStars = (race: number, r: { won: boolean; goal: boolean; left:
 // the opponent's, or the loser's for the Rival's rating (GameScreen.tsx).
 export const theirsLeft = (solids: number, on: number[], who = 1) => (solids < 0 ? 7 : on.filter(id => id !== 8 && (id < 8) === (solids === who)).length);
 // The stars of a try of a match stage (useCareerMatch.ts), from the table as Game holds it when the match ends. score =
-// the racks won, the player's first: the try is won when the player has the race, so a forfeit, whose score is short of
-// it, is a failed try. t = the balls after the last shot, the rules before its ruling goes on (it changes no group), and
+// the racks won, the player's first: the try is won when the player has the race, or by a stage's own sheet (sheet.ts won:
+// Winner Stays plays its third rack at 2-0), so a forfeit, whose score is short of it, is a failed try. t = the balls after the last shot, the rules before its ruling goes on (it changes no group), and
 // the match's ledger with that shot noted, and the sheet's memo after it. The themed goal 'bank' = the player potted a bank
 // (ai/turn.ts potPay counts it); 'clean' = no foul by the player (a time out counts, GameScreen.tsx); 'last' = the shot
 // that won was the player's and put the 8 in its last ball's pocket (sheet.ts Memo.last). The third star 'nomiss' = no
@@ -159,12 +159,13 @@ const dared = (star2: string | undefined, w: Wits) => (star2 === 'hookBlind' ? w
 export function stageResult(play: MatchPlay, race: number, score: readonly number[], t: { B: { on: boolean }[]; ids: number[]; rules: { solids: number; turn?: number }; ledger: { feats?: { bank?: number }; fouls?: number; theirs?: number; misses?: number; hooks?: [number, number]; best?: number }; rec?: Rec | null; memo?: Memo; boss?: Wits | null; plumb?: boolean }, spot = 0) {
   if (play.spots) return won(play.spots[spot], score) === 0 ? (2 << spot) - 1 : 0;
   const r = t.rules.turn === 0 ? t.rec : null, eight = r?.pots.find(p => p.id === 8); // the shot that won, when it was the player's
+  const win = play.sheet ? won(play.sheet, score) === 0 : score[0] >= race; // a stage's own sheet races as the match did (racks)
   if (play.boss) {
     const dare = play.star2 === 'bank8' ? !!(r && eight && potKind(r, eight).bank) : play.star2 === 'hook2' ? (t.ledger.hooks?.[1] ?? 0) >= 2 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'plumb' ? !!t.plumb : !!t.boss && dared(play.star2, t.boss);
-    return score[0] < race ? 0 : 1 | (dare ? 2 : 0) | ((race === 1 ? !t.ledger.fouls : !score[1]) ? 4 : 0);
+    return !win ? 0 : 1 | (dare ? 2 : 0) | ((race === 1 ? !t.ledger.fouls : !score[1]) ? 4 : 0);
   }
   const goal = play.star2 === 'bank' ? (t.ledger.feats?.bank ?? 0) > 0 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'run6' ? (t.ledger.best ?? 0) >= 6 : play.star2 === 'last' && !!eight && eight.pocket === t.memo?.last[0], on = t.ids.filter((id, i) => id !== 0 && t.B[i].on);
-  return matchStars(race, { won: score[0] >= race, goal, left: theirsLeft(t.rules.solids, on), ahead: score[0] - score[1], ...(play.game === 9 && { potted: t.ledger.theirs ?? 0 }), third: play.star3 === 'nomiss' ? !t.ledger.misses : play.star3 === 'sweep' ? !score[1] : undefined }); // 9-ball has no groups: the opponent's pots
+  return matchStars(race, { won: win, goal, left: theirsLeft(t.rules.solids, on), ahead: score[0] - score[1], ...(play.game === 9 && { potted: t.ledger.theirs ?? 0 }), third: play.star3 === 'nomiss' ? !t.ledger.misses : play.star3 === 'sweep' ? !score[1] : undefined }); // 9-ball has no groups: the opponent's pots
 }
 
 // The Play hero (Home.tsx, SPEC "Tabs and Play"): what it shows. A stage: chapter c, stage n, its id, its fails and
