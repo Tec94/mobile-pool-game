@@ -12,7 +12,7 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
-import { award, careerDone, careerLive, cueDrop, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
+import { award, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
 import { leftRun, payable, picked, wallOf } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
@@ -83,10 +83,10 @@ function Root({ full }: { full: boolean }) {
   if (lootKit) { const { Gallery } = require('./src/ui/loot/Gallery') as typeof import('./src/ui/loot/Gallery'); return <Gallery />; } // the same on every render, so the hooks below keep their order
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
-  // A fresh player (no XP: no match or lesson has paid yet) who opens /play/ without ?checkout starts in that match,
-  // calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
+  // A fresh player (progress.ts firstRun: no XP and no Career try yet) who opens /play/ without ?checkout starts in that
+  // match, calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
   const [intro, setIntro] = useState<Partial<Settings> | null>(() => {
-    const on = !began && Platform.OS === 'web' && !checkoutLink.state && profile().xp === 0; began = true;
+    const on = !began && Platform.OS === 'web' && !checkoutLink.state && firstRun(); began = true;
     return on ? { ...FIRST, callAll: false } : null;
   });
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.

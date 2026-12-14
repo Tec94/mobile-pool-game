@@ -552,6 +552,14 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([await at(['house', 'maxxed'], 1), await at(['house'], 2)], [[10, 6], [1, 5]], 'owned: level 10 and its other stats at 6; loaned: level 1 and 5');
   ok('a loaned cue plays at level 1');
 }
+{ // the web's first-run match (App.tsx intro) is for a fresh player only: no XP and no Career try saved (#390)
+  const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
+  const at = async (xp, career, n) => { disk.set('profile.json', JSON.stringify({ ...NEW, xp, starter: true })); disk.set('stash.json', JSON.stringify({ ...readStash(null), career })); return (await import(`../progress.ts?first${n}`)).firstRun(); };
+  const none = { stars: {}, fails: {}, out: [] }, live = { id: 'club-1', score: [0, 0], table: {} };
+  eq([await at(0, none, 1), await at(40, none, 2)], [true, false], 'no XP and no Career: the first-run match; XP: not');
+  eq([await at(0, { ...none, live }, 3), await at(0, { ...none, fails: { 'club-1': 1 } }, 4), await at(0, { ...none, out: ['club-1'] }, 5), await at(0, { ...none, stars: { 'club-1': 1 } }, 6)], [false, false, false, false], 'a Career match in play, a failed try, a stage sat out or passed: the player is past the first run, so a relaunch goes to Play');
+  ok('the first-run match only for a fresh player');
+}
 { // the stash on the phone (src/progress/stash.ts): loaded once like the profile, and a damaged one is never saved over unasked
   const disk = globalThis.__disk; disk.clear(); globalThis.__fail = undefined;
   const { readStash } = await import('./stash.ts'), S = (diamonds, paid) => ({ ...readStash(null), diamonds, paid });
@@ -562,9 +570,10 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const hurt = await app();
   eq([hurt.damagedSaves(), hurt.profileDamaged(), hurt.profile().xp], [{ profile: false, stash: true }, true, 900], 'a damaged stash: the saves count as damaged, the profile reads');
   eq([hurt.keep({ ...hurt.profile(), coins: 9 }), disk.get('profile.json'), disk.get('stash.json')], [false, JSON.stringify({ ...NEW, xp: 900, coins: 40 }), '{"diamonds":7'], 'play saves nothing over it, the profile neither (the Home alert says so)');
-  eq([hurt.resetProfile(), hurt.damagedSaves(), readStash(disk.get('stash.json')), readProfile(disk.get('profile.json')).xp], [true, { profile: false, stash: false }, readStash(null), 900], 'start again: a new stash, the good profile kept');
+  eq([hurt.resetProfile(), hurt.damagedSaves(), readStash(disk.get('stash.json')), readProfile(disk.get('profile.json')).xp], [true, { profile: false, stash: false }, { ...readStash(null), paid: 4 }, 900], 'start again: a new stash, its paid mark at the kept profile\'s level 4, the good profile kept');
   eq(disk.has('profile.bak.json'), false, 'and not written again (a write would leave a backup)');
   eq(hurt.keep({ ...hurt.profile(), coins: 9 }), true, 'and saves go ahead');
+  eq([hurt.award({ xp: 10, coins: 0 }).drops, hurt.stash().diamonds], [[], 0], 'the lost stash paid the diamonds of the levels the profile kept: they do not pay again (#390)');
   disk.set('stash.json', JSON.stringify({ diamonds: 12, paid: 4 })); hurt.reloadProfile();
   eq(hurt.stash().diamonds, 12, 'a pull wrote the files: the stash is read again with the profile');
   // Start again over a damaged profile beside a good stash: the stash is not rewritten, so its write cannot hold the reset back
