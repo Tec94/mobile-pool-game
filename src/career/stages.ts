@@ -72,7 +72,7 @@ export const STAGES: StageDef[] = [
   { id: 'bar-1', type: 'match', name: 'Mags', line: 'Ordinary until two balls from the line. Stop her early.', goals: BAR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Mags', style: 'closer', tell: 'closer', say: 'Stop her early.' }, star2: 'hook' } },
   // The Ghost: two tight racks of four; Penthouse's runs the nine (rack). Targets are first values.
-  { id: 'bar-2', type: 'solo', name: 'The Ghost', line: 'Break. Ball in hand. Run the four. A miss ends the rack. Two racks.', goals: ['5 balls', '7 balls', '8 balls'],
+  { id: 'bar-2', type: 'solo', name: 'The Ghost', line: 'Break. Ball in hand. Run the four. A miss ends it. Two racks.', goals: ['5 balls', '7 balls', '8 balls'],
     play: { kind: 'run', table: { rack: 4, racked: true, racks: 2 }, rule: 'ghost', marks: [], targets: [5, 7, 8] } },
   // Soft Touch: the player's pull is held at half of full power after the break (sheet.ts limit, capped); the break is free.
   { id: 'bar-3', type: 'match', name: 'Soft Touch', line: 'Otis likes a bank. After the break, half power at most.', goals: BAR,
@@ -83,12 +83,12 @@ export const STAGES: StageDef[] = [
   // Nerves: hooked at the start of her turn, Rhea's next two shots play under her rating (mood.ts nerves), sized on the AI
   // bench (src/ai/mood.calib.mjs).
   { id: 'bar-5', type: 'match', name: 'Nerves', line: 'Rhea rattles. Hook her and her next two shots go wide.', goals: BAR,
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Rhea', mood: { id: 'nerves', shots: 2, under: -0.5 }, tell: 'nerves', say: 'Hook her, then make her pay.' }, star2: 'hook' } },
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Rhea', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook her, then make her pay.' }, star2: 'hook' } },
   // Full Send: five set pots on Kit's spare Ram (sets.ts SET_SHOTS), each made only past full power (its Overdrive), so
   // every shot after the first is played with the guide off, as the Ram's trick owes it.
   { id: 'bar-6', type: 'drill', name: 'Full Send', line: 'Kit\'s spare Ram. Pot past full power; the next has no guide.', goals: ['3 of 5', '4 of 5', '5 of 5'],
     play: { kind: 'run', table: { layouts: ['send-1', 'send-2', 'send-3', 'send-4', 'send-5'] }, rule: 'drill', cue: 'ram', marks: [], targets: [3, 4, 5] } },
-  { id: 'bar-7', type: 'weight', name: 'Getting Weight', line: 'Ines plays the Social Club. She needs two. You need one, and you break.',
+  { id: 'bar-7', type: 'weight', name: 'Getting Weight', line: 'Ines, from the Social Club, needs two. You need one; you break.',
     goals: ['Win with the full spot', 'Win with half the spot', 'Win even'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Ines', style: 'closer', tell: 'closer', say: 'Stop her early.' }, spots: [
       { sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }] } },
@@ -125,7 +125,7 @@ export const STAGES: StageDef[] = [
   // only with a curve (rules.ts massed: the cue raised, no cushion first), the Coil's Serpentine curling it.
   { id: 'club-6', type: 'drill', name: 'Round the Block', line: 'Juno\'s spare Coil. Curve round the blocker. Make three of five.', goals: ['3 of 5', '4 of 5', '5 of 5'],
     play: { kind: 'run', table: { layouts: ['block-1', 'block-2', 'block-3', 'block-4', 'block-5'] }, rule: 'drill', cue: 'coil', marks: [], targets: [3, 4, 5] } },
-  { id: 'club-7', type: 'weight', name: 'Getting Weight', line: 'Hank plays the Pool Hall. He needs two. You need one, and you break.',
+  { id: 'club-7', type: 'weight', name: 'Getting Weight', line: 'Hank, from the Pool Hall, needs two. You need one; you break.',
     goals: ['Win with the full spot', 'Win with half the spot', 'Win even'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Hank', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, spots: [
       { sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }] } },

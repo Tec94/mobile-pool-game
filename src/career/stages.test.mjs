@@ -307,6 +307,7 @@ test('chapters 2 and 3: all twenty stages are defined at their generated types, 
     for (const id of cues.filter(Boolean)) assert.ok(CUES[id], `${st.id}: ${id} is a cue`);
     for (const id of p.table?.layouts ?? []) assert.ok(SET_SHOTS[id], `${st.id}: ${id} is a set shot`);
   }
+  for (const c of [1, 2]) for (const n of CAREER.chapters[c].stages.keys()) { const st = stage(idOf(c, n)); assert.ok(st.line.length <= 63, `${st.id}: the line fits the stage panel at 667x375 (QA 325: lines over 64 were cut) (${st.line.length})`); }
   const open = { stars: Object.fromEntries(CAREER.chapters[0].stages.map((_, n) => [idOf(0, n), 7])), fails: {}, out: [] };
   assert.ok(stageOpen(open, 1, 0), 'Mags opens once chapter 1\'s stars reach the gate');
 });
