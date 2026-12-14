@@ -44,7 +44,7 @@ export const takesBack = (b: Boss, w: Wits, before: State, next: State, safety =
 export const tookBack = (w: Wits, before: State): Wits => ({ ...w, spent: true, blind: true, early: !lockedIn(before) });
 // The table as it was at the strike, for a take-back: the balls copied, the rules and the sheet's memo (fouls in a row,
 // last pockets: sheet.ts Memo) as they were, and whether the shot was a safety.
-export const kept = (B: Ball[], rules: State, safety = false, memo: Memo = fresh()) => ({ B: B.map(b => ({ ...b })), rules, safety, memo: { fouls: [memo.fouls[0], memo.fouls[1]], last: [memo.last[0], memo.last[1]] } as Memo });
+export const kept = (B: Ball[], rules: State, safety = false, memo: Memo = fresh()) => ({ B: B.map(b => ({ ...b })), rules, safety, memo: { fouls: [...memo.fouls], last: [...memo.last] } as Memo });
 // After a ruling from was to s on table B: Kit's dare is met when her blind turn starts hooked (mood.ts seenOf: hooked()
 // at the start of a turn, not with ball in hand).
 export const hookedBlind = (w: Wits, was: State, s: State, B: Ball[], ids: number[]): Wits => (w.blind && !w.hooked && seenOf(was, s, B, ids).hooked ? { ...w, hooked: true } : w);
