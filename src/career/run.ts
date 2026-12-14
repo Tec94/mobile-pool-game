@@ -74,28 +74,29 @@ export function start(play: RunPlay, seed: number): Run {
 export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x: number; y: number }[]): Run {
   if (run.done) return run;
   const foul = rec.off.includes(0) || rec.pots.some(p => p.id === 0), pots = foul ? [] : rec.pots, clear = !balls.slice(1).some(b => b.on);
+  const judge = (score: number): Run['done'] => (score >= play.targets[0] ? 'pass' : 'fail'); // a run over: a pass at the first target
   if (play.rule === 'gate' || play.rule === 'drill' || play.rule === 'oneshot') { // the makes over the set shots, one try of each, or One Shot's free retries till each is made
     const score = run.score + (rec.made ? 1 : 0), shots = run.shots + 1, r = { ...run, score, shots };
-    return { ...r, done: layoutAt(play, r) < play.table.layouts.length ? null : score >= play.targets[0] ? 'pass' : 'fail' };
+    return { ...r, done: layoutAt(play, r) < play.table.layouts.length ? null : judge(score) };
   }
   if (play.rule === 'ghost') { // the break's pots count, a scratch or not, and it is never a miss; after it a miss (a foul too) ends the rack
     const got = run.brk ? rec.pots.filter(p => p.id).length : pots.length, over = clear || (!run.brk && !got && !safety(play, run, rec)), rack = run.rack! + (over ? 1 : 0), score = run.score + got;
-    return { ...run, score, shots: run.shots + 1, rack, brk: over, done: rack < play.table.racks! ? null : score >= play.targets[0] ? 'pass' : 'fail' };
+    return { ...run, score, shots: run.shots + 1, rack, brk: over, done: rack < play.table.racks! ? null : judge(score) };
   }
   if (play.rule === 'bank') { // the run is the streak; a miss loses it, and a table cleared banks it, as nothing is left to risk
     const streak = pots.length ? run.streak + pots.length : 0, lives = run.lives - (pots.length ? 0 : 1), r = { ...run, streak, lives, shots: run.shots + 1 }, b = clear ? bank(r) : r;
-    return { ...b, done: lives <= 0 || clear ? (b.score >= play.targets[0] ? 'pass' : 'fail') : null };
+    return { ...b, done: lives <= 0 || clear ? judge(b.score) : null };
   }
   if (play.rule === 'hazard') { // the worst of the shot, once: each hazard potted two lives, else a touch or no pot one
     const g = greys(run.marks, rec), bad = g.bad, got = pots.filter(p => !bad.has(p.id)).length;
     const cost = 2 * g.in || (!got || g.touch ? 1 : 0), lives = Math.max(0, run.lives - cost), score = run.score + got;
     const over = lives <= 0 || !balls.some((b, id) => id && b.on && !bad.has(id));
-    return { ...run, score, lives, shots: run.shots + 1, streak: got ? run.streak + got : 0, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
+    return { ...run, score, lives, shots: run.shots + 1, streak: got ? run.streak + got : 0, done: over ? judge(score) : null };
   }
   if (play.rule === 'high') { // High Run: a shot whose every pot is in the called pocket adds them to the run; a pot elsewhere ends it unpaid, a miss or a foul ends it and costs a miss
     const called = pots.length > 0 && pots.every(p => p.pocket === rec.call), streak = called ? run.streak + pots.length : 0, lives = run.lives - (pots.length ? 0 : 1); // a life a shot at most: never under none
     const score = Math.max(run.score, streak);
-    return { ...run, score, lives, streak, shots: run.shots + 1, done: lives <= 0 || clear ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
+    return { ...run, score, lives, streak, shots: run.shots + 1, done: lives <= 0 || clear ? judge(score) : null };
   }
   if (play.rule === 'six') { // Six for Six: a count, as Three-Ball's; each ball potted (a foul's too) closes its pocket, and one into a closed pocket, or two into one, fails the try
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), into = rec.pots.flatMap(p => (p.id ? [p.pocket] : [])), shut = closed(run.marks);
@@ -104,18 +105,18 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
   }
   if (play.rule === 'gold') { // Golden Ball: a pot one, the gold five when it goes last (no other object ball on the table as the shot starts: none off on it either); a miss or a foul a life
     const last = pots.length === 1 && golden(run.marks).includes(pots[0].id) && clear && !rec.off.some(id => id > 0), score = run.score + pots.length + (last ? 4 : 0), lives = run.lives - (pots.length ? 0 : 1); // a life a shot at most
-    return { ...run, score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: lives <= 0 || clear ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
+    return { ...run, score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: lives <= 0 || clear ? judge(score) : null };
   }
   if (play.rule === 'runup') { // Run It Up: each pot pays the bonus, one more for each pot before it on the shot, the lowest ball double; sixteen shots
     const b = bonus(run), score = run.score + pots.reduce((a, p, k) => a + (b.next + k) * (p.id === b.low ? 2 : 1), 0), shots = run.shots + 1;
     const low = balls.findIndex((x, id) => id > 0 && x.on); // a ball's id is its place on the table
-    return { ...run, score, shots, streak: pots.length ? run.streak + pots.length : 0, low: low > 0 ? low : undefined, done: clear || shots >= play.table.shots! ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
+    return { ...run, score, shots, streak: pots.length ? run.streak + pots.length : 0, low: low > 0 ? low : undefined, done: clear || shots >= play.table.shots! ? judge(score) : null };
   }
   if (play.rule === 'fuse') { // Fuse Balls: each ball still on loses a fuse, a pot or not; a fuse out costs a life (the host takes the ball off); a miss costs nothing, a foul a life
     const out = burnt(run.marks, balls), lives = Math.max(0, run.lives - out.length - (foul ? 1 : 0)), score = run.score + pots.length;
     const marks = run.marks.flatMap(m => (m.t !== 'ball' || m.fuse === undefined ? [m] : balls[m.id]?.on && !out.includes(m.id) ? [{ ...m, fuse: m.fuse - 1 }] : []));
     const over = lives <= 0 || !balls.some((b, id) => id && b.on && !out.includes(id));
-    return { ...run, score, lives, marks, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null };
+    return { ...run, score, lives, marks, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, done: over ? judge(score) : null };
   }
   if (play.rule === 'count') { // an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
     const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
@@ -126,7 +127,7 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
   const at = litAt(run.marks), score = run.score + (run.double ? 2 : 1) * pots.reduce((a, p) => a + (p.pocket === at ? 3 : 1), 0);
   const [marks, rng] = play.rule === 'lit' && pots.length ? light(run.marks, run.rng) : [run.marks, run.rng];
   const lives = Math.max(0, run.lives - (pots.length ? 0 : 1) - (on('red') ? 1 : 0)), over = lives <= 0 || clear;
-  return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null, rng,
+  return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? judge(score) : null, rng,
     ...(play.rule === 'felt' && { double: on('gold') || (!!run.double && !pots.length) }) };
 }
 // Hazard Balls: the ids of the grey balls (the stage's grey ball marks; a ball's id is its place in the rack).
