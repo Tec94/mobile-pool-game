@@ -6,7 +6,7 @@ import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
                      THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, LUFS, TP_MAX, ROOM_DB, BED_DB, DUCK_DB,
-                     MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP)
+                     MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
 rng = np.random.default_rng(7)
@@ -235,9 +235,9 @@ class Mix:
         def place(f, kind, x):
             x = np.asarray(x); x = np.stack([x, x], 1) if x.ndim == 1 else x; i = int(round(f / FPS * SR))
             if i >= n: return
-            if kind in ('click', 'rail') and self.words:
+            if kind in ('click', 'rail', 'tick') and self.words:
                 t1 = f / FPS + len(x) / SR
-                if any(a < t1 and f / FPS < b for _, _, a, b in self.words): x = x * 10 ** (wdb / 20)
+                if any(a - WORD_PAD < t1 and f / FPS < b + WORD_PAD for _, _, a, b in self.words): x = x * 10 ** (wdb / 20)
             fx[i:i + len(x)] += x[:n - i]; self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
         self.game = game_sounds(reel.tl)
         for f, kind, x in self.game + brand_sounds(reel): place(f, kind, x)

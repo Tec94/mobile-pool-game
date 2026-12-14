@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, TYPE_FLOOR, SER
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -254,9 +254,9 @@ def c9(c):
     for n, w, a, b in c.words: lines[n] = (min(a, lines.get(n, (a, b))[0]), max(b, lines.get(n, (a, b))[1]))
     for p in c.sound['placed']:
         t0, t1 = p['t'], p['t'] + p['len']
-        if p['kind'] in ('click', 'rail'):
+        if p['kind'] in ('click', 'rail', 'tick'):
             for n, w, a, b in c.words:
-                if a < t1 and t0 < b:
+                if a - WORD_PAD < t1 and t0 < b + WORD_PAD:
                     d = dbs(V[int(a * SR):int(b * SR)]) - dbs(X[int(a * SR):int(b * SR)])
                     if d < VO_OVER_SFX: bad.append(f'{p["kind"]} {t0:.2f} s in VO {n} "{w}": {d:.1f} dB')
         if p['kind'] in ('pocket', 'flip', 'slam', 'thud'):
@@ -265,7 +265,7 @@ def c9(c):
     strikes = sorted(p['t'] for p in c.sound['placed'] if p['kind'] == 'cue')
     for n, (a, b) in lines.items():
         nxt = [t for t in strikes if t > a]
-        if nxt and nxt[0] - b < 0.1 and nxt[0] > b - 0.0: bad.append(f'VO {n} ends {nxt[0] - b:.2f} s before a strike')
+        if nxt and nxt[0] < b + 0.1: bad.append(f'strike {nxt[0]:.2f} s in or 0.1 s after VO {n} ({a:.2f}-{b:.2f} s)')
     return ('FAIL' if bad else 'PASS'), '; '.join(bad[:6]) or 'no sound inside a word over its limit'
 
 

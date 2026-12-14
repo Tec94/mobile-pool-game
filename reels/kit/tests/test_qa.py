@@ -109,6 +109,9 @@ def test_9_sound_in_words(base, synth):
     words = [(1, 'two', 1.0, 1.4)]; snd = lambda t: {'placed': [{'kind': 'pocket', 't': t, 'len': 0.3, 'f': t * FPS}]}
     assert Q.c9(ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -40), words=words, sound=snd(2.0)))[0] == 'PASS'
     fails(Q.c9, ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -40), words=words, sound=snd(1.2)))
+    cue = lambda t: {'placed': [{'kind': 'cue', 't': t, 'len': 0.2, 'f': t * FPS}]}          # P7: a strike inside a line, not only after it
+    assert Q.c9(ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -40), words=words, sound=cue(1.6)))[0] == 'PASS'
+    assert 'strike 1.20 s' in fails(Q.c9, ctx(base, synth, spec_with(synth, **VO), stems=stems(-20, -40), words=words, sound=cue(1.2)))
 
 
 def wav(path, x):
