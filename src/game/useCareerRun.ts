@@ -83,7 +83,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         hazard: [got && `+${got}`, hz.in ? `${hz.in > 1 ? `${hz.in} grey balls` : 'A grey ball'} went in: ${lives(cost)} lost.` : hz.touch && !hand ? `${got ? 'The' : 'No pot, and the'} cue ball touched a grey ball: a life lost.` : lost].filter(Boolean).join(' '),
       };
       setSay(words[play.rule] ?? [got ? `${play.rule === 'lit' && got > rec.pots.length ? 'Triple! ' : was.double ? 'Doubled! ' : ''}+${got}` : lost, // Lit Pocket, Hot Felt
-        red ? 'On red: a life lost.' : r.double && !was.double ? 'On gold: the next pot doubles.' : ''].filter(Boolean).join(' '));
+        red && (got || cost > 1) ? 'On red: a life lost.' : r.double && !was.double ? 'On gold: the next pot doubles.' : ''].filter(Boolean).join(' ')); // a miss on red at the last life costs that one life: one sentence
     }
     show(r);
     if (r.done) finish(r); else keep(r);
