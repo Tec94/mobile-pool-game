@@ -574,7 +574,9 @@ def c23(c):
     allowed, cw = claims(); low = lambda s: s.lower()
     for where, t in texts(c):
         if any(b in low(t) for b in BANNED) or re.search(PRICE_RE, low(t)): bad.append(f'banned string in {where}: {t!r}')
-        if any(w in low(t) for w in cw) and not any(a in low(t) for a in allowed): bad.append(f'claim not in claims.txt ({where}): {t!r}')
+        rest = low(t)
+        for a in allowed: rest = rest.replace(a, ' ')
+        if any(w in rest for w in cw): bad.append(f'claim not in claims.txt ({where}): {t!r}')
     starts = sorted([(f, 's') for f, kind, fc in r.slab.e if fc] + [(m['t0'], 'm') for m in r.marks.m if m['type'] in ('text', 'letter')])
     cause = {round(f) for f, _, _ in c.tl.pots()} | ({bf(n, c.tl.bpm) for n in range(64)} if c.tl.bpm else set())
     for (a, ka), (b, kb) in zip(starts, starts[1:]):

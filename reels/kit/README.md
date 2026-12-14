@@ -102,4 +102,4 @@ Shared mount (`/mnt/project-files`): give folders with a trailing slash, do not 
 
 ## 6. Honesty
 
-Every table moment is the real engine: a take is a capture of the app, and its paths come from `src/physics/engine.ts`. Every number on screen or in VO has a command in the reel's `CHECKS.md`. A chain shown as one turn is one real turn (`chain.mjs`). Allowed claims are in `claims.txt`.
+Every table moment is the real engine: a take is a capture of the app, and its paths come from `src/physics/engine.ts`. Every number on screen or in VO has a command in the reel's `CHECKS.md`. A chain shown as one turn is one real turn (`chain.mjs`). Allowed claims are in `claims.txt`. QA 23 removes each allowed phrase from a text and then fails it if a claim word stays. That is a keyword screen, not a review: "Ten million players. Free to play." passes it. A person reads every claim.

@@ -183,6 +183,8 @@ def test_22_safe_zones(base, synth):
 def test_23_type_and_strings(base, synth):
     assert 'banned' in fails(Q.c23, Q.Ctx(reel_of(synth, hook=['Download', 'it now.'])))
     assert 'claims.txt' in fails(Q.c23, Q.Ctx(reel_of(synth, hook=['Offline', 'play.'])))
+    assert 'claims.txt' in fails(Q.c23, Q.Ctx(reel_of(synth, hook=['App Store pick.', 'Free to play.'])))   # A6: an allowed phrase clears only itself
+    assert Q.c23(Q.Ctx(reel_of(synth, hook=['Free to play.', 'No catch.'])))[0] == 'PASS'
 
 
 def test_24_mask_slivers(base, synth):
