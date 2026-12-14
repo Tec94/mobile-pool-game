@@ -2,7 +2,7 @@
 // tile that opens its screen in one tap and shows its state as a picture.
 import { useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
-import { cloud } from '../../account/device';
+import { cloud, unlock } from '../../account/device';
 import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
 import { addDays, dailyPick, streak, weekday } from '../../daily/daily';
@@ -48,9 +48,17 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const scenW = Math.min(smallW - 24, (tileH - 88) / 0.56); // a table is 0.56 of its width tall
   const sideText = { fontSize: keys.font, lineHeight: keys.font + 4 }; // Career and Online: sized to a narrow key, as the web shrinks no label
 
+  // A week pass running (unlock.ts): its days left beside the title, so Home still fits, and the way to keep the game.
+  const pass = unlock.pass(), days = pass?.on ? `${pass.days} ${pass.days === 1 ? 'day' : 'days'} left` : '';
   const hero = (
     <Slab paint={CREAM} style={land ? { width: heroW } : { flex: 1 }} face={[styles.hero, !land && { flex: 1 }]}>
-      <Txt accessibilityRole="header" style={styles.heroTitle}>Quick match</Txt>
+      <View style={styles.titleRow}>
+        <Txt accessibilityRole="header" style={styles.heroTitle}>Quick match</Txt>
+        {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, pressed && { opacity: 0.5 }]}>
+          <Txt numberOfLines={1} style={styles.tagText}>Week pass</Txt>
+          <Txt numberOfLines={1} style={[styles.tagText, styles.passGo]}>{`${days} ›`}</Txt>
+        </Pressable>}
+      </View>
       {heroTable > 90 && <View style={{ alignItems: 'center' }}><MiniTable width={heroTable} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       <Pressable onPress={() => go('setup')} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={8} style={styles.change}>
         {[`${set.aiGame}-ball`, `Race to ${set.aiRace}`, opp].map(t => <View key={t} style={styles.tag}><Txt numberOfLines={1} style={styles.tagText}>{t}</Txt></View>)}
@@ -203,5 +211,8 @@ const styles = StyleSheet.create({
   toastText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.ink },
   lostText: { flex: 1, fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk },
   fresh: { paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  pass: { paddingVertical: 3, alignItems: 'flex-end', flexShrink: 1 },
+  passGo: { textDecorationLine: 'underline' },
   freshText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.85 },
 });

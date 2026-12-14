@@ -340,7 +340,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     const t = table.current;
     if (shut() || (mustCall(t.rules) && t.rules.call < 0)) { shot.set({ power: 0 }); return; } // a pocket must be called first: the HUD asks for it
     if (tr.k.omen.open) power = tr.k.omen.pull; // the Seer's frozen shot: the power the eye saw
-    shutEye();
+    shutEye(); setTimeout(unlock.start); // the web's first shot starts RevenueCat (App.tsx), off the strike frame; after that, and in the apps, nothing
     feel(() => Haptics.impactAsync(powerOf(power) > 0.7 ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Light));
     if (vs || net) pre.current = t.B.map(b => ({ ...b })); // the pay candidates are searched at the ruling, from this copy: 15 ms on the strike frame without JIT
     const sh = shotOf(power); if (wk || net) sh.ang = wrap(sh.ang); // the server takes an angle of -7 to 7 (protocol.ts), and a long drag swings the aim past it

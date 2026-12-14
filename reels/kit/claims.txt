@@ -1,0 +1,21 @@
+# Claims a reel may show or say (kit plan and qa check 23). A text that contains a claim word must contain an allowed
+# claim. Banned strings live in tokens.BANNED (a price, "download", "Chinese Masters", "IPHONE", online play).
+# Caption notes (not on screen) may also say: one purchase unlocks everything, no subscription, iPhone app on the
+# App Store, Android coming soon. Never a price, never "download".
+allowed:
+play free: runout.win/play
+also on the app store
+free to play
+no catch
+ads
+pay-to-win
+subscriptions
+claim words:
+free
+no ads
+ad-free
+pay
+subscription
+offline
+app store
+android

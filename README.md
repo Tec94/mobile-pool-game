@@ -1,6 +1,12 @@
 # Runout
 
-An 8-ball and 9-ball pool game for iPhone: Expo (SDK 58), React Native Skia and TypeScript. From Home:
+An 8-ball and 9-ball pool game for iPhone, Android and the web: Expo (SDK 58), React Native Skia and TypeScript.
+
+Status (2026-12-13): iOS 1.3.0 (build 20) is in TestFlight. Android 1.3.0 waits for its AAB upload to the Play
+closed test. The web game is live at runout.win. Purchases go through RevenueCat paywalls (`src/account`): the full
+game unlock and a 7-day week pass (`week_pass`).
+
+From Home:
 
 - **Quick match** against the AI, Rookie to Legend, and the Master (`src/ai`).
 - **Pass and play**: two players on one phone.
@@ -108,7 +114,8 @@ workflow, `app.json` or the package files, and from Run workflow once it is on t
 2. Start an emulator in Android Studio (Device Manager, an x86_64 image) and drag `Runout.apk` onto its window, or
    `adb install -r Runout.apk`.
 
-The APK is signed with the debug keystore: a test build, not the one for the Play Store.
+The APK is signed with the debug keystore: a test build, not the one for the Play Store. The Play Store AAB (arm64
+only) comes from EAS: `npx eas-cli@latest build -p android --profile production`, then upload it in Play Console.
 
 ## Release to TestFlight and the App Store (EAS)
 
@@ -130,5 +137,5 @@ provisioning profile, and the App Store Connect app if it doesn't exist: say yes
 itself (`eas.json`). The build reaches TestFlight about 10 to 30 min after the upload. Bump `version` in `app.json`
 for each new App Store version.
 
-Store answers: no encryption beyond Apple's (`usesNonExemptEncryption: false`), no data collected
-(privacy policy: [PRIVACY.md](PRIVACY.md)).
+Store answers: no encryption beyond Apple's (`usesNonExemptEncryption: false`). Data collected for online play,
+sign-in and purchases: [store/privacy-answers.md](store/privacy-answers.md) (privacy policy: [PRIVACY.md](PRIVACY.md)).

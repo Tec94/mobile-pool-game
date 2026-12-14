@@ -11,6 +11,7 @@ import { dailyPick, isDay } from '../src/daily/daily.ts';
 import { CUPS } from '../src/tournament/bracket.ts';
 import { results, seeded, SHOW_MS, sideOf, sizeOf, walkover } from '../src/online/cup.ts';
 import { FEATS, levelOf } from '../src/progress/profile.ts';
+import { CARD, STEPS } from '../src/account/funnel.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -33,10 +34,10 @@ export const REFS = ['bio', 'share', 'play'];
 const GRAMMAR = new RegExp(`^(?:${REFS.join('|')}|r-(?:${WORDS.join('|')})|comment-[a-z0-9-]+)$`);
 export const refOf = v => typeof v !== 'string' || !v ? null : v.length <= 40 && GRAMMAR.test(v) ? v : 'other';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-// The k each page event may carry (no prototype: the name is anyone's text). v is only a short number. game: the web
-// game's funnel (src/account/funnel.ts).
+// The k each page event may carry (no prototype: the name is anyone's text). v is only a short number. game and card: the
+// web game's funnel and its refused cards (src/account/funnel.ts).
 const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'],
-  game: ['boot', 'load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel'] };
+  game: STEPS, card: CARD };
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
 const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups
 const EMAX = 2048;

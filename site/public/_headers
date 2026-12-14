@@ -10,6 +10,10 @@
   ! Cache-Control
   Cache-Control: public, max-age=86400
 
+/shots/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
 # The game (scripts/demo-web.mjs): CanvasKit is WebAssembly, React Native for the web writes its styles inline, and the
 # menus draw their pictures as data: images. The web unlock (RevenueCat Web Billing over Stripe): api.revenuecat.com and
 # e.revenue.cat are its API and events, da08ctfrofx1b.cloudfront.net the checkout's icon and fonts; Stripe.js comes from
