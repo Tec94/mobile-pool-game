@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN, AIM_HOVER)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -365,10 +365,11 @@ def c14(c):
 
 
 def aim_dwells(tk):
-    """frames the pre-roll aim holds still on each option: the runs of equal angle in the take spec's `aims` keys"""
+    """frames the pre-roll aim dwells on each option: the key segments of the take spec's `aims` that move <= AIM_HOVER deg
+    (a live dwell hovers on the option, so no hook frame is a copy)"""
     sp = tk.mp4[:-4] + '.spec.json'
     aims = json.load(open(sp)).get('aims') if os.path.exists(sp) else None
-    return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if a[1] == b[1]] if aims else []
+    return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if abs(b[1] - a[1]) <= AIM_HOVER] if aims else []
 
 
 def ring_band(c, tl, f, yy, xx):

@@ -257,6 +257,8 @@ def test_15_quiz_aim_dwell(tmp_path):
     assert Q.aim_dwells(tk) == [12, 12, 12]
     json.dump({'aims': [[0, 80], [0.4, 80], [0.5, 100], [1.2, 100]]}, open(p + '.spec.json', 'w'))
     dw = Q.aim_dwells(tk); assert dw == [12, 21] and max(dw) - min(dw) > 6
+    json.dump({'aims': [[0, 79.7], [0.4, 80.3], [0.5, 100], [0.9, 99.6], [1.0, 120], [1.4, 120.5]]}, open(p + '.spec.json', 'w'))
+    assert Q.aim_dwells(tk) == [12, 12, 12]                                  # a hover of <= 1 deg is a dwell
 
 
 def test_15_quiz_without_aims_warns(tmp_path):

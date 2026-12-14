@@ -95,6 +95,7 @@ CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK = 0.25, 0.55, 0.55, 0.7
 THIN_CLICK, THIN_OTHER = 0.025, 0.06
 POCKET_DUCK, POCKET_DUCK_LEN = 0.6, 0.35
 MUSIC_UNDER_POCKET_DB = 4.5
+AIM_HOVER = 1.0                 # deg: a quiz option dwell may drift this far on its option (a live hover, not a frozen frame)
 POCKET_FLOOR_DB = -9.0          # no-VO mix: the quietest a pot may peak (a slow drop's app sample is ~-23 dB and took the bed down with it)
 FLIP_UNDER_POCKET_DB = 12          # a flip tick on a pot peaks >= 12 dB under that pot's pocket drop
 LUFS, LUFS_TOL, TP_MAX, TP_TARGET = -14.0, 1.0, -1.0, -1.2
