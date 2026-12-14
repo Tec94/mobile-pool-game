@@ -461,7 +461,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // A stage's plain rows beside its pay, in one wrapped block: a line each does not fit a 393 pt landscape phone.
   // shortcut: a first clear with a level-up, a levelled cue's pay row and a play piece fits 852x393 with 32 pt to spare (4 pt over at 667x375); a boss's first clear, with its chapter reward in the block, will not: the drops row (#314) takes these rows before a boss plays (#322).
   const dayLine = `The day's case: +${DAY_CASE.soft} ${CASES.soft.name}`;
-  const more = stg && done ? [...stg.notes, paid?.why, paid?.got && `New cue: ${paid.got.join(', ')}`, gained.current?.pieces, dayGot.current && dayLine, income.current.win, ...income.current.got].filter(Boolean).join(' · ') : '';
+  const extra = [gained.current?.pieces, dayGot.current && dayLine, income.current.win, ...income.current.got]; // what the pay gave beside its rows, in one wrapped block (a line each does not fit 852x393)
+  const more = stg && done ? [...stg.notes, paid?.why, paid?.got && `New cue: ${paid.got.join(', ')}`, ...extra].filter(Boolean).join(' · ') : '';
   const trick = tr.line(rules, won.current, hustler(foe())); // the state of the cue's trick, after the player's name on the HUD
   const nextBreak = breakOf(ruleSheet, (1 - rules.breaker) as 0 | 1); // who breaks the next rack: the sheet's side, or the break alternates
   const rerack = (breaker = over ? nextBreak : rules.breaker) => {
@@ -589,12 +590,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
           {!!paid?.why && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {!!paid?.got && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`New cue: ${paid.got.join(', ')}`}</Text>}
-          {done && gained.current && <Gained g={gained.current} />}
+          {done && gained.current && <Gained g={gained.current} rest={stg ? [] : extra} />}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
-          {done && !!gained.current?.pieces && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{gained.current.pieces}</Text>}
-          {done && dayGot.current && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{dayLine}</Text>}
-          {/* shortcut: a line per source (feat, level case, medal, first win); all four at once may not fit 852x393 (QA saw ~35 pt spare for the old one line), the drops row (#314) takes them */}
-          {done && !stg && [income.current.win, ...income.current.got].filter(Boolean).map(t => <Text key={t} maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{t}</Text>)}
+          {/* shortcut: the rest in one wrapped block after the level line (Gained), each source labelled, so the worst case (a cup's gold) fits 852x393; the drops row (#314) takes it */}
+          {done && !stg && !gained.current && extra.some(Boolean) && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{extra.filter(Boolean).join(' · ')}</Text>}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
               {stg.cleared && <Act paint={CREAM} label="Next" onPress={onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
@@ -658,9 +657,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
 // The player's level after the award, on one line (levelNote): yellow for a level-up, like the pay.
 // The level row shows the level and its XP, so this line keeps the rest of levelNote: a level-up's coins, diamonds, a cue.
 // It reads levelNote's text (parts joined by ' · ', the XP part ends in ' XP'): keep the two in step.
-function Gained({ g }: { g: ReturnType<typeof award> }) {
-  const line = [g.to > g.from && `+${num(g.bonus)} coins`, ...levelNote(g).split(' · ').slice(1).filter(x => !x.endsWith(' XP'))].filter(Boolean).join(' · ');
-  return line ? <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left, g.to > g.from && styles.pay]}>{line}</Text> : null;
+// rest = more of the pay's lines, in the same wrapped block (plain), after it.
+function Gained({ g, rest = [] }: { g: ReturnType<typeof award>; rest?: unknown[] }) {
+  const line = [g.to > g.from && `+${num(g.bonus)} coins`, ...levelNote(g).split(' · ').slice(1).filter(x => !x.endsWith(' XP'))].filter(Boolean).join(' · '), more = rest.filter(Boolean).join(' · ');
+  return line || more ? <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{!!line && <Text style={g.to > g.from && styles.pay}>{line}</Text>}{line && more ? ' · ' : ''}{more}</Text> : null;
 }
 
 const styles = StyleSheet.create({
