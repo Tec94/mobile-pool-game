@@ -123,6 +123,14 @@ def test_master_on_white_noise(tmp_path):
     I, TP, _ = S.master(w, str(tmp_path / 'w.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= -1.0
 
 
+def test_master_meets_the_true_peak_target(tmp_path):
+    """Pilot 2 draft 3: master stopped at -1.1 dBTP (passes -1.0, QA 3 warns above the -1.2 target); noise with hard hits"""
+    from reels.kit.tokens import TP_TARGET
+    rng = np.random.default_rng(3); w = rng.standard_normal((8 * SR, 2)) * 0.05
+    for k in range(16): i = int((0.3 + k * 0.5) * SR); w[i:i + 200] += rng.standard_normal((200, 2)) * 0.9 * np.linspace(1, 0, 200)[:, None]
+    I, TP, _ = S.master(w, str(tmp_path / 'h.m4a')); assert I == pytest.approx(-14, abs=0.5) and TP <= TP_TARGET
+
+
 def test_master_on_pink_noise(tmp_path):
     rng = np.random.default_rng(1); w = rng.standard_normal(8 * SR); X = np.fft.rfft(w); f = np.fft.rfftfreq(len(w), 1 / SR)
     X[1:] /= np.sqrt(f[1:]); X[0] = 0; pink = np.fft.irfft(X, len(w)); pink *= 0.3 / np.abs(pink).max()

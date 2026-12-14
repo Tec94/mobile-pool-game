@@ -411,7 +411,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Format | 48 kHz stereo, AAC 192 kb/s |
 | Integrated | -14.0 LUFS, pass +-1.0 |
 | True peak | target -1.2 dBTP, pass <= -1.0, read unrounded from the final AAC file (ffmpeg `ebur128=peak=true`) |
-| Limiter | `alimiter` attack 1 ms, release 40 ms; ceiling lowered until the true peak passes |
+| Limiter | `alimiter` attack 1 ms, release 40 ms; ceiling lowered until the true peak is at or under the -1.2 dBTP target |
 | Close | thud END..END + 0.25 s; END + 0.25..+0.55 s zeroed in the mix (final file under -70 dBFS); logo at END + 0.55 s; file ends 0.50-0.60 s after the logo's last sound |
 | Stems | render writes `out/<stem>.voice.wav`, `.sfx.wav`, `.bed.wav` at final-file gain, so the gate measures what ships |
 | No-music file | VO reels also render `<stem>-nomusic.mp4` |

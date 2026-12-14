@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, FLIP_UNDER_POCKET_DB, LUFS, TP_MAX, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, FLIP_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -288,9 +288,10 @@ def measure(path, af=''):
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1]), float(re.findall(r'Peak:\s+(-?[\d.inf]+) dBFS', r)[-1])
 
 
-def master(y, out, vid=None, target=LUFS, tp_max=TP_MAX):
+def master(y, out, vid=None, target=LUFS, tp_max=TP_TARGET):
     """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 192k (muxed with vid when given); lowers the ceiling until the final
-    file's true peak passes. Returns (LUFS, dBTP, gain dB from the pre-master mix to the final file)."""
+    file's true peak is at the -1.2 dBTP target (QA 3 passes <= -1.0 but warns above -1.2). Returns (LUFS, dBTP, gain dB
+    from the pre-master mix to the final file)."""
     tmp = out + '.mix.wav'; k = 0.5 / (np.abs(y).max() + 1e-9); write_wav(tmp, y * k)
     g = target - measure(tmp)[0]; lim = 0.84; I2 = TP = None; off = 0.0     # off: encoded minus pre-encode loudness, one target for both
     for _ in range(20):                                         # a peaky mix (quiet bed, loud hits) needs ~9 dB of limiting and more rounds
