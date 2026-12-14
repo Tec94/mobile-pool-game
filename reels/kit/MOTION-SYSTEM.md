@@ -109,7 +109,7 @@ Each is one function. "Inputs" names the sidecar events it needs. "Test" is a py
 |---|---|---|
 | 1 | Ground #101F1C | screen |
 | 2 | Footage through the camera (with blur) | world |
-| 3 | World masks (HUD, power bar) to Ground when s > 1.00 | world |
+| 3 | World masks (HUD, aim slider, power bar) to Ground when s > 1.00 | world |
 | 4 | Felt chalk: trails, lines, rings, zones, letters, chalk words. Trails and lines have alpha 0 inside (ball radius + 1 px) of any ball on the table, so they sit under the balls. | world |
 | 5 | Pocket ring | world |
 | 6 | Dive disc | world |
@@ -126,7 +126,7 @@ The slam jolt shifts layers 2-6 as one composed picture (Ground fills the rows i
 | Inputs | world points: cue ball start, object ball, target pocket, cue-ball rest (paths), plus the rail contact (bank), the blocker (jump), the path samples that matter. From sidecar `spec.balls`, `ev`, paths. |
 | Behaviour | Bounding box of pts + pad each side. `s = clamp(min(880 / bw, 870 / bh), smin, smax)`. Centre the box on BOX's centre (500, 1035). Then the slab-band rule: screen y of world y 168 (table top edge) must be >= 548, or screen y of world y 252 (felt top) must be <= 290. If broken, shift cy by the smaller fix; if a pt then leaves BOX, lower s in 0.02 steps to smin and retry; if it still fails raise an error naming the shot. |
 | Limits | Hires take (1620 wide): s <= 1.45. Normal take: s <= 1.30. Frame 0 is always wide (1.00) unless the hook opens `close_pull` (section 5.4). |
-| World masks | When s > 1.00: Ground over world y < 167 and world x > 862, alpha `clamp((s - 1) / 0.08)`, linear ramp over the 30 screen px outside each line. |
+| World masks | When s > 1.00: Ground over world y < 167, world y > 1690 (the aim slider and spin ball) and world x > 862, alpha `clamp((s - 1) / 0.08)`, linear ramp over the 30 screen px outside each line. |
 | Test | For 50 random point sets: every pt inside BOX; s within limits; slab-band rule holds. Mask: on a synthetic white frame at s 1.3, zero non-Ground px above (screen y of world 167) - 30 and right of (screen x of world 862) + 30 (launch r3 slivers). |
 | Port | `lm/render.py` `framing`, `corner_frame`, `shot_pts`, `M`, the mask block in `frame()`. |
 
@@ -536,12 +536,12 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 16 | Dead air | still run <= 15 f before END | file |
 | 17 | Duplicate frame in motion | wherever the timeline advances the take and a ball moves > 1 px/f, consecutive output frames differ (>= 20 px changed); no take frame index repeats outside declared hit-stops; `kit check-take`: no duplicated frame inside motion in the take itself | file, timeline, takes |
 | 18 | Capture judder | per take, each frame's cue-ball displacement (the white disc nearest its path position) is within 15% of the engine path's for that frame, on frames where it moves > 4 px | takes, paths |
-| 19 | Ball jump across cuts | whip <= 2.0 px, match <= 0.5 px, every ball, world px; diff spike <= 2.0x | takes, file |
+| 19 | Ball jump across cuts | whip <= 2.0 px, match <= 0.5 px, every ball, world px; diff spike <= 2.0x (px outside both frames' masks) | takes, file |
 | 20 | Cut causes | every cut is whip, match, beat or end and meets 3.2; no cut while a ball moves > 0.5 px/f | timeline |
 | 21 | Camera | overshoot <= max(1 px, 0.2%); within 2 px by start + 17; moves >= 17 f apart; framing limits; slab-band rule | timeline |
 | 22 | Safe zones | 3.6, from the manifest boxes and the paths through the camera | manifest, timeline |
 | 23 | Type and read time | every text >= 42 px; rest time >= read time; slab limits; banned strings | manifest, spec |
-| 24 | Mask slivers, HUD leaks | on frames with s > 1.02: zero non-Ground px (+-6 levels) in the masked world regions outside their ramps, slab and chalk excluded | file, timeline |
+| 24 | Mask slivers, HUD leaks | on frames with s > 1.02: zero non-Ground px (+-6 levels) in the masked world regions 8 px past their ramps, slab and chalk excluded | file, timeline |
 | 25 | App UI leaks | no `ui` event inside a shown take window after f0; red px near a pocket <= 120 on f0 and on any frame held >= 15 f; dive red <= 0.5% | takes, file |
 | 26 | Slab motion | slam and flip values per P6, P7 on their frames; each face up >= its minimum | timeline |
 | 27 | End card | visible on END; identical frames from END + 26; text matches `end_lines` | file |

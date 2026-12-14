@@ -208,6 +208,29 @@ def test_15_frame0(base, synth):
     assert 'on 3 lines (max 2)' in fails(Q.c15, Q.Ctx(reel_of(synth, hook=['Five', 'balls,', 'one turn.'])))   # P6: a short hook on <= 2 lines
 
 
+def test_24_bottom_hud_is_checked():
+    """QA 24 also checks the bottom mask: px under world y 1690 at s > 1 (the aim slider; Pilot 2 review L1)"""
+    from reels.kit.tokens import W, H, MASK_X, MASK_YB, MASK_RAMP
+    c = np.array([1.3, 500.0, 1200.0]); yy, xx = np.mgrid[0:H, 0:W]; reg = Q.masked(c, yy, xx)
+    y2 = Q.to_screen(c, (MASK_X, MASK_YB))[1]
+    assert reg[int(y2 + MASK_RAMP + 9):, :400].all() and not reg[int(y2) - 40:int(y2), :400].any()
+
+
+def test_19_mask_edge_is_not_a_cut_pop():
+    """the bottom mask edge sweeps ~70 px a frame in a whip zoom: QA 19 counts only px outside both frames' masks"""
+    from types import SimpleNamespace
+    from reels.kit.tokens import MASK_X, MASK_YB
+    cams = [np.array([1.2, 540.0, 900.0]), np.array([1.25, 540.0, 900.0])]
+    class Cam:
+        def __call__(self, f): return cams[f]
+        def in_dive(self, f): return False
+    cam = Cam()
+    G = np.zeros((2, 960, 540), np.uint8); y2 = int(Q.to_screen(cams[0], (MASK_X, MASK_YB))[1] / 2); G[1, y2:] = 200
+    c = SimpleNamespace(frames={'G': G}, cam=cam)
+    assert Q.cut_diff(c, 1) == 0
+    G[1, 400:420, 100:200] = 200; assert Q.cut_diff(c, 1) == 20 * 100
+
+
 def test_15_hook_on_the_felt(synth):
     """3.1: the hook is chalk on the felt (x 108-780); the old default centre x 300 put "4 balls." on the left rail"""
     assert 'off the felt' in fails(Q.c15, Q.Ctx(spec_with(synth, hook={'lines': ['4 balls.', '1 turn.'], 'at': [300, 540], 'open': 'wide'})))

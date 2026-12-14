@@ -4,7 +4,7 @@ import math
 import numpy as np
 from .motion import spring, bump, E_INOUT, clamp01
 from .tokens import (W, H, FPS, BOX, BOX_C, WIDE, S_CAM, GULP_AMOUNT, DIVE_LEN, DIVE_SCALE, SHUTTER, BLUR_MIN_PX,
-                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_RAMP, HIRES_W, CREEP_PLAYED)
+                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, HIRES_W, CREEP_PLAYED)
 
 WIDE_C = np.array(WIDE, float)
 
@@ -52,9 +52,9 @@ def mask_alpha(c, dive=False):
 
 
 def mask_rows_cols(c):
-    """(alpha per screen row, alpha per screen column) of the Ground masks over world y < 167 and world x > 862"""
-    x1, y1 = to_screen(c, (MASK_X, MASK_Y))
-    return np.clip((y1 - np.arange(H)) / MASK_RAMP, 0, 1), np.clip((np.arange(W) - x1) / MASK_RAMP, 0, 1)
+    """(alpha per screen row, alpha per screen column) of the Ground masks over world y < 167, world y > 1690 and world x > 862"""
+    x1, y1 = to_screen(c, (MASK_X, MASK_Y)); y2 = to_screen(c, (MASK_X, MASK_YB))[1]; ys = np.arange(H)
+    return np.maximum(np.clip((y1 - ys) / MASK_RAMP, 0, 1), np.clip((ys - y2) / MASK_RAMP, 0, 1)), np.clip((np.arange(W) - x1) / MASK_RAMP, 0, 1)
 
 
 class Camera:

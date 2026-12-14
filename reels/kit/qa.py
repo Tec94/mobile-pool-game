@@ -8,7 +8,7 @@ import numpy as np
 import cv2
 from PIL import Image
 from . import sound as S
-from .camera import to_screen, band_ok, in_box, WIDE_C
+from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C
 from .motion import bf, read_time
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
@@ -16,7 +16,7 @@ from .take import lag, judder, duplicates
 from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
-                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_RAMP, LOGO, END_SHARE,
+                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
                      RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
@@ -68,7 +68,7 @@ class Ctx:
                     x0, y0, x1, y1 = int(max(0, q[0] - 80)), int(max(0, q[1] - 80)), int(min(W, q[0] + 80)), int(min(H, q[1] + 80))
                     if x1 > x0 and y1 > y0: rn += int((red[y0:y1, x0:x1] & ((xx[y0:y1, x0:x1] - q[0]) ** 2 + (yy[y0:y1, x0:x1] - q[1]) ** 2 < 6400)).sum())
                 if c[0] >= 1.08 and not cam.in_dive(f):
-                    x1_, y1_ = to_screen(c, (MASK_X, MASK_Y)); reg = (yy < y1_ - MASK_RAMP - 2) | (xx > x1_ + MASK_RAMP + 2)   # 2 px for 4:2:0 chroma at the ramp edge
+                    reg = masked(c, yy, xx)
                     reg[SLAB[1] - 70:SLAB[3] + 20, SLAB[0] - 40:SLAB[2] + 40] = False   # a flipping slab is up to ~37 px wider in perspective
                     for bx in self.hook_boxes(f): reg[int(bx[1]) - 12:int(bx[3]) + 12, int(bx[0]) - 12:int(bx[2]) + 12] = False
                     sv = int((reg & (np.abs(a.astype(np.int16) - gnd).max(2) > 6)).sum())
@@ -366,6 +366,23 @@ def aim_dwells(tk):
     return [round((b[0] - a[0]) * FPS) for a, b in zip(aims, aims[1:]) if a[1] == b[1]] if aims else []
 
 
+def masked(c, yy, xx):
+    """screen px fully under a world mask at camera c: past the ramp + 8 px (one codec transform block rings next to the ramp)"""
+    x1, y1 = to_screen(c, (MASK_X, MASK_Y)); y2 = to_screen(c, (MASK_X, MASK_YB))[1]; m = MASK_RAMP + 8
+    return (yy < y1 - m) | (yy > y2 + m) | (xx > x1 + m)
+
+
+def cut_diff(c, f):
+    """px changed (> STILL_LV) from f - 1 to f at 540x960, outside both frames' masks: a mask edge that sweeps in a zoom is not a cut pop"""
+    G = c.frames['G']; d = np.abs(G[f].astype(np.int16) - G[f - 1]) > STILL_LV
+    for g in (f - 1, f):
+        cm = c.cam(g)
+        if mask_alpha(cm, c.cam.in_dive(g)) > 0:
+            x1, y1 = to_screen(cm, (MASK_X, MASK_Y)); y2 = to_screen(cm, (MASK_X, MASK_YB))[1]
+            d[:max(0, math.ceil(y1 / 2))] = False; d[max(0, int(y2 / 2)):] = False; d[:, max(0, int(x1 / 2)):] = False
+    return int(d.sum())
+
+
 def c15(c):
     tl, r, bad, warn = c.tl, c.r, [], []
     if (c.S.get('hook') or {}).get('open') != 'close_pull' and np.abs(c.cam(0) - WIDE_C).max() > 1e-6: bad.append('f0 camera is not wide')
@@ -460,9 +477,9 @@ def c19(c):
         missing = sorted(set(a) ^ set(b)); rows.append(f'f{s.cut} {s.type} {jump:.2f} px')
         if jump > lim or missing: bad.append(f'cut f{s.cut}: jump {jump:.2f} px (max {lim})' + (f', balls {missing} on one side only' if missing else ''))
         if not c.static:
-            ch = c.changed; side = [ch[f] for f in list(range(s.cut - 4, s.cut)) + list(range(s.cut + 1, s.cut + 5)) if 0 < f < len(ch)]
-            med = float(np.median(side)) if side else 0
-            if med > 0 and ch[s.cut] > 2.0 * med: bad.append(f'cut f{s.cut}: diff spike {ch[s.cut] / med:.1f}x')
+            n_ = len(c.frames['G']); side = [cut_diff(c, f) for f in list(range(s.cut - 4, s.cut)) + list(range(s.cut + 1, s.cut + 5)) if 0 < f < n_]
+            med = float(np.median(side)) if side else 0; d = cut_diff(c, s.cut)
+            if med > 0 and d > 2.0 * med: bad.append(f'cut f{s.cut}: diff spike {d / med:.1f}x')
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or ', '.join(rows) or 'no whip or match cut'
 
 

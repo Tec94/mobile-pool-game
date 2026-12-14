@@ -21,6 +21,7 @@ BALL_R = 17.2
 BALL_RM = 0.028575                         # ball radius, table metres
 HOLES = [(-0.03, -0.03), (2.2652, -0.03), (-0.03, 1.1476), (2.2652, 1.1476), (1.1176, -0.065), (1.1176, 1.1826)]
 MASK_Y, MASK_X = 167, 862                  # world masks: Ground above world y 167 and right of world x 862 when s > 1
+MASK_YB = 1690                             # and below world y 1690 (the aim slider and the spin ball under the table)
 MASK_RAMP = 30
 HIRES_W = 1620
 
