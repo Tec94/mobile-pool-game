@@ -34,10 +34,11 @@ export const rackWon = (p: Picks, k: number, winner: number): Picks => ({ ...p, 
 // Vesper's dare (star 2): the player won a rack she played with the Plumb.
 export const plumbed = (p: Picks) => p.ids.some((id, k) => !!id && p.won[k] === 0 && (stage(id)?.play as MatchPlay | undefined)?.boss?.cue === 'plumb');
 
-// The banner's line as Vesper's rack k is laid: the picked cue and its boss's rule, or the Heirloom's.
+// The banner's line as Vesper's rack k is laid: the picked cue and its boss's rule, or the Heirloom's. A line that names
+// its boss (Rafe's) names Vesper, who plays it here.
 export const rackNote = (k: number, p: Picks) => {
-  const b = p.ids[k] ? (stage(p.ids[k]!)?.play as MatchPlay | undefined)?.boss : undefined;
-  return b ? `${CUES[b.cue].name}: ${stage(p.ids[k]!)!.line}` : 'The Heirloom: no trick, no bent rule. Call every shot.';
+  const st = p.ids[k] ? stage(p.ids[k]!) : undefined, mp = st?.play as MatchPlay | undefined, b = mp?.boss;
+  return b ? `${CUES[b.cue].name}: ${st!.line.replace((mp!.foe as Foe).name, 'Vesper').replace(/\bHe\b/, 'She')}` : 'The Heirloom: no trick, no bent rule. Call every shot.';
 };
 // Rack k of a match stage: its opponent, its boss, its sheet and its call rule. A stage of one opponent plays every rack
 // the same. Winner Stays: the list's k-th (its last past the list). Vesper: the picked boss's own foe (named Vesper: his

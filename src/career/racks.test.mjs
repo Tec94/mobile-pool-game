@@ -48,6 +48,7 @@ test('Vesper\'s rack k: the picked boss\'s cue, trick, bent rule and clock, his 
     assert.deepStrictEqual(r.sheet, { ...base, ...(own.bent && { bent: own.bent }), ...(own.clock && { clock: own.clock }) }, `${id}: his bent rule and clock, her race`);
   }
   assert.deepStrictEqual([rackNote(0, pick(noPicks(), 0, 'bar-10')), rackNote(1, pick(noPicks(), 0, 'bar-10'))], ['Ram: 20 s a shot. A time out is a foul.', 'The Heirloom: no trick, no bent rule. Call every shot.'], 'the banner as the rack is laid');
+  assert.strictEqual(rackNote(0, pick(noPicks(), 0, 'garage-10')), 'Banker: Vesper never shoots the 8 straight. She banks it.', 'a boss\'s line that names him reads as hers');
   assert.deepStrictEqual(rackAt(st, 0, pick(noPicks(), 0, 'club-10')).sheet.bent, { rule: 'lastPocket', binds: 'both' }, 'Juno\'s rack: the last-pocket rule alone (until #332)');
   for (const p of [noPicks(), pick(noPicks(), 0, null)]) {
     const r = rackAt(st, 0, p);
