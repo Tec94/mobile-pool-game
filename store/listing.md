@@ -22,16 +22,16 @@ If the old name "Runout: All about Pool" stays, use the second keyword line (it 
 
 ### Keywords (100, comma separated, no spaces)
 ```keywords
-8ball,9ball,cue,trick,shot,bank,spin,table,sports,physics,real,practice,solo,masse,snooker,carom,sim
+8ball,9ball,cue,trick,shot,bank,spin,table,physics,online,multiplayer,friends,masse,snooker,carom
 ```
 With the old name:
 ```keywords-old-name
-billiards,8ball,9ball,cue,trick,shot,bank,spin,table,sports,physics,real,practice,solo,masse,carom
+billiards,8ball,9ball,cue,trick,shot,bank,spin,table,physics,online,multiplayer,friends,masse,carom
 ```
 
 ### Promotional text (170, can change without a new version)
 ```promo
-Real pool, no ads. Play 8-ball against the AI free. One purchase unlocks 9-ball, tournaments, trick shots and every opponent. No subscription. Nothing else to buy.
+Real pool, no ads. Play 8-ball against the AI free. One purchase unlocks online play, 9-ball, tournaments, trick shots and every opponent. No subscription.
 ```
 
 ### Description (4000)
@@ -59,20 +59,28 @@ A LOT OF POOL
 • Pass and play with a friend on one phone
 • 25 cues to collect, each with its own trick. You earn every one by playing. None are sold.
 
+PLAY PEOPLE ONLINE
+• Quick matches, and ranked ladders for 8-ball and 9-ball
+• Invite friends to a live match or a cup of your own
+• Turn-by-turn games with friends: take your shot when it suits you
+• Leaderboards, with a new table to play each week
+• Report or block any player
+
 FAIR BY DESIGN
 • Free: 8-ball against the Rookie and the Regular, and the first five lessons
-• One purchase unlocks everything else. No subscription.
+• One purchase unlocks everything else, online play too. No subscription.
 • No ads. No in-game currency for sale.
-• Works offline. No account needed.
+• Works offline. No account needed. Sign in with Apple or an email code to keep your progress.
 
 Runout is made by an independent developer. Questions or ideas: support@runout.win
 ```
 
-### What's New (4000), version 1.1.1
+### What's New (4000), version 1.2.0
 ```whatsnew
-• Your first rack now starts with a quick tip on how to aim and shoot
-• The full-game screen shows everything the unlock adds
-• After a match you can go straight to the full game
+• Online play: quick matches, ranked 8-ball and 9-ball, cups and turn-by-turn games with friends, and leaderboards
+• Sign in with Apple or an email code to keep your progress in the cloud
+• New players get a tip on how to shoot before their first stroke
+• Menus fit better on every screen, in portrait and landscape
 
 Enjoying Runout? A rating helps other pool players find it.
 ```
@@ -93,7 +101,10 @@ Real 8-ball and 9-ball pool. No ads. Play free, unlock the whole game once.
 The App Store description, unchanged.
 
 ## Not in text fields
-- Screenshots: `store/screenshots/` (6.9") and `store/screenshots-6.3/`, made by `store/capture/run.sh`. No price, no
+- Screenshots: `store/screenshots/` (6.9"), `store/screenshots-6.3/` and `store/screenshots-play/`, 9 each, made by
+  `store/capture/run.sh` (copy in `store/capture/compose.mjs`). No price, no
   "free" and nothing the build does not have (Apple 2.3.7).
 - Later, no new build needed: a product page test (App Store Connect > Product Page Optimization) of the first three
   screenshots; an app preview video (15 to 30 s of one run-out).
+- App Clip card (1.2.0 on): header `store/clip-header.png` (1800x1200, the Play table turned on its side), subtitle "Play a
+  quick 8-ball match against the AI.", action Play.

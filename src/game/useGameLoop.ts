@@ -25,6 +25,7 @@ import type { Scenario } from '../scenarios/scenarios';
 import { RAIL_FONT, type ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
+import { warns } from '../ui/hud';
 import { hear, type Hit, mixFrame, strikeHit } from '../sound/mix';
 import * as sound from '../sound/play';
 import type { Table } from './GameScreen';
@@ -177,7 +178,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
             tr.k.omen.plain = false; // the Seer's price is paid on one shot
             noteShot(won.current, p, next.foul && next.phase !== 'over', s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me);
           } // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
-          if (next.phase === 'over' || next.foul) feel(() => Haptics.notificationAsync(next.winner < 0 ? Haptics.NotificationFeedbackType.Warning : Haptics.NotificationFeedbackType.Success));
+          if (warns(next)) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
           tr.k.brake.live = false; tr.k.brake.frames = []; // the braked shot is over, tapped or not
           const ask = hind && s.turn === 0 && tr.k.past.was ? hindsight(next, 0) : 'no';
           if (ask === 'keep') tr.k.past.was!.kept = true; else if (ask === 'no') tr.k.past.was = null;

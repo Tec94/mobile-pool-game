@@ -14,3 +14,10 @@ test('the hybrid SDK still keeps the flags on PurchasesCommon.purchases._flags a
   ok(sdk.includes('_flags.forceEnableWalletMethods'), 'Purchases no longer reads forceEnableWalletMethods');
   ok(sdk.includes('applePay:"always"'), 'the flag no longer sets Apple Pay to always');
 });
+
+test('the hybrid SDK still reports a refused card through purchases.eventsTracker.trackSDKEvent (device.ts cards)', () => {
+  ok(sdk.includes('this.eventsTracker=new '), 'Purchases no longer keeps its tracker as .eventsTracker');
+  ok(sdk.includes('trackSDKEvent(e){'), 'the tracker no longer has trackSDKEvent');
+  ok(sdk.includes('CheckoutPaymentFormGatewayError="checkout_payment_form_gateway_error"'), 'the refused-card event is renamed');
+  ok(/eventName:\w+\.CheckoutPaymentFormGatewayError,properties:\{mode:\w+,errorCode:/.test(sdk), 'the event no longer carries the Stripe code as properties.errorCode');
+});

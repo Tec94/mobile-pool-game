@@ -1,4 +1,4 @@
-# Privacy answers: free build with the one-time unlock
+# Privacy answers: free build with the one-time unlock, online play and sign-in (1.2.0)
 
 For Google Play Data Safety and the App Store privacy label. Same facts as `PRIVACY.md`. "CHECK" = not confirmed from the code.
 
@@ -9,14 +9,21 @@ What leaves the device (the native apps have no analytics, ads or tracking SDK):
 | Random account id (26 chars, `src/account/account.ts`) | Personal info > User IDs | Identifiers > User ID | Every launch once a RevenueCat key is set (`unlock.ts` configure); with saves after a link or purchase | RevenueCat; our Worker |
 | Purchase history | Financial info > Purchase history | Purchases > Purchase History | On a purchase or restore | RevenueCat (from Apple / Google) |
 | Game progress: profile, scenarios, daily, learn, tournament files (no settings) | App activity > Other actions | User Content > Gameplay Content | Only after the player links a device or buys (`sync` in `account.json`) | Our Worker (`PUT /api/save`, D1) |
+| Online profile: public id, friend code, display name (none under 13), terms version, last seen | Personal info > User IDs; App activity > Other user-generated content (the name) | Identifiers > User ID; User Content > Other User Content (the name) | First Online visit (needs the unlock) | Our Worker (`players`) |
+| Age band (never the age) | Personal info > Other info | Other Data > Other Data Types | First Online visit, or first sign-in | Our Worker |
+| Friends, blocks, reports (who reported whom) | App activity > Other user-generated content | User Content > Other User Content | When the player adds, blocks or reports | Our Worker |
+| Matches, cups, ratings, board scores, ranked shot stats | App activity > Other actions | User Content > Gameplay Content | Online play | Our Worker |
+| Email address | Personal info > Email address | Contact Info > Email Address | Only a sign-in with an emailed code (optional, not under 13) | Our Worker (`logins`); the code is sent through Cloudflare Email Service |
+| Apple or Google account id (and Apple's refresh token, kept only to revoke it) | Personal info > User IDs | Identifiers > User ID | Only a Sign in with Apple or Google (optional) | Our Worker (`logins`) |
+| Push token | CHECK (Device or other IDs) | CHECK (Identifiers > Device ID) | When notifications are allowed | Our Worker (`push`), Expo's push service |
 | Device and store details the RevenueCat SDK sends | CHECK (RevenueCat's Data Safety guide) | CHECK (RevenueCat's privacy label guide) | With the RevenueCat calls | RevenueCat |
 
-- Linked to the user: yes, all of it, to the random id only. No name, email or other identity is collected.
+- Linked to the user: yes, all of it. The email address only for a player who signs in with an emailed code. Chat lines are not collected: they pass through the server and are never stored.
 - Used for tracking: no. Shared with third parties for their own use: no; RevenueCat is a service provider (CHECK the Play "sharing" answer for it).
 - Purpose: App functionality (cloud save between devices, the unlock). Nothing for analytics, ads or personalisation.
 - Required or optional: the id and purchase history are required for the unlock; progress is sent only after a link or purchase (Play: CHECK whether to mark it optional, since a purchase turns it on).
 - Encrypted in transit: yes. The app calls `https://runout.win` (`src/account/device.ts`); the RevenueCat SDK uses HTTPS.
-- Deletion: in the app, Settings > Account > Delete cloud save (`POST /api/forget` deletes the save and its link codes). Or email support@runout.win with the recovery key. Play "delete account" web link: https://runout.win/privacy (CHECK that Play takes a page that explains the steps).
+- Deletion: in the app, Settings > Account > Delete account (`POST /api/forget` deletes the save, link codes, online profile, friends, boards, push tokens and sign-ins, and revokes Apple tokens when the Apple secrets are set). Or https://runout.win/delete. Or email support@runout.win with the recovery key. Play "delete account" web link: https://runout.win/privacy (CHECK that Play takes a page that explains the steps).
 - Crash reports and ratings: collected by Apple and Google, not by the app (CHECK that neither form wants them declared).
 - Kept: until the player deletes the cloud save; link codes last 10 minutes.
 - The App Clip: no purchases (no RevenueCat key) and no cloud save (CHECK the Clip has no Settings > Account).

@@ -52,6 +52,10 @@ export function banner(s: State, push: boolean, wait?: string, free = false, tag
 // back after a decision card closes was already read.
 export const fresh = (last: { note: string; balls: number[] } | null, note: string, balls: number[]) => !!note && (!last || last.note !== note || last.balls !== balls);
 
+// Whether a ruling buzzes the table (a Warning haptic, useGameLoop.ts): a foul with the rack still on. A finished rack
+// buzzes nothing here: the results sheet owns that haptic (loot/timeline.ts results: a win with pay, never a loss).
+export const warns = (s: State) => s.foul && s.phase !== 'over';
+
 // The clock chip for left whole seconds: a turn-by-turn (async) day (#254) in hours, then minutes, then seconds. A live
 // shot clock is at most 45 s plus the last shot's roll (up to 30 s, protocol.ts), so it is always under 76 and holds at
 // 45 while the balls roll; red for the last 10.

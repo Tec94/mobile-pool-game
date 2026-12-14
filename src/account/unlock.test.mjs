@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { FIRST_FREE_BUILD, FREE_LESSONS, freeMatch, fullOf, grandfathered, locked, unlocker } from './unlock.ts';
+import { FIRST_FREE_BUILD, FREE_LESSONS, freeMatch, fullOf, grandfathered, locked, passEnd, unlocker, WEEK } from './unlock.ts';
 import { KEYS } from './keys.ts';
 import { RIVAL } from '../settings/settings.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -10,11 +10,11 @@ const ID = 'A'.repeat(26), ID2 = 'B'.repeat(26);
 const info = (on, original = '7') => ({ entitlements: { active: on ? { full: {} } : {} }, originalApplicationVersion: original });
 
 // A device: the account, RevenueCat's answers (a function throws or answers late), and every call it got.
-function device({ key = 'k', ios = false, store = true, played = false, acc = {}, sdk = {} } = {}) {
+function device({ key = 'k', ios = false, store = true, played = false, acc = {}, sdk = {}, clock } = {}) {
   const calls = [], s = { a: { v: 1, id: ID, full: false, rev: 0, dirty: true, sync: false, ...acc }, pushes: 0, told: [], listener: null };
   const call = (n, def) => async (...a) => { calls.push([n, ...a]); const r = n in sdk ? sdk[n] : def; return typeof r === 'function' ? r(...a) : r; };
   const u = unlocker({
-    key, ios, store, acc: () => s.a, keep: a => (s.nokeep ? false : ((s.a = a), true)), push: () => { s.pushes++; }, played: () => played,
+    key, ios, store, acc: () => s.a, now: () => clock?.t ?? Date.now(), keep: a => (s.nokeep ? false : ((s.a = a), true)), push: () => { s.pushes++; }, played: () => played,
     sdk: {
       configure: (k, id) => { calls.push(['configure', k, id]); if (sdk.configure) sdk.configure(); }, listen: f => { s.listener = f; },
       info: call('info', info(false)), sync: call('sync', undefined), logIn: call('logIn', info(false)), restore: call('restore', info(false)),
@@ -125,7 +125,7 @@ test('buying: done unlocks and turns sync on with a push; cancel is silent; owne
 test('restore: done unlocks here, none when there is nothing, fail when offline', async () => {
   eq(await device({ sdk: { restore: info(true) } }).u.restore(), 'done');
   eq(await device().u.restore(), 'none');
-  const off = device({ acc: { full: true }, sdk: { restore: fail } }); eq([await off.u.restore(), off.u.full()], ['fail', true]);
+  const off = device({ acc: { full: true }, sdk: { restore: fail, info: fail } }); eq([await off.u.restore(), off.u.full()], ['fail', true]);
 });
 
 test('a gift code granted: RevenueCat is asked afresh; with no answer, or one from before the grant, the server\'s word unlocks', async () => {
@@ -140,14 +140,21 @@ test('a gift code granted: RevenueCat is asked afresh; with no answer, or one fr
   eq([none.u.full(), none.calls], [false, []], 'nothing sells here (no key on the web): nothing to unlock');
 });
 
+test('iOS takes no gift code (App Review 3.1.1: the unlock is sold by In-App Purchase only); Android and the web do', () => {
+  eq([device({ ios: true }).u.gifts, device().u.gifts, device({ store: false }).u.gifts], [false, true, true], 'iOS, Android, the web');
+  eq(device({ key: '', store: false }).u.gifts, false, 'nothing sells here: no gift to unlock');
+});
+
 test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks the unlock restores', async () => {
   const d = device({ acc: { full: true }, sdk: { info: info(true) } }); await d.u.start(); // bought on this id
   d.s.a = { ...d.s.a, id: ID2 }; await d.u.adopted(ID2);
   eq(d.calls.filter(c => c[0] !== 'info').map(c => c[0] === 'logIn' ? c.join(' ') : c[0]), ['configure', `logIn ${ID2}`, 'restore']);
-  const has = device({ sdk: { logIn: info(true) } }); await has.u.adopted(ID2); eq([has.u.full(), has.calls.map(c => c[0])], [true, ['logIn']], 'the id has it: no restore');
-  const web = device({ store: false, acc: { full: true } }); await web.u.adopted(ID2); eq(web.calls.map(c => c[0]), ['logIn'], 'the web sells by id: nothing to restore');
-  const off = device({ acc: { full: true }, sdk: { logIn: fail } }); await off.u.adopted(ID2); eq(off.u.full(), true, 'offline: the cache');
-  const wait = device({ ios: true, played: true }); eq(wait.u.full(), true); await wait.u.adopted(ID2); eq(wait.calls.map(c => c[0]), ['logIn'], 'open only while iOS waits: nothing bought, nothing to restore');
+  // Started at launch, its first answer not in yet: the calls after that.
+  const up = ({ sdk = {}, ...o } = {}) => { const d = device({ ...o, sdk: { info: () => new Promise(() => {}), ...sdk } }); d.u.start(); d.calls.length = 0; return d; };
+  const has = up({ sdk: { logIn: info(true) } }); await has.u.adopted(ID2); eq([has.u.full(), has.calls.map(c => c[0])], [true, ['logIn']], 'the id has it: no restore');
+  const web = up({ store: false, acc: { full: true } }); await web.u.adopted(ID2); eq(web.calls.map(c => c[0]), ['logIn'], 'the web sells by id: nothing to restore');
+  const off = up({ acc: { full: true }, sdk: { logIn: fail } }); await off.u.adopted(ID2); eq(off.u.full(), true, 'offline: the cache');
+  const wait = up({ ios: true, played: true }); eq(wait.u.full(), true); await wait.u.adopted(ID2); eq(wait.calls.map(c => c[0]), ['logIn'], 'open only while iOS waits: nothing bought, nothing to restore');
 });
 
 // App.tsx is React Native, so its wiring is read, not run.
@@ -169,4 +176,80 @@ test('the web game opens Rookie to Pro; Legend, the Master and the Rival stay lo
     for (const tier of [5, 6, RIVAL]) eq(locked({ tier, game: 8 }, false), true, `tier ${tier}`);
     eq(locked({ game: 9 }, false), true, '9-ball stays locked');
   } finally { delete globalThis.document; }
+});
+
+// The week pass (Jack 2026-12-12): $0.99 for 7 days, a one-time purchase the stores cannot time, so the app ends it.
+const T = Date.UTC(2026, 11, 12), DAY = 864e5, iso = t => new Date(t).toISOString();
+const bought = (...ts) => ts.map(t => ({ productIdentifier: 'week_pass', purchaseDate: iso(t) }));
+const withPass = (ts, at = T, on = false) => ({ ...info(on), nonSubscriptionTransactions: bought(...ts), requestDate: iso(at) });
+
+test('a week pass ends 7 days after it was bought; a pass bought while one runs adds its 7 days to the end', () => {
+  eq(passEnd(info(false)), 0, 'none bought');
+  eq(passEnd(withPass([T])), T + WEEK);
+  eq(passEnd(withPass([T + 2 * DAY, T])), T + 2 * WEEK, 'bought again on day 2: no paid day lost, in any order');
+  eq(passEnd(withPass([T, T + 10 * DAY])), T + 10 * DAY + WEEK, 'bought again after the first ended: 7 days from then');
+  eq(passEnd({ ...info(false), nonSubscriptionTransactions: [{ productIdentifier: 'full_unlock', purchaseDate: iso(T) }, { productIdentifier: 'week_pass', purchaseDate: 'x' }] }), 0, 'other products and bad dates do not count');
+  eq(passEnd({ ...info(false), nonSubscriptionTransactions: [{ productIdentifier: 'week_pass:buy', purchaseDate: iso(T) }] }), T + WEEK, 'a Play id with its purchase option counts');
+});
+
+test('the week pass opens the whole game until it ends, then locks again; the unlock itself is never cached for it', async () => {
+  const clock = { t: T + DAY }, d = device({ clock, sdk: { fresh: withPass([T + DAY], T + DAY) } });
+  await d.u.start(); eq(d.u.full(), false);
+  await d.u.refresh(); // RevenueCat's week pass screen sold it (walls.ts)
+  eq([d.s.a.sync, d.s.pushes], [true, 1], 'a sale on RevenueCat’s screen turns sync on and pushes, as a Buy does');
+  await d.u.refresh(); eq(d.s.pushes, 1, 'an answer that changes nothing pushes nothing');
+  eq([d.u.full(), d.s.a.full, d.s.a.pass, d.u.pass()], [true, false, T + DAY + WEEK, { on: true, days: 7 }], 'open, the end kept apart from the unlock');
+  clock.t = T + 7 * DAY + 1; eq(d.u.pass(), { on: true, days: 1 }, 'the last day says 1');
+  clock.t = T + DAY + WEEK; d.u.tick();
+  eq([d.u.full(), d.u.pass(), d.s.told.at(-1)], [false, { on: false, days: 0 }, false], 'ended: locked, and the app is told at the next check');
+});
+
+test('the week pass clock: a launch offline keeps it; a clock set back never stretches it; a refund ends it', async () => {
+  const offline = device({ clock: { t: T + 3 * DAY }, acc: { pass: T + WEEK, seen: T }, sdk: { info: fail } });
+  await offline.u.start(); eq(offline.u.full(), true, 'offline in the week: still open');
+  const back = device({ clock: { t: T + DAY }, sdk: { info: withPass([T], T + 8 * DAY) } });
+  await back.u.start(); eq(back.u.full(), false, 'the server said day 8: a device clock on day 1 does not reopen it');
+  eq(back.s.a.seen, T + 8 * DAY, 'and the server time is kept for an offline launch');
+  const refund = device({ clock: { t: T + DAY }, acc: { pass: T + WEEK }, sdk: { info: info(false) } });
+  await refund.u.start(); eq([refund.u.full(), refund.s.a.pass, refund.u.pass()], [false, undefined, null], 'RevenueCat has no pass any more: locked, end dropped');
+});
+
+test('the week pass and the unlock: the unlock wins, a restore brings the pass back, a buyer of the unlock has no pass to show', async () => {
+  const both = device({ clock: { t: T + DAY }, sdk: { info: withPass([T], T + DAY, true) } });
+  await both.u.start(); eq([both.u.full(), both.u.pass()], [true, null]);
+  const r = device({ clock: { t: T + DAY }, sdk: { restore: withPass([T], T + DAY) } });
+  await r.u.start(); eq([await r.u.restore(), r.u.full()], ['pass', true], 'a restored pass in its week: the pass, not the unlock');
+  const web = device({ key: '', store: false, clock: { t: T + DAY }, acc: { pass: T + WEEK } });
+  eq(web.u.full(), false, 'no key: an edited pass end opens nothing');
+});
+
+test('offers by placement: the paywall asks RevenueCat for a placement by name, never an offering id', async () => {
+  const d = device();
+  await d.u.offer('upgrade'); await d.u.offer();
+  eq(d.calls.filter(c => c[0] === 'offer'), [['offer', 'upgrade'], ['offer', undefined]]);
+});
+
+test('RevenueCat starts at the first call that needs it (the web starts it at the first shot): configured first, once', async () => {
+  for (const [what, run] of [['offer', u => u.offer()], ['buy', u => u.buy({ price: '$4.99', pkg: 'lifetime' })], ['restore', u => u.restore()], ['adopted', u => u.adopted(ID2)], ['gifted', u => u.gifted()]]) {
+    const d = device();
+    eq(d.calls.length, 0, `${what}: nothing before`);
+    await run(d.u); await d.u.start();
+    eq([d.calls[0], d.calls.filter(c => c[0] === 'configure').length], [['configure', 'k', ID], 1], what);
+  }
+  const none = device({ key: '' }); await none.u.offer(); await none.u.restore(); eq(none.calls, [], 'no key: never');
+});
+
+test('a gift code before the first shot: an answer from before the grant never locks it again', async () => {
+  let n = 0; const d = device({ sdk: { info: () => new Promise(r => setTimeout(() => r(info(false)), n++ ? 0 : 5)), fresh: info(false) } });
+  await d.u.gifted(); await new Promise(r => setTimeout(r, 10));
+  eq([d.u.full(), d.s.a.full], [true, true]);
+  const shot = device({ sdk: { info: () => new Promise(r => setTimeout(() => r(info(false)), 5)), fresh: info(false) } });
+  shot.u.start(); await shot.u.gifted(); await new Promise(r => setTimeout(r, 10)); // the first shot's answer still on its way
+  eq(shot.u.full(), true, 'started before the gift, answered after it');
+});
+
+test('the web starts RevenueCat at the first shot, not at launch (App.tsx, GameScreen fire)', () => {
+  const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8'), game = readFileSync(new URL('../game/GameScreen.tsx', import.meta.url), 'utf8');
+  assert.match(app, /if \(Platform\.OS !== 'web'\) unlock\.start\(\)/);
+  assert.match(game, /const fire = [^]*?setTimeout\(unlock\.start\)/);
 });

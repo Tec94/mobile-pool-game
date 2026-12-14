@@ -26,9 +26,10 @@ import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
-import { nudge } from './src/ui/screens/gate';
+import { softWall } from './src/ui/screens/gate';
 import { CLIP, CLIP_TIER } from './src/clip';
-import { atMenu, cloud, unlock } from './src/account/device';
+import { atMenu, cloud, native, sell, unlock } from './src/account/device';
+import type { Kind } from './src/account/walls';
 import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
 import { codeOf } from './src/online/friends';
@@ -46,7 +47,9 @@ export default function App() {
   const [pulls, setPulls] = useState(0), [full, setFull] = useState(unlock.full);
   useEffect(() => {
     cloud.onPulled(() => setPulls(n => n + 1)); cloud.wake(); sendClears(); // the board clears a lost connection put off
-    unlock.onChange(setFull); unlock.start();
+    // The web starts RevenueCat at the player's first shot (GameScreen's fire) or at the paywall, not here: a link
+    // scanner or a visitor who leaves before playing is never one of its customers. The cached unlock holds until then.
+    unlock.onChange(setFull); if (Platform.OS !== 'web') unlock.start();
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();
   }, []);
@@ -88,32 +91,51 @@ function Root({ full }: { full: boolean }) {
   // player set it, and the apps may ask for a rating (review.ts).
   // The soft paywall (docs/conversion-review.md): a quick-match win by a player without the unlock (nudge: the session's
   // first, then every third) shows the paywall as the player leaves the result, by Rematch or Menu, never over it.
-  const wins = useRef(0), nudged = useRef(false);
+  const [wall] = useState(softWall);
   const soft = (back: Screen | typeof PLAY[number]) => {
-    if (!nudged.current) return false;
-    nudged.current = false; gate.current = { back, then: () => {} }; gated.what = 'won'; show('paywall');
+    if (!wall.due(full)) return false;
+    gate.current = { back, then: () => {} }; gated.what = 'won'; wallUp('won');
     return true;
   };
   const played = (won?: boolean) => {
     funnel(won === undefined ? 'match' : won ? 'win' : 'loss');
     if (won === undefined) { soft('ai'); return; }
-    if (won && !full && !CLIP && screen === 'ai' && nudge(++wins.current)) nudged.current = true;
+    if (won && !full && !CLIP && screen === 'ai') wall.won();
     setIntro(f => f && FIRST); rated(won, Platform.OS);
   };
   useEffect(() => { if (screen === 'paywall') funnel('paywall'); }, [screen]);
   // The free slice: a locked place opens the paywall instead, and a purchase goes on to it (then); back = the menu to
   // leave the paywall to. Nothing here stops pay already owed (the tournament's below, at launch).
   const gate = useRef({ back: 'home' as Screen | typeof PLAY[number], then: () => {} });
+  // On iOS and Android RevenueCat's own paywall opens over the screen (src/account/walls.ts), and closing it is leaving
+  // the paywall; else, or when it cannot sell, the app's paywall screen. A table under it (a rematch just started) goes
+  // first, as the paywall screen took its place before: nothing plays behind it, and closing it starts the match afresh.
+  // One at a time (a double tap). Its answer can come late (no offering cached, a slow store): a screen the player went
+  // to by then (a match started) is never replaced by the paywall.
+  const selling = useRef(false), at = useRef(screen); at.current = screen;
+  const wallUp = (kind: Kind) => {
+    if (selling.current) return;
+    selling.current = true;
+    const from = native && (PLAY as readonly string[]).includes(screen) ? 'home' : screen;
+    if (from !== screen) { show(from); at.current = from; } // not left to the next render: the answer can come first
+    sell(kind, () => at.current === from).then(w => {
+      if (at.current !== from) return;
+      if (w !== 'own') leave(w === 'bought'); else show('paywall');
+    }).finally(() => { selling.current = false; });
+  };
+  // A week pass may have ended since the last menu: the gate asks the clock (and tells App) before it opens anything.
   const open = (what: What, then: () => void) => {
-    if (!locked(what, full)) return then();
+    const now = unlock.full(); if (now !== full) unlock.tick();
+    if (!locked(what, now)) return then();
     gate.current = { back: screen === 'lesson' ? 'learn' : (PLAY as readonly string[]).includes(screen) || screen === 'paywall' ? 'home' : screen as Screen, then };
     gated.what = what; // the paywall names it
-    show('paywall');
+    wallUp('tap');
   };
-  const go = (to: Screen | typeof PLAY[number]) => open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to));
+  // The paywall asked for by name (Home's week pass line, for the upgrade) leads back to where it was asked.
+  const go = (to: Screen | typeof PLAY[number]) => { if (to === 'paywall') { gate.current = { back: screen as Screen, then: () => {} }; gated.what = undefined; } open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to)); };
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
   // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
-  const more = !full ? () => { gate.current = { back: 'home', then: () => {} }; show('paywall'); } : undefined;
+  const more = !full ? () => { wall.shown(); gate.current = { back: 'home', then: () => {} }; wallUp('won'); } : undefined;
   const [learnFile] = useState(loadDone), [done, setDone] = useState(learnFile.data), [lesson, setLesson] = useState(0);
   const learn = (i: number) => open({ lesson: i }, () => { setLesson(i); show('lesson'); });
   const [starFile] = useState(loadStars), [stars, setStars] = useState(starFile.data), [scen, setScen] = useState(0);
