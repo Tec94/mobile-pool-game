@@ -280,6 +280,18 @@ def test_23_count_swap_reads_with_the_trap_face(tmp_path):
     assert 'up 72 f < ' in fails(Q.c23, Q.Ctx(reel('Pro aim: 0 of 500 lines go in')))   # 12 words: 3.3 s
 
 
+def test_23_swap_sub_lines_read_from_their_own_frames(tmp_path):
+    """Pilot 1 review: the count line is timed from its swap, and a sub-line swapped away needs its own read time first"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    p = spec['params']; reel = lambda **k: Reel(expand(dict(spec, params=dict(p, **k))), sp, w)
+    assert "sub 'Pro: 0 of 500 potted'" not in Q.c23(Q.Ctx(reel(count='Pro: 0 of 500 potted')))[1]   # 5 words: 47 f, up 54 f
+    assert "sub 'Pro aim: 0 of 500 lines in' up 54 f < 61" in fails(Q.c23, Q.Ctx(reel(count='Pro aim: 0 of 500 lines in')))
+    x = expand(dict(spec, params=dict(p, count='Pro: 0 of 500 potted')))
+    trap = next(e for e in x['slab'] if e['face'].get('kind') == 'trap' and e['in'] == 'flip')
+    trap['face'] = dict(trap['face'], sub='It hits the 8 first.', reserve_sub=False)   # 5 words in 18 f before the b21 swap
+    assert "sub 'It hits the 8 first.' up 18 f < 46" in fails(Q.c23, Q.Ctx(Reel(x, sp, w)))
+
+
 def test_31_quiz_answer_pot_by_6_5_s(tmp_path):
     """3.4 CALL IT row: the answer pot by 6.5 s (Pilot 1 draft 1 potted on b12, 7.2 s, and passed 30/30)"""
     d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))

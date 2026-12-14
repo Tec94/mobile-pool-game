@@ -654,11 +654,16 @@ def c23(c):
         if m['type'] in ('letter', 'text') and m.get('size', 129) * c.cam(m['t0'])[0] < TYPE_FLOOR: bad.append(f'mark {m["text"]!r} under 42 px')
     ents = r.slab.e + [(r.END, 'end', None)]
     for k, (f, kind, fc) in enumerate(r.slab.e):
-        if fc is None or kind == 'out' or ents[k + 1][1] == 'swap': continue   # a face under a sub-line swap is read with the swapped face
-        nx = ents[k + 1]; j = k
+        if fc is None or kind == 'out': continue
+        nx = ents[k + 1]; tail = 1 if nx[1] == 'out' else 0      # an exit starts flat (0 deg) on its own frame
+        if fc.sub and (kind == 'swap' or nx[1] == 'swap'):       # a sub-line next to a swap is read on its own, from its own frame
+            sn = read_time(fc.sub) * FPS
+            if nx[0] - f + tail < sn - 1e-6: bad.append(f'slab sub {fc.sub!r} up {nx[0] - f + tail} f < {sn:.0f}')
+        if nx[1] == 'swap': continue                             # the tag and headline are read with the swapped face
+        j = k
         while ents[j][1] == 'swap': j -= 1                       # a swap keeps the tag and headline: they have been up since the flip
         need = max(1.6, read_time(' '.join(x for x in (fc.tag, fc.h, fc.sub) if x))) * FPS
-        up = nx[0] - ents[j][0] + (1 if nx[1] == 'out' else 0)   # an exit starts flat (0 deg) on its own frame
+        up = nx[0] - ents[j][0] + tail
         if up < need - 1e-6: bad.append(f'slab "{fc.h}" up {up} f < {need:.0f}')
     for cap in r.caps:                                   # P9: one line, <= 4 words, <= 372 px, up for its read time
         txt = ''.join(p[0] for p in cap['parts']); w = cap_width(cap['parts'])
