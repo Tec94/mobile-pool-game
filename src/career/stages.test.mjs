@@ -109,6 +109,7 @@ test('Lit Pocket: six balls, three lives, three targets that climb; its try pays
     else if (s.play.rule === 'felt') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 2 * s.play.table.rack, `${s.id}: the targets climb, and a doubled pot a ball reaches them`);
     else if (s.play.rule === 'bank') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * (s.play.table.rack + 1) / 2, `${s.id}: the targets climb, and the rack in one run reaches them`);
     else if (s.play.rule === 'hazard') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack - s.play.marks.length, `${s.id}: the targets climb, and the balls not grey reach them`);
+    else if (s.play.rule === 'high') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack, `${s.id}: the runs climb, and the whole rack in one run reaches them`);
     else if (s.play.rule === 'ghost') assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.rack * s.play.table.racks, `${s.id}: the targets climb, and every ball of every rack reaches them`);
     else assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= s.play.table.layouts.length, `${s.id}: the makes climb, and one try of each set shot reaches them`);
     assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
@@ -196,4 +197,10 @@ test('One Shot: chapter 2\'s arcade, three set tables that each want three balls
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, st.play.cue, st.play.targets], ['arcade', 1, 3, 'oneshot', undefined, undefined, [2, 3, 3]]);
   assert.deepStrictEqual(sets.map(s => s?.count), [3, 3, 3], 'three tables, pot three each (scenarios.test.mjs makes each one on its reference)');
   assert.ok(sets.every(s => s.balls.length >= 3), 'each table has three balls or more');
+});
+
+test('High Run: chapter 3\'s solo, fifteen balls laid by the seed, three misses, runs of 6, 8 and 10', () => {
+  const st = stage('club-2');
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['solo', 2, 1, 'high', { rack: 15 }, 3, [6, 8, 10]]);
+  assert.ok(/call/i.test(st.line) && /miss/.test(st.line), 'the line says each shot is called, and what a miss costs');
 });

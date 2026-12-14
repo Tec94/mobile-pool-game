@@ -47,7 +47,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
     const tb = play.table as { rack: number; racked?: true }, n = tb.rack, at = tb.racked ? racked(n, P.L, P.W, P.R) : lay(n, s, P.L, P.W, P.R), [x0, y0] = breakSpot(), B = [ball(x0, y0), ...at.map(([x, y]) => ball(x, y))], ids = B.map((_, i) => i);
     const hand = tb.racked ? 'kitchen' : 'any';
     handCue(B, hand);
-    const rules: State = { ...newGame(8, 0, false), phase: 'play', hand, balls: ids.slice(1) };
+    const rules: State = { ...newGame(8, 0, play.rule === 'high'), phase: 'play', hand, balls: ids.slice(1) }; // High Run: every shot called, as Call every shot asks (rules.ts canCall)
     return { B, ids, look: newLook(B), rules, rec: null, push: false };
   };
   const show = (r: Run) => { cur.current = r; loop.current.marks = marksAt(r); setNow(r); };
@@ -63,7 +63,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // set shots gives the next one's table, to go on in place of this one.
   const shot = (rec: Rec & { cross?: number; touch?: number[] }, t: Table): Table | undefined => {
     const was = cur.current, set = sets && SET_SHOTS[sets[layoutAt(play, was)]], v = set ? setVerdict(set, rec, t.B[0]) : undefined;
-    const r = step(play, was, { ...rec, made: v?.ok }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
+    const r = step(play, was, { ...rec, made: v?.ok, call: t.rules.call }, t.B), off = play.rule === 'count' && rec.off.some(id => id), hand = !t.B[0].on || off || !!was.brk, got = r.score - was.score; // The Ghost: the ball in hand after a break
     const rackOver = r.rack! > was.rack!; // The Ghost: a miss or a cleared table ends the rack, and the next goes on racked
     const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
     setRolling(false);
@@ -72,7 +72,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
     else {
       if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball: a ball off the table is spotted again (run.ts step: a foul)
       if (hand) handCue(t.B, 'any');
-      t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on) };
+      t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on), call: -1 }; // High Run: the next shot is called again
       const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
       const cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // the lives the shot cost (none past the last)
       const hz = greys(was.marks, rec); // Hazard Balls: the words come from the record, as the cost the lives left can cut short
@@ -80,6 +80,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
         ghost: rackOver ? (got ? `+${got}. The rack is over.` : 'A miss: the rack is over.') : got ? `+${got}` : 'Ball in hand.',
         bank: r.score > was.score ? `Banked: +${r.score - was.score}` : r.streak ? `Run: ${worth(r.streak)}` : was.streak ? `${lost} The run of ${worth(was.streak)} is lost.` : lost, // a cleared table banks the run (run.ts step)
+        high: r.streak ? `Run: ${r.streak}` : rec.pots.some(p => p.id) && !hand ? `Not in the called pocket: ${was.streak ? `the run of ${was.streak} is over` : 'no run'}.` : [lost, was.streak && `The run of ${was.streak} is over.`].filter(Boolean).join(' '), // a pot with no foul and no run: a pot elsewhere
         hazard: [got && `+${got}`, hz.in ? `${hz.in > 1 ? `${hz.in} grey balls` : 'A grey ball'} went in: ${lives(cost)} lost.${hand ? ' Ball in hand.' : ''}` : hz.touch && !hand ? `${got ? 'The' : 'No pot, and the'} cue ball touched a grey ball: a life lost.` : lost].filter(Boolean).join(' '),
       };
       setSay(words[play.rule] ?? [got ? `${play.rule === 'lit' && got > rec.pots.length ? 'Triple! ' : was.double ? 'Doubled! ' : ''}+${got}` : lost, // Lit Pocket, Hot Felt
@@ -95,9 +96,9 @@ export function useCareerRun(c: CareerMatch | undefined) {
   const n = sets?.length ?? 0, first = play.targets[0], count = play.rule === 'count', one = play.rule === 'oneshot', racks = play.rule === 'ghost' ? Math.max(1, play.table.racks! - now.rack!) : 0;
   const hud = {
     flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? worth(now.streak) : undefined,
-    sub: count ? `${first} shots or fewer` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,
-    unit: count ? ['shot', 'shots'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0,
-    shots: count ? [Math.max(0, first - now.score), 'left'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
+    sub: count ? `${first} shots or fewer` : play.rule === 'high' ? `A run of ${first}` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,
+    unit: count ? ['shot', 'shots'] as const : play.rule === 'high' ? ['in a row', 'in a row'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0,
+    shots: count ? [Math.max(0, first - now.score), 'left'] as const : play.rule === 'high' ? [now.streak, 'run now'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
   };
   return {
     play, st, run: now, say, over, loop, table, shot, hud,

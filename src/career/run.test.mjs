@@ -353,3 +353,44 @@ test('One Shot: the try is over with every layout solved; stars at 2, at 3, and 
   assert.deepStrictEqual([two.done, runStars(ONE, end(ONE, two))], [null, 1], 'free retries never end the try; two solved, ended by the Result key: the pass');
   assert.deepStrictEqual(tries([false, true, true]), tries([false, true, true]), 'the same shots: the same run');
 });
+
+// High Run (solo): fifteen balls, each shot called (a pocket). A shot whose every pot is in the called pocket adds them
+// to the run; a pot anywhere else (or no call) ends the run and adds nothing; a miss or a foul ends it and costs a miss.
+// The score is the longest run.
+const HIGH = { kind: 'run', table: { rack: 15 }, rule: 'high', lives: 3, marks: [], targets: [6, 8, 10] };
+// A called shot: pots in pockets, call = the pocket called (-1 none); left = the balls left on the table after it.
+const hi = (pots, call, left) => [{ first: pots[0]?.[0] ?? 1, pots: pots.map(([id, pocket]) => ({ id, pocket })), off: [], call }, fifteen(left)];
+const high = (...shots) => shots.reduce((r, [rec, b]) => step(HIGH, r, rec, b), start(HIGH, 1));
+test('High Run: a pot in the called pocket adds to the run; the score is the longest run', () => {
+  const two = high(hi([[1, 2]], 2, 14), hi([[2, 4], [3, 4]], 4, 12));
+  assert.deepStrictEqual([two.streak, two.score, two.lives], [3, 3, 3], 'one, then two in the called pocket: a run of three');
+  const after = high(hi([[1, 2]], 2, 14), hi([[2, 4], [3, 4]], 4, 12), hi([], 1, 12), hi([[4, 0]], 0, 11));
+  assert.deepStrictEqual([after.streak, after.score, after.lives], [1, 3, 2], 'a miss ends the run and costs a miss; the next run starts at one, the best stays three');
+});
+
+test('High Run: an uncalled pot ends the run and does not count; it costs no miss', () => {
+  const r = high(hi([[1, 2]], 2, 14), hi([[2, 2]], 2, 13));
+  const other = step(HIGH, r, ...hi([[3, 5]], 2, 12));
+  assert.deepStrictEqual([other.streak, other.score, other.lives], [0, 2, 3], 'a pot in another pocket: the run is over, nothing added');
+  const mixed = step(HIGH, r, ...hi([[3, 2], [4, 1]], 2, 11));
+  assert.deepStrictEqual([mixed.streak, mixed.score], [0, 2], 'one in the called pocket and one not: the run is over, neither counts');
+  const none = step(HIGH, start(HIGH, 1), ...hi([[1, 2]], -1, 14));
+  assert.deepStrictEqual([none.streak, none.score], [0, 0], 'no call: no pot counts');
+});
+
+test('High Run: a foul ends the run and costs a miss, its pots no part of it; over at no misses left or the table clear', () => {
+  const r = high(hi([[1, 2]], 2, 14));
+  const scratch = step(HIGH, r, { first: 2, pots: [{ id: 2, pocket: 2 }, { id: 0, pocket: 3 }], off: [], call: 2 }, fifteen(13));
+  assert.deepStrictEqual([scratch.streak, scratch.score, scratch.lives], [0, 1, 2], 'a scratch: the run over, a miss');
+  const out = high(hi([], 1, 15), hi([], 1, 15), hi([], 1, 15));
+  assert.deepStrictEqual([out.done, out.lives], ['fail', 0], 'three misses: a fail');
+  const all = Array.from({ length: 15 }, (_, i) => hi([[i + 1, 0]], 0, 14 - i));
+  assert.deepStrictEqual([high(...all).done, high(...all).score, runStars(HIGH, high(...all))], ['pass', 15, 7], 'fifteen in a row: the table clear');
+});
+
+test('High Run: stars by the score alone (career.stars.meaning.solo), the misses not asked; the same seed and shots, the same run', () => {
+  // a run of n, then misses to the end of the try
+  const best = n => high(...Array.from({ length: n }, (_, i) => hi([[i + 1, 0]], 0, 14 - i)), hi([], 1, 15 - n), hi([], 1, 15 - n), hi([], 1, 15 - n));
+  assert.deepStrictEqual([5, 6, 8, 10].map(n => runStars(HIGH, best(n))), [0, 1, 3, 7], 'a run of 6 passes, 8 and 10 the stars, with every miss spent');
+  assert.deepStrictEqual(best(7), best(7));
+});
