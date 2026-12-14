@@ -187,8 +187,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const moody = tour?.mood, temper = useRef(moody ? moodOf(moody, snap0?.mood) : null);
   // A boss's state (career/boss.ts Wits), saved with the table, a new rack's at each rack: a blind think, Mara's take-back
   // and the dares. atStrike = the table as it was at the AI's strike, for Mara's take-back.
-  const boss = tour?.boss, wits = useRef(witsOf(snap0?.boss)), atStrike = useRef<(ReturnType<typeof kept> & { m: number[][] }) | null>(null);
-  const keepAt = (safety = false) => { const t = table.current; atStrike.current = boss?.back ? { ...kept(t.B, t.rules, safety), m: t.look.m.map(m => [...m]) } : null; };
+  const boss = tour?.boss, wits = useRef(witsOf(snap0?.boss)), atStrike = useRef<(ReturnType<typeof kept> & { m: number[][]; memo: typeof memo.current }) | null>(null);
+  const keepAt = (safety = false) => { const t = table.current; atStrike.current = boss?.back ? { ...kept(t.B, t.rules, safety), m: t.look.m.map(m => [...m]), memo: memo.current } : null; };
   const aiStruck = (m: Move) => { if (!boss) return; keepAt(m.safety); wits.current = aiStrike(wits.current, m.over); }; // before its call goes into the rules: the replay calls again
   const snap = (shot?: Shot) => {
     if (!tour) return;
@@ -273,6 +273,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
     if (boss && k && t.rec && takesBack(boss, wits.current, k.rules, s, k.safety)) { // Mara's take-back: the table as it was at her strike, and she thinks again blind
       t.B.splice(0, t.B.length, ...k.B); t.look.m = k.m; t.look.fx = [];
       Object.assign(t, { rules: { ...k.rules, note: `${names[1]} takes it back.` }, rec: null, push: false }); // a new rules object: her turn starts again (useAiTurn.ts)
+      memo.current = k.memo; // the sheet's memo has already counted the ruling she takes back
       wits.current = tookBack(wits.current, k.rules); paint(); redraw(); snap(); return;
     }
     setGreen(g => g !== 'out' && g);
