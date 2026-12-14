@@ -5,7 +5,7 @@ import json, math, os, re, subprocess, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -58,7 +58,7 @@ def tap(g=1.0):
     n = int(0.05 * SR); x = t_(0.05); return g * 0.45 * (np.sin(2 * np.pi * 1900 * x) * env(n, 0.0003, 0.008) + 0.3 * bp(noise(n), 3000, 9000) * env(n, 0.0002, 0.003))
 def scratch(d=0.12, g=1.0, lo=1500):
     """chalk: band-passed noise 1.5-6 kHz, attack 10 ms, decay 60 ms; length = the draw-on (min 0.12 s)"""
-    n = int(max(0.12, d) * SR); return g * bp(noise(n), lo, 6000) * env(n, 0.01, 0.06)
+    n = int(max(0.12, d) * SR); x = bp(noise(n), lo, 6000) * env(n, 0.01, 0.06); return g * x / (np.abs(x).max() + 1e-12)   # peak = g (4.1: 0.35)
 
 
 # ---------------------------------------------------------------- app samples and the app's mix (src/sound/mix.ts)
@@ -249,6 +249,9 @@ class Mix:
             if kind == 'flip' and pots:     # the tick sits >= 12 dB under the drop of the pot it marks, else of the loudest pot
                 pf, pp = min(pots, key=lambda q: abs(q[0] - f))
                 cap = (pp if abs(pf - f) <= FPS / 2 else max(p for _, p in pots)) * 10 ** (-FLIP_UNDER_POCKET_DB / 20)
+                if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
+            if kind == 'scratch' and pots:  # a chalk draw-on stays under the payoff: >= 6 dB under the loudest pocket
+                cap = max(p for _, p in pots) * 10 ** (-SCRATCH_UNDER_POCKET_DB / 20)
                 if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
         for f, kind, x in self.game + brand: place(f, kind, x)
         place(END, 'thud', close_thud())
