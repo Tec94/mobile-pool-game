@@ -65,6 +65,8 @@ export function FoeRow({ foe, rating, tag, gauge }: { foe: Foe; rating: number; 
     </View>
   );
 }
+// A card's second line for a stage of more than one opponent (Winner Stays): the ones after the first, with their styles.
+export const thenLine = (foes: Foe[]) => `Then ${foes.slice(1).map(f => (f.style ? `${f.name}, ${f.style}` : f.name)).join('; ')}.`; // style ids, short: the line is cut at 667x375 with the styles' nicknames
 // The boss card: who he is, his power (its token, named by his cue's trick and lit, in the label column, so the power's
 // line has the row's width to wrap in at 667x375), and his bent rule or the player's clock (the stage's line).
 export function BossCard({ foe, boss, line, rating, tag }: { foe: Foe; boss: Boss; line: string; rating: number; tag?: string }) {
@@ -77,7 +79,7 @@ export function BossCard({ foe, boss, line, rating, tag }: { foe: Foe; boss: Bos
         <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
       </View>}
       <View style={styles.who}>
-        <Txt style={[styles.label, styles.key]}>{boss.bent ? 'Bent rule' : 'Your clock'}</Txt>
+        <Txt style={[styles.label, styles.key]}>{boss.bent ? 'Bent rule' : boss.clock ? 'Your clock' : 'Each rack'}</Txt>{/* Vesper: the rule of each rack is the picked boss's */}
         <Txt numberOfLines={3} style={[styles.tell, { flex: 1 }]}>{line}</Txt>
       </View>
     </View>

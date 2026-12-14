@@ -8,8 +8,11 @@ import { type Clock, type ClockDef, clockOf, tick } from '../career/clock';
 
 const TICK = 100; // ms
 // shortcut: a kill while the app is in front loses the aiming since the last save (a strike, a ruling, a pause or the background); save each whole second if that is abused.
+// def may change between racks (a Vesper rack of Kit's or Mara's, career/racks.ts): a new def lays a whole clock, none takes it off.
 export function useAimClock(def: ClockDef | undefined, saved: unknown, aiming: () => boolean, out: () => void, keep: () => void) {
   const clock = useRef<Clock | null>(def ? clockOf(def, saved) : null), now = useRef({ aiming, out, keep }); now.current = { aiming, out, keep };
+  const key = def ? JSON.stringify(def) : '', was = useRef(key);
+  if (was.current !== key) { was.current = key; clock.current = def ? clockOf(def, null) : null; }
   useEffect(() => {
     if (!def) return;
     let last = performance.now();
@@ -21,6 +24,6 @@ export function useAimClock(def: ClockDef | undefined, saved: unknown, aiming: (
     }, TICK);
     const sub = AppState.addEventListener('change', s => { if (s !== 'active') now.current.keep(); });
     return () => { clearInterval(id); sub.remove(); };
-  }, []);
+  }, [key]);
   return clock;
 }

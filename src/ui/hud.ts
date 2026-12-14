@@ -4,15 +4,18 @@ import { canCall, lowest, type State } from '../rules/rules.ts';
 import { SHOT_MS } from '../online/protocol.ts';
 
 export interface Pip { id: number; gone: boolean } // gone = potted: the pip is drawn hollow
-// text = line 2 when it is words; warn = draw it in the foul red; label = the plate read aloud.
-export interface Plate { name: string; on: boolean; text: string; warn: boolean; pips: Pip[]; label: string }
+// text = line 2 when it is words; warn = draw it in the foul red; label = the plate read aloud; fouls = the side's fouls in
+// a row under a three-fouls rule (8-ball sheet), drawn as red marks on line 1 (line 2 has no room beside seven pips).
+export interface Plate { name: string; on: boolean; text: string; warn: boolean; pips: Pip[]; label: string; fouls: number }
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-export function plates(s: State, names = ['Player 1', 'Player 2']): Plate[] {
+// fouls = the fouls in a row on each side under the three-fouls rule of an 8-ball sheet (career/sheet.ts memo): the rack
+// goes on the third, so the label warns at two.
+export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: readonly number[]): Plate[] {
   const pip = (id: number): Pip => ({ id, gone: !s.balls.includes(id) });
   return [0, 1].map(p => {
-    const name = names[p], on = s.turn === p, warn = s.game === 9 && s.fouls[p] === 2;
+    const name = names[p], on = s.turn === p, n = fouls?.[p] ?? 0, warn = s.game === 9 && s.fouls[p] === 2;
     let text = '', pips: Pip[] = [];
     if (s.game === 9) text = warn ? '2 fouls · next loses' : ''; // WPA 5.8 warning: on the plate, where the banner's 2-line cap cannot cut it
     else if (s.phase === 'break') text = on ? 'Break' : 'Open';
@@ -22,7 +25,8 @@ export function plates(s: State, names = ['Player 1', 'Player 2']): Plate[] {
       if (pips.every(q => q.gone)) { pips = [pip(8)]; text = 'On the 8'; }
     }
     const left = pips.length ? `${s.solids === p ? 'solids' : 'stripes'}, ${pips.filter(q => !q.gone).length} left` : '';
-    return { name, on, text, warn, pips, label: [name, on && 'to shoot', text || left].filter(Boolean).join(', ') };
+    const row = n && `${n} ${n > 1 ? 'fouls' : 'foul'} in a row${n >= 2 ? ', the next loses the rack' : ''}`;
+    return { name, on, text, warn, pips, label: [name, on && 'to shoot', text || left, row].filter(Boolean).join(', '), fouls: n };
   });
 }
 

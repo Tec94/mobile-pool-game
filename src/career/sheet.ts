@@ -19,6 +19,7 @@ export interface Sheet {
   clock?: { shot: number; extensions?: number } | { bank: number }; // seconds of aiming; the player only
   limit?: { power?: number; guide?: number }; // the player only
   from?: string; // an authored layout: the match starts mid-rack
+  racks?: number; // every rack is played while the player can still win them all (Winner Stays: 3, the sweep is its third star)
 }
 // The sheet's memo: each side's fouls in a row, and the pocket of each side's last ball down (-1 = none yet).
 export interface Memo { fouls: [number, number]; last: [number, number] }
@@ -27,8 +28,9 @@ export const fresh = (): Memo => ({ fouls: [0, 0], last: [-1, -1] });
 export const memoOf = (x: any): Memo => ([x?.fouls, x?.last].every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)) ? x : fresh());
 // A match as every match was before the sheet: both sides race to race, and the break alternates.
 export const plain = (race: number): Sheet => ({ sides: [{ race }, { race }], breaks: 'alternate' });
-// The side that won the match with this score (racks won, the player's first): the one at its own race. -1 = none yet.
-export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[0] >= sh.sides[0].race ? 0 : score[1] >= sh.sides[1].race ? 1 : -1);
+// The side that won the match with this score (racks won, the player's first): the one at its own race; the player's
+// once the sheet's racks are played too. -1 = none yet.
+export const won = (sh: Sheet, score: readonly number[]): -1 | Player => (score[0] >= sh.sides[0].race && score[0] + score[1] >= (sh.racks ?? 0) ? 0 : score[1] >= sh.sides[1].race ? 1 : -1);
 // Who breaks a new rack: the sheet's side, or alt, the breaker the alternating break gives (no sheet: alt).
 export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh.breaks !== 'alternate' ? sh.breaks : alt);
 // The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.

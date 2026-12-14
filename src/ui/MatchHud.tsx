@@ -45,10 +45,10 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // style = the AI's tournament style (seat 1): its glyph after the name.
 // trick = the state of the player's cue trick, after the player's name: its uses left as pips, or a short word
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
-// its name (a boss's trick or a mood's meter); none draws nothing.
+// its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; children?: ReactNode }) {
-  const [a, b] = plates(rules, names), nine = strip(rules), next = nine.find(q => q.next);
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; children?: ReactNode }) {
+  const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: over the
   // foot rail, between the corner pockets.
   // 9-ball: both players share the balls, so the strip sits under the seam of the two plates. Landscape: that is the
@@ -143,6 +143,7 @@ function PlateView({ p, land, onX, style, trick }: { p: Plate; land: boolean; on
     <View onLayout={onX && (e => onX(e.nativeEvent.layout.x))} accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
       <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={styles.plateFace}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
+        {p.fouls > 0 && <Text aria-hidden maxFontSizeMultiplier={1} style={styles.fouls}>{'✕'.repeat(p.fouls)}</Text>}{/* fouls in a row under the three-fouls rule, in the corner: line 1 has no room on a portrait plate (the label reads them) */}
         {(p.pips.length > 0 || !!p.text) && <View style={styles.l2}>{/* 9-ball has no line 2 until the foul warning: the name sits at the centre */}
           {p.pips.map(q => <Pip key={q.id} id={q.id} gone={q.gone} size={10} edge={edge} />)}
           {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && { color: RED }]}>{p.text}</Text>}
@@ -356,6 +357,7 @@ const styles = StyleSheet.create({
   l1: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   l2: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 14 }, // fixed height: the plate never grows
   l2Text: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, fontVariant: ['tabular-nums'] },
+  fouls: { position: 'absolute', top: 2, right: 3, fontFamily: FONT.bold, fontSize: 9, lineHeight: 10, color: RED },
   frames: { width: FRAME, alignItems: 'center', justifyContent: 'center' },
   clock: { width: CLOCK_W - 4, alignItems: 'center', justifyContent: 'center' }, // the clock against the AI: four characters (1:30), and a key
   clockIn: { alignItems: 'center' },

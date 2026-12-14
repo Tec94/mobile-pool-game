@@ -15,6 +15,7 @@ import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
 import { crossed, type Mark, touches } from '../career/run';
+import { deadStop } from '../career/boss';
 import { candsFor, potPay } from '../ai/turn';
 import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
@@ -44,6 +45,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
+// Every shot's record gains stop when its first hit was straight on the cloth (boss.ts deadStop): Dez's token reads it.
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
   shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
@@ -171,7 +173,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           const t0 = performance.now(), hits: Hit[] = []; let k = 0;
           if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
-          moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const t = touches(ev, ids); if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } });
+          moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const t = touches(ev, ids); if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } });
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms

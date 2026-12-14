@@ -262,7 +262,7 @@ function Root({ full }: { full: boolean }) {
     // shortcut: the key does nothing then and says nothing, as the save rarely fails; show a line if players report a dead key.
     if (left && !careerDone(left.id, left.bits, left.pay).saved) return;
     const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
-    career.current = { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
+    career.current = { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) }; // beaten: the stages passed (Vesper's pick card offers the bosses among them)
     setTries(n => n + 1); show('stage');
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));

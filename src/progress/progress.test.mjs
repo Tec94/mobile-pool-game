@@ -338,6 +338,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   rackOver(l, true, true); eq([l.feats.thirteen, l.pairs, l.turn], [1, 0, undefined], 'a rack that ends counts its pair');
   noteShot(l, pot([6]), false, false, true); noteShot(l, pot([], 0), false, false, true); noteShot(l, pot([7]), false, false, true);
   eq(l.pairs, 0, 'the 6 and the 7 in two turns are no pair');
+  eq(l.best, 8, 'the best visit (#329: a run of six, chapter 6\'s theme): the eight balls of the one turn, not the later turns\'');
   { const t = newLedger(); for (const id of [1, 2, 3, 6]) noteShot(t, pot([id], 4), false, false, true); timedOut(t);
     eq([t.run, t.turn, t.fouls, t.shots], [0, undefined, 1, { xp: 4, coins: 4 }], 'a time out (#328): a foul that pays nothing and ends the run and the turn');
     for (const id of [4, 5, 7]) noteShot(t, pot([id], 1), false, false, true);
@@ -1057,6 +1058,14 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
       const shown = a.newCues(reward); // the reward screen (ChapterReward.tsx): the pieces that complete the Banker hand it over
       eq([shown.filter(d => d.kind === 'cue').map(d => d.id), onDisk()[0].owned.filter(id => id === bank.id).length, onDisk()[1].pieces[bank.id] ?? 0], owned.length > 1 ? [[], 1, bank.n] : [[bank.id], 1, 0],
         owned.length > 1 ? 'the Banker owned: its pieces only, no second Banker' : 'the Banker not owned: unlocked by its pieces, shown as the cue');
+    } }
+  { // Vesper's first clear (#329): the chapter 6 reward through give, the Heirloom itself; owned already, its pieces instead (levels.alreadyOwned)
+    const { LEVELS } = await import('./economy.ts'), reward = CAREER.chapters[5].reward, cue = reward.find(d => d.kind === 'cue');
+    eq(cue.id, 'heirloom', 'the chapter reward is the Heirloom');
+    for (const owned of [['house'], ['house', 'heirloom']]) {
+      start({ coins: 5, owned }, { diamonds: 1 }); const a = await app(), r = a.careerDone('penthouse-10', 1, PAY), [p, s] = onDisk();
+      eq([r.saved, r.first, p.owned, s.pieces.heirloom ?? 0], [true, true, ['house', 'heirloom'], owned.length > 1 ? LEVELS.unlockPieces[cue.rarity] : 0], owned.length > 1 ? 'the Heirloom owned: its unlock count in its pieces' : 'the Heirloom given');
+      eq(a.careerDone('penthouse-10', 1, PAY).drops, [], 'beaten again: no second reward');
     } }
   { start(); const a = await app();
     eq([a.careerLive(live), onDisk()[1].career.live, a.stash().career.live], [true, live, live], 'the match in play is saved in the stash, beside the record');

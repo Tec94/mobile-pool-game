@@ -1,0 +1,80 @@
+// Run: npm test   (a match whose opponent changes between racks, src/career/racks.ts: Winner Stays and Vesper, #329)
+import assert from 'node:assert';
+import test from 'node:test';
+import { CAREER } from '../progress/economy.ts';
+import { sheetOf, stageResult } from './progress.ts';
+import { lastRack, noPicks, offer, pick, picksOf, plumbed, rackAt, rackNote, rackWon } from './racks.ts';
+import { won } from './sheet.ts';
+import { stage } from './stages.ts';
+
+const BOSSES = ['garage-10', 'bar-10', 'club-10', 'hall-10', 'floor-10'];
+
+test('Winner Stays: rack k\'s opponent, style and rating are the list\'s k-th, at the stage\'s rating; two racks win, three sweep', () => {
+  const st = stage('penthouse-3'), data = CAREER.chapters[5].stages[2];
+  assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.line, st.rating, st.first], ['match', 5, 2, 'Winner Stays', 'Three regulars, one rack each. Win two.', data.rating, data.first]);
+  const racks = [0, 1, 2].map(k => rackAt(st, k));
+  assert.deepStrictEqual(racks.map(r => [r.foe.name, r.foe.style, r.foe.tell]), [['Dot', 'gun', 'gun'], ['Bruno', 'wall', 'wall'], ['Corin', 'closer', 'closer']], 'a gun, a wall, a closer, one a rack');
+  assert.deepStrictEqual(racks.map(r => r.foe), st.play.foe, 'each rack\'s opponent is the list\'s, unchanged');
+  assert.ok(racks.every(r => !r.boss && !r.callAll && r.sheet === racks[0].sheet), 'no boss, the 8 called only, one sheet for every rack');
+  assert.strictEqual(rackAt(st, 3).foe.name, 'Corin', 'past the list: its last');
+  const sh = sheetOf(st);
+  assert.deepStrictEqual([sh.sides.map(x => x.race), sh.racks, lastRack(sh)], [[2, 2], 3, 2], 'win two; the third is played for the sweep');
+  assert.deepStrictEqual([[2, 0], [3, 0], [2, 1], [0, 2]].map(sc => won(sh, sc)), [-1, 0, 0, 1]);
+  const t = (more = {}) => ({ B: [], ids: [], rules: { solids: -1, turn: 1 }, ledger: { fouls: 0, ...more } });
+  const res = (score, more) => stageResult(st.play, sh.sides[0].race, score, t(more));
+  assert.deepStrictEqual([res([2, 1]), res([3, 0]), res([1, 2]), res([2, 1], { best: 6 }), res([3, 0], { best: 5 }), res([3, 0], { best: 6 })], [1, 5, 0, 3, 5, 7], 'a win; a sweep is star 3; a loss is none; a run of six is star 2');
+});
+
+test('Vesper: race to 3, her own boss the Heirloom with no power, her dare the Plumb\'s rack, the chapter reward on her first clear', () => {
+  const st = stage('penthouse-10'), data = CAREER.chapters[5].stages[9], sh = sheetOf(st);
+  assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.play.foe.name, st.play.foe.tell, st.rating, st.reward, st.play.boss], ['boss', 5, 9, 'Vesper', 'Vesper', 'plain', data.rating, true, { cue: 'heirloom' }]);
+  assert.deepStrictEqual([sh.sides.map(x => x.race), sh.breaks, sh.bent, sh.clock, lastRack(sh)], [[3, 3], 'alternate', undefined, undefined, 4], 'race to 3: the fifth rack (2-2) is the last');
+  assert.ok(CAREER.chapters[5].reward.some(d => d.kind === 'cue' && d.id === 'heirloom'), 'the chapter reward is the Heirloom');
+  assert.deepStrictEqual(st.play.picks, BOSSES, 'the five bosses before her, in chapter order');
+  assert.ok(st.line.length <= 64 && st.goals.every(g => g.length <= 26), 'the line and goals fit the 667x375 panel');
+  const plumb = rackWon(rackWon(pick(pick(noPicks(), 0, 'hall-10'), 1, 'garage-10'), 0, 0), 1, 1), lost = rackWon(plumb, 0, 1);
+  assert.deepStrictEqual([plumbed(plumb), plumbed(lost), plumbed(rackWon(pick(noPicks(), 0, 'garage-10'), 0, 0))], [true, false, false], 'won with the Plumb: the dare');
+  const t = p => ({ B: [], ids: [], rules: { solids: -1, turn: 1 }, ledger: { fouls: 0 }, plumb: plumbed(p) });
+  assert.deepStrictEqual([stageResult(st.play, 3, [3, 1], t(plumb)), stageResult(st.play, 3, [3, 0], t(lost)), stageResult(st.play, 3, [2, 3], t(plumb))], [3, 5, 0], 'the dare; no rack lost; short of 3 is no win');
+});
+
+test('Vesper\'s rack k: the picked boss\'s cue, trick, bent rule and clock, his style and call rule, on her race; the Heirloom calls every shot', () => {
+  const st = stage('penthouse-10'), base = sheetOf(st);
+  for (const id of BOSSES) {
+    const b = stage(id), r = rackAt(st, 0, pick(noPicks(), 0, id)), own = sheetOf(b);
+    assert.strictEqual(r.boss, b.play.boss, `${id}: his boss, unchanged (his hooks: dial, power, take-back, blind)`);
+    assert.deepStrictEqual([r.foe.name, r.foe.style, r.foe.tell, r.foe.say, r.callAll], ['Vesper', b.play.foe.style, b.play.foe.tell, b.play.foe.say, b.play.callAll], `${id}: his style, tell and call rule, on her plate`);
+    assert.deepStrictEqual(r.sheet, { ...base, ...(own.bent && { bent: own.bent }), ...(own.clock && { clock: own.clock }) }, `${id}: his bent rule and clock, her race`);
+  }
+  assert.deepStrictEqual([rackNote(0, pick(noPicks(), 0, 'bar-10')), rackNote(1, pick(noPicks(), 0, 'bar-10'))], ['Ram: 20 s a shot. A time out is a foul.', 'The Heirloom: no trick, no bent rule. Call every shot.'], 'the banner as the rack is laid');
+  assert.deepStrictEqual(rackAt(st, 0, pick(noPicks(), 0, 'club-10')).sheet.bent, { rule: 'lastPocket', binds: 'both' }, 'Juno\'s rack: the last-pocket rule alone (until #332)');
+  for (const p of [noPicks(), pick(noPicks(), 0, null)]) {
+    const r = rackAt(st, 0, p);
+    assert.deepStrictEqual([r.foe, r.boss, r.sheet, r.callAll], [st.play.foe, st.play.boss, base, true], 'the Heirloom: no trick, no bent rule, call every shot');
+  }
+});
+
+test('Vesper\'s picks: every pick order offers only cues not played, one alone when one is left, and the fifth rack is the Heirloom', () => {
+  const st = stage('penthouse-10');
+  let orders = 0;
+  const walk = (p, k, played) => {
+    const o = offer(st, BOSSES, p, k), left = BOSSES.filter(id => !played.includes(id));
+    if (k === 4) { assert.deepStrictEqual(o, [], 'the fifth rack: no pick'); const r = rackAt(st, 4, pick(p, 4, null)); assert.ok(r.callAll && !r.sheet.bent && !r.sheet.clock, 'the Heirloom'); orders++; return; }
+    assert.deepStrictEqual(o, left.slice(0, 2), `rack ${k + 1} after ${played.join(', ') || 'none'}: the first two left`);
+    for (const id of o) {
+      const q = pick(p, k, id);
+      assert.deepStrictEqual(q.ids, [...played, id], 'the pick is kept for its rack');
+      assert.deepStrictEqual(pick(q, k, o.find(x => x !== id) ?? null), q, 'a rack picked is not picked again (a relaunch shows no new pick)');
+      assert.deepStrictEqual(picksOf(JSON.parse(JSON.stringify(q)), st), q, 'saved and read back as it was');
+      assert.strictEqual(rackAt(st, k, q).boss, stage(id).play.boss, 'rack k plays the pick');
+      walk(q, k + 1, [...played, id]);
+    }
+  };
+  walk(noPicks(), 0, []);
+  assert.strictEqual(orders, 16, 'two choices at each of four racks');
+  assert.deepStrictEqual(offer(st, ['hall-10', 'garage-10'], noPicks(), 0), ['garage-10', 'hall-10'], 'beaten bosses only');
+  assert.deepStrictEqual(offer(st, ['hall-10', 'garage-10'], pick(noPicks(), 0, 'hall-10'), 1), ['garage-10'], 'one left: shown alone');
+  assert.deepStrictEqual(offer(st, ['hall-10'], pick(noPicks(), 0, 'hall-10'), 1), [], 'none left: the Heirloom');
+  assert.deepStrictEqual(offer(stage('hall-10'), BOSSES, noPicks(), 0), [], 'a stage with no picks offers none');
+  for (const bad of [null, {}, { ids: ['nope-1'], won: [] }, { ids: [], won: [2] }, { ids: 'garage-10', won: [] }]) assert.deepStrictEqual(picksOf(bad, st), noPicks(), `a bad save: no picks (${JSON.stringify(bad)})`);
+});

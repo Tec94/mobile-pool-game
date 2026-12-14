@@ -183,6 +183,12 @@ test('Juno\'s stars: the pass, her dare (the player hooked her twice in one rack
   assert.strictEqual(stageResult(play, 2, [2, 0], end(0, 3)), 5, 'fouls do not touch her stars');
 });
 
+test('Dez\'s stars: the pass, his dare (no foul by the player in the match) and no rack lost (#329)', () => {
+  const play = stage('hall-10').play, end = (fouls = 0) => ({ ...table(0, []), rules: { solids: 0, turn: 0 }, rec: null, ledger: { shots: { xp: 9, coins: 4 }, fouls } });
+  assert.deepStrictEqual([stageResult(play, 2, [2, 0], end()), stageResult(play, 2, [2, 1], end()), stageResult(play, 2, [2, 0], end(1)), stageResult(play, 2, [1, 2], end())], [7, 3, 5, 0],
+    'no foul and no rack lost: all three; a rack lost: no third star; a foul: no dare; the match lost: none');
+});
+
 test('a boss try: the pass, the dare (the player banks the 8 that wins) and no foul by the player (a longer race: no rack lost)', () => {
   const play = stage('garage-10').play, BANK = [[8, 1, 1]], STRAIGHT = [[8, 4, 1]]; // the 8 off cushion 1 into pocket 2, or down cushion 4, which ends at pocket 2
   const end = ({ turn = 0, cush = BANK, fouls = 0, pots = [{ id: 8, pocket: 2 }] } = {}) => ({ ...table(0, []), rules: { solids: 0, turn }, rec: { first: 8, pots, cush }, ledger: { shots: { xp: 9, coins: 4 }, fouls } });

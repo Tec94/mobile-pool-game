@@ -7,7 +7,7 @@ import { LEVEL } from '../render/tip';
 import { choose, moveCue, newRec, setCall, type State } from '../rules/rules';
 import { thinkAsync } from '../ai/think';
 import { type Mood, rated } from '../career/mood';
-import { thinkAt, type Wits } from '../career/boss';
+import { stickFor, thinkAt, type Wits } from '../career/boss';
 import { lastOf, type Memo } from '../career/sheet';
 import { choiceFor, type Move, nextSafeties, type Safeties, safetiesArg, softMove, think } from '../ai/turn';
 import type { ShotStore } from '../ui/ShotControls';
@@ -54,7 +54,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
     if (m.call >= 0) t.rules = setCall(t.rules, m.call); // into the rules at the strike: a new ruling now would start the AI's turn again
     safe.current = nextSafeties(safe.current, m.safety);
     const sh = { ...m.shot, speed: Math.min(m.shot.speed, top), a: hold(m.shot.a), b: hold(m.shot.b) }; snap(sh); opened();
-    t.rec = newRec(sh); strike(t.B[0], sh, STICK); moving.current = true; paint(); redraw();
+    t.rec = newRec(sh); strike(t.B[0], sh, stickFor(tour?.boss, t.rules, STICK)); moving.current = true; paint(); redraw(); // Dez's: the Plumb's dead stop
   };
   // The AI's moves on the table play out over time: tween runs f(eased 0..1) each frame for ms, rests, then done().
   // drop() ends a tween the turn left (a pause, a new ruling, leaving the match) and runs its undo.

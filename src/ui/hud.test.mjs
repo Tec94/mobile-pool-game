@@ -24,6 +24,14 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(b.pips.length, 7, 'the opponent still has stripes');
   ok('8-ball plates');
 }
+{ // the three-fouls counter (8-ball, Dez's bent rule, #329): fouls in a row on each plate, read out with the warning at two
+  let [a, b] = plates(play8({ turn: 1 }), undefined, [1, 0]);
+  eq([a.fouls, a.text, a.warn, a.label, b.fouls, b.label], [1, 'Open', false, 'Player 1, Open, 1 foul in a row', 0, 'Player 2, to shoot, Open'], 'one foul in a row: counted');
+  [a, b] = plates(play8({ solids: 0, balls: [1, 2, 9, 10] }), undefined, [0, 2]);
+  eq([a.fouls, b.fouls, b.pips.length, b.label], [0, 2, 7, 'Player 2, stripes, 2 left, 2 fouls in a row, the next loses the rack'], 'two in a row: the warning, beside the pips');
+  eq(plates(play8({ turn: 1 })).map(q => q.fouls), [0, 0], 'no counter off the rule');
+  ok('three-fouls counter');
+}
 { // 9-ball plates and strip
   const s = { ...newGame(9), phase: 'play', balls: [2, 4, 5, 6, 7, 8, 9], fouls: [0, 2], turn: 1 };
   const [a, b] = plates(s);

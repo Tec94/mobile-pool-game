@@ -6,6 +6,7 @@ import { type ReactNode, useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { calm, meter } from '../../career/mood';
 import { chapterStars, heroOf, idOf, loanOf, payable, sheetOf } from '../../career/progress';
+import { foesOf } from '../../career/racks';
 import { stage } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
 import { careerOut, stash } from '../../progress';
@@ -42,7 +43,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
 
   // The stage: its def (undefined = not in this build yet) and the parts its type draws.
   const id = h.kind === 'stage' ? h.id : '', def = stage(id), st = h.kind === 'stage' ? ch.stages[h.n] : undefined, bits = k.stars[id] ?? 0;
-  const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined, foe = mp?.foe, tell = foe && TELLS[foe.tell];
+  const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined, foe = mp && foesOf(mp)[0], tell = foe && TELLS[foe.tell]; // Winner Stays: its first opponent
   const loan = def && loanOf(def), spot = h.kind === 'stage' && h.live ? k.live!.spot ?? 0 : 0; // the hero plays the full spot; the Map picks another
   const races = def && mp ? sheetOf(def, spot).sides.map(x => x.race) : [];
   // The middle's room, measured: a run's table beside its line (0.56 of its width tall); with room to spare (a tall

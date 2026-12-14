@@ -7,7 +7,7 @@
 // between rulings is Wits, saved with the table; the AI's turn (useAiTurn.ts), the calibration (kit.calib.mjs,
 // mara.calib.mjs) and the tokens read it through the same functions here.
 import type { Tier } from '../ai/shot-ai.ts';
-import type { Ball } from '../physics/engine.ts';
+import { type Ball, type Cue, type Ev, STRAIGHT } from '../physics/engine.ts';
 import { CUES, type CueId } from '../progress/cues.ts';
 import type { State } from '../rules/rules.ts';
 import type { ClockDef } from './clock.ts';
@@ -47,13 +47,20 @@ export const kept = (B: Ball[], rules: State, safety = false) => ({ B: B.map(b =
 // After a ruling from was to s on table B: Kit's dare is met when her blind turn starts hooked (mood.ts seenOf: hooked()
 // at the start of a turn, not with ball in hand).
 export const hookedBlind = (w: Wits, was: State, s: State, B: Ball[], ids: number[]): Wits => (w.blind && !w.hooked && seenOf(was, s, B, ids).hooked ? { ...w, hooked: true } : w);
+// The cue the AI strikes with (useAiTurn.ts, the calibration's boss-rack.mjs): base, with the Plumb's dead stop for a boss
+// whose dial has it (Dez, #329), but not on the break, as the player's Plumb (GameScreen.tsx struck).
+export const stickFor = <C extends Cue>(b: Boss | undefined, s: Pick<State, 'phase'>, base: C): C => (b?.dial?.dead && s.phase !== 'break' ? { ...base, dead: true } : base);
+// A first hit the dead stop stops (engine.ts land): the cue ball's, straight, on the cloth. Game's loop marks Dez's shot by it.
+export const deadStop = (e: Ev) => e.t === 'bb' && e.a === 0 && !e.air && (e.cut ?? Math.PI) <= STRAIGHT;
 // The opponent's token (MatchHud.tsx Trick). Rafe: the cue's trick, lit while the shot the AI chose is a bank (kindOf:
 // 'bank', or 'bank2' off two cushions); kind = the AI's move in play; none = it has not chosen one. Kit: "Blind" (short: her plate
 // shares the row with the clock), lit while her next think plays blind. Mara: her take-back's pip, full while it is left, "Locked in" at two balls out.
+// Dez: "Stop", lit from a shot of his the engine stopped dead (stop, deadStop) until his next shot is ruled.
 // null = a boss with no power.
-export function token(b: Boss, kind?: string, w = sharp(), s?: State) {
+export function token(b: Boss, kind?: string, w = sharp(), s?: State, stop = false) {
   if (!b.power) return null;
   const name = CUES[b.cue].trick ?? CUES[b.cue].name;
+  if (b.dial?.dead) return { text: 'Stop', dim: !stop, label: stop ? `${name}: his cue ball stopped dead` : `${name}: lights when his cue ball stops dead` }; // short: "Dead stop" cuts his name on a portrait plate
   if (b.back) {
     return !backLeft(b, w) ? { text: '○', dim: true, label: `${name}: spent this rack` } : s && lockedIn(s) ? { text: 'Locked in', dim: false, label: `${name}: Locked in, two balls out` } : { text: '●', dim: false, label: `${name}: her first miss this rack is taken back` };
   }
