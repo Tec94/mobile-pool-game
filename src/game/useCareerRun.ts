@@ -51,6 +51,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
     return { B, ids, look: newLook(B), rules, rec: null, push: false };
   };
   const show = (r: Run) => { cur.current = r; loop.current.marks = marksAt(r); setNow(r); };
+  // The try saved as of r (shots: a strike's counts itself): its seed, shots, score and lives.
+  const keep = (r: Run, shots = r.shots) => c.save({ score: [0, 0], table: { seed, shots, score: r.score, lives: r.lives } });
   // The try is over: its stars and its pay (the stage's tryPay: a pass or a fail), through careerDone.
   const finish = (r: Run) => {
     const bits = runStars(play, r), xp0 = profile().xp;
@@ -84,7 +86,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
         red ? 'On red: a life lost.' : r.double && !was.double ? 'On gold: the next pot doubles.' : ''].filter(Boolean).join(' '));
     }
     show(r);
-    if (r.done) finish(r); else c.save({ score: [0, 0], table: { seed, shots: r.shots, score: r.score, lives: r.lives } });
+    if (r.done) finish(r); else keep(r);
     return r.done ? undefined : sets ? table(seed, layoutAt(play, r)) : rackOver ? table(seed) : undefined; // shortcut: the next set shot goes on as the last one rests; add a beat if QA finds it abrupt
   };
   // What the HUD shows (StageHud.tsx): Hot Felt's doubled next pot, Bank the Run's run, the plate's line under the name,
@@ -100,13 +102,13 @@ export function useCareerRun(c: CareerMatch | undefined) {
   return {
     play, st, run: now, say, over, loop, table, shot, hud,
     // A strike: the try's seed, its shots with this one, and the score and lives before it are saved.
-    strike: () => { setRolling(true); const r = cur.current; c.save({ score: [0, 0], table: { seed, shots: r.shots + 1, score: r.score, lives: r.lives } }); },
+    strike: () => { setRolling(true); keep(cur.current, cur.current.shots + 1); },
     done: () => !!cur.current.done,
     // The HUD's Result key, at the target: the try ends there as a pass.
     end: rolling || now.done || now.score < play.targets[0] ? undefined : () => { const r = end(play, cur.current); if (r !== cur.current) { show(r); finish(r); } },
     // Bank the Run's Bank key, between shots with a run: the run goes into the score, saved at once, so no miss and no
     // relaunch can take it (a try left keeps the score its last save holds: progress.ts leftTry).
-    bank: rolling || now.done || !now.streak ? undefined : () => { const r = bank(cur.current); show(r); setSay(`Banked: +${r.score - now.score}`); c.save({ score: [0, 0], table: { seed, shots: r.shots, score: r.score, lives: r.lives } }); },
+    bank: rolling || now.done || !now.streak ? undefined : () => { const r = bank(cur.current); show(r); setSay(`Banked: +${r.score - now.score}`); keep(r); },
     // Again: a new try at once, on a new seed. Gives its table.
     again: () => { const s = newSeed(); setSeed(s); setRolling(false); show(start(play, s)); setSay(''); setOver(null); return table(s); },
   };
