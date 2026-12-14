@@ -1,0 +1,99 @@
+import math
+import numpy as np
+import pytest
+from reels.kit import draw
+from reels.kit.draw import (Face, Slab, Marks, slam_pose, jolt_px, cap_pose, cap_width, end_card, end_boxes, icon_pose,
+                            hook_layout, trail, ink_on, lip_of)
+from reels.kit.camera import WIDE_C, to_screen
+from reels.kit.motion import E_OUT
+from reels.kit.take import Take
+from reels.kit.timeline import Timeline
+from reels.kit.tokens import W, H, SLAB, BALL_R, INK, CHALK, hexrgb, BALL_COLOUR, GROUND
+from conftest import make_take
+
+
+def test_slam():
+    f = lambda j: slam_pose(j / 30)
+    assert f(0) == (-60, 1.0) and f(3)[0] == pytest.approx(0, abs=1e-9) and f(3)[1] == pytest.approx(0.93)
+    assert min(f(j)[1] for j in range(15)) == pytest.approx(0.93)
+    assert abs(f(10)[0]) < 0.05 and abs(1 - f(10)[1]) < 0.01                              # P6's own formula: -0.036 px at t0 + 10
+    for j in range(11, 30): assert abs(f(j)[0]) < 0.01 and abs(1 - f(j)[1]) < 0.01
+    assert jolt_px(0.15) == pytest.approx(9) and max(jolt_px(j / 300) for j in range(40, 50)) <= 9
+    for j in list(range(0, 4)) + list(range(6, 20)): assert jolt_px(j / 30) == 0
+
+
+def faces():
+    return [(10, 'slam', Face({'ball': 1, 'tag': '1 OF 2', 'h': 'Stop shot.'})), (60, 'flip', Face({'ball': 7, 'tag': '2 OF 2', 'h': 'Draw.'})),
+            (120, 'out', None)]
+
+
+def test_flip_rotations():
+    sl = Slab(faces()); rot = lambda f: sl.pose(f) and sl.pose(f)[3]
+    assert [rot(f) for f in (57, 58, 59)] == [0, 30, 60] and sl.pose(60) is None
+    assert [rot(f) for f in (61, 62, 63)] == [-60, -30, 0]
+    assert [rot(f) for f in (120, 121, 122)] == [0, 30, 60] and sl.pose(123) is None   # exit: 0 to 90 over 3 f, then gone
+    out = np.zeros((H, W, 3), np.float32); sl.draw(out, 60); assert out.max() == 0   # edge-on: nothing drawn
+
+
+def test_swap_keeps_baselines():
+    a = Face({'ball': 4, 'tag': 'Q', 'h': 'Which ball?', 'reserve_sub': True}); b = Face({'ball': 4, 'tag': 'Q', 'h': 'Which ball?', 'sub': 'The 4.'})
+    assert a.boxes() == b.boxes()
+    Slab([(0, 'slam', a), (40, 'swap', b)])
+    with pytest.raises(ValueError, match='reserve_sub'):
+        Slab([(0, 'slam', Face({'ball': 4, 'tag': 'Q', 'h': 'Which ball?'})), (40, 'swap', b)])
+    with pytest.raises(ValueError): Face({'ball': 1, 'h': 'A headline far too long here'})
+
+
+def test_slab_pixels():
+    for n in (1, 7):
+        fc = Face({'ball': n, 'tag': 'TAG', 'h': 'Headline.'}); a = np.asarray(fc.img)
+        fill = hexrgb(BALL_COLOUR[n]); w = SLAB[2] - SLAB[0]; h = SLAB[3] - SLAB[1]
+        assert np.abs(a[h + 2, w // 2, :3].astype(int) - lip_of(fill)).max() <= 2          # lip
+        assert np.abs(a[h // 2, w - 40, :3].astype(int) - fill).max() <= 2                 # face fill
+        txt = a[60:200, 190:700, :3].reshape(-1, 3).astype(int)
+        want = ink_on(fill); assert want == (INK if n == 1 else CHALK)
+        assert (np.abs(txt - want).max(1) <= 6).sum() > 300                                # headline drawn in the luminance-rule colour
+
+
+def test_chalk_line_and_ring(monkeypatch):
+    assert Marks([]).progress({'type': 'line', 't0': 0, 'len': 900}, 6) == pytest.approx(E_OUT(6 / 15), rel=0.01)
+    st = {'type': 'strike', 't0': 10}; assert [round(Marks([]).progress(st, 10 + j), 2) for j in range(4)] == [0.28, 0.56, 0.83, 1.0]
+    c = WIDE_C; ball = (540, 900)
+    m = {'type': 'line', 't0': 0, 't1': 99, 'pts': [(540, 600), (540, 1200)], 'isball': [False, False], 'trim': False}
+    out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 50, c, [ball])
+    yy, xx = np.mgrid[0:H, 0:W]; inside = (xx - 540) ** 2 + (yy - 900) ** 2 <= (BALL_R + 1) ** 2
+    assert out[inside].max() == 0 and out[1000, 540].max() > 100                            # keep-out disc, line drawn
+    m = {'type': 'ring', 't0': 0, 't1': 99, 'xy': (540, 900)}
+    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)                                      # measure the stroke without grain
+    out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 5, c, [])
+    r = np.hypot(xx + 0.5 - 540, yy + 0.5 - 900)[out.max(2) > 0.5 * max(CHALK)]               # px centres
+    assert (r.min() + r.max()) / 2 == pytest.approx(BALL_R + 8, abs=1) and r.max() - r.min() == pytest.approx(12, abs=1)
+
+
+def test_trail(take_dir):
+    tk = Take(make_take(take_dir)); tl = Timeline({'shots': [{'id': 's1', 'take': 't1', 'sync': ['strike', 'f0'],
+                                                             'cut': {'type': 'end', 'at': 'f60'}}]}, {'t1': tk})
+    s = tl.shots[0]; c = WIDE_C; f = round(s.reel(tk.ev('strike')['f'] + 6))
+    out = np.zeros((H, W, 3), np.float32); trail(out, tk, tl, 0, {'ball': '0', 'from': 'strike', 'to': 'rest', 'fade': 'tail'}, f, c, [])
+    head = tk.ball_at('0', s.tf(f)); lag2 = tk.ball_at('0', s.tf(f) - 2)
+    xs = np.nonzero(out[round(head[1])].max(1) > 20)[0]                                     # the cue ball rolls along +x on screen
+    assert head[0] > lag2[0] + 30 and xs.max() == pytest.approx(lag2[0] + 6, abs=2)          # head 2 take frames behind (+ cap)
+    f = round(s.reel(tk.rest)); g = tk.ball_at('1', 0)
+    tr = {'ball': '0', 'from': 'strike', 'to': 'rest', 'fade': 'hold', 'gap_over': ['1']}
+    out = np.zeros((H, W, 3), np.float32); trail(out, tk, tl, 0, tr, f, c, [])
+    yy, xx = np.mgrid[0:H, 0:W]; assert out[(xx - g[0]) ** 2 + (yy - g[1]) ** 2 < 26 ** 2].max() == 0 and out.max() > 100
+    out = np.zeros((H, W, 3), np.float32); trail(out, tk, tl, 0, tr, s.cut - 1, c, []); assert out.max() == 0
+
+
+def test_caption_and_hook():
+    assert cap_pose(10, 10, 40)[1] == pytest.approx(0.95) and cap_pose(14, 10, 40)[:2] == (1.0, 1.0)
+    assert cap_width([('Draw.', 'w')]) <= 372 < cap_width([('Draw it back.', 'w')])
+    sz, floor, rows, boxes = hook_layout({'lines': ['3 balls.', '1 turn.']})
+    assert sz <= 129 and sz >= floor == 96 and all(b[2] - b[0] <= 620 and 270 <= b[1] and b[3] <= 1500 for b in boxes)
+
+
+def test_end_card():
+    END = 100; assert icon_pose(END, END)[2] >= 0.34
+    a = end_card(END + 26, END); assert np.array_equal(a, end_card(END + 61, END))
+    assert np.abs(end_card(END, END) - GROUND).max() > 50                                     # not blank on END
+    assert all(b[3] <= 1500 for _, b in end_boxes())
