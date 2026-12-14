@@ -80,7 +80,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   };
   const framed = () => { const p = newPace(frameOf(1000 / 60)); let t = 0; return () => nextFrame(p, t += 1000 / 60); }; // the display's pace, 16 or 17 ms a frame
   const moves = [], a = turnOf(framed, moves), b = turnOf(() => () => SKIP, moves);
-  assert(SKIP > 100 && a.length >= 1 && a[0][0].first >= 0, 'a real turn, in chunks far longer than a frame');
+  assert(SKIP > 20 && a.length >= 1 && a[0][0].first >= 0, 'a real turn, in chunks longer than a frame');
   assert.deepStrictEqual(b, a, 'each shot: the same record (pots, foul) and the same state hash');
   ok('a skipped AI turn ends on the same table, with the same record, as one played frame by frame');
 }

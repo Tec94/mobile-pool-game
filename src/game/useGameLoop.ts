@@ -162,8 +162,10 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         const first = !p;
         if (!p) p = pace.current = newPace(frameOf(seen.value[4]));
         if (!on) { on = true; clearTimeout(timer); live.current.setActive(true); }
-        const quick = !!fast?.current && !!rec && bot(); // a skipped AI shot: the same engine steps (1 ms each) in longer chunks, so it rests where it would have
-        for (let n = 0, ms; n < 4 && busy() && (ms = quick ? SKIP : nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
+        // quick = a skipped AI shot: the same engine steps (1 ms each) in SKIP chunks, so it rests where it would have; chunks
+        // run until 12 ms of this turn are spent (one at least), then the frame yields, so Pause still answers.
+        const quick = !!fast?.current && !!rec && bot(), from = performance.now();
+        for (let n = 0, ms; (quick ? !n || performance.now() - from < 12 : n < 4) && busy() && (ms = quick ? SKIP : nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
           const t0 = performance.now(), hits: Hit[] = []; let k = 0;
           if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
