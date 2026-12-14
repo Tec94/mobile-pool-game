@@ -109,4 +109,6 @@ test('faucets: the generator writes what play pays from faucets, the numbers in 
   const dir = mkdtempSync(join((await import('node:os')).tmpdir(), 'faucets-')), bad = join(dir, 'e.json');
   writeFileSync(bad, JSON.stringify({ ...J, faucets: { ...F, diamonds: { ...D, weekCard: { ...D.weekCard, rule: 'Every day with a win' } } } }));
   assert.throws(() => execFileSync(process.execPath, [join(root, 'scripts', 'economy.mjs'), bad, join(dir, 'out.ts')], { stdio: 'pipe' }), /weekCard/, 'a reworded rule stops the generator');
+  const lapOff = lap => { writeFileSync(bad, JSON.stringify({ ...J, faucets: { ...F, diamonds: { ...D, levelUp: { ...D.levelUp, lapAfter50: { ...D.levelUp.lapAfter50, ...lap } } } } })); return () => execFileSync(process.execPath, [join(root, 'scripts', 'economy.mjs'), bad, join(dir, 'out.ts')], { stdio: 'pipe' }); };
+  for (const lap of [{ xp: 3000 }, { diamonds: 12 }]) assert.throws(lapOff(lap), /lapAfter50/, `the lap's ${Object.keys(lap)[0]} and its rule's words part: the generator stops`);
 });

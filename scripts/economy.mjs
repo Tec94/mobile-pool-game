@@ -85,6 +85,8 @@ for (const t of TYPES) assert(K.stars.meaning[t]?.length === 3, `career.stars.me
 const FD = F.diamonds, week = /^Every (\d+)th day with a win \(days need not be in a row\)$/.exec(FD.weekCard.rule);
 assert(week, `faucets.diamonds.weekCard.rule: "${FD.weekCard.rule}" names no count of win-days`);
 assert(/stash\.paid counts on past 50/.test(FD.levelUp.lapAfter50.rule), 'faucets.diamonds.levelUp.lapAfter50.rule changed: change stash.ts levelPay');
+const lap = /every ([\d,]+) XP .* pays (\d+) diamonds/.exec(FD.levelUp.lapAfter50.rule);
+assert(lap && +lap[1].replace(/,/g, '') === FD.levelUp.lapAfter50.xp && +lap[2] === FD.levelUp.lapAfter50.diamonds, 'faucets.diamonds.levelUp.lapAfter50: the rule\'s words and its xp, diamonds differ');
 assert(FD.dailyTableStreak.rule.startsWith(`Paid when floor(best streak / ${FD.dailyTableStreak.every}) rises`), 'faucets.diamonds.dailyTableStreak.rule changed: change income.ts daily');
 assert.equal(FD.tournamentMedal.rule, 'once per cup and medal; a higher medal also pays the lower ones not yet paid', 'faucets.diamonds.tournamentMedal.rule changed: change income.ts medal');
 for (const k of ['winDays', 'bestStreak']) assert(F.clock.saved[`stash.${k}`], `faucets.clock.saved: no stash.${k}`);
