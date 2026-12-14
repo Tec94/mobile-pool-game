@@ -20,7 +20,7 @@ const OFF: Paint = ['transparent', 'transparent']; // a tab not on: no face
 export const Cover = createContext<(scene: ReactNode) => void>(() => {});
 
 // A part of the stage, w x h of its points: on the web drawn at the stage's scale from its top left, as Shell draws a menu.
-function Part({ w, h, scale, children }: { w: number; h: number; scale: number; children: ReactNode }) {
+export function Part({ w, h, scale, children }: { w: number; h: number; scale: number; children: ReactNode }) {
   return Platform.OS !== 'web' ? <View style={{ width: w, height: h }}>{children}</View>
     : <View style={{ width: w * scale, height: h * scale }}><View style={{ width: w, height: h, transform: [{ scale }], transformOrigin: 'top left' }}>{children}</View></View>;
 }

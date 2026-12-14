@@ -55,6 +55,6 @@ export function Menus(p: All) {
   if (screen === 'calendar') return <Calendar go={go} daily={daily} today={today} day={day} playDay={playDay} />;
   return <Tabs tab={p.tab} go={go}>
     {screen === 'cues' ? <Cues go={go} done={done} /> : screen === 'shop' ? <Shop go={go} stowChalk={p.stowChalk} />
-      : <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} diamondsOnly={diamondsOnly} full={full} />}
+      : <Home set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} playDay={playDay} arm={arm} run={run} unread={unread} startFresh={startFresh} diamondsOnly={diamondsOnly} full={full} wall={wall} playStage={p.playStage} />}
   </Tabs>;
 }

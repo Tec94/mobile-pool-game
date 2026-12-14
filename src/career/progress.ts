@@ -4,6 +4,7 @@
 // The numbers are the generated CAREER (economy.ts). progress.ts careerDone saves what tried() gives. What starts a
 // stage and what judges its try are here too (payable, wallOf, picked, stageResult), so the app's glue only calls them.
 import { type CueId, CUES } from '../progress/cues.ts';
+import { locked } from '../account/unlock.ts';
 import { CAREER, CASES } from '../progress/economy.ts';
 import type { Drop } from '../progress/loot.ts';
 import type { Pay, Settled } from '../progress/pay.ts';
@@ -14,7 +15,7 @@ import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
 import { end, type RunPlay, runStars, start } from './run.ts';
 import { plain, won } from './sheet.ts';
-import type { MatchPlay, StageDef } from './stages.ts';
+import type { MatchPlay, Stage, StageDef } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
 export const idOf = (c: number, n: number) => `${CAREER.chapters[c].id}-${n + 1}`;
@@ -148,4 +149,19 @@ export function stageResult(play: MatchPlay, race: number, score: readonly numbe
   }
   const goal = play.star2 === 'bank' && (t.ledger.feats?.bank ?? 0) > 0;
   return matchStars(race, { won: score[0] >= race, goal, left: theirsLeft(t.rules.solids, t.ids.filter((id, i) => id !== 0 && t.B[i].on)), ahead: score[0] - score[1] });
+}
+
+// The Play hero (Home.tsx, SPEC "Tabs and Play"): what it shows. A stage: chapter c, stage n, its id, its fails and
+// whether it can be sat out now (canSitOut, not while its match is in play).
+// A gate: chapter c is shut, by its stars (have of need, from the chapters before it) or, paid, by the unlock too. Done:
+// every stage is passed, the Career finished.
+export type Hero = { kind: 'stage'; c: number; n: number; id: string; live: boolean; fails: number; sit: boolean } | { kind: 'gate'; c: number; have: number; need: number; paid: boolean } | { kind: 'done' };
+export function heroOf(k: Career, full: boolean, stageOf: (id: string) => Stage | undefined): Hero {
+  const first = resumeFirst(k.live, k.live && stageOf(k.live.id)), at = first ? { c: first.c, n: first.n } : next(k);
+  const gate = (c: number): Hero => ({ kind: 'gate', c, have: gateStars(k, c), need: CAREER.chapters[c].gate, paid: locked({ chapter: c }, full) });
+  const shut = CAREER.chapters.findIndex((_, c) => !ids(c).every(id => passed(k, id)));
+  if (!at) return shut < 0 ? { kind: 'done' } : gate(shut);
+  if (locked({ chapter: at.c }, full)) return gate(at.c);
+  const id = idOf(at.c, at.n);
+  return { kind: 'stage', ...at, id, live: !!first, fails: k.fails[id] ?? 0, sit: !first && canSitOut(k, id) };
 }
