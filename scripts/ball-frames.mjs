@@ -2,7 +2,7 @@
 // Run: node scripts/ball-frames.mjs [outDir]   Every picture is at the phone's real pixel size: the table is
 // laid out by the app's own shotLayout() for an iPhone window, then drawn at 3 px per pt, so one image pixel is one phone pixel.
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { CUE, P, rack, strike } from '../src/physics/engine.ts';
 import { advance, drawBalls, makeKit, newLook } from '../src/render/balls.ts';
 import { drawCue, drawDial, drawRail, shotLayout } from '../src/render/cue.ts';
@@ -18,6 +18,8 @@ import { ART_IDS, cueCtx, paintCard, paintWhole, tablePic, tablePics } from '../
 import { C, CLOTHS, CREAM, RARITY } from '../src/theme.ts';
 import { CASE, CASES, MARKS, open, piece, points, ringed, shown, shut, TABS, VENUES } from '../src/ui/loot/marks.ts';
 import { STAR, TICK, TYPE_MARKS } from '../src/ui/careerPaths.ts';
+import { STAGES } from '../src/career/stages.ts';
+import { lay, start } from '../src/career/run.ts';
 
 const require = createRequire(import.meta.url);
 const out = process.argv[2] || 'ball-frames';
@@ -26,6 +28,8 @@ const { JsiSkApi } = require('@shopify/react-native-skia/lib/commonjs/skia/web')
 const { JsiSkCanvas } = require('@shopify/react-native-skia/lib/commonjs/skia/web/JsiSkCanvas');
 const Skia = JsiSkApi(CanvasKit);
 const kit = makeKit(Skia);
+// The marks' labels: the app draws them with the system sans at 600 (ShotControls.tsx RAIL_FONT); here the app's own semibold stands in.
+const FONT = Skia.Font(Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(readFileSync(require.resolve('@expo-google-fonts/instrument-sans/600SemiBold/InstrumentSans_600SemiBold.ttf')))), 13);
 mkdirSync(out, { recursive: true });
 CUE.squirt = 0;
 
@@ -125,6 +129,14 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   for (const [k, at] of [[0, [0, 0]], [4, [P.L / 2, -0.03]]]) strip('call-settle-' + k, { B: [ball(0.5, 0.35)], ids: [0], shots: [], n: 7, every: 0, w: 0.24, h: 0.24, at, marks: { ask: true, call: k, at: t0 }, tick: 50 });
   strip('call-calm', { ...T(), n: 2, calm: true, marks: { ask: true } });
   for (const land of [true, false]) for (const cloth of [0, 1]) strip(`call-screen-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { ...T(), n: 1, w: 0, land, cloth, marks: { ask: true, call: land ? 0 : 4 } }); }
+// a solo run's pocket marks (src/career/run.ts): the lit pocket (the called pocket's ring in gold) at a corner and at a
+// side pocket, a closed pocket with a label, then Lit Pocket's table as a try lays it, whole window, both ways up
+{ const T = () => ({ B: [ball(0.5, 0.35), ball(0.25, 0.2)], ids: [0, 1], shots: [], w: 0.9, h: 0.75, at: [0.3, 0.2] });
+  strip('stage-lit', { ...T(), n: 1, marks: { stage: [{ t: 'pocket', pocket: 0, lit: true }] } });
+  strip('stage-lit-side', { ...T(), n: 1, at: [P.L / 2, 0.2], marks: { stage: [{ t: 'pocket', pocket: 4, lit: true }] } });
+  strip('stage-closed', { ...T(), n: 1, marks: { stage: [{ t: 'pocket', pocket: 0, closed: true, label: 'Shut' }], font: FONT } });
+  const lp = STAGES.find(s => s.id === 'garage-4').play, at = lay(lp.table.rack, 1, P.L, P.W, P.R), B = [ball(P.L / 4, mid), ...at.map(([x, y]) => ball(x, y))];
+  for (const land of [true, false]) strip(`stage-lit-pocket-${land ? 'land' : 'port'}`, { B, ids: B.map((_, i) => i), shots: [], n: 1, land, marks: { hand: 'any', stage: start(lp, 1).marks } }); }
 // the lit cushions of a bank table, with its marked pocket, as the app draws a lesson: the bank lesson both ways up, a Banks scenario on each cloth
 for (const [name, l, cloth] of [['bank-lesson', LESSONS.find(l => l.id === 'bank'), 0], ['bank-banks-7', SCENARIOS.find(s => s.id === 'banks-7'), 0], ['bank-banks-7-blue', SCENARIOS.find(s => s.id === 'banks-7'), 1]])
   for (const land of [true, false]) { if (cloth && !land) continue; const { B, ids } = lessonTable(l); strip(`${name}-${land ? 'land' : 'port'}`, { B, ids, shots: [], n: 1, land, cloth, marks: { call: l.goal.pocket }, bank: litCushions(l) }); }

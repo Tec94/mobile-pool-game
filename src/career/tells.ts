@@ -2,11 +2,16 @@
 // the AI really has: why = the dials its style changes (src/ai/styles.ts styled) and the way each one goes from the
 // plain tier at the same rating (1 up, -1 down). tells.test.mjs holds each line to that.
 import type { Tier } from '../ai/shot-ai.ts';
+import type { MoodDef } from './mood.ts';
 
-// A styled opponent's tell has its style's id. The other styles and the moods come with their first stage (#320, #321).
-export type TellId = 'plain' | 'banker' | 'gun';
+// A styled opponent's tell has its style's id, a reactive one its mood's (mood.ts), whose why is empty: the mood's
+// offset is no dial, and stages.test.mjs holds its line to the offset. The other styles and moods come with their first stage (#320).
+export type TellId = 'plain' | 'banker' | 'gun' | 'coaster';
 export const TELLS: Record<TellId, { tag: string; line: string; why: [dial: keyof Tier, way: 1 | -1][] }> = {
   plain: { tag: '', line: 'No tell. Plays the table.', why: [] },
   banker: { tag: 'BANKER', line: 'Likes a bank, and makes them.', why: [['like', 1], ['bankAim', -1]] },
   gun: { tag: 'GUN', line: 'Aims true. Loose with the speed.', why: [['sigma', -1], ['speedErr', 1]] },
+  coaster: { tag: 'COASTS', line: 'Coasts until you lead by N. Then wakes.', why: [] },
 };
+// The tell line as the card prints it: a coaster's N is its stage's lead (stages.ts Foe.mood).
+export const tellLine = (id: TellId, mood?: MoodDef) => (mood?.id === 'coaster' ? TELLS[id].line.replace('N', `${mood.lead}`) : TELLS[id].line);

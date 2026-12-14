@@ -14,6 +14,7 @@ import { drawCue } from '../render/cue';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
+import type { Mark } from '../career/run';
 import { candsFor, potPay } from '../ai/turn';
 import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
@@ -40,6 +41,8 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // where = the layout (view.land, s, ox, oy): a change ends a drag (touch) and paints the table again.
 // me = the player's seat in a match that pays (0 against the AI, their seat in a live match): its shots pay, and its
 // guide follows the stats in play; -1 = none. rule = the ruling on a finished shot (tr.rule, or a Career match's rule sheet round it).
+// run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
+// record in place of the rules.
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
   shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
@@ -48,9 +51,10 @@ export interface LoopCtx {
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
   tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S?: Scenario; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
+  run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void }>;
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run }: LoopCtx) {
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
@@ -73,7 +77,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const rec = Skia.PictureRecorder(), { B, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone, pulse: false }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone, pulse: false, stage: run?.current.marks, font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   // Frames of play wait in queue and the UI thread shows one on each display refresh (see src/render/pace.ts).
@@ -170,6 +174,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         if (!busy()) pace.current = null; // the last frame stays on screen: a shot struck before the next turn starts its frames again
       } else if (rec) { // the shot is over: when its last frame is on screen, the rules say what it was
         if (!queue.value.length && L) { table.current.rec = null; ended.current(rec as LessonRec); }
+        else if (!queue.value.length && run) { table.current.rec = null; run.current.step(rec as Rec); }
         else if (!queue.value.length) {
           let next = rule(s, rec, pushOut);
           if (me >= 0 && s.turn === me) {

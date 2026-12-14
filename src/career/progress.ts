@@ -11,8 +11,9 @@ import type { Career } from '../progress/stash.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
+import { end, type RunPlay, runStars, start } from './run.ts';
 import { plain, won } from './sheet.ts';
-import type { MatchPlay, Stage } from './stages.ts';
+import type { MatchPlay, Stage, StageDef } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
 export const idOf = (c: number, n: number) => `${CAREER.chapters[c].id}-${n + 1}`;
@@ -42,13 +43,22 @@ export const payable = (s: { wait: boolean }) => !s.wait;
 // What the free slice checks before a stage plays (account/unlock.ts locked, App.tsx open): its chapter.
 export const wallOf = (st: { c: number }) => ({ chapter: st.c });
 // The rule sheet a stage plays (career/sheet.ts): a Getting Weight stage's at the spot picked (0 full, 1 half, 2 even),
-// else both sides race to the stage's race (none = one rack) and the break alternates.
-export const sheetOf = (st: { race?: number; play: Pick<MatchPlay, 'spots'> }, spot = 0) => st.play.spots?.[spot] ?? plain(st.race ?? 1);
+// else both sides race to the stage's race (none = one rack) and the break alternates (a run stage's: unused, it has no sides).
+export const sheetOf = (st: { race?: number; play: StageDef['play'] }, spot = 0) => (st.play.kind === 'match' && st.play.spots?.[spot]) || plain(st.race ?? 1);
 // The match in play that stage st picks up (App.tsx playStage, Career.tsx Resume): the saved one when it is that stage's
 // and no score has reached its side's race at the saved spot. A score at the race (a damaged save, or a race made shorter
 // while the match was in play) could never end the match and pay it. null = it starts a new match.
-export const picked = (live: Career['live'], st: { id: string; race?: number; play: Pick<MatchPlay, 'spots'> }) =>
+export const picked = (live: Career['live'], st: { id: string; race?: number; play: StageDef['play'] }) =>
   (live?.id === st.id && won(sheetOf(st, live.spot), live.score) < 0 ? live : null);
+// A run's try of stage id left after its first shot (a relaunch, or Career from the pause card): saved at every strike
+// with its shots (useCareerRun.ts), it is never picked up. App.tsx playStage ends it where its last save left it (leftTry) before a new one.
+export const runLeft = (live: Career['live'], id: string) => live?.id === id && ((live.table as { shots?: unknown } | undefined)?.shots as number) >= 1;
+// What a left try earned (runLeft): its score and lives as saved at its last strike, ended there (run.ts end): a pass
+// when the score had reached the target, with the stars it held then, else a fail. The rolling shot's points are lost.
+export function leftTry(play: RunPlay, live: NonNullable<Career['live']>) {
+  const t = live.table as { score?: number; lives?: number }, r = end(play, { ...start(play, 0), score: t.score ?? 0, lives: t.lives ?? 0 });
+  return { bits: runStars(play, r), pass: r.done === 'pass' };
+}
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first

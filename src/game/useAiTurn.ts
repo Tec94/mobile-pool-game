@@ -6,6 +6,7 @@ import type { View } from '../render/table';
 import { LEVEL } from '../render/tip';
 import { choose, moveCue, newRec, setCall, type State } from '../rules/rules';
 import { thinkAsync } from '../ai/think';
+import { type Mood, rated } from '../career/mood';
 import { choiceFor, type Move, nextSafeties, type Safeties, safetiesArg, softMove, think } from '../ai/turn';
 import type { ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
@@ -15,15 +16,16 @@ import { STICK } from './stick';
 const THINK_MS = 800; // the AI takes at least this long, so a fast tier does not shoot the moment the table stops
 
 // The refs and calls of Game that the AI's turn plays through. rules and paused start a turn again when they change;
-// lining and aiCall are read by the frame loop and the marks too; level, seed and safe go into each think.
+// lining and aiCall are read by the frame loop and the marks too; level, seed and safe go into each think. mood = a
+// reactive opponent's mood (career/mood.ts): its offset goes on level at each think, and on nothing else (the pay reads level).
 export interface AiCtx {
   vs: boolean; paused: boolean; rules: State; table: RefObject<Table>; moving: RefObject<boolean>; bot: () => boolean;
   aiCall: RefObject<number>; called: RefObject<number>; lining: RefObject<boolean>; map: RefObject<View>; shot: ShotStore; tip: TipStore;
   paint: (again?: boolean) => void; wake: RefObject<() => void>; redraw: () => void; apply: RefObject<(s: State) => void>; snap: (shot?: Shot) => void; opened: () => void;
-  safe: RefObject<Safeties>; seed: RefObject<number>; level: RefObject<number>; tour?: TourMatch;
+  safe: RefObject<Safeties>; seed: RefObject<number>; level: RefObject<number>; mood: RefObject<Mood | null>; tour?: TourMatch;
 }
 
-export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, tour }: AiCtx) {
+export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood, tour }: AiCtx) {
   const asked = useRef<{ rules: State; args: Parameters<typeof thinkAsync>; p: Promise<Move> } | null>(null), [thinking, setThinking] = useState(false);
   // The AI's shot: its cue ball in hand, its line-up, its call, then the strike as fire() makes it. The AI strikes with
   // the House Cue (STICK), its speed and tip held to that cue; every tier plans inside those limits (aim.ts HOUSE).
@@ -87,7 +89,7 @@ export function useAiTurn({ vs, paused, rules, table, moving, bot, aiCall, calle
       // A pause or a ruling-free remount of this effect reuses the think already asked for this table: the runtime runs
       // one think at a time and cannot cancel, so asking again would queue a second full think behind it.
       if (asked.current?.rules !== s) {
-        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, level.current, seed.current++, safetiesArg(safe.current), tour?.style];
+        const args: Parameters<typeof thinkAsync> = [t.B, t.ids, s, rated(level.current, mood.current), seed.current++, safetiesArg(safe.current), tour?.style];
         asked.current = { rules: s, args, p: thinkAsync(...args) };
       }
       const { args, p } = asked.current;

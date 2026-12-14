@@ -5,9 +5,10 @@ import { FREE_TIERS } from '../account/unlock.ts';
 import { aiParams } from '../ai/shot-ai.ts';
 import { styled } from '../ai/styles.ts';
 import { CAREER } from '../progress/economy.ts';
-import { place } from './progress.ts';
+import { calm, mood } from './mood.ts';
+import { place, tried } from './progress.ts';
 import { stage, STAGES } from './stages.ts';
-import { TELLS } from './tells.ts';
+import { TELLS, tellLine } from './tells.ts';
 
 test('every defined stage is a stage of the economy, of the same type, under an id of its own', () => {
   assert.ok(STAGES.length >= 2);
@@ -23,7 +24,8 @@ test('every defined stage is a stage of the economy, of the same type, under an 
 test('chapter 1 holds no 9-ball and no rating above the free tier', () => {
   const garage = STAGES.filter(s => place(s.id).c === 0);
   assert.ok(garage.length >= 2, 'chapter 1 has its two plain matches');
-  for (const s of garage) {
+  for (const s of garage) assert.ok(stage(s.id).rating <= CAREER.freeTopRating && stage(s.id).rating <= FREE_TIERS, `${s.id}: rated ${stage(s.id).rating}, over the free tier`);
+  for (const s of garage.filter(s => s.play.kind === 'match')) {
     assert.strictEqual(s.play.game, 8, `${s.id}: 8-ball`);
     assert.strictEqual(s.play.callAll, false, `${s.id}: calls the 8 only, as a new player's first match does`);
     if (s.type === 'match') assert.ok(s.goals[2].includes(` ${CAREER.margin.balls} `), `${s.id}: its third star line names the margin of career.margin (${s.goals[2]})`);
@@ -41,6 +43,13 @@ test('stage() gives a defined stage its generated numbers; a stage not built yet
   assert.deepStrictEqual([stage('garage-2'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
 });
 
+test('The Coaster: Sal, plain, a coaster who wakes at three balls up, with stage 5\'s own numbers', () => {
+  const st = stage('garage-5'), data = CAREER.chapters[0].stages[4];
+  assert.deepStrictEqual([st.type, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first], ['match', 4, 'The Coaster', 'Sal', undefined, 'coaster', data.rating, data.race, data.first]);
+  assert.strictEqual(st.line, 'Sal coasts until you\'re three balls up. Then he wakes.');
+  assert.deepStrictEqual([st.play.foe.mood.id, st.play.foe.mood.lead], ['coaster', 3], 'the lead in the line is the mood\'s');
+});
+
 test('Getting Weight: Cole, a gun, at three spots of race and break only', () => {
   const w = stage('garage-7'), data = CAREER.chapters[0].stages[6];
   assert.deepStrictEqual([w.type, w.n, w.play.foe.name, w.play.foe.style, w.rating, w.first], ['weight', 6, 'Cole', 'gun', data.rating, data.first]);
@@ -50,11 +59,44 @@ test('Getting Weight: Cole, a gun, at three spots of race and break only', () =>
 
 test('a scouting card is true of its opponent: the tell is its style\'s, and its dials hold at the stage\'s own rating', () => {
   const num = (t, k) => (k === 'like' ? t.like?.bank ?? 0 : k === 'bankAim' ? t.bankAim ?? 1 : t[k]);
-  for (const s of STAGES) {
+  for (const s of STAGES.filter(s => s.play.kind === 'match')) {
     const f = s.play.foe, tell = TELLS[f.tell], r = stage(s.id).rating;
-    assert.ok(tell, `${s.id}: no tell ${f.tell}`); assert.strictEqual(f.tell, f.style ?? 'plain', `${s.id}: the card's tell is the opponent's style`);
+    assert.ok(tell, `${s.id}: no tell ${f.tell}`); assert.strictEqual(f.tell, f.mood?.id ?? f.style ?? 'plain', `${s.id}: the card's tell is the opponent's mood, or else its style`);
     assert.ok(f.name && f.say.length > 8 && f.say.length <= 40, `${s.id}: a name and what to do`);
     const plain = aiParams(r, () => 0.5), own = styled(plain, f.style);
     for (const [dial, way] of tell.why) assert.strictEqual(Math.sign(num(own, dial) - num(plain, dial)), way, `${s.id}: ${f.name}'s ${dial} at ${r}`);
   }
+});
+
+// What a ruling shows the mood (mood.ts Seen): the player's own balls left, then the AI's.
+const at = (mine, theirs) => ({ balls: [mine, theirs], shot: false, again: false, hooked: false });
+test('a reactive card is true: the coaster plays under its rating until the lead its line names, then over it, and stays in the free tier', () => {
+  const moody = STAGES.filter(s => s.play.kind === 'match' && s.play.foe.mood);
+  assert.ok(moody.length >= 1);
+  for (const s of moody) {
+    const def = s.play.foe.mood, r = stage(s.id).rating, n = def.lead;
+    assert.strictEqual(def.id, 'coaster', `${s.id}: only the coaster has a stage yet`);
+    assert.strictEqual(s.play.game, 8, `${s.id}: a coaster plays 8-ball: 9-ball has no groups, so no lead wakes it (mood.ts theirsLeft)`);
+    const told = tellLine(s.play.foe.tell, def);
+    assert.deepStrictEqual(told.match(/\d+/g), [`${n}`], `${s.id}: the card's tell "${told}" prints the lead of ${n}`);
+    assert.ok(s.line.includes(`until you're ${['', 'one', 'two', 'three', 'four', 'five'][n]} balls up`), `${s.id}: the line names the lead of ${n}`);
+    const asleep = mood(def, calm(def), at(7 - (n - 1), 7)), awake = mood(def, calm(def), at(7 - n, 7)), after = mood(def, awake, at(7 - n, 7 - n));
+    assert.ok(calm(def).off < 0 && asleep.off < 0, `${s.id}: coasts, under its rating, short of the lead`);
+    assert.ok(awake.off > 0 && after.off > 0, `${s.id}: wakes, over its rating, at the lead, and stays awake`);
+    if (place(s.id).c === 0) assert.ok(r + def.over <= CAREER.freeTopRating && r + def.over <= FREE_TIERS && r + def.under > 0, `${s.id}: ${r} ${def.under} ${def.over} in the free tier`);
+  }
+});
+
+test('Lit Pocket: six balls, three lives, three targets that climb; its try pays the stage\'s try pay and its first clear the generated reward', () => {
+  const lp = stage('garage-4'), data = CAREER.chapters[0].stages[3];
+  assert.deepStrictEqual([lp.type, lp.name, lp.play.kind, lp.play.table.rack, lp.play.lives, lp.play.targets], ['arcade', 'Lit Pocket', 'run', 6, 3, [12, 12, 15]]);
+  for (const s of STAGES.filter(s => s.play.kind === 'run')) {
+    const t = s.play.targets, st = stage(s.id);
+    assert.ok(t[0] <= t[1] && t[1] <= t[2] && t[2] <= 3 * s.play.table.rack, `${s.id}: the targets climb, and three pots in the lit pocket a ball reach them`);
+    assert.ok(st.tryPay?.pass && st.tryPay?.fail, `${s.id}: a run's try pays the generated try pay (career.chapters[].stages[].tryPay)`);
+  }
+  const NONE = { stars: {}, fails: {}, out: [] }, a = tried(NONE, 'garage-4', 7, data.tryPay.pass);
+  assert.deepStrictEqual([a.pay, a.drops], [data.tryPay.pass, [{ kind: 'diamonds', n: 3 * CAREER.star }, { kind: 'coins', n: 100 }, { kind: 'case', case: 'soft', n: 1 }, { kind: 'diamonds', n: 5 }]], 'three stars at once: their diamonds, then 100 coins, a Soft Case and 5 diamonds');
+  const b = tried(NONE, 'garage-4', 0, data.tryPay.fail);
+  assert.deepStrictEqual([b.pay, b.drops, b.career.fails], [data.tryPay.fail, [], { 'garage-4': 1 }], 'a failed try: the fail pay, nothing dropped, and one more fail');
 });

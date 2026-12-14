@@ -5,16 +5,20 @@ import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
+import { calm, meter } from '../../career/mood';
 import { chapterOpen, chapterStars, dropWords, gateStars, idOf, next, payable, picked, place, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
-import { TELLS } from '../../career/tells';
+import { TELLS, tellLine } from '../../career/tells';
 import { stash } from '../../progress';
 import { CUES } from '../../progress/cues';
 import { CAREER } from '../../progress/economy';
+import { lay, litAt, type RunPlay, start } from '../../career/run';
+import { HOLES, P } from '../../physics/engine';
+import { RAIL } from '../../render/table';
 import type { Drop } from '../../progress/loot';
 import { starCount } from '../../scenarios/scenarios';
-import { C, CREAM, DARK, FONT } from '../../theme';
+import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../../theme';
 import { Star, StarLines, Stars, Tick, TypeMark } from '../CareerMarks';
 import { Glyph } from '../Glyph';
 import { CaseArt, Mark, Piece } from '../loot/icons';
@@ -130,16 +134,18 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     </Slab>
   );
 
-  const foe = def?.play.foe, tell = foe && TELLS[foe.tell], live = !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play';
+  // A reactive opponent's card: its mood's tell, and its meter as a new rack starts (the HUD's token, MatchHud.tsx).
+  const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined; // a match's card, or a run's table
+  const foe = mp?.foe, tell = foe && TELLS[foe.tell], gauge = foe?.mood && meter(foe.mood, calm(foe.mood)), live = !!mp && !!def && !!picked(k.live, def), need = ch.gate - before, label = live ? 'Resume' : bits & 1 ? 'Replay' : 'Play'; // a run left after a shot ends where it was saved (App.tsx playStage): no Resume
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
-  const spots = def?.play.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
+  const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = spots?.[chosen].sides.map(x => x.race) ?? [def?.race, def?.race];
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
     : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
-    : { label, sub: `${def.play.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, chosen) };
+    : { label, sub: rp ? undefined : `${mp?.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, chosen) };
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight ? 6 : 8 }]}>
       {!open ? <>
@@ -154,19 +160,31 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           </View>
           <Stars n={starCount(bits)} size={12} />
         </View>
-        {def && foe && tell ? <>
+        {def && rp ? <>
+          {/* a run: the rule line beside a small table with its marks, its lives and balls as chips, then the three goals */}
+          <View style={styles.who}>
+            <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
+            <RunTable play={rp} w={tight ? 92 : 112} />
+          </View>
+          <View style={styles.drops}>
+            <View style={styles.drop}>{Array.from({ length: rp.lives }, (_, i) => <View key={i} style={styles.life} />)}<Txt style={styles.dropText}>{`${rp.lives} lives`}</Txt></View>
+            <View style={styles.drop}><Txt style={styles.dropText}>{`${rp.table.rack} balls`}</Txt></View>
+          </View>
+          <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
+        </> : def && foe && tell ? <>
           <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
-          {/* the scouting card: the name, the rating, the style's tag, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
+          {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={styles.card}>
             <View style={styles.who}>
               <BallArt n={foe.name.charCodeAt(0) % 7 + 1} size={24} label={foe.name[0]} />
               <Txt numberOfLines={1} style={[styles.foe, { flexShrink: 1 }]}>{foe.name}</Txt>
               <Pips rating={def.rating} />
               {!!tell.tag && <Txt style={styles.label}>{tell.tag}</Txt>}
+              {gauge && <Txt accessibilityLabel={`Meter: ${gauge.label}`} style={styles.tell}>{gauge.text}</Txt>}
             </View>
             {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393; show it when the panel gets room */}
             {!spots && <>
-              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tell.line}</Txt>
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.tell}>{foe.say}</Txt>
             </>}
           </View>
@@ -207,6 +225,21 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   );
 }
 
+// A run stage's table, small: its balls and its marks as a try lays them (seed 1), for the panel. w = its width in points.
+function RunTable({ play, w }: { play: RunPlay; w: number }) {
+  const s = w / (P.L + 2 * RAIL), h = (P.W + 2 * RAIL) * s, at = (x: number, y: number) => ({ left: (x + RAIL) * s, top: (P.W + RAIL - y) * s }); // landscape, as the table screen draws it: y up
+  const dot = (x: number, y: number, d: number) => ({ ...at(x, y), position: 'absolute' as const, width: d, height: d, borderRadius: d / 2, marginLeft: -d / 2, marginTop: -d / 2 });
+  const lit = litAt(start(play, 1).marks), pocket = 2 * HOLES[0][2] * s;
+  return (
+    <View style={{ width: w, height: h, borderRadius: 4, backgroundColor: C.frame }} accessible accessibilityRole="image" accessibilityLabel={`A table of ${play.table.rack} balls with one pocket lit`}>
+      <View style={{ position: 'absolute', left: RAIL * s, top: RAIL * s, width: P.L * s, height: P.W * s, backgroundColor: CLOTHS[0].felt }} />
+      {HOLES.map(([x, y], k) => <View key={k} style={[dot(x, y, pocket), { backgroundColor: C.pocket }]} />)}
+      {HOLES.map(([x, y], k) => k === lit && <View key={k} style={[dot(x, y, pocket + 6), { borderWidth: 2, borderColor: C.gold }]} />)}{/* the lit pocket: a gold ring round it */}
+      {lay(play.table.rack, 1, P.L, P.W, P.R).map(([x, y], i) => <View key={i} style={[dot(x, y, Math.max(5, 2 * P.R * s * 1.6)), { backgroundColor: BALLS[i % 8] }]} />)}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   chapter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, borderWidth: 2, borderColor: 'transparent' },
@@ -225,6 +258,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
   drops: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   drop: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 6, borderRadius: 3, backgroundColor: '#0A151366' },
+  life: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.chalk },
   dropText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk, ...TYPE.num },
   nodes: { flexDirection: 'row', alignItems: 'flex-start' },
   link: { flex: 1, height: 3, backgroundColor: C.chalk },
