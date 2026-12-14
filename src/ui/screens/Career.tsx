@@ -169,7 +169,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
           <View style={{ flex: 1 }}>
             <Txt style={styles.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>
-            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.name}>{def?.name ?? `Stage ${n + 1}`}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={[styles.name, tight && styles.nameTight]}>{def?.name ?? `Stage ${n + 1}`}</Txt>{/* tight: a size down, as the web has no adjustsFontSizeToFit (QA 326: Safety Ghost was cut at 667x375) */}
           </View>
           <Stars n={starCount(bits)} size={12} />
         </View>
@@ -325,6 +325,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontFamily: FONT.display, fontSize: 22, lineHeight: 25, color: C.chalk, letterSpacing: -0.3 },
   name: { fontFamily: FONT.display, fontSize: 19, lineHeight: 22, color: C.chalk },
+  nameTight: { fontSize: 17, lineHeight: 20 },
   label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
   drops: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   drop: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 6, borderRadius: 3, backgroundColor: '#0A151366' },
