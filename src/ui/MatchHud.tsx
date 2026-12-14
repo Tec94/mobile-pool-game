@@ -168,7 +168,8 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // The ruling on the last shot for a moment (a foul a little longer, in red), then only what the player still has to do
 // (drag the cue ball in hand, call the 8, push out on), which stays until it is done.
 // fill = landscape: the banner is as tall as the row, at most this wide; 0 = portrait: it is as small as its text.
-// rule = the rack's standing rule (a Vesper rack), shown dim when the banner has nothing else to say.
+// rule = the rack's rule (a Vesper rack). In landscape it stands dim when the banner has nothing else to say; in portrait
+// the banner lies on the cloth, so it does not stand there (GameScreen.tsx puts it under the controls).
 function Banner({ rules, push, calm, wait, tag, free, rule, fill, style }: { rules: State; push: boolean; calm: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
   const { note, foul, hint } = banner(rules, push, wait, free, tag), [shown, setShown] = useState({ n: 0, old: true }), last = useRef<{ note: string; balls: number[] } | null>(null);
   useEffect(() => { // a new shot (its balls) or a new ruling pops the note; anything else ends it
@@ -178,13 +179,13 @@ function Banner({ rules, push, calm, wait, tag, free, rule, fill, style }: { rul
     const t = setTimeout(() => setShown(s => ({ ...s, old: true })), foul ? 2800 : 2600);
     return () => clearTimeout(t);
   }, [note, foul, rules.balls]);
-  const say = shown.old ? '' : note;
+  const say = shown.old ? '' : note, stand = !say && !hint && !!fill && !!rule;
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
-      {!!(say || hint || rule) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
+      {!!(say || hint || stand) && <Animated.View key={shown.n} role="status" accessibilityLiveRegion="polite" style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
           <Text maxFontSizeMultiplier={1.3} numberOfLines={(say && say !== rule) || hint ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.bannerText}>{/* the rack's rule, as laid or standing, may take a third line (Hindsight's is long) */}
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && hint ? ' ' : ''}{hint}{!say && !hint && <Text style={styles.rule}>{rule}</Text>}
+            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && hint ? ' ' : ''}{hint}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
