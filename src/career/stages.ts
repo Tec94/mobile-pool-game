@@ -69,7 +69,7 @@ export const STAGES: StageDef[] = [
   // Chapter 3 (#326): played from the dev stage list only until club-1 is built; club-1 holds the rest locked.
   // High Run: fifteen balls laid by the seed, each shot called with the match's call (the call ring); three misses
   // (lives). The score is the longest run (career.stars.meaning.solo: the misses ask no star). Targets from the SPEC table.
-  { id: 'club-2', type: 'solo', name: 'High Run', line: 'Call each pot. Your longest called run scores. Three misses.', goals: ['6 in a row', '8 in a row', '10 in a row'],
+  { id: 'club-2', type: 'solo', name: 'High Run', line: 'Call each pot. A wrong pocket ends the run, free. Three misses.', goals: ['6 in a row', '8 in a row', '10 in a row'],
     play: { kind: 'run', table: { rack: 15 }, rule: 'high', lives: 3, marks: [], targets: [6, 8, 10] } },
   // Six for Six: six balls laid by the seed, one for each pocket; a count (fewer better, career.stars.meaning.solo's
   // sense with the arcade's lines): twelve shots, one left for star 2, eight for star 3 (SPEC table).
@@ -96,7 +96,7 @@ export const STAGES: StageDef[] = [
   // Run It Up: fifteen balls laid by the seed (not racked: a break would pay its pots by luck, and the order is planned
   // from the first shot), sixteen shots, no lives. Targets are first values: ten pots in rows of two or three with a few
   // lowest balls make 25; a row of eight in number order (72) clears 60.
-  { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. Pots in a row and in number order pay more.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
+  { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
     play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
   // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
   // or a foul costs a life; a miss does not, as the fuses are the pressure. Targets are first values: four of six pass.
