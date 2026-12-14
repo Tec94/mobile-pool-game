@@ -232,6 +232,19 @@ def test_pocket_floored_in_a_vo_mix(take_dir):
     assert pk['pocket'] >= 10 ** (S.POCKET_FLOOR_DB / 20) - 1e-6 and pk['pocket'] > pk.get('cue', 0), pk
 
 
+def test_click_ducked_by_its_onset_in_a_word(take_dir):
+    """callit-1 d6: the kiss clack's 0.31 s tail reached VO4's padded span, so it played at -20 dB 8 f before the voice.
+    A click, rail or tick is ducked only when its onset falls inside a word"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 0.6)
+    f = min(p['f'] for p in S.Mix(r, with_music=False).placed if p['kind'] == 'click')
+    def click(start):
+        mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': f'f{start}', 'text': 'One.'}]), work=str(take_dir)), with_music=False)
+        return next(p['peak'] for p in mx.placed if p['kind'] == 'click' and p['f'] == f)
+    full, before, inside = click(int(f) + 40), click(int(f) + 2), click(int(f) - 3)    # far away; tail into the word; onset in it
+    assert before == full and abs(20 * np.log10(inside / full) + 20) < 0.1, (full, before, inside)
+
+
 def test_one_shots_stay_under_the_voice(take_dir):
     """the synthetic VO quiz: the slam peaked 3 dB over the voice and the master limited 5.7 dB (QA 33). In a VO mix every
     one-shot but the pocket peaks >= 2 dB under the voice's peak"""

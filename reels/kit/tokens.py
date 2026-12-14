@@ -108,7 +108,6 @@ ONE_SHOT_UNDER_POCKET_DB = 2       # every other one-shot (slam, thud, tick, who
 GR_WARN, GR_MAX = 3.0, 4.0         # dB: the master limiter's largest gain reduction (more squashes the payoff sounds)
 LUFS, LUFS_TOL, TP_MAX, TP_TARGET = -14.0, 1.0, -1.0, -1.2
 VO_OVER_MUSIC, VO_OVER_SFX = 8.0, 12.0
-WORD_PAD = 0.05                         # s: a click, rail or tick this close to a word is ducked and checked like one inside it
 ROOM_DB, BED_DB, DUCK_DB = -44, -23, -26
 MUSIC_DIR = os.environ.get('RUNOUT_MUSIC', '/mnt/project-files/reels/music/')
 LOGO = os.path.join(ASSETS, 'audio', 'runout-dot-win.wav')

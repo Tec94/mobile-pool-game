@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, GR_WARN, GR_MAX)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, GR_WARN, GR_MAX)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -275,7 +275,7 @@ def c9(c):
         t0, t1 = p['t'], p['t'] + p['len']
         if p['kind'] in ('click', 'rail', 'tick'):
             for n, w, a, b in c.words:
-                if a - WORD_PAD < t1 and t0 < b + WORD_PAD:
+                if a <= t0 < b:
                     d = dbs(V[int(a * SR):int(b * SR)]) - dbs(X[int(a * SR):int(b * SR)])
                     if d < VO_OVER_SFX: bad.append(f'{p["kind"]} {t0:.2f} s in VO {n} "{w}": {d:.1f} dB')
         if p['kind'] in ('pocket', 'flip', 'slam', 'thud'):
