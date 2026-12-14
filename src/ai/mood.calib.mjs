@@ -12,23 +12,34 @@ const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
 // One 8-ball rack as the stage plays it (call the 8 only): seat 0 the fixed player at the stage's rating, seat 1 the
 // opponent at it, plus its mood's offset at each think when def is given, stepped at each ruling as GameScreen.tsx does.
+// me: the player's style (src/ai/styles.ts), none for the plain tier.
 // The breaker alternates by seed. No clock (think's deadline Infinity): the same search whatever the machine's load.
-function rack1(level, def, seed) {
+function rack1(level, def, seed, me) {
   const [bx, by] = breakSpot(), R = rack(8), safe = [{ row: 0, rack: 0 }, { row: 0, rack: 0 }], ids = [0, ...R.map(([id]) => id)];
-  let s = newGame(8, seed % 2, false, 0, seed), B = [mk(bx - 1e-3, by), ...R.map(([, x, y]) => mk(x, y))], m = def && calm(def), shots = 0, woke = false;
+  let s = newGame(8, seed % 2, false, 0, seed), B = [mk(bx - 1e-3, by), ...R.map(([, x, y]) => mk(x, y))], m = def && calm(def), shots = 0, woke = false, moved = false;
   while (s.phase !== 'over' && shots < 200 && !(s.phase === 'break' && shots)) {
     if (s.choice) { s = choose(s, choiceFor(s)); continue; }
     const seat = s.turn, brk = s.phase === 'break'; shots++;
-    const mv = think(B.map(x => ({ ...x })), ids, s, seat ? rated(level, m) : level, seed * 1000 + shots + seat * 7919, safetiesArg(safe[seat]), undefined, Infinity);
+    const mv = think(B.map(x => ({ ...x })), ids, s, seat ? rated(level, m) : level, seed * 1000 + shots + seat * 7919, safetiesArg(safe[seat]), seat ? undefined : me, Infinity);
     if (!brk) safe[seat] = nextSafeties(safe[seat], mv.safety);
     if (mv.at) moveCue(B, mv.at[0], mv.at[1], s.hand); if (mv.call >= 0) s = setCall(s, mv.call);
     const r = newRec(), ev = []; strike(B[0], mv.shot);
     for (let k = 0; k < 60000 && (ev.length = 0, step(B, ev)); k++) record(r, ev, B, ids);
     const was = s; s = judge(s, r);
     for (const id of s.spot) spotBall(B, ids.indexOf(id)); if (s.hand) handCue(B, s.hand);
-    if (m) { m = mood(def, m, seenOf(was, s, B, ids)); woke ||= m.awake; }
+    if (m) { m = mood(def, m, seenOf(was, s, B, ids)); woke ||= m.awake; moved ||= m.off !== calm(def).off; }
   }
-  return { won: s.phase === 'over' && s.winner === 1, done: s.phase === 'over', woke };
+  return { won: s.phase === 'over' && s.winner === 1, done: s.phase === 'over', woke, moved };
+}
+// The stage's opponent on N seeded racks with its mood off and on, against a player of style me: the win rates, and the
+// racks the mood moved in.
+function moodRates(id, N, me, defOf = st => st.play.foe.mood) {
+  const st = stage(id), def = defOf(st), t0 = Date.now();
+  const tally = on => { let won = 0, done = 0, woke = 0, moved = 0; for (let i = 0; i < N; i++) { const x = rack1(st.rating, on ? def : undefined, 9000 + i, me); won += +x.won; done += +x.done; woke += +x.woke; moved += +x.moved; } return { won, done, woke, moved, rate: won / done }; };
+  const off = tally(false), on = tally(true), ci = x => 1.96 * Math.sqrt(x.rate * (1 - x.rate) / x.done);
+  console.log(`# ${st.play.foe.name} (rating ${st.rating}, ${JSON.stringify(def)}) vs a fixed ${me ?? 'plain'} player at ${st.rating}, ${N} racks each, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`# mood off: ${(100 * off.rate).toFixed(1)}% ±${(100 * ci(off)).toFixed(1)} (${off.won}/${off.done})   mood on: ${(100 * on.rate).toFixed(1)}% ±${(100 * ci(on)).toFixed(1)} (${on.won}/${on.done}), moved in ${(100 * on.moved / N).toFixed(0)}% of racks`);
+  return { off, on, def };
 }
 
 { // Sal coasts, then wakes: on the same seeded racks, his win rate with the mood stays within 6 points of his win rate
@@ -42,4 +53,16 @@ function rack1(level, def, seed) {
   assert(on.woke > 0.1 * N && on.woke < 0.9 * N, `the lead wakes him in some racks and not in others (${on.woke} of ${N})`);
   assert(Math.abs(on.rate - off.rate) < 0.06, `with the mood his win rate stays near his rating's: on ${on.rate.toFixed(3)}, off ${off.rate.toFixed(3)}`);
   ok('Sal\'s win rate with his mood stays near his listed rating');
+}
+
+// The same check for the other moods (#330). Rhea's nerves needs a hook (rules.ts hooked: no legal ball in a straight
+// line), which the plain tier leaves in 5% of racks; she plays a player who plays safe (the wall style), as her stage
+// asks, and her mood must move in 5% of racks. Fit on these 400 racks (#330 DESIGN-CALLS.md): Rhea against the wall,
+// off 60.3%, nerves 2 shots -0.5 60.3%, -1 60.3% (moved in 38); against the plain tier off 50.8%, -1 50.8% (moved in 19).
+// Viv against the plain tier: off 44.0%, hot +0.15 a pot up to +0.45 51.8%, +0.1 up to +0.3 47.3% (moved in 393).
+for (const [id, name, me, some] of [['bar-5', 'Rhea, rattled when hooked', 'wall', 0.05], ['club-5', 'Viv, sharper with each pot', undefined, 0.1]]) {
+  const N = 400, { off, on } = moodRates(id, N, me);
+  assert(on.moved > some * N, `${name}: the mood moves in some racks (${on.moved} of ${N})`);
+  assert(Math.abs(on.rate - off.rate) < 0.06, `${name}: with the mood her win rate stays near her rating's: on ${on.rate.toFixed(3)}, off ${off.rate.toFixed(3)}`);
+  ok(`${name}: her win rate with her mood stays near her listed rating`);
 }

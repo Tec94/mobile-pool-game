@@ -120,7 +120,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 6 }, rule: 'six', marks: [], targets: [12, 11, 8] } },
   // Hot Hand: each pot in a row plays Viv over her rating (mood.ts hot), a miss cools her; sized on the AI bench (mood.calib.mjs).
   { id: 'club-5', type: 'match', name: 'Hot Hand', line: 'Every pot makes Viv sharper. A miss cools her.', goals: CLUB,
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Viv', mood: { id: 'hot', step: 0.15, top: 0.45 }, tell: 'hot', say: 'Deny her the first easy ball.' }, star2: 'last' } },
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Viv', mood: { id: 'hot', step: 0.1, top: 0.3 }, tell: 'hot', say: 'Deny her the first easy ball.' }, star2: 'last' } },
   // Round the Block: five set pots on Juno's spare Coil (sets.ts SET_SHOTS), a blocker on the line to the 1, each made
   // only with a curve (rules.ts massed: the cue raised, no cushion first), the Coil's Serpentine curling it.
   { id: 'club-6', type: 'drill', name: 'Round the Block', line: 'Juno\'s spare Coil. Curve round the blocker. Make three of five.', goals: ['3 of 5', '4 of 5', '5 of 5'],
