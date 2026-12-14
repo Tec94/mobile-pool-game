@@ -1,5 +1,5 @@
 """python3 -m reels.kit <command> ... (MOTION-SYSTEM.md 7.2). Run from the repo root."""
-import argparse, json, os, re, sys
+import argparse, json, os, re, shutil, sys
 from . import qa as Q, sound as S, templates as T
 from .motion import read_time
 from .render import Reel, load_spec, encode, stills, sheet, REPO
@@ -87,6 +87,18 @@ def cmd_qa(a):
     sys.exit(code)
 
 
+def cmd_export_edit(a):
+    from . import edit as E
+    r = reel_of(a.spec, a.work); od = out_dir(r, a.out); ed = os.path.join(r.work, 'edit'); stem = r.S['stem']
+    shutil.rmtree(os.path.join(ed, 'media'), ignore_errors=True); os.makedirs(ed, exist_ok=True)   # no stale clips from an older export
+    vt, at, lv = E.export(r, od, ed)
+    for n, c in vt + at: print(f'  {n}: {len(c)} clip(s)')
+    ck = E.check(r, od, ed, lv)
+    print(f'{ed}: the timeline rebuilt by ffmpeg: PSNR {ck["psnr_avg"]:.1f} dB against the kit render (worst f{ck["psnr_min_frame"]} {ck["psnr_min"]:.1f} dB); '
+          f'audio SNR {ck["audio_snr_db"]} dB against the kit mix before its limiter; {ck["lufs_rebuilt"]:.1f} LUFS (stems sum {ck["sum_lufs"]:.1f}, trim {ck["trim_db"]:+.1f} dB, '
+          f'kit limiter {ck["limiter_db"]:.1f} dB, render {ck["lufs_render"]:.1f})')
+
+
 def cmd_beats(a):
     b = S.beats(S.music_path(a.music))
     if not b.get('bpm'): sys.exit(f'no beat found: {b.get("note")}')
@@ -117,7 +129,7 @@ def main(argv=None):
         return p
     p = sp.add_parser('new'); p.add_argument('template', choices=sorted(T.TEMPLATES)); p.add_argument('stem'); p.set_defaults(fn=cmd_new)
     add('plan', cmd_plan); add('stills', cmd_stills, (['frames'], {}), (['--zones'], dict(action='store_true')))
-    add('sheet', cmd_sheet); add('render', cmd_render); add('cover', cmd_cover)
+    add('sheet', cmd_sheet); add('render', cmd_render); add('cover', cmd_cover); add('export-edit', cmd_export_edit)
     add('qa', cmd_qa, (['--final'], dict(action='store_true')), (['--only'], dict(help='check numbers, e.g. 19,20,21')))
     p = sp.add_parser('beats'); p.add_argument('music'); p.set_defaults(fn=cmd_beats)
     p = sp.add_parser('lag'); p.add_argument('take', help='take path without extension'); p.set_defaults(fn=cmd_lag)

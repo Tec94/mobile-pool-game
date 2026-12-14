@@ -398,7 +398,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Level | `vo_level: staged` (one common gain; peak of the loudest line 0.7). |
 | Duck | `span_duck`: the bed is held at -26 dB across each line's speech span, 80 ms ramps outside it, `span_pad` 0.05 s, `span_bridge` 0.5 s. `dips` for a lift under a soft word. |
 | Last line | `hold_tail`: the duck holds from the last line's end to END, so the bed does not swell before the thud. If the last line ends more than 1.5 s before END, let the bed return and skip `hold_tail`. |
-| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak (a quieter app pocket is raised to the loudest one's peak, and every pocket to at least -9 dB, the level of the launch and Pilot 2 pots: a slow drop's sample peaks near -23 dB), stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
+| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: the music's peaks are first limited to 12 dB over its RMS (`BED_CREST_DB`, one pass of a 1 ms lookahead limiter; a sparse track's ticks sat ~19 dB over its body); it is stepped to 0.4x from 0.05 s before each pocket (`POCKET_DUCK_PRE`) and recovers linearly over 0.35 s after it (10 ms smoothing); then it is leveled so that it peaks >= 4.5 dB under the loudest pocket from 0.05 s before to 0.1 s after each pot (`POCKET_CLEAR`) and nowhere over the pocket. A quieter app pocket is raised to the loudest one's peak, and every pocket to at least -9 dB, the level of the launch and Pilot 2 pots (a slow drop's sample peaks near -23 dB). Every other one-shot (slam, close thud, countdown tick, whoosh, cue, click, rail) peaks >= 2 dB under the loudest pocket (`ONE_SHOT_UNDER_POCKET_DB`): the pot is the payoff, and the master limits <= 3 dB (QA 33). In a VO reel the same cap is set from the voice's peak, and the logo peaks at most at it. The logo sting, alone after the close, peaks at the loudest pocket, its peaks first limited to 12 dB over its RMS (`LOGO_CREST_DB`, one pass: crest 18.5 -> 15.8 dB), so it keeps most of the loudness the old master's limiting gave it. |
 | Sound and words | Each line ends >= 0.1 s before a strike it precedes. Pocket, flip, slam and thud fall in gaps between lines. A click or rail inside a word plays at -20 dB (`sfx_word_db`, pad 0.05 s) and the voice must be >= 12 dB over it across the word. |
 | First line | Starts at 0.00 s (no slam on f0 any more). |
 | Stub VO | Allowed while building, with `"vo_stub": true` in the spec. `kit qa --final` fails on that flag and on the buzz detector. |
@@ -408,10 +408,10 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 
 | Item | Value |
 |---|---|
-| Format | 48 kHz stereo, AAC 192 kb/s |
+| Format | 48 kHz stereo, AAC 320 kb/s (ffmpeg's aac at 192k overshoots sharp app transients by up to 4 dB true peak, and the master then limits that much more) |
 | Integrated | -14.0 LUFS, pass +-1.0 |
 | True peak | target -1.2 dBTP, pass <= -1.0, read unrounded from the final AAC file (ffmpeg `ebur128=peak=true`) |
-| Limiter | `alimiter` attack 1 ms, release 40 ms; ceiling lowered until the true peak is at or under the -1.2 dBTP target |
+| Limiter | `alimiter` attack 1 ms, release 40 ms; ceiling from -1.5 dBFS, moved down on a true-peak overshoot and back up when the true peak is more than 0.6 dB under the -1.2 dBTP target; its largest gain reduction goes in `.sound.json` (`gr_db`, QA 33) |
 | Close | thud END..END + 0.25 s; END + 0.25..+0.55 s zeroed in the mix (final file under -70 dBFS); logo at END + 0.55 s; file ends 0.50-0.60 s after the logo's last sound |
 | Stems | render writes `out/<stem>.voice.wav`, `.sfx.wav`, `.bed.wav` at final-file gain, so the gate measures what ships |
 | No-music file | VO reels also render `<stem>-nomusic.mp4` |
@@ -553,6 +553,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 | 30 | Cover | 1080x1440, band and hook per the brand kit; hook <= 900 px wide | cover.png |
 | 31 | First payoff | 3.4's row per series: runout first pot <= 1.6 s; quiz answer pot <= 6.5 s; tip first strike <= 3.5 s and fix (last shot) pot <= 12 s | timeline |
 | 32 | Cut frames | no blur sub-frame of the frames either side of a cut crosses it; each cut frame keeps >= 0.8 of the next frame's detail (Laplacian energy at 540x960, screen y 560-1500), so it is no double exposure; a camera change at a cut is reported | timeline, file |
+| 33 | Limiter | the master limiter's largest gain reduction (the mix peak at the final gain over the limiter's ceiling, from `.sound.json`) <= 4 dB; WARN above 3 dB | sound log |
 
 Port: `kit/qa_reel.py` (1-3, 13, 16, 28, 29), `trial/*/design/mixgate.py` (`wins`, per-word loop: 8, 9), `words.py` (word spans), `gate.py` `buzz_frames` (11), `framelag.py` (5), `kit/kit.py` `check_frame0`, `check_ig_line`, `check_caps` (15, 22, 25). True peak comes from ffmpeg, not scipy.
 
@@ -604,6 +605,7 @@ Branch off `dev`, PR into `dev`. Python 3, `numpy`, `Pillow`, `opencv-python-hea
 | `reels/kit/sound.py` | bank, app-sound port, event mapping, VO, duck, music, mix, master, stems, `beats()` | section 4.5 list |
 | `reels/kit/qa.py` | section 6.1 | section 6.1 list |
 | `reels/kit/cover.py` | cover per the brand kit | `kit/cover.py` |
+| `reels/kit/edit.py` | `export-edit`: the reel as an editor timeline (plates, overlay layers with alpha, audio clips; OTIO + FCPXML) and its ffmpeg rebuild check | new |
 | `reels/kit/templates.py` | `runout`, `quiz`, `tip`, `hook` | new; patterns from `lm/render.py` and the trial `reel.py` files |
 | `reels/kit/__main__.py` | CLI | - |
 | `reels/kit/assets/` | 4 fonts (all OFL; add their licence files), `icon-8.png`, `audio/runout-dot-win.wav` | `kit/fonts/`, `kit/icon-8.png`, `brand/audio/` |
@@ -624,6 +626,7 @@ Branch off `dev`, PR into `dev`. Python 3, `numpy`, `Pillow`, `opencv-python-hea
 | `... sheet <spec>` | contact sheet: f0, each cut +-1, each pot, each flip + 4, END, END + 26 |
 | `... render <spec>` | `out/<stem>.mp4` (+ `-nomusic.mp4` with VO), `.timeline.json`, `.manifest.json`, stems |
 | `... cover <spec>` | `cover.png`, `cover-bg.png` |
+| `... export-edit <spec>` | after `render`: `<work>/edit/` for a real editor (FilmCraft): V1 per-shot camera plates (masks, no overlays, 15 f handles at inner cuts) and the end card; V2+ one ProRes 4444 clip per run of each overlay layer (chalk, dive, hook, caps, slab, fade); A1 music, A2 one clip per SFX, A3 voice and logo, at final-file gain; `timeline.otio`, `timeline.fcpxml`, `README.txt`; `check.json`: the timeline rebuilt by ffmpeg against `out/<stem>.mp4` (PSNR, LUFS). The kit render stays the reference |
 | `... qa <spec> [--final]` | the gate; `qa.json`, `qa.md` |
 | `... beats <music>` | BPM, phase, bar starts, in-point candidates |
 | `... lag <take>` | measures strike and pocket lag on the picture; writes `lag` into the sidecar |
@@ -719,6 +722,7 @@ If the app later exposes these hooks behind `EXPO_PUBLIC_QA`, the patch script c
 | `test_sound.py` | app-sound port equals `src/sound/mix.ts` for 20 speeds (values generated once with node and stored); lead-in trim; duck envelope on synthetic VO; close silence zeroed; `beats` on a synthetic click track; master hits -14 +-0.5 LUFS and <= -1.0 dBTP on pink noise | ffmpeg |
 | `test_qa.py` | every check in 6.1 has one passing and one failing synthetic case (for example a clip with a duplicated moving frame; a 7 dB VO window; a 3 px ball jump) | ffmpeg |
 | `test_render.py` | end to end on a synthetic take (felt-colour clip with a moving disc made by ffmpeg lavfi in `conftest.py` + a fake sidecar): `render` then `qa` pass; a `hook` variant's body frames equal the base's | ffmpeg |
+| `test_edit.py` | the overlay layers over the plate equal `frame(f)` (<= 2 levels); the exported timeline rebuilt by ffmpeg matches the kit render (PSNR, loudness) | ffmpeg |
 | `test_launch.py` (skipped without `RUNOUT_TAKES`) | the launch reel as a `runout` spec on the 5 launch takes: pot frames 40, 104, 176, 224, 288; cuts 50, 123, 189, 234; END 417; N 479; `qa` checks 19-21 and 24 pass (check 18 fails on these takes: they carry the judder) | launch takes |
 
 No take, music or render enters git. Fixtures stay under 200 KB in total.
