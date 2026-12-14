@@ -64,7 +64,7 @@ export const STAGES: StageDef[] = [
   { id: 'bar-4', type: 'arcade', name: 'One Shot', line: 'One shot. Pot three. Three layouts.', goals: ['2 solved', '3 solved', '3, each on the first try'],
     play: { kind: 'run', table: { layouts: ['one-1', 'one-2', 'one-3'] }, rule: 'oneshot', marks: [], targets: [2, 3, 3] } },
   // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
-  { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Cue ball on gold: the next pot doubles. On red: lose a life. A miss costs a life too.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
+  { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop on gold: next pot doubles. Red, or a miss: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },
   // Chapter 4 (#325): Bank the Run: fifteen balls laid by the seed, three misses (lives). Targets are first values: a run
   // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
@@ -72,7 +72,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
   // Hazard Balls: nine balls laid by the seed, three of them grey (solids, so the grey reads), three lives; a miss costs a
   // life, as Lit Pocket's. Targets are first values: the six others.
-  { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey: lose a life. Pot a grey: lose two. A miss costs a life too.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
+  { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
 ];
 // A defined stage with its place (chapter c, stage n, from 0) and its generated numbers. undefined = not built yet.
