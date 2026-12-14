@@ -2,8 +2,8 @@
 // the body: a Split (choices left, the Panel with the one cream button right) or a grid of Tiles. Landscape when the
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
-import { createContext, type ReactNode, type RefObject, useContext, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { createContext, type ReactNode, type Ref, type RefObject, useContext, useRef, useState } from 'react';
+import { type HostInstance, Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
@@ -81,8 +81,9 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
 }
 
 // The body of a screen with a panel: choices on the left (scrolling), the panel on the right. Portrait: the panel under them.
-// at = the offset to open scrolled to (Infinity = the end); onRoom = told the height the choices have, at each change.
-export function Split({ children, panel, at, wide, onRoom }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean; onRoom?: (h: number) => void }) {
+// at = the offset to open scrolled to (Infinity = the end); onRoom = told the height the choices have, at each change;
+// tall = in portrait the panel may take more than its 60%, the height it needs (the choices scroll in what is left).
+export function Split({ children, panel, at, wide, onRoom, tall }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean; onRoom?: (h: number) => void; tall?: boolean }) {
   const { land, side, pad } = useFrame(), w = usePanel(wide), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land);
   if (seen.current !== land) { seen.current = land; dragged.current = false; } // a turn of the phone lays the screen out anew
   // again on each size or layout change (the More strip shrinks the box after the first try), until the player touches the screen
@@ -91,7 +92,7 @@ export function Split({ children, panel, at, wide, onRoom }: { children: ReactNo
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
       <Scroll scrollRef={scroll} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
-      <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: '60%' }]}>{panel}</View>
+      <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: tall ? '100%' : '60%' }]}>{panel}</View>
     </View>
   );
 }
@@ -102,13 +103,13 @@ export function Split({ children, panel, at, wide, onRoom }: { children: ReactNo
 // near edge fades too. The strip stays while the content overflows, so the view never jumps. It is hidden from screen
 // readers, which scroll on their own. Menus fit their screen; this is for what cannot. onRoom = told the whole view's
 // length (the strip's too, so the strip showing cannot change it), for content that sizes itself to fit.
-export function Scroll({ horizontal, style, bg = C.menu, scrollRef, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; onRoom?: (len: number) => void }) {
+export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; onRoom?: (len: number) => void }) {
   const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: 0, box: 0, size: 0, at: 0 }), [more, setMore] = useState(false), [over, setOver] = useState(false), [top, setTop] = useState(false), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
   const check = () => { const { outer, box, size, at } = m.current; setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
   const page = () => { const { box, at } = m.current, to = more ? at + box * 0.8 : 0; ref.current?.scrollTo(horizontal ? { x: to } : { y: to }); };
   return (
-    <View style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); onRoom?.(m.current.outer); }}>
+    <View ref={boxRef} style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); onRoom?.(m.current.outer); }}>
       <View style={styles.fill}>
         <ScrollView ref={ref} horizontal={horizontal} style={styles.fill} alwaysBounceVertical={false} scrollEventThrottle={32}
           showsHorizontalScrollIndicator={false} {...rest}
@@ -138,31 +139,32 @@ export function Gap({ gap }: { gap: number }) { return <View style={{ height: us
 // The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only with PIC pt of room, unless always),
 // what else it holds (scrolls when tall), and the screen's one button at its foot. A landscape panel with a picture takes
 // its content's height, a Gap above the picture and one under what follows it, centred in its column; one without fills it.
-// foot = what must always show above the button (it never scrolls away); wide = it stands in a wide Split.
-const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
-export function Panel({ head, picture, always, wide, children, foot, cta }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; wide?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action }) {
+// foot = what must always show above the button (it never scrolls away); wide = it stands in a wide Split. cta = the button, or keys side by side (the first narrower: Use beside Level up).
+// midRef = the middle's box (the room it has), for a screen that fits its middle in it.
+export const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
+export function Panel({ head, picture, always, wide, children, foot, cta, midRef }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; wide?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action | Action[]; midRef?: Ref<HostInstance> }) {
   const { land, height, pad } = useFrame(), w = usePanel(wide) - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
   return (
     <Slab paint={DARK} style={land && !pic ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>
       {pic && <Gap gap={8} />}
       {pic && <View style={{ alignItems: 'center' }}>{picture(w)}</View>}
-      {(children || !pic) && <Scroll bg={DARK[0]} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
+      {(children || !pic) && <Scroll bg={DARK[0]} boxRef={midRef} style={land && !pic ? { flex: 1 } : { flexShrink: 1 }}>{children}</Scroll>}
       {pic && <Gap gap={8} />}
       {foot}
-      <Cta {...cta} />
+      {Array.isArray(cta) ? <View style={styles.keys}>{cta.map((a, i) => <View key={a.label} style={{ flex: i ? 1.6 : 1 }}><Cta {...a} /></View>)}</View> : <Cta {...cta} />}
     </Slab>
   );
 }
 
 // The one cream button of a screen. off = it cannot be pressed now: a dark face, chalk at 60%.
-export function Cta({ label, name, onPress, off, quiet, slim, sub }: Action) {
+export function Cta({ label, name, onPress, off, quiet, slim, sub, coin }: Action) {
   const tall = useFrame().height >= 430;
   return (
     <Slab paint={off ? DARK : CREAM} onPress={() => { if (!quiet) feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)); onPress(); }} disabled={off} accessibilityLabel={name ?? label}
       style={{ height: slim ? 34 : tall ? 64 : 58, opacity: 1 }} face={styles.cta}>
       <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.ctaText, slim && styles.slimText, off && { color: C.chalk, opacity: 0.6 }]}>{label}</Txt>
-      {!!sub && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.sub, off && { color: C.chalk, opacity: 0.6 }]}>{sub}</Txt>}
+      {!!sub && <View style={styles.subRow}>{coin && <Mark id="coin" size={13} />}<Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.sub, { flexShrink: 1 }, off && { color: C.chalk, opacity: 0.6 }]}>{sub}</Txt></View>}
     </Slab>
   );
 }
@@ -194,7 +196,7 @@ export function Field({ value, set, done, name, placeholder, max, numeric, caps 
     autoCapitalize={caps ? 'characters' : undefined} returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={placeholder} placeholderTextColor={C.chalk + '40'} style={styles.input} />;
 }
 
-export interface Action { label: string; name?: string; onPress: () => void; off?: boolean; quiet?: boolean; slim?: boolean; sub?: string } // off = cannot be pressed now; quiet = the press gives its own haptic; slim = a state, not a call to act; sub = a small line under the label
+export interface Action { label: string; name?: string; onPress: () => void; off?: boolean; quiet?: boolean; slim?: boolean; sub?: string; coin?: boolean } // off = cannot be pressed now; quiet = the press gives its own haptic; slim = a state, not a call to act; sub = a small line under the label; coin = sub is a coin price: the coin mark before it
 // A row of keys, chips or fields side by side, wrapping when the screen is narrow.
 export const Row = ({ children, gap = 16 }: { children: ReactNode; gap?: number }) => <View style={[styles.row, styles.wrap, { columnGap: gap, rowGap: 8 }]}>{children}</View>;
 
@@ -213,6 +215,8 @@ const styles = StyleSheet.create({
   ctaText: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.ink },
   slimText: { fontSize: 15, lineHeight: 18 },
   sub: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, color: C.ink, opacity: 0.75, marginTop: -2 },
+  subRow: { flexDirection: 'row', alignItems: 'center', gap: 3, maxWidth: '100%' },
+  keys: { flexDirection: 'row', gap: 8 },
   panel: { padding: 12, gap: 8, flexShrink: 1, minHeight: 0 }, // shrinks to the slab (portrait: at most 60% of the body), so its middle scrolls rather than pushing the button off
   tile: { paddingVertical: 10, paddingHorizontal: 12 },
   box: { minHeight: 0, minWidth: 0 }, // a web flex item would not shrink below its content otherwise (native Yoga already does)

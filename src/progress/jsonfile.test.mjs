@@ -3,14 +3,14 @@ import assert from 'node:assert';
 import test from 'node:test';
 import { jsonFiles } from './jsonfile.ts';
 
-// Files in a Map; fail = a name whose writes throw.
-function fake(fail = '') {
+// Files in a Map; fail = a name whose writes throw, failMove = a name that moves onto it throw.
+function fake(fail = '', failMove = '') {
   const m = new Map();
   const file = name => ({
     get exists() { return m.has(name); },
     textSync() { if (!m.has(name)) throw Error('none'); return m.get(name); },
     writeSync(s) { if (name.startsWith(fail + '.')) throw Error('disk full'); m.set(name, s); },
-    moveSync(to) { m.set(to.name, m.get(name)); m.delete(name); },
+    moveSync(to) { if (to.name === failMove) throw Error('disk full'); m.set(to.name, m.get(name)); m.delete(name); },
     delete() { m.delete(name); },
     name,
   });
@@ -35,4 +35,26 @@ test('dropJson removes the file and its backups', () => {
   assert(m.has('tournament.bak.json'));
   assert(fs.dropJson('tournament')); assert.strictEqual(fs.loadJson('tournament'), null);
   assert(fs.dropJson('scenarios'), 'nothing there: still true');
+});
+
+test('a save over a damaged file keeps it as <base>.damaged.json (latest only), and loadJson never loads that copy', () => {
+  const { m, fs } = fake();
+  m.set('stash.json', '{"diamonds":5'); m.set('stash.bak.json', 'garbage');
+  assert.strictEqual(fs.loadJson('stash'), undefined, 'damaged: the caller asks before it saves (Start again)');
+  assert(fs.saveJson('stash', { diamonds: 0 }));
+  assert.strictEqual(m.get('stash.damaged.json'), '{"diamonds":5', 'the damaged bytes are kept');
+  assert.strictEqual(fs.loadJson('stash'), '{"diamonds":0}');
+  m.set('stash.json', 'damaged again'); fs.saveJson('stash', { diamonds: 1 });
+  assert.strictEqual(m.get('stash.damaged.json'), 'damaged again', 'latest only');
+  fs.saveJson('stash', { diamonds: 2 });
+  assert.strictEqual(m.get('stash.damaged.json'), 'damaged again', 'a save over a good file leaves the copy');
+  m.delete('stash.json'); m.delete('stash.bak.json'); m.set('stash.damaged.json', '{"diamonds":9}');
+  assert.strictEqual(fs.loadJson('stash'), null, 'only the damaged copy there: nothing to load');
+});
+
+test('a failed move of the damaged file fails the save and loses nothing', () => {
+  const { m, fs } = fake('', 'stash.damaged.json');
+  m.set('stash.json', 'new damage'); m.set('stash.damaged.json', 'old damage');
+  assert(!fs.saveJson('stash', { diamonds: 0 }));
+  assert.deepStrictEqual([m.get('stash.json'), m.get('stash.damaged.json'), m.has('stash.new.json')], ['new damage', 'old damage', false]);
 });
