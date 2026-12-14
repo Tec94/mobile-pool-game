@@ -677,7 +677,7 @@ A template writes this; a builder may edit it. Plain JSON, no code.
 | `shots[].sync` | `[take event, reel time]`. Required. Sets the take's offset. |
 | `shots[].frame` | `"wide"`, `"auto"` (P1 on the default pts for the shot), or explicit pts with limits and a world-px `shift` |
 | `shots[].cut` | how the shot ends: `whip`, `match`, `beat`, `end`. `at` = a time expression. The last shot's is `end`, with or without `dive`. |
-| `shots[].ramp`, `hit_stop`, `follow`, `pull_out`, `creep`, `trail`, `rate` | optional; sections 2 and 3.3 |
+| `shots[].ramp`, `hit_stop`, `follow`, `pull_out`, `creep`, `trail`, `rate` | optional; sections 2 and 3.3. `follow` may be a list (moves >= 17 f apart): a second follow after the pot keeps a cue ball that rolls on out from under the slab (`pts`, `smin`, `smax`, `shift`) |
 | `slab[]` | `in`: `slam` (first), `flip`, `swap` (sub-line only), `out`. `face`: `{"ball": n}` for a ball-colour face, or `kind`: `series`, `answer`, `trap`, `eight`, with `tag`, `h`, `sub`, `sub_style`, `dark`, `badge` (text on a cue disc in place of the face's ball; the cover band takes `cover.badge` or the first face's). |
 | Points | `[x, y]` world px, `{"m": [x, y]}` metres, `{"ball": id}`, `{"ball": id, "take": t}` (rest position), `{"pocket": k}`, `{"ev": "bb:0"}`; optional `off` |
 | Validation | `plan` rejects unknown keys, an unresolvable time expression, a move with no cause, and any limit in this file. |

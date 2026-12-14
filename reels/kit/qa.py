@@ -8,7 +8,7 @@ import numpy as np
 import cv2
 from PIL import Image
 from . import sound as S
-from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C
+from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C, follows
 from .motion import bf, read_time, clamp01, E_OUT
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
@@ -569,7 +569,7 @@ def timeline_rules(c):
     starts = [(f'slab {e["in"]}', e['at']) for e in S_.get('slab', [])] + [(f'mark {m["type"]}', m.get('t0', 'f0')) for m in S_.get('marks', [])]
     starts += [(f'caption {cap[2]}', cap[0]) for cap in S_.get('caps', [])]
     for s in tl.shots:
-        starts += [(f'{s.id} cut', s.d['cut']['at'])] + ([(f'{s.id} follow', s.d['follow'].get('at', 'strike+3f'))] if s.d.get('follow') else [])
+        starts += [(f'{s.id} cut', s.d['cut']['at'])] + [(f'{s.id} follow', fo.get('at', 'strike+3f')) for fo in follows(s.d)]
         starts += [(f'{s.id} pull-out', s.d['pull_out'])] if s.d.get('pull_out') else []
     bad += [f'{what} at {x!r} has no cause (a beat or a take event)' for what, x in starts if not caused(x)]
     return bad
@@ -634,7 +634,7 @@ def c22(c):
     for P, k, e in tl.pots():
         s = tl.shots[k]; st = tl.frame('strike', k); tk = s.take
         bb = [x for x in tk.events if x['t'] == 'bb' and int(e['a']) in (x.get('a'), x.get('b'))]
-        fo = tl.frame(s.d['follow'].get('at', 'strike+3f'), k) + CAM_SETTLE if s.d.get('follow') else None
+        fo = tl.frame(follows(s.d)[0].get('at', 'strike+3f'), k) + CAM_SETTLE if follows(s.d) else None
         for f in range(max(s.start, math.floor(st - 12)), min(s.cut, math.ceil(P + 9) + 1, dive)):
             if any(a <= f < b for a, b in moving): continue
             cc = cam.base(f); q = tk.ball_at(str(e['a']), s.tf(f))

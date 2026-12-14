@@ -127,3 +127,12 @@ def test_creep_after_the_pot(take_dir):
     (a1, b1, m1), (a2, b2, m2) = c.creeps; P = c.tl.frame('pocket:1', 1)
     assert (m1, m2) == (0.02, 0.03) and b1 == P and a2 == P + 10 and b2 == bf(13, BPM)
     assert c.base(b2)[0] == pytest.approx(c.path(b2)[0] * 1.03, rel=1e-4)
+
+
+def test_second_follow_tracks_the_cue_ball(take_dir):
+    """Pilot 1 review: the answer's cue ball rolled on under the slab for 12 still frames. "follow" may be a list: a second
+    follow after the pot reframes on its own points"""
+    two = [{'at': 'strike+3f'}, {'at': 'pocket:1+2f', 'pts': [[300, 900], [700, 1250]], 'smin': 1.0, 'smax': 1.0}]
+    cam = two_shot(take_dir, s1={'follow': two}); s = cam.tl.shots[0]; f = round(cam.tl.frame('pocket:1+2f', 0))
+    assert [m[3] for m in cam.moves].count('follow') == 2 and cam.base(f + 30)[0] == pytest.approx(1.0, abs=1e-3)
+    assert cam.base(f - 1)[0] > 1.1 and all(in_box(cam.base(f + 30), p) for p in ((300, 900), (700, 1250)))
