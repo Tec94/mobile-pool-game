@@ -82,4 +82,6 @@ test('the card\'s lines: one per source, each with what paid it', () => {
   eq(gotLines(levelCases(S({ casesPaid: 9 }), 9, 10), featsPay(S({ featsPaid: 0 }), 0, 1), NONE, medalPay(S(), [0, 0, 0, 0], 0, 1)), ['Level 10: +1 Tour Case', 'Feat: +15 diamonds', 'Club bronze: +10 diamonds']);
   eq(gotLines(medalPay(S(), [0, 0, 0, 0], 3, 3), starsPay(S({ starsPaid: 23 }), 23, 24), lessonsPay(S({ lessonsPaid: 0 }), 0, 1), dailyPay(S(), '2026-12-14', '2026-12-14', true, 0)),
     ['Legends gold: +70 diamonds, +3 wild Legendary pieces', 'Every 12 stars: +4 diamonds, +1 Soft Case', 'Lessons: +1 diamond, +1 Soft Case', 'Daily Table: +3 diamonds']);
+  const t = '2026-12-14', y = '2026-12-13';
+  eq(gotLines(dailyPay(S({ bestStreak: 0, dailyDay: y, dailyRun: 6 }), t, t, true, 0)), ['Daily Table: +3 diamonds', '7-day streak: +15 diamonds'], 'the streak on its own line');
 });

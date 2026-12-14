@@ -11,8 +11,8 @@ import { type FeatId, FEATS, featCount, MAX_LEVEL, type Profile } from './profil
 import type { Stash } from './stash.ts';
 
 // What a faucet pays (drops) and the marks that move with it, saved in the same stash write (progress.ts award, give);
-// why = what paid it, for its line on the card (gotLines).
-export type Income = { drops: Drop[]; mark: Partial<Stash>; why?: string };
+// why = what paid it, for its line on the card (gotLines); parts = its lines when it has more than one source.
+export type Income = { drops: Drop[]; mark: Partial<Stash>; why?: string; parts?: Income[] };
 export const NONE: Income = { drops: [], mark: {} };
 const diamonds = (n: number): Drop[] => (n > 0 ? [{ kind: 'diamonds', n }] : []);
 const held = (c: Partial<Record<CaseId, number>>, k = 1): Drop[] => Object.entries(c).flatMap(([id, n]) => (n! * k > 0 ? [{ kind: 'case' as const, case: id as CaseId, n: n! * k }] : []));
@@ -50,8 +50,8 @@ export function firstWin(s: Stash, today: string): Income {
 export function dailyPay(s: Stash, day: string, today: string, first: boolean, best: number): Income {
   if (!first || day !== today || !due(s.dailyDay, today)) return NONE;
   const run = s.dailyDay === addDays(today, -1) ? s.dailyRun + 1 : 1, m = s.bestStreak < 0 ? best : s.bestStreak, every = FAUCETS.dailyStreak.every;
-  const n = Math.max(0, Math.floor(run / every) - Math.floor(m / every));
-  return { drops: diamonds(FAUCETS.dailyFirst + n * FAUCETS.dailyStreak.diamonds), mark: { dailyDay: today, dailyRun: run, bestStreak: Math.max(m, run) }, why: 'Daily Table' };
+  const n = Math.max(0, Math.floor(run / every) - Math.floor(m / every)), first1 = diamonds(FAUCETS.dailyFirst), more = diamonds(n * FAUCETS.dailyStreak.diamonds);
+  return { drops: [...first1, ...more], mark: { dailyDay: today, dailyRun: run, bestStreak: Math.max(m, run) }, why: 'Daily Table', parts: [{ drops: first1, mark: {}, why: 'Daily Table' }, { drops: more, mark: {}, why: `${run}-day streak` }] };
 }
 // Scenario stars, all scenarios together, from before to now: every `every` stars its diamonds and cases.
 export function starsPay(s: Stash, before: number, now: number): Income {
@@ -87,6 +87,6 @@ export function paidLine(drops: Drop[]) {
 // A line of the card: what paid, then its drops (paidLine). '' = none.
 export const line = (why: string, drops: Drop[]) => (drops.length ? `${why}: ${paidLine(drops)}` : '');
 // The lines of a pay's incomes, one per source.
-export const gotLines = (...ins: Income[]) => ins.map(i => line(i.why ?? '', i.drops)).filter(Boolean);
+export const gotLines = (...ins: Income[]) => ins.flatMap(i => i.parts ?? [i]).map(i => line(i.why ?? '', i.drops)).filter(Boolean);
 // The first win's line (firstWin's drops): its pay, and the week card's case when it came.
 export const winLine = (drops: Drop[]) => [line('First win of the day', drops.filter(d => d.kind !== 'case')), line('Week card', drops.filter(d => d.kind === 'case'))].filter(Boolean).join(' · ');
