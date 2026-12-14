@@ -115,8 +115,9 @@ export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }
 // Bank the Run's run is banked first: the try ends, so nothing is left to risk.
 export const end = (play: RunPlay, run: Run): Run => { const r = play.rule === 'bank' ? bank(run) : run; return !r.done && play.rule !== 'count' && r.score >= play.targets[0] ? { ...r, done: 'pass' } : run; };
 // Bank the Run's Bank key (between shots: the host's): the run moves into the score, where no miss can take it. A run of
-// k pots is worth 1 + 2 + ... + k, so the longer the run the more each pot adds, and the more a miss loses.
-export const bank = (run: Run): Run => (run.done || !run.streak ? run : { ...run, score: run.score + run.streak * (run.streak + 1) / 2, streak: 0 });
+// k pots is worth 1 + 2 + ... + k (worth), so the longer the run the more each pot adds, and the more a miss loses.
+export const bank = (run: Run): Run => (run.done || !run.streak ? run : { ...run, score: run.score + worth(run.streak), streak: 0 });
+export const worth = (k: number) => k * (k + 1) / 2;
 // The set shot up (its index in layouts): the next after each shot, or for One Shot the next once one is made, so a miss
 // is retried on the same layout.
 export const layoutAt = (play: RunPlay, run: Run) => (play.rule === 'oneshot' ? run.score : run.shots);

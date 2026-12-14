@@ -10,7 +10,7 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, end, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step } from '../career/run';
+import { bank, end, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -72,7 +72,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
       if (hand) handCue(t.B, 'any');
       t.rules = { ...t.rules, hand: hand && 'any', balls: t.ids.filter((id, i) => id && t.B[i].on) };
       const lost = r.lives < was.lives ? (hand ? 'Scratch: a life lost. Ball in hand.' : rec.first < 0 ? 'No ball hit: a life lost.' : 'No pot: a life lost.') : '';
-      const worth = (k: number) => k * (k + 1) / 2, cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // Bank the Run: a run of k pots; the lives the shot cost (none past the last)
+      const cost = was.lives - r.lives, lives = (k: number) => (k === 1 ? 'a life' : `${k} lives`); // the lives the shot cost (none past the last)
       const hz = greys(was.marks, rec); // Hazard Balls: the words come from the record, as the cost the lives left can cut short
       const words: Partial<Record<typeof play.rule, string>> = {
         count: got > 1 ? 'Foul: two on the count. Ball in hand.' : '',
@@ -92,7 +92,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   // shots left, for One Shot the tables to solve, for The Ghost the racks to play.
   const n = sets?.length ?? 0, first = play.targets[0], count = play.rule === 'count', one = play.rule === 'oneshot', racks = play.rule === 'ghost' ? Math.max(1, play.table.racks! - now.rack!) : 0;
   const hud = {
-    flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? now.streak * (now.streak + 1) / 2 : undefined,
+    flag: now.double ? 'next pot' : undefined, run: play.rule === 'bank' ? worth(now.streak) : undefined,
     sub: count ? `${first} shots or fewer` : one ? `Solve ${first} of ${n}` : sets ? `Make ${first} of ${n}` : `Reach ${first}`,
     unit: count ? ['shot', 'shots'] as const : one ? ['solved', 'solved'] as const : sets ? ['made', 'made'] as const : racks ? ['ball', 'balls'] as const : ['point', 'points'] as const, lives: play.lives ?? 0,
     shots: count ? [Math.max(0, first - now.score), 'left'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
