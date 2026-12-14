@@ -4,6 +4,7 @@
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { place } from './progress.ts';
+import type { RunPlay } from './run.ts';
 import type { TellId } from './tells.ts';
 
 // An opponent, for its scouting card (tells.ts) and the table: say = the card's second line, what to do about the tell.
@@ -11,7 +12,7 @@ export interface Foe { name: string; style?: StyleId; tell: TellId; say: string 
 // A match: star2 = the chapter's themed goal, judged from the match's own ledger ('bank' = the player potted a bank).
 export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe; star2: 'bank' }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
-export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay }
+export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
 // Chapter 1's theme is a bank potted; the third star of a one-rack match is the margin (career.stars.meaning.match).
 const GARAGE: StageDef['goals'] = ['Win', 'Win, and pot a bank', `Win with ${CAREER.margin.balls} of theirs left`];
@@ -19,6 +20,9 @@ const GARAGE: StageDef['goals'] = ['Win', 'Win, and pot a bank', `Win with ${CAR
 export const STAGES: StageDef[] = [
   { id: 'garage-1', type: 'match', name: 'First Rack', line: '8-ball. Pot your seven, then the 8.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Benji', tell: 'plain', say: 'He leaves shots. Take them.' }, star2: 'bank' } },
+  // Targets are first values, tuned in the content tickets (SPEC "Stage table").
+  { id: 'garage-4', type: 'arcade', name: 'Lit Pocket', line: 'One pocket is lit. A pot there scores triple. The light moves after every pot.', goals: ['Reach 12', '12 and a life left', '15, no life lost'],
+    play: { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] } },
   // shortcut: a styled opponent plays at its listed rating with no bump (styles.ts bumpOf), so Gus may play a little under it; fit it on the style bench when stage 9 opens to players (#320).
   { id: 'garage-9', type: 'match', name: 'The Cousin', line: 'Gus banks when he doesn\'t need to.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Gus', style: 'banker', tell: 'banker', say: 'Take what he leaves.' }, star2: 'bank' } },

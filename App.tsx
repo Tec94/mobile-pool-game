@@ -13,7 +13,7 @@ import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
 import { award, careerDone, careerLive, damagedSaves, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
-import { payable, picked, wallOf } from './src/career/progress';
+import { leftTry, payable, picked, runLeft, wallOf } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
@@ -247,9 +247,13 @@ function Root({ full }: { full: boolean }) {
   // whose files are old (the other /play tab saved since: account/tab.ts) saves no strike: each would write its old stash
   // over what the other tab saved (a cue level-up, an opened case).
   // shortcut: that tab's pay at the end of the match still writes its old stash, as every match's pay in a stale tab does; read the stash again before a pay, or lock the second tab, if players keep /play open in two windows.
-  // shortcut: one match in play for the whole Career (stash.career.live): Play on another stage starts a new table, and its first save replaces that match, with no fail counted and its shot pay gone. Only the dev list reaches it while one stage is built; the key of another stage must read "Resume stage n first" when a second stage opens (#318).
+  // A run stage's try left after a shot (career/progress.ts runLeft) ends where its last strike saved it, before its new try:
+  // a pass when its score had reached the target (its pass pay), else a failed try paying nothing (leftTry).
+  // shortcut: one match or run in play for the whole Career (stash.career.live): Play on another stage starts a new table, and its first save (a match's before its break, a run's at its first strike) replaces what was in play, with no fail counted and a match's shot pay gone. Only the dev list reaches it while one stage is built; the key of another stage must read "Resume stage n first" when a second stage opens (#318).
   const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
   const playStage = (id: string) => { const st = careerStage(id); if (st && payable(stash())) open(wallOf(st), () => {
+    const left = stash().career.live;
+    if (st.play.kind === 'run' && runLeft(left, id)) { const t = leftTry(st.play, left!); careerDone(id, t.bits, t.pass ? st.tryPay!.pass : { xp: 0, coins: 0 }); }
     career.current = { stage: st, live: picked(stash().career.live, id, st.race), save: l => !tabOld() && careerLive({ ...l, id }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home') };
     setTries(n => n + 1); show('stage');
   }); };

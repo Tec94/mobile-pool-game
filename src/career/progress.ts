@@ -10,6 +10,7 @@ import type { Pay, Settled } from '../progress/pay.ts';
 import type { Career } from '../progress/stash.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
+import { end, type RunPlay, runStars, start } from './run.ts';
 import type { MatchPlay, Stage } from './stages.ts';
 
 // A stage's id, the key of its save: the chapter's id and the stage's number, never reused or renumbered.
@@ -43,6 +44,15 @@ export const wallOf = (st: { c: number }) => ({ chapter: st.c });
 // and no score has reached the stage's race. A score at the race (a damaged save, or a race made shorter while the match
 // was in play) could never end the match and pay it. race = the stage's (none = one rack). null = it starts a new match.
 export const picked = (live: Career['live'], id: string, race: number | undefined) => (live?.id === id && live.score.every(n => n < (race ?? 1)) ? live : null);
+// A run's try of stage id left after its first shot (a relaunch, or Career from the pause card): saved at every strike
+// with its shots (useCareerRun.ts), it is never picked up. App.tsx playStage ends it where its last save left it (leftTry) before a new one.
+export const runLeft = (live: Career['live'], id: string) => live?.id === id && ((live.table as { shots?: unknown } | undefined)?.shots as number) >= 1;
+// What a left try earned (runLeft): its score and lives as saved at its last strike, ended there (run.ts end): a pass
+// when the score had reached the target, with the stars it held then, else a fail. The rolling shot's points are lost.
+export function leftTry(play: RunPlay, live: NonNullable<Career['live']>) {
+  const t = live.table as { score?: number; lives?: number }, r = end(play, { ...start(play, 0), score: t.score ?? 0, lives: t.lives ?? 0 });
+  return { bits: runStars(play, r), pass: r.done === 'pass' };
+}
 
 // A try of stage id that earned bits (0 = failed: no bit counts without the pass) and pay. Gives the Career after it, the
 // pay as paid (career.replayPay of it on a stage cleared before), the drops (each new star's diamonds; with the first

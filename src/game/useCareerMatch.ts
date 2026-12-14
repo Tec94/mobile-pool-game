@@ -20,18 +20,19 @@ import type { TourMatch } from './GameScreen';
 type Paid = ReturnType<typeof careerDone>;
 // What App gives Game to play a stage: the match in play as saved (null = a new one), save() at every strike and ruling
 // (false = not saved), done() at the end of a try (progress.ts careerDone: the stars it earned, its pay, the cue played), home() from the result.
-export interface CareerMatch { stage: Stage; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue: CueId) => Paid; home: () => void }
+export interface CareerMatch { stage: Stage; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void }
 // The table as Game holds it when a match ends: the balls after the last shot, the rules before its ruling goes on, the
 // ledger with that shot noted, and the cue in play.
 type Seen = () => { B: Ball[]; ids: number[]; rules: State; ledger: Ledger; cue: CueId };
 
 export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | undefined, seen: Seen) {
   const end = useRef<{ bits: number; paid: Paid } | null>(null), kept = useRef(!!c?.live); // the try that just ended, for the results; kept = the match in play is in the stash, as of its last strike
-  if (!c) return { tour: cup, stage: undefined };
-  const st = c.stage, { foe, game, callAll } = st.play, race = st.race ?? 1;
+  const play = c?.stage.play;
+  if (!c || play?.kind !== 'match') return { tour: cup, stage: undefined }; // a run stage plays through useCareerRun.ts
+  const st = c.stage, { foe, game, callAll } = play, race = st.race ?? 1;
   // shortcut: a try whose pay is not saved is picked up and ended again, and Game counts its feats again then (GameScreen.tsx featsDone runs before the pay); mark the saved match as counted if a feat count is seen to jump.
   const finish = (score: [number, number], pay: Pay, cue: CueId) => {
-    const bits = stageResult(st.play, race, score, seen()), paid = c.done(bits, pay, cue);
+    const bits = stageResult(play, race, score, seen()), paid = c.done(bits, pay, cue);
     end.current = { bits, paid };
     return paid;
   };
