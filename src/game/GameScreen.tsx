@@ -200,8 +200,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const moody = tour?.mood, temper = useRef(moody ? moodOf(moody, snap0?.mood) : null);
   // A boss's state (career/boss.ts Wits), saved with the table, a new rack's at each rack: a blind think, Mara's take-back
   // and the dares. atStrike = the table as it was at the AI's strike, for Mara's take-back.
-  const boss = tour?.boss, wits = useRef(witsOf(snap0?.boss)), atStrike = useRef<(ReturnType<typeof kept> & { m: number[][]; memo: typeof memo.current }) | null>(null);
-  const keepAt = (safety = false) => { const t = table.current; atStrike.current = boss?.back ? { ...kept(t.B, t.rules, safety), m: t.look.m.map(m => [...m]), memo: memo.current } : null; };
+  const boss = tour?.boss, wits = useRef(witsOf(snap0?.boss)), atStrike = useRef<(ReturnType<typeof kept> & { m: number[][] }) | null>(null);
+  const keepAt = (safety = false) => { const t = table.current; atStrike.current = boss?.back ? { ...kept(t.B, t.rules, safety, memo.current), m: t.look.m.map(m => [...m]) } : null; };
   const stopped = useRef(false); // Dez's last shot was ruled a dead stop: his token is lit (boss.ts token, stopAfter); a new rack dims it
   const aiStruck = (m: Move) => { if (!boss) return; keepAt(m.safety); wits.current = aiStrike(wits.current, m.over); }; // before its call goes into the rules: the replay calls again
   const snap = (shot?: Shot) => {

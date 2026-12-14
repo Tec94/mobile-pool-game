@@ -12,6 +12,7 @@ import { deadStop, hookedBlind, kept, nextRack, sharp, stickFor, stopAfter, stru
 import { stageResult } from './progress.ts';
 import { fresh, plain, ruled } from './sheet.ts';
 import { sheetOf } from './progress.ts';
+import { noPicks, pick, rackAt } from './racks.ts';
 import { stage } from './stages.ts';
 
 // The cue ball's line error on a shot (rad): the aim's scatter and the side tip's squirt (aim.ts aimSd, aiShot's strike).
@@ -129,6 +130,13 @@ test('Mara\'s take-back: only a miss with no foul that ends her turn, at most on
   strike(B[0], { ang: 0.3, speed: 3, a: 0, b: 0 }); for (let i = 0; i < 60000 && (ev.length = 0, step(B, ev)); i++) record(r, ev, B, ids4);
   assert.notStrictEqual(stateHash(B, s), hash, 'the balls moved');
   assert.strictEqual(stateHash(k.B, k.rules), hash, 'the kept table: state hash equal');
+  // inside a Vesper rack with her cue picked: the sheet's memo counts the miss she takes back, and the kept one is restored
+  const v = stage('penthouse-10'), rk = rackAt(v, 1, pick(noPicks(), 1, 'floor-10')), m0 = { fouls: [1, 2], last: [-1, 3] }, km = kept(B, on, false, m0);
+  const x = ruled(rk.sheet, m0, on, rec(9));
+  assert.ok(rk.boss.back && takesBack(rk.boss, sharp(), km.rules, x.s), 'her miss in the Vesper rack: taken back');
+  assert.deepStrictEqual(x.memo.fouls, [1, 0], 'the ruling counted it: her fouls in a row reset');
+  m0.fouls[1] = 9; // the caller's memo changes after the strike: the kept one does not
+  assert.deepStrictEqual(km.memo, { fouls: [1, 2], last: [-1, 3] }, 'the take-back restores the memo as it was at the strike');
 });
 
 test('Mara\'s dare: in every rack she spends the take-back before she is two balls out', () => {
