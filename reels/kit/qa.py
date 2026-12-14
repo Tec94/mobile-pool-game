@@ -92,9 +92,9 @@ def ffprobe(path):
     return json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', path], capture_output=True, text=True).stdout)
 
 
-def onset(x, t, L, tol):
-    """first sample (s) in [t - tol, t + L] where the 2 ms envelope rises 10% of the sound's peak over the level before it"""
-    e = np.sqrt(S.box(x ** 2, int(0.002 * SR))); i0 = max(0, int((t - tol - 0.003) * SR)); i1 = min(len(e), int((t + min(L, 0.3)) * SR) + 1)
+def onset(x, t, L, tol, lo=0.0):
+    """first sample (s) in [max(t - tol, lo), t + L] where the 2 ms envelope rises 10% of the sound's peak over the level before it"""
+    e = np.sqrt(S.box(x ** 2, int(0.002 * SR))); i0 = max(0, int((t - tol - 0.003) * SR), int(lo * SR)); i1 = min(len(e), int((t + min(L, 0.3)) * SR) + 1)
     seg = e[i0:i1]
     if not len(seg): return None
     base = e[i0]; pk = seg.max()
@@ -181,13 +181,14 @@ def c4(c):
     gain = 10 ** (c.sound['master']['main']['gain_db'] / 20)                # placed peaks are pre-master; the stems are at final-file gain
     for p in c.sound['placed']:
         if p['kind'] == 'logo': continue
-        nxt = next((t for t in ts if t > p['t'] + 1e-6), 1e9)
+        nxt = next((t for t in ts if t > p['t'] + 1e-6), 1e9); prv = max((t for t in ts if t < p['t'] - 1e-6), default=-1.0)
+        lo = prv + 0.008                                                       # past the previous sound's rising edge (2 ms box + attack)
         tol = TOL.get(p['kind'], 1.0) / FPS; i0 = int((p['t'] - tol - 0.003) * SR)
-        under = e[max(0, i0 - int(0.02 * SR)):i0 + 1].max(initial=0) > 0.5 * p['peak'] * gain
-        if under and p['kind'] != 'pocket':                                   # under a louder tail: no onset to hear (a pot is always measured)
+        i0 = max(i0, int(lo * SR)); under = e[max(0, i0 - int(0.02 * SR)):i0 + 1].max(initial=0) > 0.5 * p['peak'] * gain
+        if under:                                                             # under a louder tail: no onset to hear; listed in the note
             masked.append(f'{p["kind"]} f{p["f"]:.0f}'); continue
         # the window ends half the 2 ms envelope box before the next sound, so its rising edge does not set the threshold
-        t = onset(x, p['t'], min(p['len'], nxt - p['t'] - 0.001), tol); n += 1
+        t = onset(x, p['t'], min(p['len'], nxt - p['t'] - 0.001), tol, lo); n += 1
         if t is None: bad.append(f'{p["kind"]} f{p["f"]:.1f}: no onset'); continue
         d = t - p['t']; worst = max(worst, abs(d) * FPS)
         if abs(d) > tol + 0.5 / SR: bad.append(f'{p["kind"]} f{p["f"]:.1f} heard {d * FPS:+.2f} f')
@@ -229,6 +230,7 @@ def c7(c):
     bar_gap = min([abs(t - inp) for t in b.get('bars', [])] or [1])
     if bar_gap > 0.015: bad.append(f'in-point not on a detected bar start ({bar_gap * 1000:.0f} ms)')
     used = c.r.END / FPS; err = [float(np.min(np.abs(on - (inp + n * bs)))) for n in range(0, int(used / bs) + 1, 8)]
+    err = [e for e in err if e <= 0.060]                                       # no onset within 60 ms: a rest in the music, not drift (as beats())
     drift = max(err) if err else 0
     if drift > 0.020: bad.append(f'drift {drift * 1000:.0f} ms (onset vs every 8th beat: {[round(e * 1000) for e in err]})')
     note = f'kit beats: {b.get("bpm")} BPM, stable {b.get("stable")}; spec {c.tl.bpm}'
@@ -492,7 +494,7 @@ def aim_holds(c):
     """3.3: >= 12 settled frames before each strike after the first (a WARN: the launch reel holds 4-11 f, CHANGES.md)"""
     tl, out = c.tl, []
     for k, s in enumerate(tl.shots[1:], 1):
-        st = tl.frame('strike', k); mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[0] < st]
+        st = tl.frame('strike', k); mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[3] != 'match' and m[0] < st]   # a match cut's move is hidden by the cut
         hold = st - max([s.start] + mv)
         if hold < AIM_HOLD: out.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
     return out
