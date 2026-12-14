@@ -2,22 +2,30 @@
 // engine's shot record. No clock, no Math.random (the run's own seeded generator) and no engine: the table screen hosts
 // it (src/game/useCareerRun.ts), the table stays between shots, and no rules module plays. Not in the bit-exact list:
 // solo tries are offline and self-reported, like cup wins.
+import type { CueId } from '../progress/cues.ts';
 import type { Rec } from '../rules/rules.ts';
 
 // Marks, flat on the cloth, colliding with nothing. pocket = a pocket by its index in the engine's HOLES; ring and rect
 // at = [x, y, r] and [x, y, w, h] in metres; a gate runs from a to b; ball = a ball the stage names (a hazard is grey).
-// Only the pocket mark is drawn yet (src/render/marks.ts); the others are drawn by the tickets that first use them.
+// The pocket and gate marks are drawn (src/render/marks.ts); the others are drawn by the tickets that first use them.
 export type Mark =
   | { t: 'pocket'; pocket: number; lit?: boolean; closed?: boolean; label?: string }
   | { t: 'ring' | 'rect'; at: number[]; tone: 'gold' | 'red' }
   | { t: 'gate'; a: [number, number]; b: [number, number] }
   | { t: 'ball'; id: number; tone: 'grey' | 'gold'; fuse?: number };
-// A run stage: rack = that many object balls, laid by the try's seed; rule 'lit' = Lit Pocket; marks = the stage's own
-// (closed pockets); targets = the scores of the three stars (career.stars.meaning.arcade).
-export interface RunPlay { kind: 'run'; table: { rack: number }; rule: 'lit'; lives: number; marks: Mark[]; targets: [number, number, number] }
+// A run stage: rack = that many object balls, laid by the try's seed (racked: in a tight rack, to break), or layouts = set shots by id (sets.ts SET_SHOTS),
+// one try each in order, the same every try; rule 'lit' = Lit Pocket, 'count' = Three-Ball (the score is the shots, fewer
+// better), 'gate' = Gates, 'drill' = a drill (SPEC "Stage types and their engines"): a set shot's make is its verdict
+// (sets.ts setVerdict, a gate's through its gate and off a rail first); marks = the stage's own (closed pockets); targets = the
+// scores of the three stars (career.stars.meaning.arcade, .solo for a count, .drill for a drill); lives = none for a stage
+// without them; cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule
+// says which table: a rack, or set shots.
+export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
+  & ({ rule: 'lit' | 'count'; table: { rack: number; racked?: true } } | { rule: 'gate' | 'drill'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run.
 export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number }
-export type Shot = Pick<Rec, 'pots' | 'off'>;
+// made = a set shot's verdict (sets.ts setVerdict, by the host: run.ts plays no engine).
+export type Shot = Pick<Rec, 'pots' | 'off'> & { made?: boolean };
 
 const POCKETS = 6;
 // mulberry32: a number in [0, 1) and the next state.
@@ -35,10 +43,10 @@ function light(marks: Mark[], rng: number): [Mark[], number] {
   return [[...marks.filter(m => !(m.t === 'pocket' && m.lit)), { t: 'pocket', pocket: open[Math.floor(r * open.length)], lit: true }], next];
 }
 
-// A new try on seed: full lives, the stage's marks and the first pocket lit.
+// A new try on seed: full lives, the stage's marks and, for Lit Pocket, the first pocket lit.
 export function start(play: RunPlay, seed: number): Run {
-  const [marks, rng] = light(play.marks, seed >>> 0);
-  return { score: 0, lives: play.lives, shots: 0, streak: 0, marks, done: null, rng };
+  const [marks, rng] = play.rule === 'lit' ? light(play.marks, seed >>> 0) : [play.marks, seed >>> 0];
+  return { score: 0, lives: play.lives ?? 0, shots: 0, streak: 0, marks, done: null, rng };
 }
 
 // One shot: rec = its record (the pots, the balls off the table; id 0 = the cue ball). A foul (a scratch, the cue ball
@@ -46,21 +54,32 @@ export function start(play: RunPlay, seed: number): Run {
 // balls = the table at rest, the cue ball first. The run goes on past the target, for the stars, until the table is empty
 // or the lives are gone; it is a pass if the score then reaches the first target (the HUD's Result key ends it there
 // sooner: end()). A run that is over takes no more shots.
+// Three-Ball counts every shot, the break too, and a foul (a ball off the table too) one more (the ball in hand after it is worth a shot): the rack cleared within the first target is a pass, and a rack still on the
+// table at that count is a fail, as it can no longer pass.
 export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean }[]): Run {
   if (run.done) return run;
-  const foul = rec.off.includes(0) || rec.pots.some(p => p.id === 0), pots = foul ? [] : rec.pots;
+  const foul = rec.off.includes(0) || rec.pots.some(p => p.id === 0), pots = foul ? [] : rec.pots, clear = !balls.slice(1).some(b => b.on);
+  if (play.rule === 'gate' || play.rule === 'drill') { // one try of each set shot, counting the makes
+    const score = run.score + (rec.made ? 1 : 0), shots = run.shots + 1;
+    return { ...run, score, shots, done: shots < play.table.layouts.length ? null : score >= play.targets[0] ? 'pass' : 'fail' };
+  }
+  if (play.rule === 'count') { // an object ball off the table is a foul too, and goes back on the foot spot (useCareerRun.ts): not cleared
+    const off = rec.off.some(id => id > 0), score = run.score + (foul || off ? 2 : 1), first = play.targets[0];
+    return { ...run, score, shots: run.shots + 1, done: clear && !off ? (score <= first ? 'pass' : 'fail') : score >= first ? 'fail' : null };
+  }
   const at = litAt(run.marks), score = run.score + pots.reduce((a, p) => a + (p.pocket === at ? 3 : 1), 0);
   const [marks, rng] = pots.length ? light(run.marks, run.rng) : [run.marks, run.rng];
-  const lives = run.lives - (pots.length ? 0 : 1), over = lives <= 0 || !balls.slice(1).some(b => b.on);
+  const lives = run.lives - (pots.length ? 0 : 1), over = lives <= 0 || clear;
   return { score, lives, shots: run.shots + 1, streak: pots.length ? run.streak + pots.length : 0, marks, done: over ? (score >= play.targets[0] ? 'pass' : 'fail') : null, rng };
 }
-// The Result key: a run at its first target can end there, a pass.
-export const end = (play: RunPlay, run: Run): Run => (!run.done && run.score >= play.targets[0] ? { ...run, done: 'pass' } : run);
+// The Result key: a run at its first target can end there, a pass. Never a count: fewer is better, so a count at or over
+// its target has not passed (step ends it when the rack is cleared or the count is up).
+export const end = (play: RunPlay, run: Run): Run => (!run.done && play.rule !== 'count' && run.score >= play.targets[0] ? { ...run, done: 'pass' } : run);
 // A run's star bits (career.stars.meaning.arcade): the pass (the first target); the second target with a life left; the
-// third with no life lost.
+// third with no life lost. A stage without lives asks only the score; a count (.solo) wants it at the target or under.
 export const runStars = (play: RunPlay, run: Run) => {
-  const [, two, three] = play.targets;
-  return run.done !== 'pass' ? 0 : 1 | (run.score >= two && run.lives > 0 ? 2 : 0) | (run.score >= three && run.lives === play.lives ? 4 : 0);
+  const [, two, three] = play.targets, at = (t: number) => (play.rule === 'count' ? run.score <= t : run.score >= t), lives = play.lives ?? 0;
+  return run.done !== 'pass' ? 0 : 1 | (at(two) && (!lives || run.lives > 0) ? 2 : 0) | (at(three) && run.lives === lives ? 4 : 0);
 };
 // A racked stage's balls, laid by the try's seed on an L x W table of balls of radius R: n spots at least 4 radii apart
 // (no ball frozen to another) and 6 radii clear of the cushions, so of the pockets too. Its own stream of the seed.
@@ -72,5 +91,24 @@ export function lay(n: number, seed: number, L: number, W: number, R: number) {
     const at: [number, number] = [m + x * (L - 2 * m), m + y * (W - 2 * m)];
     if (out.every(([u, v]) => Math.hypot(at[0] - u, at[1] - v) >= 4 * R)) out.push(at);
   }
+  return out;
+}
+// The gates (marks) the cue ball crossed moving from (x0, y0) to (x1, y1), one frame of play: each gate whose line the move
+// cuts between its posts. A move that ends on the line crosses it; the next, which starts there, does not again. A gate
+// counts only before the cue ball's first hit: the callers add a move's crossings only while rec.first < 0 at its start.
+// shortcut: the app checks a frame's chord (useGameLoop.ts), the scripts each engine step, so a long janky frame can miss a
+// pass through the gate and back, or count a crossing just after the hit; check each engine step in the frame if a
+// player's make is ever judged wrong.
+// side = which side of the line a-b (x, y) is on: the sign of a cross product.
+const side = (ax: number, ay: number, bx: number, by: number, x: number, y: number) => Math.sign((bx - ax) * (y - ay) - (by - ay) * (x - ax));
+export const crossed = (marks: Mark[], x0: number, y0: number, x1: number, y1: number) => marks.filter(m => {
+  if (m.t !== 'gate') return false;
+  const s0 = side(...m.a, ...m.b, x0, y0);
+  return s0 !== 0 && s0 * side(...m.a, ...m.b, x1, y1) <= 0 && side(x0, y0, x1, y1, ...m.a) * side(x0, y0, x1, y1, ...m.b) < 0;
+}).length;
+// A racked stage's n balls in a tight rack at the foot spot of an L x W table, apex first, at the engine's rack spacing.
+export function racked(n: number, L: number, W: number, R: number) {
+  const g = 2 * R + 3e-4, h = g * Math.sqrt(3) / 2, out: [number, number][] = [];
+  for (let row = 0; out.length < n; row++) for (let k = 0; k <= row && out.length < n; k++) out.push([0.75 * L + row * h, W / 2 + (k - row / 2) * g]);
   return out;
 }

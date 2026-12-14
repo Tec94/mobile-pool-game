@@ -11,7 +11,8 @@ import { toScreen, type View } from './table.ts';
 // player called the pocket (none = long ago); zone = a lesson's ring [x, y, r] in metres, where the cue ball must stop;
 // pulse = draw the ring that grows out of the cue ball in hand (false: the app draws it on the UI thread).
 // stage = a solo run's marks (src/career/run.ts): a pocket mark is drawn (lit: the called pocket's ring in gold, at rest;
-// closed: a chalk cross over the hole; label: its text by the pocket, with font). The other kinds are not drawn yet.
+// closed: a chalk cross over the hole; label: its text by the pocket, with font) and a gate (two gold posts and a line).
+// The other kinds are not drawn yet.
 export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; pulse?: boolean; stage?: Mark[]; font?: SkFont | null }
 export const SETTLE = 240; // ms the called pocket takes to close its ring: the frame loop redraws the marks that long
 export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks) {
@@ -39,6 +40,12 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
     else { const box = api.XYWHRect(c.x - r, c.y - r, 2 * r, 2 * r); for (let i = 0; i < 3; i++) canvas.drawArc(box, 120 * i + 90 * e, 76 + 44 * e, false, p); }
   };
   for (const k of m.stage ?? []) {
+    if (k.t === 'gate') { // two posts and the line between them, flat on the cloth: the cue ball goes through it
+      const a = toScreen(v, ...k.a), b = toScreen(v, ...k.b);
+      p.setStyle(1); p.setStrokeCap(1); p.setColor(api.Color(C.gold)); p.setAlphaf(0.75); p.setStrokeWidth(Math.max(1, 0.14 * r)); canvas.drawLine(a.x, a.y, b.x, b.y, p);
+      p.setStyle(0); p.setAlphaf(1); for (const c of [a, b]) canvas.drawCircle(c.x, c.y, 0.4 * r, p);
+      continue;
+    }
     if (k.t !== 'pocket') continue;
     const [x, y, rad] = HOLES[k.pocket], c = toScreen(v, x, y), R = rad * v.s, d = 0.4 * R;
     if (k.lit) lit(k.pocket, C.gold, 1);

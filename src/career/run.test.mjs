@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { end, lay, runStars, start, step } from './run.ts';
+import { crossed, end, lay, racked, runStars, start, step } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -109,4 +109,83 @@ test('step is pure: no clock, no random number but the run\'s own, and nothing i
   try { run(PLAY, [['lit'], [], ['off'], ['lit']]); lay(6, 3, 2.24, 1.12, 0.028575); } finally { [Math.random, Date.now, performance.now] = was; }
   const code = readFileSync(new URL('run.ts', import.meta.url), 'utf8');
   assert.deepStrictEqual(code.match(/^import .*$/gm).filter(l => !l.startsWith('import type ')), [], 'type imports only: no engine');
+});
+
+// Three-Ball (solo, career.stars.meaning.solo): a rack of three, the score is the shot count, the break counted, fewer better.
+const THREE = { kind: 'run', table: { rack: 3 }, rule: 'count', marks: [], targets: [7, 6, 5] };
+const solo = (play, pots) => pots.reduce((r, n, i) => step(play, r, shot(Array.from({ length: n }, (_, k) => ({ id: k + 1, pocket: 0 }))), [{ on: true }, ...[1, 2, 3].map(b => ({ on: b > pots.slice(0, i + 1).reduce((a, x) => a + x, 0) }))]), start(play, 1));
+
+test('Three-Ball: every shot counts, the break too; the rack cleared within the first target is a pass', () => {
+  const five = solo(THREE, [0, 1, 0, 1, 1]);
+  assert.deepStrictEqual([five.done, five.score, five.shots], ['pass', 5, 5], 'cleared in five shots, the break the first');
+  assert.deepStrictEqual([solo(THREE, [1, 1, 1]).done, solo(THREE, [1, 1, 1]).score], ['pass', 3], 'a ball a shot from the break: three');
+  assert.strictEqual(solo(THREE, [0, 0, 0, 0, 1, 1]).done, null, 'six shots, a ball left: it goes on');
+  assert.deepStrictEqual([solo(THREE, [0, 0, 0, 0, 1, 1, 1]).done, solo(THREE, [0, 0, 0, 0, 1, 1, 1]).score], ['pass', 7], 'cleared on the seventh: a pass');
+  assert.deepStrictEqual([solo(THREE, [0, 0, 0, 0, 1, 1, 0]).done, solo(THREE, [0, 0, 0, 0, 1, 1, 0]).score], ['fail', 7], 'seven shots and a ball left: it cannot pass, a fail');
+});
+
+test('Three-Ball: a foul (a ball off the table too) costs a shot more, as the ball in hand after it is worth one; its pot stays down', () => {
+  const r = start(THREE, 1), on = n => [{ on: true }, ...[1, 2, 3].map(b => ({ on: b > 3 - n }))];
+  const scratch = step(THREE, r, shot([{ id: 1, pocket: 0 }, { id: 0, pocket: 2 }]), on(2)), off = step(THREE, r, { first: 1, pots: [], off: [0] }, on(3));
+  assert.deepStrictEqual([scratch.score, scratch.shots, off.score], [2, 1, 2], 'a scratch, or the cue ball off the table: two on the count, one shot played');
+  assert.strictEqual(step(THREE, r, { first: 1, pots: [], off: [2] }, on(3)).score, 2, 'an object ball off the table: a foul, two on the count');
+  const jumped = step(THREE, solo(THREE, [1, 1]), { first: 3, pots: [], off: [3] }, on(0));
+  assert.deepStrictEqual([jumped.done, jumped.score], [null, 4], 'the last ball off the table: a foul, and the rack is not cleared (it is spotted again)');
+  const six = solo(THREE, [0, 0, 0, 0, 1, 1]), last = step(THREE, six, shot([{ id: 3, pocket: 0 }, { id: 0, pocket: 1 }]), on(0));
+  assert.deepStrictEqual([last.done, last.score], ['fail', 8], 'the last ball down on a scratch at six: eight on the count, a fail');
+});
+
+test('Three-Ball stars follow career.stars.meaning.solo: the pass at 7, a good score at 6, an expert one at 5; no Result key', () => {
+  const bits = pots => runStars(THREE, end(THREE, solo(THREE, pots)));
+  assert.deepStrictEqual([bits([0, 0, 0, 0, 1, 1, 1]), bits([0, 0, 0, 1, 1, 1]), bits([0, 0, 1, 1, 1]), bits([1, 1, 1]), bits([0, 0, 0, 0, 1, 1, 0])], [1, 3, 7, 7, 0]);
+  const two = solo(THREE, [1, 1]);
+  assert.strictEqual(end(THREE, two), two, 'fewer is better: a count is never ended early as a pass');
+  for (const score of [7, 9]) { const left = { ...start(THREE, 1), score }; assert.strictEqual(end(THREE, left), left, `a count left at ${score}, at or over its target, is not a pass`); }
+});
+
+test('a crossing: the cue ball\'s move in one frame cuts the line of a gate, either way; a move short of it or past its posts does not', () => {
+  const g = [{ t: 'gate', a: [1, 0.4], b: [1, 0.6] }];
+  assert.deepStrictEqual([crossed(g, 0.9, 0.5, 1.1, 0.5), crossed(g, 1.1, 0.45, 0.95, 0.55)], [1, 1], 'through it, each way');
+  assert.deepStrictEqual([crossed(g, 0.9, 0.5, 0.99, 0.5), crossed(g, 0.9, 0.7, 1.1, 0.7), crossed([], 0.9, 0.5, 1.1, 0.5)], [0, 0, 0], 'short of the line, past a post, no gate');
+  assert.strictEqual(crossed([...g, { t: 'pocket', pocket: 1 }, { t: 'gate', a: [1.05, 0.4], b: [1.05, 0.6] }], 0.9, 0.5, 1.1, 0.5), 2, 'each gate cut counts; other marks are not gates');
+  assert.deepStrictEqual([crossed(g, 0.9, 0.4, 1.1, 0.4), crossed(g, 1, 0.3, 1, 0.7)], [0, 0], 'over a post, or along the line: not between the posts');
+  assert.strictEqual(crossed(g, 0.9, 0.5, 1, 0.5) + crossed(g, 1, 0.5, 1.1, 0.5), 1, 'a frame that ends on the line, and the next that leaves it: one crossing');
+});
+
+// Gates (arcade): six set shots, one try each; a make is the set shot's verdict (sets.ts setVerdict, by the host).
+const GATES = { kind: 'run', table: { layouts: ['g1', 'g2', 'g3', 'g4', 'g5', 'g6'] }, rule: 'gate', marks: [], targets: [4, 5, 6] };
+const kick = { first: 1, pots: [{ id: 1, pocket: 2 }], off: [], made: true }; // a make, as its verdict gave it
+const one = [{ on: true }, { on: false }];
+test('Gates: a set shot counts by its verdict alone; a pot the verdict refused (another pocket, no gate) is no make', () => {
+  const r = start(GATES, 1), score = rec => step(GATES, r, rec, one).score;
+  assert.deepStrictEqual([score(kick), score({ ...kick, made: false }), score({ ...kick, made: undefined })], [1, 0, 0]);
+  assert.strictEqual(step(GATES, r, { ...kick, made: false }, [{ on: true }, { on: true }]).lives, 0, 'no lives to lose');
+});
+
+test('Gates: the try is the six shots; four makes pass, five and six are the stars; a left try at four is a pass', () => {
+  const play = makes => makes.reduce((r, m) => step(GATES, r, { ...kick, made: !!m }, one), start(GATES, 1));
+  assert.deepStrictEqual([play([1, 1, 1, 1, 1]).done, play([1, 1, 1, 1, 1]).score], [null, 5], 'five shots: one to go');
+  assert.deepStrictEqual([0, 3, 4, 5, 6].map(n => { const r = play([1, 1, 1, 1, 1, 1].map((_, i) => i < n)); return [r.done, runStars(GATES, r)]; }),
+    [['fail', 0], ['fail', 0], ['pass', 1], ['pass', 3], ['pass', 7]]);
+  assert.deepStrictEqual([end(GATES, play([1, 1, 1, 1])).done, end(GATES, play([1, 1, 1])).done], ['pass', null], 'the Result key at four');
+});
+
+// Off the Rail (drill): five set bank shots; a make is the scenario's own verdict, which the host works out (run.ts imports no engine).
+const DRILL = { kind: 'run', table: { layouts: ['b1', 'b2', 'b3', 'b4', 'b5'] }, rule: 'drill', cue: 'banker', marks: [], targets: [3, 4, 5] };
+test('a drill counts the makes its verdicts give over its set shots: 3 of 5 passes, 4 and 5 are the stars', () => {
+  const play = makes => makes.reduce((r, m) => step(DRILL, r, { pots: [], off: [], made: m }, one), start(DRILL, 1));
+  assert.deepStrictEqual([2, 3, 4, 5].map(n => { const r = play([0, 1, 2, 3, 4].map(i => i < n)); return [r.done, r.score, runStars(DRILL, r)]; }),
+    [['fail', 2, 0], ['pass', 3, 1], ['pass', 4, 3], ['pass', 5, 7]]);
+});
+
+test('Three-Ball\'s rack: three balls tight at the foot spot, the apex on it, none frozen into another', () => {
+  const L = 2.2352, W = 1.1176, R = 0.028575, [a, b, c] = racked(3, L, W, R);
+  assert.deepStrictEqual(a, [0.75 * L, W / 2], 'the apex on the foot spot');
+  assert.ok(b[0] > a[0] && c[0] === b[0] && b[1] < W / 2 && c[1] > W / 2, 'two behind it, either side of the long string');
+  for (const [p, q] of [[a, b], [a, c], [b, c]]) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); assert.ok(d > 2 * R && d < 2 * R + 1e-3, `apart by a hair: ${d}`); }
+});
+
+test('only Lit Pocket lights a pocket: a count, a drill or gates start with the stage\'s marks alone', () => {
+  for (const play of [THREE, DRILL, GATES]) assert.deepStrictEqual(start(play, 7).marks, [], `${play.rule}: no lit pocket`);
+  assert.strictEqual(start(PLAY, 7).marks.filter(m => m.lit).length, 1, 'Lit Pocket: one pocket lit');
 });
