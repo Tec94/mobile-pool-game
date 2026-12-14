@@ -139,6 +139,12 @@ def test_12_close(base, synth):
     st2, note = Q.c12(ctx(base, synth, stems=dict(st, voice=st['voice'] + room))); assert st2 == 'PASS', note
 
 
+def test_12_tail_ignores_aac_end_padding(base, synth, tmp_path):
+    """R2-1: the encoder pads the audio up to 20 ms past the last frame for some lengths; the tail is read on the timeline"""
+    c = ctx(base, synth); c.mp4 = remux(base[0].mp4, str(tmp_path / 'pad.mp4'), '-c:v', 'copy', '-af', 'apad=pad_dur=0.03')
+    st, note = Q.c12(c); assert st == 'PASS', note
+
+
 def test_13_dropouts(base, synth, tmp_path):
     c = ctx(base, synth); c.mp4 = remux(base[0].mp4, str(tmp_path / 'gap.mp4'), '-c:v', 'copy', '-af', "volume=enable='between(t,3,3.5)':volume=0")
     fails(Q.c13, c)

@@ -324,7 +324,7 @@ def c12(c):
     # the logo's last sound from the placement log and the logo file: the voice stem also holds VO room tone to the end
     lo = next(p for p in c.sound['placed'] if p['kind'] == 'logo'); x = S.load(LOGO)
     last = lo['t'] + np.flatnonzero(np.abs(x) > np.abs(x).max() * 10 ** (-60 / 20))[-1] / SR
-    tail = len(y) / SR - last
+    tail = c.r.N / FPS - last   # on the timeline: the AAC end padding (0-20 ms, by frame count) is not the reel's
     if not 0.50 <= tail <= 0.60: bad.append(f'file ends {tail:.2f} s after the logo')
     after = np.abs(c.stems['bed'][int((END + 0.001) * SR):]).max() if len(c.stems['bed']) > END * SR else 0
     if after > 1e-4: bad.append('music after END')
