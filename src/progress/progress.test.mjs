@@ -1040,6 +1040,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
     eq([d.award({ xp: 2600, coins: 0 }).diamonds, onDisk()[1].paid], [at[50] + 10, 82], 'an old save with 150,000 XP: the back pay of level 50 and the one lap of this pay, no laps back');
     start({ xp: 150000 }, { paid: 50 }); eq((await app()).award({ xp: 1, coins: 0 }).diamonds, 0, 'a stash paid to 50: no laps back'); }
   { start({}, {}); const a = await app(), pay = () => a.award({ xp: 0, coins: 30 }, undefined, undefined, undefined, undefined, I.starsPay(a.stash(), 23, 24));
+    globalThis.__fail = 'profile.new.json'; eq([pay(), onDisk()[1].diamonds, onDisk()[1].starsPaid, a.stash().starsPaid, onDisk()[0].coins].map((x, i) => (i ? x : [x.saved, x.got, x.lines])), [[false, [], []], 0, -1, -1, 0], 'the profile not saved: the stash is not written, no star pay, no mark, nothing for the card');
     globalThis.__fail = 'stash.new.json'; eq([pay(), onDisk()[1].diamonds, onDisk()[0].coins].map((x, i) => (i ? x : [x.saved, x.got])), [[false, []], 0, 0], 'the stash not saved: no star pay, no coins, nothing for the card');
     globalThis.__fail = undefined; const g = pay();
     eq([g.saved, g.diamonds, g.got, onDisk()[1].diamonds, onDisk()[1].cases.held.soft, onDisk()[1].starsPaid], [true, 0, [{ kind: 'diamonds', n: 4 }, { kind: 'case', case: 'soft', n: 1 }], 4, [1], 24], 'saved: the 24th star pays with the stars\' own pay; diamonds says only a level\'s');
