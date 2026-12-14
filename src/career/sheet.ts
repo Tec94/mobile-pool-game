@@ -57,11 +57,13 @@ export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by: (s
   const n: State = at >= 0 && lit.winner === me && eight && eight.pocket !== at ? { ...lit, winner: (1 - me) as Player, note: 'Lost the rack: the 8 went in another pocket than the last ball\'s.' } : lit;
   memo.fouls[me] = n.foul ? m.fouls[me] + 1 : 0;
   // bent threeFouls (8-ball; 9-ball has its own, rules.ts 5.8): the bound shooter's third foul in a row loses the rack.
-  if (bent?.rule === 'threeFouls' && s.game === 8 && (bent.binds === 'both' || bent.binds === me) && n.phase !== 'over' && memo.fouls[me] >= 3)
+  // The second warns on the ruling, as the banner shows it (the plate's marks count them).
+  const bound = bent?.rule === 'threeFouls' && s.game === 8 && (bent.binds === 'both' || bent.binds === me) && n.phase !== 'over';
+  if (bound && memo.fouls[me] >= 3)
     return { s: { ...n, phase: 'over', winner: (1 - me) as Player, hand: false, choice: null, lit: [], note: 'Three fouls in a row: the rack is lost.' } as State, memo };
   // Each ball potted is its side's last ball, whoever potted it (open table: the shooter's); of two on one shot the later
   // counts, in the order the engine saw them fall. The 8 is no side's last ball: a side's last ball and the 8 on one shot is
   // already the 8 down early (rules.ts), so the 8 goes in the pocket of the last ball down before it.
   for (const p of r.pots) if (p.id && !(s.game === 8 && p.id === 8)) memo.last[n.solids < 0 ? me : (p.id < 8) === (n.solids === 0) ? 0 : 1] = p.pocket;
-  return { s: n, memo };
+  return { s: bound && memo.fouls[me] === 2 ? { ...n, note: `${n.note} Two in a row: the next foul loses the rack.` } : n, memo };
 }

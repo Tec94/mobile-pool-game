@@ -5,7 +5,8 @@ import { SHOT_MS } from '../online/protocol.ts';
 
 export interface Pip { id: number; gone: boolean } // gone = potted: the pip is drawn hollow
 // text = line 2 when it is words; warn = draw it in the foul red; label = the plate read aloud; fouls = the side's fouls in
-// a row under a three-fouls rule (8-ball sheet), drawn as red marks on line 1 (line 2 has no room beside seven pips).
+// a row under a three-fouls rule (8-ball sheet), drawn as red marks one over the other at the plate's right edge (neither
+// line has room for them beside a name or seven pips).
 export interface Plate { name: string; on: boolean; text: string; warn: boolean; pips: Pip[]; label: string; fouls: number }
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
