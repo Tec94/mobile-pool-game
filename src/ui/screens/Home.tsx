@@ -75,7 +75,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const small = (paint: Paint, name: string, title: string, lock: boolean, to: Screen, pic: ReactNode) => (
     <Slab key={to} paint={paint} onPress={() => go(to)} accessibilityLabel={lock ? `${name}, locked` : name} style={{ flex: 1 }} face={styles.small}>
       <View style={styles.pic}>{pic}</View>
-      <Txt numberOfLines={2} style={[styles.smallText, label, { color: inkOn(paint) }]}>{title}</Txt>
+      <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={[styles.smallText, label, { color: inkOn(paint) }]}>{title}</Txt>{/* hero.ts sizes the type to the tile: larger system text would break "Tournament" inside the word */}
       {lock && <View style={styles.lock}><Glyph id="lock" size={11} color={inkOn(paint)} /></View>}
     </Slab>
   );

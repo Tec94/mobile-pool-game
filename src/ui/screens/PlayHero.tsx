@@ -28,7 +28,7 @@ const racks = (n: number) => `${n} ${n === 1 ? 'rack' : 'racks'}`;
 
 type HeroProps = Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void };
 export function PlayHero({ go, full, wall, playStage }: HeroProps) {
-  const { height } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [, redo] = useState(0);
+  const { height, fs } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [, redo] = useState(0);
   const bag = stash(), k = bag.career, h = heroOf(k, full, stage), last = CAREER.chapters.length - 1;
   const c = h.kind === 'done' ? last : h.c, ch = CAREER.chapters[c], short = height < 430; // a short landscape phone: the tighter gaps
   const measure = (e: LayoutChangeEvent) => { const { width: w, height: hh } = e.nativeEvent.layout; if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh }); };
@@ -51,9 +51,10 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   // The middle's room, measured: a run's table beside its line (0.56 of its width tall); with room to spare (a tall
   // phone, a big window) the three star lines under it, and over a match's card a table racked for it.
   // A match's card is 86 pt tall with its tell line, 70 without (FoeRow, two lines of rule, the tell); what does not fit is left out.
-  const lines = mid.h >= (rp ? 150 : 170), card = rp ? 0 : 86, spare = mid.h - (lines ? 62 : 0);
+  // Text heights in points at 1.0x, times fs: larger system text needs more room.
+  const lines = mid.h >= (rp ? 150 : 170) * fs, card = rp ? 0 : 86 * fs, spare = mid.h - (lines ? 62 * fs : 0);
   const pic = rp ? Math.max(0, Math.min(0.45 * mid.w, (spare - (loan ? 32 : 2)) / 0.56, 180)) : Math.min(0.8 * mid.w, 260, (spare - card - 8) / 0.56);
-  const tellOn = (!rp && pic >= 90 ? spare - pic * 0.56 - 8 : spare) >= card, ruleN = rp ? Math.max(1, Math.min(4, Math.floor((mid.h - 28) / 17))) : mid.h >= 70 ? 2 : 1;
+  const tellOn = (!rp && pic >= 90 ? spare - pic * 0.56 - 8 : spare) >= card, ruleN = rp ? Math.max(1, Math.min(4, Math.floor((mid.h - 28) / (17 * fs)))) : mid.h >= 70 * fs ? 2 : 1;
   const sit = h.kind === 'stage' && h.sit && payable(bag), sitOut = () => { if (careerOut(id)) redo(n => n + 1); };
   const stars = def && lines && <StarLines goals={def.goals} bits={bits} row={18} />;
   const table = !rp && pic >= 90 && <View style={{ alignItems: 'center' }}><MiniTable width={pic} {...rackOf(mp?.game ?? 8)} /></View>;
