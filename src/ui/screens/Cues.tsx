@@ -12,11 +12,11 @@ import { CueArt } from '../CuePicture';
 import type { Props } from '../Menus';
 import { Piece } from '../loot/icons';
 import { RaritySlot, slotArt } from '../loot/RaritySlot';
-import { type Action, Panel, PIC as ROOM, Shell, Split, useFrame, usePanel } from '../shell';
+import { type Action, Panel, PIC, Shell, Split, useFrame, usePanel } from '../shell';
 import { Blocks, feel, Hatch, Txt, TYPE } from '../slab';
 import { room } from '../stage';
 
-const SLOT = 78, PIC = 48; // SLOT = a rarity slot's least width, for its name and foot; PIC = the panel's picture, tall enough for what hangs off a cue
+const SLOT = 78, ART_H = 48; // SLOT = a rarity slot's least width, for its name and foot; ART_H = the panel's picture, tall enough for what hangs off a cue
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const SYNC = 'Your cues wait for the cloud save.'; // one line: the key's sub line says Syncing your cues
 const n = (v: number) => v.toLocaleString('en-US');
@@ -32,7 +32,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   const [p, setP] = useState(profile), [s, setS] = useState(cueStash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const [said] = useState(() => stash().notice); // the move's notice (a stat came out lower), said on this visit only
   useEffect(() => { if (said) noticeSeen(); }, [said]);
-  const { land, side, width, height, pad } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
+  const { land, side, width, height, pad, fs } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
   const cols = Math.max(1, Math.floor(left / (SLOT + 8))), cw = Math.floor((left - 8 - 8 * (cols - 1)) / cols); // 4 pt each side for the chosen outline
   // A change not saved is not made: the coins, the cue, the levels and the pieces stay as on disk, and the panel says so.
   const put = (next: Profile) => { if (next === p) return false; const ok = keep(next); setUnsaved(!ok); if (ok) setP(next); return ok; };
@@ -67,10 +67,10 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   // What the panel gives up, one more at each measure that comes up short: the picture, the milestones, the gaps, the play
   // meter, (portrait) the grid's room, the sync line (the off key says it too), the rarity row, the notice. The rest stays.
   const synced = s.wait && (owned || !k.short.pieces); // the sync line; the off Level up or Unlock key says it too under level 10
-  const gives = [!land && room(height, pad.top, pad.bottom) >= ROOM && 'pic', miles.length > 0 && 'miles', 'tight', owned && !k.top && 'meter', !land && 'tall',
+  const gives = [!land && room(height, pad.top, pad.bottom) >= PIC && 'pic', miles.length > 0 && 'miles', 'tight', owned && !k.top && 'meter', !land && 'tall',
     synced && !k.top && 'sync', 'head2', said && 'notice'].filter(Boolean);
   // Measured before paint and climbed from none for each cue, face, size and state, so the first frame is the last.
-  const sig = [id, owned, use, adv, width, height, unsaved, lv, s.wait, rest].join(' '), [fit, setFit] = useState({ sig, cut: 0 }), cut = fit.sig === sig ? fit.cut : 0;
+  const sig = [id, owned, use, adv, width, height, fs, pad.top, pad.bottom, unsaved, lv, s.wait, rest].join(' '), [fit, setFit] = useState({ sig, cut: 0 }), cut = fit.sig === sig ? fit.cut : 0;
   const mid = useRef<HostInstance>(null), text = useRef<HostInstance>(null), hi = (r: typeof mid) => r.current?.getBoundingClientRect().height ?? 0;
   useLayoutEffect(() => { const more = cut < gives.length && hi(text) > hi(mid) + 1; if (more || fit.sig !== sig) setFit({ sig, cut: cut + (more ? 1 : 0) }); });
   const gone = (g: string) => { const i = gives.indexOf(g); return i >= 0 && i < cut; }, on = (g: string) => gives.includes(g) && !gone(g), tight = gone('tight');
@@ -96,7 +96,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             </View>
           </View>}
         </View>} cta={cta} midRef={mid}
-          picture={!on('pic') ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={PIC} whole />}
+          picture={!on('pic') ? undefined : pw => <CueArt id={id} w={Math.round(pw)} h={ART_H} whole />}
           foot={<View style={{ gap: tight ? 3 : land ? 5 : 7 }}>
             {unsaved && <Txt accessibilityRole="alert" style={[TYPE.small, styles.bold]}>Not saved, so nothing changed.</Txt>}
             {synced && !gone('sync') && <Txt style={[TYPE.small, styles.bold]}>{SYNC}</Txt>}
@@ -128,7 +128,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
           {rack.map((id, i) => {
             const own = p.owned.includes(id), q = cueKey(p, s, id), a = slotArt(cw);
             return (
-              <View key={id} style={[styles.slot, i === up && styles.chosen]} accessibilityState={{ selected: i === up }}>
+              <View key={id} style={[styles.slot, i === up && styles.chosen]}>
                 <RaritySlot rarity={CUES[id].rarity} owned={own} selected={p.cue === id} name={CUES[id].name} level={cueLevel(s, id)} have={q.have} need={q.need} up={q.up} max={q.top}
                   onPress={() => setUp(i)} width={cw}><CueArt id={id} w={a.w} h={a.h} /></RaritySlot>
               </View>
