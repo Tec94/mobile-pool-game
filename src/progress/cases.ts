@@ -5,7 +5,7 @@ import { hash } from '../daily/daily.ts';
 import { CUE_IDS, type CueId } from './cues.ts';
 import { CASES, CUE_LEVELS, LEVELS, type Slot } from './economy.ts';
 import { addPieces, addWild, unlockPieces } from './levels.ts';
-import { gain, levelOf, type Profile, unlock } from './profile.ts';
+import { gain, levelOf, payLevel, type Profile, unlock } from './profile.ts';
 import { type Cases, levelPay, type Stash } from './stash.ts';
 import type { CaseId, Drop, Rarity } from './loot.ts';
 
@@ -72,7 +72,8 @@ export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; 
   const add = (a: number, n: number) => Math.min(1e9, a + n);
   for (const d of drops) {
     if (d.kind === 'coins') p = { ...p, coins: add(p.coins, d.n) };
-    else if (d.kind === 'xp') { const g = gain(p, { xp: d.n, coins: 0 }); p = g.profile; s = levelPay(s, g.to); }
+    // shortcut: a level an XP drop passes pays its diamonds and no level case (income.ts levelCases); no drop gives XP yet, add the cases when one does.
+    else if (d.kind === 'xp') { const from = payLevel(p.xp); p = gain(p, { xp: d.n, coins: 0 }).profile; s = levelPay(s, payLevel(p.xp), from); }
     else if (d.kind === 'cue' && !p.owned.includes(d.id!)) p = unlock(p, d.id!);
     else if (d.kind === 'diamonds') s = { ...s, diamonds: add(s.diamonds, d.n) };
     // an owned cue: its unlock count in its own pieces (levels.alreadyOwned)

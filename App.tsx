@@ -16,9 +16,10 @@ import { award, careerDone, careerLive, damagedSaves, keep, matchLeft, moveChalk
 import { leftTry, payable, picked, runLeft, wallOf } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
+import { dailyPay, lessonsPay, starsPay } from './src/progress/income';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
-import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor } from './src/scenarios/scenarios';
-import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay } from './src/daily/daily';
+import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor, totalStars } from './src/scenarios/scenarios';
+import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay, streak } from './src/daily/daily';
 import { loadDaily, saveDaily } from './src/daily/save';
 import { loadStars, saveStars } from './src/scenarios/save';
 import { type CueId } from './src/progress/cues';
@@ -160,8 +161,8 @@ function Root({ full }: { full: boolean }) {
     if (!c.n) return { ...c, saved: true };
     const now = { ...stars, [s.id]: c.bits };
     if (hurt.stars || profileDamaged()) return { ...c, saved: false }; // unsaved stars stay unearned, so a later clear pays them
-    // The pay goes in one profile save with a first clear's feats; stars started again (repaid) are saved and pay nothing.
-    const free = repaid('stars'), r = payOnce(now, stars, saveStars, () => (free ? null : award(c.pay, profile().cue, p => (had ? p : clearFeats(p, s))))); // the scenario played the player's own cue
+    // The pay goes in one profile save with a first clear's feats and the stars' diamonds (income.ts starsPay); stars started again (repaid) are saved and pay nothing.
+    const free = repaid('stars'), r = payOnce(now, stars, saveStars, () => (free ? null : award(c.pay, profile().cue, p => (had ? p : clearFeats(p, s)), undefined, undefined, starsPay(stash(), totalStars(stars), totalStars(now))))); // the scenario played the player's own cue
     setStars(r.hold);
     return !r.saved ? { ...c, saved: false } : free ? { ...c, pay: { xp: 0, coins: 0 }, saved: true } : { ...c, saved: true, gained: r.gained! };
   };
@@ -193,22 +194,23 @@ function Root({ full }: { full: boolean }) {
     if (!c.n) return { ...c, saved: true };
     const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };
     if (profileDamaged() || !saveDaily(now)) return { ...c, saved: false };
-    const gained = award(c.pay, profile().cue); // the daily table played the player's own cue
+    // the daily table played the player's own cue; today's table pays its diamonds with it (income.ts dailyPay)
+    const k = dayKey(new Date()), gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best));
     if (!gained.saved) { if (!saveDaily(daily)) setDaily(now); return { ...c, saved: false }; }
     setDaily(now);
     return { ...c, saved: true, gained };
   };
   const nextScen = SCENARIOS[scen + 1]?.pack === SCENARIOS[scen].pack && isOpen(scen + 1, stars, profile().xp);
   // A lesson passed for the first time pays once and counts toward the Surveyor.
-  const pass = (id: string): Pay | null => { // the pay, when saved; lessons started again (repaid) pay nothing
+  const pass = (id: string): (Pay & { lines?: string[] }) | null => { // the pay and the lines of its drops (income.ts lessonsPay), when saved; lessons started again (repaid) pay nothing
     if (done.includes(id)) return null;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
     if (hurt.learn || profileDamaged()) return null;
     // held only once the pass and its pay are saved; the 10th pays an owned Surveyor its pieces in the same save
-    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [])));
+    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [], undefined, lessonsPay(stash(), done.length, now.length))));
     setDone(r.hold);
     if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
-    return r.saved ? (free ? { xp: 0, coins: 0 } : LESSON_PAY) : null;
+    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, lines: r.gained!.lines }) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.
   const [loaded] = useState(loadRun), [run, setRun] = useState(loaded.run), runRef = useRef(run);

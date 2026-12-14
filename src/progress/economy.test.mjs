@@ -95,3 +95,20 @@ test('career: six chapters of ten typed stages, gates that rise, a free first ch
   assert.deepStrictEqual(CAREER.meaning, K.stars.meaning, 'the star lines as the json words them');
   assert.deepStrictEqual([CAREER.star, CAREER.replayPay, CAREER.sitOut, CAREER.freeTopRating, CAREER.margin], [J.faucets.diamonds.careerStar, K.replayPay, { fails: K.sitOut.fails, boss: K.sitOut.boss }, K.freeTopRating, { balls: 3, racks: 2 }], 'a star\'s diamonds, the replay share, the sit-out rule, the free tier\'s top rating and the margin of star 3');
 });
+
+test('faucets: the generator writes what play pays from faucets, the numbers in words read from their words', async () => {
+  const { FAUCETS } = await import('./economy.ts'), { MAX_LEVEL } = await import('./profile.ts'), { execFileSync } = await import('node:child_process'), { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs'), { join } = await import('node:path');
+  const root = join(import.meta.dirname, '..', '..'), J = JSON.parse(readFileSync(join(root, 'scripts', 'economy.json'), 'utf8')), F = J.faucets, D = F.diamonds;
+  assert.ok(FAUCETS, 'the generator writes FAUCETS');
+  assert.deepStrictEqual([FAUCETS.levelUp, FAUCETS.levelUp.length, FAUCETS.lap], [D.levelUp.perLevel, MAX_LEVEL - 1, { xp: 2600, diamonds: 10 }], 'a diamond count per level 2 to 50, and the lap past 50');
+  assert.deepStrictEqual(FAUCETS.levelCases, [[10, 'tour'], [5, 'hard']], 'every 10th level a Tour Case, else every 5th a Hard Case (as sim.mjs pays them)');
+  assert.deepStrictEqual([FAUCETS.firstWin, FAUCETS.weekCard], [{ coins: F.coins.firstWinOfDay, diamonds: D.firstWinOfDay }, { days: 7, cases: { tour: 1 } }], 'the first win of the day; the week card: every 7th win-day, from its rule');
+  assert.deepStrictEqual([FAUCETS.dailyFirst, FAUCETS.dailyStreak, FAUCETS.feat], [3, { every: 7, diamonds: 15 }, 15], 'the Daily Table and a feat');
+  assert.deepStrictEqual([FAUCETS.medal, FAUCETS.stars, FAUCETS.lesson], [[0, 10, 20, 40], { every: 12, diamonds: 4, cases: { soft: 1 } }, { each: 1, cases: { 1: 'soft', 5: 'soft', 15: 'hard' } }], 'a medal by trophy (1 bronze to 3 gold), scenario stars, lessons');
+  assert.deepStrictEqual(FAUCETS.gold, F.pieces.tournamentGoldFirstTime.map(g => ({ cup: g.cup, wild: g.wild })), 'the wild pieces of a first gold, per cup');
+  const dir = mkdtempSync(join((await import('node:os')).tmpdir(), 'faucets-')), bad = join(dir, 'e.json');
+  writeFileSync(bad, JSON.stringify({ ...J, faucets: { ...F, diamonds: { ...D, weekCard: { ...D.weekCard, rule: 'Every day with a win' } } } }));
+  assert.throws(() => execFileSync(process.execPath, [join(root, 'scripts', 'economy.mjs'), bad, join(dir, 'out.ts')], { stdio: 'pipe' }), /weekCard/, 'a reworded rule stops the generator');
+  const lapOff = lap => { writeFileSync(bad, JSON.stringify({ ...J, faucets: { ...F, diamonds: { ...D, levelUp: { ...D.levelUp, lapAfter50: { ...D.levelUp.lapAfter50, ...lap } } } } })); return () => execFileSync(process.execPath, [join(root, 'scripts', 'economy.mjs'), bad, join(dir, 'out.ts')], { stdio: 'pipe' }); };
+  for (const lap of [{ xp: 3000 }, { diamonds: 12 }]) assert.throws(lapOff(lap), /lapAfter50/, `the lap's ${Object.keys(lap)[0]} and its rule's words part: the generator stops`);
+});

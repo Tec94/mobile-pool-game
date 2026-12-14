@@ -10,6 +10,7 @@ import type { Pay, Settled } from '../progress/pay.ts';
 import type { Career } from '../progress/stash.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
+import { num } from '../ui/count.ts';
 import { end, type RunPlay, runStars, start } from './run.ts';
 import { plain, won } from './sheet.ts';
 import type { MatchPlay, Stage, StageDef } from './stages.ts';
@@ -77,7 +78,7 @@ export function tried(k: Career, id: string, bits: number, pay: Pay) {
 // A drop of a first clear or a chapter reward in words, for the results' rows and the Career screen's labels: a count
 // and what it counts, or a cue by its name. sign = what goes before the count ('+' on the results).
 export function dropWords(d: Drop, sign = '') {
-  const some = (one: string) => `${sign}${d.n} ${one}${d.n === 1 ? '' : 's'}`;
+  const some = (one: string) => `${sign}${num(d.n)} ${one}${d.n === 1 ? '' : 's'}`;
   return d.kind === 'piece' ? some(`${CUES[d.id!].name} piece`) : d.kind === 'wild' ? some(`wild ${RARITY[d.rarity!].name} piece`)
     : d.kind === 'case' ? some(CASES[d.case!].name) : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.kind.replace(/s$/, ''));
 }
