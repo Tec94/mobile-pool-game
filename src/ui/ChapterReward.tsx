@@ -29,7 +29,7 @@ export function ChapterReward({ c, rules, done }: { c: number; rules: State; don
       <Txt style={styles.head}>{CASES.tour.name}</Txt>
       {got === undefined ? null : got ? <DropsRow drops={got} size={68} /> : <Txt style={styles.row}>It could not be opened now. It waits for you in the Shop.</Txt>}
       <View style={styles.acts}>
-        {got === undefined ? <Act paint={CREAM} label={`Open the ${CASES.tour.name}`} onPress={open} /> : <Act paint={CREAM} label="Done" onPress={() => { if (Date.now() - at.current > 300) done(); }} />}
+        {got === undefined ? <Act paint={CREAM} label={`Open the ${CASES.tour.name}`} onPress={open} /> : !wallet && <Act paint={CREAM} label="Done" onPress={() => { if (Date.now() - at.current > 300) done(); }} />}{/* none under the reveal: it would take focus and Enter */}
       </View>
     </Results>
     {wallet && got && <View style={StyleSheet.absoluteFill}><Part w={width} h={height} scale={scale}><ChestOpen case="tour" drops={got} wallet={wallet} onDone={() => { at.current = Date.now(); setWallet(null); }} /></Part></View>}
