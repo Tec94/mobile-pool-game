@@ -1,11 +1,11 @@
 """The sound layer (MOTION-SYSTEM.md 4, P11): SFX bank (app samples first, then synths), the app's own take and gain
 (a port of src/sound/mix.ts), event-to-sound placement on the timeline, VO with span ducking, music from any audio file,
 the close, master to -14 LUFS / true peak <= -1 dBTP, stems, and `beats` (tempo, phase, bar starts, in-points)."""
-import json, math, os, re, subprocess, wave
+import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, MUSIC_UNDER_POCKET_DB, LUFS, TP_MAX, ROOM_DB, BED_DB, DUCK_DB,
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
                      MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
@@ -58,7 +58,7 @@ def tap(g=1.0):
     n = int(0.05 * SR); x = t_(0.05); return g * 0.45 * (np.sin(2 * np.pi * 1900 * x) * env(n, 0.0003, 0.008) + 0.3 * bp(noise(n), 3000, 9000) * env(n, 0.0002, 0.003))
 def scratch(d=0.12, g=1.0, lo=1500):
     """chalk: band-passed noise 1.5-6 kHz, attack 10 ms, decay 60 ms; length = the draw-on (min 0.12 s)"""
-    n = int(max(0.12, d) * SR); return g * bp(noise(n), lo, 6000) * env(n, 0.01, 0.06)
+    n = int(max(0.12, d) * SR); x = bp(noise(n), lo, 6000) * env(n, 0.01, 0.06); return g * x / (np.abs(x).max() + 1e-12)   # peak = g (4.1: 0.35)
 
 
 # ---------------------------------------------------------------- app samples and the app's mix (src/sound/mix.ts)
@@ -225,7 +225,7 @@ class Mix:
     def __init__(self, reel, with_music=True, bed_corr_db=0.0):
         global rng; rng = np.random.default_rng(7)               # per mix: two renders in one process match
         self.reel = reel; N = reel.N; n = int(N / FPS * SR); self.n = n; END = reel.END; close = END / FPS; ci = int(close * SR)
-        voice, fx = np.zeros(n), np.zeros((n, 2)); self.placed = []; self.lines = vo_lines(reel)
+        voice, fx = np.zeros(n), np.zeros((n, 2)); self.placed = []; self.clips = []; self.lines = vo_lines(reel)
         lines = [v for v in self.lines if v['x'] is not None]
         if lines:
             common = 0.7 / max(np.abs(v['x']).max() for v in lines) if reel.S.get('vo_level', 'staged') == 'staged' else None
@@ -239,12 +239,27 @@ class Mix:
             if kind in ('click', 'rail', 'tick') and self.words:
                 t1 = f / FPS + len(x) / SR
                 if any(a - WORD_PAD < t1 and f / FPS < b + WORD_PAD for _, _, a, b in self.words): x = x * 10 ** (wdb / 20)
-            fx[i:i + len(x)] += x[:n - i]; self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
-        self.game = game_sounds(reel.tl)
-        for f, kind, x in self.game + brand_sounds(reel): place(f, kind, x)
-        place(END, 'thud', close_thud())
-        lg = load(LOGO); lg = lg / np.abs(lg).max() * LOGO_PEAK; i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]
-        self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=LOGO_PEAK, len=len(lg) / SR))
+            fx[i:i + len(x)] += x[:n - i]; self.clips.append((f, kind, x[:n - i])); self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
+        self.game = game_sounds(reel.tl); brand = brand_sounds(reel); pk = lambda x: float(np.abs(x).max())
+        pots = [(f, pk(x)) for f, kind, x in self.game if kind == 'pocket']
+        if pots and not lines:      # the no-VO bed peaks 4.5 dB under the loudest pocket: a quiet app pocket is floored there (Pilot 2 review L4)
+            top = max(max(p for _, p in pots), 10 ** (POCKET_FLOOR_DB / 20)); pots = [(f, top) for f, _ in pots]   # and at least the floor
+            self.game = [(f, kind, x * (top / pk(x)) if kind == 'pocket' else x) for f, kind, x in self.game]
+        for i, (f, kind, x) in enumerate(brand):
+            if kind == 'flip' and pots:     # the tick sits >= 12 dB under the drop of the pot it marks, else of the loudest pot
+                pf, pp = min(pots, key=lambda q: abs(q[0] - f))
+                cap = (pp if abs(pf - f) <= FPS / 2 else max(p for _, p in pots)) * 10 ** (-FLIP_UNDER_POCKET_DB / 20)
+                if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
+            if kind == 'scratch' and pots:  # a chalk draw-on stays under the payoff: >= 6 dB under the loudest pocket
+                cap = max(p for _, p in pots) * 10 ** (-SCRATCH_UNDER_POCKET_DB / 20)
+                if pk(x) > cap: brand[i] = (f, kind, x * (cap / pk(x)))
+        pot = np.abs(voice).max() if lines else max(p for _, p in pots) if pots else 1e9   # the payoff: the voice, else the loudest pot
+        top = pot * 10 ** (-ONE_SHOT_UNDER_POCKET_DB / 20); under = lambda x: x * (top / pk(x)) if pk(x) > top else x   # nothing else peaks over it
+        for f, kind, x in self.game + brand: place(f, kind, x if kind == 'pocket' else under(x))
+        place(END, 'thud', under(close_thud()))
+        lg = load(LOGO); lg = crest(np.stack([lg, lg], 1), LOGO_CREST_DB)[:, 0] if pots and not lines else lg   # denser: the old master's limiting made it loud
+        lg = lg / np.abs(lg).max() * min(LOGO_PEAK, pot); i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]   # alone after the close: up to the pot
+        self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=min(LOGO_PEAK, pot), len=len(lg) / SR))
         bed = music_bed(reel, n) if with_music else None
         if bed is not None:
             if lines:
@@ -254,15 +269,16 @@ class Mix:
                     g = np.zeros(n); g[int(d0 * SR):int(d1 * SR)] = dd; ddb = ddb + box(g, int(0.02 * SR))
                 bed = bed / (np.sqrt(np.mean(bed[:ci] ** 2)) + 1e-9) * 10 ** ((BED_DB - 3 + bed_corr_db) / 20) * (10 ** (ddb / 20))[:, None]
                 self.hold = (d < 0.05) & (np.arange(n) < ci)
-            else:
-                pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])
-                bed = bed / (np.abs(bed).max() + 1e-9) * pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20)
-                duck = np.ones(n)
+            else:                       # no VO: the pot is the payoff. The bed clears 4.5 dB under it at each pot (an early,
+                pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])    # deep duck) and never peaks over it
+                bed = crest(bed, BED_CREST_DB); duck, win = np.ones(n), np.zeros(n, bool)
                 for f, kind, _ in self.game:
                     if kind == 'pocket':
-                        i = int(f / FPS * SR); w = int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
-                        duck[i:i + w] = np.minimum(seg, POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, len(seg)))
-                bed = bed * box(duck, int(0.01 * SR))[:, None]; self.hold = None
+                        h = int(POCKET_DUCK_PRE * SR); i = max(0, int(f / FPS * SR) - h); w = h + int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
+                        r = np.concatenate([np.full(h, POCKET_DUCK), POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, w - h)])[:len(seg)]
+                        duck[i:i + w] = np.minimum(seg, r); win[i:i + h + int(POCKET_CLEAR * SR)] = True
+                bed = bed * box(duck, int(0.01 * SR))[:, None]; pko = lambda x: np.abs(x).max() + 1e-9
+                bed = bed * min(pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20) / pko(bed[win] if win.any() else bed), pk / pko(bed)); self.hold = None
         else: bed = np.zeros((n, 2)); self.hold = None
         room = np.zeros(n)
         if lines:
@@ -274,27 +290,47 @@ class Mix:
         y = np.stack([self.voice, self.voice], 1) + self.fx + self.bed; a, b = self.silence; y[a:b] = 0; return y
 
 
+def crest(x, db):
+    """x with its peaks limited to `db` over its RMS where it plays, as it comes (one pass of a 1 ms lookahead limiter, delay
+    compensated; the limiting lowers the RMS a little, so the crest after is a little more): a sparse
+    track's transients sit up to ~19 dB over its body, and a bed set by its peak is then too quiet for the master"""
+    on = np.abs(x).max(1) > 1e-4
+    if not on.any(): return x
+    pk = np.abs(x).max(); c = np.sqrt(np.mean(x[on] ** 2)) * 10 ** (db / 20)
+    if pk <= c: return x
+    with tempfile.TemporaryDirectory() as td:
+        p = os.path.join(td, 'bed.wav'); write_wav(p, x * (0.5 / pk))
+        y = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-af', f'alimiter=limit={0.5 * c / pk:.6f}:attack=1:release=50:level=false:latency=1',
+                                          '-f', 'f32le', '-ac', '2', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
+    out = np.zeros_like(x); out[:min(len(y), len(x))] = y[:len(x)] * (pk / 0.5); return out
+
+
 def measure(path, af=''):
     """(integrated LUFS, true peak dBTP), unrounded, from ffmpeg ebur128"""
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-af', (af + ',' if af else '') + 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
     return float(re.findall(r'I:\s+(-?[\d.]+) LUFS', r)[-1]), float(re.findall(r'Peak:\s+(-?[\d.inf]+) dBFS', r)[-1])
 
 
-def master(y, out, vid=None, target=LUFS, tp_max=TP_MAX):
-    """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 192k (muxed with vid when given); lowers the ceiling until the final
-    file's true peak passes. Returns (LUFS, dBTP, gain dB from the pre-master mix to the final file)."""
+LIM0 = 0.84                                                     # the limiter's first ceiling (-1.5 dBFS)
+
+
+def master(y, out, vid=None, target=LUFS, tp_max=TP_TARGET):
+    """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 320k (muxed with vid when given); lowers the ceiling until the final
+    file's true peak is within 0.6 dB under the -1.2 dBTP target (QA 3 passes <= -1.0 but warns above -1.2). Returns (LUFS, dBTP, gain dB
+    from the pre-master mix to the final file, the limiter's largest gain reduction in dB)."""
     tmp = out + '.mix.wav'; k = 0.5 / (np.abs(y).max() + 1e-9); write_wav(tmp, y * k)
-    g = target - measure(tmp)[0]; lim = 0.84; I2 = TP = None; off = 0.0     # off: encoded minus pre-encode loudness, one target for both
-    for _ in range(20):                                         # a peaky mix (quiet bed, loud hits) needs ~9 dB of limiting and more rounds
+    g = target - measure(tmp)[0]; lim = LIM0; I2 = TP = None; off = 0.0     # off: encoded minus pre-encode loudness, one target for both
+    for it in range(24):
         af = f'volume={g:.3f}dB,alimiter=limit={lim:.4f}:attack=1:release=40:level=false,aresample=48000'
         I, _ = measure(tmp, af)
         if abs(I + off - target) > 0.2: g += target - off - I; continue
         cmd = ['ffmpeg', '-v', 'error', '-y'] + (['-i', vid] if vid else []) + ['-i', tmp, '-af', af] + \
-              (['-map', '0:v', '-map', '1:a', '-c:v', 'copy'] if vid else []) + ['-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', out]
+              (['-map', '0:v', '-map', '1:a', '-c:v', 'copy'] if vid else []) + ['-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-ac', '2', '-movflags', '+faststart', out]
         subprocess.run(cmd, check=True)
         I2, TP = measure(out); off = I2 - I
-        if TP <= tp_max and abs(I2 - target) <= 0.5: os.remove(tmp); return I2, TP, 20 * math.log10(k) + g
-        if TP > tp_max: lim *= 10 ** ((tp_max - 0.2 - TP) / 20)
+        if TP <= tp_max and abs(I2 - target) <= 0.5 and (TP >= tp_max - 0.6 or lim >= LIM0 or it >= 16):
+            os.remove(tmp); return I2, TP, 20 * math.log10(k) + g, max(0.0, g + 20 * math.log10(0.5 / lim))   # the mix peaks at 0.5 before the gain
+        lim = min(LIM0, lim * 10 ** ((tp_max - 0.2 - TP) / 20))   # down on an overshoot, and back up when the peak has more room than it needs
         g += target - I2
     raise RuntimeError(f'master did not converge: {I2} LUFS, TP {TP}')
 
@@ -304,13 +340,13 @@ def render_audio(reel, vid, od):
     stem = reel.S['stem']; rep = {}; corr = 0.0
     for tag, wm in (('', True), ('-nomusic', False)):
         if tag and not reel.S.get('vo'): continue
-        mx = Mix(reel, wm, corr); out = os.path.join(od, stem + tag + '.mp4'); I, TP, g = master(mx.total(), out, vid)
+        mx = Mix(reel, wm, corr); out = os.path.join(od, stem + tag + '.mp4'); I, TP, g, gr = master(mx.total(), out, vid)
         if wm and mx.hold is not None and mx.hold.any():   # VO reels: the bed's voice-free level in the final file to -23 dBFS RMS
             for _ in range(2):
                 lv = db(mx.bed[mx.hold]) + g
                 if abs(lv - BED_DB) <= 1: break
-                corr += BED_DB - lv; mx = Mix(reel, wm, corr); I, TP, g = master(mx.total(), out, vid)
-        rep[tag or 'main'] = dict(file=out, lufs=I, true_peak=TP, gain_db=g)
+                corr += BED_DB - lv; mx = Mix(reel, wm, corr); I, TP, g, gr = master(mx.total(), out, vid)
+        rep[tag or 'main'] = dict(file=out, lufs=I, true_peak=TP, gain_db=g, gr_db=round(gr, 2))
         if wm:
             k = 10 ** (g / 20)
             for name, x in (('voice', mx.voice), ('sfx', mx.fx), ('bed', mx.bed)): write_wav(os.path.join(od, f'{stem}.{name}.wav'), np.asarray(x) * k)
@@ -367,8 +403,10 @@ def beats(path_or_x, hop=0.005):
         A = np.stack([np.ones(near.sum()), k[near]], 1); ph, period = np.linalg.lstsq(A, on[near], rcond=None)[0]
     first = ph % period; nb = int((len(x) / SR - first) / period)
     grid = first + np.arange(nb) * period
-    low = bp(x, 20, 200); le = np.sqrt(box(low ** 2, int(0.05 * SR)))
-    energy = [np.mean([le[min(len(le) - 1, int(t * SR))] for t in grid[p::4]]) for p in range(4)]; bar = int(np.argmax(energy))
+    # the bar's first beat carries the loudest hit: the mean full-band peak level in the 50 ms after each beat, per phase
+    # (the low band alone can be flat across the beats when the kick plays every beat; Pilot 2 review P2)
+    pk = [e[min(len(e) - 1, int(t * SR)):int((t + 0.05) * SR)].max(initial=0) for t in grid]
+    energy = [np.mean(pk[p::4]) for p in range(4)]; bar = int(np.argmax(energy))
     e2, e1 = sorted(energy)[-2:]; margin = (e1 - e2) / (e2 + 1e-12)          # the bar start is a guess when the best phase is not clearly ahead
     bars = grid[bar::4]
     # drift: the 90th percentile over every beat that has an onset within 60 ms, so a beat without one (a break, a

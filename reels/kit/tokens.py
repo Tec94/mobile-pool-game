@@ -21,6 +21,7 @@ BALL_R = 17.2
 BALL_RM = 0.028575                         # ball radius, table metres
 HOLES = [(-0.03, -0.03), (2.2652, -0.03), (-0.03, 1.1476), (2.2652, 1.1476), (1.1176, -0.065), (1.1176, 1.1826)]
 MASK_Y, MASK_X = 167, 862                  # world masks: Ground above world y 167 and right of world x 862 when s > 1
+MASK_YB = 1690                             # and below world y 1690 (the aim slider and the spin ball under the table)
 MASK_RAMP = 30
 HIRES_W = 1620
 
@@ -80,6 +81,7 @@ RAMP_AT, RAMP_RATE = 8, 3
 RATE_LIMITS = (0.95, 1.05)
 # capture lag: picture lags the sidecar stamp (frames); `kit lag` writes measured values into the sidecar
 LAG = {'strike': 1, 'bb': 3, 'rail': 3, 'pocket': 3, 'off': 3, 'land': 3}
+FIRST_PAYOFF = {'runout': 1.6, 'quiz': 6.5, 'tip': (3.5, 12.0)}   # 3.4: s to the first pot / answer pot / (first strike, fix pot)
 SERIES_LEN = {'runout': (10, 18), 'quiz': (14, 20), 'tip': (16, 22)}
 END_SHARE = {'runout': 0.25, 'quiz': 0.15, 'tip': 0.13}
 BANNED = ['download', 'chinese masters', 'iphone', 'online', 'multiplayer']   # plus any price (qa: PRICE_RE)
@@ -92,8 +94,17 @@ GAIN = {'slam': 0.8, 'flip': 0.45, 'whoosh_whip': 0.55, 'whoosh_dive': 0.8, 'scr
 WHOOSH_WHIP, WHOOSH_DIVE = 0.30, 0.36
 CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK = 0.25, 0.55, 0.55, 0.7
 THIN_CLICK, THIN_OTHER = 0.025, 0.06
-POCKET_DUCK, POCKET_DUCK_LEN = 0.6, 0.35
+POCKET_DUCK, POCKET_DUCK_LEN = 0.4, 0.35
+POCKET_DUCK_PRE, POCKET_CLEAR = 0.05, 0.1   # s: the no-VO bed is down this long before a pot, and 4.5 dB under it until this long after
+LOGO_CREST_DB = 12                 # no-VO mix: the logo sting's peaks limited to this over its RMS (one pass: 18.5 -> 15.8 dB), and it peaks at the loudest pot
+BED_CREST_DB = 12                  # no-VO bed: peaks limited to this over its RMS before it is leveled under the pots
 MUSIC_UNDER_POCKET_DB = 4.5
+AIM_HOVER = 1.0                 # deg: a quiz option dwell may drift this far on its option (a live hover, not a frozen frame)
+POCKET_FLOOR_DB = -9.0          # no-VO mix: the quietest a pot may peak (a slow drop's app sample is ~-23 dB and took the bed down with it)
+SCRATCH_UNDER_POCKET_DB = 6       # a chalk scratch peaks >= 6 dB under the loudest pocket drop
+FLIP_UNDER_POCKET_DB = 12          # a flip tick peaks >= 12 dB under the pocket drop of its pot, or of the loudest pot
+ONE_SHOT_UNDER_POCKET_DB = 2       # every other one-shot (slam, thud, tick, whoosh, cue, click, rail) peaks >= 2 dB under the loudest pot (no VO) or the voice's peak (VO)
+GR_WARN, GR_MAX = 3.0, 4.0         # dB: the master limiter's largest gain reduction (more squashes the payoff sounds)
 LUFS, LUFS_TOL, TP_MAX, TP_TARGET = -14.0, 1.0, -1.0, -1.2
 VO_OVER_MUSIC, VO_OVER_SFX = 8.0, 12.0
 WORD_PAD = 0.05                         # s: a click, rail or tick this close to a word is ducked and checked like one inside it
