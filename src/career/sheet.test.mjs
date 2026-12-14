@@ -135,3 +135,29 @@ export function judge(s, r, push = false) { const a = j(s, r, push), b = ruled(p
   await import(at('../rules/rules.test.mjs'));
   assert.ok(globalThis.sheeted > 100, `the rules tests judged ${globalThis.sheeted} states through the sheet`);
 });
+
+// Three fouls in a row lose the rack (Dez's bent rule, SPEC "Boss sheets"): the memo's fouls in a row, per side.
+const three = { ...plain(1), bent: { rule: 'threeFouls', binds: 'both' } };
+const opened = (turn = 0) => ({ ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [2, 3, 8, 9, 12], turn });
+
+test('bent threeFouls: a third foul in a row by one side loses that side the rack, in 8-ball', () => {
+  let x = ruled(three, { fouls: [2, 0], last: [-1, -1] }, opened(0), rec(-1)); // the player's third foul in a row: no ball hit
+  assert.deepStrictEqual([x.s.phase, x.s.winner, x.s.hand, x.memo.fouls], ['over', 1, false, [3, 0]], 'the player loses the rack');
+  assert.match(x.s.note, /[Tt]hree fouls/);
+  x = ruled(three, { fouls: [0, 2], last: [-1, -1] }, opened(1), rec(9, [[0, 2]])); // the opponent scratches for its third
+  assert.deepStrictEqual([x.s.phase, x.s.winner], ['over', 0], 'the opponent loses the rack');
+  x = ruled(three, { fouls: [1, 0], last: [-1, -1] }, opened(0), rec(-1));
+  assert.deepStrictEqual([x.s.phase, x.memo.fouls], ['play', [2, 0]], 'a second foul: play goes on');
+});
+
+test('bent threeFouls: a legal shot resets the side\'s count, and the count is per side', () => {
+  let x = ruled(three, { fouls: [2, 2], last: [-1, -1] }, opened(0), rec(2)); // the player (solids) hits the 2 first: legal, a miss
+  assert.deepStrictEqual([x.s.phase, x.memo.fouls], ['play', [0, 2]], 'the player\'s legal miss: its count is 0, the opponent\'s stays 2');
+  x = ruled(three, x.memo, x.s, rec(-1)); // the opponent's third foul in a row: the player's fouls between do not break it
+  assert.deepStrictEqual([x.s.phase, x.s.winner], ['over', 0]);
+  const one = { ...three, bent: { rule: 'threeFouls', binds: 1 } };
+  assert.strictEqual(ruled(one, { fouls: [2, 0], last: [-1, -1] }, opened(0), rec(-1)).s.phase, 'play', 'binds the opponent only: the player\'s third foul is a foul');
+  assert.strictEqual(ruled(plain(1), { fouls: [2, 0], last: [-1, -1] }, opened(0), rec(-1)).s.phase, 'play', 'no rule: a foul');
+  const nine = { ...newGame(9, 0, false), phase: 'play', hand: false, balls: [3, 9], turn: 0 }; // the rules' own count (5.8) is at 0
+  assert.strictEqual(ruled(three, { fouls: [2, 0], last: [-1, -1] }, nine, rec(-1)).s.phase, 'play', '9-ball: the rules\' own three fouls rule, not the sheet\'s');
+});

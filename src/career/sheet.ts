@@ -2,7 +2,8 @@
 // the rules module's judge(). It adds no field to State and changes no ruling of the rules module, so the replay hash
 // and PROTOCOL stay as they are. What it needs beyond State is its memo, saved with the match (tournament/snap.ts).
 // Built so far: each side's race and who breaks (Getting Weight, #318); bent bank8 (Rafe, #322); bent lastPocket and from
-// (Closing Time and Juno, #327). The other bent rule, clock and limit are typed here and built by the tickets that first use them.
+// (Closing Time and Juno, #327); the clock (Kit and Mara, #328); bent threeFouls (Dez, #329). The limit is typed here and
+// built by the ticket that first uses it.
 import { judge, type Player, type Rec, type State } from '../rules/rules.ts';
 import type { CueId } from '../progress/cues.ts';
 import type { Mark } from './run.ts';
@@ -42,12 +43,16 @@ export const lastMarks = (sh: Sheet | undefined, m: Memo, s: State, mine = false
 // The ruling on a shot played from s, and the memo after it. by = the ruling without the sheet (judge, or judge as the
 // cue tricks change it: progress/tricks.ts rule). bent bank8: the match plays with the bank option on (rules.ts light
 // lights the cushions for a side on the 8), and the cushions go dark when the side to shoot is not bound. bent
-// lastPocket: a rack the shooter won with the 8 in another pocket than its last ball's (lastOf) is lost.
+// lastPocket: a rack the shooter won with the 8 in another pocket than its last ball's (lastOf) is lost. bent threeFouls:
+// the third foul in a row by a bound side loses it the rack (memo.fouls).
 export function ruled(sh: Sheet, m: Memo, s: State, r: Rec, push = false, by: (s: State, r: Rec, push: boolean) => State = judge) {
   const b = by(s, r, push), bent = sh.bent, me = s.turn, memo: Memo = { fouls: [...m.fouls], last: [...m.last] };
   const lit = bent?.rule === 'bank8' && bent.binds !== 'both' && bent.binds !== b.turn ? { ...b, lit: [] } : b, at = lastOf(sh, m, me), eight = r.pots.find(p => p.id === 8);
   const n: State = at >= 0 && lit.winner === me && eight && eight.pocket !== at ? { ...lit, winner: (1 - me) as Player, note: 'Lost the rack: the 8 went in another pocket than the last ball\'s.' } : lit;
   memo.fouls[me] = n.foul ? m.fouls[me] + 1 : 0;
+  // bent threeFouls (8-ball; 9-ball has its own, rules.ts 5.8): the bound shooter's third foul in a row loses the rack.
+  if (bent?.rule === 'threeFouls' && s.game === 8 && (bent.binds === 'both' || bent.binds === me) && n.phase !== 'over' && memo.fouls[me] >= 3)
+    return { s: { ...n, phase: 'over', winner: (1 - me) as Player, hand: false, choice: null, lit: [], note: 'Three fouls in a row: the rack is lost.' } as State, memo };
   // Each ball potted is its side's last ball, whoever potted it (open table: the shooter's); of two on one shot the later
   // counts, in the order the engine saw them fall. The 8 is no side's last ball: a side's last ball and the 8 on one shot is
   // already the 8 down early (rules.ts), so the 8 goes in the pocket of the last ball down before it.
