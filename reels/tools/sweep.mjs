@@ -1,5 +1,5 @@
 // Shot sweep on the repo's real engine (src/physics/engine.ts, the build the app uses; V8 like Chromium, so a capture of
-// the same shot lands on the same spots). Spec = the capture spec (see TOOLCHAIN.md): balls in table metres, target.
+// the same shot lands on the same spots). Spec = the capture spec (see reels/kit/MOTION-SYSTEM.md 7.4): balls in table metres, target.
 // Usage (node 22, from anywhere; REPO env = repo, default /home/claude/mobile-pool-game):
 //   node sweep.mjs grid  spec.json [--aim -1:1:0.1] [--power 0.3:0.9:0.1] [--a -0.3:0.3:0.15] [--b -0.3:0.3:0.15] [--all] [--json out.json]
 //   node sweep.mjs noise spec.json --tier Shark [--n 200] [--ai] [--seed 1] [--json out.json]

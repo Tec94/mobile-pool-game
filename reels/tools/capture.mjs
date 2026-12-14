@@ -4,7 +4,7 @@
 // gives 1 frame in 8 three ticks instead of two (the launch takes' judder). The app then plays at 0.96x (allowed: 0.95-1.05).
 // Usage: node capture.mjs <spec.json> [out-base]      -> <out>.mp4 (1080x1920, 30 fps) + <out>.json sidecar
 //        node capture.mjs <spec.json> [out-base] --still   -> <out>-guide.png and <out>-noguide.png (frozen layout, aimed)
-// Spec: see TOOLCHAIN.md. Balls in table metres (engine frame), aim in degrees (or aimAt / ghost), power = share of the
+// Spec: see reels/kit/MOTION-SYSTEM.md 7.4. Balls in table metres (engine frame), aim in degrees (or aimAt / ghost), power = share of the
 // House Cue's top speed (same numbers as sweep.mjs, which runs the same engine: a capture lands where the sweep says).
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -29,7 +29,7 @@ const settings = { names: ['You', 'Sam'], tier, aiGame: game, aiRace: 1, game, r
 await p.evaluate((f) => { localStorage.clear(); for (const [k, v] of Object.entries(f)) localStorage.setItem('qa-fs:' + k, JSON.stringify(v)); }, { 'settings.json': settings, 'profile.json': { xp: 20000, coins: 3630, starter: true }, ...(spec.files || {}) });
 await p.reload(); await p.getByText('Quick match').first().waitFor({ timeout: 90000 }); await p.waitForTimeout(800);
 const scen = spec.mode === 'scenario';
-if (scen) { // a custom Scenarios table (capture.patch: Root plays globalThis.__REEL in place of the first scenario): its HUD, tries, Guide on/off, 'Cleared' / 'Not this time'
+if (scen) { // a custom Scenarios table (build-web.sh: Root plays globalThis.__REEL in place of the first scenario): its HUD, tries, Guide on/off, 'Cleared' / 'Not this time'
   const c = spec.balls[0], tg = spec.target || {};
   await p.evaluate((r) => { globalThis.__REEL = r; }, { id: 'reel', pack: 0, type: 'direct', tol: spec.tol ?? 0.02, title: spec.title ?? 'Reel', say: spec.say ?? `Pot the ${tg.ball}.`, how: '', cue: c,
     balls: Object.entries(spec.balls).filter(([id]) => +id).map(([id, q]) => [+id, q[0], q[1]]), goal: spec.goal ?? { pot: tg.ball, ...(tg.pocket !== undefined && { pocket: tg.pocket }) }, ref: { ang: 0, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } });
@@ -66,7 +66,7 @@ if (still) {
   console.log('stills', `${out}-guide.png`, `${out}-noguide.png`); await b.close(); process.exit(0);
 }
 
-// event taps (capture.patch): strike, engine events with ball numbers, all on the app clock
+// event taps (build-web.sh): strike, engine events with ball numbers, all on the app clock
 await p.evaluate(() => {
   const L = (globalThis.__log = []), g = globalThis.__g, H = [[-0.03, -0.03], [2.2652, -0.03], [-0.03, 1.1476], [2.2652, 1.1476], [1.1176, -0.065], [1.1176, 1.1826]];
   globalThis.__strike = (sh, who) => L.push({ t: 'strike', at: performance.now(), v: sh.speed, who, shot: sh });
