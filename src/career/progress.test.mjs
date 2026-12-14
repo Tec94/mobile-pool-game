@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { canSitOut, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { canSitOut, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -152,6 +152,17 @@ test('a try\'s stars are judged from the score, the ledger and the balls left on
   assert.strictEqual(stageResult(play, 1, [0, 0], table(0, many, { bank: 1 })), 0, 'a forfeit: its score is short of the race, a failed try');
   assert.strictEqual(stageResult(play, 3, [2, 0], table(0, many, { bank: 1 })), 0, 'a forfeit while ahead in a longer race is a failed try too');
   assert.deepStrictEqual([stageResult(play, m.racks + 1, [m.racks + 1, 1], table(0, [])), stageResult(play, m.racks + 1, [m.racks + 1, 2], table(0, many))], [5, 1], 'a longer race: the margin is the racks ahead, the player\'s less the opponent\'s');
+});
+
+test('On the Clock, 9-ball: the theme is no foul by the player (a time out is one), the margin Cal potting few balls', () => {
+  const play = stage('hall-3').play, m = NINE_MARGIN, nine = (theirs, fouls = 0) => ({ ids: Array.from({ length: 10 }, (_, id) => id), B: Array.from({ length: 10 }, (_, id) => ({ on: id === 0 })), rules: { solids: -1 }, ledger: { shots: { xp: 0, coins: 0 }, fouls, ...(theirs >= 0 && { theirs }) } });
+  assert.ok(m >= 3 && m <= 5, 'the 9-ball margin: 3 to 5 of Cal\'s pots');
+  assert.strictEqual(stageResult(play, 1, [1, 0], nine(m + 1)), 3, `Cal potted ${m + 1}: the theme, no margin`);
+  assert.strictEqual(stageResult(play, 1, [1, 0], nine(m + 1, 1)), 1, 'a foul on the way: the pass alone');
+  assert.strictEqual(stageResult(play, 1, [1, 0], nine(m, 2)), 5, `Cal potted ${m}: the margin`);
+  assert.strictEqual(stageResult(play, 1, [1, 0], nine(-1)), 7, 'Cal potted none (no count in the ledger): the margin, whatever is left on the table');
+  assert.strictEqual(stageResult(play, 1, [0, 1], nine(0)), 0, 'the rack lost');
+  assert.strictEqual(stage('hall-3').goals[2], `Win, Cal pots ${m} or fewer`, 'the card says the margin');
 });
 
 test('Closing Time\'s stars: the 8 that wins in the player\'s last ball\'s pocket (the sheet\'s memo), and a win without a miss (the ledger)', () => {

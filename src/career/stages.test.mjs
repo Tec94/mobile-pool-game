@@ -41,7 +41,7 @@ test('stage() gives a defined stage its generated numbers; a stage not built yet
   const nine = stage('garage-9'), gate = CAREER.chapters[0].stages[8];
   assert.deepStrictEqual([nine.name, nine.play.foe.style, nine.n, nine.rating, nine.first], ['The Cousin', 'banker', 8, gate.rating, gate.first], 'The Cousin: Gus, a Banker, with stage 9\'s own numbers');
   assert.ok(nine.rating > one.rating, 'the gatekeeper is rated over the first match');
-  assert.deepStrictEqual([stage('bar-1'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
+  assert.deepStrictEqual([stage('nope-1'), stage('attic-1'), stage('')], [undefined, undefined, undefined]);
 });
 
 test('The Coaster: Sal, plain, a coaster who wakes at three balls up, with stage 5\'s own numbers', () => {
@@ -94,7 +94,7 @@ test('a scouting card is true of its opponent: the tell is its style\'s, and its
     const f = s.play.foe, tell = TELLS[f.tell], r = stage(s.id).rating;
     assert.ok(tell, `${s.id}: no tell ${f.tell}`); assert.strictEqual(f.tell, f.mood?.id ?? f.style ?? 'plain', `${s.id}: the card's tell is the opponent's mood, or else its style`);
     assert.ok(f.name && f.say.length > 8 && f.say.length <= 40, `${s.id}: a name and what to do`);
-    const plain = aiParams(r, () => 0.5), own = styled(plain, f.style);
+    const plain = aiParams(r, () => 0.5), own = styled(plain, f.style, 2); // at two balls out, where a closer's dials play
     for (const [dial, way] of tell.why) assert.strictEqual(Math.sign(num(own, dial) - num(plain, dial)), way, `${s.id}: ${f.name}'s ${dial} at ${r}`);
   }
 });
@@ -219,6 +219,30 @@ test('One Shot: chapter 2\'s arcade, three set tables that each want three balls
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, st.play.cue, st.play.targets], ['arcade', 1, 3, 'oneshot', undefined, undefined, [2, 3, 3]]);
   assert.deepStrictEqual(sets.map(s => s?.count), [3, 3, 3], 'three tables, pot three each (scenarios.test.mjs makes each one on its reference)');
   assert.ok(sets.every(s => s.balls.length >= 3), 'each table has three balls or more');
+});
+
+test('Kit, On the Clock and Mara: the clock is stage data, on the player only, and the line names it (#328)', () => {
+  const words = ['no', 'one', 'two'];
+  for (const [id, clock] of [['bar-10', { shot: 20 }], ['hall-3', { bank: 90 }], ['floor-10', { shot: 30, extensions: 1 }]]) {
+    const st = stage(id), sh = sheetOf(st), data = CAREER.chapters[st.c].stages[st.n];
+    assert.deepStrictEqual(sh.clock, clock, `${id}: its clock`);
+    assert.deepStrictEqual(sh.sides.map(x => x.race), [data.race, data.race], `${id}: the generated race each`);
+    assert.ok(st.line.includes(`${clock.shot ?? clock.bank} s`), `${id}: the line names ${clock.shot ?? clock.bank} seconds (${st.line})`);
+    if (clock.extensions) assert.ok(st.line.includes(`${clock.extensions} extension`) || st.line.includes(`${words[clock.extensions]} extension`), `${id}: the line names the extensions`);
+    assert.ok(st.line.length <= 64, `${id}: the line fits the stage panel at 667x375 (${st.line.length})`);
+  }
+  const cal = stage('hall-3');
+  assert.deepStrictEqual([cal.type, cal.n, cal.play.game, cal.play.foe.name, cal.play.foe.style, cal.play.star2, cal.race], ['match', 2, 9, 'Cal', 'gun', 'clean', 1], 'On the Clock: 9-ball against Cal, a gun; the theme is no foul');
+});
+
+test('Kit and Mara: bosses of chapters 2 and 5, their cues the economy\'s and their chapter rewards\' pieces', () => {
+  for (const [id, name, cue, style] of [['bar-10', 'Kit', 'ram', 'gun'], ['floor-10', 'Mara', 'hindsight', 'closer']]) {
+    const st = stage(id), data = CAREER.chapters[st.c].stages[st.n];
+    assert.deepStrictEqual([st.type, st.n, st.name, st.play.foe.name, st.play.foe.style, st.rating, st.race, st.reward, st.play.boss.cue], ['boss', 9, name, name, style, data.rating, data.race, true, cue]);
+    assert.ok(CAREER.chapters[st.c].reward.some(d => d.kind === 'piece' && d.id === cue), `${id}: the chapter reward is her cue's pieces`);
+    assert.ok(st.play.boss.power.length <= 40 && !st.play.boss.bent, `${id}: a short power; her rule is the clock, no bent rule`);
+    assert.strictEqual(st.goals[2], 'No rack lost', `${id}: a race to ${st.race}: the third star is no rack lost`);
+  }
 });
 
 test('High Run: chapter 3\'s solo, fifteen balls laid by the seed, three misses, runs of 6, 8 and 10', () => {
