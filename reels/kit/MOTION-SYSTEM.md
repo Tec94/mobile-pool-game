@@ -340,7 +340,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Pocket drop | app `pocket-1..5.wav` | the app's `hit('pocket', strength)` | 1.00 (reference) |
 | Rail | synth `sfx.rail` (the app is silent on cushions) | `0.5 * min(1, 0.3 + v / 2)` | - |
 | Slab slam | synth `audio.slam` (thud + knock, 0.3 s) | 0.8 | - |
-| Flip tick | synth `audio.flip` (90 ms) | 0.45; >= 12 dB under the pocket drops | - |
+| Flip tick | synth `audio.flip` (90 ms) | 0.45, lowered to >= 12 dB under the drop of the pot it marks | - |
 | Whoosh | synth `sfx.whoosh(d)`: 0.30 s whip, 0.36 s dive | 0.55 whip, 0.8 dive | - |
 | Chalk scratch | synth: band-passed noise 1.5-6 kHz, env attack 10 ms, decay 60 ms; length = the draw-on, min 0.12 s | 0.35; pan -0.3, 0, +0.3 across a set of 3 | - |
 | Countdown tick | app `tick-firm.wav` | 0.5 | - |
@@ -398,7 +398,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 | Level | `vo_level: staged` (one common gain; peak of the loudest line 0.7). |
 | Duck | `span_duck`: the bed is held at -26 dB across each line's speech span, 80 ms ramps outside it, `span_pad` 0.05 s, `span_bridge` 0.5 s. `dips` for a lift under a soft word. |
 | Last line | `hold_tail`: the duck holds from the last line's end to END, so the bed does not swell before the thud. If the last line ends more than 1.5 s before END, let the bed return and skip `hold_tail`. |
-| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak, stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
+| Bed level | VO reels: -23 dBFS RMS in the final file where no voice plays. No-VO reels: music peak 4.5 dB under the pocket sample's peak (a quieter app pocket is raised to the loudest one's peak), stepped to 0.6x for 0.35 s after each pocket (linear recovery, 10 ms smoothing). |
 | Sound and words | Each line ends >= 0.1 s before a strike it precedes. Pocket, flip, slam and thud fall in gaps between lines. A click or rail inside a word plays at -20 dB (`sfx_word_db`, pad 0.05 s) and the voice must be >= 12 dB over it across the word. |
 | First line | Starts at 0.00 s (no slam on f0 any more). |
 | Stub VO | Allowed while building, with `"vo_stub": true` in the spec. `kit qa --final` fails on that flag and on the buzz detector. |

@@ -52,6 +52,18 @@ def test_mix_places_the_app_sounds_and_zeroes_the_close(take_dir):
     assert np.abs(y[a:b]).max() == 0 and np.abs(y[b + int(0.05 * SR):]).max() > 0.1
 
 
+def test_flip_tick_under_its_pocket_and_pocket_floor(take_dir):
+    """L4 (Pilot 2 review): a quiet app pocket (gain 0.1) is floored at the loudest pocket (the no-VO bed rule), and the
+    flip tick on that pot peaks >= 12 dB under the drop"""
+    r = make_reel(take_dir); p = os.path.join(take_dir, 't2.json'); tk = json.load(open(p))
+    for e in tk['ev']:
+        if e['t'] == 'snd' and e['k'] == 'pocket': e['gain'] = 0.1
+    json.dump(tk, open(p, 'w'))
+    r = Reel(dict(r.S, slab=r.S['slab'] + [{'at': 's2.pocket:1', 'in': 'flip', 'face': {'ball': 1, 'tag': '2 OF 2', 'h': 'Two.'}}]), work=str(take_dir))
+    mx = S.Mix(r, with_music=False); pk = [p['peak'] for p in mx.placed if p['kind'] == 'pocket']; fl = [p for p in mx.placed if p['kind'] == 'flip']
+    assert len(pk) == 2 and pk[0] == pytest.approx(pk[1]) and fl and 20 * np.log10(pk[1] / fl[0]['peak']) >= 12 - 1e-6
+
+
 def test_beats_on_a_click_track():
     bpm, first, n = 112.30, 0.211, 30 * SR; y = np.zeros(n); p = 60 / bpm
     for j in range(int((30 - first) / p)):
