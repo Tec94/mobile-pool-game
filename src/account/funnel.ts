@@ -8,6 +8,8 @@
 // fail = a purchase ended in an error, not a cancel (v: RevenueCat's error code, PURCHASES_ERROR_CODE: 6 already owned,
 // 20 pending, 10 network...); nooffer = the paywall got no price (v: the error code, none when the store has no package).
 // site/worker.js takes these and CARD as its allowlists.
+import type { Sdk } from './unlock';
+
 export const STEPS = ['boot', 'load', 'match', 'win', 'loss', 'paywall', 'buy', 'bought', 'cancel', 'fail', 'nooffer'] as const;
 export type Step = typeof STEPS[number];
 // Stripe's error codes for a card the web checkout refused. The checkout shows them and stays open (the player may fix
@@ -30,3 +32,12 @@ const send = (e: [string, string, number?]) => { if (!web) return; q.push(e); ti
 // v: a whole number only (the endpoint drops anything else), e.g. fail's error code.
 export const funnel = (k: Step, v?: number) => send(Number.isInteger(v) ? ['game', k, v] : ['game', k]);
 export const card = (code: unknown) => send(['card', CARD.includes(code as string) ? code as string : 'other']);
+// The SDK with the funnel's steps of what did not sell: a purchase that ended in an error (a cancel is unlock.buy's in
+// device.ts), and a paywall with no price. The error's code only: RevenueCat's message can hold the player's email.
+// offer keeps its placement: the week pass's upgrade asks for "upgrade" (Paywall.tsx).
+const code = (e: unknown) => Number((e as { code?: unknown })?.code);
+export const logged = (s: Sdk): Sdk => ({
+  ...s,
+  buy: o => s.buy(o).catch(e => { if (code(e) !== 1 && !e?.userCancelled) funnel('fail', code(e)); throw e; }),
+  offer: p => s.offer(p).then(o => { if (!o) funnel('nooffer'); return o; }, e => { funnel('nooffer', code(e)); throw e; }),
+});
