@@ -1,5 +1,5 @@
 """Springs, easings and the beat grid (MOTION-SYSTEM.md 1, P11)."""
-import math
+import math, re
 from .tokens import FPS, S_BOUNCE
 
 
@@ -43,8 +43,8 @@ def gravity(t): t = clamp01(t); return 1 - (1 - t) ** 2
 
 
 def read_time(text):
-    """s at rest and full opacity: max(0.8, 0.3 + 0.25 * words); a number group ("2,485") is one word"""
-    return max(0.8, 0.3 + 0.25 * len(str(text).split()))
+    """s at rest and full opacity: max(0.8, 0.3 + 0.25 * words); a number group ("2,485", a "3 OF 5" counter) is one word"""
+    return max(0.8, 0.3 + 0.25 * len(re.sub(r'\b\d+ OF \d+\b', '#', str(text)).split()))
 
 
 def beat_s(bpm): return 60.0 / bpm

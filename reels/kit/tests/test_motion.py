@@ -49,3 +49,4 @@ def test_beat_frames():
 
 def test_read_time():
     assert read_time('Bank.') == 0.8 and read_time('2,485 of 2,546: no pot') == pytest.approx(1.55)
+    assert read_time("5 OF 5 That's a runout.") == pytest.approx(1.3)                        # a slab counter is one group
