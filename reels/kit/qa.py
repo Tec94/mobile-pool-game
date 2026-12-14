@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN, AIM_HOVER)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, WORD_PAD, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -748,6 +748,22 @@ def c30(c):
     return ('FAIL' if bad else 'PASS'), '; '.join(bad) or 'cover per the brand kit'
 
 
+def c31(c):
+    """3.4 first payoff per series: runout first pot, quiz answer pot, tip first strike and fix (last shot) pot"""
+    tl, t, lim = c.tl, c.template, FIRST_PAYOFF.get(c.template)
+    if lim is None: return 'PASS', f'no first-payoff row for {t}'
+    pots = tl.pots(); s = lambda f: f / FPS
+    if t == 'quiz':
+        k = next((j for j, sh in enumerate(tl.shots) if sh.d.get('answer')), 0); P = [f for f, kk, e in pots if kk == k]
+        got = [('answer pot', s(P[0]) if P else None, lim)]
+    elif t == 'tip':
+        P = [f for f, kk, e in pots if kk == len(tl.shots) - 1]
+        got = [('first strike', s(tl.frame('strike', 0)), lim[0]), ('fix pot', s(P[0]) if P else None, lim[1])]
+    else: got = [('first pot', s(min(f for f, _, _ in pots)) if pots else None, lim)]
+    bad = [f'{n} {"missing" if v is None else f"{v:.2f} s"} > {m} s' for n, v, m in got if v is None or v > m + 1e-6]
+    return ('FAIL' if bad else 'PASS'), '; '.join(bad) or ', '.join(f'{n} {v:.2f} s <= {m} s' for n, v, m in got)
+
+
 CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', False, c3), (4, 'A/V sync, sound', False, c4),
           (5, 'A/V sync, picture', False, c5), (6, 'Pots on beats', True, c6), (7, 'Beat grid', False, c7), (8, 'VO over music', False, c8),
           (9, 'Sound in words', False, c9), (10, 'VO edges and pace', True, c10), (11, 'No stub VO', False, c11), (12, 'Close', False, c12),
@@ -755,7 +771,8 @@ CHECKS = [(1, 'Format', False, c1), (2, 'Length', True, c2), (3, 'Loudness', Fal
           (17, 'Duplicate frame in motion', False, c17), (18, 'Capture judder', False, c18), (19, 'Ball jump across cuts', True, c19),
           (20, 'Cut causes', True, c20), (21, 'Camera', True, c21), (22, 'Safe zones', True, c22), (23, 'Type and read time', True, c23),
           (24, 'Mask slivers', False, c24), (25, 'App UI leaks', True, c25), (26, 'Slab motion', True, c26), (27, 'End card', False, c27),
-          (28, 'Flashing', False, c28), (29, 'Black or blank', False, c29), (30, 'Cover', False, c30)]
+          (28, 'Flashing', False, c28), (29, 'Black or blank', False, c29), (30, 'Cover', False, c30),
+          (31, 'First payoff', True, c31)]
 
 
 def run(reel, od=None, final=False, only=None):

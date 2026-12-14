@@ -280,6 +280,14 @@ def test_23_count_swap_reads_with_the_trap_face(tmp_path):
     assert 'up 72 f < ' in fails(Q.c23, Q.Ctx(reel('Pro aim: 0 of 500 lines go in')))   # 12 words: 3.3 s
 
 
+def test_31_quiz_answer_pot_by_6_5_s(tmp_path):
+    """3.4 CALL IT row: the answer pot by 6.5 s (Pilot 1 draft 1 potted on b12, 7.2 s, and passed 30/30)"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    reel = lambda **k: Reel(expand(dict(spec, params=dict(spec['params'], **k))), sp, w)
+    st, note = Q.c31(Q.Ctx(reel())); assert st == 'PASS' and 'answer pot 6.00 s' in note, note          # b10 at 100 BPM
+    assert 'answer pot 7.20 s > 6.5 s' in fails(Q.c31, Q.Ctx(reel(answer_beat=12, answer_cut=14)))
+
+
 def test_18_judder(tmp_path):
     p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110, skip=(44,))
     fails(Q.c18, types.SimpleNamespace(r=types.SimpleNamespace(takes={'j': Take(p)})))

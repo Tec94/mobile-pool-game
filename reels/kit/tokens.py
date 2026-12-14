@@ -81,6 +81,7 @@ RAMP_AT, RAMP_RATE = 8, 3
 RATE_LIMITS = (0.95, 1.05)
 # capture lag: picture lags the sidecar stamp (frames); `kit lag` writes measured values into the sidecar
 LAG = {'strike': 1, 'bb': 3, 'rail': 3, 'pocket': 3, 'off': 3, 'land': 3}
+FIRST_PAYOFF = {'runout': 1.6, 'quiz': 6.5, 'tip': (3.5, 12.0)}   # 3.4: s to the first pot / answer pot / (first strike, fix pot)
 SERIES_LEN = {'runout': (10, 18), 'quiz': (14, 20), 'tip': (16, 22)}
 END_SHARE = {'runout': 0.25, 'quiz': 0.15, 'tip': 0.13}
 BANNED = ['download', 'chinese masters', 'iphone', 'online', 'multiplayer']   # plus any price (qa: PRICE_RE)
