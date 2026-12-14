@@ -69,10 +69,10 @@ class Timeline:
         self.spec, self.takes = spec, takes
         m = spec.get('music') or {}
         self.bpm = m.get('bpm'); self.shots, self.cuts = [], []
+        self.ids = {d['id']: k for k, d in enumerate(spec['shots'])}     # a sync time may name an earlier shot
         for d in spec['shots']:
             if d['take'] not in takes: raise ValueError(f'shot {d["id"]}: unknown take {d["take"]}')
             self.shots.append(Shot(d, takes[d['take']], self))
-        self.ids = {s.id: k for k, s in enumerate(self.shots)}
         start = 0
         for k, s in enumerate(self.shots):
             c = s.d['cut']; f = math.ceil(self.frame(c['at'], k) - 1e-6)
@@ -97,6 +97,7 @@ class Timeline:
             return float(bf(float(body[1:]), self.bpm)) + off
         if body[0].isdigit(): return float(body) * FPS + off
         k = self._shot(pre, shot, x)
+        if isinstance(k, int) and k >= len(self.shots): raise ValueError(f'{x!r}: shot {pre or k} is not built yet (a sync time may name an earlier shot only)')
         s = self.shots[k] if isinstance(k, int) else k
         return s.reel(s.ev_f(body)) + off
 

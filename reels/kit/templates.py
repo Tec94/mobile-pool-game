@@ -129,7 +129,8 @@ def params_of(template):
 def expand(spec):
     """the full spec of a template spec: template(params) with every explicit top-level key on top (shots merged by id)"""
     t = spec.get('template')
-    if t not in TEMPLATES or 'params' not in spec: return spec
+    if t is not None and t not in TEMPLATES: raise ValueError(f'unknown template {t!r}: one of {sorted(TEMPLATES)}')
+    if t is None or 'params' not in spec: return spec
     p = params_of(t); p.update(spec['params']); out = dict(kit=1, stem=spec['stem'], template=t, **TEMPLATES[t](p, spec['stem']))
     for k, v in spec.items():
         if k == 'shots':

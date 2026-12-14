@@ -283,7 +283,7 @@ def master(y, out, vid=None, target=LUFS, tp_max=TP_MAX):
     """gain to -14 LUFS, alimiter (1 ms / 40 ms), AAC 192k (muxed with vid when given); lowers the ceiling until the final
     file's true peak passes. Returns (LUFS, dBTP, gain dB from the pre-master mix to the final file)."""
     tmp = out + '.mix.wav'; k = 0.5 / (np.abs(y).max() + 1e-9); write_wav(tmp, y * k)
-    g = target - measure(tmp)[0]; lim = 0.84
+    g = target - measure(tmp)[0]; lim = 0.84; I2 = TP = None
     for _ in range(20):                                         # a peaky mix (quiet bed, loud hits) needs ~9 dB of limiting and more rounds
         af = f'volume={g:.3f}dB,alimiter=limit={lim:.4f}:attack=1:release=40:level=false,aresample=48000'
         I, _ = measure(tmp, af)

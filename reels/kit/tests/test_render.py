@@ -49,3 +49,8 @@ def test_encode_error_leaves_no_file(tmp_path):
     p = tmp_path / 'x.mp4'
     with pytest.raises(ValueError): encode(r, str(p))
     assert not p.exists()
+
+
+def test_unknown_template_is_named():
+    import pytest
+    with pytest.raises(ValueError, match="unknown template 'quizz'"): expand({'kit': 1, 'stem': 'x', 'template': 'quizz', 'params': {}})

@@ -119,7 +119,9 @@ def main(argv=None):
     p = sp.add_parser('beats'); p.add_argument('music'); p.set_defaults(fn=cmd_beats)
     p = sp.add_parser('lag'); p.add_argument('take', help='take path without extension'); p.set_defaults(fn=cmd_lag)
     p = sp.add_parser('check-take'); p.add_argument('take'); p.set_defaults(fn=cmd_check_take)
-    a = ap.parse_args(argv); a.fn(a)
+    a = ap.parse_args(argv)
+    try: a.fn(a)
+    except (FileNotFoundError, ValueError) as e: sys.exit(f'kit {a.cmd}: {e}')
 
 
 if __name__ == '__main__':

@@ -14,6 +14,7 @@ class Take:
     def __init__(self, path, name=None):
         self.path, self.name = path, name or os.path.basename(path)
         self.mp4, self.js = path + '.mp4', path + '.json'
+        if not os.path.exists(self.js): raise FileNotFoundError(f'no take sidecar at {self.js}: capture the take first (reels/tools/capture.mjs)')
         self.side = json.load(open(self.js))
         a, k, b = parse_mapping(self.side['mapping']['note'])
         self.sc = self.side['mapping'].get('view', {}).get('sc', 1)

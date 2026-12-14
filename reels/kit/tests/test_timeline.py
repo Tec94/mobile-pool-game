@@ -83,3 +83,13 @@ def test_points(take_dir):
     assert tl.pt({'ev': 'bb:0', 'off': [5, 0]}) == pytest.approx((tk.m2w(1.0, 0.33)[0] + 5, tk.m2w(1.0, 0.33)[1]))
     assert len(tl.pts({'path': 0, 'every': 5})) == 13                                      # 61 samples
     with pytest.raises(ValueError): tl.pt({'ball': 1, 'take': 't1'})                    # potted: not on the table
+
+
+def test_sync_on_another_shot(take_dir):
+    """a sync time may name an earlier shot; a later one is a clear error, not an AttributeError (A10)"""
+    tl = tl_of(take_dir, [shot('s1', 't1', ['pocket:1', 'b4'], {'type': 'beat', 'at': 'b8'}),
+                          shot('s2', 't2', ['pocket:1', 's1.pocket:1+64f'], {'type': 'end', 'at': 'b12'})])
+    assert tl.frame('s2.pocket:1') == pytest.approx(bf(4, BPM) + 64)
+    with pytest.raises(ValueError, match='earlier shot'):
+        tl_of(take_dir, [shot('s1', 't1', ['pocket:1', 's2.pocket:1'], {'type': 'beat', 'at': 'b8'}),
+                         shot('s2', 't2', ['pocket:1', 'b10'], {'type': 'end', 'at': 'b12'})])
