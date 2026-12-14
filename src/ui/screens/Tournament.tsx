@@ -232,20 +232,6 @@ function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next:
   );
 }
 
-// The Home tile's picture: the bracket as lines, the player's path cream. size = players, w x h the box.
-export function MiniBracket({ run, w, h }: { run: Run; w: number; h: number }) {
-  const R = rounds(run.opts.size), colW = w / (R + 0.7), unit = h / (run.opts.size / 2), mid = (r: number, k: number) => (k + 0.5) * (1 << r) * unit;
-  const parts = [], ink = (on: boolean) => ({ backgroundColor: on ? CREAM[0] : '#16191A59' }), me = (i: number | null) => i !== null && !!run.field[i].human;
-  for (let r = 0; r < R; r++) for (let k = 0; k < run.opts.size >> (r + 1); k++) { // a match: its two entry lines, joined at the right
-    const m = matchOf(run.opts.size, r, k), y = mid(r, k), s = (unit * (1 << r)) / 4, ends = sides(run, m);
-    ends.forEach((i, e) => parts.push(<View key={`${m}${e}`} style={[styles.abs, ink(me(i)), { left: r * colW, top: y + (e ? s : -s) - 1.5, width: colW, height: 3 }]} />));
-    parts.push(<View key={`v${m}`} style={[styles.abs, ink(me(won(run, m))), { left: (r + 1) * colW - 1.5, top: y - s - 1.5, width: 3, height: 2 * s + 3 }]} />);
-  }
-  const champ = run.state === 'champion', y = h / 2;
-  parts.push(<View key="out" style={[styles.abs, ink(champ), { left: R * colW, top: y - 1.5, width: colW * 0.3, height: 3 }]} />);
-  return <View style={{ width: w, height: h }}>{parts}<View style={[styles.abs, { left: R * colW + colW * 0.3, top: y - 10 }]}><Trophy medal={medalOf(run)} size={20} /></View></View>;
-}
-
 const styles = StyleSheet.create({
   mid: { flexGrow: 1, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
