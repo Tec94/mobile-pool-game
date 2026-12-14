@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { canSitOut, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -72,6 +72,30 @@ test('stages go in order inside a chapter; a sat-out stage counts as passed', ()
   assert.strictEqual(stageOpen({ ...one, out: ['garage-2'] }, 0, 2), true, 'stage 2 sat out: stage 3 opens');
   assert.strictEqual(stageOpen({ ...NONE, stars: { 'garage-1': 1, 'garage-3': 7 } }, 0, 3), false, 'a gap before it keeps a stage shut');
   assert.deepStrictEqual([next(NONE), next(one), next({ ...one, out: ['garage-2'] })], [{ c: 0, n: 0 }, { c: 0, n: 1 }, { c: 0, n: 2 }], 'the next stage: the first one open and not passed');
+});
+
+test('a stage can be sat out after the sit-out count of failed tries, never a boss, never one passed', () => {
+  const at = f => ({ ...NONE, stars: { 'garage-1': 1 }, fails: { 'garage-2': f } }), { fails } = CAREER.sitOut;
+  assert.deepStrictEqual([canSitOut(at(fails - 1), 'garage-2'), canSitOut(at(fails), 'garage-2'), canSitOut(at(fails + 4), 'garage-2')], [false, true, true], `at ${fails} fails, not one fewer`);
+  assert.strictEqual(canSitOut({ ...at(fails), out: ['garage-2'] }, 'garage-2'), false, 'sat out already');
+  assert.strictEqual(canSitOut({ ...at(fails), stars: { 'garage-1': 1, 'garage-2': 1 } }, 'garage-2'), false, 'passed: nothing to sit out');
+  const boss = CAREER.chapters[0].stages.findIndex(s => s.type === 'boss'), id = idOf(0, boss);
+  assert.ok(boss >= 0 && CAREER.sitOut.boss === false, 'the generated rule: no boss is sat out');
+  assert.strictEqual(canSitOut({ ...NONE, stars: Object.fromEntries(Array.from({ length: boss }, (_, n) => [idOf(0, n), 1])), fails: { [id]: fails + 9 } }, id), false, 'a boss: never, open or not');
+  assert.strictEqual(canSitOut({ ...NONE, fails: { 'garage-2': fails } }, 'garage-2'), false, 'a stage not open yet');
+  assert.strictEqual(canSitOut({ ...NONE, fails: { 'attic-1': fails } }, 'attic-1'), false, 'a stage of a later app');
+});
+
+test('sitting out opens the next stage with no star; a later real pass takes it off and pays the first clear once', () => {
+  const k = { ...NONE, stars: { 'garage-1': 1 }, fails: { 'garage-2': CAREER.sitOut.fails } }, out = satOut(k, 'garage-2');
+  assert.deepStrictEqual([out.out, out.stars, out.fails], [['garage-2'], { 'garage-1': 1 }, k.fails], 'on the out list, no star bit, the fails as they were');
+  assert.deepStrictEqual([stageOpen(out, 0, 2), next(out)], [true, { c: 0, n: 2 }], 'the next stage opens');
+  assert.deepStrictEqual([chapterStars(out, 0), gateStars(out, 1)], [1, 1], 'a sat-out stage adds no star to the chapter or to the next gate');
+  assert.strictEqual(satOut(NONE, 'garage-2'), NONE, 'a stage that cannot be sat out: the Career as it was');
+  assert.strictEqual(satOut(out, 'garage-2'), out, 'sat out once only');
+  const a = tried(out, 'garage-2', 1, PAY), b = tried(a.career, 'garage-2', 1, PAY);
+  assert.deepStrictEqual([a.career.out, a.first, a.drops.slice(1)], [[], true, first('garage-2')], 'the real pass: off the list, and the first clear');
+  assert.deepStrictEqual([b.first, b.drops], [false, []], 'never twice');
 });
 
 test('a chapter opens at its gate, on the stars of the chapters before it', () => {
