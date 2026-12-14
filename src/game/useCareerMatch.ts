@@ -7,6 +7,7 @@
 import { useRef } from 'react';
 import { earner, payLines, sheetOf, stageResult } from '../career/progress';
 import { bankOf, breakOf, type Memo } from '../career/sheet';
+import type { Wits } from '../career/boss';
 import type { Stage } from '../career/stages';
 import type { Ball } from '../physics/engine';
 import type { careerDone } from '../progress';
@@ -24,8 +25,9 @@ type Paid = ReturnType<typeof careerDone>;
 // (progress.ts careerDone: the stars it earned, its pay, the cue played: a run plays none), home() from the result.
 export interface CareerMatch { stage: Stage; spot: number; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void }
 // The table as Game holds it when a match ends: the balls after the last shot, the rules before its ruling goes on, the
-// last shot's record (a boss's dare), the ledger with that shot noted, the cue in play, and the sheet's memo (a last pocket).
-type Seen = () => { B: Ball[]; ids: number[]; rules: State; rec: Rec | null; ledger: Ledger; cue: CueId; memo: Memo };
+// last shot's record (a boss's dare), the ledger with that shot noted, the cue in play, the sheet's memo (a last pocket),
+// and a boss's Wits (Kit's and Mara's dares).
+type Seen = () => { B: Ball[]; ids: number[]; rules: State; rec: Rec | null; ledger: Ledger; cue: CueId; memo: Memo; boss: Wits | null };
 
 export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | undefined, seen: Seen) {
   const end = useRef<{ bits: number; paid: Paid } | null>(null), kept = useRef(!!c?.live); // the try that just ended, for the results; kept = the match in play is in the stash, as of its last strike
@@ -40,8 +42,8 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   };
   // The player breaks every new match, or the spot's breaker; the opponent plays at the stage's rating, and the pay is at
   // that rating and the stage's race at every spot (career.pay). Only a stage with spots, a sheet of its own (a cue on
-  // loan) or a boss plays one: a boss's bent bank8 plays with the bank option on, and the sheet darkens the cushions for
-  // the side not bound.
+  // loan, a clock) or a boss plays one: a boss's bent bank8 plays with the bank option on, and the sheet darkens the
+  // cushions for the side not bound; a clock binds the player (GameScreen.tsx useAimClock).
   const tour: TourMatch = {
     level: st.rating, style: foe.style, name: foe.name, round: `Stage ${st.n + 1}`, game, race, callAll, bank: bankOf(sheet), breaker: breakOf(sheet, 0), sheet, mood: foe.mood, boss, live: c.live, save: l => { kept.current = c.save(l); },
     next: null, stakes: 1, prize: () => null, done: (_won, score, pay, cue) => finish(score, pay, cue), // the score says who won

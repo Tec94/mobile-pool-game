@@ -1,6 +1,6 @@
 // The match HUD (screens spec: player plates, the 9-ball strip, the banner) and the results card. What they show comes
 // from src/ui/hud.ts; this file only draws it.
-import { type ReactNode, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
@@ -10,12 +10,13 @@ import type { State } from '../rules/rules';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint } from '../theme';
 import { banner, clockText, fresh, type Plate, plates, strip } from './hud';
-import { BallArt, num, Slab, Txt, TYPE } from './slab';
+import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
 import { NICK } from '../tournament/bracket';
 import { Glyph } from './Glyph';
-import { FADE, POP } from './motion';
+import { BEAT, BEAT_CALM, FADE, POP } from './motion';
+import type { Clock, ClockDef } from '../career/clock';
 import { levelOf } from '../progress/profile';
 import { useFrame } from './shell';
 import { DropTile, type TileDrop } from './loot/DropTile';
@@ -26,6 +27,7 @@ import { results, SKIP_GUARD } from './loot/timeline';
 
 const RED = BALLS[2]; // fouls reuse the three-ball red (Quiet Slate)
 const LINE = C.chalk + '66'; // chalk hairline at 40%: 3:1 on the ground
+export const CLOCK_W = 44; // the clock against the AI's slot: a 40 pt chip and a gap
 const TOP = 4, PLATE = 44, STRIP = 24, STRIP_PIP = 18, LIP = 3, FRAME = 30, KEY = 56, NAME = 144; // KEY = the width of the pause button (Btn minWidth); NAME = the widest plate in landscape: a 14 letter name and its padding
 // Screen units the HUD takes above the table: the plates, and in 9-ball the strip of balls under them.
 export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP : 0);
@@ -103,6 +105,31 @@ export function ShotClock({ clock, async }: { clock: { left: number } | null; as
     <View style={{ flexDirection: 'row' }}>
       <Slab paint={DARK} lip={LIP} radius={3} face={styles.frames}>
         <Txt numberOfLines={1} adjustsFontSizeToFit accessibilityLabel={c.label} style={[styles.framesText, c.red && { color: RED }]}>{c.text}</Txt>
+      </Slab>
+    </View>
+  );
+}
+
+// The clock against the AI (career/clock.ts), in the tools slot or the HUD row's spacer slot (GameScreen.tsx): the seconds left, red for the last 10, a bank of a
+// minute or more as minutes and seconds, and an extension as its seconds ("+30", faded once spent) under them; a press with one left adds it. It
+// polls the clock Game ticks and draws only when what it shows changes. The last 5 seconds beat once a second.
+// The player's colours and "You" over the seconds: in landscape it ends the row after the opponent's plate (a slot after the
+// pause key squeezes the banner at 667x375, QA #328 r2), so it must not read as the opponent's, nor its "+30" as a boss's pip.
+export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Clock | null>; def: ClockDef; calm: boolean; onExtend: () => void }) {
+  const [, tick] = useReducer((n: number) => n + 1, 0), shown = useRef('');
+  useEffect(() => { const id = setInterval(() => { const c = clock.current, k = c ? `${Math.ceil(c.left / 1000)} ${c.ext}` : ''; if (k !== shown.current) { shown.current = k; tick(); } }, 100); return () => clearInterval(id); }, []);
+  const c = clock.current;
+  if (!c) return null;
+  const s = Math.ceil(c.left / 1000), of = 'shot' in def ? def.extensions ?? 0 : 0, add = 'shot' in def && c.ext > 0 && !c.out, beat = s > 0 && s <= 5;
+  const label = `${'bank' in def ? 'Your aim bank' : 'Your clock'}: ${s} seconds${of ? `. ${c.ext} of ${of} ${of === 1 ? 'extension' : 'extensions'} left${add ? `. Tap for ${def.shot} seconds more` : ''}` : ''}`;
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      <Slab paint={CREAM} lip={LIP} radius={3} style={{ height: PLATE }} face={styles.clock} onPress={add ? onExtend : undefined} hitSlop={add ? SLOP : undefined} accessibilityRole={add ? 'button' : 'text'} accessibilityLabel={label}>
+        <Txt aria-hidden style={[styles.raceText, styles.you]}>You</Txt>
+        <Animated.View key={beat ? s : 'still'} style={[styles.clockIn, beat && (calm ? BEAT_CALM : BEAT)]}>
+          <Txt numberOfLines={1} style={[styles.framesText, styles.clockText, { color: s <= 10 ? RED : C.ink }]}>{s >= 60 ? `${Math.floor(s / 60)}:${`${s % 60}`.padStart(2, '0')}` : `${s}`}</Txt>
+        </Animated.View>
+        {of > 0 && <Txt aria-hidden numberOfLines={1} style={[styles.raceText, styles.you, !c.ext && { opacity: 0.3 }]}>{`+${(def as { shot: number }).shot}${of > 1 ? ` ×${c.ext}` : ''}`}</Txt>}
       </Slab>
     </View>
   );
@@ -330,6 +357,10 @@ const styles = StyleSheet.create({
   l2: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 14 }, // fixed height: the plate never grows
   l2Text: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, fontVariant: ['tabular-nums'] },
   frames: { width: FRAME, alignItems: 'center', justifyContent: 'center' },
+  clock: { width: CLOCK_W - 4, alignItems: 'center', justifyContent: 'center' }, // the clock against the AI: four characters (1:30), and a key
+  clockIn: { alignItems: 'center' },
+  clockText: { lineHeight: 19 }, // three lines in the plate's height: You, the seconds, the extension
+  you: { color: C.ink, fontSize: 8, lineHeight: 10 },
   framesText: { fontFamily: FONT.display, fontSize: 17, color: C.chalk, fontVariant: ['tabular-nums'] },
   raceText: { fontFamily: FONT.bold, fontSize: 9, lineHeight: 11, color: C.chalk, opacity: 0.7, fontVariant: ['tabular-nums'] },
   nine: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', gap: 4, height: STRIP_PIP },

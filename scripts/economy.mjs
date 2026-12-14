@@ -47,8 +47,8 @@ const cases = {
 // reworded rule stops here until the code follows it.
 const K = E.career, RUNS = K.tryPay.types, TYPES = ['match', 'weight', 'boss', ...RUNS];
 const rackMin = /match pay x minutes \/ (\d+)/.exec(K.tryPay.rule), bossRace = /a (\d+)-minute boss is a race to (\d+)/.exec(K.pay);
-const margin = /race to 1 with (\d+) or more of the opponent's balls left, a longer race by (\d+) racks or more/.exec(K.stars.meaning.match[2]);
-assert(rackMin, 'career.tryPay.rule names no minutes of a rack'); assert(bossRace, 'career.pay names no race of a long boss'); assert(margin, 'career.stars.meaning.match: the margin names no balls and racks');
+const margin = /race to 1 with (\d+) or more of the opponent's balls left, 9-ball race to 1 with the opponent potting (\d+) or fewer in the winning rack, a longer race by (\d+) racks or more/.exec(K.stars.meaning.match[2]);
+assert(rackMin, 'career.tryPay.rule names no minutes of a rack'); assert(bossRace, 'career.pay names no race of a long boss'); assert(margin, 'career.stars.meaning.match: the margin names no balls, 9-ball pots and racks');
 // A match, weight or boss stage is a race by its minutes (SPEC "Stage table": a stage of 7 minutes is a race to 1, a boss
 // of 13 minutes a race to 2): the racks that fit, at least one. The minutes of a rack are in the json only in words, in
 // career.tryPay.rule. The balance sim (sim.mjs raceOf) races a boss alone by its minutes and plays every other match as
@@ -66,7 +66,7 @@ const drops = (o, at) => Object.entries(o).flatMap(([k, v]) => {
 });
 const career = {
   star: F.diamonds.careerStar, replayPay: K.replayPay, sitOut: { fails: K.sitOut.fails, boss: K.sitOut.boss }, freeTopRating: K.freeTopRating,
-  margin: { balls: +margin[1], racks: +margin[2] }, meaning: K.stars.meaning,
+  margin: { balls: +margin[1], nine: +margin[2], racks: +margin[3] }, meaning: K.stars.meaning,
   chapters: K.chapters.map((c, i) => {
     const at = `career chapter ${i + 1}`;
     assert.equal(c.chapter, i + 1, `${at}: out of order`); assert.equal(c.stages.length, 10, `${at}: not ten stages`); assert.equal(!c.gate, !i, `${at}: only chapter 1 has no gate`);
@@ -141,13 +141,13 @@ export const CHALK = ${j({ cap: +chalk[1], coins: +chalk[2] })};
 export const RANK = ${j(rank)};
 // The Career (src/career). star: the diamonds of each new star; replayPay: the share of a try's pay on a cleared stage;
 // sitOut: after fails failed tries a stage can be sat out (boss: a boss too); freeTopRating: no stage of a free chapter is
-// rated over it; margin: a match's third star, the opponent's balls left in a race to 1, the racks ahead in a longer one;
+// rated over it; margin: a match's third star, the opponent's balls left in a race to 1 (nine: at most its pots, 9-ball), the racks ahead in a longer one;
 // meaning: the three star lines of each stage type. A chapter: gate = the stars that open it, reward = what its boss's
 // first clear adds. A stage: race = the racks to win (a match, weight or boss stage), tryPay = a solo, arcade or drill
 // try's pay, first = its first clear, reward = it carries the chapter reward.
 export type StageType = 'match' | 'solo' | 'arcade' | 'drill' | 'weight' | 'boss';
 export type CareerStage = { type: StageType; rating: number; minutes: number; race?: number; tryPay?: Record<'pass' | 'fail', { xp: number; coins: number }>; first: Drop[]; reward?: true };
-export const CAREER: { star: number; replayPay: number; sitOut: { fails: number; boss: boolean }; freeTopRating: number; margin: { balls: number; racks: number }; meaning: Record<StageType, string[]>;
+export const CAREER: { star: number; replayPay: number; sitOut: { fails: number; boss: boolean }; freeTopRating: number; margin: { balls: number; nine: number; racks: number }; meaning: Record<StageType, string[]>;
   chapters: { id: string; name: string; free: boolean; gate: number; reward: Drop[]; stages: CareerStage[] }[] } = {
   star: ${career.star}, replayPay: ${career.replayPay}, sitOut: ${j(career.sitOut)}, freeTopRating: ${career.freeTopRating}, margin: ${j(career.margin)},
   meaning: ${j(career.meaning)},

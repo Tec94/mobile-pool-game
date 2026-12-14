@@ -46,6 +46,9 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
 // the title and an optional fact (progress), then coins and diamonds. Fresh Chalk's charges are on Setup, where they are spent.
 export function Strip({ title, back, settings, extra }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode }) {
   const { land, side } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
+  // the level beside the wallet, or, in web portrait, where the site chip takes its room, on the row under it, so
+  // 4-digit coins never cut "Level" (#390)
+  const one = land || Platform.OS !== 'web', lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
   const xp = <>
     {/* landscape: 130 pt, less where the row is short (the web's site chip beside the tabs), so the bar gives way before the level and the XP are cut */}
     <Hatch share={need ? into / need : 1} style={[{ flex: 1 }, land && { maxWidth: 130 }]} />
@@ -63,8 +66,7 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
         </> : <>
           {/* the web game (runout.win/play) is a page of the site: its way back there */}
           {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><View style={styles.mark}><Glyph id="back" size={14} color={C.chalk} /></View><Txt style={styles.chipNum}>{land ? 'runout.win' : 'Site'}</Txt></Chip>}
-          <BallArt n={level} size={30} label={level} />
-          <Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt>
+          {one && lv}
           {land && xp}
         </>}
         {/* pushed right by its margin, not a spacer, which would cost the title a second 10 pt gap */}
@@ -73,7 +75,7 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
         <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.mark}><Mark id="diamond" size={14} /></View><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
-      {!land && !back && <View style={styles.row}>{xp}</View>}
+      {!land && !back && <View style={styles.row}>{!one && lv}{xp}</View>}
     </View>
   );
 }

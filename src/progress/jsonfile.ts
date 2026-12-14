@@ -25,7 +25,11 @@ export function jsonFiles(file: (name: string) => FileLike, warn = (_: string, _
       if (mark) stale();
       try {
         file(`${base}.new.json`).writeSync(JSON.stringify(o));
-        if (good(`${base}.json`, Array.isArray(o))) file(`${base}.json`).moveSync(file(`${base}.bak.json`), { overwrite: true });
+        const main = file(`${base}.json`);
+        if (good(`${base}.json`, Array.isArray(o))) main.moveSync(file(`${base}.bak.json`), { overwrite: true });
+        // A damaged main file (Start again, or any save once the backup loaded) is kept for recovery by hand or by support;
+        // loadJson never reads it.
+        else if (main.exists) main.moveSync(file(`${base}.damaged.json`), { overwrite: true });
         file(`${base}.new.json`).moveSync(file(`${base}.json`), { overwrite: true });
         return true;
       } catch (e) {

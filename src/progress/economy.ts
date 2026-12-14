@@ -60,16 +60,16 @@ export const CHALK = {"cap":7,"coins":100};
 export const RANK = {"start":1,"min":1,"max":6,"net":3,"under":1,"cut":0.7};
 // The Career (src/career). star: the diamonds of each new star; replayPay: the share of a try's pay on a cleared stage;
 // sitOut: after fails failed tries a stage can be sat out (boss: a boss too); freeTopRating: no stage of a free chapter is
-// rated over it; margin: a match's third star, the opponent's balls left in a race to 1, the racks ahead in a longer one;
+// rated over it; margin: a match's third star, the opponent's balls left in a race to 1 (nine: at most its pots, 9-ball), the racks ahead in a longer one;
 // meaning: the three star lines of each stage type. A chapter: gate = the stars that open it, reward = what its boss's
 // first clear adds. A stage: race = the racks to win (a match, weight or boss stage), tryPay = a solo, arcade or drill
 // try's pay, first = its first clear, reward = it carries the chapter reward.
 export type StageType = 'match' | 'solo' | 'arcade' | 'drill' | 'weight' | 'boss';
 export type CareerStage = { type: StageType; rating: number; minutes: number; race?: number; tryPay?: Record<'pass' | 'fail', { xp: number; coins: number }>; first: Drop[]; reward?: true };
-export const CAREER: { star: number; replayPay: number; sitOut: { fails: number; boss: boolean }; freeTopRating: number; margin: { balls: number; racks: number }; meaning: Record<StageType, string[]>;
+export const CAREER: { star: number; replayPay: number; sitOut: { fails: number; boss: boolean }; freeTopRating: number; margin: { balls: number; nine: number; racks: number }; meaning: Record<StageType, string[]>;
   chapters: { id: string; name: string; free: boolean; gate: number; reward: Drop[]; stages: CareerStage[] }[] } = {
-  star: 1, replayPay: 0.5, sitOut: {"fails":3,"boss":false}, freeTopRating: 2, margin: {"balls":3,"racks":2},
-  meaning: {"match":["win","win and the stage's themed goal","win by the margin: 8-ball race to 1 with 3 or more of the opponent's balls left, a longer race by 2 racks or more"],"weight":["win with the full spot","win with half the spot","win even"],"solo":["the pass score: most players within three tries","a good score","an expert score"],"drill":["3 of 5","4 of 5","5 of 5, or all on the first try"],"arcade":["the target score","the target with a life left","a higher score with no life lost"],"boss":["win","win and meet the boss's dare","win without losing a rack (race to 1: without a foul)"]},
+  star: 1, replayPay: 0.5, sitOut: {"fails":3,"boss":false}, freeTopRating: 2, margin: {"balls":3,"nine":3,"racks":2},
+  meaning: {"match":["win","win and the stage's themed goal","win by the margin: 8-ball race to 1 with 3 or more of the opponent's balls left, 9-ball race to 1 with the opponent potting 3 or fewer in the winning rack, a longer race by 2 racks or more"],"weight":["win with the full spot","win with half the spot","win even"],"solo":["the pass score: most players within three tries","a good score","an expert score"],"drill":["3 of 5","4 of 5","5 of 5, or all on the first try"],"arcade":["the target score","the target with a life left","a higher score with no life lost"],"boss":["win","win and meet the boss's dare","win without losing a rack (race to 1: without a foul)"]},
   chapters: [
     { id: "garage", name: "Garage", free: true, gate: 0, reward: [{"kind":"piece","id":"banker","n":15,"rarity":1},{"kind":"wild","rarity":2,"n":3},{"kind":"diamonds","n":20}], stages: [
       {"type":"match","rating":0.6,"minutes":7,"race":1,"first":[{"kind":"coins","n":100},{"kind":"piece","id":"house","n":6,"rarity":0}]},

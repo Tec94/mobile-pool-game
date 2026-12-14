@@ -1,12 +1,15 @@
 // Run: npm test   (boss hooks, src/career/boss.ts: SPEC "Boss sheets")
 import assert from 'node:assert';
 import test from 'node:test';
-import { aimSd, tipSd } from '../ai/aim.ts';
+import { aimSd, HOUSE, tipSd } from '../ai/aim.ts';
 import { aiParams } from '../ai/shot-ai.ts';
 import { styled } from '../ai/styles.ts';
-import { CUE } from '../physics/engine.ts';
-import { judge, newGame, newRec } from '../rules/rules.ts';
-import { token, winNote } from './boss.ts';
+import { think } from '../ai/turn.ts';
+import { stateHash } from '../online/replay.ts';
+import { breakSpot, CUE, rack, step, strike } from '../physics/engine.ts';
+import { hooked, judge, newGame, newRec, record } from '../rules/rules.ts';
+import { hookedBlind, kept, nextRack, sharp, struck, takesBack, thinkAt, token, tookBack, winNote, witsOf } from './boss.ts';
+import { stageResult } from './progress.ts';
 import { fresh, plain, ruled } from './sheet.ts';
 import { sheetOf } from './progress.ts';
 import { stage } from './stages.ts';
@@ -35,6 +38,110 @@ test('Rafe potting the 8 straight: the player\'s winning card names him, not a l
   assert.ok(note.length <= 60, 'one short line');
   const mine = judge({ ...s0, call: 2 }, rec(8, [[8, 2]]));
   assert.strictEqual(winNote(mine, 'Rafe'), mine.note, 'the player\'s own 8: the rules\' note');
+});
+
+// Kit and Mara (#328). Tables in metres, ids [0, 9, 10, 8]: the AI (side 1) has stripes and plays at Kit's rating.
+const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
+const rec = (first, pots = []) => ({ ...newRec(), first, pots: pots.map(([id, pocket]) => ({ id, pocket })), railAfter: true, crossed: true });
+const lay = xy => xy.map(([x, y]) => mk(x, y));
+const hers = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', turn: 1, solids: 0, hand: false, balls: [9, 10, 8], ...more });
+const LONG = [[1.32, 0.11], [1.96, 0.41], [0.8, 0.89], [0.6, 0.26]], EASY = [[1.6, 0.3], [1.9, 0.15], [0.3, 1.0], [1.0, 0.9]], ids4 = [0, 9, 10, 8];
+const kitThink = (xy, s, seed, dial) => { const st = stage('bar-10'); return think(lay(xy), ids4, s, st.rating, seed, 0, st.play.foe.style, Infinity, dial); };
+
+test('Kit\'s overdrive: a speed factor on her strike, on the break and on a shot planned at full power, and on no other', () => {
+  const kit = stage('bar-10').play.boss, f = kit.dial.over, [bx, by] = breakSpot(), R = rack(8), brk = [[bx - 1e-3, by], ...R.map(([, x, y]) => [x, y])], ids = [0, ...R.map(([id]) => id)];
+  assert.ok(f > 1, 'past full power');
+  for (const seed of [1, 2, 3]) {
+    const on = think(lay(brk), ids, newGame(8, 1, false), 3.2, seed, 0, 'gun', Infinity, kit.dial), off = think(lay(brk), ids, newGame(8, 1, false), 3.2, seed, 0, 'gun', Infinity, {});
+    assert.deepStrictEqual([on.over, off.over, on.shot.speed / off.shot.speed], [true, undefined, f], `the break, seed ${seed}`);
+    const hard = kitThink(LONG, hers(), seed, kit.dial), plain = kitThink(LONG, hers(), seed, {}), easy = kitThink(EASY, hers(), seed, kit.dial);
+    assert.deepStrictEqual([hard.over, plain.over, hard.shot.ang, Math.abs(hard.shot.speed / plain.shot.speed - f) < 1e-12], [true, undefined, plain.shot.ang, true], `a long pot that wants full power, seed ${seed}: the same shot, harder`);
+    assert.deepStrictEqual([easy.over, easy.shot.speed < HOUSE.maxSpeed], [undefined, true], `an easy pot, seed ${seed}: as she plans it`);
+  }
+});
+
+test('Kit\'s blind shot: after an overdrive her next think plays at her rating less the offset, and only that one', () => {
+  const kit = stage('bar-10').play.boss, r = stage('bar-10').rating, at = r + kit.off, near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} vs ${b}`);
+  assert.ok(kit.blind >= 1.5 && kit.blind <= 2.5 && kit.off < 0 && kit.off > -0.5, 'about two tiers lower, and a little under her rating');
+  let w = struck(sharp(), true); // her overdrive strike
+  near(thinkAt(kit, r, w), at - kit.blind, 'the think after it: blind');
+  near(thinkAt(kit, r, w), at - kit.blind, 'asked again for the same table (a pause, a relaunch): the same blind think');
+  w = struck(w, false); // the blind shot struck
+  near(thinkAt(kit, r, w), at, 'the think after the blind shot: her rating');
+  near(thinkAt(kit, r, struck(struck(sharp(), true), true)), at - kit.blind, 'a blind shot struck past full power: the next one is blind too');
+  assert.strictEqual(thinkAt(stage('garage-10').play.boss, r, struck(sharp(), true)), r, 'a boss with no blind offset never plays blind');
+});
+
+test('each token shows the boss\'s real state: Kit\'s lights from the rating her next think plays at, Mara\'s pip from her take-back left', () => {
+  const kit = stage('bar-10').play.boss, mara = stage('floor-10').play.boss, r = 3.2, miss = judge(hers(), rec(9)), on = hers();
+  for (const w of [sharp(), struck(sharp(), true), struck(struck(sharp(), true), false)]) {
+    const t = token(kit, 'direct', w);
+    assert.strictEqual(t.dim, thinkAt(kit, r, w) === thinkAt(kit, r, sharp()), 'lit exactly while her next think is blind');
+    assert.strictEqual(t.text, 'Blind');
+  }
+  for (const w of [sharp(), tookBack(sharp(), on)]) {
+    const t = token(mara, undefined, w, on);
+    assert.strictEqual(!t.dim, takesBack(mara, w, on, miss), 'the pip is full exactly while a miss would be taken back');
+    assert.strictEqual(t.text, t.dim ? '○' : '●');
+  }
+  const two = hers({ balls: [9, 8] }); // one stripe and the 8: two balls out
+  assert.deepStrictEqual([token(mara, undefined, sharp(), two).text, token(mara, undefined, sharp(), two).dim], ['Locked in', false], 'two balls out with the take-back: Locked in');
+  assert.strictEqual(token(mara, undefined, tookBack(sharp(), on), two).text, '○', 'spent: the empty pip');
+  for (const t of [token(kit, 'direct', sharp()), token(kit, 'direct', struck(sharp(), true)), token(mara, undefined, sharp(), two), token(mara, undefined, sharp(), on)]) assert.ok(t.label.length > 8 && t.text.length <= 12, t.label);
+});
+
+test('Kit\'s dare: the player leaves her hooked at the start of a blind turn, judged with hooked()', () => {
+  const s0 = { ...newGame(8, 0, false), phase: 'play', turn: 0, solids: 0, hand: false, balls: [1, 9, 8] };
+  // the 9, her ball, behind the 1 from the cue ball, the 8 off on its own: hooked; with the 1 moved away: not
+  const hook = lay([[0.5, 0.56], [0.8, 0.56], [1.4, 0.56], [2.0, 1.0]]), open = lay([[0.5, 0.56], [0.8, 0.2], [1.4, 0.56], [2.0, 1.0]]), id = [0, 1, 9, 8];
+  const miss = { ...s0, turn: 1 }; // the player's shot is ruled: Kit to shoot, no ball in hand
+  assert.ok(hooked(hook, id, miss) && !hooked(open, id, miss), 'the tables: hooked, then not');
+  const blind = struck(sharp(), true);
+  assert.strictEqual(hookedBlind(blind, s0, miss, hook, id).hooked, true, 'hooked at the start of her blind turn: the dare');
+  assert.strictEqual(hookedBlind(sharp(), s0, miss, hook, id).hooked, false, 'hooked, not blind: no dare');
+  assert.strictEqual(hookedBlind(blind, s0, miss, open, id).hooked, false, 'blind, not hooked: no dare');
+  assert.strictEqual(hookedBlind(blind, s0, { ...miss, hand: 'any' }, hook, id).hooked, false, 'ball in hand is no hook');
+  assert.strictEqual(hookedBlind(blind, { ...s0, turn: 1 }, miss, hook, id).hooked, false, 'her own turn going on is no start of a turn');
+  const won = st => stageResult(st.play, st.race, [2, 0], { B: [], ids: [], rules: { solids: 0, turn: 0 }, ledger: { fouls: 0 }, rec: null, boss: { ...sharp(), hooked: true } });
+  assert.strictEqual(won(stage('bar-10')), 7, 'won, the dare, no rack lost');
+  assert.strictEqual(stageResult(stage('bar-10').play, 2, [2, 0], { B: [], ids: [], rules: { solids: 0, turn: 0 }, ledger: { fouls: 0 }, rec: null, boss: nextRack({ ...sharp(), hooked: true }) }), 7, 'met in rack 1: still met after the rerack');
+  assert.strictEqual(stageResult(stage('bar-10').play, 2, [2, 1], { B: [], ids: [], rules: { solids: 0, turn: 0 }, ledger: { fouls: 0 }, rec: null, boss: sharp() }), 1, 'won, no dare, a rack lost');
+});
+
+test('Mara\'s take-back: only a miss with no foul that ends her turn, at most once a rack, and the table comes back exactly as it was at the strike', () => {
+  const mara = stage('floor-10').play.boss, on = hers(), pot = judge(on, rec(9, [[9, 2]])), miss = judge(on, rec(9)), foul = judge(on, rec(-1)), lost = judge(hers({ balls: [8], call: 2 }), rec(8, [[0, 2], [8, 2]]));
+  assert.deepStrictEqual([miss.turn, foul.foul, lost.winner, pot.turn], [0, true, 0, 1], 'the rulings: a miss, a foul, a rack lost, a pot that keeps her at the table');
+  assert.deepStrictEqual([miss, foul, lost].map(n => takesBack(mara, sharp(), on, n)), [true, false, false], 'a miss: taken back; a foul, a rack lost: not (#328: a miss that would end her turn)');
+  assert.strictEqual(takesBack(mara, sharp(), on, pot), false, 'a pot: her turn goes on');
+  assert.strictEqual(takesBack(mara, sharp(), on, miss, true), false, 'a safety she played: no miss, not taken back');
+  assert.deepStrictEqual([kept([], on).safety, kept([], on, true).safety], [false, true], 'the safety is kept with the strike');
+  assert.strictEqual(takesBack(mara, sharp(), hers({ balls: [8], call: 2 }), judge(hers({ balls: [8], call: 2 }), rec(8, [[8, 2]]))), false, 'the 8 down: she won');
+  assert.strictEqual(takesBack(mara, sharp(), { ...on, phase: 'break' }, miss), false, 'not on the break');
+  assert.strictEqual(takesBack(mara, sharp(), { ...on, turn: 0 }, judge({ ...on, turn: 0 }, rec(1))), false, 'not the player\'s miss');
+  const w = tookBack(sharp(), on);
+  assert.deepStrictEqual([w.spent, w.blind], [true, true], 'spent, and the replay thinks blind');
+  assert.ok(Math.abs(thinkAt(mara, 5.6, w) - (5.6 + mara.off - mara.blind)) < 1e-9 && mara.off < 0, 'the replay at a lower rating, under the one she plays at');
+  assert.strictEqual(takesBack(mara, w, on, miss), false, 'once a rack');
+  assert.strictEqual(takesBack(mara, nextRack(w), on, miss), true, 'a new rack: again');
+  assert.strictEqual(takesBack(stage('bar-10').play.boss, sharp(), on, miss), false, 'Kit has no take-back');
+  // a real shot on the engine: the table as kept at the strike hashes as it was before the balls moved
+  const B = lay(LONG), s = hers({ call: 0 }), hash = stateHash(B, s), k = kept(B, s), r = newRec(), ev = [];
+  strike(B[0], { ang: 0.3, speed: 3, a: 0, b: 0 }); for (let i = 0; i < 60000 && (ev.length = 0, step(B, ev)); i++) record(r, ev, B, ids4);
+  assert.notStrictEqual(stateHash(B, s), hash, 'the balls moved');
+  assert.strictEqual(stateHash(k.B, k.rules), hash, 'the kept table: state hash equal');
+});
+
+test('Mara\'s dare: in every rack she spends the take-back before she is two balls out', () => {
+  const st = stage('floor-10'), out = (w, score = [2, 0]) => stageResult(st.play, st.race, score, { B: [], ids: [], rules: { solids: 0, turn: 0 }, ledger: { fouls: 0 }, rec: null, boss: w });
+  const early = tookBack(sharp(), hers()), late = tookBack(sharp(), hers({ balls: [9, 8] }));
+  assert.deepStrictEqual([early.early, late.early], [true, false], 'spent with two stripes left, and with one');
+  assert.strictEqual(out(early), 7, 'one rack, early: the dare');
+  assert.strictEqual(out(nextRack(early)), 5, 'rack 2 not spent yet when the match ended: no dare');
+  assert.strictEqual(out(tookBack(nextRack(early), hers())), 7, 'early in both racks');
+  assert.strictEqual(out(tookBack(nextRack(late), hers())), 5, 'late in rack 1: lost for the match');
+  assert.strictEqual(out(sharp()), 5, 'never spent');
+  assert.deepStrictEqual(witsOf(JSON.parse(JSON.stringify(late))), late, 'saved with the match');
+  assert.deepStrictEqual(witsOf({ blind: 'x' }), sharp(), 'a bad save: a new rack\'s state');
 });
 
 test('Juno, her rule alone: no token on the HUD, and her 8 in the wrong pocket names her on the player\'s winning card', () => {
