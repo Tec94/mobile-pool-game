@@ -10,9 +10,8 @@ import type { CaseId, Drop } from './loot.ts';
 import { type FeatId, FEATS, featCount, MAX_LEVEL, type Profile } from './profile.ts';
 import type { Stash } from './stash.ts';
 
-// What a faucet pays (drops) and the marks that move with it, saved in the same stash write (progress.ts award, give);
-// why = what paid it, for its line on the card (gotLines); parts = its lines when it has more than one source.
-export type Income = { drops: Drop[]; mark: Partial<Stash>; why?: string; parts?: Income[] };
+// What a faucet pays (drops) and the marks that move with it, saved in the same stash write (progress.ts award, give).
+export type Income = { drops: Drop[]; mark: Partial<Stash> };
 export const NONE: Income = { drops: [], mark: {} };
 const diamonds = (n: number): Drop[] => (n > 0 ? [{ kind: 'diamonds', n }] : []);
 const held = (c: Partial<Record<CaseId, number>>, k = 1): Drop[] => Object.entries(c).flatMap(([id, n]) => (n! * k > 0 ? [{ kind: 'case' as const, case: id as CaseId, n: n! * k }] : []));
@@ -28,12 +27,12 @@ function passed(mark: number, before: number, now: number, every = 1) {
 // diamonds are paid back). The mark is in the stash, so a level a crash left owed pays at the next pay, never twice.
 // Laps past 50 are no levels.
 export function levelCases(s: Stash, from: number, to: number): Income {
-  const m = s.casesPaid < 0 ? Math.max(s.paid, from) : s.casesPaid, top = Math.min(to, MAX_LEVEL), drops: Drop[] = [], at: number[] = [];
+  const m = s.casesPaid < 0 ? Math.max(s.paid, from) : s.casesPaid, top = Math.min(to, MAX_LEVEL), drops: Drop[] = [];
   for (let l = m + 1; l <= top; l++) {
     const c = FAUCETS.levelCases.find(([n]) => l % n === 0);
-    if (c) { drops.push({ kind: 'case', case: c[1], n: 1 }); at.push(l); }
+    if (c) drops.push({ kind: 'case', case: c[1], n: 1 });
   }
-  return top > m ? { drops, mark: { casesPaid: top }, why: `Level${at.length > 1 ? 's' : ''} ${at.join(', ')}` } : NONE; // why: the levels that paid, not the top one
+  return top > m ? { drops, mark: { casesPaid: top } } : NONE;
 }
 // The first win of the day (faucets.coins and diamonds firstWinOfDay), on its own day mark (stash.lastDay, faucets.clock.rule):
 // a device day set back pays nothing until it passes the mark. It counts a win-day; every weekCard.days-th pays the week card.
@@ -51,43 +50,55 @@ export function firstWin(s: Stash, today: string): Income {
 export function dailyPay(s: Stash, day: string, today: string, first: boolean, best: number): Income {
   if (!first || day !== today || !due(s.dailyDay, today)) return NONE;
   const run = s.dailyDay === addDays(today, -1) ? s.dailyRun + 1 : 1, m = s.bestStreak < 0 ? best : s.bestStreak, every = FAUCETS.dailyStreak.every;
-  const n = Math.max(0, Math.floor(run / every) - Math.floor(m / every)), first1 = diamonds(FAUCETS.dailyFirst), more = diamonds(n * FAUCETS.dailyStreak.diamonds);
-  return { drops: [...first1, ...more], mark: { dailyDay: today, dailyRun: run, bestStreak: Math.max(m, run) }, why: 'Daily Table', parts: [{ drops: first1, mark: {}, why: 'Daily Table' }, { drops: more, mark: {}, why: `${run}-day streak` }] };
+  const n = Math.max(0, Math.floor(run / every) - Math.floor(m / every));
+  return { drops: [...diamonds(FAUCETS.dailyFirst), ...diamonds(n * FAUCETS.dailyStreak.diamonds)], mark: { dailyDay: today, dailyRun: run, bestStreak: Math.max(m, run) } };
 }
 // Scenario stars, all scenarios together, from before to now: every `every` stars its diamonds and cases.
 export function starsPay(s: Stash, before: number, now: number): Income {
   const r = passed(s.starsPaid, before, now, FAUCETS.stars.every);
-  return { drops: [...diamonds(r.n * FAUCETS.stars.diamonds), ...held(FAUCETS.stars.cases, r.n)], mark: { starsPaid: r.to }, why: `Every ${FAUCETS.stars.every} stars` };
+  return { drops: [...diamonds(r.n * FAUCETS.stars.diamonds), ...held(FAUCETS.stars.cases, r.n)], mark: { starsPaid: r.to } };
 }
 // Lessons passed, from before to now: each its diamonds, and a case at the counts listed.
 export function lessonsPay(s: Stash, before: number, now: number): Income {
   const r = passed(s.lessonsPaid, before, now), at = Object.entries(FAUCETS.lesson.cases).filter(([n]) => +n > r.from && +n <= now).map(([, c]) => c);
-  return { drops: [...diamonds(r.n * FAUCETS.lesson.each), ...at.map(c => ({ kind: 'case' as const, case: c, n: 1 }))], mark: { lessonsPaid: r.to }, why: 'Lessons' };
+  return { drops: [...diamonds(r.n * FAUCETS.lesson.each), ...at.map(c => ({ kind: 'case' as const, case: c, n: 1 }))], mark: { lessonsPaid: r.to } };
 }
 // The full feats of a profile (Tuningmaxxing's count from the stash's cue levels).
 export const fullFeats = (p: Pick<Profile, 'feats'>, s: Stash) => (Object.keys(FEATS) as FeatId[]).filter(id => featCount(p, id, s) >= FEATS[id].count).length;
 // Full feats (fullFeats), from before to now: each its diamonds.
 export function featsPay(s: Stash, before: number, now: number): Income {
   const r = passed(s.featsPaid, before, now);
-  return { drops: diamonds(r.n * FAUCETS.feat), mark: { featsPaid: r.to }, why: 'Feat' };
+  return { drops: diamonds(r.n * FAUCETS.feat), mark: { featsPaid: r.to } };
 }
 // A medal won in a cup (bracket.ts medalOf, 1 bronze to 3 gold): each medal above the cup's mark pays once, a higher one
 // the lower ones too, and the first gold its wild pieces. A cup not started marks at the profile's trophy (trophies).
 export function medalPay(s: Stash, trophies: number[], cup: number, won: number): Income {
   const m = s.medalsPaid[cup] < 0 ? trophies[cup] : s.medalsPaid[cup], [r, n] = FAUCETS.gold[cup].wild;
   if (won <= m) return NONE;
-  return { drops: [...diamonds(FAUCETS.medal.slice(m + 1, won + 1).reduce((a, b) => a + b, 0)), ...(won === 3 ? [{ kind: 'wild' as const, rarity: r, n }] : [])], mark: { medalsPaid: s.medalsPaid.map((x, i) => (i === cup ? won : x)) }, why: `${FAUCETS.gold[cup].cup} ${['bronze', 'silver', 'gold'][won - 1]}` };
+  return { drops: [...diamonds(FAUCETS.medal.slice(m + 1, won + 1).reduce((a, b) => a + b, 0)), ...(won === 3 ? [{ kind: 'wild' as const, rarity: r, n }] : [])], mark: { medalsPaid: s.medalsPaid.map((x, i) => (i === cup ? won : x)) } };
 }
 
-// The drops of a pay on one line of its card, each kind once, in words (career/progress.ts dropWords). '' = none.
-export function paidLine(drops: Drop[]) {
+// The drops of the pays that end a match, a lesson, a scenario or a Daily Table for their results' drops row (MatchHud
+// Results, the lesson and scenario card): one drop per kind of thing (summed), a new cue first, then the currencies, then
+// the things, the first `room` as tiles and the rest in words, so a pay with more kinds than the row has tiles loses none.
+// Currencies before cases: the biggest figures of a pay (+104 diamonds, +1,000 coins) are not left in small words, unless a
+// new cue and a level tile take two of the three tiles (then the coins go to words: a new cue is the bigger news).
+const RANK: Drop['kind'][] = ['cue', 'diamonds', 'coins', 'case', 'wild', 'piece', 'chalk', 'xp'];
+// Inside a kind the highest first: a Tour Case before the day's Soft Case, a Legendary piece before a Common one.
+const TIER: CaseId[] = ['soft', 'hard', 'tour'], tier = (d: Drop) => d.rarity ?? (d.case ? TIER.indexOf(d.case) : 0);
+// Results' tiles on one line, a level-up's own tile one of them: its pay column leaves 364 pt at 852 wide and at most 345
+// in portrait, and 4 tiles need 370 (352 below 800 wide); a second line pushes the buttons off a 393 pt landscape phone.
+export const ROW = 3;
+export function dropsRow(drops: Drop[], room: number) {
   const key = (d: Drop) => `${d.kind}:${d.case ?? d.id ?? d.rarity ?? ''}`, out = new Map<string, Drop>();
-  for (const d of drops) { const k = key(d), had = out.get(k); out.set(k, had ? { ...had, n: had.n + d.n } : d); }
-  return [...out.values()].map(d => dropWords(d, '+')).join(', ');
+  for (const d of drops) { const k = key(d), had = out.get(k); out.set(k, had ? { ...had, n: d.kind === 'cue' ? 1 : had.n + d.n } : d); } // a cue two pays name is one cue
+  const all = [...out.values()].sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind) || tier(b) - tier(a));
+  return { tiles: all.slice(0, room), rest: all.slice(room).map(d => dropWords(d, '+')).join(', ') };
 }
-// A line of the card: what paid, then its drops (paidLine). '' = none.
-export const line = (why: string, drops: Drop[]) => (drops.length ? `${why}: ${paidLine(drops)}` : '');
-// The lines of a pay's incomes, one per source.
-export const gotLines = (...ins: Income[]) => ins.flatMap(i => i.parts ?? [i]).map(i => line(i.why ?? '', i.drops)).filter(Boolean);
-// The first win's line (firstWin's drops): its pay, and the week card's case when it came.
-export const winLine = (drops: Drop[]) => [line('First win of the day', drops.filter(d => d.kind !== 'case')), line('Week card', drops.filter(d => d.kind === 'case'))].filter(Boolean).join(' · ');
+// A results card's row (MatchHud Results, the lesson and scenario card, the Career run's result): the pays' drops and,
+// for a level-up (g, a saved award's or careerDone's: none when not saved), its bonus coins with the coins and a slot
+// kept for its own level tile, so every screen counts the level the same way. up = that tile is due.
+export function resultsRow(drops: Drop[], g: { from: number; to: number; bonus: number } | null | undefined, room = ROW) {
+  const up = !!g && g.to > g.from;
+  return { ...dropsRow(up && g.bonus > 0 ? [...drops, { kind: 'coins', n: g.bonus }] : drops, room - +up), up };
+}
