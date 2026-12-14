@@ -134,8 +134,9 @@ const styles = StyleSheet.create({
   quickTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk, letterSpacing: -0.3 },
   quickTable: { position: 'absolute', top: 12, right: 12 },
   eye: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
-  // over Quick match's foot, not in it: a key in a key is no key to a screen reader (the slab's lip is 5 pt)
-  change: { position: 'absolute', left: 12, right: 12, bottom: 15, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  // over Quick match's foot, not in it: a key in a key is no key to a screen reader (the slab's lip is 5 pt). 44 pt tall,
+  // the chips in its middle where they were: the web takes no hitSlop
+  change: { position: 'absolute', left: 12, right: 12, bottom: 4, height: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
   tag: { backgroundColor: '#EEF2EA1A', borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6, flexShrink: 1 },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk },
   pass: { position: 'absolute', left: 12, top: 36, backgroundColor: CREAM[0] },
