@@ -65,7 +65,7 @@ class Ctx:
                     x0, y0, x1, y1 = int(max(0, q[0] - 80)), int(max(0, q[1] - 80)), int(min(W, q[0] + 80)), int(min(H, q[1] + 80))
                     if x1 > x0 and y1 > y0: rn += int((red[y0:y1, x0:x1] & ((xx[y0:y1, x0:x1] - q[0]) ** 2 + (yy[y0:y1, x0:x1] - q[1]) ** 2 < 6400)).sum())
                 if c[0] >= 1.08 and not cam.in_dive(f):
-                    x1_, y1_ = to_screen(c, (MASK_X, MASK_Y)); reg = (yy < y1_ - MASK_RAMP) | (xx > x1_ + MASK_RAMP)
+                    x1_, y1_ = to_screen(c, (MASK_X, MASK_Y)); reg = (yy < y1_ - MASK_RAMP - 2) | (xx > x1_ + MASK_RAMP + 2)   # 2 px for 4:2:0 chroma at the ramp edge
                     reg[SLAB[1] - 70:SLAB[3] + 20, SLAB[0] - 40:SLAB[2] + 40] = False   # a flipping slab is up to ~37 px wider in perspective
                     for bx in self.hook_boxes(f): reg[int(bx[1]) - 12:int(bx[3]) + 12, int(bx[0]) - 12:int(bx[2]) + 12] = False
                     sv = int((reg & (np.abs(a.astype(np.int16) - gnd).max(2) > 6)).sum())
