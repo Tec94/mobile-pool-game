@@ -1,0 +1,145 @@
+{
+ "kit": 1,
+ "stem": "runout-2",
+ "template": "runout",
+ "app_commit": "8e65d72",
+ "notes": "The Runout II (Pilot 2). Takes: reels/work/runout-2/takes (t1-t4: 32 ms clock, 16 ms pacer, hires, guide on, match mode). Chain: CHECKS.md. Music: kit beats (kit at 086ce87+) finds tips-bounce_4 stable: 111.984 BPM, drift 12.1 ms; in-point 13.384 s = a bar start on an onset, and every draft 1 pot beat (b2.5, b7, b11, b16) lands within 13 ms of a music onset. Set RUNOUT_MUSIC to the owned music folder. Draft 2: pots b2.5, b7, b11.5, b16 (QA 6 and 7 pass on the grid); stripe 11 on the table; new two-rails 2 and 8 (CHECKS.md). Merged kit (kit-r3 onset placer): kit beats gives 111.974 BPM, stable, drift 15.5 ms; in-point 10.186 s (a bar start, 14.5 ms from an onset); pot beats b2.5/7/11.5/16 within 14 ms of onsets; every 8th beat within 16 ms (the track fades from 26 s, so later in-points are out). Draft 3: in-point 10.72 s (kit beats with the loudest-hit bar pick: bar start 10.722, margin 20%), so the hero pot b16 and END b20 are bar starts. Tail ramps 6x/5x/6x (s1-s3) for aim holds 12/13/21 f; s2-s4 share one framing (s3 match, s4 beat cut on b13, no follow, no pull-out); new t4 stun; t2-t4 trimmed after rest (CHECKS.md); cover from s2 before the bank pot, hook on the Ground band. Draft 4: masks through the dive (kit), s3 ramp 4.5x from the pot frame (a ramp after the second rail cannot rest before the b13 cut), a 3% creep after the 8 from P + 10 f to END, cover 2 f before the bank pot (the 6's number is hidden).",
+ "params": {
+  "shots": [
+   {
+    "take": "t1",
+    "ball": 3,
+    "type": "draw",
+    "name": "Draw."
+   },
+   {
+    "take": "t2",
+    "ball": 6,
+    "type": "bank",
+    "name": "Bank.",
+    "cut_type": "match",
+    "frame": {
+     "pts": [
+      {
+       "ball": 0
+      },
+      {
+       "ball": 6
+      },
+      {
+       "pocket": 0
+      },
+      {
+       "ball": 0,
+       "take": "t2"
+      },
+      {
+       "ball": 2
+      },
+      {
+       "ball": 0,
+       "take": "t3"
+      },
+      {
+       "ball": 8
+      },
+      {
+       "pocket": 2
+      },
+      {
+       "ball": 0,
+       "take": "t4"
+      }
+     ],
+     "pad": 40,
+     "smin": 1.08
+    }
+   },
+   {
+    "take": "t3",
+    "ball": 2,
+    "type": "two_rails",
+    "name": "Two rails.",
+    "frame": {
+     "same": "s2"
+    },
+    "cut_type": "beat",
+    "cut": "b13"
+   },
+   {
+    "take": "t4",
+    "ball": 8,
+    "type": "stop",
+    "name": "That's a runout.",
+    "frame": {
+     "same": "s3"
+    }
+   }
+  ],
+  "pots": [
+   2.5,
+   7,
+   11.5,
+   16
+  ],
+  "deal": false,
+  "hook": [
+   "4 shots.",
+   "1 turn."
+  ],
+  "music": {
+   "file": "tips-bounce_4.mp3",
+   "bpm": 111.974,
+   "in": 10.72,
+   "beat_locked": true
+  },
+  "cover_hook": "4 shots. 1 turn."
+ },
+ "shots": [
+  {
+   "id": "s1",
+   "ramp": {
+    "from": "pocket:3+8f",
+    "rate": 6
+   }
+  },
+  {
+   "id": "s2",
+   "ramp": {
+    "from": "pocket:6+8f",
+    "rate": 5
+   }
+  },
+  {
+   "id": "s3",
+   "ramp": {
+    "from": "pocket:2",
+    "rate": 4.5
+   },
+   "trail": {
+    "ball": "0",
+    "from": "bb:0",
+    "to": "rest",
+    "fade": "hold"
+   }
+  },
+  {
+   "id": "s4",
+   "pull_out": null,
+   "creep": [
+    0.02,
+    {
+     "amount": 0.03,
+     "from": "pocket:8+10f",
+     "to": "b20"
+    }
+   ]
+  }
+ ],
+ "cover": {
+  "shot": "s2",
+  "at": "pocket:6-2f",
+  "hook": "4 shots. 1 turn.",
+  "hook_top": 1282
+ }
+}
