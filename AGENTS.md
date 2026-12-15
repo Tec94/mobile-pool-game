@@ -23,7 +23,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run `npm run typecheck && npm test && npm run frames` (CI runs `test:all`, which adds the calibration tier) before declaring any task done. There is no linter.
+Run `npm run typecheck && npm test && npm run frames` (CI also runs the calibration tier, split over three runners) before declaring any task done. There is no linter.
 
 In a cloud session `npx expo install` fails (api.expo.dev is blocked): use `npm install <pkg>@<version from node_modules/expo/bundledNativeModules.json>`.
 
