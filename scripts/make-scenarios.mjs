@@ -9,7 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { CUE, P, step, strike } from '../src/physics/engine.ts';
 import { enumerate, rng } from '../src/ai/shot-ai.ts';
 import { LESSONS, newLessonRec, noteLesson, lessonTable, verdict } from '../src/learn/lessons.ts';
-import { crossed } from '../src/career/run.ts';
+import { crossed, loanAt } from '../src/career/run.ts';
 import { STAGES } from '../src/career/stages.ts';
 import { stick } from '../src/progress/cues.ts';
 import { statsAt } from '../src/progress/levels.ts';
@@ -111,12 +111,12 @@ const make = kind => kind === 'nine' || kind === 'combo' ? combo(kind === 'nine'
 
 // `npm run scenarios -- --stages`: the Career's set shots (sets.ts SET_SHOTS) only, each with the stick it is played
 // with (GameScreen.tsx): its stage's cue on loan at level 1 with its trick (Off the Rail: the Banker; Full Send: the Ram;
-// Round the Block: the Coil's curl), else the match stick, House Cue stats (game/stick.ts STICK), as a run stage is not
+// Round the Block: the Coil's curl; Wall of Cues: the set shot's own, as the Plumb's stop), else the match stick, House Cue stats (game/stick.ts STICK), as a run stage is not
 // against the AI. Prints each one's aim window at its reference power (for the PR and its tol) and the power, 0.3 to 1 by
 // 0.05 (a Full Send pot: past full power, 1.02 to 1.2), whose window is widest (for its ref). None may be empty.
 // Writes nothing.
 if (process.argv.includes('--stages')) {
-  const stickOf = id => { const c = STAGES.find(s => s.play.kind === 'run' && s.play.table.layouts?.includes(id))?.play.cue; return c ? stick(c, false, statsAt(c, 1), true) : stick('house', true); };
+  const stickOf = id => { const p = STAGES.find(s => s.play.kind === 'run' && s.play.table.layouts?.includes(id))?.play, c = p && loanAt(p, p.table.layouts.indexOf(id)); return c ? stick(c, false, statsAt(c, 1), true) : stick('house', true); }; // Wall of Cues' shots: each its own cue (the first stage that plays a set shot loans the same cue)
   const deg = t => (t * 180 / Math.PI).toFixed(2);
   for (const s0 of Object.values(SET_SHOTS)) {
     const s = { ...s0, stick: stickOf(s0.id) }, w = window(s, s.ref.ang);

@@ -336,3 +336,26 @@ test('Nerves and Hot Hand: Rhea rattles for the shots her line names, Viv sharpe
   assert.ok(calm(r).off === 0 && mood(r, calm(r), hooked).off < 0, 'calm at her rating; hooked, under it');
   assert.ok(calm(v).off === 0 && mood(v, calm(v), potted).off > 0, 'cold at her rating; a pot, over it');
 });
+
+// Chapters 4 to 6, lane B (#331): the set-shot stages and their cues on loan.
+test('Jailbreak, Two Rails, Second Look and Wall of Cues: their generated types, set shots and counts, lines that fit', () => {
+  const rows = ['hall-2', 'hall-6', 'floor-6', 'penthouse-6'].map(id => { const st = stage(id), p = st.play; return [st.type, st.name, p.rule, p.cue, p.cues, p.table.layouts.length, p.targets, st.goals]; });
+  assert.deepStrictEqual(rows, [
+    ['solo', 'Jailbreak', 'drill', undefined, undefined, 5, [3, 4, 5], ['3 of 5', '4 of 5', '5 of 5']],
+    ['drill', 'Two Rails', 'drill', 'vernier', undefined, 6, [4, 5, 6], ['4 of 6', '5 of 6', '6 of 6']],
+    ['drill', 'Second Look', 'drill', 'hindsight', undefined, 5, [3, 4, 5], ['3 of 5', '4 of 5', '5 of 5']],
+    ['drill', 'Wall of Cues', 'drill', undefined, ['banker', 'ram', 'coil', 'plumb', 'hindsight'], 5, [3, 4, 5], ['3 of 5', '4 of 5', '5 of 5']],
+  ], 'Jailbreak on the house stick; the three drills on their loans (SPEC stage table: Wall of Cues the five bosses\' cues in chapter order)');
+  for (const id of ['hall-2', 'hall-6', 'floor-6', 'penthouse-6']) {
+    const st = stage(id);
+    assert.ok(st.line.length <= 63, `${id}: the line fits the stage panel at 667x375 (${st.line.length})`);
+    for (const l of st.play.table.layouts) assert.ok(SET_SHOTS[l], `${id}: ${l} is a set shot`);
+    assert.ok(st.tryPay?.pass && st.first, `${id}: the generated try pay and first clear`);
+  }
+  const shots = id => stage(id).play.table.layouts.map(l => SET_SHOTS[l]);
+  assert.ok(shots('hall-2').every(s => s.hit === 0) && shots('hall-6').every(s => s.hit === 2), 'Jailbreak wants a legal hit; Two Rails a legal hit off two cushions');
+  const bosses = ['garage-10', 'bar-10', 'club-10', 'hall-10', 'floor-10'].map(id => stage(id).play.boss.cue);
+  assert.deepStrictEqual(stage('penthouse-6').play.cues, bosses, 'Wall of Cues: the cues of the five bosses before Vesper, in order');
+  const [bank, send, block, plumb, look] = shots('penthouse-6');
+  assert.deepStrictEqual([bank.type, send.over, block.curve, plumb.goal.pot, look.id.startsWith('look')], ['bank', true, true, 1, true], 'each shot needs or shows its cue\'s trick: a bank, past full power, a curve, a straight pot to stop, a cut to take back');
+});

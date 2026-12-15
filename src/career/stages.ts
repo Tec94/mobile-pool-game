@@ -140,6 +140,10 @@ export const STAGES: StageDef[] = [
   { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: two hooks in a rack', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Juno', style: 'spin', tell: 'spin', say: 'Pick your last ball for the 8.' }, star2: 'hook2',
       boss: { cue: 'coil', bent: { rule: 'lastPocket', binds: 'both' } } } },
+  // Jailbreak (#331): five set snookers (sets.ts SET_SHOTS jail), the same every try, on the house stick: a make is a legal
+  // hit as the rules module rules the shot (sets.ts setVerdict: 9-ball, the 1 the lowest ball). Pass 3, stars 4 and 5.
+  { id: 'hall-2', type: 'solo', name: 'Jailbreak', line: 'Five snookers. Get a legal hit on three.', goals: ['3 of 5', '4 of 5', '5 of 5'],
+    play: { kind: 'run', table: { layouts: ['jail-1', 'jail-2', 'jail-3', 'jail-4', 'jail-5'] }, rule: 'drill', marks: [], targets: [3, 4, 5] } },
   // On the Clock: a plain 9-ball match against a gun, 90 seconds of aiming a rack on the player (clock.ts bank).
   { id: 'hall-3', type: 'match', name: 'On the Clock', line: '9-ball. A 90 s aiming bank a rack. A time out is a foul.', goals: ['Win', 'Win with no foul', `Win, Cal pots ${NINE_MARGIN} or fewer`],
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Cal', style: 'gun', tell: 'gun', say: 'Leave him long.' }, star2: 'clean', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', clock: { bank: 90 } } } },
@@ -147,6 +151,10 @@ export const STAGES: StageDef[] = [
   // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
   { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Tap Bank to keep it. A miss loses the run.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
+  // Two Rails (#331): six set kicks on a Vernier on loan, whose guide follows the cue ball off 2 cushions to the 1: a make
+  // is a legal hit off two cushions first (sets.ts setVerdict hit). "Hit four": the 1 need not go in.
+  { id: 'hall-6', type: 'drill', name: 'Two Rails', line: 'A Vernier on loan: its guide follows two cushions. Hit 4 of 6.', goals: ['4 of 6', '5 of 6', '6 of 6'],
+    play: { kind: 'run', table: { layouts: ['rails-1', 'rails-2', 'rails-3', 'rails-4', 'rails-5', 'rails-6'] }, rule: 'drill', cue: 'vernier', marks: [], targets: [4, 5, 6] } },
   // Hazard Balls: nine balls laid by the seed, three of them grey (solids, so the grey reads), three lives; a miss costs a
   // life, as Lit Pocket's. Targets are first values: the six others.
   { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
@@ -169,6 +177,10 @@ export const STAGES: StageDef[] = [
   // lowest balls make 25; a row of eight in number order (72) clears 60.
   { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
     play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
+  // Second Look (#331): five thin cuts on Mara's spare Hindsight; a miss is taken back once a set shot and played again
+  // with the guide off (run.ts step back).
+  { id: 'floor-6', type: 'drill', name: 'Second Look', line: 'Mara\'s spare Hindsight. Five hard pots. One take-back each.', goals: ['3 of 5', '4 of 5', '5 of 5'],
+    play: { kind: 'run', table: { layouts: ['look-1', 'look-2', 'look-3', 'look-4', 'look-5'] }, rule: 'drill', cue: 'hindsight', marks: [], targets: [3, 4, 5] } },
   // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
   // or a foul costs a life; a miss does not, as the fuses are the pressure. Targets are first values: four of six pass.
   { id: 'floor-8', type: 'arcade', name: 'Fuse Balls', line: 'Fuses fall per shot. At 0, or scratch: lose a life. Miss: free.', goals: ['Reach 4', '4 and a life left', '6, no life lost'],
@@ -185,6 +197,11 @@ export const STAGES: StageDef[] = [
   { id: 'penthouse-3', type: 'match', name: 'Winner Stays', line: 'Three regulars, one rack each. Win two.', goals: ['Win two racks', 'Win, with a run of six', 'Win all three'],
     play: { kind: 'match', game: 8, callAll: false, star2: 'run6', star3: 'sweep', sheet: { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 },
       foe: [{ name: 'Dot', style: 'gun', tell: 'gun', say: 'Leave her long.' }, { name: 'Bruno', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, { name: 'Corin', style: 'closer', tell: 'closer', say: 'Stop him early.' }] } },
+  // Wall of Cues (#331): one set shot on each boss's cue on loan, in chapter order (run.ts loanAt): a bank on the Banker, a
+  // pot past full power on the Ram, a curve on the Coil, a straight pot the Plumb stops dead, a thin cut the Hindsight
+  // takes back. The table screen mounts again for each cue (GameScreen.tsx Game), and the player's own comes back on every exit.
+  { id: 'penthouse-6', type: 'drill', name: 'Wall of Cues', line: 'One shot with each boss\'s cue. Make three of five.', goals: ['3 of 5', '4 of 5', '5 of 5'],
+    play: { kind: 'run', table: { layouts: ['rail-2', 'send-2', 'block-2', 'plumb-1', 'look-3'] }, rule: 'drill', cues: ['banker', 'ram', 'coil', 'plumb', 'hindsight'], marks: [], targets: [3, 4, 5] } },
   // Vesper: a race to 3 (SPEC open call 3; her pay stays the generated race's). Each rack she plays the cue, trick, bent
   // rule and clock of a boss the player has beaten, picked by the player from two (racks.ts offer); the fifth rack is the
   // Heirloom's: no trick, no bent rule, every shot called. Her own boss is the Heirloom, which has no power.
