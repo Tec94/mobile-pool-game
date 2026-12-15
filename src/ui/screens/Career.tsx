@@ -22,6 +22,7 @@ import { Glyph } from '../Glyph';
 import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame } from '../shell';
+import { room } from '../stage';
 import { BossCard, DONE, Drops, FoeRow, FromTable, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
 import { Chip, feel, Slab, Txt, TYPE } from '../slab';
 
@@ -41,7 +42,12 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const paid = locked({ chapter: c }, full), open = chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
   // A chapter opens on its furthest open stage.
   const pick = (to: number) => { if (to !== c) feel(Haptics.selectionAsync); setAt({ c: to, n: Math.max(0, CAREER.chapters[to].stages.findLastIndex((_, i) => stageOpen(k, to, i))) }); };
-  const tight = height < (land ? 390 : 720) * fs; // a short phone (375x667 in portrait), or larger system text: smaller gaps, so the panel fits
+  // Sizes from the panel's room: the height less the safe area (room: a notch phone in landscape keeps its bottom inset).
+  // tight: under 390 pt (852x393 with a notch), or larger system text: smaller gaps. low: under 375 pt (640x360): the key,
+  // star lines and padding a size down. short: under 350 pt (568x320, 667x340): the hints go too, and a stage line takes 3 lines, not 4. low and short are
+  // heights alone: their fixed sizes would go the wrong way for larger text (#414).
+  // shortcut: short drops the head's stars, the tell line, "Pick your spot" and the boss's opponent row (the tell and the row only in new labels, the rest in labels already there; web screen readers skip role-less labels, as #412), and larger text at low heights is not measured; show them if the panel gets room (a two-column card or a smaller map).
+  const h = room(height, pad.top, pad.bottom), tight = h < (land ? 390 : 720) * fs, low = h < 375, short = h < 350;
   const gap = tight ? 6 : 10, listW = land ? Math.min(136, 0.17 * width) : 0, panelW = land ? Math.min(300, 0.36 * (width - 2 * side)) : 0;
   const mapW = land ? width - 2 * side - listW - panelW - 2 * gap : width - 2 * side, node = Math.max(30, Math.min(44, (mapW - 24 - 4 * 10) / 5));
 
@@ -119,7 +125,8 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
   const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
   const from = fromOf(mp?.sheet); // a match's set start (Closing Time): a picture of its table beside the line
-  const loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // a cue on loan's slot, across the panel
+  const say = foe && (foes!.length > 1 ? thenLine(foes!) : foe.say); // the card's last line; Winner Stays: who comes after the first
+  const goal = low ? 14 : tight ? 16 : 18, loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // goal = a star line's height; a cue on loan's slot, across the panel
   const word = bits & 1 ? 'Cleared' : 'First clear', narrow = slotW < 240 * fs; // the first clear row's label, and a panel too narrow for it (larger text: wider chips)
   // The second key beside Play (SPEC E4): sit the stage out, no stars, after its count of failed tries; only where Play is
   // the plain key (not Resume, not another stage's match first). Saved, the map moves on to the next stage.
@@ -132,11 +139,11 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
     : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
     : first ? { label: `Resume stage ${first.n + 1} first`, sub: first.c === c ? undefined : CAREER.chapters[first.c].name, onPress: () => setAt({ c: first.c, n: first.n }) }
-    // an uneven race beside the sit key on a row under 230 wide (667x375) is left to the spot line above: no room for both keys' text
+    // an uneven race beside the sit key on a row under 230 wide (667x375) is left to the spot line above: no room for both keys' text (low: the sub a size down fits an even one at 568x320)
     : { label, sub: rp ? undefined : `${mp?.game}-ball${races[0] === races[1] ? ` · Race to ${races[0]}` : sit && slotW < 230 ? '' : ` · Race to ${races.join(' – ')}`}`, onPress: () => playStage(id, chosen) };
   const sitOut = () => { if (careerOut(id)) setAt(next(stash().career) ?? at); };
   const panel = (
-    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight || land ? 6 : 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393 */}
+    <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight && land ? 2 : tight || land ? 6 : 8 }, low && { padding: 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393; tighter on a short phone, so Dez's card does at 667x375 (#414) */}
       {!open ? <>
         <Txt accessibilityRole="header" style={parts.title}>Locked</Txt>
         <Txt style={TYPE.body}>{paid ? `The ${ch.name} is in the full game. It opens at ${ch.gate} stars.` : `The ${ch.name} opens at ${ch.gate} stars. You have ${before}: replay a stage for the stars you missed.`}</Txt>
@@ -145,7 +152,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <View style={styles.type}><TypeMark type={st.type} size={18} color={C.chalk} /></View>
           <View style={{ flex: 1 }}>
             {/* the stars on the label's line: the name gets the card's width (web has no adjustsFontSizeToFit: "On the Clock" clipped at 667x375) */}
-            <View style={styles.head}><Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt><Stars n={starCount(bits)} size={12} /></View>
+            <View style={styles.head}><Txt style={parts.label}>{`Stage ${n + 1} · ${st.type}`}</Txt>{!short && <Stars n={starCount(bits)} size={12} />}</View>{/* short: the label on one line; the map's node shows the stars */}
             <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={[parts.name, tight && parts.nameTight]}>{def?.name ?? `Stage ${n + 1}`}</Txt>{/* tight: a size down, as the web has no adjustsFontSizeToFit (QA 326: Safety Ghost was cut at 667x375) */}
           </View>
         </View>
@@ -156,19 +163,19 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             <LoanSlot id={loan} w={slotW} row={land} />
           </> : <>
             <View style={parts.who}>
-              <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
+              <Txt numberOfLines={short ? 3 : 4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
               <RunTable play={rp} w={tight ? 92 : 112} />
             </View>
             <RunChips play={rp} />
           </>}
-          <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
+          <StarLines goals={def.goals} bits={bits} row={goal} />
         </> : def && foe && tell && boss ? <>
           {/* the boss card: who he is, his power with its token as the HUD lights it, his bent rule (the stage's line); the cue to win is on the first clear row */}
-          <BossCard foe={foe} boss={boss} line={def.line} rating={def.rating} tag={tell.tag} />
-          <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />
+          <BossCard foe={foe} boss={boss} line={def.line} rating={def.rating} tag={tell.tag} short={short} />
+          <StarLines goals={def.goals} bits={bits} row={goal} />
         </> : def && foe && tell ? <>
           {from ? <View style={parts.who}>
-            <Txt numberOfLines={4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
+            <Txt numberOfLines={short ? 3 : 4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
             <FromTable t={from} w={tight ? 92 : 112} />
           </View> : <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>}
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
@@ -176,13 +183,13 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} />
             {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
             {!spots && !((loan || from) && land) && <>
-              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>
-              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{foes!.length > 1 ? thenLine(foes!) : foe.say}</Txt>{/* Winner Stays: who comes after the first */}
+              {!short && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>}
+              <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell} accessibilityLabel={short ? `${tellLine(foe.tell, foe.mood)} ${say}` : undefined}>{say}</Txt>{/* Short: the tell's line goes (the tag names the style), screen readers still say it */}
             </>}
           </View>
           {loan && <LoanSlot id={loan} w={slotW} row={land} />}
           {spots ? <View style={{ gap: 4 }}>
-            <Txt style={parts.label}>Pick your spot</Txt>
+            {!short && <Txt style={parts.label}>Pick your spot</Txt>}
             <View style={styles.spots} accessibilityRole="radiogroup" accessibilityLabel="Spot">
               {spots.map((sh, i) => {
                 const on = i === chosen, got = !!(bits >> i & 1); // got = won at this spot: its star bit (full 1, half 2, even 4)
@@ -196,7 +203,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
               })}
             </View>
             <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{spotWords(spots[chosen], foe.name)}</Txt>
-          </View> : <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />}
+          </View> : <StarLines goals={def.goals} bits={bits} row={goal} />}
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         {/* under 240 pt (667x375) 3 chips need the whole row and a wrap has no height (#412): the label goes, screen readers still say it */}
         <View style={styles.first} accessible={narrow} accessibilityRole={narrow ? 'text' : undefined} accessibilityLabel={narrow ? `${word}: ${preview(profile(), stash(), firstOf(c, n)).map(d => dropWords(d)).join(', ')}` : undefined}>
@@ -204,10 +211,11 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <Drops drops={firstOf(c, n)} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
         </View>
       </>}
-      <View style={{ flex: 1 }} />
-      <View style={styles.keys}>{/* one row, so the panel is no taller at 852x393 */}
-        {sit && <SitKey onPress={sitOut} />}
-        <View style={{ flex: 1.25 }}><Cta {...cta} /></View>
+      {/* tight: an auto margin, as the spacer costs a gap of its own when the panel is full; not tight, the spacer, so 852x393 draws as before (its fullest panels hang 7 pt into the padding) */}
+      {!tight && <View style={{ flex: 1 }} />}
+      <View style={[styles.keys, tight && { marginTop: 'auto' }]}>{/* one row, so the panel is no taller at 852x393 */}
+        {sit && <SitKey onPress={sitOut} small={low} />}
+        <View style={{ flex: 1.25 }}><Cta {...cta} small={low} /></View>
       </View>
     </Slab>
   );
