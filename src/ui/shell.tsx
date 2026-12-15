@@ -158,13 +158,13 @@ export function Panel({ head, picture, always, wide, children, foot, cta, midRef
 }
 
 // The one cream button of a screen. off = it cannot be pressed now: a dark face, chalk at 60%.
-export function Cta({ label, name, onPress, off, quiet, slim, sub, coin }: Action) {
+export function Cta({ label, name, onPress, off, quiet, slim, sub, coin, small }: Action) {
   const tall = useFrame().height >= 430;
   return (
     <Slab paint={off ? DARK : CREAM} onPress={() => { if (!quiet) feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)); onPress(); }} disabled={off} accessibilityLabel={name ?? label}
-      style={{ height: slim ? 34 : tall ? 64 : 58, opacity: 1 }} face={styles.cta}>
-      <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.ctaText, slim && styles.slimText, off && { color: C.chalk, opacity: 0.6 }]}>{label}</Txt>
-      {!!sub && <View style={styles.subRow}>{coin && <Mark id="coin" size={13} />}<Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.sub, { flexShrink: 1 }, off && { color: C.chalk, opacity: 0.6 }]}>{sub}</Txt></View>}
+      style={{ height: slim ? 34 : small ? 46 : tall ? 64 : 58, opacity: 1 }} face={styles.cta}>
+      <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.ctaText, small && styles.smallText, slim && styles.slimText, off && { color: C.chalk, opacity: 0.6 }]}>{label}</Txt>
+      {!!sub && <View style={styles.subRow}>{coin && <Mark id="coin" size={13} />}<Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.sub, small && styles.smallSub, { flexShrink: 1 }, off && { color: C.chalk, opacity: 0.6 }]}>{sub}</Txt></View>}
     </Slab>
   );
 }
@@ -196,7 +196,7 @@ export function Field({ value, set, done, name, placeholder, max, numeric, caps 
     autoCapitalize={caps ? 'characters' : undefined} returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={placeholder} placeholderTextColor={C.chalk + '40'} style={styles.input} />;
 }
 
-export interface Action { label: string; name?: string; onPress: () => void; off?: boolean; quiet?: boolean; slim?: boolean; sub?: string; coin?: boolean } // off = cannot be pressed now; quiet = the press gives its own haptic; slim = a state, not a call to act; sub = a small line under the label; coin = sub is a coin price: the coin mark before it
+export interface Action { label: string; name?: string; onPress: () => void; off?: boolean; quiet?: boolean; slim?: boolean; sub?: string; coin?: boolean; small?: boolean } // off = cannot be pressed now; quiet = the press gives its own haptic; slim = a state, not a call to act; sub = a small line under the label; coin = sub is a coin price: the coin mark before it; small = a 46 pt key, its label and sub a size down (Career under 375 pt)
 // A row of keys, chips or fields side by side, wrapping when the screen is narrow.
 export const Row = ({ children, gap = 16 }: { children: ReactNode; gap?: number }) => <View style={[styles.row, styles.wrap, { columnGap: gap, rowGap: 8 }]}>{children}</View>;
 
@@ -214,6 +214,8 @@ const styles = StyleSheet.create({
   cta: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   ctaText: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.ink },
   slimText: { fontSize: 15, lineHeight: 18 },
+  smallText: { fontSize: 22, lineHeight: 25 },
+  smallSub: { fontSize: 10, lineHeight: 12 },
   sub: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, color: C.ink, opacity: 0.75, marginTop: -2 },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 3, maxWidth: '100%' },
   keys: { flexDirection: 'row', gap: 8 },
