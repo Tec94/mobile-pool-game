@@ -1,10 +1,10 @@
 'worklet'; // every function here also runs on the AI's worklet runtime (src/ai/think.ts): define a function before its callers
 // The AI's shot on the real engine: correct the picker's ghost-ball aim for throw, squirt and swerve, refine aim, speed
 // and tip with noise-free rollouts within the tier's budget, and turn a pick into an engine Shot with the tier's strike noise. Port of the ai-progression prototype (engine-aim.js) plus the glue.
-import { type Ball, CUE, type Cue, type Ev, P, type Shot, step, strike } from '../physics/engine.ts';
+import { type Ball, CUE, type Cue, type Ev, HOLES, P, type Shot, step, strike } from '../physics/engine.ts';
 import { stick } from '../progress/cues.ts';
 import { banked, newRec, record } from '../rules/rules.ts';
-import { type Cand, decide, dist, enumerate, escape, fancy, legalFor, nine, type Obj, oppBest, type Pick, type Planned, plays, POCKETS, potFor, type Pt, nineValue, rackOdds, safety, type Safety, type Then, type Tier, tierProb, winBall } from './shot-ai.ts';
+import { type Cand, curves, decide, dist, enumerate, escape, fancy, legalFor, nine, type Obj, oppBest, type Pick, type Planned, plays, POCKETS, potFor, type Pt, nineValue, rackOdds, safety, type Safety, type Then, type Tier, tierProb, winBall } from './shot-ai.ts';
 
 // Direction the object ball actually leaves in, for a given strike. Stops at first contact.
 function departure(cue: Ball, obj: Ball, shot: Shot) {
@@ -125,9 +125,11 @@ function reply(S: Ball[], ids: number[], opp: number[]) {
   return oppBest({ x: S[0].x * 1000, y: S[0].y * 1000 }, balls, opp);
 }
 // The cue a tier's rollouts strike with: the engine's, or with the Plumb's dead stop (Tier.dead, a boss's dial), so the
-// search plans from where the cue ball really stops on a straight hit.
+// search plans from where the cue ball really stops on a straight hit, or the Coil's curl (Tier.curve: boss.ts stickFor).
 const DEAD: Cue = { ...CUE, dead: true };
-const stickOf = (tier: Tier) => (tier.dead ? DEAD : undefined);
+// Juno's curve (Tier.curve): her Coil's Serpentine, the curl a raised cue gives (engine.ts strike; a level shot has none).
+const COILED: Cue = { ...CUE, curl: stick('coil', false, undefined, true).curl };
+const stickOf = (tier: Tier) => (tier.dead ? DEAD : tier.curve ? COILED : undefined);
 type Roll = ReturnType<typeof rollout> & { shot: Shot; score: number; next: number; nextNine: boolean; extra: number; sure: number };
 const SPEEDS = [1, 1.3, 0.8, 1.7, 0.65, 2.2, 0.5]; // a safety's speeds, tried in this order, times the starting speed
 const DRAW = -(CUE.tipLimit - 0.05);
@@ -153,6 +155,50 @@ type Clock = { n: number; cap: number; end: number };
 type Run = { c: Planned | Safety; more: ((n: number) => Roll) | null; verifyAt?: (s: Shot) => number; v: number; p: number; shot: Shot; r: Roll | null };
 type Search = { runs: Run[]; mkRun: (c: Planned | Safety, free?: boolean) => Run; score: (x: Run, n: number) => void; checkRun: (x: Run) => void; late: () => boolean; stopped: () => boolean; clk: Clock };
 function over(k: Clock) { return k.n >= k.cap || now() >= k.end; }
+// Juno's curve on the engine (Tier.curve, #332). Each seed (shot-ai.ts curves: her ball, each way round) is struck at its
+// elevation and CURVE_SPEED with the side tip near the House Cue's limit and her Coil's curl (stickOf), its aim stepped
+// out from the line to the ball SCAN at a time. A full-table rollout that hits her ball first with no scratch is centred:
+// stepped out each way (STEP, doubling) to the first aim that does not, that edge bisected once, and the middle taken
+// (the first legal aim sits by an edge, where the strike noise loses it). The middle must pass the rules as the tap's does
+// (a cushion or a pot after the hit, no 8 down unless it is hers, and hers only in its called pocket: eight, a HOLES
+// index, checked as verify() checks a pot, by the rollout's pk; no lit: no stage gives a curving boss a bank sheet), and
+// again with the side tip, the elevation and the speed 2 sd either way (her noise, as verify()): the first to pass all six
+// is played, else the scan goes on past it and the one that missed fewest is. One short of a cushion is tried again at the
+// House Cue's top speed (HARD), which keeps it if it misses fewer. null = none in CURVE_ROLLOUTS rollouts or by the hard stop.
+const CURVE_SPEED = 3.5, HARD = HOUSE.maxSpeed, SCAN = 3 * D, STEP = 0.5 * D, CURVE_ROLLOUTS = 40;
+function bent(B: Ball[], ids: number[], tier: Tier, seeds: Safety[], clk: Clock, eight = -1): { c: Safety; shot: Shot } | null {
+  let best: { c: Safety; shot: Shot } | null = null, least = Infinity;
+  for (const c of seeds) {
+    const k = ids.indexOf(c.ball), g = { x: c.G.x / 1000, y: c.G.y / 1000 }, pk = c.ball === 8 && eight >= 0 ? { x: HOLES[eight][0], y: HOLES[eight][1] } : null, base: Shot = { ang: c.aim, speed: CURVE_SPEED, a: c.side! * (HOUSE.tipLimit - 0.05), b: 0, elev: c.elev };
+    const fair = (s: Shot) => { // 2 = the rules pass it; 1 = her ball first, clean, but no cushion or pot after it; 0 = neither
+      if (over(clk)) return 0;
+      clk.n++; const r = rollout(B, s, k, k, pk, g, 0, 0, !!pk, ids, [], stickOf(tier)); // on the 8, strict: as verify() rolls a pot
+      return !r.legal || r.scratch || (r.pots.some((j) => ids[j] === 8) && (c.ball !== 8 || (!!pk && !r.pot))) ? 0 : r.rail || r.pots.length ? 2 : 1;
+    };
+    const window = (at: number, speed: number) => { // the middle of the aims round `at` that hit her ball first, clean
+      const ok = (d: number) => fair({ ...base, speed, ang: at + d }) > 0;
+      if (!ok(0)) return null;
+      const edge = (dir: number) => { let a = 0, d = STEP; for (; d <= 8 * STEP && ok(dir * d); d *= 2) a = d; return d > 8 * STEP || !ok(dir * (a + d) / 2) ? a : (a + d) / 2; };
+      const lo = edge(-1), hi = edge(1); return { shot: { ...base, speed, ang: at + (hi - lo) / 2 }, lo, hi };
+    };
+    const t = 2 * tier.tipErr, f = 2 * tier.speedErr / 100, e = c.elev!;
+    const check = (shot: Shot) => { // misses of six (Infinity: the middle itself fails), and whether one was short of a cushion
+      const m = fair(shot); if (m < 2) return { miss: Infinity, soft: m === 1 };
+      const h = [{ a: shot.a + t }, { a: shot.a - t }, { elev: e + 2 * TILT }, { elev: e - 2 * TILT }, { speed: Math.min(HARD, shot.speed * (1 + f)) }, { speed: shot.speed * (1 - f) }].map((x) => fair({ ...shot, ...x }));
+      return { miss: h.filter((x) => x < 2).length, soft: h.includes(1) };
+    };
+    for (let o = SCAN; o <= 50 * D && !over(clk); o += SCAN) {
+      const w = window(c.aim + c.side! * o, CURVE_SPEED);
+      if (!w) continue;
+      let { shot } = w, { miss, soft } = check(shot);
+      if (miss && soft) { const h = window(shot.ang, HARD), m = h ? check(h.shot).miss : Infinity; if (m < miss) { shot = h!.shot; miss = m; } }
+      if (miss < least) { best = { c, shot }; least = miss; }
+      if (!miss) return best;
+      o += c.side! > 0 ? w.hi : w.lo; // on past this window
+    }
+  }
+  return best;
+}
 const FAIL = 1; // a pot's rollout score lost for each verify() rollout that does not pot it
 // A tier with tricks checks its pots (refine, aiShot check): the shot again with the aim 2 sd either way, the speed
 // 2 speedErr either way and the side tip 2 tipErr either way (a cushion takes side spin: half the cushion shots it
@@ -335,11 +381,24 @@ export function tricksTail(won: Run, srch: Search, cands: (Planned | Safety)[], 
 // rest = where the rollout of the noise-free shot (aim) left the cue ball, in metres (none = no rollout of it); only aim.test.mjs
 // reads it, the seam that proves the rollouts run on the engine (the dead stop).
 // ok = the pots it may try (decide); none = every pot. lit = Bank shots' lit cushions: a rollout's pot counts only banked off one.
-// then = the pots the shot after a pot may try (decide, and the next shot each rollout leaves: nextP).
-export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean, lit: number[] = [], then?: Then): { shot: Shot; aim: Shot; pick: Pick; ms: [number, number]; rollouts: number; rest?: Pt } {
+// then = the pots the shot after a pot may try (decide, and the next shot each rollout leaves: nextP). eight = the pocket
+// (HOLES index) an 8 dropped by a shot that is no pot is called in (turn.ts think), -1 = none: Juno's curve keeps to it.
+export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean, lit: number[] = [], then?: Then, eight = -1): { shot: Shot; aim: Shot; pick: Pick; ms: [number, number]; rollouts: number; rest?: Pt } {
   const t0 = now(), mm = (b: Ball, i: number): Obj => ({ id: ids[i], x: b.x * 1000, y: b.y * 1000 });
   const cue = mm(B[0], 0), balls = B.map(mm).filter((_, i) => i && B[i].on), { pick, ranked } = decide(cue, balls, group, oppGroup, tier, rnd, safetiesInRow, ok, then);
-  const t1 = now();
+  const t1 = now(), clk: Clock = { n: 0, cap: tier.tricks ? ROLLOUTS : Infinity, end: t0 + (tier.think ?? THINK) };
+  // The shot struck with the tier's noise about aim, the noise-free shot it played: played = its pick, r = its best rollout.
+  const hit = (aim: Shot, played: Planned | Safety, r?: Roll | null) => {
+    const t2 = now(), g = () => gauss(rnd);
+    const te = tipSd(tier, played.type), tip = (x: number) => Math.max(-HOUSE.tipLimit, Math.min(HOUSE.tipLimit, x + g() * te)); // tipErr is in ball radii, as a and b are
+    const shot: Shot = { ang: aim.ang + g() * aimSd(tier, played.type), speed: Math.min(HOUSE.maxSpeed, Math.max(0.5, aim.speed * (1 + g() * tier.speedErr / 100))), a: tip(aim.a), b: tip(aim.b), ...(aim.elev ? { elev: Math.min(CUE.maxElev, aim.elev + g() * TILT) } : {}) };
+    return { shot, aim, pick: played, ms: [t1 - t0, t2 - t1] as [number, number], rollouts: clk.n, ...(r && { rest: { x: r.S[0].x, y: r.S[0].y } }) };
+  };
+  // Juno's curve (Tier.curve): no pot or safety reaches a legal ball, and one ball hides hers (shot-ai.ts curves)
+  const bend = pick.type === 'foul' && tier.curve ? curves(cue, balls, group) : [];
+  if (bend.length) clk.cap = CURVE_ROLLOUTS; // the curve's own bound: no pot or safety search follows it
+  const round = bend.length ? bent(B, ids, tier, bend, clk, eight) : null;
+  if (round) return hit(round.shot, round.c);
   if (pick.type === 'foul') { // no pot or safety reaches a legal ball: hit the nearest one softly, through whatever is in the way
     const legal = legalFor(balls, group), near = balls.filter((o) => legal.includes(o.id)).reduce<Obj | null>((a, o) => (!a || dist(o, cue) < dist(a, cue) ? o : a), null);
     const shot = { ang: near ? Math.atan2(near.y - cue.y, near.x - cue.x) : 0, speed: SOFT, a: 0, b: 0 }; // no legal ball at all: the rack is over
@@ -350,7 +409,7 @@ export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: numb
       const k = ids.indexOf(near.id), safe = [SOFT, 1.5, 2, 3, 0.6].find((v) => { const r = rollout(B, { ...shot, speed: v }, k, k, null, cue, 0, 0, false, [], [], stickOf(tier)); return r.legal && !r.scratch && (r.rail || r.pots.length > 0) && !r.pots.some((j) => ids[j] === 8); });
       if (safe) shot.speed = safe; else for (const v of [0.6, 0.35, 0.2]) { if (!rollout(B, shot, k, k, null, cue, 0, 0, false, [], [], stickOf(tier)).pot) break; shot.speed = v; }
     }
-    return { shot, aim: shot, pick, ms: [t1 - t0, 0], rollouts: 0 };
+    return { shot, aim: shot, pick, ms: [t1 - t0, 0], rollouts: clk.n }; // a curve searched for and not found: its rollouts
   }
   // Pro and Legend refine their best few pots (tier.tries) on the engine and play the one worth most with the leave it
   // really gets: its chance times one plus the next shot's. Each gets a few rollouts, then the best of them the rest of
@@ -361,7 +420,6 @@ export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: numb
   const lead: (Planned | Safety)[] = pick.type === 'safety' ? [pick] : [pick, ...ranked.filter((c) => c !== pick)].slice(0, tier.tries ?? 1);
   const cands = tier.tricks && pick.type !== 'safety' ? [...lead, ...ranked.filter((c) => fancy(c) && !lead.includes(c))] : lead;
   let sims = Math.floor(tier.budget - 0.3 * cands.length); // an aim correction costs about 0.3 of a full simulation
-  const clk: Clock = { n: 0, cap: tier.tricks ? ROLLOUTS : Infinity, end: t0 + (tier.think ?? THINK) };
   const mkRun = (c: Planned | Safety, free = false): Run => { // free: refined whatever its caller gives it (the rescue and the safety below)
     const lv = (c.leave ??= { spin: 0, power: 700, x: c.G.x, y: c.G.y, path: [c.G], travelled: 0, scratch: false }), b = c.type === 'billiard' ? Math.min(ROLL, HOUSE.tipLimit) : TIP * lv.spin, speed = Math.min(HOUSE.maxSpeed, c.elev ? JUMP_SPEED : speedFor(c.paths, lv.power, c.v, c.u, b, 1 - 1.5 * tier.speedErr / 100));
     // a jump's aim is not corrected here: the probe has no ball to jump over
@@ -431,9 +489,5 @@ export function aiShot(B: Ball[], ids: number[], group: number[], oppGroup: numb
   const srch = { runs, mkRun, score, checkRun, late, stopped, clk };
   if (tier.tricks) won = tricksTail(won, srch, cands, cue, balls, group, oppGroup, tier, rnd, safetiesInRow, ok);
   else if (tier.foulOut) won = legalOut(won, srch, cue, balls, group, oppGroup, tier, rnd, B, ids);
-  const aim = won.shot, played = won.c;
-  const t2 = now(), g = () => gauss(rnd);
-  const te = tipSd(tier, played.type), tip = (x: number) => Math.max(-HOUSE.tipLimit, Math.min(HOUSE.tipLimit, x + g() * te)); // tipErr is in ball radii, as a and b are
-  const shot: Shot = { ang: aim.ang + g() * aimSd(tier, played.type), speed: Math.min(HOUSE.maxSpeed, Math.max(0.5, aim.speed * (1 + g() * tier.speedErr / 100))), a: tip(0), b: tip(aim.b), ...(aim.elev ? { elev: Math.min(CUE.maxElev, aim.elev + g() * TILT) } : {}) };
-  return { shot, aim, pick: played, ms: [t1 - t0, t2 - t1], rollouts: clk.n, ...(won.r && { rest: { x: won.r.S[0].x, y: won.r.S[0].y } }) };
+  return hit(won.shot, won.c, won.r);
 }

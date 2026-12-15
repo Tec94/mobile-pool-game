@@ -79,7 +79,7 @@ export function BossCard({ foe, boss, line, rating, tag }: { foe: Foe; boss: Bos
   return (
     <View style={styles.card}>
       <FoeRow foe={foe} rating={rating} tag={tag} />
-      {!!boss.power && <View style={styles.who}>{/* a boss with his rule alone names no power (Juno, until ticket 22) */}
+      {!!boss.power && <View style={styles.who}>{/* a boss with no power names none (Vesper, on the Heirloom) */}
         <View style={styles.key} accessible accessibilityLabel={`Power: ${trick}`}><View style={styles.token}><Txt numberOfLines={1} style={styles.tokenText}>{trick}</Txt></View></View>
         <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
       </View>}

@@ -57,9 +57,10 @@ export interface LoopCtx {
   run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   fast?: RefObject<boolean>; // Skip (#323): the AI's shots run to rest in SKIP chunks, muted, and only the table at rest is drawn
+  coil?: () => boolean; // the AI plays the Coil (Juno's curve, #332): her raised line-up's guide pays the Coil's price too
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, fast }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, fast, coil }: LoopCtx) {
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
@@ -149,7 +150,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         const rec = Skia.PictureRecorder(), c = rec.beginRecording(), { aim, power } = shot.get(), g = line.current;
         if (!shut() || watching() || lining.current) {
           const bad = !!g && !L && !run && !pushOut && g.first > 0 && !legalFirst(s, ids[g.first]); // the ghost meets a ball the rules do not allow first (a Career run has no first-ball rule: its table's 8-ball state would refuse the 8)
-          const coiled = vs && s.turn === 0 && own === 'coil' && tip.get().elev >= 4; // the Coil's price: with the cue raised the guide stops 20 cm from the cue ball
+          const coiled = (vs && s.turn === 0 && own === 'coil' || !!lining.current && !!coil?.()) && tip.get().elev >= 4; // the Coil's price: with the cue raised the guide stops 20 cm from the cue ball
           if (g) { if (!off) peeked.current = true; if (coiled) drawAim(Skia, c, map.current, shorten(g.path, 0.2)); else if (off) drawAim(Skia, c, map.current, g.path, g.ghost, g.lands, g.lost, [], bad); else {
               // The Optic's Range, for the speed the guide shows: a mark where the cue ball's roll would end before the first ball, and a ring of the first ball's reach. A ring wider than 2.5 m is a number by the ball.
               const ranged = optic && !lining.current, far = ranged && g.first > 0 && 2 * g.roll > 2.5;

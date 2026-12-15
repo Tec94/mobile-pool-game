@@ -33,3 +33,15 @@ test('a mood\'s tell claims no dial: its offset is no dial of the tier', () => {
 test('the Banker: more liking for a bank and a smaller aim error on one', () => {
   assert.deepStrictEqual(TELLS.banker.why, [['like', 1], ['bankAim', -1]]);
 });
+
+test('Juno\'s card is true (#332): hooked by one ball, her curve escapes it (a legal hit) more often than the plain tier at her rating', async () => {
+  const { hookTable, hookPlay } = await import('../ai/boss-rack.mjs'), { stickFor } = await import('./boss.ts'), { stage } = await import('./stages.ts'), { CUE } = await import('../physics/engine.ts');
+  const st = stage('club-10'), b = st.play.boss, style = st.play.foe.style;
+  assert.ok(/Curves round/.test(b.power) && /behind two/.test(b.power), 'the card names the curve, and two balls as its answer');
+  let her = 0, plain = 0;
+  for (let seed = 1; seed <= 8; seed++) { // the first eight seeded one-ball hooks (ai/boss-rack.mjs), one strike each
+    const t = hookTable(seed, 1);
+    her += hookPlay(t, st.rating, style, b.dial, seed, stickFor(b, t.s, CUE)).legal; plain += hookPlay(t, st.rating, style, undefined, seed).legal;
+  }
+  assert.ok(her > plain, `escapes of 8: ${her} with her curve, ${plain} for the plain tier`);
+});

@@ -20,7 +20,8 @@ export type Then = (s: Cand) => ((c: Cand) => boolean) | undefined; // the pots 
 export interface Planned extends Cand { p: number; score: number; value: number; leave?: Leave; next?: Planned; deep?: boolean } // deep: plan() searched its leaves
 // G, v and u are kept on a safety (the prototype dropped them) so the engine glue maps it like a pot.
 // An escape (a hooked tier with tricks kicks or jumps to a legal hit) is a safety with rails or elev, as a Cand has them.
-export interface Safety { type: 'safety'; ball: number; aim: number; paths: Pt[][]; leave: Leave; oppBest: number; hooked: boolean; G: Pt; v: Pt; u: Pt; rails?: number; elev?: number }
+// A curve (Tier.curve) is an escape with elev and side: the way round its blocker (1 = struck right of centre, -1 left).
+export interface Safety { type: 'safety'; ball: number; aim: number; paths: Pt[][]; leave: Leave; oppBest: number; hooked: boolean; G: Pt; v: Pt; u: Pt; rails?: number; elev?: number; side?: number }
 export type Pick = Planned | Safety | { type: 'foul' };
 export interface Tier { name: string; sigma: number; types: ShotType[]; flair: number; temp: number; depth: number; planShare?: number; wPos: number; posErr: number; speedErr: number; tipErr: number; ctrl: number; wLeave: number; rack?: boolean; safetyAngles: number[]; budget: number; tries?: number; caromGap: number; rail: [number, number]; hard: number; run: number; spot?: number;
   // style hooks (src/ai/styles.ts), none on a plain tier: like = score bonus per shot type; safeAt = best pot value under which a
@@ -29,10 +30,11 @@ export interface Tier { name: string; sigma: number; types: ShotType[]; flair: n
   // dial, career/boss.ts: at a low rating the tip's squirt is the whole of a bank's aim error, aim.ts aimSd)
   // over = a speed factor on the strike, past the cue's full power, on the break and on a shot planned at full power (a boss's overdrive)
   // dead = the cue ball stops dead on a straight first hit, as the Plumb's (a boss's dial): the rollouts strike with it (aim.ts stickOf)
+  // curve = hooked by one ball, it curves round it (curves(), a boss's dial: Juno, #332)
   // foulOut = a foul by this side now loses the rack (a three-fouls sheet, on two in a row: career/sheet.ts onTwo): a planned
   // scratch is priced as the rack lost, a hooked tier kicks (escape) rather than foul, and a shot whose rollout fouls gives
   // way to a legal one (aim.ts legalOut)
-  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; foulOut?: boolean;
+  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; curve?: boolean; foulOut?: boolean;
   // trick hooks, only on the Chinese Masters: tricks = most cushions of a bank or kick, and on: jumps, escapes, double pots and
   // the engine check of every pot (aim.ts verify); show = how much more a checked trick shot is worth; think = ms deadline (aim.ts THINK; a tier with tricks: the hard stop past its ROLLOUTS)
   tricks?: number; show?: number; think?: number;
@@ -533,6 +535,26 @@ export function escape(cue: Pt, balls: Obj[], group: number[]): Safety | null {
     cost = c;
   }
   return best;
+}
+
+// Juno's curve (Tier.curve, #332): hooked, with a legal ball behind exactly one other (two or more in every lane: no
+// curve), she raises the cue, aims wide of that ball and strikes the cue ball on the side toward it, which bends it back
+// round onto hers. Seeds for each such ball, nearest first, each way round (the blocker's far side first), aimed down the
+// line to it (aim.ts bent() steps the aim out from there on the engine, so the path is the engine's own). [] = no curve.
+// CURVE: on the engine at aim.ts CURVE_SPEED the cue ball stays on the cloth from 60 degrees (below it most strikes
+// jumped); 70 keeps her elevation noise clear of that. On aim.test.mjs's 20 one-ball hooks, two strikes each, she hits
+// her ball legally on 37 of 40 curving, to 29 of 40 for the kick escape.
+const CURVE = 70 * Math.PI / 180;
+export function curves(cue: Pt, balls: Obj[], group: number[]): Safety[] {
+  const ids = legalFor(balls, group), lanes = balls.filter((b) => ids.includes(b.id)).sort((a, b) => dist(a, cue) - dist(b, cue)).map((B) => {
+    const v = norm(sub(B, cue)), G = { x: B.x - 2 * R * v.x, y: B.y - 2 * R * v.y };
+    return { B, v, G, by: balls.filter((o) => o.id !== B.id && !clear(cue, G, [o], [])) };
+  });
+  if (lanes.some((l) => !l.by.length)) return []; // a clear lane: not hooked
+  return lanes.filter((l) => l.by.length === 1).flatMap(({ B, v, G, by: [X] }) => {
+    const s0 = v.x * (X.y - cue.y) - v.y * (X.x - cue.x) > 0 ? -1 : 1, leave = { spin: 0, power: 700, x: G.x, y: G.y, path: [G], travelled: 0, scratch: false }; // X left of the line: round its right first
+    return [s0, -s0].map((side): Safety => ({ type: 'safety', ball: B.id, aim: Math.atan2(v.y, v.x), paths: [[cue, G]], leave, oppBest: 1, hooked: false, G, v, u: v, elev: CURVE, side }));
+  });
 }
 
 // One turn: plan the run, fall back to a safety when no pot is good enough. Returns { ranked, pick }.
