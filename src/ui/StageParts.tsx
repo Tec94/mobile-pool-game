@@ -31,9 +31,9 @@ export function firstOf(c: number, n: number) {
   return cue ? [...st.first, ...ch.reward.filter(d => d.kind === 'piece' && d.id === cue)] : st.first;
 }
 // The second key beside Play (SPEC E4): sit the stage out, no stars. No-break spaces: it wraps after the dot only.
-export const SitKey = ({ onPress }: { onPress: () => void }) => (
+export const SitKey = ({ onPress, small }: { onPress: () => void; small?: boolean }) => ( // small: a size down, so "Sit one out" stays whole on a 75 pt key (568x320; web has no adjustsFontSizeToFit)
   <Slab paint={DONE} lip={3} radius={4} onPress={onPress} accessibilityLabel="Sit one out, no stars" style={{ flex: 1, alignSelf: 'stretch' }} face={styles.sit}>
-    <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.sitText}>{'Sit\u00a0one\u00a0out\u00a0· no\u00a0stars'}</Txt>
+    <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.sitText, small && styles.sitSmall]}>{'Sit\u00a0one\u00a0out\u00a0· no\u00a0stars'}</Txt>
   </Slab>
 );
 
@@ -74,17 +74,19 @@ export function FoeRow({ foe, rating, tag, gauge }: { foe: Foe; rating: number; 
 export const thenLine = (foes: Foe[]) => `Then ${foes.slice(1).map(f => (f.style ? `${f.name}, ${NICK[f.style].replace(/^The /, '')}` : f.name)).join('; ')}.`; // the nicknames without "The": with it the line is cut at 667x375
 // The boss card: who he is, his power (its token, named by his cue's trick and lit, in the label column, so the power's
 // line has the row's width to wrap in at 667x375), and his bent rule or the player's clock (the stage's line).
-export function BossCard({ foe, boss, line, rating, tag }: { foe: Foe; boss: Boss; line: string; rating: number; tag?: string }) {
-  const trick = CUES[boss.cue].trick;
+export function BossCard({ foe, boss, line, rating, tag, short }: { foe: Foe; boss: Boss; line: string; rating: number; tag?: string; short?: boolean }) {
+  const trick = CUES[boss.cue].trick, rule = boss.bent ? 'Bent rule' : boss.clock ? 'Your clock' : 'Each rack'; // Vesper: the rule of each rack is the picked boss's
+  // short (Career under 350 pt): no opponent's row, as the stage's name is his; screen readers still get his rating and style (Vesper's line names its rule)
+  const said = `${foe.name}, rating ${rating.toFixed(1)} of 6${tag ? `, ${tag}` : ''}.${boss.power ? ` Power: ${trick}, ${boss.power}` : ''} ${line.startsWith(rule) ? '' : `${rule}: `}${line}`;
   return (
-    <View style={styles.card}>
-      <FoeRow foe={foe} rating={rating} tag={tag} />
+    <View style={styles.card} accessible={short} accessibilityRole={short ? 'text' : undefined} accessibilityLabel={short ? said : undefined}>
+      {!short && <FoeRow foe={foe} rating={rating} tag={tag} />}
       {!!boss.power && <View style={styles.who}>{/* a boss with his rule alone names no power (Juno, until ticket 22) */}
         <View style={styles.key} accessible accessibilityLabel={`Power: ${trick}`}><View style={styles.token}><Txt numberOfLines={1} style={styles.tokenText}>{trick}</Txt></View></View>
         <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
       </View>}
       <View style={styles.who}>
-        <Txt style={[styles.label, styles.key]}>{boss.bent ? 'Bent rule' : boss.clock ? 'Your clock' : 'Each rack'}</Txt>{/* Vesper: the rule of each rack is the picked boss's */}
+        <Txt style={[styles.label, styles.key]}>{rule}</Txt>
         <Txt numberOfLines={3} style={[styles.tell, { flex: 1 }]}>{line}</Txt>
       </View>
     </View>
@@ -162,6 +164,7 @@ export const styles = StyleSheet.create({
   nameTight: { fontSize: 17, lineHeight: 20 },
   sit: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   sitText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, textAlign: 'center' },
+  sitSmall: { fontSize: 11, lineHeight: 14 },
   label: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
   drops: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }, // wraps where its row is narrow (the Play hero at 667x375)
   drop: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 22, paddingHorizontal: 6, borderRadius: 3, backgroundColor: '#0A151366' },
