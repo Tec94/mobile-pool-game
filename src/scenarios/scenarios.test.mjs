@@ -4,10 +4,11 @@ import assert from 'node:assert';
 import { CUE, step, strike } from '../physics/engine.ts';
 import { shotTip } from '../render/tip.ts';
 import { lessonTable, litCushions, newLessonRec, noteLesson, verdict } from '../learn/lessons.ts';
-import { potKind } from '../rules/rules.ts';
+import { hooked, judge, newGame, potKind } from '../rules/rules.ts';
 import { NEW, PACKS, featCount, toLeave } from '../progress/profile.ts';
 import { stick } from '../progress/cues.ts';
-import { crossed } from '../career/run.ts';
+import { aimGuide } from '../shot/aim.ts';
+import { crossed, loanAt } from '../career/run.ts';
 import { STAGES } from '../career/stages.ts';
 import { statsAt } from '../progress/levels.ts';
 import { clear, clearFeats, isOpen, par, pRef, readStars, SCENARIOS, starsFor, totalStars } from './scenarios.ts';
@@ -107,7 +108,7 @@ console.log('scenarios: every reference shot clears');
 { // the Career's set shots, each on the stick it is played with (GameScreen.tsx): the stage's cue on loan at level 1 (Off
   // the Rail's Banker), else the match stick (House Cue stats). Each reference makes its shot, and so does half its window
   // either side (scripts/make-scenarios.mjs --stages measured them); every window is ±0.25° or wider.
-  const loaned = id => STAGES.find(st => st.play.kind === 'run' && st.play.table.layouts?.includes(id))?.play.cue;
+  const loaned = id => { const p = STAGES.find(st => st.play.kind === 'run' && st.play.table.layouts?.includes(id))?.play; return p && loanAt(p, p.table.layouts.indexOf(id)); }; // Wall of Cues: each set shot its own cue
   const stickOf = id => (loaned(id) ? stick(loaned(id), false, statsAt(loaned(id), 1), true) : stick('house', true)); // a loan plays its trick (Round the Block: the Coil's curl)
   // after = the gates crossed after the cue ball's first hit, which do not count; power = another power than the reference's
   const made = (s, ang, power = s.ref.power) => {
@@ -121,7 +122,7 @@ console.log('scenarios: every reference shot clears');
     assert(s.tol >= 0.25 * Math.PI / 180, `${s.id}: a window of ±${s.tol} rad, under ±0.25°`);
     for (const d of [0, -0.5 * s.tol, 0.5 * s.tol]) assert(made(s, s.ref.ang + d).ok, `${s.id}: not made at ${d} rad off its reference`);
   }
-  assert.deepStrictEqual(Object.values(SET_SHOTS).map(s => s.gate ? 'gate' : litCushions(s) ? 'bank' : s.count ? 'count' : s.over ? 'over' : s.curve ? 'curve' : '?').join(), 'bank,bank,bank,bank,bank,gate,gate,gate,gate,gate,gate,count,count,count,over,over,over,over,over,curve,curve,curve,curve,curve', 'five banks off lit cushions, six gates, three One Shot tables, five Full Send pots, five Round the Block curves');
+  assert.deepStrictEqual(Object.values(SET_SHOTS).map(s => s.gate ? 'gate' : litCushions(s) ? 'bank' : s.count ? 'count' : s.over ? 'over' : s.curve ? 'curve' : s.hit === 0 ? 'hit' : s.hit ? 'kick' : s.goal.pot ? 'pot' : '?').join(), 'bank,bank,bank,bank,bank,gate,gate,gate,gate,gate,gate,count,count,count,over,over,over,over,over,curve,curve,curve,curve,curve,hit,hit,hit,hit,hit,kick,kick,kick,kick,kick,kick,pot,pot,pot,pot,pot,pot', 'five banks off lit cushions, six gates, three One Shot tables, five Full Send pots, five Round the Block curves, five Jailbreak snookers, six Two Rails kicks, five Second Look cuts and the Plumb\'s pot');
   // A gate's make: through its gate before the hit, off a rail before it, the 1 first and in the marked pocket, no scratch.
   const g = SET_SHOTS['gates-1'], { r, ...ok } = made(g, g.ref.ang), cue = { x: 1, y: 1, on: true };
   assert.deepStrictEqual(ok, { ok: true, say: 'That is the shot.', after: 0 });
@@ -150,5 +151,30 @@ console.log('scenarios: every reference shot clears');
     assert.strictEqual(setVerdict(b, { ...r, high: 0.05 }, cue).ok, false, `${id}: over the 2 is a jump, not a curve`);
     for (let d = -0.4; d <= 0.4; d += 0.002) { const x = made(flat, b.ref.ang + d).r; assert.ok(!verdict(b, x, cue).ok || x.cush.some(c => !c[0]), `${id}: a level cue pots the 1 straight at ${d}: the 2 blocks nothing`); } // only a kick gets round it level
   }
+  // Jailbreak's make (#331): a legal hit as the rules module rules it in 9-ball (rules.ts judge); each set shot a true snooker.
+  const nine = s => ({ ...newGame(9, 0, false), phase: 'play', balls: s.balls.map(b => b[0]) });
+  for (const id of ['jail-1', 'jail-2', 'jail-3', 'jail-4', 'jail-5']) {
+    const j = SET_SHOTS[id], { B, ids } = lessonTable(j), { r, ok, say } = made(j, j.ref.ang);
+    assert.ok(hooked(B, ids, nine(j)), `${id}: no straight line from the cue ball to any part of the 1 (rules.ts hooked)`);
+    assert.deepStrictEqual([ok, say, judge(nine(j), r).foul, r.first], [true, 'A legal hit.', false, 1], `${id}: the reference is a legal hit off a cushion`);
+    assert.deepStrictEqual(setVerdict(j, { ...r, first: 2 }, cue), { ok: false, say: 'Foul: wrong ball first.' }, `${id}: the 2 first is the rules' foul, in its words`);
+    assert.strictEqual(setVerdict(j, { ...r, pots: [], railAfter: false }, cue).say, 'Foul: no rail after contact.', `${id}: no rail after the hit`);
+    assert.strictEqual(setVerdict(j, { ...r, pots: [{ id: 0, pocket: 1 }] }, cue).ok, false, `${id}: a scratch`);
+  }
+  // Two Rails' make: a legal hit off two cushions first (rules.ts potKind kicks); one cushion is a legal hit but no make.
+  for (const id of ['rails-1', 'rails-6']) {
+    const k = SET_SHOTS[id], { r, ok } = made(k, k.ref.ang), cush = r.cush.filter(c => !c[0]);
+    assert.ok(ok && cush.length >= 2, `${id}: made off ${cush.length} cushions`);
+    assert.deepStrictEqual(setVerdict(k, { ...r, cush: r.cush.filter(c => c !== cush[1]) }, cue), { ok: false, say: 'A legal hit, but off 1 cushion first. Kick off 2.' }, `${id}: off one cushion: no make`);
+  }
+  // The Vernier's trick in the drill (aim.ts aimGuide 'vernier', which GameScreen.tsx draws for the loan): on each Two
+  // Rails reference the guide runs off the cushions to the 1; a plain cue's at the Vernier's Aim stops at the first cushion.
+  for (const id of ['rails-1', 'rails-2', 'rails-3', 'rails-4', 'rails-5', 'rails-6']) {
+    const k = SET_SHOTS[id], { B } = lessonTable(k), c = stickOf(id), sh = { ang: k.ref.ang, speed: k.ref.power * c.maxSpeed, ...shotTip(k.ref.tip, c) }, aim = statsAt('vernier', 1).aim;
+    assert.deepStrictEqual([aimGuide(B, sh, aim, 8000, c, false, 1, 'vernier').first, aimGuide(B, sh, aim, 8000, c).first], [1, -1], `${id}: the Vernier's guide reaches the 1; a plain one stops at the cushion`);
+  }
+  // The Plumb's pot: the house cue's cue ball follows the 1 in at the reference; the Plumb's stops dead.
+  { const p = SET_SHOTS['plumb-1'], house = { ...p, id: 'plumb-house' }, h = (() => { const { B, ids } = lessonTable(p), r = newLessonRec(), ev = [], c = stick('house', true); r.shot = { ang: p.ref.ang, speed: p.ref.power * c.maxSpeed, ...shotTip(p.ref.tip, c) }; strike(B[0], r.shot, c); for (let i = 0; i < 40000; i++) { ev.length = 0; const mv = step(B, ev); noteLesson(r, ev, B, ids); if (!mv) break; } return setVerdict(house, r, B[0]); })();
+    assert.deepStrictEqual([made(p, p.ref.ang).ok, h.ok, /cue ball went in/.test(h.say)], [true, false, true], 'plumb-1: made on the Plumb; on a plain cue the cue ball follows the 1 in'); }
 }
 console.log('scenario stars, unlocks and pay: all checks passed');

@@ -1,6 +1,5 @@
 // The Career's stages (SPEC "Stage definition", "Stage table"): what the designer owns. A stage's rating, minutes, race
 // and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
-// All sixty are here but the four drills of #331's lane B (hall-2, hall-6, floor-6, penthouse-6), which it adds.
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { careerEnd, NINE_MARGIN, place } from './progress.ts';
@@ -154,6 +153,10 @@ export const STAGES: StageDef[] = [
   // today's 9-ball rules under the sheet (three fouls is 9-ball's own rule, rules.ts), the margin Cal's: NINE_MARGIN.
   { id: 'hall-1', type: 'match', name: 'Iris', line: 'Plays for position. Rarely leaves herself a hard one.', goals: HALL,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Iris', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'clean' } },
+  // Jailbreak (#331): five set snookers (sets.ts SET_SHOTS jail), the same every try, on the house stick: a make is a legal
+  // hit as the rules module rules the shot (sets.ts setVerdict: 9-ball, the 1 the lowest ball). Pass 3, stars 4 and 5.
+  { id: 'hall-2', type: 'solo', name: 'Jailbreak', line: 'Five snookers. Get a legal hit on three.', goals: ['3 of 5', '4 of 5', '5 of 5'],
+    play: { kind: 'run', table: { layouts: ['jail-1', 'jail-2', 'jail-3', 'jail-4', 'jail-5'] }, rule: 'drill', marks: [], targets: [3, 4, 5] } },
   // On the Clock: a plain 9-ball match against a gun, 90 seconds of aiming a rack on the player (clock.ts bank).
   { id: 'hall-3', type: 'match', name: 'On the Clock', line: '9-ball. A 90 s aiming bank a rack. A time out is a foul.', goals: ['Win', 'Win with no foul', `Win, Cal pots ${NINE_MARGIN} or fewer`],
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Cal', style: 'gun', tell: 'gun', say: 'Leave him long.' }, star2: 'clean', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', clock: { bank: 90 } } } },
@@ -165,6 +168,10 @@ export const STAGES: StageDef[] = [
   // the AI bench (src/ai/mood.calib.mjs).
   { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Hook Ned and his next two shots go wide.', goals: nine('Ned'),
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Ned', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook him, then make him pay.' }, star2: 'clean' } },
+  // Two Rails (#331): six set kicks on a Vernier on loan, whose guide follows the cue ball off 2 cushions to the 1: a make
+  // is a legal hit off two cushions first (sets.ts setVerdict hit). "Hit four": the 1 need not go in.
+  { id: 'hall-6', type: 'drill', name: 'Two Rails', line: 'A Vernier on loan: its guide follows two cushions. Hit 4 of 6.', goals: ['4 of 6', '5 of 6', '6 of 6'],
+    play: { kind: 'run', table: { layouts: ['rails-1', 'rails-2', 'rails-3', 'rails-4', 'rails-5', 'rails-6'] }, rule: 'drill', cue: 'vernier', marks: [], targets: [4, 5, 6] } },
   { id: 'hall-7', type: 'weight', name: 'Getting Weight', line: 'Ana (Tournament Floor) needs two. You need one; you break.', goals: WEIGHT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Ana', style: 'closer', tell: 'closer', say: 'Stop her early.' }, spots: SPOTS } },
   // Hazard Balls: nine balls laid by the seed, three of them grey (solids, so the grey reads), three lives; a miss costs a
@@ -201,6 +208,10 @@ export const STAGES: StageDef[] = [
   // The Coaster again, waking sooner: Dov at two balls up (mood.ts coaster), sized on the AI bench (mood.calib.mjs).
   { id: 'floor-5', type: 'match', name: 'The Coaster', line: 'Dov coasts until you\'re two balls up. Then he wakes.', goals: FLOOR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dov', mood: { id: 'coaster', lead: 2, under: -0.4, over: 0.4 }, tell: 'coaster', say: 'Go two up, then expect his best.' }, star2: 'run5' } },
+  // Second Look (#331): five thin cuts on Mara's spare Hindsight; a miss is taken back once a set shot and played again
+  // with the guide off (run.ts step back).
+  { id: 'floor-6', type: 'drill', name: 'Second Look', line: 'Mara\'s spare Hindsight. Five hard pots. One take-back each.', goals: ['3 of 5', '4 of 5', '5 of 5'],
+    play: { kind: 'run', table: { layouts: ['look-1', 'look-2', 'look-3', 'look-4', 'look-5'] }, rule: 'drill', cue: 'hindsight', marks: [], targets: [3, 4, 5] } },
   { id: 'floor-7', type: 'weight', name: 'Getting Weight', line: 'Odette (Penthouse) needs two. You need one; you break.', goals: WEIGHT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Odette', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, spots: SPOTS } },
   // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
@@ -233,6 +244,11 @@ export const STAGES: StageDef[] = [
   // Hot Hand (club-5) with Isla, sized on the AI bench (mood.calib.mjs).
   { id: 'penthouse-5', type: 'match', name: 'Hot Hand', line: 'Every pot makes Isla sharper. A miss cools her.', goals: PENT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Isla', mood: { id: 'hot', step: 0.1, top: 0.3 }, tell: 'hot', say: 'Deny her the first easy ball.' }, star2: 'run6' } },
+  // Wall of Cues (#331): one set shot on each boss's cue on loan, in chapter order (run.ts loanAt): a bank on the Banker, a
+  // pot past full power on the Ram, a curve on the Coil, a straight pot the Plumb stops dead, a thin cut the Hindsight
+  // takes back. The table screen mounts again for each cue (GameScreen.tsx Game), and the player's own comes back on every exit.
+  { id: 'penthouse-6', type: 'drill', name: 'Wall of Cues', line: 'One shot with each boss\'s cue. Make three of five.', goals: ['3 of 5', '4 of 5', '5 of 5'],
+    play: { kind: 'run', table: { layouts: ['rail-2', 'send-2', 'block-2', 'plumb-1', 'look-3'] }, rule: 'drill', cues: ['banker', 'ram', 'coil', 'plumb', 'hindsight'], marks: [], targets: [3, 4, 5] } },
   { id: 'penthouse-7', type: 'weight', name: 'Getting Weight', line: 'Marek is on tour. He needs two. You need one, and you break.', goals: WEIGHT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Marek', tell: 'plain', say: 'No tell. Play your best rack.' }, spots: SPOTS } },
   // Bank the Run (hall-4) with two misses: runs of five banked three times (45) pass.

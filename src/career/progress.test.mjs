@@ -316,6 +316,17 @@ test('a cue on loan earns no cue bonus and no play pieces; the player\'s own cue
   assert.deepStrictEqual([earner(stage('garage-1'), 'whisper'), earner(undefined, 'whisper')], ['whisper', 'whisper'], 'a stage with no loan, or no stage');
 });
 
+// Wall of Cues (#331): the loan is the set shot's, from stage data alone, so no exit can keep one: a finish or a fail pays
+// no cue (earner), a try left mid-way (the pause card, or a relaunch) ends on its save, which holds no cue (leftRun).
+test('Wall of Cues: a loan a shot, none earned and none kept; a try left mid-way ends on its save, with no cue in it', () => {
+  const wall = stage('penthouse-6'), cues = wall.play.cues;
+  assert.deepStrictEqual([0, 1, 2, 3, 4].map(k => loanOf(wall, k)), cues, 'set shot k plays cues[k]');
+  assert.deepStrictEqual([loanOf(stage('floor-6'), 3), loanOf(stage('hall-6'), 5), loanOf(stage('hall-2'), 2)], ['hindsight', 'vernier', undefined], 'a drill\'s one loan on every shot; Jailbreak plays the house stick');
+  for (const c of [...cues, 'star']) assert.strictEqual(earner(wall, c), undefined, `${c}: no pay bonus and no play pieces from Wall of Cues`);
+  const left = (shots, score) => leftRun({ id: 'penthouse-6', score: [0, 0], table: { seed: 7, shots, score, lives: 0 } }, stage);
+  assert.deepStrictEqual([left(3, 2), left(4, 3)], [{ id: 'penthouse-6', bits: 0, pay: { xp: 0, coins: 0 } }, { id: 'penthouse-6', bits: 1, pay: wall.tryPay.pass }], 'left after the Plumb\'s shot: under three made, a fail; three, a pass');
+});
+
 test('a stage is behind the unlock when its chapter is not in the free slice', () => {
   assert.deepStrictEqual(CAREER.chapters.map((_, c) => locked(wallOf({ c }), false)), [false, true, true, true, true, true], 'chapter 1 plays in a locked build; chapters 2 to 6 open the paywall');
   assert.strictEqual(locked(wallOf(stage('garage-9')), false), false, 'a stage is gated by its own chapter');

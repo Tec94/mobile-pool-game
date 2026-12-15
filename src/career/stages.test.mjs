@@ -292,15 +292,12 @@ test('the six formats of #326: each line fits the stage panel at 667x375 (QA 325
 });
 
 // The whole Career (#317's data test, #331): every stage defined at its generated type, its cues and set shots real.
-// lane B (#331 drills) adds these
-const LANE_B = ['hall-2', 'hall-6', 'floor-6', 'penthouse-6'];
 test('all sixty stages are defined at their generated types, and every cue and set shot they name is real', () => {
   for (const c of CAREER.chapters.keys()) for (const n of CAREER.chapters[c].stages.keys()) {
     const st = stage(idOf(c, n));
-    if (LANE_B.includes(idOf(c, n))) continue;
     assert.ok(st, `${idOf(c, n)}: defined`);
     assert.strictEqual(st.type, CAREER.chapters[c].stages[n].type, `${st.id}: its generated type`);
-    const p = st.play, cues = p.kind === 'run' ? [p.cue] : [p.sheet?.sides[0].cue, p.boss?.cue];
+    const p = st.play, cues = p.kind === 'run' ? [p.cue, ...p.cues ?? []] : [p.sheet?.sides[0].cue, p.boss?.cue];
     for (const id of cues.filter(Boolean)) assert.ok(CUES[id], `${st.id}: ${id} is a cue`);
     for (const id of p.table?.layouts ?? []) assert.ok(SET_SHOTS[id], `${st.id}: ${id} is a set shot`);
     if (c > 0) assert.ok(st.line.length <= 63, `${st.id}: the line fits the stage panel at 667x375 (QA 325: lines over 64 were cut) (${st.line.length})`);
@@ -378,4 +375,27 @@ test('Lights Low: Suki, a spin player; the player\'s guide is cut short (sheet l
   assert.deepStrictEqual([st.type, st.play.foe.name, st.play.foe.style, st.play.star2], ['match', 'Suki', 'spin', 'run5']);
   assert.deepStrictEqual(sh, { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', limit: { guide: 0.1 } }, 'the plain sheet with the guide limit');
   assert.ok(st.line.includes(`${Math.round(100 * sh.limit.guide)} cm`), `the line names the length (${st.line})`);
+});
+
+// Chapters 4 to 6 (#331): the set-shot stages and their cues on loan.
+test('Jailbreak, Two Rails, Second Look and Wall of Cues: their generated types, set shots and counts, lines that fit', () => {
+  const rows = ['hall-2', 'hall-6', 'floor-6', 'penthouse-6'].map(id => { const st = stage(id), p = st.play; return [st.type, st.name, p.rule, p.cue, p.cues, p.table.layouts.length, p.targets, st.goals]; });
+  assert.deepStrictEqual(rows, [
+    ['solo', 'Jailbreak', 'drill', undefined, undefined, 5, [3, 4, 5], ['3 of 5', '4 of 5', '5 of 5']],
+    ['drill', 'Two Rails', 'drill', 'vernier', undefined, 6, [4, 5, 6], ['4 of 6', '5 of 6', '6 of 6']],
+    ['drill', 'Second Look', 'drill', 'hindsight', undefined, 5, [3, 4, 5], ['3 of 5', '4 of 5', '5 of 5']],
+    ['drill', 'Wall of Cues', 'drill', undefined, ['banker', 'ram', 'coil', 'plumb', 'hindsight'], 5, [3, 4, 5], ['3 of 5', '4 of 5', '5 of 5']],
+  ], 'Jailbreak on the house stick; the three drills on their loans (SPEC stage table: Wall of Cues the five bosses\' cues in chapter order)');
+  for (const id of ['hall-2', 'hall-6', 'floor-6', 'penthouse-6']) {
+    const st = stage(id);
+    assert.ok(st.line.length <= 63, `${id}: the line fits the stage panel at 667x375 (${st.line.length})`);
+    for (const l of st.play.table.layouts) assert.ok(SET_SHOTS[l], `${id}: ${l} is a set shot`);
+    assert.ok(st.tryPay?.pass && st.first, `${id}: the generated try pay and first clear`);
+  }
+  const shots = id => stage(id).play.table.layouts.map(l => SET_SHOTS[l]);
+  assert.ok(shots('hall-2').every(s => s.hit === 0) && shots('hall-6').every(s => s.hit === 2), 'Jailbreak wants a legal hit; Two Rails a legal hit off two cushions');
+  const bosses = ['garage-10', 'bar-10', 'club-10', 'hall-10', 'floor-10'].map(id => stage(id).play.boss.cue);
+  assert.deepStrictEqual(stage('penthouse-6').play.cues, bosses, 'Wall of Cues: the cues of the five bosses before Vesper, in order');
+  const [bank, send, block, plumb, look] = shots('penthouse-6');
+  assert.deepStrictEqual([bank.type, send.over, block.curve, plumb.goal.pot, look.id.startsWith('look')], ['bank', true, true, 1, true], 'each shot needs or shows its cue\'s trick: a bank, past full power, a curve, a straight pot to stop, a cut to take back');
 });
