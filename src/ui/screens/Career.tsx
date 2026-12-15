@@ -8,7 +8,7 @@ import { locked } from '../../account/unlock';
 import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { foesOf } from '../../career/racks';
-import { canSitOut, chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
+import { canSitOut, chapterOpen, chapterStars, dropWords, gateStars, heroOf, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
@@ -34,8 +34,9 @@ const spotWords = ({ sides: [a, b], breaks }: Sheet, foe: string) =>
 
 export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void }) {
   const { land, side, pad, width, height, fs } = useFrame(), bag = stash(), k = bag.career;
-  // Opens on the match in play, else on the next stage to play.
-  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || { c: 0, n: 0 }), [spot, setSpot] = useState(0);
+  // Opens on the match in play, else on the next stage to play; the Career finished (every stage passed), on its last boss.
+  const done = heroOf(k, full, stage).kind === 'done', last = CAREER.chapters.length - 1;
+  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || (done ? { c: last, n: CAREER.chapters[last].stages.length - 1 } : { c: 0, n: 0 })), [spot, setSpot] = useState(0);
   const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
   const before = gateStars(k, c);
   const paid = locked({ chapter: c }, full), open = chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
@@ -214,7 +215,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // Dev builds only: every defined stage, played at once, whatever is open.
   const dev = __DEV__ ? <View style={styles.dev}>{STAGES.map(s => <Chip key={s.id} name={`Dev: play ${s.name}`} onPress={() => playStage(s.id)}>{s.id}</Chip>)}</View> : undefined;
   return (
-    <Shell title="Career" back={() => go('home')} extra={dev}>
+    <Shell title={done ? 'Career · finished' : 'Career'} back={() => go('home')} extra={dev}>
       <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap, paddingHorizontal: side, paddingTop: tight ? 8 : 12, paddingBottom: Math.max(pad.bottom, tight ? 10 : 16) }}>
         {chapters}{map}{panel}
       </View>
