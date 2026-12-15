@@ -5,8 +5,8 @@ import json, math, os, re, subprocess, tempfile, wave
 import numpy as np
 from .take import SND_EV
 from .tokens import (SR, FPS, BUS, GAIN, WHOOSH_WHIP, WHOOSH_DIVE, CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LOGO_PEAK, THIN_CLICK,
-                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
-                     MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP, WORD_PAD)
+                     THIN_OTHER, POCKET_DUCK, POCKET_DUCK_LEN, POCKET_DUCK_PRE, POCKET_CLEAR, BED_CREST_DB, VO_CREST_DB, DEESS_DB, DEESS_SHARE, TAIL_RISE, LOGO_CREST_DB, MUSIC_UNDER_POCKET_DB, POCKET_FLOOR_DB, FLIP_UNDER_POCKET_DB, SCRATCH_UNDER_POCKET_DB, ONE_SHOT_UNDER_POCKET_DB, LUFS, TP_TARGET, ROOM_DB, BED_DB, DUCK_DB,
+                     MUSIC_DIR, LOGO, CLOSE_THUD_SAMPLE, TICK_SAMPLE, KIT, SLAM_DROP)
 
 APP_SFX = os.environ.get('RUNOUT_APP_SFX', os.path.join(os.path.dirname(os.path.dirname(KIT)), 'assets', 'sfx'))
 rng = np.random.default_rng(7)
@@ -230,19 +230,19 @@ class Mix:
         if lines:
             common = 0.7 / max(np.abs(v['x']).max() for v in lines) if reel.S.get('vo_level', 'staged') == 'staged' else None
             for v in lines:
-                a = v['x'] * (common if common else 0.7 / np.abs(v['x']).max()); i = int(v['t'] * SR); voice[i:i + len(a)] += a[:n - i]
+                a = v['x'] * (common if common else 0.7 / np.abs(v['x']).max()) * 10 ** (v.get('gain_db', 0) / 20); i = int(v['t'] * SR); voice[i:i + len(a)] += a[:n - i]
+            voice = deess(voice); voice = crest(np.stack([voice, voice], 1), VO_CREST_DB)[:, 0]; voice *= 0.7 / np.abs(voice).max()   # takes peak ~20 dB over their body: the master limited them 7 dB
         self.words = [(v['n'], w, v['t'] + a, v['t'] + b) for v in lines for w, a, b in word_spans(v['path'], v['x'])]
         wdb = reel.S.get('sfx_word_db', -20)
         def place(f, kind, x):
             x = np.asarray(x); x = np.stack([x, x], 1) if x.ndim == 1 else x; i = int(round(f / FPS * SR))
             if i >= n: return
             if kind in ('click', 'rail', 'tick') and self.words:
-                t1 = f / FPS + len(x) / SR
-                if any(a - WORD_PAD < t1 and f / FPS < b + WORD_PAD for _, _, a, b in self.words): x = x * 10 ** (wdb / 20)
+                if any(a <= f / FPS < b for _, _, a, b in self.words): x = x * 10 ** (wdb / 20)   # by its onset: a tail into a word kept the d6 kiss clack at -20 dB
             fx[i:i + len(x)] += x[:n - i]; self.clips.append((f, kind, x[:n - i])); self.placed.append(dict(f=float(f), t=f / FPS, kind=kind, peak=float(np.abs(x).max()), len=len(x) / SR))
         self.game = game_sounds(reel.tl); brand = brand_sounds(reel); pk = lambda x: float(np.abs(x).max())
         pots = [(f, pk(x)) for f, kind, x in self.game if kind == 'pocket']
-        if pots and not lines:      # the no-VO bed peaks 4.5 dB under the loudest pocket: a quiet app pocket is floored there (Pilot 2 review L4)
+        if pots:                    # the pot is the payoff, VO or not: a quiet app pocket is raised to the loudest one and floored (Pilot 2 review L4, Pilot 1 d6 review)
             top = max(max(p for _, p in pots), 10 ** (POCKET_FLOOR_DB / 20)); pots = [(f, top) for f, _ in pots]   # and at least the floor
             self.game = [(f, kind, x * (top / pk(x)) if kind == 'pocket' else x) for f, kind, x in self.game]
         for i, (f, kind, x) in enumerate(brand):
@@ -267,18 +267,12 @@ class Mix:
                 ddb = m.get('duck_db', DUCK_DB) * d
                 for d0, d1, dd in m.get('dips', []):
                     g = np.zeros(n); g[int(d0 * SR):int(d1 * SR)] = dd; ddb = ddb + box(g, int(0.02 * SR))
-                bed = bed / (np.sqrt(np.mean(bed[:ci] ** 2)) + 1e-9) * 10 ** ((BED_DB - 3 + bed_corr_db) / 20) * (10 ** (ddb / 20))[:, None]
-                self.hold = (d < 0.05) & (np.arange(n) < ci)
-            else:                       # no VO: the pot is the payoff. The bed clears 4.5 dB under it at each pot (an early,
-                pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])    # deep duck) and never peaks over it
-                bed = crest(bed, BED_CREST_DB); duck, win = np.ones(n), np.zeros(n, bool)
-                for f, kind, _ in self.game:
-                    if kind == 'pocket':
-                        h = int(POCKET_DUCK_PRE * SR); i = max(0, int(f / FPS * SR) - h); w = h + int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
-                        r = np.concatenate([np.full(h, POCKET_DUCK), POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, w - h)])[:len(seg)]
-                        duck[i:i + w] = np.minimum(seg, r); win[i:i + h + int(POCKET_CLEAR * SR)] = True
-                bed = bed * box(duck, int(0.01 * SR))[:, None]; pko = lambda x: np.abs(x).max() + 1e-9
-                bed = bed * min(pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20) / pko(bed[win] if win.any() else bed), pk / pko(bed)); self.hold = None
+                raw = bed; bed = bed / (np.sqrt(np.mean(bed[:ci] ** 2)) + 1e-9) * 10 ** ((BED_DB - 3 + bed_corr_db) / 20) * (10 ** (ddb / 20))[:, None]
+                end = max(v['t'] + speech_span(v['x'])[1] for v in lines) + m.get('span_pad', 0.05) + 0.08   # the last line's duck released
+                i0 = int(end * SR); self.hold = (d < 0.05) & (np.arange(n) < min(ci, i0))
+                if ci - i0 > 1.5 * SR and not d[i0:ci].any():   # voice-free to the close: the bed returns to the no-VO level
+                    w = np.clip((np.arange(n) - i0) / (TAIL_RISE * SR), 0, 1)[:, None]; bed = bed * (1 - w) + self.pot_bed(raw) * w
+            else: bed = self.pot_bed(bed); self.hold = None
         else: bed = np.zeros((n, 2)); self.hold = None
         room = np.zeros(n)
         if lines:
@@ -286,8 +280,30 @@ class Mix:
         self.voice, self.fx, self.bed = voice + room, fx, bed
         self.silence = (int((close + CLOSE_THUD) * SR), int((close + CLOSE_SILENCE) * SR))
 
+    def pot_bed(self, bed):
+        """the no-VO bed: the pot is the payoff. The bed clears 4.5 dB under it at each pot (an early, deep duck) and never peaks over it"""
+        n = len(bed); pk = max([p['peak'] for p in self.placed if p['kind'] == 'pocket'] or [BUS['pocket']])
+        bed = crest(bed, BED_CREST_DB); duck, win = np.ones(n), np.zeros(n, bool)
+        for f, kind, _ in self.game:
+            if kind == 'pocket':
+                h = int(POCKET_DUCK_PRE * SR); i = max(0, int(f / FPS * SR) - h); w = h + int(POCKET_DUCK_LEN * SR); seg = duck[i:i + w]
+                r = np.concatenate([np.full(h, POCKET_DUCK), POCKET_DUCK + (1 - POCKET_DUCK) * np.linspace(0, 1, w - h)])[:len(seg)]
+                duck[i:i + w] = np.minimum(seg, r); win[i:i + h + int(POCKET_CLEAR * SR)] = True
+        bed = bed * box(duck, int(0.01 * SR))[:, None]; pko = lambda x: np.abs(x).max() + 1e-9
+        return bed * min(pk * 10 ** (-MUSIC_UNDER_POCKET_DB / 20) / pko(bed[win] if win.any() else bed), pk / pko(bed))
+
     def total(self):
         y = np.stack([self.voice, self.voice], 1) + self.fx + self.bed; a, b = self.silence; y[a:b] = 0; return y
+
+
+def deess(x, db=DEESS_DB):
+    """x with its 7-16 kHz band held to `db` over x's RMS where it plays, in the 5 ms frames where that band holds over
+    DEESS_SHARE of the energy (an /s/): a hot /s/ took 91% of its energy over 8 kHz to near full scale. Other consonants keep their band"""
+    on = np.abs(x) > 1e-4
+    if not on.any(): return x
+    w = int(0.005 * SR); hf = bp(x, 7000, 16000); e2 = box(hf ** 2, w); e = np.sqrt(e2) + 1e-12
+    g = np.where(e2 > DEESS_SHARE * box(x ** 2, w), np.minimum(1, np.sqrt(np.mean(x[on] ** 2)) * 10 ** (db / 20) / e), 1)
+    return x + hf * box(g - 1, w)   # smooth the cut, not the gain: box pads with 0, i.e. no cut at the edges
 
 
 def crest(x, db):

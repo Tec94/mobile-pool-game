@@ -209,6 +209,80 @@ def test_bed_clears_the_pots_and_keeps_its_body(take_dir):
     k = int(np.argmax(np.abs(raw[:, 0]) > 0.5 * np.abs(raw).max())); assert abs(int(np.argmax(np.abs(c[:, 0]) > 0.5 * np.abs(c).max())) - k) <= 48   # no delay
 
 
+def test_bed_returns_after_the_last_line(take_dir):
+    """callit-1 d7: with VO4 dropped the bed stayed at -23 dBFS for the 6 s trap half (LRA 8.8 LU; the no-VO d4 trap ran 7 dB
+    louder). After a VO reel's last line, when it ends > 1.5 s before END, the bed rises over TAIL_RISE to the no-VO bed;
+    a hold_tail line within 1.5 s of END keeps the duck to the close"""
+    from conftest import make_music, make_voice
+    r = make_reel(take_dir); m = make_music(os.path.join(take_dir, 'm.wav'), bpm=112.345)
+    os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 0.5)
+    S0 = dict(r.S, music={'file': m, 'bpm': 112.345, 'in': 0.5})
+    ref = S.Mix(Reel(S0, work=str(take_dir))).bed; ci = int(r.END / FPS * SR)
+    mx = S.Mix(Reel(dict(S0, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}]), work=str(take_dir)))
+    a = int((0.6 + S.TAIL_RISE + 0.2) * SR); assert np.allclose(mx.bed[a:ci], ref[a:ci], atol=1e-9) and not mx.hold[a:].any()
+    late = S.Mix(Reel(dict(S0, vo=[{'n': 1, 'start': f'f{r.END - 30}', 'text': 'One.', 'hold_tail': True}]), work=str(take_dir)))
+    a = ci - int(0.3 * SR); assert S.db(late.bed[a:ci]) < S.db(ref[a:ci]) - 15
+
+
+def test_voice_peaks_held_over_its_body(take_dir):
+    """real takes peak 17-20 dB over their speech RMS: at -14 LUFS the master limited them 7 dB (callit-1 draft 5, QA 33).
+    The voice's peaks are limited to VO_CREST_DB over its RMS before the mix (one pass), and the loudest line peaks at 0.7"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); p = os.path.join(take_dir, 'vo', 'a_01.wav')
+    make_voice(p, 1.2); x = S.load(p); x[::4800] = 0.9 * np.sign(x[::4800] + 1e-9); S.write_wav(p, x)   # a plosive every 0.1 s
+    crest = lambda y: 20 * np.log10(np.abs(y).max() / np.sqrt(np.mean(y ** 2)))
+    assert crest(x) > S.VO_CREST_DB + 6
+    mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}], room_db=-120), work=str(take_dir)), with_music=False)
+    v = mx.voice[:len(x)]
+    assert abs(np.abs(v).max() - 0.7) < 1e-3 and crest(v) <= S.VO_CREST_DB + 2.5, crest(v)
+
+
+def test_pocket_floored_in_a_vo_mix(take_dir):
+    """callit-1 d6: the floor was for no-VO mixes only, so the pot (0.138) sat under the cue hit (0.251). In a VO mix too the
+    pocket peaks at least at POCKET_FLOOR_DB and over the cue hit"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 1.2)
+    mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}]), work=str(take_dir)), with_music=False)
+    pk = {p['kind']: p['peak'] for p in mx.placed}
+    assert pk['pocket'] >= 10 ** (S.POCKET_FLOOR_DB / 20) - 1e-6 and pk['pocket'] > pk.get('cue', 0), pk
+
+
+def test_click_ducked_by_its_onset_in_a_word(take_dir):
+    """callit-1 d6: the kiss clack's 0.31 s tail reached VO4's padded span, so it played at -20 dB 8 f before the voice.
+    A click, rail or tick is ducked only when its onset falls inside a word"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 0.6)
+    f = min(p['f'] for p in S.Mix(r, with_music=False).placed if p['kind'] == 'click')
+    def click(start):
+        mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': f'f{start}', 'text': 'One.'}]), work=str(take_dir)), with_music=False)
+        return next(p['peak'] for p in mx.placed if p['kind'] == 'click' and p['f'] == f)
+    full, before, inside = click(int(f) + 40), click(int(f) + 2), click(int(f) - 3)    # far away; tail into the word; onset in it
+    assert before == full and abs(20 * np.log10(inside / full) + 20) < 0.1, (full, before, inside)
+
+
+def test_deess_holds_a_hot_sibilant_and_leaves_the_rest():
+    """callit-1 d6: the /s/ of "C!" peaked near full scale with 91% of its energy over 8 kHz. Where the 7-16 kHz band holds
+    most of the energy it is held to DEESS_DB over the voice's RMS; under 7 kHz nothing changes, nor does hiss under a vowel"""
+    t = np.arange(SR) / SR; x = 0.1 * np.sin(2 * np.pi * 200 * t) * (1 + np.sin(2 * np.pi * 4 * t)) / 2
+    s = S.bp(np.random.default_rng(3).standard_normal(SR), 8000, 12000); x[24000:26400] += 0.8 * s[24000:26400] / np.abs(s).max()
+    y = S.deess(x); band = lambda z: np.sqrt(np.mean(S.bp(z, 7000, 16000)[24000:26400] ** 2))
+    rms = np.sqrt(np.mean(x[np.abs(x) > 1e-4] ** 2)) * 10 ** (S.DEESS_DB / 20)
+    assert band(x) > 2 * rms and band(y) < 1.15 * rms, (band(x), band(y), rms)
+    assert np.allclose(S.bp(y, 0, 6000), S.bp(x, 0, 6000), atol=2e-4)   # gain changes spill < -60 dB
+    z = 0.5 * np.sin(2 * np.pi * 200 * t); z[24000:26400] += 0.15 * s[24000:26400] / np.abs(s).max()   # hiss under a loud vowel: not an /s/
+    assert np.allclose(S.deess(z), z)
+
+
+def test_vo_line_gain_db_trims_one_line(take_dir):
+    """callit-1 d6: the hook line sat 4.3 dB under the verdict under one common gain. A line's `gain_db` trims it alone"""
+    from conftest import make_voice
+    r = make_reel(take_dir); os.makedirs(os.path.join(take_dir, 'vo'), exist_ok=True); make_voice(os.path.join(take_dir, 'vo', 'a_01.wav'), 0.5)
+    vo = [{'n': 1, 'start': 'f0', 'text': 'One.'}, {'n': 2, 'start': 'f30', 'text': 'Two.', 'wav': 'vo/a_01.wav', 'gain_db': -6}]
+    mx = S.Mix(Reel(dict(r.S, vo=vo, room_db=-120), work=str(take_dir)), with_music=False)
+    d = S.db(mx.voice[SR + 4800:3 * SR // 2 - 4800]) - S.db(mx.voice[4800:SR // 2 - 4800])   # line 2 from f30 = 1.0 s
+    assert abs(d + 6) < 0.5, d
+
+
 def test_one_shots_stay_under_the_voice(take_dir):
     """the synthetic VO quiz: the slam peaked 3 dB over the voice and the master limited 5.7 dB (QA 33). In a VO mix every
     one-shot but the pocket peaks >= 2 dB under the voice's peak"""
