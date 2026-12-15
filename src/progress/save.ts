@@ -9,5 +9,5 @@ export const { loadJson, saveJson, dropJson, onStale } = jsonFiles(name => new F
 // damaged = there are files but none can be read: a new profile, but saving over them waits for the player (progress.ts).
 export function loadProfile() { const t = loadJson('profile'); return { data: readProfile(t ?? null), damaged: t === undefined }; }
 export const saveProfile = (p: Profile) => saveJson('profile', p);
-export function loadStash() { const t = loadJson('stash'); return { data: readStash(t ?? null), damaged: t === undefined }; }
+export function loadStash() { const t = loadJson('stash'); return { data: readStash(t ?? null), damaged: t === undefined, none: t === null }; }
 export const saveStash = (s: Stash) => saveJson('stash', s);

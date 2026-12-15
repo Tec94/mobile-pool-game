@@ -1,4 +1,8 @@
 import type { StyleId } from '../ai/styles.ts';
+import type { Boss } from '../career/boss.ts';
+import type { MoodDef } from '../career/mood.ts';
+import type { Picks } from '../career/racks.ts';
+import type { Sheet } from '../career/sheet.ts';
 import type { CueId } from '../progress/cues.ts';
 import type { Pay } from '../progress/pay.ts';
 import { breakerOf, endMatch, type Live, nextMatch, plays, prize, raceOf, recordMatch, roundName, roundOf, roundTitle, type Run, sides, stakes, wins } from './bracket.ts';
@@ -6,13 +10,21 @@ import { fits } from './snap.ts';
 
 // What Game needs to play a tournament match: the opponent, the rules, the breaker of the first rack, the saved state,
 // save() after every strike and ruling, done() at the end (saves the result, returns what it paid), forfeit().
+// sheet = a Career match's rule sheet (career/sheet.ts): its race per side and who breaks win over race and the
+// alternating break, and its memo is saved with the table. None = both race to race, the break alternates.
+// mood = a Career opponent's mood (career/mood.ts): it reacts to the match, and its state is saved with the table.
+// boss = a Career boss (career/boss.ts): his dial goes into each think, and his token is the opponent's on the HUD.
 export interface TourMatch<Paid = unknown> {
-  level: number; style?: StyleId; name: string; round: string; game: 8 | 9; race: number; callAll: boolean; bank: 0 | 1 | 2; breaker: 0 | 1;
+  level: number; style?: StyleId; name: string; round: string; game: 8 | 9; race: number; callAll: boolean; bank: 0 | 1 | 2; breaker: 0 | 1; sheet?: Sheet; mood?: MoodDef; boss?: Boss;
   live: Live | null; save: (l: Live) => void; next: string | null; // next = the round a win goes to, null in the final
   stakes: number; prize: (won: boolean) => Pay | null; // the round's pay multiplier; the prize the end of this match would pay, if it ends the run
-  done: (won: boolean, score: [number, number], pay: Pay, cue: CueId) => Paid | null; // cue = the cue the match was played with, for its mastery
+  done: (won: boolean, score: [number, number], pay: Pay, cue: CueId) => Paid | null; // cue = the cue the match was played with, for its play pieces
   forfeit: (score?: [number, number]) => void; // score: the match's saved score unless given
+  // racks = a Career match whose opponent changes between racks (career/racks.ts): the match of rack k (from 0) with
+  // Vesper's picks p, and the cues her pick card offers before it (none: no card).
+  racks?: { at: (k: number, p: Picks) => Rack; offer: (k: number, p: Picks) => string[] };
 }
+export type Rack = Pick<TourMatch, 'name' | 'style' | 'boss' | 'sheet' | 'callAll' | 'bank'> & { say: string };
 
 // The player's next match of the run io.get() holds, or undefined when the run is over. io.put saves a run (false if
 // the save failed), io.pay pays a saved run's earnings, io.keep saves the live match without a render.

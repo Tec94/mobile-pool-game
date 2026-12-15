@@ -4,15 +4,16 @@
 // the human's pots in a match against the AI.
 import { type Ball, CUE, HOLES, P, type Shot } from '../physics/engine.ts';
 import { canCall, cushionAt, ENDS, jumped, nose, legalSpot, massed, onEight, potKind, type Hand, type Rec, type State } from '../rules/rules.ts';
-import { aimSd, aiShot, gauss, now } from './aim.ts';
+import { aimSd, aiShot, gauss, HOUSE, now } from './aim.ts';
 import { styled, type StyleId } from './styles.ts';
 import { aiParams, chooseGroup, type Cand, EDGE, enumerate, makeProb, NINE, type Obj, type Pick, plan, rng, shotOdds, SIGMA_REF, SOLIDS, STRIPES, type Tier } from './shot-ai.ts';
 import { type Aura, hustler, type Pay, shotPay, type ShotType as PayType, type Vs } from '../progress/pay.ts';
 import type { FeatId } from '../progress/profile.ts';
 
 // The AI's turn. at = where it puts the cue ball in hand (null = where it lies); call = the pocket it calls (-1 none);
-// safety = it played a safety, for safetiesInRow; kind = the pot it played (kindOf, for the benches).
-export interface Move { shot: Shot; at: [number, number] | null; call: number; safety: boolean; kind?: string }
+// safety = it played a safety, for safetiesInRow; kind = the pot it played (kindOf, for the benches); over = the shot is
+// struck past full power (Tier.over: a boss's overdrive).
+export interface Move { shot: Shot; at: [number, number] | null; call: number; safety: boolean; kind?: string; over?: boolean }
 const mm = (B: Ball[], ids: number[]): Obj[] => B.flatMap((b, i) => (i && b.on ? [{ id: ids[i], x: b.x * 1000, y: b.y * 1000 }] : []));
 const nearHole = (x: number, y: number) => { let k = 0, d = Infinity; HOLES.forEach((h, i) => { const e = (h[0] - x) ** 2 + (h[1] - y) ** 2; if (e < d) { d = e; k = i; } }); return k; };
 // The pocket of a pot (picker units, mm) as an index into HOLES: the end of the path of the potted ball.
@@ -51,12 +52,13 @@ function railPoint(bx: number, by: number, h: number, c: number): [number, numbe
 // null = no such spot is legal (it stays where the rules put it). shortcut: straight-in lines and one-cushion mirror
 // banks only, scored by length, not by the picker; good enough to give the picker an easy pot, add the picker's value
 // if the AI places badly.
-export function placeCue(B: Ball[], ids: number[], hand: Hand, legal: number[], lit: number[] = []): [number, number] | null {
+export function placeCue(B: Ball[], ids: number[], hand: Hand, legal: number[], lit: number[] = [], only = -1): [number, number] | null {
   let best = -Infinity, at: [number, number] | null = null;
   for (const id of legal) {
     const i = ids.indexOf(id), b = B[i];
     if (i < 0 || !b.on) continue;
     HOLES.forEach((h, k) => {
+      if (only >= 0 && k !== only) return; // last pocket: the one pocket the 8 may go in
       for (const a of lit.length ? lit.map((c) => railPoint(b.x, b.y, k, c)) : [h]) { // where the ball is sent: the pocket, or the lit cushion
         if (!a) continue;
         const dx = a[0] - b.x, dy = a[1] - b.y, l1 = Math.sqrt(dx * dx + dy * dy), ux = dx / l1, uy = dy / l1, l2 = Math.hypot(h[0] - a[0], h[1] - a[1]), l = l1 + l2;
@@ -121,8 +123,8 @@ export function callFor(s: State, pick: Pick, B: Ball[], ids: number[]) {
 }
 
 // What the AI played, for the benches: its type, with the cushions of a bank or kick off 2 or more ('bank2', 'kick3');
-// an escape is 'escape' and its cushions or 'escapejump'.
-export const kindOf = (p: Pick | Cand) => (p.type === 'foul' ? 'foul' : p.type === 'safety' ? (p.rails ? `escape${p.rails}` : p.elev ? 'escapejump' : 'safety') : p.type + ((p.rails ?? 1) > 1 ? p.rails : ''));
+// an escape is 'escape' and its cushions or 'escapejump', and Juno's curve round a ball 'curve' (shot-ai.ts curves).
+export const kindOf = (p: Pick | Cand) => (p.type === 'foul' ? 'foul' : p.type === 'safety' ? (p.side ? 'curve' : p.rails ? `escape${p.rails}` : p.elev ? 'escapejump' : 'safety') : p.type + ((p.rails ?? 1) > 1 ? p.rails : ''));
 
 // Bank shots: the pot banks the ball (or kicks the cue ball) off one of the lit cushions. The rail point is a ball
 // centre one radius off the nose, so it is matched a little wider than the engine's touch. Off 2 cushions or more, any
@@ -136,17 +138,21 @@ export const onLit = (lit: number[], c: Cand) => {
 // The AI's whole turn, it being player s.turn. B is changed (the cue ball in hand goes to its spot): pass a copy.
 // level = the AI's rating on the tier scale (aiParams: TIERS index + 1, or the Rival's). safeties = safetiesInRow for aiShot (see nextSafeties).
 // style = a tournament opponent's style (src/ai/styles.ts); none = the plain tier. deadline = ms in place of the tier's
-// think (tests pass Infinity: no clock, so the same search on any machine).
-export function think(B: Ball[], ids: number[], s: State, level: number, seed: number, safeties: number, style?: StyleId, deadline?: number): Move {
-  const t0 = now(), rnd = rng(seed), T = styled({ ...aiParams(level, rnd), ...(deadline === undefined ? {} : { think: deadline }) }, style, s.game === 9 ? s.balls.length : s.solids < 0 ? 8 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === s.turn)).length + 1);
-  if (s.phase === 'break') return { shot: T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), at: null, call: -1, safety: false };
+// think (tests pass Infinity: no clock, so the same search on any machine). dial = a boss's numbers over the styled tier
+// (career/boss.ts): plain data, so it crosses to the worklet runtime. pocket = the one pocket the AI's 8 may go in (a Career
+// sheet's last pocket, career/sheet.ts lastOf), -1 = any: on the 8, the pots, the cue ball in hand and the call keep to it; on the last ball before it, it plans for it.
+export function think(B: Ball[], ids: number[], s: State, level: number, seed: number, safeties: number, style?: StyleId, deadline?: number, dial?: Partial<Tier>, pocket = -1): Move {
+  const t0 = now(), rnd = rng(seed), T = { ...styled({ ...aiParams(level, rnd), ...(deadline === undefined ? {} : { think: deadline }) }, style, s.game === 9 ? s.balls.length : s.solids < 0 ? 8 : s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === s.turn)).length + 1), ...dial };
+  const od = (sh: Shot, on: boolean) => (T.over && on ? { shot: { ...sh, speed: sh.speed * T.over }, over: true } : { shot: sh }); // overdrive
+  if (s.phase === 'break') return { ...od(T.tricks && s.game === 8 ? trickBreak(B, ids, T, rnd) : breakShot(B, ids, rnd), true), at: null, call: -1, safety: false };
   // open table: the group it would pick from where the cue ball lies now. By value: on the runtime its SOLIDS is a copy
   const g = groupsOf(s, s.turn) ?? (chooseGroup({ x: B[0].x * 1000, y: B[0].y * 1000 }, mm(B, ids), T)[0] === 1 ? [SOLIDS, STRIPES] : [STRIPES, SOLIDS]);
   // From the kitchen a ball behind the head string may not be hit first (rules.ts, crossed): leave those out, unless no other is left.
   // shortcut: 9-ball keeps NINE whole (the picker knows it by its length), so a lowest ball behind the line is still a foul.
   const ahead = (l: number[]) => { const k = s.hand === 'kitchen' ? l.filter(id => { const b = B[ids.indexOf(id)]; return b && b.on && b.x >= P.L / 4; }) : l; return k.length ? k : l; };
+  const only = onEight(s) ? pocket : -1; // last pocket binds the 8 only
   if (s.hand) { // place first, then shoot from there
-    let at = placeCue(B, ids, s.hand, ahead(legalIds(s, g[0])), s.lit);
+    let at = placeCue(B, ids, s.hand, ahead(legalIds(s, g[0])), s.lit, only);
     const combo = s.game === 9 && T.types.includes('combo') ? comboSpot(B, ids, s.hand, legalIds(s, g[0])[0]) : null;
     if (combo) { // the combo spot when the 9 is its best shot and wins the rack more often (by EDGE, as nineValue; Hustler by spot) than the
       // best shot from the straight-in spot (or where the cue ball lies). shortcut: two more plan() calls, about 7 ms (Node JIT).
@@ -156,10 +162,18 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
     }
     if (at) { B[0].x = at[0]; B[0].y = at[1]; }
   }
-  const lit = s.lit, ok = lit.length ? (c: Cand) => onLit(lit, c) : undefined; // bank shots: no other pot counts
+  const lit = s.lit, ok = lit.length || only >= 0 ? (c: Cand) => (!lit.length || onLit(lit, c)) && (only < 0 || holeOf(c) === only) : undefined; // bank shots, last pocket: no other pot counts
   const T2 = T.think === undefined ? T : { ...T, think: T.think - (now() - t0) }; // the deadline counts the cue ball's placement too
-  const { shot, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit);
-  return { shot, at: s.hand ? [B[0].x, B[0].y] : null, call: callFor(s, pick, B, ids), safety: pick.type === 'safety', kind: kindOf(pick) };
+  // On its last ball of the group under a last pocket, the shot after it is the 8 into that ball's pocket: plan the
+  // pocket (plan's then). Bound is pocket >= 0: by the last ball the side has six balls down. shortcut: a side bound
+  // with none of its balls down yet (an authored layout) does not plan; pass the rule itself if one ever needs to.
+  const then = pocket >= 0 && s.game === 8 && s.solids >= 0 && s.balls.filter(id => g[0].includes(id)).length === 1 ? (c: Cand) => { const k = holeOf(c); return (n: Cand) => holeOf(n) === k; } : undefined;
+  const eight = only >= 0 ? only : callFor(s, { type: 'foul' }, B, ids); // the call of a shot that is no pot: an 8 that drops on a safety drops where it may
+  const { shot, aim, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then, eight);
+  const call = pick.type === 'safety' || pick.type === 'foul' ? eight : callFor(s, pick, B, ids);
+  // a curve (Juno, #332) is no safety: it plays where she had only the tap, so it does not count to safeties in a row
+  const kind = kindOf(pick);
+  return { ...od(shot, aim.speed >= HOUSE.maxSpeed), at: s.hand ? [B[0].x, B[0].y] : null, call, safety: pick.type === 'safety' && kind !== 'curve', kind }; // overdrive: the shot it planned wants full power or more
 }
 
 // The AI's move when think() itself fails: a soft hit at the nearest legal ball (as aiShot's 'foul' pick), so the match goes on.
@@ -202,7 +216,7 @@ export function candsFor(B: Ball[], ids: number[], s: State): Cand[] {
 // plain = the Seer's eye opened for this shot: each pot pays as a plain pot with no run bonus, adds nothing to the run
 // and counts for no feat.
 const TOUGH = 0.4; // a chance in the Tough band (pay.ts band)
-export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: number, vs: Vs, lim = CUE.tipLimit, aura?: Aura, flukes?: { left: number }, plain = false): { pay: Pay; run: number; own: number; feats: FeatId[]; mine: number[]; held?: boolean } {
+export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: number, vs: Vs, lim = CUE.tipLimit, aura?: Aura, flukes?: { left: number }, plain = false): { pay: Pay; run: number; own: number; feats: FeatId[]; mine: number[]; held?: boolean; cut?: number } {
   const pay = { xp: 0, coins: 0 }, foul = after.foul, me = before.turn, brk = before.phase === 'break', feats: FeatId[] = [];
   const mine = (id: number) => before.game === 9 || after.solids < 0 || id === 8 || (id < 8) === (after.solids === me);
   const pots = r.pots.filter(p => p.id), counts = !foul && !brk && (after.turn === me || (after.phase === 'over' && after.winner === me));
@@ -210,7 +224,7 @@ export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: 
   const show = vs.cue === 'performative' && hustler(vs) && before.bank !== 2;
   // The Six Seven's Sixes and sevens, against Hustler or harder and not on the break: the 6 and the 7 each pay 6.7 times
   // a plain pot, flat, and no other ball pays. held = this pay waits for the end of the rack (pay.ts noteShot), where
-  // a pair in one turn is topped up.
+  // a pair in one turn is topped up; cut = the rank cut of the match, for that top-up.
   const six = vs.cue === 'sixseven' && hustler(vs) && !brk;
   // The Aura's Aura farming, against Hustler or harder and not on the break (the caller leaves aura out on a push-out).
   // aura is the run so far and is changed here. A ball of the shooter's potted with no foul on a shot that keeps the
@@ -218,14 +232,15 @@ export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: 
   // bonus. Any other shot ends the run, and the next such pot is owed: it pays nothing and starts the new run.
   const au = aura && hustler(vs) && !brk ? aura : null, zero = { xp: 0, coins: 0 };
   const fl = flukes && hustler(vs) && !brk ? flukes : null;
+  const flat = (xp: number, coins: number): Pay => ({ xp: Math.round(xp * (vs.cut ?? 1)), coins: Math.round(coins * (vs.cut ?? 1)) }); // a trick's flat pay: no tier, run or cup round scales it, the rank cut does (pay.ts Vs.cut)
   const odd = jumped(r) || massed(r), sh = r.shot, spun = !!sh && hustler(vs) && Math.hypot(sh.a, Math.min(0, sh.b)) >= lim / 2 - 1e-9;
   for (const p of pots) {
     const best = cands.reduce<Cand | null>((a, k) => (k.ball === p.id && holeOf(k) === p.pocket && (!a || k.tol > a.tol) ? k : a), null), k = potKind(r, p);
     const pRef = plain ? null : best ? makeProb(best.tol, SIGMA_REF) : odd || k.kicks >= 2 ? TOUGH : null;
     const type: PayType = plain ? 'direct' : k.kicks ? 'kick' : k.bank ? 'bank' : k.combo || best?.type === 'carom' || best?.type === 'billiard' ? 'combo' : 'direct';
     const ask = { pRef, type, run: au || plain ? 0 : run, brk, hand: !!before.hand, foul, theirs: !mine(p.id), show: show && !(p.id === 8 && before.lit.length > 0), ...vs };
-    const g = fl && !best && counts && mine(p.id) && fl.left > 0 ? (fl.left--, { xp: 60, coins: 24 })
-      : six ? ((p.id === 6 || p.id === 7) && mine(p.id) && !foul ? { xp: 67, coins: 27 } : zero)
+    const g = fl && !best && counts && mine(p.id) && fl.left > 0 ? (fl.left--, flat(60, 24))
+      : six ? ((p.id === 6 || p.id === 7) && mine(p.id) && !foul ? flat(67, 27) : zero)
       : au && counts && mine(p.id) ? (au.owed ? (au.owed = false, au.run = 1, zero) : shotPay({ ...ask, aura: ++au.run }))
       : shotPay(ask);
     pay.xp += g.xp; pay.coins += g.coins;
@@ -235,5 +250,5 @@ export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: 
   }
   if (au && !(counts && pots.some(p => mine(p.id)))) { au.run = 0; au.owed = true; }
   const own = foul ? [] : pots.filter(p => p.id !== 8 && mine(p.id)).map(p => p.id);
-  return { pay, run: after.turn === me && !foul ? run + (plain ? 0 : pots.length) : 0, own: own.length, feats, mine: counts && !plain ? own : [], ...(six && { held: true }) };
+  return { pay, run: after.turn === me && !foul ? run + (plain ? 0 : pots.length) : 0, own: own.length, feats, mine: counts && !plain ? own : [], ...(six && { held: true, cut: vs.cut ?? 1 }) };
 }

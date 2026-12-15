@@ -5,6 +5,7 @@ import { breakSpot, CUE, HOLES, P, rack, simulate, step, strike } from '../physi
 import { choose, handCue, judge, legalSpot, moveCue, newGame, newRec, record, setCall, spotBall } from '../rules/rules.ts';
 import { breakShot, callFor, candsFor, choiceFor, comboSpot, groupsOf, holeOf, nextSafeties, onLit, placeCue, potPay, safetiesArg, softMove, think as clocked, trickBreak } from './turn.ts';
 import { aiShot } from './aim.ts';
+import { newLedger, noteShot } from '../progress/pay.ts';
 import { cushionAt } from '../rules/rules.ts';
 import { enumerate, NINE, randomLayout, rng, SOLIDS, STRIPES, TIERS as CLOCKED } from './shot-ai.ts';
 import { TIER_COUNT } from '../settings/settings.ts';
@@ -152,7 +153,9 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   { const N = { tier: 6, cue: 'nonchalant' }, f = { left: 2 }, fluke = (cs = [], vs = N, st = q, aft = after, more = {}) => potPay(cs, rec(1, [[1, h]], more), st, aft, 3, vs, 0.4, undefined, f).pay;
     eq([fluke(), fluke(), f.left, fluke(), f.left], [{ xp: 60, coins: 24 }, { xp: 60, coins: 24 }, 0, potPay([], rec(1, [[1, h]]), q, after, 3, N, 0.4).pay, 0], 'flat at any tier and run, twice; the 3rd fluke is a plain pot again');
     f.left = 2; eq([fluke(easy), fluke([], { tier: 2, cue: 'nonchalant' }).xp, fluke([], N, { ...q, phase: 'break' }).xp === 60, fluke([], N, q, judge(q, rec(1, [[1, h]]))).xp === 60, f.left], [potPay(easy, rec(1, [[1, h]]), q, after, 3, N, 0.4).pay, 12, false, false, 2], 'not a pot with a way found, not below Hustler, not on the break, not a pot that loses the turn');
-    eq([fluke([], N, q, after, { cush: [[0, 0, cut], [0, 2, cut]] }), f.left], [{ xp: 60, coins: 24 }, 1], 'a kick off 2 cushions with no way found pays as the fluke while one is left'); }
+    eq([fluke([], N, q, after, { cush: [[0, 0, cut], [0, 2, cut]] }), f.left], [{ xp: 60, coins: 24 }, 1], 'a kick off 2 cushions with no way found pays as the fluke while one is left');
+    // On a tier the quick-match rank cuts (pay.ts Vs.cut, #316) a flat pay is cut as every other pot is. A cup round's tour never scales it.
+    f.left = 2; eq([fluke([], { ...N, cut: 0.7 }), fluke([], { ...N, tour: 2 }), f.left], [{ xp: 42, coins: 17 }, { xp: 60, coins: 24 }, 0], 'a cut tier pays the fluke x0.7; a cup round leaves it flat'); }
   // The Seer's Omen: once the eye has opened, the shot pays as a plain pot with no run bonus and counts for nothing.
   { const seen = potPay(cands, rec(1, [[1, h]], { cush: [[0, far(h), cut]] }), q, after, 3, { tier: 6 }, 0.4, undefined, undefined, true), usual = potPay(cands, rec(1, [[1, h]], { cush: [[0, far(h), cut]] }), q, after, 3, { tier: 6 }, 0.4);
     eq([seen.pay, seen.run, seen.feats, seen.mine, seen.own], [{ xp: 13, coins: 5 }, 3, [], [], 1], 'a Tough kick on a run of 3 against Legend: a plain pot at Legend\'s rate, the run stays, no feat');
@@ -161,6 +164,9 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, true), phase: 'play', turn: 1, 
   const ss = { tier: 6, cue: 'sixseven' }, pot6 = (ids, vs = ss, st = q) => { const pots = ids.map(id => [id, h]); return potPay(cands, rec(ids[0], pots), st, judge(setCall({ ...st, solids: -1 }, h), rec(ids[0], pots)), 3, vs, 0.4); };
   eq([pot6([6]).pay, pot6([6]).held, pot6([1]).pay, pot6([1]).held], [{ xp: 67, coins: 27 }, true, { xp: 0, coins: 0 }, true], 'the 6 pays flat at any tier, run and difficulty; the 1 pays nothing');
   eq(pot6([6, 7, 2]).pay, { xp: 134, coins: 54 }, 'the 6 and the 7 on one shot: 27 coins each here, the top-up comes with the pair');
+  eq([pot6([6], { ...ss, cut: 0.7 }).pay, pot6([6, 7, 2], { ...ss, cut: 0.7 }).pay, pot6([6], { ...ss, tour: 2 }).pay], [{ xp: 47, coins: 19 }, { xp: 94, coins: 38 }, { xp: 67, coins: 27 }], 'a tier the rank cuts pays the 6 and the 7 x0.7; a cup round leaves them flat');
+  { const pair = x => { const l = newLedger(); noteShot(l, pot6([6, 7], { ...ss, cut: x }), false, false, true); return l.held; }; // the shot as the table notes it (useGameLoop)
+    eq([pair(undefined), pair(0.7)], [{ xp: 134, coins: 134 }, { xp: 94, coins: 94 }], 'the pair in one turn: its top-up is cut with it, 134 x0.7'); }
   eq([pot6([6], { tier: 2, cue: 'sixseven' }).held, pot6([6], ss, { ...q, phase: 'break' }).held, pot6([6], ss, { ...q, phase: 'break' }).pay.xp], [undefined, undefined, 17], 'off below Hustler; on the break the 6 is a plain pot (with the run bonus and Legend\'s rate)');
   eq(potPay(cands, rec(6, [[6, h]]), { ...q, solids: 1 }, judge(setCall({ ...q, solids: 1 }, h), rec(6, [[6, h]])), 0, ss, 0.4).pay, { xp: 0, coins: 0 }, 'stripes in 8-ball: the 6 is the opponent\'s ball');
   const T = [mk(0.6, 0.56), mk(1.1, 0.56), mk(1.6, 0.9)], ids = [0, 1, 10];
@@ -219,4 +225,51 @@ for (const [game, tiers, seed] of [[8, [2, 2], 10], [8, [1, 3], 20], [9, [2, 2],
     eq(judge(setCall(s, m.call), r).winner, 0, `Masters, lit ${s.lit}: the 8 banked in the called pocket (${judge(setCall(s, m.call), r).note})`);
   }
   ok('bank shots, the 8 in hand: placed for a bank off a lit cushion');
+  // A boss's dial goes over the styled tier in the think (career/boss.ts): Rafe's bank sight strikes a bank with no side
+  // tip error, where the banker style alone strikes it with some.
+  const B = mid(0.5, 0.3), s = play8({ turn: 0, bank: 1, hand: 'any', balls: [8, 9, 10], lit: [0, 1] }), go = dial => clocked(B.map(b => ({ ...b })), ids, s, 1.7, 5, 0, 'banker', Infinity, dial);
+  const style = go(), rafe = go({ bankAim: 0, bankTip: 0 });
+  eq([style.kind, rafe.kind, rafe.shot.a, style.shot.a !== 0], ['bank', 'bank', 0, true], 'a bank both ways: struck dead centre with the dial, off centre by the style\'s tip error without');
+  ok('a boss\'s dial plays in the think');
+}
+{ // Last pocket (career/sheet.ts lastOf): on the 8 the AI plays the 8 into its last ball's pocket only, through the
+  // filter think already takes (as the lit cushions of bank shots). Seeded tables, the cue ball where it lies or in hand;
+  // the AI on the 8 (solids, none left) with three stripes of the opponent's about. Its call is the pocket of any pot it plays;
+  // from ball in hand it places for that pocket (placed for any pocket, it pots 3 of the 12, the filter then refusing them).
+  const rnd = rng(327), at = () => [0.15 + rnd() * (P.L - 0.3), 0.15 + rnd() * (P.W - 0.3)], ids = [0, 8, 9, 10, 11];
+  let pots = 0, placed = 0;
+  for (let i = 0; i < 24; i++) {
+    const pts = []; while (pts.length < 5) { const q = at(); if (pts.every(o => Math.hypot(o[0] - q[0], o[1] - q[1]) > 3 * P.R)) pts.push(q); }
+    const B = pts.map(([x, y]) => mk(x, y)), pocket = i % 6, hand = i % 2 ? 'any' : false;
+    const m = clocked(B, ids, play8({ turn: 0, hand, balls: [8, 9, 10, 11] }), 3.9, i, 0, undefined, Infinity, undefined, pocket);
+    if (m.safety || m.kind === 'foul') continue;
+    eq(m.call, pocket, `table ${i}: a pot of the 8 is called into its last ball's pocket ${pocket}, not ${m.call}`);
+    pots++; if (hand) placed++;
+  }
+  assert(pots >= 7 && placed >= 5, `the AI still pots the 8 where it may (${pots} of 24, ${placed} of 12 from ball in hand)`);
+  ok('last pocket: the AI pots the 8 only into its last ball\'s pocket, and places the cue ball for it');
+}
+{ // Last pocket, planned (SPEC "Boss sheets", Juno: the AI must plan the pocket): bound to a last pocket and on its last
+  // ball of the group, the AI picks the pot and the leave that give the 8 a pot into that ball's pocket. Seeded tables:
+  // the AI's last solid (the 2), the 8 and three stripes, each move played on the engine, bound and unbound from the same
+  // seed. Counted: moves that pot the 2 cleanly and leave the 8 a straight pot into the 2's pocket.
+  const rnd = rng(3271), at = () => [0.15 + rnd() * (P.L - 0.3), 0.15 + rnd() * (P.W - 0.3)], ids = [0, 2, 8, 9, 10, 11], N = 60;
+  const leaves8 = (m, B) => {
+    const T = B.map(b => ({ ...b })), r = newRec(), ev = [];
+    strike(T[0], m.shot); for (let k = 0; k < 60000 && (ev.length = 0, step(T, ev)); k++) record(r, ev, T, ids);
+    const p = r.pots.find(q => q.id === 2);
+    if (!p || r.first !== 2 || r.pots.some(q => q.id === 0 || q.id === 8)) return 0;
+    const balls = T.flatMap((b, i) => (i && b.on ? [{ id: ids[i], x: b.x * 1000, y: b.y * 1000 }] : []));
+    return +enumerate({ x: T[0].x * 1000, y: T[0].y * 1000 }, balls, [8]).some(c => c.type === 'direct' && holeOf(c) === p.pocket);
+  };
+  let bound = 0, free = 0;
+  for (let i = 0; i < N; i++) {
+    const pts = []; while (pts.length < 6) { const q = at(); if (pts.every(o => Math.hypot(o[0] - q[0], o[1] - q[1]) > 3 * P.R)) pts.push(q); }
+    const B = pts.map(([x, y]) => mk(x, y)), s = play8({ turn: 0, hand: false, balls: [2, 8, 9, 10, 11] }), cp = () => B.map(b => ({ ...b }));
+    free += leaves8(clocked(cp(), ids, s, 4, i, 0, undefined, Infinity), B);
+    bound += leaves8(clocked(cp(), ids, s, 4, i, 0, undefined, Infinity, undefined, i % 6), B);
+  }
+  console.log(`# last ball, 8 left a pot into its pocket: bound ${bound} of ${N}, unbound ${free}`);
+  assert(bound >= free + 4, `bound, the AI plans the pocket: ${bound} of ${N} leave the 8 a pot into the last ball's pocket, against ${free} unbound`);
+  ok('last pocket: on its last ball the AI plans the pocket the 8 must go in');
 }

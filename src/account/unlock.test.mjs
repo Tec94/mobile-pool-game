@@ -34,6 +34,12 @@ test('the free slice: 8-ball against Rookie and Regular, five lessons; everythin
   for (const w of shut) { eq(locked(w, false), true, JSON.stringify(w)); eq(locked(w, true), false, `${JSON.stringify(w)} with the unlock`); }
 });
 
+test('Career in the free slice: the screen and chapter 1 are open, chapters 2 to 6 need the unlock', () => {
+  for (const open of ['career', 'stage', { chapter: 0 }]) eq(locked(open, false), false, JSON.stringify(open));
+  for (const chapter of [1, 2, 3, 4, 5]) { eq(locked({ chapter }, false), true, `chapter ${chapter + 1}`); eq(locked({ chapter }, true), false, `chapter ${chapter + 1} with the unlock`); }
+  eq(locked({ chapter: 9 }, false), true, 'a chapter that is not there is not free');
+});
+
 test('a saved locked opponent or 9-ball falls back to Rookie and 8-ball, and only without the unlock', () => {
   const s = { tier: 5, aiGame: 9, aiRace: 3 };
   eq(freeMatch(s, false), { tier: 0, aiGame: 8, aiRace: 3 });

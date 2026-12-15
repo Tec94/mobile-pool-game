@@ -1,5 +1,7 @@
 // Tournament AI styles against the plain tier at the same rating (src/ai/styles.ts), on the real engine and rules.
-// Run: [BANK=1|2] [CALL8=1] npm run bench:styles [racks] [8|9] [rating...] [-- style|plain...]   (default 200 racks, 8-ball, ratings 1.5 3 4.5 6, the plain row and every style
+// CAREER=1: as a Career stage plays a styled opponent, at its listed rating with no bump, and at any rating (no STYLE_RANGE):
+// the check of a styled opponent under its style's range (SPEC "Risks", #330).
+// Run: [BANK=1|2] [CALL8=1] [CAREER=1] npm run bench:styles [racks] [8|9] [rating...] [-- style|plain...]   (default 200 racks, 8-ball, ratings 1.5 3 4.5 6, the plain row and every style
 // dealt at that rating, STYLE_RANGE)
 // Per style and rating: the style's head-to-head rack wins against the plain tier (the breaker alternates, the same seeds
 // for every style), then its game: shots a visit that pot, safeties per 100 visits, the opponent's pots after them,
@@ -22,7 +24,7 @@ function duel(level, a, b, seed) {
   while (s.phase !== 'over' && shots < 200 && !(s.phase === 'break' && shots)) {
     if (s.choice) { s = choose(s, choiceFor(s)); continue; }
     shots++;
-    const seat = s.turn, brk = s.phase === 'break', m = think(B.map(x => ({ ...x })), ids, s, level + ((seat ? b : a) ? bumpOf(seat ? b : a, level) : 0), seed * 1000 + shots + seat * 7919, safetiesArg(safe[seat]), seat ? b : a);
+    const seat = s.turn, brk = s.phase === 'break', m = think(B.map(x => ({ ...x })), ids, s, level + ((seat ? b : a) && !process.env.CAREER ? bumpOf(seat ? b : a, level) : 0), seed * 1000 + shots + seat * 7919, safetiesArg(safe[seat]), seat ? b : a);
     if (!brk) safe[seat] = nextSafeties(safe[seat], m.safety);
     if (seat !== last) { if (seat === 0) me.visits++; last = seat; }
     if (m.at) moveCue(B, m.at[0], m.at[1], s.hand); if (m.call >= 0) s = setCall(s, m.call);
@@ -50,7 +52,7 @@ const pct = (x, d) => (d ? (100 * x / d).toFixed(0) : '-').padStart(5);
 const ci = (x, d) => (d ? `${(100 * x / d).toFixed(1)}±${(196 * Math.sqrt((x / d) * (1 - x / d) / d)).toFixed(1)}` : '-').padStart(10); // 95% interval
 for (const level of ratings) {
   console.log(`\n${game}-ball, rating ${level}, ${n} seeds a pair, each played with the style in both seats\nstyle        win% (95%)  pots/visit  safe/100v  pots after safe%  last2 made%  closed%  bank%  combo%  spin%`);
-  for (const st of [...(cut < 0 ? [undefined] : []), ...only.filter(k => k !== 'plain' && level >= STYLE_RANGE[k][0] && level <= STYLE_RANGE[k][1]), ...(only.includes('plain') ? [undefined] : [])]) { // named styles: no plain row unless asked (-- plain), it is 50% by construction
+  for (const st of [...(cut < 0 ? [undefined] : []), ...only.filter(k => k !== 'plain' && (process.env.CAREER || (level >= STYLE_RANGE[k][0] && level <= STYLE_RANGE[k][1]))), ...(only.includes('plain') ? [undefined] : [])]) { // named styles: no plain row unless asked (-- plain), it is 50% by construction
     const t = { reach: 0, closed: 0, last: 0, lastMade: 0, won: 0, done: 0, visits: 0, pots: 0, safeties: 0, after: 0, broke: 0, bank: 0, combo: 0, spin: 0, potShots: 0 };
     for (let i = 0; i < n; i++) { // each seed twice, the style in either seat, so a seat's edge cancels out; its numbers from seat 0
       const d = duel(level, st, undefined, 7000 + i), e = duel(level, undefined, st, 7000 + i);

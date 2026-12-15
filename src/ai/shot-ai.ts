@@ -16,16 +16,25 @@ export type ShotType = 'direct' | 'bank' | 'kick' | 'combo' | 'carom' | 'billiar
 // rails = the cushions of a bank or kick (1 when left out), elev = a jump's starting cue elevation (radians), set by the finders of a tier with tricks.
 export interface Cand { type: ShotType; ball: number; pocket: number; aim: number; tol: number; cut: number; paths: Pt[][]; G: Pt; v: Pt; u: Pt; first: number; via?: number; rails?: number; elev?: number }
 export interface Leave extends Pt { spin: number; power: number; path: Pt[]; travelled: number; scratch: boolean }
+export type Then = (s: Cand) => ((c: Cand) => boolean) | undefined; // the pots the shot after s may try (plan)
 export interface Planned extends Cand { p: number; score: number; value: number; leave?: Leave; next?: Planned; deep?: boolean } // deep: plan() searched its leaves
 // G, v and u are kept on a safety (the prototype dropped them) so the engine glue maps it like a pot.
 // An escape (a hooked tier with tricks kicks or jumps to a legal hit) is a safety with rails or elev, as a Cand has them.
-export interface Safety { type: 'safety'; ball: number; aim: number; paths: Pt[][]; leave: Leave; oppBest: number; hooked: boolean; G: Pt; v: Pt; u: Pt; rails?: number; elev?: number }
+// A curve (Tier.curve) is an escape with elev and side: the way round its blocker (1 = struck right of centre, -1 left).
+export interface Safety { type: 'safety'; ball: number; aim: number; paths: Pt[][]; leave: Leave; oppBest: number; hooked: boolean; G: Pt; v: Pt; u: Pt; rails?: number; elev?: number; side?: number }
 export type Pick = Planned | Safety | { type: 'foul' };
 export interface Tier { name: string; sigma: number; types: ShotType[]; flair: number; temp: number; depth: number; planShare?: number; wPos: number; posErr: number; speedErr: number; tipErr: number; ctrl: number; wLeave: number; rack?: boolean; safetyAngles: number[]; budget: number; tries?: number; caromGap: number; rail: [number, number]; hard: number; run: number; spot?: number;
   // style hooks (src/ai/styles.ts), none on a plain tier: like = score bonus per shot type; safeAt = best pot value under which a
   // safety is weighed (0.3); spinLove = bonus for a leave played with draw or follow; hook = credit for a hook times this;
-  // bankAim = aim error on a bank or kick times this
-  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number;
+  // bankAim = aim error on a bank or kick times this; bankTip = the side tip error on a bank or kick times this (a boss's
+  // dial, career/boss.ts: at a low rating the tip's squirt is the whole of a bank's aim error, aim.ts aimSd)
+  // over = a speed factor on the strike, past the cue's full power, on the break and on a shot planned at full power (a boss's overdrive)
+  // dead = the cue ball stops dead on a straight first hit, as the Plumb's (a boss's dial): the rollouts strike with it (aim.ts stickOf)
+  // curve = hooked by one ball, it curves round it (curves(), a boss's dial: Juno, #332)
+  // foulOut = a foul by this side now loses the rack (a three-fouls sheet, on two in a row: career/sheet.ts onTwo): a planned
+  // scratch is priced as the rack lost, a hooked tier kicks (escape) rather than foul, and a shot whose rollout fouls gives
+  // way to a legal one (aim.ts legalOut)
+  like?: Partial<Record<ShotType, number>>; safeAt?: number; spinLove?: number; hook?: number; bankAim?: number; bankTip?: number; over?: number; dead?: boolean; curve?: boolean; foulOut?: boolean;
   // trick hooks, only on the Chinese Masters: tricks = most cushions of a bank or kick, and on: jumps, escapes, double pots and
   // the engine check of every pot (aim.ts verify); show = how much more a checked trick shot is worth; think = ms deadline (aim.ts THINK; a tier with tricks: the hard stop past its ROLLOUTS)
   tricks?: number; show?: number; think?: number;
@@ -438,8 +447,9 @@ export function plays(tier: Tier, s: Cand, balls: Obj[]) {
   const at = (id?: number) => balls.find((b) => b.id === id)!;
   return tier.types.includes(s.type) && (s.type !== 'carom' || dist(at(s.via), at(s.ball)) - 2 * R <= tier.caromGap);
 }
-// ok = the pots this shot may try (bank shots: a bank or kick off a lit cushion); the shots after it are not filtered.
-export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: number, width: number, oppGroup?: number[], kisses = true, ok?: (c: Cand) => boolean): Planned[] {
+// ok = the pots this shot may try (bank shots: a bank or kick off a lit cushion); the shots after it are not filtered,
+// but by then = the pots the next shot may try after shot s (last pocket: the 8 into the last ball's pocket).
+export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: number, width: number, oppGroup?: number[], kisses = true, ok?: (c: Cand) => boolean, then?: Then): Planned[] {
   const win = winBall(group);
   // tricks only for the shot in hand: the shots after it are priced without them, as without kisses
   let cands = enumerate(cue, balls, legalFor(balls, group), potFor(balls, group), kisses, kisses ? tier.tricks ?? 0 : 0);
@@ -463,8 +473,8 @@ export function plan(cue: Pt, balls: Obj[], group: number[], tier: Tier, depth: 
       s.value = -Infinity; s.deep = true;
       for (const lv of leaves(s.G, s.v, s.u, balls, [s.first, s.ball], oppGroup ? POWERS : [300, 1300])) {
         // the next shot is priced without caroms and billiards: they took half of decide()'s time and are rarely the best
-        const sub = lv.scratch ? null : plan({ x: lv.x, y: lv.y }, after, group, tier, depth - 1, Math.max(1, width - 2), undefined, false);
-        const value = lv.scratch ? -s.p * (s.ball === win ? WIN : 0.5) : s.score * (1 + tier.wPos * (sub![0] ? sub![0].value : 0)) * (lv.spin ? 1 + (tier.spinLove ?? 0) : 1);
+        const sub = lv.scratch ? null : plan({ x: lv.x, y: lv.y }, after, group, tier, depth - 1, Math.max(1, width - 2), undefined, false, then?.(s));
+        const value = lv.scratch ? -s.p * (s.ball === win || tier.foulOut ? WIN : 0.5) : s.score * (1 + tier.wPos * (sub![0] ? sub![0].value : 0)) * (lv.spin ? 1 + (tier.spinLove ?? 0) : 1);
         if (value > s.value) Object.assign(s, { value, leave: lv, next: sub && sub[0] });
       }
     }
@@ -527,18 +537,38 @@ export function escape(cue: Pt, balls: Obj[], group: number[]): Safety | null {
   return best;
 }
 
+// Juno's curve (Tier.curve, #332): hooked, with a legal ball behind exactly one other (two or more in every lane: no
+// curve), she raises the cue, aims wide of that ball and strikes the cue ball on the side toward it, which bends it back
+// round onto hers. Seeds for each such ball, nearest first, each way round (the blocker's far side first), aimed down the
+// line to it (aim.ts bent() steps the aim out from there on the engine, so the path is the engine's own). [] = no curve.
+// CURVE: on the engine at aim.ts CURVE_SPEED the cue ball stays on the cloth from 60 degrees (below it most strikes
+// jumped); 70 keeps her elevation noise clear of that. On aim.test.mjs's 20 one-ball hooks, two strikes each, she hits
+// her ball legally on 37 of 40 curving, to 29 of 40 for the kick escape.
+const CURVE = 70 * Math.PI / 180;
+export function curves(cue: Pt, balls: Obj[], group: number[]): Safety[] {
+  const ids = legalFor(balls, group), lanes = balls.filter((b) => ids.includes(b.id)).sort((a, b) => dist(a, cue) - dist(b, cue)).map((B) => {
+    const v = norm(sub(B, cue)), G = { x: B.x - 2 * R * v.x, y: B.y - 2 * R * v.y };
+    return { B, v, G, by: balls.filter((o) => o.id !== B.id && !clear(cue, G, [o], [])) };
+  });
+  if (lanes.some((l) => !l.by.length)) return []; // a clear lane: not hooked
+  return lanes.filter((l) => l.by.length === 1).flatMap(({ B, v, G, by: [X] }) => {
+    const s0 = v.x * (X.y - cue.y) - v.y * (X.x - cue.x) > 0 ? -1 : 1, leave = { spin: 0, power: 700, x: G.x, y: G.y, path: [G], travelled: 0, scratch: false }; // X left of the line: round its right first
+    return [s0, -s0].map((side): Safety => ({ type: 'safety', ball: B.id, aim: Math.atan2(v.y, v.x), paths: [[cue, G]], leave, oppBest: 1, hooked: false, G, v, u: v, elev: CURVE, side }));
+  });
+}
+
 // One turn: plan the run, fall back to a safety when no pot is good enough. Returns { ranked, pick }.
 // pick is a pot (with .leave and .next), a safety, or { type: 'foul' } when no ball can be reached.
 // safetiesInRow = visits in a row this side has ended with a safety. After two, it must take its best pot, so a rack cannot stall.
 // The caller also passes 2 once this side has played four safeties in the rack (critique/probe5.js F).
-export function decide(cue: Pt, balls: Obj[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean): { ranked: Planned[]; pick: Pick } {
+export function decide(cue: Pt, balls: Obj[], group: number[], oppGroup: number[], tier: Tier, rnd: () => number, safetiesInRow = 0, ok?: (c: Cand) => boolean, then?: Then): { ranked: Planned[]; pick: Pick } {
   // planShare: the share of turns on which the tier plans at all (Hustler). Trust (wPos) barely moves run length, this does.
-  const ranked = plan(cue, balls, group, tier, tier.planShare === undefined || rnd() < tier.planShare ? tier.depth : 0, 4, oppGroup, true, ok);
+  const ranked = plan(cue, balls, group, tier, tier.planShare === undefined || rnd() < tier.planShare ? tier.depth : 0, 4, oppGroup, true, ok, then);
   // weigh the best pot against the best safety on the same scale; skip the search when a good pot is on
   if (!ranked.length || (tier.safetyAngles.length && ranked[0].value < (tier.safeAt ?? 0.3) && safetiesInRow < 2)) {
-    // shortcut: a fully hooked AI fouls here but a tier with tricks, which escapes; a hooked Legend could kick too
+    // shortcut: a fully hooked AI fouls here but a tier with tricks, or one a foul now costs the rack (foulOut), which escapes; a hooked Legend could kick too
     const s = safety(cue, balls, group, oppGroup, tier, rnd, !tier.safetyAngles.length);
-    if (!ranked.length) return { ranked, pick: s || (tier.tricks && escape(cue, balls, group)) || { type: 'foul' } };
+    if (!ranked.length) return { ranked, pick: s || ((tier.tricks || tier.foulOut) && escape(cue, balls, group)) || { type: 'foul' } };
     const sv = s && tier.wLeave * ((tier.rack && s.hooked ? HOOK * (tier.hook ?? 1) : 0) - replyCost(tier, balls, oppGroup) * s.oppBest);
     if (s && sv! > ranked[0].value) return { ranked, pick: s };
   }

@@ -37,16 +37,17 @@ const dim = (locked: boolean) => ({ opacity: locked ? 0.35 : 1, transitionProper
 // wait = a pocket must be called first: the rail alone looks and acts locked, the aim stays live.
 // For a cue's trick: snap = where a pull lands (the Ratchet's steps), with a tick at each change; marks = the pulls
 // to notch on the rail, read at every draw; shown = the power a pull stands for, for the label (the Ram's Overdrive);
-// note = the label of a pull, in place of its percent (the Optic: how far the pull rolls the cue ball).
-export function PowerRail({ store, box, onStrike, wait = false, snap, marks, shown, note }: { store: ShotStore; box: Box; onStrike: (power: number) => void; wait?: boolean; snap?: (pull: number) => number; marks?: () => number[]; shown?: (pull: number) => number; note?: (pull: number) => string }) {
+// note = the label of a pull, in place of its percent (the Optic: how far the pull rolls the cue ball); fill = the pull
+// the fill is drawn to (a power limit's: it stops at the mark while the pull goes on).
+export function PowerRail({ store, box, onStrike, wait = false, snap, marks, shown, note, fill }: { store: ShotStore; box: Box; onStrike: (power: number) => void; wait?: boolean; snap?: (pull: number) => number; marks?: () => number[]; shown?: (pull: number) => number; note?: (pull: number) => string; fill?: (pull: number) => number }) {
   const locked = useSyncExternalStore(store.sub, () => store.get().locked) || wait, [, render] = useReducer((n: number) => n + 1, 0);
   const pic = useSharedValue(EMPTY), pull = useRef<{ from: number; hist: number[][]; id: number; y: number } | null>(null);
-  const now = useRef({ box, onStrike, wait, snap, marks, shown, note }); now.current = { box, onStrike, wait, snap, marks, shown, note }; // the pan responder is created once, so it reads the latest
+  const now = useRef({ box, onStrike, wait, snap, marks, shown, note, fill }); now.current = { box, onStrike, wait, snap, marks, shown, note, fill }; // the pan responder is created once, so it reads the latest
   useEffect(() => {
     let was = '';
     const draw = () => {
-      const { power } = store.get(), label = power >= 0.05 && now.current.note ? now.current.note(power) : railLabel(power, !!pull.current, now.current.shown?.(power)), marks = now.current.marks?.() ?? [], key = power + label + marks;
-      if (key !== was) { was = key; pic.set(picture(c => drawRail(Skia, c, box.width, box.height, power, label, RAIL_FONT, marks))); }
+      const { power } = store.get(), label = power >= 0.05 && now.current.note ? now.current.note(power) : railLabel(power, !!pull.current, now.current.shown?.(power)), marks = now.current.marks?.() ?? [], to = now.current.fill?.(power) ?? power, key = `${power} ${to} ${label} ${marks}`;
+      if (key !== was) { was = key; pic.set(picture(c => drawRail(Skia, c, box.width, box.height, to, label, RAIL_FONT, marks))); }
     };
     draw(); return store.sub(draw);
   }, [box.width, box.height]);

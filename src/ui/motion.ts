@@ -8,3 +8,6 @@ export const EASE_IN_OUT = cubicBezier(0.77, 0, 0.175, 1); // a thing already on
 // A card, sheet or banner comes in. FADE is its reduced-motion form (pick with `calm ? FADE : POP`), and how a ground under a card comes in.
 export const POP = { animationName: { from: { opacity: 0, transform: [{ scale: 0.95 }] } }, animationDuration: '200ms', animationTimingFunction: EASE_OUT } as const;
 export const FADE = { animationName: { from: { opacity: 0 } }, animationDuration: '200ms', animationTimingFunction: EASE_OUT } as const;
+// A clock's last seconds: one beat a second, a small swell that settles (BEAT_CALM: a fade, with reduced motion).
+export const BEAT = { animationName: { from: { transform: [{ scale: 1.18 }] } }, animationDuration: '240ms', animationTimingFunction: EASE_OUT } as const;
+export const BEAT_CALM = { animationName: { from: { opacity: 0.45 } }, animationDuration: '240ms', animationTimingFunction: EASE_OUT } as const;

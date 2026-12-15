@@ -43,7 +43,8 @@ function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: 
   );
 }
 
-export function SettingsPage({ set, change, go }: Props) {
+// back = to the tab that opened it (Menus.tsx).
+export function SettingsPage({ set, change, go, back }: Props & { back: () => void }) {
   const { land, side, pad, width, fs } = useFrame(), above = useAbove(), body = width - 2 * side, name = width < 700 ? SMALL : NAME;
   // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
   const two = land && body >= 2 * (name + LEVEL) * fs;
@@ -91,7 +92,7 @@ export function SettingsPage({ set, change, go }: Props) {
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit. Under 390 pt
     // wide its chevron goes and its padding gives the last point, so "Settings" is whole beside a coins chip of five characters.
-    <Shell title="Settings" back={() => go('home')} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3, flexShrink: 1 }}>{width < 390 ? 'Account' : 'Account ›'}</Chip>}>
+    <Shell title="Settings" back={back} extra={<Chip onPress={() => go('account')} name="Account" style={{ marginTop: 3, flexShrink: 1 }}>{width < 390 ? 'Account' : 'Account ›'}</Chip>}>
       <Scroll style={{ flex: 1, marginBottom: pad.bottom + 4 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: above ? 10 : 10 + FOOT, paddingBottom: 12 }, styles.fill]}>{/* 12 pt of the 16 pt foot gap is the content's: a link's touch may reach into it */}
         {rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, above && { minHeight: 12 }]} />}{!above && i === rows.length - 1 ? <View style={styles.last}>{r}</View> : r}</Fragment>)}
       </Scroll>
