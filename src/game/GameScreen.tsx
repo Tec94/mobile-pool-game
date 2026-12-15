@@ -69,7 +69,7 @@ import { useGameLoop } from './useGameLoop';
 import { useAiTurn } from './useAiTurn';
 import { useAimClock } from './useAimClock';
 import { type CareerMatch, useCareerMatch } from './useCareerMatch';
-import { useCareerRun } from './useCareerRun';
+import { type Carry, useCareerRun } from './useCareerRun';
 import { StageHud, stageHud, StageResult } from '../ui/StageHud';
 import type { Live } from '../online/device';
 import { foePts, glide, next } from '../online/match';
@@ -127,7 +127,14 @@ function cardDrops(g?: { drops: Drop[]; from: number; to: number; bonus: number 
 // stakes = a friend cup's match (#262): pays times its round's stakes (src/online/cup.ts cupStakes), and has no rematch; Bracket goes back.
 // career = a Career stage's match (useCareerMatch.ts): it plays as a tournament match does, on that seam, with its own results.
 // onMatch = a match against the AI starts (no won), or it ends (won or not) (App.tsx).
-export function Game({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
+// Wall of Cues (#331): a cue is fixed for the life of the table screen (its stick, its tricks and the frame loop take it
+// at mount), so a set shot on another cue on loan mounts the screen again, with the try carried over (useCareerRun.ts Carry).
+export function Game(p: Parameters<typeof Screen>[0]) {
+  const [k, setK] = useState(0), carry = useRef<Carry | undefined>(undefined);
+  const career = useMemo(() => p.career && { ...p.career, carry: () => carry.current, recue: (c: Carry) => { carry.current = c; setK(n => n + 1); } }, [p.career]);
+  return <Screen key={k} {...p} career={career} />;
+}
+function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   // A Career stage's match plays through the cup-match seam (tour). It is never a quick match: ai stays -1, so the quick-match
   // rank rule (#316) does not count it. stg = what the stage's results show.
@@ -244,11 +251,11 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // A scenario and quick match play with the player's own cue and its aim guide (stick stats count in challenges).
   // A live match plays the cue the server gave the player's seat.
   // lv = the cue's level for its trick dials (cues.ts dial): against the AI only; every other match plays level 1, as online must (levels.equalStats).
-  // A Career stage's cue on loan (career/progress.ts loanOf: On Loan's Ironwood, Off the Rail's Banker) plays in place of
+  // A Career stage's cue on loan (career/progress.ts loanOf: On Loan's Ironwood, Off the Rail's Banker; a run's set shot's, useCareerRun.ts cue) plays in place of
   // the player's own, at level 1 with its trick (in a drill too: Full Send's Overdrive, Round the Block's Serpentine), and
   // earns no cue bonus and no play pieces (career/progress.ts earner: paidCue). It is never written to the player's cues,
   // nor is the Ram's owed shot, so every exit (a win, a loss, a quit, a relaunch) leaves them as they were.
-  const loan = career && loanOf(career.stage), mineOn = vs || !!loan; // mineOn = the player's cue (or the loan) plays its stats and its guide
+  const loan = career && (sr ? sr.cue : loanOf(career.stage)), mineOn = vs || !!loan; // mineOn = the player's cue (or the loan) plays its stats and its guide
   const own = useMemo(() => saved0?.cue ?? loan ?? profile().cue, []), paidCue = earner(career?.stage, own), lv = useMemo(() => (loan ? 1 : vs ? ownLevel(own) : 1), []), mine = useMemo(() => saved0?.stats ?? (live ? live.cues[seat as 0 | 1] : loan ? cueStats(profile(), { levels: { [loan]: 1 } }, loan, vs) : ownStats(own, vs)), []), cue = useMemo(() => (S || mineOn ? stick(own, false, mine, mineOn, lv) : live ? cueAt(live, seat) : L ? CUE : STICK), []), pen = !!(S || vs) && sketch(own); // fixed for the life of the screen: a cue change takes effect at the next table
   // The Aura's run comes from the profile into the ledger of a match against Hustler or harder (a tournament match that is picked up again keeps its own), and goes back when the match settles.
   if (vs && own === 'aura' && hustler(foe()) && !won.current.aura) won.current.aura = { ...(profile().aura ?? { run: 0, owed: false }) };
@@ -279,7 +286,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
   const ready = () => { paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); };
   if (sr) sr.loop.current.step = r => { const t = sr.shot(r, table.current); if (t) relay(t); else ready(); }; // a stage of set shots: the next one goes on
-  const relay = (t: Table) => { table.current = t; moving.current = false; ready(); };
+  const relay = (t: Table) => { table.current = t; moving.current = false; if (sr) tr.k.past.blind = sr.blind(); ready(); }; // a drill's take-back is lined up with the guide off (the Hindsight's price)
   // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.
   const brakeNow = () => {
@@ -695,7 +702,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       {maxxed && tool && <View style={[styles.at, lay.tools]}><Btn label={`${pick[0].toUpperCase()}${pick.slice(1)}\n${plain('maxxed') ? '10' : 'maxxing'}`} name={`Statmaxxing: ${pick} is 10. Pick another stat`} off={!canPick()} onPress={repick} /></View>}
       {seer && tool && <View style={[styles.at, lay.tools]}><Btn label={tr.k.omen.open ? (tr.k.omen.gold ? 'Eye\ngold' : 'Eye\nopen') : tr.k.omen.armed ? 'Eye\narmed' : 'Eye'} name={tr.k.omen.open ? (tr.k.omen.gold ? 'Omen: the eye is open. This shot pots' : 'Omen: the eye is open. No pot on this shot') : tr.k.omen.armed ? 'Omen: armed. Hold the pull still' : 'Omen: arm the eye'} on={tr.k.omen.armed || tr.k.omen.open} off={!tr.k.omen.armed && !tr.k.omen.open && (!tr.k.omen.left || !canSee())}
         onPress={() => { const o = tr.k.omen; if (o.armed || o.open) shutEye(); else if (o.left && canSee()) { o.armed = true; hold.current.key = ''; redraw(); } }} /></View>}
-      {hind && tool && <View style={[styles.at, lay.tools]}><Btn label={'Take\nback'} name="Take back: take your last shot back" off={!tr.k.past.was?.kept || shut()} onPress={takeBack} /></View>}
+      {hind && tool && !sr && <View style={[styles.at, lay.tools]}><Btn label={'Take\nback'} name="Take back: take your last shot back" off={!tr.k.past.was?.kept || shut()} onPress={takeBack} /></View>}
       {air && tool && <View style={[styles.at, lay.tools]}><Btn label={tr.k.brake.armed ? 'Brake\narmed' : 'Brake'} name={tr.k.brake.armed ? 'Brake: armed. Tap to take it off' : 'Brake: arm it for this shot'} on={tr.k.brake.armed} off={!canBrake()} onPress={() => { if (!canBrake()) return; tr.k.brake.armed = !tr.k.brake.armed; redraw(); dirty(); }} /></View>}
       {ruleAt && <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.rule, { top: ruleTop, left: lay.tools.left, right: width - lay.spin.left - lay.spin.width }]}>{ruleLine}</Text>}
       {!tool && <View style={[styles.at, lay.tools]}>{skipKey}</View>}
@@ -747,7 +754,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         </Results>
       )}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
-      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; relay(sr.again()); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
+      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; const t = sr.again(); if (t) relay(t); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
           week is over the table is closed: the Boards get the new week. */}
       {wk && visited(rules) && !paused && (

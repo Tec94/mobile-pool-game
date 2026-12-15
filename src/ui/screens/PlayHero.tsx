@@ -73,7 +73,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
           {runChips && <RunChips play={rp} />}
         </View>
       </View>
-      {loan && <LoanSlot id={loan} w={mid.w} row />}{/* a drill's cue on loan, across the hero, so its name and trick read whole */}
+      {loan && <LoanSlot id={loan} ids={rp?.cues} w={mid.w} row />}{/* a drill's cue on loan, across the hero, so its name and trick read whole */}
       {stars}
     </> : foe && tell && mp?.boss ? <>{table}<BossCard foe={foe} boss={mp.boss} line={def.line} rating={def.rating} tag={tell.tag} />{stars}</>
     : foe && tell ? <>
