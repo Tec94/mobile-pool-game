@@ -12,11 +12,14 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
-import { award, damagedSaves, keep, matchLeft, payRun, profile, profileDamaged, resetProfile, unlockCue } from './src/progress';
+import { award, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
+import { leftRun, payable, picked, wallOf } from './src/career/progress';
+import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
+import { dailyPay, lessonsPay, starsPay } from './src/progress/income';
 import { lostLine, payFirst, payOnce, startAgain } from './src/saves';
-import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor } from './src/scenarios/scenarios';
-import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay } from './src/daily/daily';
+import { clear, clearFeats, isOpen, SCENARIOS, type Scenario, starsFor, totalStars } from './src/scenarios/scenarios';
+import { armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, resumeDay, streak } from './src/daily/daily';
 import { loadDaily, saveDaily } from './src/daily/save';
 import { loadStars, saveStars } from './src/scenarios/save';
 import { type CueId } from './src/progress/cues';
@@ -25,10 +28,11 @@ import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
+import type { Tab } from './src/ui/TabNav';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
 import { CLIP, CLIP_TIER } from './src/clip';
-import { atMenu, cloud, native, sell, unlock } from './src/account/device';
+import { atMenu, cloud, native, sell, tabOld, unlock } from './src/account/device';
 import type { Kind } from './src/account/walls';
 import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
@@ -38,6 +42,7 @@ import type { Week } from './src/online/protocol';
 import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game, type TourMatch } from './src/game/GameScreen';
+import type { CareerMatch } from './src/game/useCareerMatch';
 import { Live } from './src/ui/screens/Live';
 
 export default function App() {
@@ -60,7 +65,7 @@ export default function App() {
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
-const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'live', 'week', 'quickAi'] as const; // the screens that are a table, not a menu
+const PLAY = ['match', 'ai', 'lesson', 'scenario', 'daily', 'tourMatch', 'live', 'week', 'quickAi', 'stage'] as const; // the screens that are a table, not a menu
 const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientation.OrientationLock.PORTRAIT_UP];
 
 // The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
@@ -78,10 +83,10 @@ function Root({ full }: { full: boolean }) {
   if (lootKit) { const { Gallery } = require('./src/ui/loot/Gallery') as typeof import('./src/ui/loot/Gallery'); return <Gallery />; } // the same on every render, so the hooks below keep their order
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
-  // A fresh player (no XP: no match or lesson has paid yet) who opens /play/ without ?checkout starts in that match,
-  // calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
+  // A fresh player (progress.ts firstRun: no XP and no Career try yet) who opens /play/ without ?checkout starts in that
+  // match, calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
   const [intro, setIntro] = useState<Partial<Settings> | null>(() => {
-    const on = !began && Platform.OS === 'web' && !checkoutLink.state && profile().xp === 0; began = true;
+    const on = !began && Platform.OS === 'web' && !checkoutLink.state && firstRun(); began = true;
     return on ? { ...FIRST, callAll: false } : null;
   });
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
@@ -131,6 +136,7 @@ function Root({ full }: { full: boolean }) {
     gated.what = what; // the paywall names it
     wallUp('tap');
   };
+  const tab = useRef<Tab>('home'); if (screen === 'home' || screen === 'cues' || screen === 'shop') tab.current = screen; // the tab last on show: Settings, which every tab opens, goes back to it
   // The paywall asked for by name (Home's week pass line, for the upgrade) leads back to where it was asked.
   const go = (to: Screen | typeof PLAY[number]) => { if (to === 'paywall') { gate.current = { back: screen as Screen, then: () => {} }; gated.what = undefined; } open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to)); };
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
@@ -155,23 +161,25 @@ function Root({ full }: { full: boolean }) {
     if (!c.n) return { ...c, saved: true };
     const now = { ...stars, [s.id]: c.bits };
     if (hurt.stars || profileDamaged()) return { ...c, saved: false }; // unsaved stars stay unearned, so a later clear pays them
-    // The pay goes in one profile save with a first clear's feats; stars started again (repaid) are saved and pay nothing.
-    const free = repaid('stars'), r = payOnce(now, stars, saveStars, () => (free ? null : award(c.pay, profile().cue, p => (had ? p : clearFeats(p, s))))); // the scenario played the player's own cue
+    // The pay goes in one profile save with a first clear's feats and the stars' diamonds (income.ts starsPay); stars started again (repaid) are saved and pay nothing.
+    const free = repaid('stars'), r = payOnce(now, stars, saveStars, () => (free ? null : award(c.pay, profile().cue, p => (had ? p : clearFeats(p, s)), undefined, undefined, starsPay(stash(), totalStars(stars), totalStars(now))))); // the scenario played the player's own cue
     setStars(r.hold);
     return !r.saved ? { ...c, saved: false } : free ? { ...c, pay: { xp: 0, coins: 0 }, saved: true } : { ...c, saved: true, gained: r.gained! };
   };
   // The Daily Table. today is read at launch and again each time the app comes back, which a phone does for days.
   const [today, setToday] = useState(() => dayKey(new Date())), [day, setDay] = useState(today);
   const dayHurt = useRef(false); // the daily file was damaged at launch: the resume grant does not save over it
-  const [daily, setDaily] = useState(() => { const { daily: d, damaged } = loadDaily(today), g = grantChalk(d, today); dayHurt.current = damaged; if (g !== d && !damaged) saveDaily(g); return g; });
+  const [daily, setDaily] = useState(() => { const { daily: d, damaged } = loadDaily(today), g = grantChalk(d, today); dayHurt.current = damaged; if (g !== d && !damaged) saveDaily(g); return damaged ? g : moveChalk(g, saveDaily); }); // and the Fresh Chalk a case gave
   useEffect(() => {
     const sub = AppState.addEventListener('change', a => {
       if (a !== 'active') return;
-      const k = dayKey(new Date()), g = resumeDay(daily, k, dayHurt.current, saveDaily);
+      const k = dayKey(new Date()), r = resumeDay(daily, k, dayHurt.current, saveDaily), g = dayHurt.current ? r : moveChalk(r, saveDaily);
       setToday(k); if (g !== daily) setDaily(g);
     });
     return () => sub.remove();
   }, [daily]);
+  // The Shop opened a case: the Fresh Chalk it gave moves to the daily save now, as at launch, so Setup shows it at once.
+  const stowChalk = () => { if (dayHurt.current) return; const g = moveChalk(daily, saveDaily); if (g !== daily) setDaily(g); };
   const playDay = (k: string) => open('daily', () => { setDay(k); show('daily'); });
   const arm = (on: boolean) => { const g = armChalk(daily, on); if (g !== daily && saveDaily(g)) setDaily(g); };
   // A quick match ended: an armed charge pays the match pay again on a win, only when its spending is saved. unchalk
@@ -186,21 +194,23 @@ function Root({ full }: { full: boolean }) {
     if (!c.n) return { ...c, saved: true };
     const now = { ...daily, stars: { ...daily.stars, [day]: c.bits } };
     if (profileDamaged() || !saveDaily(now)) return { ...c, saved: false };
-    const gained = award(c.pay, profile().cue); // the daily table played the player's own cue
+    // the daily table played the player's own cue; today's table pays its diamonds with it (income.ts dailyPay)
+    const k = dayKey(new Date()), gained = award(c.pay, profile().cue, undefined, undefined, undefined, dailyPay(stash(), day, k, !!(c.bits & ~(daily.stars[day] ?? 0) & 1), streak(daily.stars, k).best));
     if (!gained.saved) { if (!saveDaily(daily)) setDaily(now); return { ...c, saved: false }; }
     setDaily(now);
     return { ...c, saved: true, gained };
   };
   const nextScen = SCENARIOS[scen + 1]?.pack === SCENARIOS[scen].pack && isOpen(scen + 1, stars, profile().xp);
   // A lesson passed for the first time pays once and counts toward the Surveyor.
-  const pass = (id: string): Pay | null => { // the pay, when saved; lessons started again (repaid) pay nothing
+  const pass = (id: string): (Pay & { gained?: ReturnType<typeof award> }) | null => { // the pay and the award with its drops (income.ts lessonsPay), when saved; lessons started again (repaid) pay nothing
     if (done.includes(id)) return null;
     const now = LESSONS.map(l => l.id).filter(k => k === id || done.includes(k));
     if (hurt.learn || profileDamaged()) return null;
-    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY))); // held only once the pass and its pay are saved
+    // held only once the pass and its pay are saved; the 10th pays an owned Surveyor its pieces in the same save
+    const free = repaid('learn'), r = payOnce(now, done, saveDone, () => (free ? null : award(LESSON_PAY, undefined, undefined, now.length >= PENCIL_AT && done.length < PENCIL_AT ? ['surveyor'] : [], undefined, lessonsPay(stash(), done.length, now.length))));
     setDone(r.hold);
-    if (r.saved && now.length >= PENCIL_AT) unlockCue('surveyor');
-    return r.saved ? (free ? { xp: 0, coins: 0 } : LESSON_PAY) : null;
+    const had = profile().owned.includes('surveyor'), sv = r.saved && now.length >= PENCIL_AT && unlockCue('surveyor') && !had; // the Surveyor this pass unlocked: a cue drop on the card
+    return r.saved ? (free ? { xp: 0, coins: 0 } : { ...LESSON_PAY, gained: sv ? { ...r.gained!, drops: [cueDrop('surveyor'), ...r.gained!.drops] } : r.gained! }) : null;
   };
   // The tournament run (src/tournament): in a ref too, since a match saves it after every shot without a render.
   const [loaded] = useState(loadRun), [run, setRun] = useState(loaded.run), runRef = useRef(run);
@@ -223,7 +233,7 @@ function Root({ full }: { full: boolean }) {
   // The run's pay goes out after the run is saved, marked paid in the same profile save (payRun): a crash pays the rest
   // at the next launch, and nothing twice. The run's medal goes in that save too.
   const payOut = (r: Run, cue?: CueId) => payRun({ seed: r.seed, earned: r.earned, medal: medalOf(r) ? [r.opts.cup, medalOf(r)] : null }, cue);
-  useEffect(() => { if (run) payOut(run); }, []); // at launch: anything a crash left unpaid, as XP with no cue mastery (the cue played is not known)
+  useEffect(() => { if (run) payOut(run); }, []); // at launch: anything a crash left unpaid, as XP with no play pieces (the cue played is not known)
   const tourMatch = () => tm({ get: () => runRef.current, put: putRun, pay: payOut, keep: (x) => { runRef.current = x; saveRun(x); } });
   // The weekly table (src/online/week.ts), opened from the Boards screen with the week the server gave.
   const [week, setWeek] = useState<Week | null>(null);
@@ -231,6 +241,30 @@ function Root({ full }: { full: boolean }) {
   const [weekly, setWeekly] = useState(false); // left the weekly table: Online opens on the Weekly board, until Online is left
   useEffect(() => { if (screen !== 'online') setWeekly(false); }, [screen]);
   const match = useRef<TourMatch | undefined>(undefined); // fixed while the match screen is up: the run changes under it
+  // A Career stage's match (src/career, src/game/useCareerMatch.ts), fixed while its table is up, as a cup match is: the
+  // match in play of that stage is picked up, saved in the stash at every strike, and its try is paid by careerDone.
+  // A chapter outside the free slice opens the paywall, and no stage starts while the stash waits for its first pull
+  // (career/progress.ts payable). tries = a new table for each start. A strike's save that fails is
+  // not held back: the next strike saves the table again, and the pay at the end checks its own save. On the web a tab
+  // whose files are old (the other /play tab saved since: account/tab.ts) saves no strike: each would write its old stash
+  // over what the other tab saved (a cue level-up, an opened case).
+  // shortcut: that tab's pay at the end of the match still writes its old stash, as every match's pay in a stale tab does; read the stash again before a pay, or lock the second tab, if players keep /play open in two windows.
+  // A run stage's try left after a shot (career/progress.ts leftRun) ends where its last strike saved it, before any stage's
+  // new try: a pass when its score had reached the target (its pass pay), else a failed try paying nothing (leftTry).
+  // One match or run in play for the whole Career (stash.career.live): while a match is, another stage's key reads "Resume
+  // stage n first" and goes to it (Career.tsx, resumeFirst), so only the dev list starts another stage over it.
+  // shortcut: the dev list's Play on another stage starts a new table, and its first save (a match's before its break, a run's at its first strike) replaces what was in play, with no fail counted and a match's shot pay gone; dev builds only.
+  const career = useRef<CareerMatch | undefined>(undefined), [tries, setTries] = useState(0);
+  // pick = the spot picked on a Getting Weight stage (0 full, 1 half, 2 even): a match in play goes on at its own spot.
+  const playStage = (id: string, pick = 0) => { const st = careerStage(id); if (st && payable(stash())) open(wallOf(st), () => {
+    const left = leftRun(stash().career.live, careerStage); // a run left after a shot, of this stage or another, ends first
+    // Its pay not saved: no new try over it (payFirst's rule), so the next Play counts it again.
+    // shortcut: the key does nothing then and says nothing, as the save rarely fails; show a line if players report a dead key.
+    if (left && !careerDone(left.id, left.bits, left.pay).saved) return;
+    const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
+    career.current = { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) }; // beaten: the stages passed (Vesper's pick card offers the bosses among them)
+    setTries(n => n + 1); show('stage');
+  }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
   const playing = (PLAY as readonly string[]).includes(screen);
   // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball, and a locked menu goes home
@@ -268,8 +302,8 @@ function Root({ full }: { full: boolean }) {
     const sub = Linking.addEventListener('url', e => take(e.url));
     return () => sub.remove();
   }, []);
-  useEffect(() => { // Android back: from a menu page to home
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go('home'); return true; } return false; });
+  useEffect(() => { // Android back: from a menu page to home, from Settings to the tab that opened it (as its back key)
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go(screen === 'settings' ? tab.current : 'home'); return true; } return false; });
     return () => sub.remove();
   }, [screen]);
   return <>
@@ -278,11 +312,12 @@ function Root({ full }: { full: boolean }) {
       : screen === 'lesson' ? <Game key={lesson} set={set} change={change} lesson={lesson} fresh={!done.includes(LESSONS[lesson].id)} onPass={pass} onNext={() => learn(lesson + 1)} onQuit={() => go('learn')} />
       : screen === 'scenario' ? <Game key={`s${scen}`} set={set} change={change} scen={SCENARIOS[scen]} onClear={(t, off, shot) => cleared(SCENARIOS[scen], t, off, shot)} onNext={nextScen ? () => play(scen + 1) : undefined} onQuit={() => go('scenarios')} />
       : screen === 'tourMatch' && match.current ? <Game key="tour" set={set} change={change} tour={match.current} onMatch={played} onQuit={() => { setRun(runRef.current); go('tour'); }} />
+      : screen === 'stage' && career.current ? <Game key={`stage${tries}`} set={set} change={change} career={career.current} onMatch={played} onQuit={() => go('career')} />
       : screen === 'week' && week ? <Game key="week" set={set} change={change} week={{ week: week.week, seed: week.seed, done: (plays, pts) => scoreCall({ week: week.week, plays }, pts) }} onQuit={() => { setWeekly(true); go('online'); }} />
       : screen === 'live' ? <Live key={live} code={live} friend={mate} stakes={stakes} set={set} change={change} onQuit={() => { if (stakes) setCupped(true); go('online'); }} />
       // The quick queue's rules, against the player's quick match tier. Not the Rival: its rating moves with each match.
       : screen === 'quickAi' ? <Game key="quickAi" set={{ ...set, aiGame: aiOf, aiRace: 1, callAll: true }} change={change} ai={set.tier === RIVAL ? 2 : set.tier} unrated onMatch={played} onQuit={() => go('online')} />
       : screen === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => go('calendar')} />
-      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} />}
+      : <Menus screen={screen === 'tourMatch' ? 'tour' : screen === 'week' ? 'online' : screen === 'stage' ? 'career' : screen} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open('tourMatch', () => { match.current = tourMatch(); if (match.current) show('tourMatch'); })} full={full} wall={open} leave={leave} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={weekly} cupped={cupped} quickAi={playQuickAi} playStage={playStage} stowChalk={stowChalk} tab={tab.current} />}
   </>;
 }

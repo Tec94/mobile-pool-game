@@ -1,12 +1,16 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, clockText, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
+import { banner, clockText, does, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
 const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: false, ...more });
 
+{ // a side's name with its verb: "You" takes the plain form (#329 QA r1: "You wins the frame", "You breaks")
+  eq([does('You', 'win'), does('Dez', 'win'), does('You', 'break'), does('Player 1', 'break')], ['You win', 'Dez wins', 'You break', 'Player 1 breaks']);
+  ok('a name and its verb agree');
+}
 { // 8-ball plates
   let [a, b] = plates(newGame(8));
   eq([a.name, a.on, a.text, b.on, b.text, a.pips], ['Player 1', true, 'Break', false, 'Open', []], 'the breaker\'s plate says Break, the other is open');
@@ -23,6 +27,14 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq([a.pips, a.text, a.label], [[{ id: 8, gone: false }], 'On the 8', 'Player 1, to shoot, On the 8'], 'a cleared group shows a single 8 pip, On the 8');
   eq(b.pips.length, 7, 'the opponent still has stripes');
   ok('8-ball plates');
+}
+{ // the three-fouls counter (8-ball, Dez's bent rule, #329): fouls in a row on each plate, read out with the warning at two
+  let [a, b] = plates(play8({ turn: 1 }), undefined, [1, 0]);
+  eq([a.fouls, a.text, a.warn, a.label, b.fouls, b.label], [1, 'Open', false, 'Player 1, Open, 1 foul in a row', 0, 'Player 2, to shoot, Open'], 'one foul in a row: counted');
+  [a, b] = plates(play8({ solids: 0, balls: [1, 2, 9, 10] }), undefined, [0, 2]);
+  eq([a.fouls, b.fouls, b.pips.length, b.label], [0, 2, 7, 'Player 2, stripes, 2 left, 2 fouls in a row, the next loses the rack'], 'two in a row: the warning, beside the pips');
+  eq(plates(play8({ turn: 1 })).map(q => q.fouls), [0, 0], 'no counter off the rule');
+  ok('three-fouls counter');
 }
 { // 9-ball plates and strip
   const s = { ...newGame(9), phase: 'play', balls: [2, 4, 5, 6, 7, 8, 9], fouls: [0, 2], turn: 1 };
@@ -41,7 +53,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner(foul, false), { note: 'Foul: no rail after contact.', foul: true, hint: 'Ball in hand: drag the cue ball.' }, 'a foul is red and ball in hand stays as the hint');
   eq(banner(foul, false, 'Rookie is thinking…'), { note: 'Foul: no rail after contact.', foul: true, hint: 'Rookie is thinking…' }, 'the AI thinks: its wait replaces the hint, the ruling stays');
   eq(banner({ ...foul, hand: 'any' }, false, '').hint, '', 'the AI\'s turn, not thinking: no hint for the human');
-  eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x').hint, 'x', 'and shows over a decision the AI makes');
+  eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false, 'x'), { note: 'Foul: no rail after contact.', foul: true, hint: 'x' }, 'and shows over a decision the AI makes, the ruling still on (a time out on the break, #328)');
   eq(banner(newGame(8), false).hint, 'Ball in hand behind the line: drag the cue ball.', 'the break: in hand behind the head string');
   eq(banner(newGame(8), false, FIRST_SHOT).hint, 'Drag to aim. Pull the rail down, let go to shoot.', 'a new player\'s first stroke: the shot itself, in place of ball in hand');
   eq(banner(newGame(8), false, undefined, false, 'Unrated rematch.').hint, 'Ball in hand behind the line: drag the cue ball. Unrated rematch.', 'a match tag follows the hint, never replaces it');

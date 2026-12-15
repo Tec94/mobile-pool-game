@@ -9,6 +9,9 @@ test('the headline names what was tapped, with the right verb', () => {
   assert.strictEqual(headline(named({ tier: 6, game: 8 }), false), 'Tougher opponents are in the full game'); // too long to break
   assert.strictEqual(headline(named({ lesson: 7 }), false), 'All lessons are\nin the full game');
   assert.strictEqual(headline(named(undefined), false), 'Get the whole game');
+  assert.strictEqual(headline(named({ chapter: 1 }), false), 'The Corner Bar is\nin the full game'); // a Career chapter by its venue
+  assert.strictEqual(headline(named({ chapter: 4 }), true), 'The Tournament Floor is in the full game');
+  assert.deepStrictEqual([named({ chapter: 1 }), order(named({ chapter: 1 })[1])], [['The Corner Bar'], order(undefined)], 'a chapter has no tile of its own: the tiles keep their order');
 });
 
 test('a quick match names its game before its tier', () => {

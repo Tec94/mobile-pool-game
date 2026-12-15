@@ -13,3 +13,10 @@ test('a stale tab reloads only on a menu and while visible', () => {
   const h = staleTab(() => { reloads++; }, () => visible); visible = false; h.menu(true); h.stale();
   visible = true; h.shown(); assert.equal(reloads, 2, 'a hidden stale tab reloads when it is shown on a menu');
 });
+
+test('a tab is old from the other tab\'s save on', () => {
+  const t = staleTab(() => {}, () => true);
+  assert.equal(t.old(), false, 'the tab that loaded last holds the files as they are');
+  t.menu(false); t.stale();
+  assert.equal(t.old(), true, 'the other tab saved while this one is at a table: its strikes must not write its old stash over that save');
+});

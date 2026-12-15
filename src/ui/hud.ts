@@ -4,15 +4,19 @@ import { canCall, lowest, type State } from '../rules/rules.ts';
 import { SHOT_MS } from '../online/protocol.ts';
 
 export interface Pip { id: number; gone: boolean } // gone = potted: the pip is drawn hollow
-// text = line 2 when it is words; warn = draw it in the foul red; label = the plate read aloud.
-export interface Plate { name: string; on: boolean; text: string; warn: boolean; pips: Pip[]; label: string }
+// text = line 2 when it is words; warn = draw it in the foul red; label = the plate read aloud; fouls = the side's fouls in
+// a row under a three-fouls rule (8-ball sheet), drawn as red marks one over the other at the plate's right edge (neither
+// line has room for them beside a name or seven pips).
+export interface Plate { name: string; on: boolean; text: string; warn: boolean; pips: Pip[]; label: string; fouls: number }
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 
-export function plates(s: State, names = ['Player 1', 'Player 2']): Plate[] {
+// fouls = the fouls in a row on each side under the three-fouls rule of an 8-ball sheet (career/sheet.ts memo): the rack
+// goes on the third, so the label warns at two.
+export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: readonly number[]): Plate[] {
   const pip = (id: number): Pip => ({ id, gone: !s.balls.includes(id) });
   return [0, 1].map(p => {
-    const name = names[p], on = s.turn === p, warn = s.game === 9 && s.fouls[p] === 2;
+    const name = names[p], on = s.turn === p, n = fouls?.[p] ?? 0, warn = s.game === 9 && s.fouls[p] === 2;
     let text = '', pips: Pip[] = [];
     if (s.game === 9) text = warn ? '2 fouls · next loses' : ''; // WPA 5.8 warning: on the plate, where the banner's 2-line cap cannot cut it
     else if (s.phase === 'break') text = on ? 'Break' : 'Open';
@@ -22,12 +26,16 @@ export function plates(s: State, names = ['Player 1', 'Player 2']): Plate[] {
       if (pips.every(q => q.gone)) { pips = [pip(8)]; text = 'On the 8'; }
     }
     const left = pips.length ? `${s.solids === p ? 'solids' : 'stripes'}, ${pips.filter(q => !q.gone).length} left` : '';
-    return { name, on, text, warn, pips, label: [name, on && 'to shoot', text || left].filter(Boolean).join(', ') };
+    const row = n && `${n} ${n > 1 ? 'fouls' : 'foul'} in a row${n >= 2 ? ', the next loses the rack' : ''}`;
+    return { name, on, text, warn, pips, label: [name, on && 'to shoot', text || left, row].filter(Boolean).join(', '), fouls: n };
   });
 }
 
 // 9-ball: balls 1 to 9; next = the lowest ball on the table, the one to hit first. Empty in 8-ball.
 export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, gone: !s.balls.includes(id), next: id === lowest(s) })) : []);
+
+// A side's name and its verb, as the cards say it: "You win", "Dez wins".
+export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;
 
 // A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The rail is pulled
 // down in portrait and landscape alike (ShotControls.tsx PowerRail).
@@ -36,11 +44,11 @@ export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
-// a decision the AI makes. undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
+// a decision the AI makes, where the ruling stays on (no card shows it: a time out on the break, #328). undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
 // added after the hint either way (a ranked match that is unrated).
 export function banner(s: State, push: boolean, wait?: string, free = false, tag = '') {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  if (wait !== undefined) return { note: s.choice ? '' : s.note, foul: !s.choice && s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' ') };
+  if (wait !== undefined) return { note: s.note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' ') };
   const ask = !free && canCall(s) && s.call < 0, note = s.note;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
   const hint = [s.hand === 'kitchen' ? (said ? 'Drag the cue ball behind the line.' : 'Ball in hand behind the line: drag the cue ball.') : s.hand ? (said ? 'Drag the cue ball.' : 'Ball in hand: drag the cue ball.') : '',

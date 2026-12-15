@@ -34,7 +34,7 @@ const THEME = [[8], [0], [1], [2], [3], [5], [6, 7]];
 export const themePacks = (k: string) => THEME[weekday(k)];
 
 // FNV-1a 32-bit: the seed must be the same on every phone, so no Math.random.
-function hash(s: string) {
+export function hash(s: string) {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
   return h >>> 0;

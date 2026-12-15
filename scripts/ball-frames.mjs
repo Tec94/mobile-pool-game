@@ -2,14 +2,16 @@
 // Run: node scripts/ball-frames.mjs [outDir]   Every picture is at the phone's real pixel size: the table is
 // laid out by the app's own shotLayout() for an iPhone window, then drawn at 3 px per pt, so one image pixel is one phone pixel.
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { CUE, P, rack, strike } from '../src/physics/engine.ts';
 import { advance, drawBalls, makeKit, newLook } from '../src/render/balls.ts';
 import { drawCue, drawDial, drawRail, shotLayout } from '../src/render/cue.ts';
 import { drawMarks } from '../src/render/marks.ts';
+import { FROM } from '../src/career/from.ts';
 import { drawBank } from '../src/render/bank.ts';
 import { LESSONS, lessonTable, litCushions } from '../src/learn/lessons.ts';
 import { SCENARIOS } from '../src/scenarios/scenarios.ts';
+import { SET_SHOTS } from '../src/scenarios/sets.ts';
 import { drawAim, drawTable, toScreen } from '../src/render/table.ts';
 import { drawSide, drawTip, drawTipBall, LEVEL, shotTip, SIDE } from '../src/render/tip.ts';
 import { aimGuide } from '../src/shot/aim.ts';
@@ -17,6 +19,9 @@ import { CUES } from '../src/progress/cues.ts';
 import { ART_IDS, cueCtx, paintCard, paintWhole, tablePic, tablePics } from '../src/render/cues/index.ts';
 import { C, CLOTHS, CREAM, RARITY } from '../src/theme.ts';
 import { CASE, CASES, MARKS, open, piece, points, ringed, shown, shut, TABS, VENUES } from '../src/ui/loot/marks.ts';
+import { STAR, TICK, TYPE_MARKS } from '../src/ui/careerPaths.ts';
+import { STAGES } from '../src/career/stages.ts';
+import { lay, start, step } from '../src/career/run.ts';
 
 const require = createRequire(import.meta.url);
 const out = process.argv[2] || 'ball-frames';
@@ -25,6 +30,8 @@ const { JsiSkApi } = require('@shopify/react-native-skia/lib/commonjs/skia/web')
 const { JsiSkCanvas } = require('@shopify/react-native-skia/lib/commonjs/skia/web/JsiSkCanvas');
 const Skia = JsiSkApi(CanvasKit);
 const kit = makeKit(Skia);
+// The marks' labels: the app draws them with the system sans at 600 (ShotControls.tsx RAIL_FONT); here the app's own semibold stands in.
+const FONT = Skia.Font(Skia.Typeface.MakeFreeTypeFaceFromData(Skia.Data.fromBytes(readFileSync(require.resolve('@expo-google-fonts/instrument-sans/600SemiBold/InstrumentSans_600SemiBold.ttf')))), 13);
 mkdirSync(out, { recursive: true });
 CUE.squirt = 0;
 
@@ -34,9 +41,9 @@ const ball = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
 // One scenario: n cells, each `every` frames (16 ms each) apart, showing w x h metres centred on at(B) or a fixed point.
 // w = 0 shows the whole phone window instead. aim = a shot to draw the aim guide for, as the app does while the player aims;
-// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks;
+// marks = what the rules show (cue ball in hand, called pocket), as the app draws it under the balls, tick ms of its clock a cell; bank = the lit cushions of a bank table, drawn with the marks; grey = ball marks (hazards) when marks.stage has none;
 // pull = the power on the rail, which draws the cue stick behind the cue ball as well; aimStat = the Aim of the cue (House Cue's when left out); art = the player's own cue, drawn in place of the plain stick.
-function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, calm = false, skip = 0, cloth = 0, aim, aimStat, pull, art, marks, tick = 300, bank }) {
+function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, calm = false, skip = 0, cloth = 0, aim, aimStat, pull, art, marks, tick = 300, bank, grey }) {
   const { dpr } = PHONE, W = land ? PHONE.h : PHONE.w, H = land ? PHONE.w : PHONE.h, lay = shotLayout(W, H, SAFE[land ? 'land' : 'port']), v = { ...lay.view, dpr, calm }, look = newLook(B);
   const cw = Math.round(w ? (land ? w : h) * v.s * dpr : W * dpr), ch = Math.round(w ? (land ? h : w) * v.s * dpr : H * dpr);
   const surface = CanvasKit.MakeSurface(n * cw + (n - 1) * 4, ch);
@@ -51,7 +58,7 @@ function strip(name, { B, ids, shots, n, every = 1, w = 0, h, at, land = true, c
     drawTable(Skia, c, v, CLOTHS[cloth]); if (aim) { const g = aimGuide(B, aim, aimStat ?? CUES.house.aim); drawAim(Skia, c, v, g.path, g.ghost, g.lands, g.lost, g.ob, false, g.stub); if (pull !== undefined) drawCue(Skia, c, v, B[0].x, B[0].y, aim.ang, pull, art); } // as src/game/useGameLoop.ts does
     if (bank) drawBank(Skia, c, v, bank);
     if (marks) drawMarks(Skia, c, v, { hand: false, x: B[0].x, y: B[0].y, call: -1, ask: false, ms: 500 + f * tick, ...marks });
-    drawBalls(kit, c, B, ids, look, v);
+    drawBalls(kit, c, B, ids, look, v, grey ?? marks?.stage);
     if (!w) { // the whole window: the shot controls where the app puts them (the tools button is its outline)
       const put = (box, draw) => { c.save(); c.translate(box.left, box.top); draw(box.width, box.height); c.restore(); }, edge = Skia.Paint(); edge.setAntiAlias(true); edge.setStyle(1); edge.setColor(Skia.Color(C.chalk)); edge.setAlphaf(0.4);
       put(lay.rail, (bw, bh) => drawRail(Skia, c, bw, bh, pull || 0)); put(lay.dial, (bw, bh) => drawDial(Skia, c, bw, bh, aim ? aim.ang : 0));
@@ -124,6 +131,42 @@ strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], s
   for (const [k, at] of [[0, [0, 0]], [4, [P.L / 2, -0.03]]]) strip('call-settle-' + k, { B: [ball(0.5, 0.35)], ids: [0], shots: [], n: 7, every: 0, w: 0.24, h: 0.24, at, marks: { ask: true, call: k, at: t0 }, tick: 50 });
   strip('call-calm', { ...T(), n: 2, calm: true, marks: { ask: true } });
   for (const land of [true, false]) for (const cloth of [0, 1]) strip(`call-screen-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { ...T(), n: 1, w: 0, land, cloth, marks: { ask: true, call: land ? 0 : 4 } }); }
+// a solo run's pocket marks (src/career/run.ts): the lit pocket (the called pocket's ring in gold) at a corner and at a
+// side pocket, a closed pocket with a label, then Lit Pocket's table as a try lays it, whole window, both ways up, a gate,
+// Hot Felt's rings and Hazard Balls' grey balls
+{ const T = () => ({ B: [ball(0.5, 0.35), ball(0.25, 0.2)], ids: [0, 1], shots: [], w: 0.9, h: 0.75, at: [0.3, 0.2] });
+  strip('stage-lit', { ...T(), n: 1, marks: { stage: [{ t: 'pocket', pocket: 0, lit: true }] } });
+  strip('stage-lit-side', { ...T(), n: 1, at: [P.L / 2, 0.2], marks: { stage: [{ t: 'pocket', pocket: 4, lit: true }] } });
+  strip('stage-closed', { ...T(), n: 1, marks: { stage: [{ t: 'pocket', pocket: 0, closed: true, label: 'Shut' }], font: FONT } });
+  const lp = STAGES.find(s => s.id === 'garage-4').play, at = lay(lp.table.rack, 1, P.L, P.W, P.R), B = [ball(P.L / 4, mid), ...at.map(([x, y]) => ball(x, y))];
+  for (const land of [true, false]) strip(`stage-lit-pocket-${land ? 'land' : 'port'}`, { B, ids: B.map((_, i) => i), shots: [], n: 1, land, marks: { hand: 'any', stage: start(lp, 1).marks } });
+  // Gates' first set shot (sets.ts SET_SHOTS): its gate on the cloth and its marked pocket, both ways up
+  const g = SET_SHOTS['gates-1'], gt = lessonTable(g);
+  for (const land of [true, false]) strip(`stage-gate-${land ? 'land' : 'port'}`, { ...gt, shots: [], n: 1, land, marks: { call: g.goal.pocket, stage: [{ t: 'gate', a: g.gate[0], b: g.gate[1] }] } });
+  // Hot Felt's table as a try lays it: its gold ring and red ring, the cue ball resting on gold, both ways up
+  const hf = STAGES.find(s => s.id === 'bar-8').play, gold = hf.marks.find(m => m.tone === 'gold').at, ft = [ball(gold[0], gold[1]), ...lay(hf.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))];
+  for (const land of [true, false]) strip(`stage-felt-${land ? 'land' : 'port'}`, { B: ft, ids: ft.map((_, i) => i), shots: [], n: 1, land, marks: { stage: hf.marks } });
+  // Hazard Balls' table as a try lays it, its hazards grey, both ways up, and the slate and blue cloth
+  const hz = STAGES.find(s => s.id === 'hall-8').play, ht = [ball(P.L / 4, mid), ...lay(hz.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))], grey = hz.marks;
+  // Six for Six's table two shots in: two balls down, their pockets closed (step's own marks)
+  const sx = STAGES.find(s => s.id === 'club-4').play, sxr = [[{ id: 1, pocket: 0 }], [{ id: 2, pocket: 4 }]].reduce((r, pots, i) => step(sx, r, { first: 1, pots, off: [] }, [{ on: true }, ...Array.from({ length: 6 }, (_, k) => ({ on: k > i }))]), start(sx, 1));
+  const st6 = [ball(P.L / 4, mid), ...lay(sx.table.rack, 1, P.L, P.W, P.R).map(([x, y], i) => ({ ...ball(x, y), on: i > 1 }))];
+  for (const land of [true, false]) strip(`stage-six-${land ? 'land' : 'port'}`, { B: st6, ids: st6.map((_, i) => i), shots: [], n: 1, land, marks: { stage: sxr.marks } });
+  // Golden Ball's table as a try lays it: the gold ball in its ring
+  const gb = STAGES.find(s => s.id === 'club-8').play, gt7 = [ball(P.L / 4, mid), ...lay(gb.table.rack, 1, P.L, P.W, P.R).map(([x, y]) => ball(x, y))];
+  for (const land of [true, false]) strip(`stage-gold-${land ? 'land' : 'port'}`, { B: gt7, ids: gt7.map((_, i) => i), shots: [], n: 1, land, marks: { hand: 'any', stage: gb.marks } });
+  // Fuse Balls' table three shots in, the 2 potted: each fuse on its ball, the 1 at its last shot (red)
+  const fb = STAGES.find(s => s.id === 'floor-8').play, fbB = (on) => [{ on: true }, ...[1, 2, 3, 4, 5, 6].map(id => ({ on: on(id) }))];
+  const fbr = [[], [2], []].reduce((r, ids) => step(fb, r, { first: 1, pots: ids.map(id => ({ id, pocket: 0 })), off: [] }, fbB(id => id !== 2)), start(fb, 1));
+  const ft6 = [ball(P.L / 4, mid), ...lay(fb.table.rack, 1, P.L, P.W, P.R).map(([x, y], i) => ({ ...ball(x, y), on: i !== 1 }))];
+  for (const land of [true, false]) strip(`stage-fuse-${land ? 'land' : 'port'}`, { B: ft6, ids: ft6.map((_, i) => i), shots: [], n: 1, land, marks: { stage: fbr.marks } });
+  for (const land of [true, false]) for (const cloth of [0, 1]) if (land || !cloth) strip(`stage-hazard-${land ? 'land' : 'port'}${cloth ? '-blue' : ''}`, { B: ht, ids: ht.map((_, i) => i), shots: [], n: 1, land, cloth, grey, marks: { hand: 'any' } }); }
+// last pocket (career/sheet.ts lastMarks): each side's 8 pocket ring in its colour, both in one pocket, with a call asked
+// and then made; then Closing Time's set start (career/from.ts) with the player's ring on pocket 0, whole window, both ways up
+{ const T = () => ({ B: [ball(0.5, 0.35), ball(0.25, 0.2)], ids: [0, 8], shots: [], n: 1, w: 0.9, h: 0.75, at: [0.3, 0.2] }), both = [{ t: 'pocket', pocket: 0, side: 0 }, { t: 'pocket', pocket: 0, side: 1 }];
+  strip('stage-last-pocket', { ...T(), marks: { ask: true, stage: both } }); strip('stage-last-pocket-call', { ...T(), marks: { ask: true, call: 0, stage: both } });
+  const t = FROM['closing-time'];
+  for (const land of [true, false]) strip(`stage-closing-time-${land ? 'land' : 'port'}`, { B: t.B.map(b => ({ ...b })), ids: t.ids, shots: [], n: 1, land, marks: { stage: [{ t: 'pocket', pocket: 0, side: 0 }] } }); }
 // the lit cushions of a bank table, with its marked pocket, as the app draws a lesson: the bank lesson both ways up, a Banks scenario on each cloth
 for (const [name, l, cloth] of [['bank-lesson', LESSONS.find(l => l.id === 'bank'), 0], ['bank-banks-7', SCENARIOS.find(s => s.id === 'banks-7'), 0], ['bank-banks-7-blue', SCENARIOS.find(s => s.id === 'banks-7'), 1]])
   for (const land of [true, false]) { if (cloth && !land) continue; const { B, ids } = lessonTable(l); strip(`${name}-${land ? 'land' : 'port'}`, { B, ids, shots: [], n: 1, land, cloth, marks: { call: l.goal.pocket }, bank: litCushions(l) }); }
@@ -171,6 +214,19 @@ for (const land of [true, false]) for (const [k, art] of ['sixseven', 'marble'].
   RARITY.forEach((t, r) => { const band = Skia.Paint(); band.setColor(Skia.Color(t.face)); c.drawRect(Skia.XYWHRect(4 + r * 40, 512, 34, 20), band);
     put(points(r, C.chalk), 26, 8 + r * 40, 492, 26); put(points(r, t.ink), 26, 8 + r * 40, 516, 26); });
   writeFileSync(`${out}/loot.png`, surface.makeImageSnapshot().encodeToBytes()); console.log('loot'); }
+// 21. the Career's own marks (src/ui/careerPaths.ts), as src/ui/CareerMarks.tsx draws them: each stage type at 22 pt in
+// chalk and in ink on cream (a node not open, and the next one), the star at 9 to 13 pt lit and dim, and the tick
+{ const dpr = PHONE.dpr, surface = CanvasKit.MakeSurface(260 * dpr, 100 * dpr), sk = surface.getCanvas(), c = new JsiSkCanvas(CanvasKit, sk);
+  const put = (parts, size, x, y, color, alpha = 1) => { c.save(); c.translate(x, y); c.scale(size / 24, size / 24);
+    for (const [d, sw] of parts) { const paint = Skia.Paint(); paint.setAntiAlias(true); paint.setColor(Skia.Color(color)); paint.setAlphaf(alpha);
+      if (sw) { paint.setStyle(1); paint.setStrokeWidth(sw); paint.setStrokeCap(1); paint.setStrokeJoin(1); }
+      c.drawPath(Skia.Path.MakeFromSVGString(d), paint); }
+    c.restore(); };
+  c.drawColor(Skia.Color(C.menu)); c.scale(dpr, dpr);
+  const cream = Skia.Paint(); cream.setColor(Skia.Color(CREAM[0])); c.drawRect(Skia.XYWHRect(4, 36, 252, 30), cream);
+  Object.values(TYPE_MARKS).forEach((parts, i) => { put(parts, 22, 8 + i * 40, 8, C.chalk); put(parts, 22, 8 + i * 40, 40, C.ink); });
+  [9, 10, 12, 13].reduce((x, s) => (put(STAR, s, x, 76, C.chalk), put(STAR, s, x + s + 2, 76, C.chalk, 0.25), x + 2 * s + 10), 8); put(TICK, 13, 150, 76, C.chalk);
+  writeFileSync(`${out}/career.png`, surface.makeImageSnapshot().encodeToBytes()); console.log('career', Object.keys(TYPE_MARKS).length); }
 // 18. the app icon, written to assets/: the 8 ball as the app draws it, on the cloth under the lamp. `felt` off leaves
 // the ball alone on a clear ground, for the Android adaptive icon and the launch screen.
 function icon(file, n, k, felt) {

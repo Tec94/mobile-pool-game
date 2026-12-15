@@ -1,6 +1,8 @@
 // The player's progress: total XP (the level comes from it), coins, cues and feat counts (progression design).
 import { CUE_IDS, CUES, type CueId, type CueInfo, plain, type Stat, STATS } from './cues.ts';
-import { fit, type Mastery, MAXXED_AT, maxedCues, NONE, paidCoins, readMastery, readOne, tunable } from './mastery.ts';
+import { CAREER, FAUCETS, MIGRATION } from './economy.ts';
+import { fit, type Mastery, NONE, paidCoins, readMastery, readOne, tunable } from './mastery.ts';
+import type { Stash } from './stash.ts';
 import type { Aura, Pay } from './pay.ts';
 import { newRival, readRival, type Rival } from './rival.ts';
 
@@ -22,19 +24,20 @@ export const FEATS = {
   thirteen: { name: 'Thirteen', count: 13, cue: 'sixseven' },    // the 6 and the 7 potted in one turn
   heater: { name: 'Heater', count: 1, cue: 'aura' },             // 7 balls of yours potted in one turn
   unbeaten: { name: 'Unbeaten', count: 5, cue: 'marble' },       // wins in a row
-  tuning: { name: 'Tuningmaxxing', count: MAXXED_AT, cue: 'maxxed' }, // counted from the cues, not saved: mastery.ts maxedCues
+  tuning: { name: 'Tuningmaxxing', count: MIGRATION.feat.cues, cue: 'maxxed' }, // counted from the cue levels in the stash, not saved: levelled
 } satisfies Record<string, { name: string; count: number; cue?: CueId; coins?: number }>;
 export type FeatId = keyof typeof FEATS;
 // The feat's name on screen: the Maxxed's feat has a plain name for when its cue shows its plain copy (cues.ts JOKE_COPY).
 export const featName = (id: FeatId) => (id === 'tuning' && plain('maxxed') ? 'Tuned up' : FEATS[id].name);
 
 // feats: progress from play and from scenarios apart, since scenarios may give at most half of a count.
-export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true; cups?: string[] }
+export interface Profile { xp: number; coins: number; owned: CueId[]; cue: CueId; feats: Partial<Record<FeatId, { play: number; scen: number }>>; mastery: Partial<Record<CueId, Mastery>>; rival: Rival; trophies: number[]; tour?: { seed: number; xp: number; coins: number }; pp?: { day: string; n: number }; open?: true; aura?: Aura; ram?: true; maxxed?: Stat; repaid?: ('learn' | 'stars')[]; starter?: true; cups?: string[]; moved?: Partial<Record<CueId, number>> }
 // trophies: per tournament cup the best medal (src/tournament/bracket.ts medalOf); tour: the run paid so far (progress.ts payRun);
 // pp: the pass and play matches paid on a day (passPlay); open: a match that counts for the Unbeaten streak is in play (matchEnd);
 // aura: the Aura's run of pots, kept from match to match while the Aura stays in hand (pay.ts Aura);
 // ram: the Ram owes a shot with no guide (tricks.ts ramOwes); maxxed: the Maxxed's last pick (mastery.ts maxStats)
 // starter: the web game's welcome gift was given (starter); cups: the friend cups whose prize was paid (cupOwe)
+// moved: per cue, the paid tuning steps whose coins the move from tuning gave back, saved with them (levels.ts migrate)
 // repaid: the lessons or stars started again over a damaged file while this profile kept their pay, so they pay nothing (src/saves.ts startAgain)
 export const NEW: Profile = { xp: 0, coins: 0, owned: ['house'], cue: 'house', feats: {}, mastery: {}, rival: newRival(), trophies: [0, 0, 0, 0] };
 // The web game's welcome gift (Jack 2026-12-03): five cues, and coins to buy more and tune them. Once per save, so a
@@ -45,7 +48,6 @@ export const starter = (p: Profile): Profile => p.starter ? p
 // Give a cue (Learn, a boss, a feat, a level). An owned cue returns the same profile, so the caller can skip the save.
 export const unlock = (p: Profile, id: CueId): Profile => (p.owned.includes(id) ? p : { ...p, owned: [...p.owned, id] });
 export const MAX_LEVEL = 50;
-export const LEVEL_DIAMONDS = 5; // a level-up's diamonds (stash.ts levelPay); shortcut: a placeholder, the balancing pass sets it
 export const toLeave = (level: number) => 200 + 50 * (level - 1); // XP to go from this level to the next
 
 // Level from total XP, with the XP into this level and the XP this level needs (0 at the cap).
@@ -54,6 +56,9 @@ export function levelOf(xp: number) {
   while (level < MAX_LEVEL && xp >= toLeave(level)) xp -= toLeave(level++);
   return level === MAX_LEVEL ? { level, into: 0, need: 0 } : { level, into: xp, need: toLeave(level) };
 }
+// The level a level-up's diamonds are paid to (stash.ts levelPay): past the cap each lap of XP counts one more (faucets.diamonds.levelUp.lapAfter50).
+const CAP_XP = Array.from({ length: MAX_LEVEL - 1 }, (_, i) => toLeave(i + 1)).reduce((a, b) => a + b);
+export const payLevel = (xp: number) => (xp < CAP_XP ? levelOf(xp).level : MAX_LEVEL + Math.floor((xp - CAP_XP) / FAUCETS.lap.xp));
 
 // The cues a level gives (Ratchet 8, Optic 14, Twig 20, Gyro 28, Airbrake 40): anyone at or past the level has them.
 const LEVEL_CUES = CUE_IDS.filter(id => (CUES[id] as CueInfo).level).map(id => [id, (CUES[id] as CueInfo).level!] as const);
@@ -66,15 +71,11 @@ export function gain(p: Profile, pay: Pay) {
   return { profile: withLevelCues({ ...p, xp: p.xp + pay.xp, coins: p.coins + pay.coins + bonus }, to), from, to, bonus };
 }
 
-// The level line of the results card, one line so a level-up makes the card no taller: the level and the XP into
-// it, or the level-up with its coins and the cue the level gave (the last one, if a jump passed two). diamonds = what the
-// pay added to the stash (progress.ts award): said when there are any, level-up or not.
-// shortcut: ◆ is not in the app's fonts and falls back to the system font; the loot kit's diamond mark replaces it when the results drops row lands.
-export function levelNote({ profile, from, to, bonus, diamonds = 0 }: ReturnType<typeof gain> & { diamonds?: number }) {
-  const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '', d = diamonds > 0 && `+${diamonds} ◆`;
-  if (to === from) return [`Level ${level}`, d, xp].filter(Boolean).join(' · ');
-  const got = LEVEL_CUES.filter(([, at]) => from < at && to >= at).pop();
-  return [`Level ${to}! +${bonus} coins`, d, got ? `${CUES[got[0]].name} unlocked` : xp].filter(Boolean).join(' · ');
+// The level line of the scenario card, one line so a level-up makes the card no taller: the level and the XP into it.
+// A level-up's coins, diamonds, cases and cue are drops (progress.ts award, income.ts resultsRow), on the drops row.
+export function levelNote({ profile, from, to }: ReturnType<typeof gain>) {
+  const { level, into, need } = levelOf(profile.xp), xp = need ? `${into}/${need} XP` : '';
+  return [to === from ? `Level ${level}` : `Level ${to}!`, xp].filter(Boolean).join(' · ');
 }
 
 // A cue with a price that is not owned, for at most the coins there are. Anything else leaves the profile as it is.
@@ -86,9 +87,19 @@ export function buy(p: Profile, id: CueId): Profile {
 // Choosing another cue ends the Aura's run like a miss: the run goes, and the next pot with the Aura pays nothing.
 export const select = (p: Profile, id: CueId): Profile => (p.owned.includes(id) && p.cue !== id ? { ...p, cue: id, ...(p.cue === 'aura' && p.aura?.run && { aura: { run: 0, owed: true } }) } : p);
 
-export function featCount(p: Pick<Profile, 'feats' | 'mastery'>, id: FeatId) {
+// levels.alreadyOwned (economy.ts): the cues whose feat or level was passed from was to now while already owned (by
+// their pieces, or the web starter). Each pays its unlock count in its own pieces instead (progress.ts award).
+export function routed(was: Profile, now: Profile): CueId[] {
+  const from = levelOf(was.xp).level, to = levelOf(now.xp).level;
+  const feats = (Object.keys(FEATS) as FeatId[]).filter(id => featCount(was, id) < FEATS[id].count && featCount(now, id) >= FEATS[id].count).map(id => (FEATS[id] as { cue?: CueId }).cue);
+  return CUE_IDS.filter(id => was.owned.includes(id) && (feats.includes(id) || LEVEL_CUES.some(([c, at]) => c === id && from < at && to >= at)));
+}
+// Tuningmaxxing's count: the cues at the feat's level or higher (economy.ts MIGRATION.feat), with the stash's levels.
+const levelled = (s: Pick<Stash, 'levels'>) => CUE_IDS.filter(id => (s.levels[id] ?? 1) >= MIGRATION.feat.level).length;
+// s = the stash, for Tuningmaxxing: without it, that feat counts 0.
+export function featCount(p: Pick<Profile, 'feats'>, id: FeatId, s?: Pick<Stash, 'levels'>) {
   const f = p.feats[id], count = FEATS[id].count;
-  if (id === 'tuning') return Math.min(count, maxedCues(p));
+  if (id === 'tuning') return s ? Math.min(count, levelled(s)) : 0;
   return f ? Math.min(count, f.play + Math.min(f.scen, Math.floor(count / 2))) : 0;
 }
 // Count n more of a feat, from play or from a scenario. Reaching the count gives its cue or its coins, once.
@@ -128,9 +139,9 @@ export function passPlay(p: Profile, day: string, lost: string, pay: Pay) {
   return { pay, note: '', mark: (q: Profile): Profile => ({ ...q, pp: { day, n: n + 1 } }) };
 }
 
-// What opens at a level (scenario packs) or a number of stars (venues).
+// What opens at a level (scenario packs) or a number of stars (venues: the Career's chapters and their generated gates).
 export const PACKS: [string, number][] = [['Pots', 1], ['Cut shots', 3], ['Banks', 5], ['Position', 8], ['9-ball', 9], ['Combos', 11], ['Kicks', 14], ['Safeties and escapes', 18], ['Trick shots', 22]];
-export const VENUES: [string, number][] = [['Garage', 0], ['Corner Bar', 8], ['Social Club', 18], ['Pool Hall', 29], ['Tournament Floor', 40], ['Penthouse', 52]];
+export const VENUES: [string, number][] = CAREER.chapters.map(c => [c.name, c.gate]);
 export const opens = (gates: [string, number][], n: number) => gates.filter(g => n >= g[1]).map(g => g[0]);
 
 // The 15 cues of the first roster that retired with the cue redesign (the House Cue and the Twig stayed). to = the
@@ -170,7 +181,7 @@ export function readProfile(text: string | null): Profile {
   const num = (v: unknown) => (typeof v === 'number' && v >= 0 ? Math.min(1e9, Math.floor(v)) : 0);
   const xp = num(o.xp), was = handOver(o), feats: Profile['feats'] = {};
   for (const id of Object.keys(FEATS) as FeatId[]) { const f = o.feats?.[id]; if (f && typeof f === 'object') feats[id] = { play: num(f.play), scen: num(f.scen) }; }
-  const mastery = { ...readMastery(o.mastery), ...was.mastery }, full = (Object.keys(FEATS) as FeatId[]).filter(id => featCount({ feats, mastery }, id) >= FEATS[id].count).map(id => (FEATS[id] as { cue?: CueId }).cue);
+  const mastery = { ...readMastery(o.mastery), ...was.mastery }, full = (Object.keys(FEATS) as FeatId[]).filter(id => featCount({ feats }, id) >= FEATS[id].count).map(id => (FEATS[id] as { cue?: CueId }).cue);
   const p = withLevelCues({ ...NEW, owned: CUE_IDS.filter(id => id === 'house' || was.owned.includes(id) || full.includes(id) || (Array.isArray(o.owned) && o.owned.includes(id))) }, levelOf(xp).level);
   const owned = CUE_IDS.filter(id => p.owned.includes(id)), cue = was.now[o.cue] ?? o.cue; // in the roster's order, as the rack shows them
   return { xp, coins: Math.min(1e9, num(o.coins) + was.coins), owned, cue: owned.includes(cue) ? cue : 'house', feats, mastery, rival: readRival(o.rival),
@@ -178,7 +189,7 @@ export function readProfile(text: string | null): Profile {
     ...(o.tour && Number.isInteger(o.tour.seed) ? { tour: { seed: o.tour.seed, xp: num(o.tour.xp), coins: num(o.tour.coins) } } : {}),
     ...(typeof o.pp?.day === 'string' ? { pp: { day: o.pp.day, n: num(o.pp.n) } } : {}), ...(o.open === true ? { open: true as const } : {}),
     ...(o.aura && typeof o.aura === 'object' ? { aura: { run: Math.min(1000, num(o.aura.run)), owed: o.aura.owed === true } } : {}), ...(o.ram === true ? { ram: true as const } : {}),
-    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...(Array.isArray(o.cups) ? { cups: o.cups.filter((c: unknown) => typeof c === 'string' && c.length <= 8).slice(-CUPS_KEPT) } : {}), ...(o.starter === true ? { starter: true as const } : {}),
+    ...(STATS.includes(o.maxxed) ? { maxxed: o.maxxed as Stat } : {}), ...(Array.isArray(o.cups) ? { cups: o.cups.filter((c: unknown) => typeof c === 'string' && c.length <= 8).slice(-CUPS_KEPT) } : {}), ...(o.starter === true ? { starter: true as const } : {}), ...(o.moved && typeof o.moved === 'object' ? { moved: Object.fromEntries(CUE_IDS.filter(id => Number.isInteger(o.moved[id]) && o.moved[id] > 0).map(id => [id, Math.min(4, o.moved[id])])) } : {}),
     ...(Array.isArray(o.repaid) && o.repaid.some((k: unknown) => k === 'learn' || k === 'stars') ? { repaid: (['learn', 'stars'] as const).filter(k => o.repaid.includes(k)) } : {}) };
 }
 
