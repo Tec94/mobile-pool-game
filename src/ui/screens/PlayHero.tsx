@@ -20,15 +20,21 @@ import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf } from '../MiniTable';
 import { type Action, Cta, useFrame } from '../shell';
-import { BossCard, DONE, Drops, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
+import { room as roomOf } from '../stage'; // roomOf: the local room is the middle's
+import { BossCard, DONE, Drops, dropsSaid, FoeRow, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
 import { Chip, Slab, Txt } from '../slab';
 
 
 type HeroProps = Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void };
 export function PlayHero({ go, full, wall, playStage }: HeroProps) {
-  const { height, fs } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [used, setUsed] = useState(0), [, redo] = useState(0); // used = the middle's content, measured
+  const { height, pad, fs } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [used, setUsed] = useState(0), [, redo] = useState(0); // used = the middle's content, measured
   const bag = stash(), k = bag.career, h = heroOf(k, full, stage);
   const c = h.kind === 'done' ? END - 1 : h.c, ch = CAREER.chapters[c], short = height < 430; // a short landscape phone: the tighter gaps
+  // The Career's height steps (#414), from the room under the safe area. low: under 375 pt (640x360): the key and the
+  // padding a size down, and the first clear's label goes, so Juno's card shows whole. flat = the Career's `short`: under
+  // 350 pt (568x320): the gaps too, and a boss's track, so his card shows whole (#422).
+  // shortcut: low and flat are heights alone, and larger system text at them is not measured; fold fs in if players with larger text report cuts.
+  const r = roomOf(height, pad.top, pad.bottom), low = r < 375, flat = r < 350;
   const measure = (e: LayoutChangeEvent) => { const { width: w, height: hh } = e.nativeEvent.layout; if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh }); };
   const map = <Chip onPress={() => go('career')} name="Map: the Career screen">Map ›</Chip>;
   const head = (eye: string, title: string) => (
@@ -45,7 +51,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   const id = h.kind === 'stage' ? h.id : '', def = stage(id), st = h.kind === 'stage' ? ch.stages[h.n] : undefined, bits = k.stars[id] ?? 0;
   const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined, foes = mp ? foesOf(mp) : [], foe = foes[0], tell = foe && TELLS[foe.tell]; // Winner Stays: its first opponent
   const loan = def && loanOf(def), spot = h.kind === 'stage' && h.live ? k.live!.spot ?? 0 : 0; // the hero plays the full spot; the Map picks another
-  const races = def && mp ? sheetOf(def, spot).sides.map(x => x.race) : [];
+  const races = def && mp ? sheetOf(def, spot).sides.map(x => x.race) : [], bare = flat && !!mp?.boss; // bare: a boss at 568x320, no track
   // The middle's room, measured: a run's table beside its line (0.56 of its width tall); with room to spare (a tall
   // phone, a big window) the three star lines under it, and over a match's card a table racked for it.
   // A match's card is 86 pt tall with its tell line, 70 without (FoeRow, two lines of rule, the tell); what does not fit is left out.
@@ -95,12 +101,12 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !payable(bag) ? { label: 'Play', name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
     : { label: h.live ? 'Resume' : 'Play', name: `${h.live ? 'Resume' : 'Play'} stage ${h.n + 1}, ${def.name}`, sub: mp && `${mp.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, spot) };
-  const key = <View style={{ width: sit ? undefined : '46%', flex: sit ? 1.2 : undefined }}><Cta {...cta} /></View>;
+  const key = <View style={{ width: sit ? undefined : '46%', flex: sit ? 1.2 : undefined }}><Cta {...cta} small={low} /></View>;
 
   const body = h.kind === 'stage' ? <>
     <View style={styles.row}>
       <View style={styles.type}><TypeMark type={st!.type} size={14} color={C.chalk} /></View>
-      <Txt numberOfLines={1} style={[parts.label, { flex: 1 }]}>{`Stage ${h.n + 1} of ${ch.stages.length} · ${st!.type}`}</Txt>
+      <Txt numberOfLines={1} style={[parts.label, { flex: 1 }]} accessibilityRole={bare ? 'text' : undefined} accessibilityLabel={bare ? `Stage ${h.n + 1} of ${ch.stages.length}, ${st!.type}. ${passed(k, c)}` : undefined}>{`Stage ${h.n + 1} of ${ch.stages.length} · ${st!.type}`}</Txt>{/* bare: the track's words */}
       {/* the failed tries since the last pass: after enough, Sit one out beside Play */}
       {h.fails > 0 && <Txt style={[parts.label, styles.fails]}>{`${h.fails} ${h.fails === 1 ? 'try' : 'tries'} failed`}</Txt>}
       {!!bits && <Stars n={starCount(bits)} size={11} />}
@@ -108,9 +114,13 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     {/* the stage's name; a boss's is his own, on his card */}
     {def?.name !== foe?.name && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[parts.name, { marginTop: -4 }]}>{def?.name ?? `Stage ${h.n + 1}`}</Txt>}
     <Mid onLayout={measure}><View style={styles.midIn} onLayout={e => { const u = e.nativeEvent.layout.height; if (u !== used) setUsed(u); }}>{middle}</View>{chips && <View style={styles.row}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}</Mid>
-    <Track k={k} c={c} at={h.n} />
+    {/* shortcut: a boss's track is hidden at 568x320 (its words are on the stage line, for screen readers); show it if the hero gets room there */}
+    {!bare && <Track k={k} c={c} at={h.n} />}
     <View style={styles.foot}>
-      {sit ? <SitKey onPress={sitOut} /> : <View style={{ flex: 1, gap: 4 }}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}
+      {/* low: the label goes, so drops on two rows are no taller than the key; screen readers still say it, as the Career's narrow row (#412) */}
+      {sit ? <SitKey onPress={sitOut} small={low} /> : <View style={{ flex: 1, gap: 4 }} accessible={low} accessibilityRole={low ? 'text' : undefined} accessibilityLabel={low ? dropsSaid(bits & 1 ? 'Cleared' : 'First clear', firstOf(c, h.n)) : undefined}>
+        {!low && <Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>}<Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} />
+      </View>}
       {key}
     </View>
   </> : h.kind === 'gate' ? <>
@@ -136,7 +146,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     <View style={styles.foot}><View style={{ flex: 1 }} />{key}</View>
   </>;
   return (
-    <Slab paint={DARK} style={{ flex: 1, minHeight: 0 }} face={[styles.hero, { gap: short ? 6 : 8 }]}>
+    <Slab paint={DARK} style={{ flex: 1, minHeight: 0 }} face={[styles.hero, { gap: flat ? 4 : short ? 6 : 8 }, low && { padding: 8 }]}>
       {h.kind === 'done' ? head('Career · finished', `Chapters 1 to ${END}`) : head(chapterOf(c), ch.name)}
       {body}
     </Slab>
@@ -149,17 +159,21 @@ const Mid = ({ center, onLayout, children }: { center?: boolean; onLayout?: (e: 
   <View style={styles.mid} onLayout={onLayout}><View style={[StyleSheet.absoluteFill, styles.midIn, center && styles.center]}>{children}</View></View>
 );
 const total = (k: Career) => CAREER.chapters.slice(0, END).reduce((a, _, c) => a + chapterStars(k, c), 0), ALL = CAREER.chapters.slice(0, END).reduce((a, x) => a + 3 * x.stages.length, 0); // ALL = the stars of every stage built
+const passedAt = (k: Career, c: number, i: number) => !!((k.stars[idOf(c, i)] ?? 0) & 1) || k.out.includes(idOf(c, i));
+// The track's words for a screen reader: the stages passed and where the cases are.
+function passed(k: Career, c: number) {
+  const ss = CAREER.chapters[c].stages, cases = ss.map((s, i) => (s.first.some(d => d.kind === 'case') ? i + 1 : 0)).filter(Boolean);
+  return `${ss.filter((_, i) => passedAt(k, c, i)).length} passed.${cases.length ? ` Cases at stages ${cases.join(', ')}.` : ''}`;
+}
 // The chapter's ten stages in a line: passed ones lit, the hero's stage ringed, the rest dim; a stage whose first clear
 // gives a case wears the case (4, 7 and 10). at = the hero's stage (-1 = none). One element for a screen reader.
 function Track({ k, c, at }: { k: Career; c: number; at: number }) {
-  const ss = CAREER.chapters[c].stages, done = (i: number) => !!((k.stars[idOf(c, i)] ?? 0) & 1) || k.out.includes(idOf(c, i));
-  const cases = ss.map((s, i) => (s.first.some(d => d.kind === 'case') ? i + 1 : 0)).filter(Boolean);
-  const name = `${at >= 0 ? `Stage ${at + 1} of ${ss.length}. ` : ''}${ss.filter((_, i) => done(i)).length} passed.${cases.length ? ` Cases at stages ${cases.join(', ')}.` : ''}`;
+  const ss = CAREER.chapters[c].stages, name = `${at >= 0 ? `Stage ${at + 1} of ${ss.length}. ` : ''}${passed(k, c)}`;
   return (
     <View style={styles.track} accessible accessibilityRole="text" accessibilityLabel={name}>
       <View style={styles.rail} />
       {ss.map((s, i) => {
-        const box = s.first.find(d => d.kind === 'case'), on = i === at, lit = done(i);
+        const box = s.first.find(d => d.kind === 'case'), on = i === at, lit = passedAt(k, c, i);
         return (
           <View key={i} style={styles.cell}>
             {box ? <View style={[styles.caseAt, on && styles.ring, !lit && !on && { opacity: 0.5 }]}><CaseArt id={box.case!} size={24} open={lit} /></View>

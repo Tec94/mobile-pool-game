@@ -45,7 +45,7 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
 // The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
 // the title and an optional fact (progress), then coins and diamonds. Fresh Chalk's charges are on Setup, where they are spent.
 export function Strip({ title, back, settings, extra }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode }) {
-  const { land, side } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
+  const { land, side, width } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   // the level beside the wallet, or, in web portrait, where the site chip takes its room, on the row under it, so
   // 4-digit coins never cut "Level" (#390)
   const one = land || Platform.OS !== 'web', lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
@@ -65,7 +65,7 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           {extra}
         </> : <>
           {/* the web game (runout.win/play) is a page of the site: its way back there */}
-          {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><View style={styles.mark}><Glyph id="back" size={14} color={C.chalk} /></View><Txt style={styles.chipNum}>{land ? 'runout.win' : 'Site'}</Txt></Chip>}
+          {Platform.OS === 'web' && <Chip onPress={() => location.assign('/')} name="Back to runout.win" style={styles.lip}><View style={styles.mark}><Glyph id="back" size={14} color={C.chalk} /></View><Txt style={styles.chipNum}>{land && width >= 600 ? 'runout.win' : 'Site'}</Txt></Chip>}{/* under 600 pt (568x320) the short name, so "Level 12" stays whole */}
           {one && lv}
           {land && xp}
         </>}
@@ -196,7 +196,7 @@ export function Field({ value, set, done, name, placeholder, max, numeric, caps 
     autoCapitalize={caps ? 'characters' : undefined} returnKeyType="done" maxFontSizeMultiplier={1.3} accessibilityLabel={name} placeholder={placeholder} placeholderTextColor={C.chalk + '40'} style={styles.input} />;
 }
 
-export interface Action { label: string; name?: string; onPress: () => void; off?: boolean; quiet?: boolean; slim?: boolean; sub?: string; coin?: boolean; small?: boolean } // off = cannot be pressed now; quiet = the press gives its own haptic; slim = a state, not a call to act; sub = a small line under the label; coin = sub is a coin price: the coin mark before it; small = a 46 pt key, its label and sub a size down (Career under 375 pt)
+export interface Action { label: string; name?: string; onPress: () => void; off?: boolean; quiet?: boolean; slim?: boolean; sub?: string; coin?: boolean; small?: boolean } // off = cannot be pressed now; quiet = the press gives its own haptic; slim = a state, not a call to act; sub = a small line under the label; coin = sub is a coin price: the coin mark before it; small = a 46 pt key, its label and sub a size down (the Career and the Play hero under 375 pt)
 // A row of keys, chips or fields side by side, wrapping when the screen is narrow.
 export const Row = ({ children, gap = 16 }: { children: ReactNode; gap?: number }) => <View style={[styles.row, styles.wrap, { columnGap: gap, rowGap: 8 }]}>{children}</View>;
 
