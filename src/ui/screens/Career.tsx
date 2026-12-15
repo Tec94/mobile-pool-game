@@ -45,7 +45,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // tight: under 390 pt (852x393 with a notch), or larger system text: smaller gaps. low: under 375 pt (640x360): the key,
   // star lines and padding a size down. short: under 350 pt (568x320, 667x340): the hints go too, and a stage line takes 3 lines, not 4. low and short are
   // heights alone: their fixed sizes would go the wrong way for larger text (#414).
-  // shortcut: short drops the head's stars, the tell line, "Pick your spot" and the boss's opponent row (the tell and the row only in new labels, the rest in labels already there; web screen readers skip role-less labels, as #412), and larger text at low heights is not measured; show them if the panel gets room (a two-column card or a smaller map).
+  // shortcut: short drops the head's stars, the rating pips, the tell line, "Pick your spot" and the boss's opponent row (the tell and the row only in new labels, the rest in labels already there; web screen readers skip role-less labels, as #412), and larger text at low heights is not measured; show them if the panel gets room (a two-column card or a smaller map).
   const h = room(height, pad.top, pad.bottom), tight = h < (land ? 390 : 720) * fs, low = h < 375, short = h < 350;
   const gap = tight ? 6 : 10, listW = land ? Math.min(136, 0.17 * width) : 0, panelW = land ? Math.min(300, 0.36 * (width - 2 * side)) : 0;
   const mapW = land ? width - 2 * side - listW - panelW - 2 * gap : width - 2 * side, node = Math.max(30, Math.min(44, (mapW - 24 - 4 * 10) / 5));
@@ -241,10 +241,10 @@ const styles = StyleSheet.create({
   num: { fontFamily: FONT.display, fontSize: 18, lineHeight: 21, color: C.chalk, ...TYPE.num },
   chapterName: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 14, color: C.chalk },
   // a narrow list (667x375): a step smaller, so "Tournament" breaks between words
-  // shortcut: under about 550 pt wide (narrower than 568x320) it breaks inside the word again; fit the size to listW if such a phone is supported.
   chapterNameSmall: { fontSize: 11.5, lineHeight: 13 },
   // narrower still (640x360, 568x320): the row's padding and gap and the name a step down again, so "Tournament" and "Penthouse" stay whole (#422)
   chapterNarrow: { paddingHorizontal: 5, gap: 5 },
+  // shortcut: under about 550 pt wide (narrower than 568x320) it breaks inside the word again; fit the size to listW if such a phone is supported.
   chapterNameNarrow: { fontSize: 10.5, lineHeight: 12 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },

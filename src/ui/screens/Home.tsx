@@ -55,8 +55,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
         {!days && <Txt style={styles.eye}>{me.xp > 0 ? 'Last game' : 'First game'}</Txt>}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
-      <Pressable onPress={() => go('setup')} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={8} style={[styles.change, flat && { gap: 2, maxWidth: quickW - 16 }]}>{/* flat: the chips a size closer, so the three stay on the card */}
-        {[`${set.aiGame}-ball`, `Race to ${set.aiRace}`, opp].map(t => <View key={t} style={[styles.tag, flat && { paddingHorizontal: 4 }]}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={styles.tagText}>{t}</Txt></View>)}
+      <Pressable onPress={() => go('setup')} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={8} style={[styles.change, flat && { gap: 2, maxWidth: quickW - 16 }]}>{/* flat: the chips a size closer and their text a size down, so the three stay whole on the card with a Rival and Race to 5 */}
+        {[`${set.aiGame}-ball`, `Race to ${set.aiRace}`, opp].map(t => <View key={t} style={[styles.tag, flat && { paddingHorizontal: 4 }]}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tagText, flat && { fontSize: 11 }]}>{t}</Txt></View>)}
       </Pressable>
       {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, pressed && { opacity: 0.5 }]}>
         <Txt numberOfLines={1} style={styles.tagText}>{`Week pass · ${days} ›`}</Txt>

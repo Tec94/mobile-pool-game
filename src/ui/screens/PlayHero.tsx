@@ -114,10 +114,10 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     {/* the stage's name; a boss's is his own, on his card */}
     {def?.name !== foe?.name && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[parts.name, { marginTop: -4 }]}>{def?.name ?? `Stage ${h.n + 1}`}</Txt>}
     <Mid onLayout={measure}><View style={styles.midIn} onLayout={e => { const u = e.nativeEvent.layout.height; if (u !== used) setUsed(u); }}>{middle}</View>{chips && <View style={styles.row}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}</Mid>
-    {/* shortcut: a boss's track is hidden at 568x320 (its words are on the stage line, for screen readers); show it if the hero gets room there */}
+    {/* shortcut: a boss's track is hidden at 568x320 (its words are on the stage line, for native screen readers); show it if the hero gets room there */}
     {!bare && <Track k={k} c={c} at={h.n} />}
     <View style={styles.foot}>
-      {/* low: the label goes, so drops on two rows are no taller than the key; screen readers still say it, as the Career's narrow row (#412) */}
+      {/* low: the label goes, so drops on two rows are no taller than the key; native screen readers still say it, as the Career's narrow row (#412) */}
       {sit ? <SitKey onPress={sitOut} small={low} /> : <View style={{ flex: 1, gap: 4 }} accessible={low} accessibilityRole={low ? 'text' : undefined} accessibilityLabel={low ? dropsSaid(bits & 1 ? 'Cleared' : 'First clear', firstOf(c, h.n)) : undefined}>
         {!low && <Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>}<Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} />
       </View>}

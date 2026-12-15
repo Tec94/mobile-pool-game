@@ -61,7 +61,7 @@ export const Pips = ({ rating }: { rating: number }) => (
   </View>
 );
 // The opponent's row of a scouting card: the ball, the name, the rating, the style's or mood's tag and a mood's meter.
-// short (the Career under 350 pt): no pips, so the name shows whole beside the tag; screen readers still get the rating.
+// short (the Career under 350 pt): no pips, so the name shows whole beside the tag; native screen readers still get the rating.
 export function FoeRow({ foe, rating, tag, gauge, short }: { foe: Foe; rating: number; tag?: string; gauge?: { label: string; text: string }; short?: boolean }) {
   return (
     <View style={styles.who}>
