@@ -424,6 +424,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   const b = trickFor('maxxed', 'aim', false); b.strike(0.5, { ...g8, phase: 'break' }, 'spin', 0.5); eq(b.k.again, true, 'the pick before the break is free');
   const r = trickFor('ram', 'aim', false); r.strike(1, { ...g8, phase: 'break' }, 'aim', 1.2); eq(r.k.owed, false, 'Ram: a break owes nothing');
   r.strike(1, g8, 'aim', 1.2); eq([r.k.owed, r.dark(0.1, g8, 0), r.line(g8, newLedger(), false).text], [true, true, 'Guide off'], 'past 100% owes a shot with no guide');
+  eq([trickFor('ram', 'aim', false).dark(0.9, g8, 0), trickFor('ram', 'aim', false).dark(0.9, g8, 0, 0.5)], [true, false], 'Ram: a pull past 100% has no guide, but not when a power limit holds it at 50% (Soft Touch: no Overdrive)');
   const k = trickFor('ratchet', 'aim', false); k.strike(0.33, g8, 'aim', 0.33); k.strike(1, g8, 'aim', 1); eq(k.rail(p => p, () => 0).marks(), [0.33, 1], 'Ratchet: the rail notches the pulls');
   k.rack('aim'); eq(k.rail(p => p, () => 0).marks(), [], 'a new rack clears them');
   const w = trickFor('seer', 'aim', false); w.k.omen.plain = true; w.k.omen.left = 0; w.k.sunk[0] = 3; w.rack('spin');

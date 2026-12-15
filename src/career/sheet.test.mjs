@@ -7,7 +7,8 @@ import { readStash } from '../progress/stash.ts';
 import { snapshot } from '../tournament/fixtures.mjs';
 import { fits } from '../tournament/snap.ts';
 import { picked, sheetOf } from './progress.ts';
-import { bankOf, breakOf, fresh, lastMarks, matchEnd, memoOf, plain, ruled, won } from './sheet.ts';
+import { overdrive } from '../progress/tricks.ts';
+import { bankOf, breakOf, capPull, capped, fresh, lastMarks, matchEnd, memoOf, plain, ruled, won } from './sheet.ts';
 import { stage } from './stages.ts';
 
 const odds = { sides: [{ race: 1 }, { race: 2 }], breaks: 'alternate' }; // the player needs one rack, the opponent two
@@ -186,4 +187,17 @@ test('threeFouls memo survives a relaunch: saved with the table (Snap.memo), Dez
   const back = memoOf(live.table.memo);
   assert.deepStrictEqual(back.fouls, [2, 0]);
   assert.deepStrictEqual([ruled(sh, back, opened(0), rec(-1)).s.phase, ruled(sh, back, opened(0), rec(-1)).s.winner], ['over', 1], 'after the relaunch the player\'s next foul loses the rack');
+});
+
+test('limit.power: the player\'s pull past the limit is held at it after the break; the break, the opponent and a sheet with no limit are free (Soft Touch)', () => {
+  const soft = sheetOf(stage('bar-3')), play = (turn, phase = 'play') => ({ ...newGame(8), turn, phase });
+  assert.deepStrictEqual([0.3, 0.5, 0.8, 1, 1.2].map(p => capped(soft, play(0), p)), [0.3, 0.5, 0.5, 0.5, 0.5], 'held at half power: under it, as pulled');
+  assert.deepStrictEqual([capped(soft, play(0, 'break'), 1), capped(soft, play(1), 1), capped(plain(1), play(0), 1), capped(undefined, play(0), 0.9)], [1, 1, 1, 0.9], 'the break, the AI, no limit, no sheet: the pull as it is');
+  const ram = ok => p => overdrive(p, ok); // the Ram's Overdrive: a pull stands for 1.2 times it (raised: up to 100%)
+  for (const [name, power] of [['a plain cue', p => p], ['the Ram', ram(true)], ['the Ram raised', ram(false)]]) {
+    const at = capPull(soft, play(0), power);
+    assert.ok(Math.abs(power(at) - 0.5) < 1e-9 && power(at - 0.01) < 0.5, `${name}: the mark is the least pull that strikes at the limit (${at})`);
+  }
+  assert.strictEqual(+capPull(soft, play(0), ram(true)).toFixed(3), 0.417, 'the Ram reaches half power at 0.417 of the pull, not 0.5');
+  assert.deepStrictEqual([capPull(soft, play(0, 'break'), p => p), capPull(soft, play(1), p => p), capPull(plain(1), play(0), p => p)], [undefined, undefined, undefined], 'no limit now: no mark');
 });

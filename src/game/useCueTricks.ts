@@ -19,20 +19,20 @@ import type { TipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
 import type { Table } from './GameScreen';
 
-// What the tricks read and call in Game: own = the player's cue, in a match (vs) or not; lv = its level for its dials (1 unless vs). shut, shotOf, dirty and paint
-// may be called only after the render.
+// What the tricks read and call in Game: own = the player's cue, in a match (vs, or a Career stage's cue on loan) or not; loan = it is on
+// loan, so the Ram's owed shot is the try's alone; lv = its level for its dials (1 unless vs). shut, shotOf, dirty and paint may be called only after the render.
 export interface TrickCtx {
-  vs: boolean; own: CueId; lv: number; table: RefObject<Table>; moving: RefObject<boolean>; shot: ShotStore; tip: TipStore;
+  vs: boolean; loan?: boolean; own: CueId; lv: number; table: RefObject<Table>; moving: RefObject<boolean>; shot: ShotStore; tip: TipStore;
   won: RefObject<Ledger>; snooker: RefObject<boolean>; mood: RefObject<Mood | null>; memo: RefObject<Memo>; apply: RefObject<(s: State) => void>; redraw: () => void; snap: () => void;
   bot: () => boolean; shut: () => boolean; struck: () => Cue; shotOf: (power: number) => Shot; setStats: (st: ReturnType<typeof maxStats>) => void;
   dirty: () => void; paint: () => void;
 }
 
-export function useCueTricks({ vs, own, lv, table, moving, shot, tip, won, snooker, mood, memo, apply, redraw, snap, bot, shut, struck, shotOf, setStats, dirty, paint }: TrickCtx) {
+export function useCueTricks({ vs, loan = false, own, lv, table, moving, shot, tip, won, snooker, mood, memo, apply, redraw, snap, bot, shut, struck, shotOf, setStats, dirty, paint }: TrickCtx) {
   // The Maxxed's Statmaxxing: one stat is 10. The pick is free before the break shot of a rack. Once a rack the player may
   // pick again at the start of a turn (visit = the shots of this visit to the table); the pick is spent at the strike,
   // when it is another stat than the turn began with (from), so the button can step through the three.
-  const maxxed = vs && own === 'maxxed', [pick, setPick] = useState<Stat>(() => profile().maxxed ?? 'aim'), tr = useRef(trickFor(vs ? own : undefined, pick, vs && own === 'ram' && !!profile().ram, lv)).current; // the cue's trick in this rack (tricks.ts)
+  const maxxed = vs && own === 'maxxed', [pick, setPick] = useState<Stat>(() => profile().maxxed ?? 'aim'), tr = useRef(trickFor(vs ? own : undefined, pick, vs && own === 'ram' && !loan && !!profile().ram, lv)).current; // the cue's trick in this rack (tricks.ts)
   const canPick = () => { const t = table.current; return maxxed && !bot() && !moving.current && !t.rec && !t.rules.choice && (t.rules.phase === 'break' || (t.rules.phase === 'play' && tr.k.again && !tr.k.visit)); };
   const repick = () => { if (!canPick()) return; const to = nextSaved(pick, maxPick); if (to !== pick) { setPick(to); setStats(maxStats(to, lv)); } };
   const marble = vs && own === 'marble'; // the Marble's Mog
@@ -79,7 +79,7 @@ export function useCueTricks({ vs, own, lv, table, moving, shot, tip, won, snook
   const free = vs && own === 'nonchalant', mustCall = (s: State) => canCall(s) && !(free && s.turn === 0);
   const ram = vs && own === 'ram';
   const powerOf = (pull: number) => tr.power(pull, table.current.rules, tip.get().elev);
-  const dark = (pull: number) => tr.dark(pull, table.current.rules, tip.get().elev); // no guide: the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%
+  const dark = (pull: number, shown?: number) => tr.dark(pull, table.current.rules, tip.get().elev, shown); // no guide: the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%
   useEffect(() => hind ? shot.sub(() => { if (tr.k.past.was?.kept && shot.get().power > 0.05) { tr.k.past.was = null; redraw(); } }) : undefined, []); // a pot can be taken back until the next pull
   useEffect(() => { if (!seer) return; const off = [shot.sub(() => watch()), tip.sub(() => watch())]; return () => { off.forEach(f => f()); clearTimeout(hold.current.timer); }; }, []);
   return { maxxed, pick, tr, canPick, repick, marble, seer, hold, canSee, shutEye, hind, stay, takeBack, letStand, air, canBrake, free, mustCall, ram, powerOf, dark };

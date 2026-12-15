@@ -135,7 +135,8 @@ export function trickFor(own: CueId | undefined, pick: Stat, owed: boolean, lv =
   return {
     k, power,
     // Guide off (the line to the first contact only, useGameLoop): the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%.
-    dark: (pull: number, s: State, elev: number) => s.turn === 0 && (own === 'nonchalant' || k.past.blind || (own === 'ram' && ((k.owed && s.phase !== 'break') || power(pull, s, elev) > 1))),
+    // shown = the power struck (a sheet's limit holds it: Soft Touch, sheet.ts capped).
+    dark: (pull: number, s: State, elev: number, shown = power(pull, s, elev)) => s.turn === 0 && (own === 'nonchalant' || k.past.blind || (own === 'ram' && ((k.owed && s.phase !== 'break') || shown > 1))),
     // A new rack. The Seer's price owed goes over to it.
     rack(pick: Stat) { Object.assign(k, { notches: [], soft: newSoft(lv), flukes: newFlukes(lv), omen: newOmen(k.omen.plain, lv), past: { ...newPast(lv), was: null }, brake: newBrake(lv), sunk: [0, 0], again: true, visit: 0, from: pick }); },
     // The turn passes to the player.

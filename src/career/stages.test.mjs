@@ -6,7 +6,8 @@ import { aiParams } from '../ai/shot-ai.ts';
 import { styled } from '../ai/styles.ts';
 import { CAREER } from '../progress/economy.ts';
 import { calm, mood } from './mood.ts';
-import { place, sheetOf, stageOpen, tried } from './progress.ts';
+import { idOf, place, sheetOf, stageOpen, stageResult, tried } from './progress.ts';
+import { CUES } from '../progress/cues.ts';
 import { stage, STAGES } from './stages.ts';
 import { TELLS, tellLine } from './tells.ts';
 import { SET_SHOTS } from '../scenarios/sets.ts';
@@ -102,11 +103,10 @@ test('a scouting card is true of its opponent: the tell is its style\'s, and its
 // What a ruling shows the mood (mood.ts Seen): the player's own balls left, then the AI's.
 const at = (mine, theirs) => ({ balls: [mine, theirs], shot: false, again: false, hooked: false });
 test('a reactive card is true: the coaster plays under its rating until the lead its line names, then over it, and stays in the free tier', () => {
-  const moody = STAGES.filter(s => s.play.kind === 'match' && s.play.foe.mood);
+  const moody = STAGES.filter(s => s.play.kind === 'match' && s.play.foe.mood?.id === 'coaster'); // the nerves and the hot hand: Nerves and Hot Hand below
   assert.ok(moody.length >= 1);
   for (const s of moody) {
     const def = s.play.foe.mood, r = stage(s.id).rating, n = def.lead;
-    assert.strictEqual(def.id, 'coaster', `${s.id}: only the coaster has a stage yet`);
     assert.strictEqual(s.play.game, 8, `${s.id}: a coaster plays 8-ball: 9-ball has no groups, so no lead wakes it (mood.ts theirsLeft)`);
     const told = tellLine(s.play.foe.tell, def);
     assert.deepStrictEqual(told.match(/\d+/g), [`${n}`], `${s.id}: the card's tell "${told}" prints the lead of ${n}`);
@@ -178,9 +178,9 @@ test('The Ghost: chapter 2\'s solo, two tight racks of four to break, its rack s
   assert.ok(st.line.includes('Run the four') && st.line.includes('Two racks'), 'the line names the rack size and count');
 });
 
-test('the run stages of chapters 2 to 5 open to no player yet: each stage 1 before them is not built (#330, #331)', () => {
+test('the stages of chapters 4 to 6 open to no player yet: each stage 1 before them is not built (#331)', () => {
   const all = { stars: Object.fromEntries(STAGES.filter(s => place(s.id).c === 0).map(s => [s.id, 7])), fails: {}, out: [] };
-  for (const s of STAGES.filter(s => place(s.id).c > 0)) {
+  for (const s of STAGES.filter(s => place(s.id).c > 2)) {
     const { c, n } = place(s.id);
     assert.ok(!stage(`${CAREER.chapters[c].id}-1`) && !stageOpen({ ...all, stars: { ...all.stars, ...Object.fromEntries(CAREER.chapters.slice(1, c).flatMap(ch => ch.stages.map((_, i) => [`${ch.id}-${i + 1}`, 7]))) } }, c, n), `${s.id}: locked behind stage 1 of its chapter`);
   }
@@ -295,4 +295,44 @@ test('Fuse Balls: chapter 5\'s arcade, six balls laid by the seed, a fuse on eac
 
 test('the six formats of #326: each line fits the stage panel at 667x375 (QA 325: lines over 64 were cut)', () => {
   for (const id of ['club-2', 'club-4', 'club-8', 'floor-2', 'floor-4', 'floor-8']) assert.ok(stage(id).line.length <= 63, `${id} (${stage(id).line.length})`);
+});
+
+// Chapters 2 and 3 (#330): the Corner Bar and the Social Club, whole.
+test('chapters 2 and 3: all twenty stages are defined at their generated types, and every cue they name is a cue', () => {
+  for (const c of [1, 2]) for (const n of CAREER.chapters[c].stages.keys()) {
+    const st = stage(idOf(c, n));
+    assert.ok(st, `${idOf(c, n)}: defined`);
+    assert.strictEqual(st.type, CAREER.chapters[c].stages[n].type, `${st.id}: its generated type`);
+    const p = st.play, cues = p.kind === 'run' ? [p.cue] : [p.sheet?.sides[0].cue, p.boss?.cue];
+    for (const id of cues.filter(Boolean)) assert.ok(CUES[id], `${st.id}: ${id} is a cue`);
+    for (const id of p.table?.layouts ?? []) assert.ok(SET_SHOTS[id], `${st.id}: ${id} is a set shot`);
+  }
+  for (const c of [1, 2]) for (const n of CAREER.chapters[c].stages.keys()) { const st = stage(idOf(c, n)); assert.ok(st.line.length <= 63, `${st.id}: the line fits the stage panel at 667x375 (QA 325: lines over 64 were cut) (${st.line.length})`); }
+  const open = { stars: Object.fromEntries(CAREER.chapters[0].stages.map((_, n) => [idOf(0, n), 7])), fails: {}, out: [] };
+  assert.ok(stageOpen(open, 1, 0), 'Mags opens once chapter 1\'s stars reach the gate');
+});
+
+test('the chapter themes are star 2 of every plain match: chapter 2 a hook, chapter 3 the 8 in your last ball\'s pocket', () => {
+  for (const [c, star2] of [[1, 'hook'], [2, 'last']]) for (const n of CAREER.chapters[c].stages.keys()) {
+    const st = stage(idOf(c, n));
+    if (st.type === 'match') assert.strictEqual(st.play.star2, star2, `${st.id}: the chapter's theme`);
+  }
+});
+
+test('Soft Touch: Otis, a banker; the player\'s pull is held at half power after the break (sheet limit.power)', () => {
+  const st = stage('bar-3');
+  assert.deepStrictEqual([st.type, st.play.foe.name, st.play.foe.style, st.play.foe.tell], ['match', 'Otis', 'banker', 'banker']);
+  assert.deepStrictEqual(sheetOf(st), { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', limit: { power: 0.5 } }, 'the plain sheet with the power limit');
+  assert.ok(/half power/.test(st.line) && /break/.test(st.line), 'the line names half power and the break');
+});
+
+test('Nerves and Hot Hand: Rhea rattles for the shots her line names, Viv sharpens with each pot', () => {
+  const rhea = stage('bar-5'), viv = stage('club-5'), r = rhea.play.foe.mood, v = viv.play.foe.mood;
+  assert.deepStrictEqual([rhea.play.foe.name, rhea.play.foe.style, rhea.play.foe.tell, r.id], ['Rhea', undefined, 'nerves', 'nerves']);
+  assert.deepStrictEqual([viv.play.foe.name, viv.play.foe.style, viv.play.foe.tell, v.id], ['Viv', undefined, 'hot', 'hot']);
+  assert.ok(rhea.line.includes(`next ${['', 'one', 'two', 'three'][r.shots]} shots`), `the line names her ${r.shots} shots`);
+  assert.deepStrictEqual(tellLine('nerves', r).match(/\d+/g), [`${r.shots}`], 'the card prints her count');
+  const hooked = { balls: [7, 7], shot: false, again: false, hooked: true }, potted = { balls: [7, 6], shot: true, again: true, hooked: false };
+  assert.ok(calm(r).off === 0 && mood(r, calm(r), hooked).off < 0, 'calm at her rating; hooked, under it');
+  assert.ok(calm(v).off === 0 && mood(v, calm(v), potted).off > 0, 'cold at her rating; a pot, over it');
 });

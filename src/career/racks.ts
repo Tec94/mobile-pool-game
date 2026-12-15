@@ -46,7 +46,7 @@ export const rackNote = (k: number, p: Picks) => {
 // style, tell and line), boss and bent rule or clock, on her sheet (race to 3, alternate breaks) and his call rule; the
 // Heirloom (no pick, or not picked yet): her own boss, her sheet alone, and every shot called.
 export function rackAt(st: Stage, k: number, p: Picks = noPicks(), spot = 0): { foe: Foe; boss?: Boss; sheet?: Sheet; callAll: boolean } {
-  const mp = st.play as MatchPlay, sheet = (mp.spots || mp.sheet || mp.boss) && sheetOf(st, spot);
+  const mp = st.play as MatchPlay, sheet = mp.spots || mp.sheet || mp.boss || mp.star2 === 'last' ? sheetOf(st, spot) : undefined; // 'last': the plain sheet, whose memo judges the theme
   if (Array.isArray(mp.foe)) return { foe: mp.foe[Math.min(k, mp.foe.length - 1)], boss: mp.boss, sheet, callAll: mp.callAll };
   if (!mp.picks) return { foe: mp.foe, boss: mp.boss, sheet, callAll: mp.callAll };
   const id = p.ids[k], b = id ? (stage(id)?.play as MatchPlay | undefined) : undefined;

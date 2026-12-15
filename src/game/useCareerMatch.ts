@@ -49,7 +49,7 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
   };
   // The player breaks every new match, or the spot's breaker; the opponent plays at the stage's rating, and the pay is at
   // that rating and the stage's race at every spot (career.pay). Only a stage with spots, a sheet of its own (a cue on
-  // loan, a clock) or a boss plays one: a boss's bent bank8 plays with the bank option on, and the sheet darkens the
+  // loan, a clock), a boss or the last-pocket theme (its memo) plays one: a boss's bent bank8 plays with the bank option on, and the sheet darkens the
   // cushions for the side not bound; a clock binds the player (GameScreen.tsx useAimClock).
   const tour: TourMatch = {
     level: st.rating, style: now.style, name: now.name, round: `Stage ${st.n + 1}`, game, race, callAll: now.callAll, bank: now.bank, breaker: breakOf(sheet, 0), sheet, mood: foe.mood, boss, live: c.live, save: l => { kept.current = c.save(l); },

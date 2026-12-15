@@ -27,8 +27,8 @@ const rnd = rng(20261111);
 // frame loop counts them frame by frame; a scenario pack's table by its verdict, on the stock cue.
 function sim(s, ang) {
   const { B, ids } = lessonTable(s), r = newLessonRec(), ev = [], cue = s.stick ?? CUE, gate = s.gate ? [{ t: 'gate', a: s.gate[0], b: s.gate[1] }] : [];
-  r.cross = 0;
-  strike(B[0], { ang, speed: s.ref.power * cue.maxSpeed, ...shotTip(s.ref.tip) }, cue);
+  r.cross = 0; r.shot = { ang, speed: s.ref.power * cue.maxSpeed, ...shotTip(s.ref.tip, cue) }; // the record keeps the shot, as the table's (Full Send's speed, Round the Block's raise)
+  strike(B[0], r.shot, cue);
   for (let i = 0; i < 40000; i++) { ev.length = 0; const x = B[0].x, y = B[0].y, unhit = r.first < 0, mv = step(B, ev); if (unhit && B[0].on) r.cross += crossed(gate, x, y, B[0].x, B[0].y); noteLesson(r, ev, B, ids); if (!mv) break; }
   return { ok: s.stick ? setVerdict(s, r, B[0]).ok : verdict(s, r, B[0]).ok, cue: B[0] };
 }
@@ -110,18 +110,20 @@ const PACK_KIND = ['pots', 'cut', 'bank', 'position', 'nine', 'combo', 'kick', '
 const make = kind => kind === 'nine' || kind === 'combo' ? combo(kind === 'nine') : kind === 'safety' ? safety() : kind === 'trick' ? trick(rnd() < 0.5) : potShot(kind);
 
 // `npm run scenarios -- --stages`: the Career's set shots (sets.ts SET_SHOTS) only, each with the stick it is played
-// with (GameScreen.tsx): its stage's cue on loan at level 1 (Off the Rail: the Banker), else the match stick, House Cue
-// stats (game/stick.ts STICK), as a run stage is not against the AI. Prints each one's aim window at its reference power
-// (for the PR and its tol) and the power, 0.3 to 1 by 0.05, whose window is widest (for its ref). None may be empty.
+// with (GameScreen.tsx): its stage's cue on loan at level 1 with its trick (Off the Rail: the Banker; Full Send: the Ram;
+// Round the Block: the Coil's curl), else the match stick, House Cue stats (game/stick.ts STICK), as a run stage is not
+// against the AI. Prints each one's aim window at its reference power (for the PR and its tol) and the power, 0.3 to 1 by
+// 0.05 (a Full Send pot: past full power, 1.02 to 1.2), whose window is widest (for its ref). None may be empty.
 // Writes nothing.
 if (process.argv.includes('--stages')) {
-  const stickOf = id => { const c = STAGES.find(s => s.play.kind === 'run' && s.play.table.layouts?.includes(id))?.play.cue; return c ? stick(c, false, statsAt(c, 1)) : stick('house', true); };
+  const stickOf = id => { const c = STAGES.find(s => s.play.kind === 'run' && s.play.table.layouts?.includes(id))?.play.cue; return c ? stick(c, false, statsAt(c, 1), true) : stick('house', true); };
   const deg = t => (t * 180 / Math.PI).toFixed(2);
   for (const s0 of Object.values(SET_SHOTS)) {
     const s = { ...s0, stick: stickOf(s0.id) }, w = window(s, s.ref.ang);
     if (!w) throw new Error(`${s.id}: no aim makes it`);
     let best = { power: s.ref.power, ...w };
-    for (let p = 0.3; p <= 1.001; p += 0.05) { const c = { ...s, ref: { ...s.ref, power: +p.toFixed(2) } }, v = window(c, s.ref.ang); if (v && v.tol > best.tol) best = { power: c.ref.power, ...v }; }
+    const [lo, hi, by] = s.over ? [1.02, 1.2, 0.03] : [0.3, 1, 0.05];
+    for (let p = lo; p <= hi + 0.001; p += by) { const c = { ...s, ref: { ...s.ref, power: +p.toFixed(2) } }, v = window(c, s.ref.ang); if (v && v.tol > best.tol) best = { power: c.ref.power, ...v }; }
     console.log(`${s.id}: ${s.stick.maxSpeed.toFixed(3)} m/s top; at power ${s.ref.power}: aim ${w.mid.toFixed(5)}, window ±${w.tol.toFixed(5)} rad (±${deg(w.tol)}°); widest at power ${best.power}: aim ${best.mid.toFixed(5)}, ±${best.tol.toFixed(5)} rad (±${deg(best.tol)}°)`);
   }
   process.exit(0);
