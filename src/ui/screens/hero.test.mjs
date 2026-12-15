@@ -29,3 +29,7 @@ test('the keys fit their rows: the hero and the left column beside it, three til
   for (const w of Object.values(LAND)) { const s = playSizes(w, true); assert.ok(s.hero + 8 + s.left <= w + 0.01 && 3 * s.small + 2 * 8 <= s.left + 0.01, `${w} pt`); }
   for (const w of Object.values(PORT)) { const s = playSizes(w, false); assert.ok(5 * s.small + 4 * 8 <= w + 0.01, `${w} pt`); }
 });
+
+test('the label size is positive for any measured row, however narrow (Android throws on a size under 1)', () => {
+  for (let w = 0; w <= 1000; w += 0.5) for (const land of [true, false]) assert.ok(playSizes(w, land).font >= 1, `${w} pt ${land ? 'landscape' : 'portrait'}`);
+});
