@@ -44,7 +44,7 @@ import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
 import { earner, loanOf, theirsLeft } from '../career/progress';
-import { breakOf, capped, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
+import { breakOf, capPull, capped, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
 import { hers, noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
 import { type MatchPlay, stage as stageOf } from '../career/stages';
 import { fromOf } from '../career/from';
@@ -256,11 +256,11 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const inPlay = useRef({ stats: mine, cue });
   const lines = mineOn && (own === 'daybreak' || own === 'banker' || own === 'vernier') ? own : undefined, optic = vs && own === 'optic'; // the cues whose trick is in the guide (aim.ts aimGuide): a drill's loaned Banker draws its bank sight too
   const struck = () => (inPlay.current.cue.dead && table.current.rules.phase === 'break' ? { ...inPlay.current.cue, dead: false } : inPlay.current.cue); // the stick for the shot now: the Plumb's Dead stop is off on the break
-  const setStats = (st: typeof mine) => { const was = inPlay.current.stats; if (st.power === was.power && st.spin === was.spin && st.aim === was.aim) return; inPlay.current = { stats: st, cue: stick(own, false, st, vs, lv) }; dirty(); };
+  const setStats = (st: typeof mine) => { const was = inPlay.current.stats; if (st.power === was.power && st.spin === was.spin && st.aim === was.aim) return; inPlay.current = { stats: st, cue: stick(own, false, st, mineOn, lv) }; dirty(); };
   const { maxxed, pick, tr, canPick, repick, marble, seer, hold, canSee, shutEye, hind, stay, takeBack, letStand, air, canBrake, free, mustCall, ram, powerOf: trickPower, dark } =
     useCueTricks({ vs: mineOn, loan: !!loan, own, lv, table, moving, shot, tip, won, snooker, mood: temper, memo, apply, redraw, snap, bot, shut: () => shut(), struck, shotOf: p => shotOf(p), setStats, dirty: () => dirty(), paint: () => paint() });
   // The power a pull stands for: the cue's trick's (the Ram's Overdrive), held under the sheet's power limit (Soft Touch: sheet.ts capped).
-  const powerOf = (pull: number) => capped(ruleSheet, table.current.rules, trickPower(pull)), cap = ruleSheet?.limit?.power;
+  const powerOf = (pull: number) => capped(ruleSheet, table.current.rules, trickPower(pull)), capAt = () => capPull(ruleSheet, table.current.rules, trickPower); // capAt = the pull that strikes at the limit
   const shotOf = (power: number): Shot => { const c = !lining.current ? inPlay.current.cue : net ? cueAt(live!, table.current.rules.turn) : STICK; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (table.current.rules.phase === 'break' ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue; a live friend's aim on their seat's cue, as sent
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
@@ -274,7 +274,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const ended = useRef((r: LessonRec) => {});
   const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
     table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
-    redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), fast,
+    redraw, bot, shut, shotOf, struck, foe, mustCall, dark: p => dark(p, powerOf(p)), tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), fast,
   });
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
   const ready = () => { paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); };
@@ -689,7 +689,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         </View>
       )}
       {/* The shot controls sit inside the safe area where shotLayout puts them. */}
-      <PowerRail store={shot} box={lay.rail} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(cap && { shown: powerOf, marks: () => (powerOf(1) < 1 ? [cap] : []) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
+      <PowerRail store={shot} box={lay.rail} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(ruleSheet?.limit?.power && { shown: powerOf, marks: () => { const at = capAt(); return at ? [at] : []; }, fill: (pull: number) => Math.min(pull, capAt() ?? 1) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
       <AimDial store={shot} box={dial} />
       {!(L && stage === 'watch') && <View style={[styles.at, lay.spin]}><TipButton store={tip} land={view.land} onPress={() => { setSheet(!sheet); setTools(false); setTalk(false); }} /></View>}
       {maxxed && tool && <View style={[styles.at, lay.tools]}><Btn label={`${pick[0].toUpperCase()}${pick.slice(1)}\n${plain('maxxed') ? '10' : 'maxxing'}`} name={`Statmaxxing: ${pick} is 10. Pick another stat`} off={!canPick()} onPress={repick} /></View>}
@@ -747,7 +747,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
         </Results>
       )}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
-      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => relay(sr.again())} home={career!.home} />}
+      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; relay(sr.again()); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
           week is over the table is closed: the Boards get the new week. */}
       {wk && visited(rules) && !paused && (

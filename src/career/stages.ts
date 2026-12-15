@@ -32,7 +32,7 @@ export interface StageDef { id: string; type: StageType; name: string; line: str
 // Chapter 1's theme is a bank potted; the third star of a one-rack match is the margin (career.stars.meaning.match).
 const GARAGE: StageDef['goals'] = ['Win', 'Win, and pot a bank', `Win with ${CAREER.margin.balls} of theirs left`];
 // Chapters 2 and 3: their themes in place of the bank (stageResult: 'hook', 'last'), the margin as chapter 1's.
-const BAR: StageDef['goals'] = ['Win', 'Win, and leave them hooked', GARAGE[2]];
+const BAR: StageDef['goals'] = ['Win', 'Win, and hook them once', GARAGE[2]];
 const CLUB: StageDef['goals'] = ['Win', '8 in your last ball\'s pocket', GARAGE[2]];
 // Chapter 1 calls the 8 only, as a new player's first match does (App.tsx FIRST).
 export const STAGES: StageDef[] = [

@@ -79,7 +79,7 @@ export function useCueTricks({ vs, loan = false, own, lv, table, moving, shot, t
   const free = vs && own === 'nonchalant', mustCall = (s: State) => canCall(s) && !(free && s.turn === 0);
   const ram = vs && own === 'ram';
   const powerOf = (pull: number) => tr.power(pull, table.current.rules, tip.get().elev);
-  const dark = (pull: number) => tr.dark(pull, table.current.rules, tip.get().elev); // no guide: the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%
+  const dark = (pull: number, shown?: number) => tr.dark(pull, table.current.rules, tip.get().elev, shown); // no guide: the Nonchalant; the shot in place of one the Hindsight took back; the Ram's owed shot, and while its pull is past 100%
   useEffect(() => hind ? shot.sub(() => { if (tr.k.past.was?.kept && shot.get().power > 0.05) { tr.k.past.was = null; redraw(); } }) : undefined, []); // a pot can be taken back until the next pull
   useEffect(() => { if (!seer) return; const off = [shot.sub(() => watch()), tip.sub(() => watch())]; return () => { off.forEach(f => f()); clearTimeout(hold.current.timer); }; }, []);
   return { maxxed, pick, tr, canPick, repick, marble, seer, hold, canSee, shutEye, hind, stay, takeBack, letStand, air, canBrake, free, mustCall, ram, powerOf, dark };

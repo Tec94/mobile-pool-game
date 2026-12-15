@@ -40,6 +40,9 @@ export const breakOf = (sh: Sheet | undefined, alt: Player): Player => (sh && sh
 // The power a pull of the player's stands for under the sheet's limit (Soft Touch): held at limit.power of full power
 // after the break; the break, the opponent's shots and a sheet with no limit as pulled. power = the pull's, the cue's trick applied.
 export const capped = (sh: Sheet | undefined, s: Pick<State, 'turn' | 'phase'>, power: number) => (sh?.limit?.power && s.turn === 0 && s.phase !== 'break' ? Math.min(sh.limit.power, power) : power);
+// The least pull that strikes at the limit: the rail's mark, where its fill stops (Soft Touch). power = the pull's, the
+// cue's trick applied: pull times a factor below the limit (the Ram's Overdrive). undefined = no limit now.
+export const capPull = (sh: Sheet | undefined, s: Pick<State, 'turn' | 'phase'>, power: (pull: number) => number) => { const c = capped(sh, s, 1); return c < 1 ? (c * c) / power(c) : undefined; };
 // The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.
 export const bankOf = (sh?: Sheet): 0 | 1 => (sh?.bent?.rule === 'bank8' ? 1 : 0);
 // The pocket side's 8 must go in under a bent lastPocket that binds it: its last ball's (memo.last). -1 = any pocket (no

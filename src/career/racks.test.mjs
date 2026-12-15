@@ -4,8 +4,8 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { sheetOf, stageResult } from './progress.ts';
 import { hers, lastRack, noPicks, offer, pick, picksOf, plumbed, rackAt, rackNote, rackWon } from './racks.ts';
-import { won } from './sheet.ts';
-import { stage } from './stages.ts';
+import { breakOf, fresh, ruled, won } from './sheet.ts';
+import { STAGES, stage } from './stages.ts';
 
 const BOSSES = ['garage-10', 'bar-10', 'club-10', 'hall-10', 'floor-10'];
 
@@ -87,4 +87,18 @@ test('Vesper\'s picks: every pick order offers only cues not played, one alone w
   assert.deepStrictEqual(offer(stage('hall-10'), BOSSES, noPicks(), 0), [], 'a stage with no picks offers none');
   assert.deepStrictEqual([offer(st, BOSSES, pick(noPicks(), 0, 'garage-10'), 0), offer(st, BOSSES, pick(noPicks(), 0, null), 0)], [[], []], 'rack k picked: no card, so play unlocks (GameScreen.tsx shut reads it live)');
   for (const bad of [null, {}, { ids: ['nope-1'], won: [] }, { ids: [], won: [2] }, { ids: 'garage-10', won: [] }]) assert.deepStrictEqual(picksOf(bad, st), noPicks(), `a bad save: no picks (${JSON.stringify(bad)})`);
+});
+
+test('a stage whose theme is the last pocket plays a sheet, so the game keeps the memo that judges it; its race and break are unchanged', () => {
+  const last = STAGES.filter(d => d.play.kind === 'match' && d.play.star2 === 'last').map(d => stage(d.id));
+  assert.ok(last.length >= 4, 'Closing Time and chapter 3\'s matches');
+  for (const st of last) {
+    const { sheet } = rackAt(st, 0), race = st.race ?? 1;
+    assert.ok(sheet, `${st.id}: a sheet (GameScreen.tsx rules through ruled() only with one)`);
+    if (!st.play.sheet) assert.deepStrictEqual([sheet.sides.map(x => x.race), breakOf(sheet, 0), sheet.bent, sheet.limit], [[race, race], 0, undefined, undefined], `${st.id}: the plain sheet: its race, the player breaks, no bent rule or limit`);
+    const s = { game: 8, turn: 0, solids: 0, phase: 'play' };
+    const { memo } = ruled(sheet, fresh(), s, { pots: [{ id: 1, pocket: 3 }] }, false, x => x); // the player's last solid into pocket 3
+    const res = pocket => stageResult(st.play, race, [race, 0], { B: [], ids: [], rules: { solids: 0, turn: 0 }, ledger: { fouls: 0 }, rec: { pots: [{ id: 8, pocket }] }, memo });
+    assert.deepStrictEqual([res(3) & 2, res(4) & 2], [2, 0], `${st.id}: star 2 with the 8 in the last ball's pocket, none in another`);
+  }
 });

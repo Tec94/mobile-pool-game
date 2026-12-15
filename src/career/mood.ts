@@ -42,8 +42,8 @@ export function seenOf(a: State, b: State, B: Ball[], ids: number[]): Seen {
 // Pips: the ones full, then the empty ones (as the player's trick uses, progress/tricks.ts).
 const pip = (full: number, of: number) => { const k = Math.max(0, Math.min(of, full)); return '●'.repeat(k) + '○'.repeat(of - k); };
 // The opponent's token on the HUD (MatchHud.tsx Trick), and its picture on the reactive card: lit only when it plays
-// over its rating, and the label says which way off goes. The nerves stage must decide whether dim means under or at
-// rest: a rattled meter is dim as it stands, and the test "lit only when over" changes with that choice.
+// over its rating, and the label says which way off goes. Dim is under or at rest alike: a rattled Rhea plays under, so
+// her meter is dim (#330 design call 12).
 export function meter(def: MoodDef, m: Mood): { text: string; dim: boolean; label: string } {
   const way = `${m.off > 0 ? 'over' : m.off < 0 ? 'under' : 'at'} rating`, dim = m.off <= 0;
   if (def.id === 'coaster') return m.awake ? { text: 'Awake', dim, label: `Awake: plays ${way}` }
