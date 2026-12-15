@@ -4,7 +4,7 @@
 // formats and bosses of chapters 4 to 6: #325 to #329).
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
-import { NINE_MARGIN, place } from './progress.ts';
+import { careerEnd, NINE_MARGIN, place } from './progress.ts';
 import type { Boss } from './boss.ts';
 import type { MoodDef } from './mood.ts';
 import type { RunPlay } from './run.ts';
@@ -200,3 +200,5 @@ export function stage(id: string) {
   return def && at ? { ...def, ...at, ...CAREER.chapters[at.c].stages[at.n] } : undefined;
 }
 export type Stage = NonNullable<ReturnType<typeof stage>>;
+// The chapters the player can reach (#417): the Career ends at the first chapter not built; its stages are the dev list's.
+export const END = careerEnd(stage);

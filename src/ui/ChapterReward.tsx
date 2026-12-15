@@ -8,7 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { unlock } from '../account/device';
 import { locked } from '../account/unlock';
 import { chapterStars, gateStars, idOf } from '../career/progress';
-import { stage } from '../career/stages';
+import { END, stage } from '../career/stages';
 import { newCues, openCase, profile, stash } from '../progress';
 import { CAREER, CASES } from '../progress/economy';
 import type { Drop } from '../progress/loot';
@@ -51,7 +51,7 @@ export function ChapterReward({ c, drops, rules, done }: { c: number; drops: Dro
 // The slab's foot: what the next chapter needs (stars, or the full game).
 function nextLine(c: number) {
   const nx = CAREER.chapters[c + 1], need = nx ? Math.max(0, nx.gate - gateStars(stash().career, c + 1)) : 0;
-  return !nx ? 'Career complete' : locked({ chapter: c + 1 }, unlock.full()) ? `Next: ${nx.name}, in the full game` : need ? `Next: ${nx.name}, ${need} more stars` : `Next: ${nx.name}, open now`;
+  return !nx ? 'Career complete' : c + 1 >= END ? 'More chapters coming soon' : locked({ chapter: c + 1 }, unlock.full()) ? `Next: ${nx.name}, in the full game` : need ? `Next: ${nx.name}, ${need} more stars` : `Next: ${nx.name}, open now`;
 }
 // The chapter on the slab, as a stage's result shows its score: its stars of all, each stage's stars and the boss beaten.
 function Summary({ c }: { c: number }) {

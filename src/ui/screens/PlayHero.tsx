@@ -1,13 +1,13 @@
 // The Career hero of the Play tab (SPEC "Tabs and Play", shots 01, 02, 20, 21): the next stage from the progress model
 // (career/progress.ts heroOf), one layout per stage type, and Play, which starts it in one tap the way the Career screen's
-// panel does (App.tsx playStage). A chapter shut shows its gate; every stage passed, the Career finished. Nothing in it
+// panel does (App.tsx playStage). A chapter shut shows its gate; every stage built passed, the Career finished. Nothing in it
 // animates or scrolls. Every size comes from the caller and useFrame().
 import { type ReactNode, useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { calm, meter } from '../../career/mood';
 import { chapterStars, heroOf, idOf, loanOf, payable, sheetOf } from '../../career/progress';
 import { foesOf } from '../../career/racks';
-import { stage } from '../../career/stages';
+import { END, stage } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
 import { careerOut, stash } from '../../progress';
 import { CAREER } from '../../progress/economy';
@@ -27,8 +27,8 @@ import { Chip, Slab, Txt } from '../slab';
 type HeroProps = Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void };
 export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   const { height, fs } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [used, setUsed] = useState(0), [, redo] = useState(0); // used = the middle's content, measured
-  const bag = stash(), k = bag.career, h = heroOf(k, full, stage), last = CAREER.chapters.length - 1;
-  const c = h.kind === 'done' ? last : h.c, ch = CAREER.chapters[c], short = height < 430; // a short landscape phone: the tighter gaps
+  const bag = stash(), k = bag.career, h = heroOf(k, full, stage);
+  const c = h.kind === 'done' ? END - 1 : h.c, ch = CAREER.chapters[c], short = height < 430; // a short landscape phone: the tighter gaps
   const measure = (e: LayoutChangeEvent) => { const { width: w, height: hh } = e.nativeEvent.layout; if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh }); };
   const map = <Chip onPress={() => go('career')} name="Map: the Career screen">Map ›</Chip>;
   const head = (eye: string, title: string) => (
@@ -131,13 +131,13 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
       <Slab paint={DONE} lip={4} radius={4} face={styles.gate} accessible accessibilityRole="text" accessibilityLabel={`${total(k)} of ${ALL} stars`}>
         <Star size={13} /><Txt style={styles.gateText}>{`${total(k)} / ${ALL}`}</Txt>
       </Slab>
-      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>Every stage is passed. Replay any on the Map for the stars you missed.</Txt>
+      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>Every stage is passed. More chapters coming soon. Replay any on the Map for the stars you missed.</Txt>
     </Mid>
     <View style={styles.foot}><View style={{ flex: 1 }} />{key}</View>
   </>;
   return (
     <Slab paint={DARK} style={{ flex: 1, minHeight: 0 }} face={[styles.hero, { gap: short ? 6 : 8 }]}>
-      {h.kind === 'done' ? head('Career · finished', `All ${CAREER.chapters.length} chapters`) : head(`Career · ${c + 1} of ${CAREER.chapters.length}`, ch.name)}
+      {h.kind === 'done' ? head('Career · finished', `Chapters 1 to ${END}`) : head(`Career · ${c + 1} of ${CAREER.chapters.length}`, ch.name)}
       {body}
     </Slab>
   );
@@ -148,7 +148,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
 const Mid = ({ center, onLayout, children }: { center?: boolean; onLayout?: (e: LayoutChangeEvent) => void; children: ReactNode }) => (
   <View style={styles.mid} onLayout={onLayout}><View style={[StyleSheet.absoluteFill, styles.midIn, center && styles.center]}>{children}</View></View>
 );
-const total = (k: Career) => CAREER.chapters.reduce((a, _, c) => a + chapterStars(k, c), 0), ALL = CAREER.chapters.reduce((a, x) => a + 3 * x.stages.length, 0); // ALL = the stars of every stage
+const total = (k: Career) => CAREER.chapters.slice(0, END).reduce((a, _, c) => a + chapterStars(k, c), 0), ALL = CAREER.chapters.slice(0, END).reduce((a, x) => a + 3 * x.stages.length, 0); // ALL = the stars of every stage built
 // The chapter's ten stages in a line: passed ones lit, the hero's stage ringed, the rest dim; a stage whose first clear
 // gives a case wears the case (4, 7 and 10). at = the hero's stage (-1 = none). One element for a screen reader.
 function Track({ k, c, at }: { k: Career; c: number; at: number }) {
