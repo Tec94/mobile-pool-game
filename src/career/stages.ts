@@ -198,7 +198,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
   // The Coaster again, waking sooner: Dov at two balls up (mood.ts coaster), sized on the AI bench (mood.calib.mjs).
   { id: 'floor-5', type: 'match', name: 'The Coaster', line: 'Dov coasts until you\'re two balls up. Then he wakes.', goals: FLOOR,
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dov', mood: { id: 'coaster', lead: 2, under: -0.3, over: 0.5 }, tell: 'coaster', say: 'Go two up, then expect his best.' }, star2: 'run5' } },
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dov', mood: { id: 'coaster', lead: 2, under: -0.4, over: 0.4 }, tell: 'coaster', say: 'Go two up, then expect his best.' }, star2: 'run5' } },
   { id: 'floor-7', type: 'weight', name: 'Getting Weight', line: 'Odette (Penthouse) needs two. You need one; you break.', goals: WEIGHT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Odette', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, spots: SPOTS } },
   // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out

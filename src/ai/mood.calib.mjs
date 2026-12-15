@@ -10,13 +10,13 @@ import { choiceFor, nextSafeties, safetiesArg, think } from './turn.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
-// One 8-ball rack as the stage plays it (call the 8 only): seat 0 the fixed player at the stage's rating, seat 1 the
+// One rack as the stage plays it (8-ball: call the 8 only; 9-ball: today's rules, Ned's): seat 0 the fixed player at the stage's rating, seat 1 the
 // opponent at it, plus its mood's offset at each think when def is given, stepped at each ruling as GameScreen.tsx does.
 // me: the player's style (src/ai/styles.ts), none for the plain tier.
 // The breaker alternates by seed. No clock (think's deadline Infinity): the same search whatever the machine's load.
-function rack1(level, def, seed, me) {
-  const [bx, by] = breakSpot(), R = rack(8), safe = [{ row: 0, rack: 0 }, { row: 0, rack: 0 }], ids = [0, ...R.map(([id]) => id)];
-  let s = newGame(8, seed % 2, false, 0, seed), B = [mk(bx - 1e-3, by), ...R.map(([, x, y]) => mk(x, y))], m = def && calm(def), shots = 0, woke = false, moved = false;
+function rack1(level, def, seed, me, game = 8) {
+  const [bx, by] = breakSpot(), R = rack(game), safe = [{ row: 0, rack: 0 }, { row: 0, rack: 0 }], ids = [0, ...R.map(([id]) => id)];
+  let s = newGame(game, seed % 2, false, 0, seed), B = [mk(bx - 1e-3, by), ...R.map(([, x, y]) => mk(x, y))], m = def && calm(def), shots = 0, woke = false, moved = false;
   while (s.phase !== 'over' && shots < 200 && !(s.phase === 'break' && shots)) {
     if (s.choice) { s = choose(s, choiceFor(s)); continue; }
     const seat = s.turn, brk = s.phase === 'break'; shots++;
@@ -35,9 +35,9 @@ function rack1(level, def, seed, me) {
 // racks the mood moved in.
 function moodRates(id, N, me) {
   const st = stage(id), def = st.play.foe.mood, t0 = Date.now();
-  const tally = on => { let won = 0, done = 0, woke = 0, moved = 0; for (let i = 0; i < N; i++) { const x = rack1(st.rating, on ? def : undefined, 9000 + i, me); won += +x.won; done += +x.done; woke += +x.woke; moved += +x.moved; } return { won, done, woke, moved, rate: won / done }; };
+  const tally = on => { let won = 0, done = 0, woke = 0, moved = 0; for (let i = 0; i < N; i++) { const x = rack1(st.rating, on ? def : undefined, 9000 + i, me, st.play.game); won += +x.won; done += +x.done; woke += +x.woke; moved += +x.moved; } return { won, done, woke, moved, rate: won / done }; };
   const off = tally(false), on = tally(true), ci = x => 1.96 * Math.sqrt(x.rate * (1 - x.rate) / x.done);
-  console.log(`# ${st.play.foe.name} (rating ${st.rating}, ${JSON.stringify(def)}) vs a fixed ${me ?? 'plain'} player at ${st.rating}, ${N} racks each, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  console.log(`# ${st.play.foe.name} (${st.play.game}-ball, rating ${st.rating}, ${JSON.stringify(def)}) vs a fixed ${me ?? 'plain'} player at ${st.rating}, ${N} racks each, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   console.log(`# mood off: ${(100 * off.rate).toFixed(1)}% ±${(100 * ci(off)).toFixed(1)} (${off.won}/${off.done})   mood on: ${(100 * on.rate).toFixed(1)}% ±${(100 * ci(on)).toFixed(1)} (${on.won}/${on.done}), moved in ${(100 * on.moved / N).toFixed(0)}% of racks`);
   return { off, on };
 }
@@ -61,4 +61,17 @@ for (const [id, name, me, some] of [['bar-5', 'Rhea, rattled when hooked', 'wall
   assert(on.moved > some * N, `${name}: the mood moves in some racks (${on.moved} of ${N})`);
   assert(Math.abs(on.rate - off.rate) < 0.06, `${name}: with the mood her win rate stays near her rating's: on ${on.rate.toFixed(3)}, off ${off.rate.toFixed(3)}`);
   ok(`${name}: her win rate with her mood stays near her listed rating`);
+}
+
+// Chapters 4 to 6 (#331), the same checks on the same 400 seeded racks (a fit of each, DESIGN-CALLS-data.md, BENCH.md):
+// Ned plays 9-ball (a hook = no straight line to the lowest ball, so it comes more often than in 8-ball) against the wall
+// style: off 50.2%, nerves 2 shots -1 49.5%, moved in 67 racks (against the plain tier: 50.2%, 51.7%, 61). Dov wakes at two
+// up, so in two racks of three: off 47.5%, -0.3/+0.5 52.3% (woke in 267), -0.4/+0.4 51.0% (woke in 272). Isla against the plain tier: off 49.5%, hot +0.1 a
+// pot up to +0.3 51.5%, moved in 335. About 15 to 25 minutes each: the ratings are 3.8 to 5.1.
+for (const [id, name, me, some, wake] of [['hall-5', 'Ned, rattled when hooked (9-ball)', 'wall', 0.05], ['floor-5', 'Dov, the coaster who wakes at two up', undefined, 0, true], ['penthouse-5', 'Isla, sharper with each pot', undefined, 0.1]]) {
+  const N = 400, { off, on } = moodRates(id, N, me);
+  if (wake) assert(on.woke > 0.1 * N && on.woke < 0.9 * N, `${name}: the lead wakes him in some racks and not in others (${on.woke} of ${N})`);
+  else assert(on.moved > some * N, `${name}: the mood moves in some racks (${on.moved} of ${N})`);
+  assert(Math.abs(on.rate - off.rate) < 0.06, `${name}: with the mood the win rate stays near the rating's: on ${on.rate.toFixed(3)}, off ${off.rate.toFixed(3)}`);
+  ok(`${name}: the win rate with the mood stays near the listed rating`);
 }
