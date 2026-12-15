@@ -6,6 +6,7 @@ const WORD = 5.887 * 1.02; // "Tournament" in InstrumentSans-Bold, the widest wo
 export function playSizes(body: number, land: boolean) {
   const hero = land ? Math.min(470, Math.max(300, 0.56 * body)) : body, left = land ? body - hero - GAP : body;
   const small = land ? (left - 2 * GAP) / 3 : (body - 4 * GAP) / 5;
-  // The web breaks a word wider than its line, so the type is sized to the word: in half points, 13 at most.
-  return { hero, left, small, font: Math.min(13, Math.floor(2 * (small - 2 * PAD) / WORD) / 2) };
+  // The web breaks a word wider than its line, so the type is sized to the word: in half points, 13 at most. At least 1:
+  // a row measured mid-rotation can be under the hero's 300 pt, and Android throws on a font size under 1 (smoke, #425).
+  return { hero, left, small, font: Math.max(1, Math.min(13, Math.floor(2 * (small - 2 * PAD) / WORD) / 2)) };
 }
