@@ -21,6 +21,7 @@ import { dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, Screen, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot } from '../MiniTable';
 import { Scroll, Shell, useFrame } from '../shell';
+import { room } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
 import { playSizes } from './hero';
 import { PlayHero } from './PlayHero';
@@ -29,7 +30,7 @@ type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProp
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
-  const { land, side, pad, width, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
+  const { land, side, pad, width, height, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
   useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id)), total = totalStars(stars), all = 3 * SCENARIOS.length;
@@ -37,8 +38,10 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Sizes (hero.ts): landscape the hero on the right and the keys on the left, from the body's measured row, so the tab
   // rail beside it counts; portrait the hero on top and the keys under it, across the column.
   const sz = playSizes(land ? box.w : width - 2 * side, land);
-  const tileH = land ? Math.max(52, Math.min(96, (box.h - 24 - ONLINE - 96) / 2)) : box.h < 600 ? 66 : 76; // landscape: two rows under Quick match and Online; Quick match keeps 96 pt at least
-  const quickH = land ? box.h - 24 - ONLINE - 2 * tileH : box.h < 600 ? 112 : 132, quickW = land ? sz.left : (sz.hero - 8) * 0.62;
+  // flat: a short landscape phone (568x320, the Career's short step, #414): the rows a size down and the foot 8 pt, so the body fits under the strip with no scroll and the hero's key shows (#422)
+  const flat = land && room(height, pad.top, pad.bottom) < 350, gap = flat ? 6 : 8, onlineH = flat ? 44 : ONLINE;
+  const tileH = land ? Math.max(flat ? 50 : 52, Math.min(96, (box.h - 3 * gap - onlineH - 96) / 2)) : box.h < 600 ? 66 : 76; // landscape: two rows under Quick match and Online; Quick match keeps 96 pt at least, so a week pass's tag clears its chips
+  const quickH = land ? box.h - 3 * gap - onlineH - 2 * tileH : box.h < 600 ? 112 : 132, quickW = land ? sz.left : (sz.hero - 8) * 0.62;
   const table = Math.min(150, quickW - 24 - 8 - TITLE * 20 * fs, (quickH - 60) * 1.75); // beside the title, which grows with the system text (0.56 of its width tall), over the chips
   const label = { fontSize: sz.font, lineHeight: Math.round(sz.font * 1.25) };
 
@@ -52,8 +55,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
         {!days && <Txt style={styles.eye}>{me.xp > 0 ? 'Last game' : 'First game'}</Txt>}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
-      <Pressable onPress={() => go('setup')} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={8} style={styles.change}>
-        {[`${set.aiGame}-ball`, `Race to ${set.aiRace}`, opp].map(t => <View key={t} style={styles.tag}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={styles.tagText}>{t}</Txt></View>)}
+      <Pressable onPress={() => go('setup')} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={8} style={[styles.change, flat && { gap: 2, maxWidth: quickW - 16 }]}>{/* flat: the chips a size closer and their text a size down, so the three stay whole on the card with a Rival and Race to 5 */}
+        {[`${set.aiGame}-ball`, `Race to ${set.aiRace}`, opp].map(t => <View key={t} style={[styles.tag, flat && { paddingHorizontal: 4 }]}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tagText, flat && { fontSize: 11 }]}>{t}</Txt></View>)}
       </Pressable>
       {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, pressed && { opacity: 0.5 }]}>
         <Txt numberOfLines={1} style={styles.tagText}>{`Week pass · ${days} ›`}</Txt>
@@ -61,7 +64,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     </View>
   );
   const online = (
-    <Slab paint={MODE.online} onPress={() => go('online')} accessibilityLabel={`Online, play other people${locked('online', full) ? ', locked' : ''}`} style={land ? { height: ONLINE } : { flex: 1 }} face={[styles.online, !land && styles.onlineTall]}>
+    <Slab paint={MODE.online} onPress={() => go('online')} accessibilityLabel={`Online, play other people${locked('online', full) ? ', locked' : ''}`} style={land ? { height: onlineH } : { flex: 1 }} face={[styles.online, !land && styles.onlineTall]}>
       <Txt numberOfLines={1} style={styles.onlineTitle}>Online</Txt>
       <View style={styles.vs}><BallArt n={9} size={22} label={(set.names[0] || 'You').slice(0, 2)} /><Txt style={styles.vsText}>vs</Txt><BallArt n={3} size={22} label="?" /></View>
       {locked('online', full) && <View style={styles.lock}><Glyph id="lock" size={12} color={C.ink} /></View>}
@@ -93,8 +96,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const hero = <PlayHero go={go} full={full} wall={wall} playStage={playStage} />;
   const measure = { onLayout: (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== box.w || h !== box.h) setBox({ w, h }); } };
   const body = land ? (
-    <View style={[styles.pair, { flex: 1, minHeight: 280 }]} {...measure}>
-      <View style={{ width: sz.left, gap: 8 }}>
+    <View style={[styles.pair, { flex: 1, minHeight: flat ? 258 : 280 }]} {...measure}>{/* flat: 320 pt less the strip, the foot and the top padding */}
+      <View style={{ width: sz.left, gap }}>
         {quick}{online}
         <View style={[styles.pair, { height: tileH }]}>{tiles.slice(0, 3)}</View>
         <View style={[styles.pair, { height: tileH }]}>{tiles.slice(3)}</View>
@@ -119,7 +122,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
   return (
     <Shell settings={() => go('settings')}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
+      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, flat ? 8 : 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
       {/* over the XP bar for 3 s, where nothing takes a tap, so the screen still fits without scrolling */}
       {linked && <View pointerEvents="none" style={[styles.toast, { top: pad.top + (land ? 8 : 40) }]}><Txt accessibilityRole="alert" style={styles.toastText}>Linked. Progress loaded.</Txt></View>}
     </Shell>

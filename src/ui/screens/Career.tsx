@@ -8,12 +8,11 @@ import { locked } from '../../account/unlock';
 import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { foesOf } from '../../career/racks';
-import { canSitOut, chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
+import { canSitOut, chapterOpen, chapterStars, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { END, stage, STAGES } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
-import { careerOut, profile, stash } from '../../progress';
-import { preview } from '../../progress/cases';
+import { careerOut, stash } from '../../progress';
 import { CAREER } from '../../progress/economy';
 import { starCount } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT } from '../../theme';
@@ -23,7 +22,7 @@ import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame } from '../shell';
 import { room } from '../stage';
-import { BossCard, DONE, Drops, FoeRow, FromTable, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
+import { BossCard, DONE, Drops, dropsSaid, FoeRow, FromTable, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
 import { Chip, feel, Slab, Txt, TYPE } from '../slab';
 
 const SHUT = ['#142622', '#0A1513'] as const; // a node not open yet
@@ -46,7 +45,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // tight: under 390 pt (852x393 with a notch), or larger system text: smaller gaps. low: under 375 pt (640x360): the key,
   // star lines and padding a size down. short: under 350 pt (568x320, 667x340): the hints go too, and a stage line takes 3 lines, not 4. low and short are
   // heights alone: their fixed sizes would go the wrong way for larger text (#414).
-  // shortcut: short drops the head's stars, the tell line, "Pick your spot" and the boss's opponent row (the tell and the row only in new labels, the rest in labels already there; web screen readers skip role-less labels, as #412), and larger text at low heights is not measured; show them if the panel gets room (a two-column card or a smaller map).
+  // shortcut: short drops the head's stars, the rating pips, the tell line, "Pick your spot" and the boss's opponent row (the tell and the row only in new labels, the rest in labels already there; web screen readers skip role-less labels, as #412), and larger text at low heights is not measured; show them if the panel gets room (a two-column card or a smaller map).
   const h = room(height, pad.top, pad.bottom), tight = h < (land ? 390 : 720) * fs, low = h < 375, short = h < 350;
   const gap = tight ? 6 : 10, listW = land ? Math.min(136, 0.17 * width) : 0, panelW = land ? Math.min(300, 0.36 * (width - 2 * side)) : 0;
   const mapW = land ? width - 2 * side - listW - panelW - 2 * gap : width - 2 * side, node = Math.max(30, Math.min(44, (mapW - 24 - 4 * 10) / 5));
@@ -57,10 +56,10 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         const on = i === c, ok = i < END && chapterOpen(k, i) && !locked({ chapter: i }, full), got = chapterStars(k, i);
         return (
           <Slab key={x.id} paint={on ? DONE : DARK} lip={4} radius={4} onPress={() => pick(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
-            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : i < END ? 'locked' : 'coming soon'}`} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, on && styles.chosen]}>
+            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : i < END ? 'locked' : 'coming soon'}`} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, land && listW < 110 && styles.chapterNarrow, on && styles.chosen]}>
             <Txt style={[styles.num, !ok && !on && { opacity: 0.6 }]}>{i + 1}</Txt>
             <View style={land ? { flex: 1 } : { alignItems: 'center' }}>
-              {land && <Txt numberOfLines={2} style={[styles.chapterName, listW < 124 && styles.chapterNameSmall, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}
+              {land && <Txt numberOfLines={2} style={[styles.chapterName, listW < 124 && styles.chapterNameSmall, listW < 110 && styles.chapterNameNarrow, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}
               {ok ? <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${got}/${3 * x.stages.length}`}</Txt></View> : <View style={{ opacity: 0.6 }}><Glyph id="lock" size={11} color={C.chalk} /></View>}
             </View>
           </Slab>
@@ -184,7 +183,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           </View> : <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>}
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={parts.card}>
-            <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} />
+            <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} short={short} />
             {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
             {!spots && !((loan || from) && land) && <>
               {!short && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>}
@@ -210,7 +209,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           </View> : <StarLines goals={def.goals} bits={bits} row={goal} />}
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
         {/* under 240 pt (667x375) 3 chips need the whole row and a wrap has no height (#412): the label goes, screen readers still say it */}
-        <View style={styles.first} accessible={narrow} accessibilityRole={narrow ? 'text' : undefined} accessibilityLabel={narrow ? `${word}: ${preview(profile(), stash(), firstOf(c, n)).map(d => dropWords(d)).join(', ')}` : undefined}>
+        <View style={styles.first} accessible={narrow} accessibilityRole={narrow ? 'text' : undefined} accessibilityLabel={narrow ? dropsSaid(word, firstOf(c, n)) : undefined}>
           {!narrow && <Txt style={parts.label}>{word}</Txt>}
           <Drops drops={firstOf(c, n)} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
         </View>
@@ -241,8 +240,12 @@ const styles = StyleSheet.create({
   chosen: { borderColor: C.chalk },
   num: { fontFamily: FONT.display, fontSize: 18, lineHeight: 21, color: C.chalk, ...TYPE.num },
   chapterName: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 14, color: C.chalk },
-  // a narrow list (667x375): a step smaller, so "Tournament" breaks between words. shortcut: under about 640 pt wide it breaks inside the word again; fit the size to listW if such a phone is supported.
+  // a narrow list (667x375): a step smaller, so "Tournament" breaks between words
   chapterNameSmall: { fontSize: 11.5, lineHeight: 13 },
+  // narrower still (640x360, 568x320): the row's padding and gap and the name a step down again, so "Tournament" and "Penthouse" stay whole (#422)
+  chapterNarrow: { paddingHorizontal: 5, gap: 5 },
+  // shortcut: under about 550 pt wide (narrower than 568x320) it breaks inside the word again; fit the size to listW if such a phone is supported.
+  chapterNameNarrow: { fontSize: 10.5, lineHeight: 12 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
   pane: { flex: 1, padding: 12 },

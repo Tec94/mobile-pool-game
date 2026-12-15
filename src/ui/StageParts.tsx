@@ -52,6 +52,8 @@ export function Drops({ drops, dim, end }: { drops: Drop[]; dim?: boolean; end?:
     </View>
   );
 }
+// The drops in words, for a row whose label is hidden: "First clear: 100 coins, 1 Tour Case, 15 Banker pieces".
+export const dropsSaid = (word: string, drops: Drop[]) => `${word}: ${preview(profile(), stash(), drops).map(d => dropWords(d)).join(', ')}`;
 // Six bars for a rating on the tier scale, a part bar for a part of a tier (as the bracket's card shows one).
 export const Pips = ({ rating }: { rating: number }) => (
   <View style={styles.pips} accessible accessibilityRole="text" accessibilityLabel={`Rating ${rating.toFixed(1)} of 6`}>
@@ -59,12 +61,13 @@ export const Pips = ({ rating }: { rating: number }) => (
   </View>
 );
 // The opponent's row of a scouting card: the ball, the name, the rating, the style's or mood's tag and a mood's meter.
-export function FoeRow({ foe, rating, tag, gauge }: { foe: Foe; rating: number; tag?: string; gauge?: { label: string; text: string } }) {
+// short (the Career under 350 pt): no pips, so the name shows whole beside the tag; native screen readers still get the rating.
+export function FoeRow({ foe, rating, tag, gauge, short }: { foe: Foe; rating: number; tag?: string; gauge?: { label: string; text: string }; short?: boolean }) {
   return (
     <View style={styles.who}>
       <BallArt n={foe.name.charCodeAt(0) % 7 + 1} size={24} label={foe.name[0]} />
-      <Txt numberOfLines={1} style={[styles.foe, { flexShrink: 1 }]}>{foe.name}</Txt>
-      <Pips rating={rating} />
+      <Txt numberOfLines={1} style={[styles.foe, { flexShrink: 1 }]} accessibilityRole={short ? 'text' : undefined} accessibilityLabel={short ? `${foe.name}, rating ${rating.toFixed(1)} of 6` : undefined}>{foe.name}</Txt>
+      {!short && <Pips rating={rating} />}
       {!!tag && <Txt style={styles.label}>{tag}</Txt>}
       {gauge && <Txt accessibilityLabel={`Meter: ${gauge.label}`} style={styles.tell}>{gauge.text}</Txt>}
     </View>
