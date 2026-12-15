@@ -3,19 +3,16 @@
 // The status is also in public/index.html (the chip by the name, the footer) and in public/og.png: change those too. test/roadmap.test.mjs holds the chip to the last step done.
 import { CUE, HOLES, P } from '../../src/physics/engine.ts';
 
-export const STEPS = ['Real physics', '8-ball and 9-ball', 'An AI that banks', 'Scenarios and tournaments', 'Play in the browser', 'Free on iPhone', 'Out on Android', 'Online play', 'Leaderboards'];
+export const STEPS = ['Real physics', '8-ball and 9-ball', 'An AI that banks', 'Scenarios and tournaments', 'Play in the browser', 'Free on iPhone', 'Online play', 'Out on Android', 'iPad'];
 // What the steps after the one in hand hold, a line each, shown with their rows. No dates: none are set.
 export const PLANS = {
-  7: ['Invite a friend.', 'Or get matched with a stranger.', 'Ranked games and online tournaments, where every cue plays the same.', 'In 8-ball and 9-ball, with the full game.'],
-  8: ['Daily Table scores, scenario stars, tournament wins and win streaks.', 'Friends and global boards.', 'Out together with online play.'],
+  8: ['The same game on a bigger screen.'],
 };
 // The rest of the plan, in one block with no ball: a heading and its lines each.
 export const ALSO = [
-  ['Sign-in', ['Optional: Apple, Google or email.']],
-  ['iPad', ['The same game on a bigger screen.']],
   ['More cues and modes', ['New cues to win, new ways to play.']],
 ];
-export const NOW = 6; // index into STEPS: 6 = the 7 ball
+export const NOW = 7; // index into STEPS: 7 = the 8 ball
 export const SINCE = 'Coming soon'; // the tag of the step in hand
 export const FILM = 2; // how many of the done steps are potted before the visitor's eyes; the ones before are down already
 // The film starts when the row of the step in hand and the whole table are in view together (the row may be a tenth
