@@ -182,9 +182,10 @@ export function careerEnd(stageOf: (id: string) => unknown) {
 // every stage of the chapters built is passed (careerEnd), the Career finished.
 export type Hero = { kind: 'stage'; c: number; n: number; id: string; live: boolean; fails: number; sit: boolean } | { kind: 'gate'; c: number; have: number; need: number; paid: boolean } | { kind: 'done' };
 export function heroOf(k: Career, full: boolean, stageOf: (id: string) => Stage | undefined): Hero {
-  const first = resumeFirst(k.live, k.live && stageOf(k.live.id)), at = first ? { c: first.c, n: first.n } : next(k);
+  // A match in play past the end (started from the dev list) is set aside: the hero stays on the Career built.
+  const end = careerEnd(stageOf), was = resumeFirst(k.live, k.live && stageOf(k.live.id)), first = was && was.c < end ? was : undefined, at = first ? { c: first.c, n: first.n } : next(k);
   const gate = (c: number): Hero => ({ kind: 'gate', c, have: gateStars(k, c), need: CAREER.chapters[c].gate, paid: locked({ chapter: c }, full) });
-  const shut = CAREER.chapters.findIndex((_, c) => !ids(c).every(id => passed(k, id))), end = careerEnd(stageOf);
+  const shut = CAREER.chapters.findIndex((_, c) => !ids(c).every(id => passed(k, id)));
   if (!at || at.c >= end) return shut < 0 || shut >= end ? { kind: 'done' } : gate(shut);
   if (locked({ chapter: at.c }, full)) return gate(at.c);
   const id = idOf(at.c, at.n);

@@ -131,13 +131,13 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
       <Slab paint={DONE} lip={4} radius={4} face={styles.gate} accessible accessibilityRole="text" accessibilityLabel={`${total(k)} of ${ALL} stars`}>
         <Star size={13} /><Txt style={styles.gateText}>{`${total(k)} / ${ALL}`}</Txt>
       </Slab>
-      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>Every stage is passed. Replay any on the Map for the stars you missed.</Txt>
+      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>Every stage is passed. More chapters coming soon: replay any on the Map for the stars you missed.</Txt>
     </Mid>
     <View style={styles.foot}><View style={{ flex: 1 }} />{key}</View>
   </>;
   return (
     <Slab paint={DARK} style={{ flex: 1, minHeight: 0 }} face={[styles.hero, { gap: short ? 6 : 8 }]}>
-      {h.kind === 'done' ? head('Career · finished', 'More chapters coming soon') : head(`Career · ${c + 1} of ${CAREER.chapters.length}`, ch.name)}
+      {h.kind === 'done' ? head('Career · finished', `Chapters 1 to ${END}`) : head(`Career · ${c + 1} of ${CAREER.chapters.length}`, ch.name)}
       {body}
     </Slab>
   );

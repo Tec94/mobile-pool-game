@@ -35,7 +35,7 @@ const spotWords = ({ sides: [a, b], breaks }: Sheet, foe: string) =>
 export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void }) {
   const { land, side, pad, width, height, fs } = useFrame(), bag = stash(), k = bag.career;
   // Opens on the match in play, else on the next stage to play.
-  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || [next(k)].find(x => x && x.c < END) || { c: 0, n: 0 }), [spot, setSpot] = useState(0);
+  const [at, setAt] = useState(() => { const lv = k.live && place(k.live.id), nx = next(k); return lv && lv.c < END ? lv : nx && nx.c < END ? nx : { c: 0, n: 0 }; }), [spot, setSpot] = useState(0);
   const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
   const before = gateStars(k, c), soon = c >= END; // soon = a chapter past the Career's end: no gate, no stars, no unlock
   const paid = !soon && locked({ chapter: c }, full), open = !soon && chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
@@ -94,10 +94,10 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{ch.name}</Txt>
           {soon ? <Txt style={styles.small}>Coming soon</Txt> : <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>}
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>
+        {!soon && <View style={{ alignItems: 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>{/* a chapter not in the game promises no reward */}
           <Txt style={parts.label}>Chapter reward</Txt>
           <Drops drops={ch.reward} end />
-        </View>
+        </View>}
       </View>
       <View style={[{ gap: tight ? 10 : 18 }, land && { flex: 1, justifyContent: 'center' }]}>
         {row(0)}{row(5)}
@@ -117,7 +117,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
   const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = def && mp ? sheetOf(def, chosen).sides.map(x => x.race) : [def?.race, def?.race]; // the sheet's, as the Play hero's: Winner Stays and Vesper race further than they pay
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
-  const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
+  const was = k.live && k.live.id !== id ? stage(k.live.id) : undefined, first = resumeFirst(k.live, was && was.c < END ? was : undefined); // a match past the end (dev list) holds no key
   const from = fromOf(mp?.sheet); // a match's set start (Closing Time): a picture of its table beside the line
   const loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // a cue on loan's slot, across the panel
   const word = bits & 1 ? 'Cleared' : 'First clear', narrow = slotW < 240 * fs; // the first clear row's label, and a panel too narrow for it (larger text: wider chips)

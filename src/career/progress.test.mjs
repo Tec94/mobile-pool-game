@@ -372,3 +372,9 @@ test('chapter 3 cleared: the Play hero shows the Career finished, never chapter 
   const pass = { ...NONE, stars: Object.fromEntries([0, 1, 2].flatMap(c => Array.from({ length: 10 }, (_, n) => [idOf(c, n), 1]))) };
   assert.deepStrictEqual(heroOf(pass, true, stage), { kind: 'done' }, 'one star each, under chapter 4\'s gate: finished, no star gate');
 });
+
+test('a match in play past the Career\'s end (the dev list) is set aside: the Play hero keeps the next stage built', () => {
+  const at = { ...NONE, stars: { 'garage-1': 1 } }, hall = { ...at, live: { id: 'hall-3', score: [0, 0], table: {} } };
+  assert.deepStrictEqual(heroOf(hall, true, stage), heroOf(at, true, stage), 'chapter 4\'s match in play: chapter 1\'s stage 2, no Resume');
+  assert.deepStrictEqual(heroOf({ ...full(3), live: hall.live }, true, stage), { kind: 'done' }, 'chapters 1 to 3 cleared: finished, never a gate');
+});
