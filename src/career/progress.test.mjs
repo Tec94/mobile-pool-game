@@ -174,6 +174,25 @@ test('On the Clock, 9-ball: the theme is no foul by the player (a time out is on
   assert.strictEqual(stage('hall-3').goals[2], `Win, Cal pots ${m} or fewer`, 'the card says the margin');
 });
 
+// Chapters 4 to 6 (#331): the themes judged from the ledger, as the match notes it (pay.ts noteShot: fouls, best).
+const led = (l) => ({ ...table(0, stripes(1)), ledger: { shots: { xp: 0, coins: 0 }, fouls: 0, ...l } });
+test('chapters 4 to 6: the theme is no foul, a run of five, a run of six, judged from the ledger (#331)', () => {
+  for (const id of ['hall-1', 'floor-1', 'floor-3', 'floor-5', 'floor-9', 'penthouse-1', 'penthouse-5', 'penthouse-9']) assert.strictEqual(stageResult(stage(id).play, 1, [1, 0], led({})), id.startsWith('hall') ? 3 : 1, `${id}: no foul is chapter 4's theme alone`);
+  assert.deepStrictEqual([0, 1, 2].map(fouls => stageResult(stage('hall-1').play, 1, [1, 0], led({ fouls }))), [3, 1, 1], 'Iris: a foul by the player, and the theme is gone');
+  assert.deepStrictEqual([4, 5, 6, 9].map(best => stageResult(stage('floor-1').play, 1, [1, 0], led({ best, fouls: 2 }))), [1, 3, 3, 3], 'Bruno: five of your own in one visit, or more; fouls do not matter');
+  assert.deepStrictEqual([5, 6, 7].map(best => stageResult(stage('penthouse-9').play, 1, [1, 0], led({ best }))), [1, 3, 3], 'Lucan: six in one visit');
+  assert.deepStrictEqual([stageResult(stage('floor-9').play, 1, [0, 1], led({ best: 7 })), stageResult(stage('penthouse-1').play, 1, [0, 1], led({ best: 7 }))], [0, 0], 'a lost match earns no theme');
+});
+
+test('Nervous Ned and Lena, 9-ball: no foul is the theme, the margin the opponent\'s pots in the winning rack (#331)', () => {
+  const nine = (theirs, fouls = 0) => ({ ids: Array.from({ length: 10 }, (_, id) => id), B: Array.from({ length: 10 }, (_, id) => ({ on: id === 0 })), rules: { solids: -1 }, ledger: { shots: { xp: 0, coins: 0 }, fouls, theirs } });
+  for (const [id, name] of [['hall-5', 'Ned'], ['hall-9', 'Lena']]) {
+    const st = stage(id);
+    assert.deepStrictEqual([st.play.game, st.race, st.play.star2, st.goals[2]], [9, 1, 'clean', `Win, ${name} pots ${NINE_MARGIN} or fewer`]);
+    assert.deepStrictEqual([stageResult(st.play, 1, [1, 0], nine(NINE_MARGIN)), stageResult(st.play, 1, [1, 0], nine(NINE_MARGIN + 1)), stageResult(st.play, 1, [1, 0], nine(0, 1)), stageResult(st.play, 1, [0, 1], nine(0))], [7, 3, 5, 0], `${id}: clean and within the margin; clean; a foul; lost`);
+  }
+});
+
 test('Closing Time\'s stars: the 8 that wins in the player\'s last ball\'s pocket (the sheet\'s memo), and a win without a miss (the ledger)', () => {
   const play = stage('club-3').play;
   const end = ({ turn = 0, pocket = 0, last = 0, misses = 0 } = {}) => ({ ...table(0, []), rules: { solids: 0, turn }, rec: { first: 8, pots: [{ id: 8, pocket }], cush: [] }, memo: { fouls: [0, 0], last: [last, -1] }, ledger: { shots: { xp: 9, coins: 4 }, fouls: 0, ...(misses && { misses }) } });

@@ -100,3 +100,13 @@ test('rated: the rating the AI thinks at is the stage\'s plus its mood\'s offset
   assert.strictEqual(rated(2, calm(SAL)), 1.6, 'coasting: under');
   assert.strictEqual(rated(2, null), 2, 'no mood: the stage\'s rating');
 });
+
+test('nerves in 9-ball (Nervous Ned, #331): hooked = no straight line to the lowest ball at the start of his turn; it rattles him for his shots', () => {
+  const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
+  const ids = [0, 2, 5, 9], nine = (turn, more = {}) => ({ ...newGame(9), phase: 'play', hand: false, turn, balls: [2, 5, 9], ...more }); // the 2 is the lowest
+  const hid = [mk(0.5, 0.5), mk(1.2, 0.5), mk(0.8, 0.5), mk(1.6, 0.9)], open = [mk(0.5, 0.5), mk(1.2, 0.5), mk(0.8, 0.9), mk(1.6, 0.9)];
+  assert.deepStrictEqual([seenOf(nine(0), nine(1), hid, ids).hooked, seenOf(nine(0), nine(1), open, ids).hooked], [true, false], 'the 5 covers the 2: hooked; an open line to the 2: not');
+  const NED = { id: 'nerves', shots: 2, under: -1 }, m = mood(NED, calm(NED), seenOf(nine(0), nine(1), hid, ids));
+  assert.deepStrictEqual([m.shaky, m.off], [2, -1], 'rattled: his next two shots play a whole point under');
+  assert.deepStrictEqual(seenOf(nine(0), nine(1), hid, ids).balls, [7, 7], '9-ball has no groups: no lead (so no coaster in 9-ball)');
+});

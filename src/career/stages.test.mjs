@@ -178,14 +178,6 @@ test('The Ghost: chapter 2\'s solo, two tight racks of four to break, its rack s
   assert.ok(st.line.includes('Run the four') && st.line.includes('Two racks'), 'the line names the rack size and count');
 });
 
-test('the stages of chapters 4 to 6 open to no player yet: each stage 1 before them is not built (#331)', () => {
-  const all = { stars: Object.fromEntries(STAGES.filter(s => place(s.id).c === 0).map(s => [s.id, 7])), fails: {}, out: [] };
-  for (const s of STAGES.filter(s => place(s.id).c > 2)) {
-    const { c, n } = place(s.id);
-    assert.ok(!stage(`${CAREER.chapters[c].id}-1`) && !stageOpen({ ...all, stars: { ...all.stars, ...Object.fromEntries(CAREER.chapters.slice(1, c).flatMap(ch => ch.stages.map((_, i) => [`${ch.id}-${i + 1}`, 7]))) } }, c, n), `${s.id}: locked behind stage 1 of its chapter`);
-  }
-});
-
 test('Hot Felt: chapter 2\'s arcade, a gold ring and a red ring apart on the cloth, three lives', () => {
   const st = stage('bar-8'), rings = st.play.marks.filter(m => m.t === 'ring');
   assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.lives, rings.map(m => m.tone)], ['arcade', 1, 7, 'felt', 3, ['gold', 'red']]);
@@ -297,25 +289,28 @@ test('the six formats of #326: each line fits the stage panel at 667x375 (QA 325
   for (const id of ['club-2', 'club-4', 'club-8', 'floor-2', 'floor-4', 'floor-8']) assert.ok(stage(id).line.length <= 63, `${id} (${stage(id).line.length})`);
 });
 
-// Chapters 2 and 3 (#330): the Corner Bar and the Social Club, whole.
-test('chapters 2 and 3: all twenty stages are defined at their generated types, and every cue they name is a cue', () => {
-  for (const c of [1, 2]) for (const n of CAREER.chapters[c].stages.keys()) {
+// The whole Career (#317's data test, #331): every stage defined at its generated type, its cues and set shots real.
+// lane B (#331 drills) adds these
+const LANE_B = ['hall-2', 'hall-6', 'floor-6', 'penthouse-6'];
+test('all sixty stages are defined at their generated types, and every cue and set shot they name is real', () => {
+  for (const c of CAREER.chapters.keys()) for (const n of CAREER.chapters[c].stages.keys()) {
     const st = stage(idOf(c, n));
+    if (LANE_B.includes(idOf(c, n))) continue;
     assert.ok(st, `${idOf(c, n)}: defined`);
     assert.strictEqual(st.type, CAREER.chapters[c].stages[n].type, `${st.id}: its generated type`);
     const p = st.play, cues = p.kind === 'run' ? [p.cue] : [p.sheet?.sides[0].cue, p.boss?.cue];
     for (const id of cues.filter(Boolean)) assert.ok(CUES[id], `${st.id}: ${id} is a cue`);
     for (const id of p.table?.layouts ?? []) assert.ok(SET_SHOTS[id], `${st.id}: ${id} is a set shot`);
+    if (c > 0) assert.ok(st.line.length <= 63, `${st.id}: the line fits the stage panel at 667x375 (QA 325: lines over 64 were cut) (${st.line.length})`);
   }
-  for (const c of [1, 2]) for (const n of CAREER.chapters[c].stages.keys()) { const st = stage(idOf(c, n)); assert.ok(st.line.length <= 63, `${st.id}: the line fits the stage panel at 667x375 (QA 325: lines over 64 were cut) (${st.line.length})`); }
   const open = { stars: Object.fromEntries(CAREER.chapters[0].stages.map((_, n) => [idOf(0, n), 7])), fails: {}, out: [] };
   assert.ok(stageOpen(open, 1, 0), 'Mags opens once chapter 1\'s stars reach the gate');
 });
 
-test('the chapter themes are star 2 of every plain match: chapter 2 a hook, chapter 3 the 8 in your last ball\'s pocket', () => {
-  for (const [c, star2] of [[1, 'hook'], [2, 'last']]) for (const n of CAREER.chapters[c].stages.keys()) {
+test('the chapter themes are star 2 of every plain match: a hook, the 8 in your last ball\'s pocket, no foul, a run of five, a run of six', () => {
+  for (const [c, star2] of [[1, 'hook'], [2, 'last'], [3, 'clean'], [4, 'run5'], [5, 'run6']]) for (const n of CAREER.chapters[c].stages.keys()) {
     const st = stage(idOf(c, n));
-    if (st.type === 'match') assert.strictEqual(st.play.star2, star2, `${st.id}: the chapter's theme`);
+    if (st?.type === 'match') assert.strictEqual(st.play.star2, star2, `${st.id}: the chapter's theme`);
   }
 });
 
@@ -335,4 +330,45 @@ test('Nerves and Hot Hand: Rhea rattles for the shots her line names, Viv sharpe
   const hooked = { balls: [7, 7], shot: false, again: false, hooked: true }, potted = { balls: [7, 6], shot: true, again: true, hooked: false };
   assert.ok(calm(r).off === 0 && mood(r, calm(r), hooked).off < 0, 'calm at her rating; hooked, under it');
   assert.ok(calm(v).off === 0 && mood(v, calm(v), potted).off > 0, 'cold at her rating; a pot, over it');
+});
+
+// Chapters 4 to 6 (#331).
+test('every nerves and hot opponent: the line names its shots, the card prints them, and the mood moves the way the tell says', () => {
+  const hooked = { balls: [7, 7], shot: false, again: false, hooked: true }, potted = { balls: [7, 6], shot: true, again: true, hooked: false };
+  const nerves = STAGES.filter(s => s.play.foe?.mood?.id === 'nerves'), hot = STAGES.filter(s => s.play.foe?.mood?.id === 'hot');
+  assert.deepStrictEqual([nerves.map(s => s.play.foe.name), hot.map(s => s.play.foe.name)], [['Rhea', 'Ned'], ['Viv', 'Isla']]);
+  for (const s of nerves) {
+    const r = s.play.foe.mood;
+    assert.ok(s.line.includes(`next ${['', 'one', 'two', 'three'][r.shots]} shots`), `${s.id}: the line names the ${r.shots} shots`);
+    assert.deepStrictEqual(tellLine('nerves', r).match(/\d+/g), [`${r.shots}`], `${s.id}: the card prints the count`);
+    assert.ok(calm(r).off === 0 && mood(r, calm(r), hooked).off < 0, `${s.id}: calm at the rating; hooked, under it`);
+  }
+  for (const s of hot) { const v = s.play.foe.mood; assert.ok(calm(v).off === 0 && mood(v, calm(v), potted).off > 0, `${s.id}: cold at the rating; a pot, over it`); }
+  assert.strictEqual(stage('hall-5').play.game, 9, 'Nervous Ned plays 9-ball (mood.test.mjs: hooked on a 9-ball table)');
+});
+
+test('Getting Weight in every chapter: a visitor from the next venue, at three spots of race and break only', () => {
+  const weights = STAGES.filter(s => s.type === 'weight');
+  assert.deepStrictEqual(weights.map(s => s.play.foe.name), ['Cole', 'Ines', 'Hank', 'Ana', 'Odette', 'Marek']);
+  for (const s of weights) {
+    assert.deepStrictEqual(s.play.spots.map(x => [x.sides.map(y => y.race), x.breaks]), [[[1, 2], 0], [[1, 1], 0], [[1, 1], 1]], `${s.id}: Cole's spots`);
+    assert.deepStrictEqual(s.goals, ['Win with the full spot', 'Win with half the spot', 'Win even']);
+    const { c } = place(s.id), next = CAREER.chapters[c + 1]?.name;
+    assert.ok(next ? s.line.includes(next) : s.line.includes('on tour'), `${s.id}: the line names where the visitor is from (${s.line})`);
+  }
+});
+
+test('the Penthouse reuses the formats at full size: The Ghost runs nine, Lit Pocket and Bank the Run fifteen (SPEC open call 6)', () => {
+  const g = stage('penthouse-2'), lp = stage('penthouse-4'), br = stage('penthouse-8');
+  assert.deepStrictEqual([g.play.rule, g.play.table, g.play.targets], ['ghost', { rack: 9, racked: true, racks: 2 }, [12, 15, 18]], 'two tight racks of nine; every ball is the top star');
+  assert.deepStrictEqual([lp.play.rule, lp.play.table, lp.play.lives], ['lit', { rack: 15 }, 3]);
+  assert.deepStrictEqual([br.play.rule, br.play.table, br.play.lives], ['bank', { rack: 15 }, 2]);
+  assert.ok(g.line.includes('Run the nine') && lp.line.startsWith('Fifteen balls') && br.line.includes('Two misses'), 'each line names its size');
+});
+
+test('Lights Low: Suki, a spin player; the player\'s guide is cut short (sheet limit.guide), and the line says by how much', () => {
+  const st = stage('floor-3'), sh = sheetOf(st);
+  assert.deepStrictEqual([st.type, st.play.foe.name, st.play.foe.style, st.play.star2], ['match', 'Suki', 'spin', 'run5']);
+  assert.deepStrictEqual(sh, { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', limit: { guide: 0.1 } }, 'the plain sheet with the guide limit');
+  assert.ok(st.line.includes(`${Math.round(100 * sh.limit.guide)} cm`), `the line names the length (${st.line})`);
 });

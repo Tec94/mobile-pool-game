@@ -1,7 +1,6 @@
 // The Career's stages (SPEC "Stage definition", "Stage table"): what the designer owns. A stage's rating, minutes, race
 // and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
-// A stage this list lacks is not built yet: its ticket adds it (chapter 1: #318 to #322; chapters 2 and 3: #330; the
-// formats and bosses of chapters 4 to 6: #325 to #329).
+// All sixty are here but the four drills of #331's lane B (hall-2, hall-6, floor-6, penthouse-6), which it adds.
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
 import { NINE_MARGIN, place } from './progress.ts';
@@ -21,11 +20,11 @@ export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: Tell
 // ('nomiss' = no miss by the player, from the ledger). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
 // the player's cue on loan; Closing Time: its set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
-// foe = a list: one opponent a rack (Winner Stays, #329; racks.ts rackAt). 'run6' = the player potted six of their own in
-// one visit (the ledger's best, chapter 6's theme); 'plumb' = the player won a rack Vesper played with the Plumb (racks.ts
+// foe = a list: one opponent a rack (Winner Stays, #329; racks.ts rackAt). 'run5', 'run6' = the player potted five, six
+// of their own in one visit (the ledger's best, chapters 5 and 6's themes); 'plumb' = the player won a rack Vesper played with the Plumb (racks.ts
 // plumbed); 'sweep' = every rack of the sheet's racks won. picks = Vesper's: the boss stages whose cue she may play a rack,
 // in chapter order (racks.ts offer).
-export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe | Foe[]; star2?: 'bank' | 'clean' | 'hook' | 'bank8' | 'last' | 'hook2' | 'hookBlind' | 'spendEarly' | 'run6' | 'plumb'; star3?: 'nomiss' | 'sweep'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss; picks?: string[] }
+export interface MatchPlay { kind: 'match'; game: 8 | 9; callAll: boolean; foe: Foe | Foe[]; star2?: 'bank' | 'clean' | 'hook' | 'bank8' | 'last' | 'hook2' | 'hookBlind' | 'spendEarly' | 'run5' | 'run6' | 'plumb'; star3?: 'nomiss' | 'sweep'; spots?: [Sheet, Sheet, Sheet]; sheet?: Sheet; boss?: Boss; picks?: string[] }
 // id = the save key, never reused or renumbered; line = the one rule line of the card; goals = the three star lines as printed.
 export interface StageDef { id: string; type: StageType; name: string; line: string; goals: [string, string, string]; play: MatchPlay | RunPlay }
 
@@ -34,6 +33,15 @@ const GARAGE: StageDef['goals'] = ['Win', 'Win, and pot a bank', `Win with ${CAR
 // Chapters 2 and 3: their themes in place of the bank (stageResult: 'hook', 'last'), the margin as chapter 1's.
 const BAR: StageDef['goals'] = ['Win', 'Win, and hook them once', GARAGE[2]];
 const CLUB: StageDef['goals'] = ['Win', '8 in your last ball\'s pocket', GARAGE[2]];
+// Chapters 4 to 6 (#331): no foul; a run of five; a run of six (the ledger's fouls and best visit). A 9-ball match's
+// margin is the opponent's pots in the winning rack (NINE_MARGIN), named on its line.
+const HALL: StageDef['goals'] = ['Win', 'Win with no foul', GARAGE[2]];
+const nine = (foe: string): StageDef['goals'] => ['Win', 'Win with no foul', `Win, ${foe} pots ${NINE_MARGIN} or fewer`];
+const FLOOR: StageDef['goals'] = ['Win', 'Win, with a run of five', GARAGE[2]];
+const PENT: StageDef['goals'] = ['Win', 'Win, with a run of six', GARAGE[2]];
+// Getting Weight's spots (garage-7): full, you need one, they need two, you break; half, one each, you break; even, they break.
+const SPOTS: [Sheet, Sheet, Sheet] = [{ sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }];
+const WEIGHT: StageDef['goals'] = ['Win with the full spot', 'Win with half the spot', 'Win even'];
 // Chapter 1 calls the 8 only, as a new player's first match does (App.tsx FIRST).
 export const STAGES: StageDef[] = [
   { id: 'garage-1', type: 'match', name: 'First Rack', line: '8-ball. Pot your seven, then the 8.', goals: GARAGE,
@@ -140,17 +148,30 @@ export const STAGES: StageDef[] = [
   { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: two hooks in a rack', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Juno', style: 'spin', tell: 'spin', say: 'Pick your last ball for the 8.' }, star2: 'hook2',
       boss: { cue: 'coil', bent: { rule: 'lastPocket', binds: 'both' } } } },
+  // Chapter 4 (#331). Its theme, star 2 of a match: no foul by the player (the ledger's fouls). 9-ball matches play
+  // today's 9-ball rules under the sheet (three fouls is 9-ball's own rule, rules.ts), the margin Cal's: NINE_MARGIN.
+  { id: 'hall-1', type: 'match', name: 'Iris', line: 'Plays for position. Rarely leaves herself a hard one.', goals: HALL,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Iris', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'clean' } },
   // On the Clock: a plain 9-ball match against a gun, 90 seconds of aiming a rack on the player (clock.ts bank).
   { id: 'hall-3', type: 'match', name: 'On the Clock', line: '9-ball. A 90 s aiming bank a rack. A time out is a foul.', goals: ['Win', 'Win with no foul', `Win, Cal pots ${NINE_MARGIN} or fewer`],
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Cal', style: 'gun', tell: 'gun', say: 'Leave him long.' }, star2: 'clean', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', clock: { bank: 90 } } } },
   // Chapter 4 (#325): Bank the Run: fifteen balls laid by the seed, three misses (lives). Targets are first values: a run
   // of three banked each time (6 a run) passes at 30, of five (15) reaches 45.
-  { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Tap Bank to keep it. A miss loses the run.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],
+  { id: 'hall-4', type: 'arcade', name: 'Bank the Run', line: 'Pots add to your run. Tap Bank to keep it. A miss loses it.', goals: ['Reach 30', '30 and a miss left', '45, no miss'],
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
+  // Nervous Ned: Rhea's nerves in 9-ball (hooked() at the start of his turn: no straight line to the lowest ball), sized on
+  // the AI bench (src/ai/mood.calib.mjs).
+  { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Hook Ned and his next two shots go wide.', goals: nine('Ned'),
+    play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Ned', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook him, then make him pay.' }, star2: 'clean' } },
+  { id: 'hall-7', type: 'weight', name: 'Getting Weight', line: 'Ana (Tournament Floor) needs two. You need one; you break.', goals: WEIGHT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Ana', style: 'closer', tell: 'closer', say: 'Stop her early.' }, spots: SPOTS } },
   // Hazard Balls: nine balls laid by the seed, three of them grey (solids, so the grey reads), three lives; a miss costs a
   // life, as Lit Pocket's. Targets are first values: the six others.
   { id: 'hall-8', type: 'arcade', name: 'Hazard Balls', line: 'Cue ball hits grey, or a miss: lose a life. Pot grey: lose two.', goals: ['Reach 5', '5 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 9 }, rule: 'hazard', lives: 3, marks: [2, 5, 7].map(id => ({ t: 'ball' as const, id, tone: 'grey' as const })), targets: [5, 5, 6] } },
+  // A closer in 9-ball: two balls from the line = two balls from the 9 (ai/styles.ts need: the balls on the table).
+  { id: 'hall-9', type: 'match', name: 'Lena', line: '9-ball. Lena is sharp two balls from the 9.', goals: nine('Lena'),
+    play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Lena', style: 'closer', tell: 'closer', say: 'Stop her early.' }, star2: 'clean' } },
   // Chapter 4 (#329). Dead stop: his strike and his rollouts take the Plumb's stop (boss.ts stickFor, ai/aim.ts stickOf),
   // so he plans from where his cue ball really stops on a straight hit; three fouls in a row lose a rack, for both.
   // No offset on his rating: the stop costs him nothing to plan for (src/ai/dez.calib.mjs DEZCAL; 200 racks: 44.5% with it to
@@ -158,33 +179,65 @@ export const STAGES: StageDef[] = [
   { id: 'hall-10', type: 'boss', name: 'Dez', line: 'Dead stop. Three fouls in a row lose the rack.', goals: ['Win', 'Dare: no foul', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dez', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, star2: 'clean',
       boss: { cue: 'plumb', power: 'Straight hits stop his cue ball dead.', bent: { rule: 'threeFouls', binds: 'both' }, dial: { dead: true } } } },
-  // Chapter 5 (#326): played from the dev stage list only until floor-1 is built; floor-1 holds the rest locked.
+  // Chapter 5 (#331). Its theme, star 2 of a match: a run of five (the ledger's best visit).
+  { id: 'floor-1', type: 'match', name: 'Bruno', line: 'Plays safe when the pot is poor. Answer a safety with a safety.', goals: FLOOR,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Bruno', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, star2: 'run5' } },
   // Ghost with a Safety (named Safety Ghost: the SPEC's name is cut on the HUD plate and the 667x375 card): The Ghost on two tight racks of seven,
   // and a dry shot that hides the lowest ball from the cue ball keeps the rack with the ball in hand (run.ts safety; the
   // lowest, as 9-ball's first ball, as with every ball legal the nearest is always in view). Targets are first values.
   { id: 'floor-2', type: 'solo', name: 'Safety Ghost', line: 'Two racks of 7. A miss ends a rack unless the lowest is hidden.', goals: ['8 balls', '11 balls', '14 balls'],
     play: { kind: 'run', table: { rack: 7, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [8, 11, 14] } },
+  // Lights Low: the player's guide stops 10 cm past the first ball or cushion, Aim 1's length, whatever the cue or its
+  // trick would draw (sheet.ts limit.guide, guideCut).
+  { id: 'floor-3', type: 'match', name: 'Lights Low', line: 'Short guide tonight: it stops 10 cm past the first ball.', goals: FLOOR,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Suki', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'run5', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', limit: { guide: 0.1 } } } },
   // Run It Up: fifteen balls laid by the seed (not racked: a break would pay its pots by luck, and the order is planned
   // from the first shot), sixteen shots, no lives. Targets are first values: ten pots in rows of two or three with a few
   // lowest balls make 25; a row of eight in number order (72) clears 60.
   { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
     play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
+  // The Coaster again, waking sooner: Dov at two balls up (mood.ts coaster), sized on the AI bench (mood.calib.mjs).
+  { id: 'floor-5', type: 'match', name: 'The Coaster', line: 'Dov coasts until you\'re two balls up. Then he wakes.', goals: FLOOR,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dov', mood: { id: 'coaster', lead: 2, under: -0.3, over: 0.5 }, tell: 'coaster', say: 'Go two up, then expect his best.' }, star2: 'run5' } },
+  { id: 'floor-7', type: 'weight', name: 'Getting Weight', line: 'Odette, from the Penthouse, needs two. You need one; you break.', goals: WEIGHT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Odette', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, spots: SPOTS } },
   // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
   // or a foul costs a life; a miss does not, as the fuses are the pressure. Targets are first values: four of six pass.
   { id: 'floor-8', type: 'arcade', name: 'Fuse Balls', line: 'Fuses fall per shot. At 0, or scratch: lose a life. Miss: free.', goals: ['Reach 4', '4 and a life left', '6, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'fuse', lives: 3, marks: [4, 5, 6, 8, 10, 12].map((fuse, i) => ({ t: 'ball' as const, id: i + 1, fuse })), targets: [4, 4, 6] } },
+  { id: 'floor-9', type: 'match', name: 'Corin', line: 'Deadly two balls out. Mara\'s game without the Hindsight.', goals: FLOOR,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Corin', style: 'closer', tell: 'closer', say: 'Stop him early.' }, star2: 'run5' } },
   // Chapter 5 (#328). Take back: her first turn-ending miss a rack is taken back and played again two tiers lower, and
   // she plays 0.5 under her rating to pay for it. The player's clock: 30 seconds a shot, one extension a rack (src/ai/mara.calib.mjs:
   // MARACAL; 100 racks: 53.0% with it to the plain tier's 48.0%).
   { id: 'floor-10', type: 'boss', name: 'Mara', line: '30 s a shot, 1 extension a rack. A time out is a foul.', goals: ['Win', 'Dare: early take-backs', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Mara', style: 'closer', tell: 'closer', say: 'Make her spend it early.' }, star2: 'spendEarly',
       boss: { cue: 'hindsight', power: 'Her first miss a rack.', clock: { shot: 30, extensions: 1 }, dial: {}, off: -0.5, blind: 2, back: true } } },
-  // Chapter 6 (#329): played from the dev stage list only until penthouse-1 is built (#331); penthouse-1 holds the rest locked.
+  // Chapter 6 (#331). Its theme, star 2 of a match: a run of six (the ledger's best visit). Its formats are the earlier
+  // chapters' at full size (SPEC open call 6). Targets are first values.
+  { id: 'penthouse-1', type: 'match', name: 'Nell', line: 'Plays for position. The cue ball is always where she wants it.', goals: PENT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Nell', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'run6' } },
+  // The Ghost (bar-2) on two tight racks of nine; every ball of both is the top star.
+  { id: 'penthouse-2', type: 'solo', name: 'The Ghost', line: 'Break. Ball in hand. Run the nine. A miss ends it. Two racks.', goals: ['12 balls', '15 balls', '18 balls'],
+    play: { kind: 'run', table: { rack: 9, racked: true, racks: 2 }, rule: 'ghost', marks: [], targets: [12, 15, 18] } },
   // Winner Stays: three regulars met before, one a rack (racks.ts rackAt), each at the stage's rating with its own style;
   // two racks win, and the third is played on at 2-0 for the sweep (sheet.ts racks). The theme is chapter 6's, a run of six.
   { id: 'penthouse-3', type: 'match', name: 'Winner Stays', line: 'Three regulars, one rack each. Win two.', goals: ['Win two racks', 'Win, with a run of six', 'Win all three'],
     play: { kind: 'match', game: 8, callAll: false, star2: 'run6', star3: 'sweep', sheet: { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 },
       foe: [{ name: 'Dot', style: 'gun', tell: 'gun', say: 'Leave her long.' }, { name: 'Bruno', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, { name: 'Corin', style: 'closer', tell: 'closer', say: 'Stop him early.' }] } },
+  // Lit Pocket (garage-4) on fifteen balls laid by the seed, three lives.
+  { id: 'penthouse-4', type: 'arcade', name: 'Lit Pocket', line: 'Fifteen balls. One pocket is lit: a pot there scores triple.', goals: ['Reach 30', '30 and a life left', '38, no life lost'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'lit', lives: 3, marks: [], targets: [30, 30, 38] } },
+  // Hot Hand (club-5) with Isla, sized on the AI bench (mood.calib.mjs).
+  { id: 'penthouse-5', type: 'match', name: 'Hot Hand', line: 'Every pot makes Isla sharper. A miss cools her.', goals: PENT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Isla', mood: { id: 'hot', step: 0.1, top: 0.3 }, tell: 'hot', say: 'Deny her the first easy ball.' }, star2: 'run6' } },
+  { id: 'penthouse-7', type: 'weight', name: 'Getting Weight', line: 'Marek is on tour. He needs two. You need one, and you break.', goals: WEIGHT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Marek', tell: 'plain', say: 'No tell. Play your best rack.' }, spots: SPOTS } },
+  // Bank the Run (hall-4) with two misses: runs of five banked three times (45) pass.
+  { id: 'penthouse-8', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Bank it or risk it. Two misses.', goals: ['Reach 45', '45 and a miss left', '60, no miss'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 2, marks: [], targets: [45, 45, 60] } },
+  { id: 'penthouse-9', type: 'match', name: 'Lucan', line: 'No tell. Nothing to exploit. Play your best rack.', goals: PENT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Lucan', tell: 'plain', say: 'Nothing to exploit. Play well.' }, star2: 'run6' } },
   // Vesper: a race to 3 (SPEC open call 3; her pay stays the generated race's). Each rack she plays the cue, trick, bent
   // rule and clock of a boss the player has beaten, picked by the player from two (racks.ts offer); the fifth rack is the
   // Heirloom's: no trick, no bent rule, every shot called. Her own boss is the Heirloom, which has no power.
