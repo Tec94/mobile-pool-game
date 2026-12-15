@@ -8,11 +8,12 @@ import { locked } from '../../account/unlock';
 import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { foesOf } from '../../career/racks';
-import { canSitOut, chapterOpen, chapterStars, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
+import { canSitOut, chapterOpen, chapterStars, dropWords, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
 import { stage, STAGES } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
-import { careerOut, stash } from '../../progress';
+import { careerOut, profile, stash } from '../../progress';
+import { preview } from '../../progress/cases';
 import { CAREER } from '../../progress/economy';
 import { starCount } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT } from '../../theme';
@@ -119,6 +120,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
   const from = fromOf(mp?.sheet); // a match's set start (Closing Time): a picture of its table beside the line
   const loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // a cue on loan's slot, across the panel
+  const word = bits & 1 ? 'Cleared' : 'First clear', narrow = slotW < 240 * fs; // the first clear row's label, and a panel too narrow for it (larger text: wider chips)
   // The second key beside Play (SPEC E4): sit the stage out, no stars, after its count of failed tries; only where Play is
   // the plain key (not Resume, not another stage's match first). Saved, the map moves on to the next stage.
   // shortcut: a save that fails does nothing and says nothing, as Play's; show a line if players report a dead key.
@@ -196,8 +198,9 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
             <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{spotWords(spots[chosen], foe.name)}</Txt>
           </View> : <StarLines goals={def.goals} bits={bits} row={tight ? 16 : 18} />}
         </> : <Txt style={TYPE.body}>This stage is not in this build yet.</Txt>}
-        <View style={styles.first}>
-          <Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt>
+        {/* under 240 pt (667x375) 3 chips need the whole row and a wrap has no height (#412): the label goes, screen readers still say it */}
+        <View style={styles.first} accessible={narrow} accessibilityRole={narrow ? 'text' : undefined} accessibilityLabel={narrow ? `${word}: ${preview(profile(), stash(), firstOf(c, n)).map(d => dropWords(d)).join(', ')}` : undefined}>
+          {!narrow && <Txt style={parts.label}>{word}</Txt>}
           <Drops drops={firstOf(c, n)} dim={!!(bits & 1)} />{/* a boss: with his cue's pieces, which his chapter reward gives */}
         </View>
       </>}
