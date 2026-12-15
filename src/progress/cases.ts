@@ -95,6 +95,10 @@ export function grant(p: Profile, s: Stash, drops: Drop[]): { profile: Profile; 
   return { profile: p, stash: s, paid };
 }
 
+// The drops a preview shows (a stage's first clear, a chapter reward): as grant would pay them now, so a maxed cue's pieces show as coins (#408).
+// shortcut: against the files before the try, so a cue in hand that careerDone first fills with its play pieces (piecesIn) can pay coins where this showed pieces; pass piecesIn's stash when that shows.
+export const preview = (p: Profile, s: Stash, drops: Drop[]) => grant(p, s, drops).paid;
+
 // A day mark (faucets.clock.rule) is due when today is later than it: a clock set back pays nothing until it passes it.
 export const due = (mark: string, today: string) => today > mark;
 // A case bought: its price taken (a Soft Case's coins from the profile, a Hard or Tour Case's diamonds from the stash).

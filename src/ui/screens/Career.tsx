@@ -89,13 +89,13 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const map = (
     <Slab paint={DARK} style={land ? { flex: 1 } : undefined} face={[styles.pane, { gap: tight ? 8 : 14 }]}>
       <View style={styles.head}>
-        <View style={{ flexShrink: 1 }}>
+        <View style={{ flexShrink: 0 }}>{/* the title first: a long reward (a cue filled part way adds a coins chip) wraps, never cuts it (667x375) */}
           <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{ch.name}</Txt>
           <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 3 }}>
+        <View style={{ alignItems: 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>
           <Txt style={parts.label}>Chapter reward</Txt>
-          <Drops drops={ch.reward} />
+          <Drops drops={ch.reward} end />
         </View>
       </View>
       <View style={[{ gap: tight ? 10 : 18 }, land && { flex: 1, justifyContent: 'center' }]}>
