@@ -135,11 +135,13 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 7 }, rule: 'gold', lives: 3, marks: [{ t: 'ball', id: 1, tone: 'gold' }], targets: [7, 7, 11] } },
   { id: 'club-9', type: 'match', name: 'Mina', line: 'Plays for position. Rarely leaves herself a hard one.', goals: CLUB,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Mina', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'last' } },
-  // Juno with her rule alone (SPEC "Boss sheets", ticket 22): no power and no dial until her curve ships, so her card
-  // names none. Her dare and third star as the stage table has them.
+  // Juno (SPEC "Boss sheets", #332): hooked by one ball, she curves round it on the engine with her Coil's curl (ai/aim.ts
+  // bent; boss.ts stickFor); behind two she has no curve, and her power names that counter (a boss card prints no say).
+  // Last pocket binds both. Her dare and third star as the stage table has them. No offset on her rating: the curve plays
+  // only when she had nothing else (src/ai/juno.calib.mjs JUNOCAL; 300 racks: 52.7% with it and the rule to the plain tier's 49.3%).
   { id: 'club-10', type: 'boss', name: 'Juno', line: 'Last pocket: the 8 goes where your last ball went.', goals: ['Win', 'Dare: two hooks in a rack', 'No rack lost'],
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Juno', style: 'spin', tell: 'spin', say: 'Pick your last ball for the 8.' }, star2: 'hook2',
-      boss: { cue: 'coil', bent: { rule: 'lastPocket', binds: 'both' } } } },
+      boss: { cue: 'coil', power: 'Curves round a ball. Hide behind two.', bent: { rule: 'lastPocket', binds: 'both' }, dial: { curve: true } } } },
   // On the Clock: a plain 9-ball match against a gun, 90 seconds of aiming a rack on the player (clock.ts bank).
   { id: 'hall-3', type: 'match', name: 'On the Clock', line: '9-ball. A 90 s aiming bank a rack. A time out is a foul.', goals: ['Win', 'Win with no foul', `Win, Cal pots ${NINE_MARGIN} or fewer`],
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Cal', style: 'gun', tell: 'gun', say: 'Leave him long.' }, star2: 'clean', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', clock: { bank: 90 } } } },

@@ -14,6 +14,7 @@ import { fresh, plain, ruled } from './sheet.ts';
 import { sheetOf } from './progress.ts';
 import { noPicks, pick, rackAt } from './racks.ts';
 import { stage } from './stages.ts';
+import { stick } from '../progress/cues.ts';
 
 // The cue ball's line error on a shot (rad): the aim's scatter and the side tip's squirt (aim.ts aimSd, aiShot's strike).
 const line = (t, type) => Math.hypot(aimSd(t, type), tipSd(t, type) * CUE.squirt);
@@ -152,9 +153,12 @@ test('Mara\'s dare: in every rack she spends the take-back before she is two bal
   assert.deepStrictEqual(witsOf({ blind: 'x' }), sharp(), 'a bad save: a new rack\'s state');
 });
 
-test('Juno, her rule alone: no token on the HUD, and her 8 in the wrong pocket names her on the player\'s winning card', () => {
+test('Juno\'s token: a pip for her Coil\'s trick (#332 QA r1: "J… ◔ Serpe…"), lit while the shot she chose is a curve; her 8 in the wrong pocket names her on the player\'s winning card (#332)', () => {
   const st = stage('club-10'), b = st.play.boss, rec = (first, pots = []) => ({ ...newRec(), first, pots: pots.map(([id, pocket]) => ({ id, pocket })), railAfter: true, crossed: true });
-  assert.deepStrictEqual([token(b, 'bank'), token(b)], [null, null], 'no power: no token, lit or dim');
+  const on = token(b, 'curve'), off = [token(b, 'bank'), token(b, 'direct'), token(b)];
+  assert.deepStrictEqual([on.text, on.dim, on.label], ['●', false, 'Serpentine: she lines up a curve'], 'lit by the AI\'s choice (turn.ts kindOf): a pip, read out by the trick\'s name');
+  assert.deepStrictEqual(off.map(t => [t.text, t.dim, t.label]), Array(3).fill(['○', true, 'Serpentine: lights when she lines up a curve']), 'any other shot, or none chosen: dim');
+  assert.strictEqual(token(stage('garage-10').play.boss, 'bank').text, 'Bank sight', 'Rafe\'s plate keeps the word');
   const s = { ...newGame(8, 0, false), phase: 'play', solids: 0, hand: false, balls: [8], turn: 1, call: 2 }; // Juno (stripes) on the 8, her last ball in pocket 5
   const lost = ruled(sheetOf(st), { fouls: [0, 0], last: [3, 5] }, s, rec(8, [[8, 2]])).s, note = winNote(lost, 'Juno');
   assert.deepStrictEqual([lost.winner, note], [0, 'Juno put the 8 in the wrong pocket. The rack is yours.']);
@@ -163,8 +167,22 @@ test('Juno, her rule alone: no token on the HUD, and her 8 in the wrong pocket n
 test('Dez\'s dead stop: his strike takes a cue with the dead flag, not on the break; no other boss\'s does (#329)', () => {
   const dez = stage('hall-10').play.boss, play = { ...newGame(8, 1, false), phase: 'play' }, brk = newGame(8, 1, false);
   assert.deepStrictEqual([stickFor(dez, play, CUE).dead, stickFor(dez, brk, CUE).dead], [true, undefined], 'his shots in play stop dead; his break does not');
-  for (const id of ['garage-10', 'bar-10', 'club-10', 'floor-10']) assert.strictEqual(stickFor(stage(id).play.boss, play, CUE), CUE, `${id}: the cue as it is`);
+  for (const id of ['garage-10', 'bar-10', 'floor-10']) assert.strictEqual(stickFor(stage(id).play.boss, play, CUE), CUE, `${id}: the cue as it is`);
+  const juno = stickFor(stage('club-10').play.boss, play, CUE); // #332: her Coil's curl, which only a raised cue feels (engine.ts strike)
+  assert.deepStrictEqual([juno.curl, juno.dead, juno.maxSpeed], [stick('coil', false, undefined, true).curl, undefined, CUE.maxSpeed], 'Juno: the Coil\'s curl on her cue, no dead stop');
   assert.strictEqual(stickFor(undefined, play, CUE), CUE, 'no boss: the cue as it is');
+});
+
+test('Juno\'s curve is the Coil\'s: her strike and a player\'s raised Coil at level 1 give the same shot on the engine (#332)', async () => {
+  const { hookTable } = await import('../ai/boss-rack.mjs'), STICK = stick('house', true), { statsAt } = await import('../progress/levels.ts');
+  const b = stage('club-10').play.boss, t = hookTable(1, 1), m = think(t.B.map(x => ({ ...x })), t.ids, t.s, 3.9, 10, 0, 'spin', Infinity, b.dial);
+  const hers = stickFor(b, t.s, STICK), mine = stick('coil', false, statsAt('coil', 1), true, 1); // useAiTurn.ts (game/stick.ts STICK); GameScreen.tsx cue (a Coil at level 1)
+  // shortcut: the AI strikes inside the House Cue's limits, as every AI does (aim.ts HOUSE): her top speed and side tip
+  // are the House Cue's, the player's Coil has more of both. strike() reads neither, so the same Shot plays the same.
+  assert.deepStrictEqual(Object.keys(mine).filter(k => mine[k] !== hers[k]).sort(), ['breakSpeed', 'maxSpeed', 'tipLimit'], 'only the stats strike() does not read');
+  const run = cue => { const B = t.B.map(x => ({ ...x })), r = newRec(), ev = []; strike(B[0], m.shot, cue); for (let k = 0; k < 60000 && (ev.length = 0, step(B, ev)); k++) record(r, ev, B, t.ids); return [r, B.map(x => [x.x, x.y, x.on])]; };
+  assert.strictEqual(m.kind, 'curve', 'she curves');
+  assert.deepStrictEqual(run(mine), run(hers), 'the same record and end table');
 });
 
 test('Dez\'s token: "Stop", lit after a shot whose first hit the engine stopped dead, as the loop sees its events (#329)', () => {
@@ -188,14 +206,14 @@ test('Dez\'s token: "Stop", lit after a shot whose first hit the engine stopped 
 });
 
 test('a boss\'s token on Vesper\'s plate: a pip, lit or dim, read out as hers (#329 QA r1: "Ves… Bank si…", "his cue ball")', () => {
-  const ids = ['garage-10', 'bar-10', 'hall-10', 'floor-10'], two = { ...newGame(8, 0, false), phase: 'play', solids: 0, balls: [1, 8, 9, 10, 11, 12, 13, 14, 15], turn: 1 };
+  const ids = ['garage-10', 'bar-10', 'club-10', 'hall-10', 'floor-10'], two = { ...newGame(8, 0, false), phase: 'play', solids: 0, balls: [1, 8, 9, 10, 11, 12, 13, 14, 15], turn: 1 };
   for (const id of ids) {
     const b = stage(id).play.boss;
-    for (const [kind, w, s, stop] of [['bank', sharp(), undefined, true], ['direct', struck(sharp(), true), two, false], [undefined, tookBack(sharp(), two), two, false]]) {
+    for (const [kind, w, s, stop] of [['bank', sharp(), undefined, true], ['curve', sharp(), undefined, false], ['direct', struck(sharp(), true), two, false], [undefined, tookBack(sharp(), two), two, false]]) {
       const own = token(b, kind, w, s, stop), hers = token(b, kind, w, s, stop, true);
       assert.deepStrictEqual([hers.text, hers.dim], [own.dim ? '○' : '●', own.dim], `${id}: a pip, lit as his token is`);
       assert.ok(!/\b(he|his)\b/.test(hers.label) && hers.label.split(':')[0] === own.label.split(':')[0], `${id}: read out as hers, by the trick's name: ${hers.label}`);
     }
   }
-  assert.strictEqual(token(stage('club-10').play.boss, 'bank', sharp(), undefined, false, true), null, 'Juno: no power, no token');
+  assert.strictEqual(token(stage('club-10').play.boss, 'curve', sharp(), undefined, false, true).text, '●', 'Juno\'s curve lights her pip');
 });

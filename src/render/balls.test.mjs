@@ -84,4 +84,21 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert.deepStrictEqual(b, a, 'each shot: the same record (pots, foul) and the same state hash');
   ok('a skipped AI turn ends on the same table, with the same record, as one played frame by frame');
 }
+{ // Skip through Juno's curve (#332): her raised, side-struck shot round a ball, on her cue with the Coil's curl, run to
+  // rest in SKIP chunks ends on the same table as frame by frame (the massé's swerve is the engine's, chunked or not)
+  const { hookTable } = await import('../ai/boss-rack.mjs'), { stickFor } = await import('../career/boss.ts'), { stage } = await import('../career/stages.ts');
+  const juno = stage('club-10').play.boss, t = hookTable(1, 1), STICK = stick('house', true), m = think(t.B.map(b => ({ ...b })), t.ids, t.s, 3.9, 10, 0, 'spin', Infinity, juno.dial);
+  assert.strictEqual(m.kind, 'curve', 'she curves');
+  const run = chunks => {
+    const B = t.B.map(b => ({ ...b })), rec = newRec(m.shot), look = newLook(B), next = chunks();
+    strike(B[0], m.shot, stickFor(juno, t.s, STICK));
+    for (let go = true; go || look.fx.length;) go = advance(B, look, next(), go, ev => record(rec, ev, B, t.ids));
+    const s = judge(t.s, rec); return [rec, stateHash(B, s)];
+  };
+  const framed = () => { const p = newPace(frameOf(1000 / 60)); let k = 0; return () => nextFrame(p, k += 1000 / 60); };
+  const a = run(framed), b = run(() => () => SKIP);
+  assert(a[0].first >= 0, 'a real shot');
+  assert.deepStrictEqual(b, a, 'the same record and state hash');
+  ok('a skipped curve ends on the same table, with the same record, as one played frame by frame');
+}
 console.log(`\n${n} checks passed`);

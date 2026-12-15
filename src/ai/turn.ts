@@ -123,8 +123,8 @@ export function callFor(s: State, pick: Pick, B: Ball[], ids: number[]) {
 }
 
 // What the AI played, for the benches: its type, with the cushions of a bank or kick off 2 or more ('bank2', 'kick3');
-// an escape is 'escape' and its cushions or 'escapejump'.
-export const kindOf = (p: Pick | Cand) => (p.type === 'foul' ? 'foul' : p.type === 'safety' ? (p.rails ? `escape${p.rails}` : p.elev ? 'escapejump' : 'safety') : p.type + ((p.rails ?? 1) > 1 ? p.rails : ''));
+// an escape is 'escape' and its cushions or 'escapejump', and Juno's curve round a ball 'curve' (shot-ai.ts curves).
+export const kindOf = (p: Pick | Cand) => (p.type === 'foul' ? 'foul' : p.type === 'safety' ? (p.side ? 'curve' : p.rails ? `escape${p.rails}` : p.elev ? 'escapejump' : 'safety') : p.type + ((p.rails ?? 1) > 1 ? p.rails : ''));
 
 // Bank shots: the pot banks the ball (or kicks the cue ball) off one of the lit cushions. The rail point is a ball
 // centre one radius off the nose, so it is matched a little wider than the engine's touch. Off 2 cushions or more, any
@@ -168,9 +168,12 @@ export function think(B: Ball[], ids: number[], s: State, level: number, seed: n
   // pocket (plan's then). Bound is pocket >= 0: by the last ball the side has six balls down. shortcut: a side bound
   // with none of its balls down yet (an authored layout) does not plan; pass the rule itself if one ever needs to.
   const then = pocket >= 0 && s.game === 8 && s.solids >= 0 && s.balls.filter(id => g[0].includes(id)).length === 1 ? (c: Cand) => { const k = holeOf(c); return (n: Cand) => holeOf(n) === k; } : undefined;
-  const { shot, aim, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then);
-  const call = only >= 0 && (pick.type === 'safety' || pick.type === 'foul') ? only : callFor(s, pick, B, ids); // an 8 that drops on a safety drops where it may
-  return { ...od(shot, aim.speed >= HOUSE.maxSpeed), at: s.hand ? [B[0].x, B[0].y] : null, call, safety: pick.type === 'safety', kind: kindOf(pick) }; // overdrive: the shot it planned wants full power or more
+  const eight = only >= 0 ? only : callFor(s, { type: 'foul' }, B, ids); // the call of a shot that is no pot: an 8 that drops on a safety drops where it may
+  const { shot, aim, pick } = aiShot(B, ids, s.game === 9 ? g[0] : ahead(g[0]), g[1], T2, rnd, safeties, ok, lit, then, eight);
+  const call = pick.type === 'safety' || pick.type === 'foul' ? eight : callFor(s, pick, B, ids);
+  // a curve (Juno, #332) is no safety: it plays where she had only the tap, so it does not count to safeties in a row
+  const kind = kindOf(pick);
+  return { ...od(shot, aim.speed >= HOUSE.maxSpeed), at: s.hand ? [B[0].x, B[0].y] : null, call, safety: pick.type === 'safety' && kind !== 'curve', kind }; // overdrive: the shot it planned wants full power or more
 }
 
 // The AI's move when think() itself fails: a soft hit at the nearest legal ball (as aiShot's 'foul' pick), so the match goes on.

@@ -1,7 +1,10 @@
 // Run: npm test   (a match whose opponent changes between racks, src/career/racks.ts: Winner Stays and Vesper, #329)
 import assert from 'node:assert';
 import test from 'node:test';
+import { CUE } from '../physics/engine.ts';
+import { stick } from '../progress/cues.ts';
 import { CAREER } from '../progress/economy.ts';
+import { stickFor } from './boss.ts';
 import { sheetOf, stageResult } from './progress.ts';
 import { hers, lastRack, noPicks, offer, pick, picksOf, plumbed, rackAt, rackNote, rackWon } from './racks.ts';
 import { breakOf, fresh, ruled, won } from './sheet.ts';
@@ -56,7 +59,8 @@ test('Vesper\'s rack k: the picked boss\'s cue, trick, bent rule and clock, his 
     assert.ok(BOSSES.every(o => !note.includes(stage(o).name)) && !/\b(he|his|him)\b/i.test(note), `${id}: the rule line speaks of her: ${note}`);
   }
   assert.strictEqual(hers('Straight hits stop his cue ball dead.', 'Dez'), 'Straight hits stop her cue ball dead.');
-  assert.deepStrictEqual(rackAt(st, 0, pick(noPicks(), 0, 'club-10')).sheet.bent, { rule: 'lastPocket', binds: 'both' }, 'Juno\'s rack: the last-pocket rule alone (until #332)');
+  const coil = rackAt(st, 0, pick(noPicks(), 0, 'club-10')); // #332: her rack curves as Juno does (ai/aim.test.mjs plays it)
+  assert.deepStrictEqual([coil.sheet.bent, coil.boss.dial, stickFor(coil.boss, { phase: 'play' }, CUE).curl], [{ rule: 'lastPocket', binds: 'both' }, { curve: true }, stick('coil', false, undefined, true).curl], 'Juno\'s rack: last pocket, the curve on her dial, the Coil\'s curl on her strike');
   for (const p of [noPicks(), pick(noPicks(), 0, null)]) {
     const r = rackAt(st, 0, p);
     assert.deepStrictEqual([r.foe, r.boss, r.sheet, r.callAll], [st.play.foe, st.play.boss, base, true], 'the Heirloom: no trick, no bent rule, call every shot');

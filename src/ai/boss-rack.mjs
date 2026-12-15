@@ -3,10 +3,11 @@
 // only, the bank option by sheet.ts bankOf, as useCareerMatch.ts sets it). With a boss, seat 1 plays his trick through
 // career/boss.ts as the app does (useAiTurn.ts, GameScreen.tsx): a blind think at thinkAt, the Wits after each strike, and
 // a turn-ending miss taken back to the table kept at the strike, and his strike with the Plumb's dead stop (stickFor: Dez). The breaker alternates by seed. No clock (Infinity).
-import { breakSpot, CUE, rack, step, strike } from '../physics/engine.ts';
-import { choose, handCue, moveCue, newGame, newRec, record, setCall, spotBall } from '../rules/rules.ts';
+import { breakSpot, CUE, P, rack, step, strike } from '../physics/engine.ts';
+import { choose, handCue, judge, moveCue, newGame, newRec, record, setCall, spotBall } from '../rules/rules.ts';
 import { deadStop, kept, sharp, stickFor, struck, takesBack, thinkAt, tookBack } from '../career/boss.ts';
 import { bankOf, fresh, onTwo, ruled } from '../career/sheet.ts';
+import { rng } from './shot-ai.ts';
 import { choiceFor, nextSafeties, safetiesArg, think } from './turn.ts';
 
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
@@ -42,3 +43,25 @@ export function tally(level, foe, sheet, N, boss) {
   return { won, done, rate: won / done, overs, backs, stops, outs };
 }
 export const line = (name, x) => `${name}: ${(100 * x.rate).toFixed(1)}% ±${(100 * 1.96 * Math.sqrt(x.rate * (1 - x.rate) / x.done)).toFixed(1)} (${x.won}/${x.done})`;
+// Juno's curve (#332: ai/aim.test.mjs, career/tells.test.mjs): a seeded hook in play, the AI on stripes with the 10 alone,
+// 0.35 to 1.15 m from the cue ball, and blockers (solids 1, 2) in the lane to it, up to 0.8 of a ball off the line; the
+// other solids and the 8 anywhere 0.15 m clear. s = the AI's turn.
+export function hookTable(seed, blockers) {
+  const rnd = rng(seed), R = P.R, M = 0.08, at = () => [M + rnd() * (P.L - 2 * M), M + rnd() * (P.W - 2 * M)];
+  for (;;) {
+    const c = at(), a = rnd() * 2 * Math.PI, d = 0.35 + rnd() * 0.8, t = [c[0] + d * Math.cos(a), c[1] + d * Math.sin(a)];
+    if (t[0] < M || t[0] > P.L - M || t[1] < M || t[1] > P.W - M) continue;
+    const pts = [c, t], ids = [0, 10];
+    for (let k = 0; k < blockers; k++) { const f = blockers === 1 ? 0.25 + rnd() * 0.5 : 0.3 + 0.3 * k + rnd() * 0.1, lat = (rnd() - 0.5) * 1.6 * R; pts.push([c[0] + f * d * Math.cos(a) - lat * Math.sin(a), c[1] + f * d * Math.sin(a) + lat * Math.cos(a)]); ids.push(k + 1); }
+    for (const id of [2, 3, 4, 5, 6, 7, 8].filter(id => !ids.includes(id))) for (let i = 0; i < 50; i++) { const p = at(); if (pts.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.15)) { pts.push(p); ids.push(id); break; } }
+    if (pts.length !== ids.length || pts.some((p, i) => pts.some((q, j) => j < i && Math.hypot(p[0] - q[0], p[1] - q[1]) < 2 * R + 0.002))) continue;
+    return { B: pts.map(([x, y]) => mk(x, y)), ids, s: { ...newGame(8, 0, false, false, 1), phase: 'play', turn: 1, solids: 0, balls: ids.slice(1), hand: false } };
+  }
+}
+// The AI's move on a table (think, no clock), struck on the engine with cue, and whether its hit was legal.
+export function hookPlay({ B, ids, s }, level, style, dial, seed, cue = CUE) {
+  const m = think(B.map(b => ({ ...b })), ids, s, level, seed, 0, style, Infinity, dial), b = B.map(x => ({ ...x })), r = newRec(), ev = [];
+  strike(b[0], m.shot, cue);
+  for (let k = 0; k < 60000 && (ev.length = 0, step(b, ev)); k++) record(r, ev, b, ids);
+  return { m, legal: !judge(s, r).foul };
+}

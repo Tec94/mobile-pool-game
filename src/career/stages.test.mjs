@@ -72,12 +72,14 @@ test('Closing Time: Arlo, a banker, from a set table; the chapter\'s theme and a
   assert.deepStrictEqual(st.goals, ['Win', '8 in your last ball\'s pocket', 'Win without a miss']);
 });
 
-test('Juno: the boss of chapter 3 with her rule alone, last pocket for both, on the Coil, and no power named', () => {
+test('Juno: the boss of chapter 3, last pocket for both, on the Coil: her dial curves round one ball, her power names it and its counter (#332)', () => {
   const st = stage('club-10'), data = CAREER.chapters[2].stages[9], b = st.play.boss;
   assert.deepStrictEqual([st.type, st.c, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first, st.reward], ['boss', 2, 9, 'Juno', 'Juno', 'spin', 'spin', data.rating, data.race, data.first, true]);
   assert.strictEqual(st.line, 'Last pocket: the 8 goes where your last ball went.');
   assert.deepStrictEqual(sheetOf(st), { sides: [{ race: st.race }, { race: st.race }], breaks: 'alternate', bent: { rule: 'lastPocket', binds: 'both' } }, 'the 8 in the last ball\'s pocket, for both');
-  assert.deepStrictEqual([b.cue, b.power, b.dial], ['coil', undefined, undefined], 'her cue, and no power: the curve is its own ticket, never faked (SPEC Boss sheets)');
+  assert.deepStrictEqual([b.cue, b.power, b.dial], ['coil', 'Curves round a ball. Hide behind two.', { curve: true }], 'her cue, her power and its dial: the curve (ai/aim.ts bent)');
+  assert.ok(b.power.length <= 37, 'two lines of the boss card\'s Power row at 667x375 (125 px): "Curves round one ball. Hide behind two." (39) took three (#332 QA r2)');
+  assert.strictEqual(st.play.foe.say, 'Pick your last ball for the 8.', 'a boss card prints no say: the counter is in the power (#332 QA r1)');
   assert.ok(CAREER.chapters[2].reward.some(d => d.kind === 'piece' && d.id === b.cue), 'the chapter reward is her cue\'s pieces');
   assert.deepStrictEqual([st.play.star2, st.goals], ['hook2', ['Win', 'Dare: two hooks in a rack', 'No rack lost']], 'her dare and the third star as the stage table prints them');
 });

@@ -229,3 +229,69 @@ const potted = ({ sim, ids, pick }) => sim.potted.includes(ids.indexOf(pick.ball
   assert(planned.n < plain.n && planned.n <= 2, `racks lost on the third foul, of 8: ${plain.n} unplanned (${plain.kinds}), ${planned.n} planned (${planned.kinds})`);
   ok('three fouls: on two, the AI weighs the foul risk and plays the legal escape over the hooked tap');
 }
+{ // Juno's curve (Tier.curve, #332): hooked behind one ball, she raises the cue and curves round it, on the engine with her
+  // Coil's curl (boss.ts stickFor). Seeded tables (boss-rack.mjs hookTable): her 10 alone, a solid in the lane to it, the
+  // other solids and the 8 about. Struck through think() with her rating, style and dial, as the app does, against the
+  // plain tier's kick escape (foulOut: the cushion first). Behind two balls in the lane, no curve.
+  const { think } = await import('./turn.ts'), { aiParams, curves } = await import('./shot-ai.ts'), { styled } = await import('./styles.ts'), { stickFor } = await import('../career/boss.ts'), { stage } = await import('../career/stages.ts'), { noPicks, pick, rackAt } = await import('../career/racks.ts');
+  const juno = stage('club-10').play.boss, { hookTable, hookPlay } = await import('./boss-rack.mjs'), STRIPED = [9, 10, 11, 12, 13, 14, 15];
+  const seeds = ({ B, ids }) => { const mm = B.map((b, i) => ({ id: ids[i], x: b.x * 1000, y: b.y * 1000 })); return curves(mm[0], mm.slice(1), STRIPED); };
+  // The first 20 seeds whose table curves() seeds and where her plain tier has no pot or safety (think() at 3.9, spin, no
+  // dial: 'foul'), found 2026-12-15 and pinned so the table set cannot drift.
+  const hs = [1, 3, 5, 7, 14, 18, 21, 25, 27, 29, 30, 33, 39, 44, 48, 50, 56, 58, 59, 60];
+  let plays = 0, curved = 0, kicked = 0, kinds = 0;
+  for (const seed of hs) {
+    const t = hookTable(seed, 1);
+    for (const sd of [10 * seed, 10 * seed + 1]) { // two draws of her strike noise
+      const c = hookPlay(t, 3.9, 'spin', juno.dial, sd, stickFor(juno, t.s, CUE)), k = hookPlay(t, 3.9, 'spin', { foulOut: true }, sd);
+      plays++; curved += c.legal; kicked += k.legal; kinds += c.m.kind === 'curve';
+      // the six noise checks (bent check): on seed 56 the first window's middle passes the rules but fails them, and she
+      // plays the next window, legal on both draws (without them: the first, a foul on both; review r3)
+      if (seed === 56) assert(c.m.kind === 'curve' && c.legal, `seed ${sd}: a legal curve`);
+      if (c.m.kind === 'curve') assert(c.m.shot.elev >= 60 * Math.PI / 180 && c.m.shot.a !== 0, `seed ${sd}: a curve is struck raised, with side (the tip control's badge shows the elevation)`);
+      if (c.m.kind === 'curve') assert.strictEqual(c.m.safety, false, `seed ${sd}: a curve is no safety (it replaces the tap): safeties in a row do not count it`);
+    }
+  }
+  assert(kinds >= 36 && curved >= kicked + 5, `legal hits from a one-ball hook, of ${plays}: ${curved} with her curve (found on ${kinds}), ${kicked} kicking`); // 2026-12-15: 37 (40), 29
+  // Her planned curve, no strike noise (aiShot's aim, her tier as think() builds it), passes the rules as the tap does: no
+  // "no rail after contact" (review r1: 22 of 800 did). Seeds 171, 266 and 327 are hooks it failed on. Its search stays
+  // inside CURVE_ROLLOUTS (40) rollouts, and with no time left she plays no curve.
+  for (const seed of [...hs, 171, 266, 327]) {
+    const t = hookTable(seed, 1);
+    for (const sd of [10 * seed]) { // one draw of her tier a table (the noisy loop above plays two)
+      const rnd = rng(sd), tier = { ...styled({ ...aiParams(3.9, rnd), think: Infinity }, 'spin', 2), ...juno.dial }, r = aiShot(t.B.map(b => ({ ...b })), t.ids, STRIPED, SOLIDS, tier, rnd);
+      assert(r.rollouts <= 40, `seed ${sd}: ${r.rollouts} rollouts`);
+      if (!r.pick.side) continue;
+      const b = t.B.map(x => ({ ...x })), rec = newRec(), ev = []; strike(b[0], r.aim, stickFor(juno, t.s, CUE));
+      for (let k = 0; k < 60000 && (ev.length = 0, step(b, ev)); k++) record(rec, ev, b, t.ids);
+      assert.notStrictEqual(judge(t.s, rec).note, 'Foul: no rail after contact.', `seed ${sd}: her curve reaches a cushion after the hit`);
+    }
+    assert.notStrictEqual(think(t.B.map(b => ({ ...b })), t.ids, t.s, 3.9, seed, 0, 'spin', 0, juno.dial).kind, 'curve', `seed ${seed}: no time, no curve`);
+  }
+  for (let seed = 1; seed <= 4; seed++) { // behind two balls, each in the lane to her one ball: no curve is tried
+    const t = hookTable(seed, 2);
+    assert.deepStrictEqual(seeds(t), [], `seed ${seed}: two in the lane, no curve to search`);
+    assert.notStrictEqual(hookPlay(t, 3.9, 'spin', juno.dial, seed).m.kind, 'curve', `seed ${seed}: behind two, no curve`);
+  }
+  // On the 8, a curve that drops it counts only in the called pocket (aiShot's eight, a HOLES index: think's call), checked
+  // as verify() checks a pot. Seeded hooks with her 10 made the 8 (the table's 8 taken off) and lying near a pocket: with
+  // no call (-1) her planned curve drops the 8 in a pocket; called to the next pocket, it does not drop it outside the call.
+  const onEight = seed => { const t = hookTable(seed, 1), B = t.B.filter((_, i) => t.ids[i] !== 8), ids = t.ids.filter(id => id !== 8).map(id => (id === 10 ? 8 : id)); return { B, ids, s: { ...t.s, balls: ids.slice(1) } }; };
+  const planned = (t, seed, eight) => { const rnd = rng(seed), tier = { ...styled({ ...aiParams(3.9, rnd), think: Infinity }, 'spin', 1), ...juno.dial }; return aiShot(t.B.map(b => ({ ...b })), t.ids, [8], SOLIDS, tier, rnd, 0, undefined, [], undefined, eight); };
+  const struck = (t, shot) => { const b = t.B.map(x => ({ ...x })), rec = newRec(), ev = []; strike(b[0], shot, stickFor(juno, t.s, CUE)); for (let k = 0; k < 60000 && (ev.length = 0, step(b, ev)); k++) record(rec, ev, b, t.ids); return rec; };
+  for (const seed of [762, 870, 1223, 1270, 1441, 1459]) {
+    const t = onEight(seed), any = planned(t, seed, -1), d = any.pick.side && struck(t, any.aim).pots.find(q => q.id === 8);
+    assert(d, `seed ${seed}: with no call her curve drops the 8`);
+    const call = (d.pocket + 1) % 6, r = planned(t, seed, call), rec = r.pick.side ? struck(t, r.aim) : null;
+    assert(!rec || !rec.pots.some(q => q.id === 8 && q.pocket !== call), `seed ${seed}: called ${call}, the 8 drops in no other pocket`);
+    if (rec) assert.notStrictEqual(judge({ ...t.s, call }, rec).note, 'Lost the rack: the 8 went in a pocket that was not called.', `seed ${seed}: no rack lost to the call`);
+  }
+  { // the harder retry (bent: short of a cushion, again at the House Cue's top speed): on seed 25 it gives the curve she plays
+    const { HOUSE } = await import('./aim.ts'), t = hookTable(25, 1), rnd = rng(250), tier = { ...styled({ ...aiParams(3.9, rnd), think: Infinity }, 'spin', 2), ...juno.dial }, r = aiShot(t.B.map(b => ({ ...b })), t.ids, STRIPED, SOLIDS, tier, rnd);
+    assert(r.pick.side && r.aim.speed === HOUSE.maxSpeed, `seed 250: the curve struck harder, ${r.aim.speed}`);
+    assert(!judge(t.s, struck(t, r.aim)).foul, 'seed 250: and it is legal as planned');
+  }
+  const ves = stage('penthouse-10'), coil = rackAt(ves, 0, pick(noPicks(), 0, 'club-10')), t = hookTable(1, 1); // Vesper's Coil rack: Juno's dial at her rating
+  assert.strictEqual(hookPlay(t, ves.rating, coil.foe.style, coil.boss.dial, 10).m.kind, 'curve', 'Vesper on the Coil curves too');
+  ok('Juno\'s curve: from a one-ball hook she hits her ball more often curving than kicking; behind two she tries none');
+}
