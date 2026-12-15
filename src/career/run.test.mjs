@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { hooked, newGame } from '../rules/rules.ts';
-import { bank, bonus, burnt, crossed, end, golden, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
+import { bank, bonus, burnt, crossed, end, golden, lay, layoutAt, loanAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -177,6 +177,28 @@ test('a drill counts the makes its verdicts give over its set shots: 3 of 5 pass
   const play = makes => makes.reduce((r, m) => step(DRILL, r, { pots: [], off: [], made: m }, one), start(DRILL, 1));
   assert.deepStrictEqual([2, 3, 4, 5].map(n => { const r = play([0, 1, 2, 3, 4].map(i => i < n)); return [r.done, r.score, runStars(DRILL, r)]; }),
     [['fail', 2, 0], ['pass', 3, 1], ['pass', 4, 3], ['pass', 5, 7]]);
+});
+
+// Second Look and Wall of Cues: the Hindsight takes a miss back, once a set shot (#331). Its pure seam: the shot up, the
+// score and the cue of each shot are the run's alone, whichever screen hosts it.
+const LOOK = { ...DRILL, cue: 'hindsight' }, WALL = { ...DRILL, cue: undefined, cues: ['banker', 'ram', 'coil', 'plumb', 'hindsight'] };
+test('the Hindsight in a drill: a miss is taken back once a set shot, then the miss stands and the next shot is up', () => {
+  const miss = { pots: [], off: [], made: false }, make = { ...miss, made: true };
+  const a = step(LOOK, start(LOOK, 1), miss, one);
+  assert.deepStrictEqual([a.back, a.shots, a.score, layoutAt(LOOK, a), a.done], [true, 0, 0, 0, null], 'taken back: no shot counted, the same set shot again');
+  const b = step(LOOK, a, miss, one), c = step(LOOK, a, make, one);
+  assert.deepStrictEqual([b.back, b.shots, b.score, layoutAt(LOOK, b)], [undefined, 1, 0, 1], 'missed again: it stands, the next set shot is up, its own take-back fresh');
+  assert.deepStrictEqual([c.back, c.shots, c.score], [undefined, 1, 1], 'made on the take-back: it counts');
+  assert.deepStrictEqual(step(LOOK, start(LOOK, 1), make, one), { ...start(LOOK, 1), score: 1, shots: 1 }, 'a make is never taken back');
+  const all = [0, 1, 2, 3, 4].reduce(r => step(LOOK, step(LOOK, r, miss, one), make, one), start(LOOK, 1));
+  assert.deepStrictEqual([all.done, all.score, runStars(LOOK, all)], ['pass', 5, 7], 'five misses, each taken back and made: 5 of 5');
+  assert.strictEqual(step(DRILL, start(DRILL, 1), miss, one).shots, 1, 'on another cue a miss stands');
+});
+test('Wall of Cues: each set shot plays its own cue on loan, the Hindsight\'s alone taking a miss back', () => {
+  assert.deepStrictEqual([0, 1, 2, 3, 4].map(k => loanAt(WALL, k)), WALL.cues, 'one cue a shot, in order');
+  assert.deepStrictEqual([loanAt(DRILL, 3), loanAt(THREE, 0)], ['banker', undefined], 'a drill\'s one loan on every shot; none for a stage with no loan');
+  const miss = { pots: [], off: [], made: false }, at4 = { ...start(WALL, 1), shots: 4, score: 2 };
+  assert.deepStrictEqual([step(WALL, start(WALL, 1), miss, one).shots, step(WALL, at4, miss, one).back], [1, true], 'the Banker\'s miss stands; the Hindsight\'s is taken back');
 });
 
 test('Three-Ball\'s rack: three balls tight at the foot spot, the apex on it, none frozen into another', () => {

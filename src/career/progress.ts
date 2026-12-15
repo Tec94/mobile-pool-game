@@ -13,7 +13,7 @@ import { potKind, type Rec } from '../rules/rules.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
-import { end, type RunPlay, runStars, start } from './run.ts';
+import { end, loanAt, type RunPlay, runStars, start } from './run.ts';
 import { type Memo, plain, won } from './sheet.ts';
 import type { Wits } from './boss.ts'; // type only: boss.ts imports theirsLeft from here
 import type { MatchPlay, Stage, StageDef } from './stages.ts';
@@ -61,9 +61,9 @@ export const sheetOf = (st: { race?: number; play: StageDef['play'] }, spot = 0)
   const b = p?.boss;
   return p?.spots?.[spot] ?? p?.sheet ?? { ...plain(st.race ?? 1), ...(b?.bent && { bent: b.bent }), ...(b?.clock && { clock: b.clock }) };
 };
-// The cue on loan a stage plays (SPEC E1, open call 16): its sheet's for the player's side, or a run's (a drill's).
-// undefined = the player's own. A loan lives in the try alone: it is never written to the player's cues.
-export const loanOf = (st: { play: StageDef['play'] }): CueId | undefined => (st.play.kind === 'match' ? st.play.sheet?.sides[0].cue : st.play.cue);
+// The cue on loan a stage plays (SPEC E1, open call 16): its sheet's for the player's side, or a run's (a drill's; Wall of
+// Cues: set shot k's, run.ts loanAt). undefined = the player's own. A loan lives in the try alone: it is never written to the player's cues.
+export const loanOf = (st: { play: StageDef['play'] }, k = 0): CueId | undefined => (st.play.kind === 'match' ? st.play.sheet?.sides[0].cue : loanAt(st.play, k));
 // The cue whose pay bonus and play pieces a try earns (GameScreen.tsx settle, useCareerMatch.ts finish): the cue played,
 // but none for a cue on loan (open call 16), so the loan earns nothing and the player's own cue is left as it was.
 // st = the Career stage played, if any.

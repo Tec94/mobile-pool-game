@@ -147,14 +147,14 @@ function TableArt({ w, cue, balls, ring, call = -1, pockets = false, ringed = []
 // A cue on loan (prototype shot 27): the whole cue on a dark slot, and under it a bar with its name and trick, tonight
 // only. w = its width in points. row = one row, a short cue beside the bar in smaller type (landscape: the slot takes the
 // height of one line, so the key stays in the panel at 852x393); a narrower phone fits or cuts the name and trick, never
-// tonight only.
-export function LoanSlot({ id, w, row = false }: { id: CueId; w: number; row?: boolean }) {
-  const cue = CUES[id], art = row ? Math.round(0.22 * w) : w - 16;
+// tonight only. ids = a cue for each set shot (Wall of Cues, run.ts cues): the cues side by side, the bar their count.
+export function LoanSlot({ id, ids = [id], w, row = false }: { id: CueId; ids?: CueId[]; w: number; row?: boolean }) {
+  const cue = CUES[id], n = ids.length, span = row ? Math.round((n > 1 ? 0.4 : 0.22) * w) : w - 16, art = Math.floor((span - 4 * (n - 1)) / n);
   return (
-    <View style={[styles.loan, row && styles.loanRow]} accessible accessibilityRole="text" accessibilityLabel={`On loan, tonight only: the ${cue.name}. ${cue.trick}: ${cue.does}`}>
-      <View style={[styles.loanArt, row && { height: 22, width: art + 12 }]}><CueArt id={id} w={art} h={row ? 12 : 18} whole /></View>
+    <View style={[styles.loan, row && styles.loanRow]} accessible accessibilityRole="text" accessibilityLabel={n > 1 ? `On loan, tonight only, one shot each: the ${ids.map(i => CUES[i].name).join(', the ')}.` : `On loan, tonight only: the ${cue.name}. ${cue.trick}: ${cue.does}`}>
+      <View style={[styles.loanArt, { flexDirection: 'row', gap: 4 }, row && { height: 22, width: span + 12 }]}>{ids.map(i => <CueArt key={i} id={i} w={art} h={row ? 12 : 18} whole />)}</View>
       <View style={[styles.loanBar, row && { flex: 1, height: 22 }]}>
-        <Txt numberOfLines={1} adjustsFontSizeToFit={row} minimumFontScale={0.7} style={[styles.loanText, row && styles.loanTextRow, { flexShrink: 1 }]}>{`${cue.name} · ${cue.trick}`}</Txt>
+        <Txt numberOfLines={1} adjustsFontSizeToFit={row} minimumFontScale={0.7} style={[styles.loanText, row && styles.loanTextRow, { flexShrink: 1 }]}>{n > 1 ? `${n} boss cues · one shot each` : `${cue.name} · ${cue.trick}`}</Txt>
         <Txt numberOfLines={1} style={[styles.loanText, row && styles.loanTextRow, { flexShrink: 0 }]}>Tonight only</Txt>
       </View>
     </View>

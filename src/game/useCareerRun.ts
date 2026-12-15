@@ -8,9 +8,13 @@
 // saved it when the stage opens again (App.tsx playStage, progress.ts leftTry), and a new try racks a new seed.
 // A stage of set shots (Gates, a drill: run.ts layouts) lays its next set shot once a shot rests, the same every try; a
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
-// lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
+// lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball; a drill's miss on the
+// Hindsight is laid again once (run.ts step back), its guide off (blind).
+// A cue on loan is the screen's for its life (GameScreen.tsx Game): cue = the one this screen plays, set shot k's (run.ts
+// loanAt). Wall of Cues' next set shot on another cue goes on in a screen mounted again (c.recue), with the try carried
+// over (Carry: its seed, the run and the line said), as is Again's first shot. Nothing of a loan is saved.
 import { useEffect, useRef, useState } from 'react';
-import { bank, bonus, burnt, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
+import { bank, bonus, burnt, end, fewer, golden, greys, lay, layoutAt, loanAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -22,23 +26,25 @@ import type { CareerMatch } from './useCareerMatch';
 
 const ball = (x: number, y: number): Ball => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+export interface Carry { seed: number; run: Run; say: string }
 export function useCareerRun(c: CareerMatch | undefined) {
   const play = c?.stage.play.kind === 'run' ? c.stage.play : undefined, sets = play && 'layouts' in play.table ? play.table.layouts : null;
   // The marks on the cloth: the run's, and the gate of the set shot up.
   const marksAt = (r: Run): Mark[] => { const g = sets && SET_SHOTS[sets[layoutAt(play!, r)]]?.gate; return g ? [...r.marks, { t: 'gate', a: g[0], b: g[1] }] : r.marks; };
-  const kept = c?.live?.table as { seed?: number; shots?: number } | undefined; // this stage's try saved before its first shot
-  const [seed, setSeed] = useState(() => (typeof kept?.seed === 'number' && !kept.shots ? kept.seed : newSeed())), [rolling, setRolling] = useState(false); // rolling = a shot is in play: no Result key
-  const [now, setNow] = useState(() => play && start(play, seed)), cur = useRef(now!); // cur: the run as of the last shot, for the table screen's shut() before React renders
-  const [say, setSay] = useState(''), [over, setOver] = useState<{ run: Run; bits: number; paid: ReturnType<CareerMatch['done']>; xp0: number } | null>(null);
+  const kept = c?.live?.table as { seed?: number; shots?: number } | undefined, carried = useRef(c?.carry?.()).current; // this stage's try saved before its first shot; a try carried to this screen
+  const [seed, setSeed] = useState(() => carried?.seed ?? (typeof kept?.seed === 'number' && !kept.shots ? kept.seed : newSeed())), [rolling, setRolling] = useState(false); // rolling = a shot is in play: no Result key
+  const [now, setNow] = useState(() => play && (carried?.run ?? start(play, seed))), cur = useRef(now!); // cur: the run as of the last shot, for the table screen's shot() before React renders
+  const cue = useRef(play && loanAt(play, sets ? layoutAt(play, now!) : 0)).current; // the cue on loan this screen plays
+  const [say, setSay] = useState(carried?.say ?? ''), [over, setOver] = useState<{ run: Run; bits: number; paid: ReturnType<CareerMatch['done']>; xp0: number } | null>(null);
   const loop = useRef({ marks: now ? marksAt(now) : [], step: (_: Rec) => {} }); // what the frame loop reads (useGameLoop.ts run)
-  useEffect(() => { const l = stash().career.live; if (play && (!l || l.id === c!.stage.id)) c!.save({ score: [0, 0], table: { seed, shots: 0 } }); }, [seed]);
+  useEffect(() => { const l = stash().career.live; if (play && !cur.current.shots && (!l || l.id === c!.stage.id)) c!.save({ score: [0, 0], table: { seed, shots: 0 } }); }, [seed]); // a try carried after a shot keeps its last strike's save
   if (!c || !play || !now) return undefined;
   const st = c.stage;
 
   // The try's table: its balls laid by the seed (numbered from 1), the cue ball in hand anywhere for the first shot; a
   // racked stage's in a tight rack, the cue ball in hand behind the head string for the break; set shot k's as a lesson
   // lays it, its pocket marked and a bank's cushions lit.
-  const table = (s = seed, k = 0): Table => {
+  const table = (s = seed, k = sets ? layoutAt(play, cur.current) : 0): Table => {
     const set = sets && SET_SHOTS[sets[k]];
     if (set) {
       const { B, ids } = lessonTable(set), rules: State = { ...newGame(8, 0, false), phase: 'play', hand: false, balls: ids.slice(1), call: set.goal.pocket ?? -1, lit: litCushions(set) ?? [] };
@@ -70,7 +76,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
     const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
     setRolling(false);
     if (r === was) return; // over already (the Result key while it rolled): finished once, by end()
-    if (v) setSay(play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : v.say);
+    const line = !v ? '' : play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : r.back ? `${v.say} Taken back: again, guide off.` : v.say;
+    if (v) setSay(line);
     else {
       if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball, Six for Six: a ball off the table is spotted again (run.ts step: a foul)
       for (const id of out) t.B[t.ids.indexOf(id)].on = false; // Fuse Balls: a fuse out takes its ball off the table
@@ -100,8 +107,11 @@ export function useCareerRun(c: CareerMatch | undefined) {
     }
     show(r);
     if (r.done) finish(r); else keep(r);
+    if (!r.done && sets && moveOn(r, line)) return;
     return r.done ? undefined : sets ? table(seed, layoutAt(play, r)) : rackOver ? table(seed) : undefined; // shortcut: the next set shot goes on as the last one rests; add a beat if QA finds it abrupt
   };
+  // The set shot up on another cue than this screen's (Wall of Cues): it goes on in a screen mounted again, the try carried.
+  const moveOn = (r: Run, said: string, s = seed) => { const ok = !!c.recue && loanAt(play, layoutAt(play, r)) !== cue; if (ok) c.recue!({ seed: s, run: r, say: said }); return ok; };
   // What the HUD shows (StageHud.tsx): Hot Felt's doubled next pot, Bank the Run's run, the plate's line under the name,
   // the score's word, the lives (none: no chip), and the shots chip: the shots played, or for a count and set shots the
   // shots left, for One Shot the tables to solve, for The Ghost the racks to play.
@@ -113,7 +123,9 @@ export function useCareerRun(c: CareerMatch | undefined) {
     shots: count ? [Math.max(0, first - now.score), 'left'] as const : play.rule === 'runup' ? [play.table.shots! - now.shots, 'left'] as const : play.rule === 'high' ? [now.streak, 'run now'] as const : one ? [n - now.score, n - now.score === 1 ? 'table' : 'tables'] as const : sets ? [n - layoutAt(play, now), 'left'] as const : racks ? [racks, racks === 1 ? 'rack' : 'racks'] as const : [now.shots, now.shots === 1 ? 'shot' : 'shots'] as const,
   };
   return {
-    play, st, run: now, say, over, loop, table, shot, hud,
+    play, st, run: now, say, over, loop, table, shot, hud, cue,
+    // The shot up is a take-back's (run.ts back): the Hindsight's price, its guide off.
+    blind: () => !!cur.current.back,
     // A strike: the try's seed, its shots with this one, and the score and lives before it are saved.
     strike: () => { setRolling(true); keep(cur.current, cur.current.shots + 1); },
     done: () => !!cur.current.done,
@@ -122,7 +134,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
     // Bank the Run's Bank key, between shots with a run: the run goes into the score, saved at once, so no miss and no
     // relaunch can take it (a try left keeps the score its last save holds: progress.ts leftTry).
     bank: rolling || now.done || !now.streak ? undefined : () => { const r = bank(cur.current); show(r); setSay(`Banked: +${r.score - now.score}`); keep(r); },
-    // Again: a new try at once, on a new seed. Gives its table.
-    again: () => { const s = newSeed(); setSeed(s); setRolling(false); show(start(play, s)); setSay(''); setOver(null); return table(s); },
+    // Again: a new try at once, on a new seed. Gives its table, or none when its first shot is on another cue (moveOn).
+    again: () => { const s = newSeed(), r = start(play, s); if (sets && moveOn(r, '', s)) return undefined; setSeed(s); setRolling(false); show(r); setSay(''); setOver(null); return table(s); },
   };
 }
