@@ -17,7 +17,7 @@ jobs:
   # The calibration tier (*.calib.mjs) takes about an hour of one core: three runners take a third of its files each.
   calib:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45  # shard 2 (dez) ran 17 to 27 min on 2026-12-15
     strategy: { fail-fast: false, matrix: { shard: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@v4
