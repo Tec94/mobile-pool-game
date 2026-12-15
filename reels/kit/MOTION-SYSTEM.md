@@ -393,7 +393,7 @@ Real game sounds first. App samples are the repo's own `assets/sfx/*.wav` (KVV_A
 
 | Rule | Value |
 |---|---|
-| Voice | Jack's ElevenLabs clone. AI label on (also needed for the sound logo). Trick-shot has no VO. |
+| Voice | Jack's ElevenLabs clone. No AI label when posting (Jack 2026-12-15). Trick-shot has no VO. |
 | Takes | Trimmed on the waveform, not on transcript times: in and out points where the 10 ms RMS is 40 dB under the take's peak, 5 ms fades. First and last sample < -40 dB re peak. Word spans = union of the JSON and Scribe spans, trimmed to the 10 ms frames within 40 dB of the take's loudest frame. |
 | Level | `vo_level: staged` (one common gain; peak of the loudest line 0.7). A line's `gain_db` trims it alone, to narrow the spread between lines (Pilot 1 d6: the hook line sat 4.3 dB under the verdict). The voice's 7-16 kHz band is first held to 4 dB under its RMS in the 5 ms frames where that band holds over half the energy (`DEESS_DB` -4, `DEESS_SHARE` 0.5: a de-esser for a hot /s/ only; hiss under a vowel and quieter sibilants keep their band), its peaks are then limited to 12 dB over its RMS (`VO_CREST_DB`, one pass of the 1 ms lookahead limiter; real takes peak 17-20 dB over their body, and the master then limited them 7 dB, QA 33), then the loudest line is set back to 0.7. |
 | Duck | `span_duck`: the bed is held at -26 dB across each line's speech span, 80 ms ramps outside it, `span_pad` 0.05 s, `span_bridge` 0.5 s. `dips` for a lift under a soft word. |
