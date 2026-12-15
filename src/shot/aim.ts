@@ -82,6 +82,7 @@ export function nearest(B: Ball[], keep = 0) {
 //  'banker': on a bank (see BANK) the object ball's line runs to the cushion and BANK off it, or to the next thing it meets.
 //  'vernier': on a kick the cue ball's line runs on off 2 cushions to the ball, and stops at a third. No stub.
 // roll = how far the first ball hit would run on bare cloth with the speed the hit gives it, m (the Optic's ring).
+// base = the points of path up to the first thing the cue ball meets (a ball, or a cushion on a kick): the line always drawn.
 export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, stick?: Cue, real = false, scale = 1, trick = '') {
   const L = guideLen(aim) * scale, day = trick === 'daybreak', far = !day && (real || aim >= LONG);
   const g = day ? predict(B, shot, Infinity, stick, undefined, budget, false, 1) : trick === 'banker' ? predict(B, shot, 2 * BANK, stick, undefined, budget, false, 2)
@@ -95,11 +96,11 @@ export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, st
   // A kick: the cue ball meets a cushion first. Below LONG the line stops there, so the ring goes there too and no
   // object ball path hangs loose beyond it.
   const q = g.cue[k - 1], h = g.hit, kick = g.split >= 0 && !!h && Math.hypot(q[0] - h.x, q[1] - h.y) > 1e-6;
-  if (kick && !far) return { path: g.cue.slice(0, k), ob: [], ghost: [q[0], q[1]], lands: g.lands, lost: false, first: -1, stub: [] as number[][], dead: false, roll: 0 };
+  if (kick && !far) return { path: g.cue.slice(0, k), ob: [], ghost: [q[0], q[1]], lands: g.lands, lost: false, first: -1, stub: [] as number[][], dead: false, roll: 0, base: k };
   const roll = h ? rollOut(g.ov[0], g.ov[1]) : 0, dead = !!stick?.dead && !!h && !h.air && h.cut! <= STRAIGHT;
   if (trick === 'vernier') { // the whole line to the ball, or to the last point worked out (a third cushion, the budget, where it stops)
     const path = h && !kick ? g.cue.slice(0, k) : [...g.cue.slice(0, h ? g.at : g.cue.length), ...(h ? [[h.x, h.y, 0]] : [])];
-    return { path, ob: clip(g.ob, L), ghost: h && [h.x, h.y], lands: g.lands, lost: g.scratch && g.split < 0, first: h ? h.b! : -1, stub: [] as number[][], dead, roll };
+    return { path, ob: clip(g.ob, L), ghost: h && [h.x, h.y], lands: g.lands, lost: g.scratch && g.split < 0, first: h ? h.b! : -1, stub: [] as number[][], dead, roll, base: k };
   }
   const m = g.met[0], to = m ? g.ob.slice(0, m[0] + 1) : g.ob, reach = to.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - to[i][0], p[1] - to[i][1]), 0);
   const bank = trick === 'banker' && !!m && m[1] === 1 && m[2] >= BEND && reach <= BANK && offJaws(to[to.length - 1][0], to[to.length - 1][1]);
@@ -124,7 +125,7 @@ export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, st
     const ahead = (O.x - h.x) * ux + (O.y - h.y) * uy > 0; // the ball lies ahead of the line: a kick whose line was cut at a near miss gets no stub, not a wrong one
     if (n > 0 && Math.abs(s) > FULL && t > 0 && ahead && !h.air && !g.lands.length) stub = [[h.x, h.y], [h.x + t * ex, h.y + t * ey]];
   }
-  return { path, ob, ghost: h && [h.x, h.y], lands: g.lands, lost: g.scratch && g.split < 0, first: h ? h.b! : -1, stub, dead, roll };
+  return { path, ob, ghost: h && [h.x, h.y], lands: g.lands, lost: g.scratch && g.split < 0, first: h ? h.b! : -1, stub, dead, roll, base: k };
 }
 // The first len metres of a path: the guide the Coil shows with its cue raised.
 export function shorten(path: number[][], len: number) {
