@@ -131,7 +131,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
       <Slab paint={DONE} lip={4} radius={4} face={styles.gate} accessible accessibilityRole="text" accessibilityLabel={`${total(k)} of ${ALL} stars`}>
         <Star size={13} /><Txt style={styles.gateText}>{`${total(k)} / ${ALL}`}</Txt>
       </Slab>
-      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>Every stage is passed. More chapters coming soon: replay any on the Map for the stars you missed.</Txt>
+      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>Every stage is passed. More chapters coming soon. Replay any on the Map for the stars you missed.</Txt>
     </Mid>
     <View style={styles.foot}><View style={{ flex: 1 }} />{key}</View>
   </>;
