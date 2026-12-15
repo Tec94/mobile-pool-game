@@ -44,7 +44,7 @@ import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
 import { StarLines } from '../ui/CareerMarks';
 import { earner, loanOf, theirsLeft } from '../career/progress';
-import { breakOf, capPull, capped, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
+import { breakOf, capPull, capped, guideCap, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
 import { hers, noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
 import { type MatchPlay, stage as stageOf } from '../career/stages';
 import { fromOf } from '../career/from';
@@ -141,7 +141,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const now = useRef(tour); now.current = tour;
   // Vesper's rack k: its line (racks.ts rackNote: the picked cue and its boss's rule, or the Heirloom's), once it has no pick
   // card (picked, or the Heirloom's). The banner says it as the rack is laid, and it stands while the banner says nothing else.
-  const lineOf = (k: number) => (career?.stage.play.kind === 'match' && career.stage.play.picks && !tour!.racks!.offer(k, picks.current).length ? rackNote(k, picks.current) : '');
+  const lineOf = (k: number) => (career?.stage.play.kind === 'match' && career.stage.play.picks && !tour!.racks!.offer(k, picks.current).length ? rackNote(k, picks.current) : tour?.sheet?.limit?.guide !== undefined ? career!.stage.line : ''); // or a guide limit's (Lights Low): the stage's line stands on the banner
   const sr = useCareerRun(career); // a Career run stage (solo, arcade): its own table, step, HUD and result
   // saved0 = the match's saved table, picked up; snap0 = it, or a Career match's set start (career/from.ts), loaded the same way.
   const vs = ai >= 0 || !!tour, rival = ai === RIVAL, saved0 = tour && fits(tour.live?.table, tour.game) ? tour.live.table : undefined, snap0 = saved0 ?? fromOf(tour?.sheet);
@@ -276,7 +276,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const ended = useRef((r: LessonRec) => {});
   const { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, ringX, ringY, ringR, ringO, ringW } = useGameLoop({
     table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended,
-    redraw, bot, shut, shotOf, struck, foe, mustCall, dark: p => dark(p, powerOf(p)), tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), fast, coil: () => !!now.current?.boss?.dial?.curve,
+    redraw, bot, shut, shotOf, struck, foe, mustCall, dark: p => dark(p, powerOf(p)), tr, stay, rule: (s, r, push) => { const { sheet, boss: b } = now.current ?? {}; if (b?.dial?.dead) stopped.current = stopAfter(stopped.current, s, !!(r as Rec & { stop?: boolean }).stop); if (!sheet) return tr.rule(s, r, push); const x = ruled(sheet, memo.current, s, r, push, tr.rule); memo.current = x.memo; return x.s; }, own, lv, S, L, vs: mineOn, me: net ? seat : mineOn ? 0 : -1, lines, pen, optic, free, hind, run: sr?.loop, pockets: ruleSheet && (() => lastMarks(now.current?.sheet, memo.current, table.current.rules, career?.stage.play.kind === 'match' && career.stage.play.star2 === 'last')), cut: () => guideCap(ruleSheet, table.current.rules), fast, coil: () => !!now.current?.boss?.dial?.curve,
   });
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
   const ready = () => { paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); };

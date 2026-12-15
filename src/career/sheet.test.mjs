@@ -8,8 +8,10 @@ import { snapshot } from '../tournament/fixtures.mjs';
 import { fits } from '../tournament/snap.ts';
 import { picked, sheetOf } from './progress.ts';
 import { overdrive } from '../progress/tricks.ts';
-import { bankOf, breakOf, capPull, capped, fresh, lastMarks, matchEnd, memoOf, plain, ruled, won } from './sheet.ts';
+import { bankOf, breakOf, capPull, capped, cutGuide, fresh, guideCap, lastMarks, matchEnd, memoOf, plain, ruled, won } from './sheet.ts';
 import { stage } from './stages.ts';
+import { CUE, P } from '../physics/engine.ts';
+import { aimGuide } from '../shot/aim.ts';
 
 const odds = { sides: [{ race: 1 }, { race: 2 }], breaks: 'alternate' }; // the player needs one rack, the opponent two
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -200,4 +202,32 @@ test('limit.power: the player\'s pull past the limit is held at it after the bre
   }
   assert.strictEqual(+capPull(soft, play(0), ram(true)).toFixed(3), 0.417, 'the Ram reaches half power at 0.417 of the pull, not 0.5');
   assert.deepStrictEqual([capPull(soft, play(0, 'break'), p => p), capPull(soft, play(1), p => p), capPull(plain(1), play(0), p => p)], [undefined, undefined, undefined], 'no limit now: no mark');
+});
+
+// limit.guide (Lights Low, #331): the guide past the first thing the cue ball meets is cut to the stage's length, for
+// every cue and trick. len = a line's length; at = its points' lengths from the cue ball.
+const len = p => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }), sh = (ang, speed = 2) => ({ ang, speed, a: 0, b: 0 });
+test('limit.guide: the player\'s guide only, on every shot of theirs; the opponent and a sheet with no limit are free (Lights Low)', () => {
+  const low = sheetOf(stage('floor-3')), play = (turn, phase = 'play') => ({ ...newGame(8), turn, phase });
+  assert.deepStrictEqual([guideCap(low, play(0)), guideCap(low, play(0, 'break')), guideCap(low, play(1)), guideCap(plain(1), play(0)), guideCap(undefined, play(0))], [0.1, 0.1, undefined, undefined, undefined]);
+});
+
+test('limit.guide: a guide is cut to the length past the first contact, however long its Aim, cue or trick drew it', () => {
+  const B = [mk(0.5, P.W / 2), mk(1, P.W / 2 + 0.02)], L = 0.1, cut = g => cutGuide(g, L), past = g => len(g.path.slice(g.base - 1));
+  for (const [name, g] of [['Aim 10 (the line past the hit, the stub from 7 Aim)', aimGuide(B, sh(0), 10)], ['the Surveyor\'s real path (Giant Pencil)', aimGuide(B, sh(0), 10, undefined, undefined, true, 0.85)],
+    ['the Daybreak, the object ball\'s line to what it meets', aimGuide(B, sh(0), 10, 12000, CUE, false, 1, 'daybreak')]]) {
+    const c = cut(g);
+    assert.ok(len(g.ob) > L && len(c.ob) <= L + 1e-9 && past(c) <= L + 1e-9 && len(c.stub) <= L + 1e-9, `${name}: ${len(g.ob).toFixed(2)} m of object ball line cut to ${len(c.ob).toFixed(2)}`);
+    assert.deepStrictEqual([c.path.slice(0, g.base), c.ghost, c.first], [g.path.slice(0, g.base), g.ghost, g.first], `${name}: the line to the ghost ball and the ghost stay`);
+  }
+  const short = aimGuide(B, sh(0), 1), same = cut(short);
+  assert.deepStrictEqual([same.ob, same.path], [short.ob, short.path], 'a guide inside the length (Aim 1: 10 cm) is drawn as it was');
+});
+
+test('limit.guide: the Vernier\'s kick line, which runs off two cushions to the ball, stops 10 cm past the first cushion, and shows no ghost ball', () => {
+  const v = aimGuide([mk(0.4, 0.4), mk(1.4, 0.4)], sh(Math.atan2(-0.3725, 0.5)), 7, 3200, CUE, false, 1, 'vernier'), c = cutGuide(v, 0.1);
+  assert.ok(v.first === 1 && len(v.path.slice(v.base - 1)) > 0.5, 'uncut, the Vernier reaches the ball past the cushion');
+  assert.ok(Math.abs(len(c.path) - len(v.path.slice(0, v.base)) - 0.1) < 1e-9, `cut: to the cushion and 10 cm on (${len(c.path).toFixed(3)} m)`);
+  assert.deepStrictEqual([c.ghost, c.first, c.ob, c.stub], [undefined, -1, [], []], 'no ghost, ball or line beyond the cut');
 });
