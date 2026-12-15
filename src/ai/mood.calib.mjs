@@ -33,23 +33,19 @@ function rack1(level, def, seed, me) {
 }
 // The stage's opponent on N seeded racks with its mood off and on, against a player of style me: the win rates, and the
 // racks the mood moved in.
-function moodRates(id, N, me, defOf = st => st.play.foe.mood) {
-  const st = stage(id), def = defOf(st), t0 = Date.now();
+function moodRates(id, N, me) {
+  const st = stage(id), def = st.play.foe.mood, t0 = Date.now();
   const tally = on => { let won = 0, done = 0, woke = 0, moved = 0; for (let i = 0; i < N; i++) { const x = rack1(st.rating, on ? def : undefined, 9000 + i, me); won += +x.won; done += +x.done; woke += +x.woke; moved += +x.moved; } return { won, done, woke, moved, rate: won / done }; };
   const off = tally(false), on = tally(true), ci = x => 1.96 * Math.sqrt(x.rate * (1 - x.rate) / x.done);
   console.log(`# ${st.play.foe.name} (rating ${st.rating}, ${JSON.stringify(def)}) vs a fixed ${me ?? 'plain'} player at ${st.rating}, ${N} racks each, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   console.log(`# mood off: ${(100 * off.rate).toFixed(1)}% ±${(100 * ci(off)).toFixed(1)} (${off.won}/${off.done})   mood on: ${(100 * on.rate).toFixed(1)}% ±${(100 * ci(on)).toFixed(1)} (${on.won}/${on.done}), moved in ${(100 * on.moved / N).toFixed(0)}% of racks`);
-  return { off, on, def };
+  return { off, on };
 }
 
 { // Sal coasts, then wakes: on the same seeded racks, his win rate with the mood stays within 6 points of his win rate
   // without it, the plain tier at his listed rating (about 50% against a player of the same rating). The sizes were fit on
   // 1500 racks each: off 50.1%; -0.3/+0.5 50.1%, -0.3/+0.3 47.9%, -0.4/+0.4 48.3%. About 80 s.
-  const st = stage('garage-5'), def = st.play.foe.mood, N = 400, t0 = Date.now();
-  const tally = on => { let won = 0, done = 0, woke = 0; for (let i = 0; i < N; i++) { const x = rack1(st.rating, on ? def : undefined, 9000 + i); won += +x.won; done += +x.done; woke += +x.woke; } return { won, done, woke, rate: won / done }; };
-  const off = tally(false), on = tally(true), ci = x => 1.96 * Math.sqrt(x.rate * (1 - x.rate) / x.done);
-  console.log(`# Sal (rating ${st.rating}, coaster lead ${def.lead}, under ${def.under}, over ${def.over}) vs a fixed player at ${st.rating}, ${N} racks each, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  console.log(`# mood off: ${(100 * off.rate).toFixed(1)}% ±${(100 * ci(off)).toFixed(1)} (${off.won}/${off.done})   mood on: ${(100 * on.rate).toFixed(1)}% ±${(100 * ci(on)).toFixed(1)} (${on.won}/${on.done}), awake in ${(100 * on.woke / N).toFixed(0)}% of racks`);
+  const N = 400, { off, on } = moodRates('garage-5', N);
   assert(on.woke > 0.1 * N && on.woke < 0.9 * N, `the lead wakes him in some racks and not in others (${on.woke} of ${N})`);
   assert(Math.abs(on.rate - off.rate) < 0.06, `with the mood his win rate stays near his rating's: on ${on.rate.toFixed(3)}, off ${off.rate.toFixed(3)}`);
   ok('Sal\'s win rate with his mood stays near his listed rating');

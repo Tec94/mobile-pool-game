@@ -122,7 +122,8 @@ if (process.argv.includes('--stages')) {
     const s = { ...s0, stick: stickOf(s0.id) }, w = window(s, s.ref.ang);
     if (!w) throw new Error(`${s.id}: no aim makes it`);
     let best = { power: s.ref.power, ...w };
-    for (let p = s.over ? 1.02 : 0.3; p <= (s.over ? 1.2 : 1) + 0.001; p += s.over ? 0.03 : 0.05) { const c = { ...s, ref: { ...s.ref, power: +p.toFixed(2) } }, v = window(c, s.ref.ang); if (v && v.tol > best.tol) best = { power: c.ref.power, ...v }; }
+    const [lo, hi, by] = s.over ? [1.02, 1.2, 0.03] : [0.3, 1, 0.05];
+    for (let p = lo; p <= hi + 0.001; p += by) { const c = { ...s, ref: { ...s.ref, power: +p.toFixed(2) } }, v = window(c, s.ref.ang); if (v && v.tol > best.tol) best = { power: c.ref.power, ...v }; }
     console.log(`${s.id}: ${s.stick.maxSpeed.toFixed(3)} m/s top; at power ${s.ref.power}: aim ${w.mid.toFixed(5)}, window ±${w.tol.toFixed(5)} rad (±${deg(w.tol)}°); widest at power ${best.power}: aim ${best.mid.toFixed(5)}, ±${best.tol.toFixed(5)} rad (±${deg(best.tol)}°)`);
   }
   process.exit(0);
