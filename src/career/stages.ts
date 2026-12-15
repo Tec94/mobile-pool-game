@@ -202,3 +202,5 @@ export function stage(id: string) {
 export type Stage = NonNullable<ReturnType<typeof stage>>;
 // The chapters the player can reach (#417): the Career ends at the first chapter not built; its stages are the dev list's.
 export const END = careerEnd(stage);
+// The Play hero's eyebrow: chapter c of the chapters built, never of every chapter the economy plans (#422).
+export const chapterOf = (c: number) => `Career · ${c + 1} of ${END}`;

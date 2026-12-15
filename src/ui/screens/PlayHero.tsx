@@ -7,7 +7,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { calm, meter } from '../../career/mood';
 import { chapterStars, heroOf, idOf, loanOf, payable, sheetOf } from '../../career/progress';
 import { foesOf } from '../../career/racks';
-import { END, stage } from '../../career/stages';
+import { chapterOf, END, stage } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
 import { careerOut, stash } from '../../progress';
 import { CAREER } from '../../progress/economy';
@@ -137,7 +137,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   </>;
   return (
     <Slab paint={DARK} style={{ flex: 1, minHeight: 0 }} face={[styles.hero, { gap: short ? 6 : 8 }]}>
-      {h.kind === 'done' ? head('Career · finished', `Chapters 1 to ${END}`) : head(`Career · ${c + 1} of ${CAREER.chapters.length}`, ch.name)}
+      {h.kind === 'done' ? head('Career · finished', `Chapters 1 to ${END}`) : head(chapterOf(c), ch.name)}
       {body}
     </Slab>
   );

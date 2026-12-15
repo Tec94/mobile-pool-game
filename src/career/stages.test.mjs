@@ -8,7 +8,7 @@ import { CAREER } from '../progress/economy.ts';
 import { calm, mood } from './mood.ts';
 import { idOf, place, sheetOf, stageOpen, stageResult, tried } from './progress.ts';
 import { CUES } from '../progress/cues.ts';
-import { stage, STAGES } from './stages.ts';
+import { chapterOf, stage, STAGES } from './stages.ts';
 import { TELLS, tellLine } from './tells.ts';
 import { SET_SHOTS } from '../scenarios/sets.ts';
 
@@ -337,4 +337,9 @@ test('Nerves and Hot Hand: Rhea rattles for the shots her line names, Viv sharpe
   const hooked = { balls: [7, 7], shot: false, again: false, hooked: true }, potted = { balls: [7, 6], shot: true, again: true, hooked: false };
   assert.ok(calm(r).off === 0 && mood(r, calm(r), hooked).off < 0, 'calm at her rating; hooked, under it');
   assert.ok(calm(v).off === 0 && mood(v, calm(v), potted).off > 0, 'cold at her rating; a pot, over it');
+});
+
+test('the Play hero counts chapters of the Career built, not of every chapter planned (#422)', () => {
+  assert.strictEqual(chapterOf(0), 'Career · 1 of 3', 'this build: chapters 1 to 3 (progress.test.mjs careerEnd)');
+  assert.strictEqual(chapterOf(2), 'Career · 3 of 3');
 });
