@@ -201,7 +201,7 @@ export const STAGES: StageDef[] = [
   // The Coaster again, waking sooner: Dov at two balls up (mood.ts coaster), sized on the AI bench (mood.calib.mjs).
   { id: 'floor-5', type: 'match', name: 'The Coaster', line: 'Dov coasts until you\'re two balls up. Then he wakes.', goals: FLOOR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dov', mood: { id: 'coaster', lead: 2, under: -0.3, over: 0.5 }, tell: 'coaster', say: 'Go two up, then expect his best.' }, star2: 'run5' } },
-  { id: 'floor-7', type: 'weight', name: 'Getting Weight', line: 'Odette, from the Penthouse, needs two. You need one; you break.', goals: WEIGHT,
+  { id: 'floor-7', type: 'weight', name: 'Getting Weight', line: 'Odette (Penthouse) needs two. You need one; you break.', goals: WEIGHT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Odette', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, spots: SPOTS } },
   // Fuse Balls (SPEC open call 7: built): six balls laid by the seed, each with a fuse in shots, three lives. A fuse out
   // or a foul costs a life; a miss does not, as the fuses are the pressure. Targets are first values: four of six pass.
@@ -217,7 +217,7 @@ export const STAGES: StageDef[] = [
       boss: { cue: 'hindsight', power: 'Her first miss a rack.', clock: { shot: 30, extensions: 1 }, dial: {}, off: -0.5, blind: 2, back: true } } },
   // Chapter 6 (#331). Its theme, star 2 of a match: a run of six (the ledger's best visit). Its formats are the earlier
   // chapters' at full size (SPEC open call 6). Targets are first values.
-  { id: 'penthouse-1', type: 'match', name: 'Nell', line: 'Plays for position. The cue ball is always where she wants it.', goals: PENT,
+  { id: 'penthouse-1', type: 'match', name: 'Nell', line: 'Her cue ball always ends where she wants it.', goals: PENT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Nell', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'run6' } },
   // The Ghost (bar-2) on two tight racks of nine; every ball of both is the top star.
   { id: 'penthouse-2', type: 'solo', name: 'The Ghost', line: 'Break. Ball in hand. Run the nine. A miss ends it. Two racks.', goals: ['12 balls', '15 balls', '18 balls'],
