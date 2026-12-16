@@ -129,3 +129,10 @@ def test_hook_end_is_read_from_the_audio_not_the_whisper_word_end(tmp_path):
     ws = json.load(open(tmp_path / 'words.json')); ws[4][2] += 0.35                # whisper runs "eight" on into the pause (next word at +0.4)
     json.dump(ws, open(tmp_path / 'words.json', 'w')); st = ST.Story(st.S, str(tmp_path), str(tmp_path))
     assert abs(ST.voiced_end(st, *st.words[0][-1][1:]) - (words_for(LINES)[4][2])) < 0.03
+
+
+def test_a_jump_past_the_clip_end_holds_its_last_frame(tmp_path):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=red:s=108x192:d=0.5:r=30', '-pix_fmt', 'yuv420p', str(tmp_path / 'c.mp4')], check=True)
+    st = make(tmp_path); d = st.scenes[1]; d['src'] = 'c.mp4'; d['rate'] = 1.0; d['in'] = 0.2
+    px = st.clip_frame(d, d['f1'] - 1)                                                   # 0.2 s + scene length is past the 0.5 s clip
+    assert px[960, 540, 0] > 200 and px[960, 540, 1] < 60

@@ -132,6 +132,11 @@ def q_rows(words, fits):
     return list(max(sense or two, key=lambda ab: (bool(re.search(r'[,;:]$', ab[0][-1])), even(ab), -len(ab[0]))))
 
 
+@functools.lru_cache(64)
+def clip_len(path):
+    return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True).stdout.strip() or 'inf')
+
+
 @functools.lru_cache(1)
 def scrim():
     y = np.arange(H, dtype=np.float32); m = (SCRIM['y0'] + SCRIM['y1']) / 2
@@ -198,8 +203,8 @@ class Story:
         k = f - d['f0']; rd = self._rd
         if not rd or rd[0] is not d or rd[1] != k:
             if rd: rd[2].kill()
-            r = float(d.get('rate', 1.0))
-            p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{float(d.get("in", 0)) + k * r / FPS:.3f}', '-i', self.path(d['src']), '-vf',
+            r = float(d.get('rate', 1.0)); ss = min(float(d.get('in', 0)) + k * r / FPS, clip_len(self.path(d['src'])) - 0.1)   # a jump past the end reads the last frames
+            p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{max(0.0, ss):.3f}', '-i', self.path(d['src']), '-vf',
                                   f'setpts=PTS/{r},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
             rd = self._rd = [d, k, p, None]
         b = rd[2].stdout.read(W * H * 3)
