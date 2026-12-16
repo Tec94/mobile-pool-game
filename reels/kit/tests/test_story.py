@@ -53,7 +53,7 @@ def test_time_expressions(tmp_path):
 def test_chunks_cap_words_and_break_at_lines_and_punctuation(tmp_path):
     st = make(tmp_path)
     caps = [' '.join(w) for _, _, w in st.caps]
-    assert caps[:4] == ['You are on', 'the eight.', 'Everyone is watching,', 'nobody breathes.']
+    assert caps[:4] == ['You are', 'on the eight.', 'Everyone is watching,', 'nobody breathes.']   # 2 + 3, no one-word tail
     assert not any('shot?' in c for c in caps)           # the question line is the closing card, not a caption
     assert all(len(w) <= 3 for _, _, w in st.caps)
 

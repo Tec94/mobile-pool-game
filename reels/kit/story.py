@@ -77,16 +77,23 @@ def estimate(lines):
 
 
 def chunks(words, stop_line=None):
-    """captions: up to CAP words / chars, never across a line, broken after punctuation; [(t0, t1, [words])]"""
+    """captions: never across a line, broken after punctuation, each phrase cut into the fewest even pieces of up to CAP
+    words / chars ("You're on the eight." reads "You're on / the eight.", not "You're on the / eight."); [(t0, t1, [words])]"""
     out = []
     for li, row in enumerate(words):
         if stop_line is not None and li >= stop_line: break
-        cur = []
+        ph, cur = [], []
         for w in row:
-            if cur and (len(cur) >= CAP['words'] or len(' '.join(x[0] for x in cur + [w])) > CAP['chars']): out.append(cur); cur = []
             cur.append(w)
-            if re.search(r'[.,!?;:—-]$', w[0]): out.append(cur); cur = []
-        if cur: out.append(cur)
+            if re.search(r'[.,!?;:\u2014-]$', w[0]): ph.append(cur); cur = []
+        if cur: ph.append(cur)
+        for p in ph:
+            k = -(-len(p) // CAP['words'])
+            while True:
+                q, r = divmod(len(p), k); n = [q + (j >= k - r) for j in range(k)]; cut = [p[sum(n[:i]):sum(n[:i + 1])] for i in range(k)]   # longer pieces last
+                if k >= len(p) or all(len(' '.join(x[0] for x in c)) <= CAP['chars'] for c in cut): break
+                k += 1
+            out += cut
     res = []
     for i, c in enumerate(out):
         nxt = out[i + 1][0][1] if i + 1 < len(out) else None
