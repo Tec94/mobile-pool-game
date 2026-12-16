@@ -23,7 +23,8 @@ CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|
 TX = re.compile(r'^l(\d+)(?:\.w(\d+)|\.(end))?([+-]\d*\.?\d+)?$')
 WPM_EST, LINE_GAP_EST = 165, 0.3
 CAP = dict(words=3, chars=22, size=92, cx=480, cy=1180, maxw=760, stroke=10)       # cx + maxw/2 stays left of the action column
-HUD = dict(x=64, y=300, label=34, num=112, gap=150)
+HUD = dict(x=64, y=300, label=40, num=112, gap=150, box=0.5)                     # box: alpha of the dark plate behind the counters
+SCRIM = dict(y0=1000, y1=1360, peak=0.45)                                         # dark band behind the captions, over every scene
 Q = dict(cy=860, size=86, maxw=920, dim=0.55)
 BED_UNDER_VO_DB, BED_GAP_LIFT_DB, GAP_S, FADE_S = -14.0, 5.0, 0.6, 0.12
 
@@ -100,6 +101,29 @@ def chunks(words, stop_line=None):
         t1 = nxt if nxt is not None and nxt - c[-1][2] < GAP_S else c[-1][2] + 0.25
         res.append((c[0][1], t1, [x[0] for x in c]))
     return res
+
+
+def q_rows(words, fits):
+    """question card rows: one if it fits, else two broken by sense (after a comma, before "or") when the short row is
+    at least 40% of the long one, else the most even two; greedy rows only if no two-row split fits"""
+    if fits(' '.join(words)): return [words]
+    two = [(words[:i], words[i:]) for i in range(1, len(words)) if fits(' '.join(words[:i])) and fits(' '.join(words[i:]))]
+    if not two:
+        rows, cur = [], []
+        for w in words:
+            if cur and not fits(' '.join(cur + [w])): rows.append(cur); cur = []
+            cur.append(w)
+        return rows + [cur]
+    even = lambda ab: min(len(' '.join(ab[0])), len(' '.join(ab[1]))) / max(len(' '.join(ab[0])), len(' '.join(ab[1])))
+    sense = [ab for ab in two if (re.search(r'[,;:]$', ab[0][-1]) or ab[1][0].lower() == 'or') and even(ab) >= 0.4]
+    return list(max(sense or two, key=lambda ab: (bool(re.search(r'[,;:]$', ab[0][-1])), even(ab), -len(ab[0]))))
+
+
+@functools.lru_cache(1)
+def scrim():
+    y = np.arange(H, dtype=np.float32); m = (SCRIM['y0'] + SCRIM['y1']) / 2
+    a = np.clip(1 - np.abs(y - m) / ((SCRIM['y1'] - SCRIM['y0']) / 2), 0, 1) * SCRIM['peak'] * 255
+    im = np.zeros((H, W, 4), np.uint8); im[..., 3] = a[:, None].astype(np.uint8); return Image.fromarray(im, 'RGBA')
 
 
 @functools.lru_cache(1)
@@ -210,11 +234,14 @@ class Story:
 
     def overlay(self, f):
         """the text layer at f: RGBA (straight alpha), and the boxes it drew [(kind, x0, y0, x1, y1)]"""
-        im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); t = f / FPS; boxes = []
+        im = scrim().copy(); t = f / FPS; boxes = []
         qd = self.q_t is not None and t >= self.q_t
         if qd:
             k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * k))))
         dr = ImageDraw.Draw(im)
+        if any(st[0][0] <= t for _, st, _, _ in self.hud):
+            w = max(font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud)
+            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, max(620, HUD['x'] + w + 28), HUD['y'] + (len(self.hud) - 1) * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
         for i, (label, steps, col, frz) in enumerate(self.hud):
             live = [(a, v) for a, v in steps if a <= t and (frz is None or a <= frz)]
             if not live: continue
@@ -236,11 +263,8 @@ class Story:
                 dr.text((x, CAP['cy']), s, font=fn, fill=col + (round(255 * al),), stroke_width=CAP['stroke'], stroke_fill=GROUND + (round(255 * al),), anchor='lm'); x += fn.getlength(s)
             fw = font('display', size).getlength(txt); boxes.append(('caption', CAP['cx'] - fw / 2 - CAP['stroke'], CAP['cy'] - size * 0.6, CAP['cx'] + fw / 2 + CAP['stroke'], CAP['cy'] + size * 0.6))
         if qd:
-            k = spring(t - self.q_t, *S_POP); fn = font('display', Q['size']); rows, cur = [], []
-            for w in self.S['question'].split():
-                if cur and fn.getlength(' '.join(cur + [w])) > Q['maxw']: rows.append(cur); cur = []
-                cur.append(w)
-            rows.append(cur); lh = Q['size'] * 1.12; y = Q['cy'] - lh * (len(rows) - 1) / 2 + 30 * (1 - k)
+            k = spring(t - self.q_t, *S_POP); fn = font('display', Q['size'])
+            rows = q_rows(self.S['question'].split(), lambda s: fn.getlength(s) <= Q['maxw']); lh = Q['size'] * 1.12; y = Q['cy'] - lh * (len(rows) - 1) / 2 + 30 * (1 - k)
             for ri, row in enumerate(rows):
                 txt = ' '.join(row); x = W / 2 - fn.getlength(txt) / 2
                 for wi, w in enumerate(row):

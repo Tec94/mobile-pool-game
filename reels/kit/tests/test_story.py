@@ -102,3 +102,17 @@ def test_cli_routes_story_specs(tmp_path, capsys):
 def test_mono_grade_desaturates(tmp_path):
     st = make(tmp_path); a = st.plate(round(st.t('l2') * FPS) + 2)
     assert np.abs(a[..., 0] - a[..., 2]).mean() < 12        # s1.png is (80, 40, 30): red-brown in colour, near grey in mono
+
+
+def test_question_rows_break_by_sense():
+    fits = lambda s: len(s) <= 18
+    assert ST.q_rows('Fair play, or dirty pool?'.split(), fits) == [['Fair', 'play,'], ['or', 'dirty', 'pool?']]
+    assert ST.q_rows('Would you sink it, or go home?'.split(), fits) == [['Would', 'you', 'sink', 'it,'], ['or', 'go', 'home?']]
+    assert ST.q_rows('Would you want the line?'.split(), fits) == [['Would', 'you'], ['want', 'the', 'line?']]   # no orphan word
+    assert ST.q_rows('Paid him?'.split(), fits) == [['Paid', 'him?']]
+
+
+def test_hud_has_a_backing_box(tmp_path):
+    st = make(tmp_path, hud=dict(label='Times', steps=[['l0', 3]]))
+    o = st.overlay(st.N // 2)[0]
+    assert o[330, 52, 3] > 100 and o[330, 52, :3].max() < 40     # dark, half-opaque, left of the label (below the rounded corner)
