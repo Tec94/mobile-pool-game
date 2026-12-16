@@ -57,11 +57,14 @@ def align(lines, heard):
     for blk in difflib.SequenceMatcher(None, s, hs, autojunk=False).get_matching_blocks():
         for k in range(blk.size): t[blk.a + k] = ht[blk.b + k]
     timed = [[min(t[i][0] for i in range(a, b) if i in t), max(t[i][1] for i in range(a, b) if i in t)] if any(i in t for i in range(a, b)) else None for _, _, a, b in spans]
-    for i, x in enumerate(timed):
-        if x is None:
-            lo = next((timed[j][1] for j in range(i - 1, -1, -1) if timed[j]), 0.0)
-            hi = next((timed[j][0] for j in range(i + 1, len(timed)) if timed[j]), lo + 0.3)
-            timed[i] = [lo, max(lo, hi)]
+    i = 0
+    while i < len(timed):                                                # a run of unheard words shares the gap evenly
+        if timed[i] is not None: i += 1; continue
+        j = i
+        while j < len(timed) and timed[j] is None: j += 1
+        lo = timed[i - 1][1] if i else 0.0; hi = max(lo, timed[j][0] if j < len(timed) else lo + 0.3 * (j - i)); d = (hi - lo) / (j - i)
+        for k in range(i, j): timed[k] = [lo + d * (k - i), lo + d * (k - i + 1)]
+        i = j
     out = [[] for _ in lines]
     for (li, w, _, _), (a, b) in zip(spans, timed): out[li].append((w, a, b))
     return out, (len(t) / len(s) if s else 1.0)

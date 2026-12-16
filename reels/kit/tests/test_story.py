@@ -116,3 +116,9 @@ def test_hud_has_a_backing_box(tmp_path):
     st = make(tmp_path, hud=dict(label='Times', steps=[['l0', 3]]))
     o = st.overlay(st.N // 2)[0]
     assert o[330, 52, 3] > 100 and o[330, 52, :3].max() < 40     # dark, half-opaque, left of the label (below the rounded corner)
+
+
+def test_align_spreads_a_run_of_unheard_words_over_the_gap():
+    out, _ = ST.align(['aaa bcd fgh zzz'], [['aaa', 0.0, 0.3], ['zzz', 1.0, 1.3]])     # no shared letters: bcd, fgh unheard
+    (_, _, _), (_, a2, b2), (_, a3, b3), _ = out[0]
+    assert (round(a2, 2), round(b2, 2), round(a3, 2), round(b3, 2)) == (0.3, 0.65, 0.65, 1.0)
