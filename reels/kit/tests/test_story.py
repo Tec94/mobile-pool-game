@@ -1,0 +1,99 @@
+"""story template: word alignment, time expressions, captions, render + QA on a synthetic VO and stills"""
+import json, os, subprocess
+import numpy as np
+import pytest
+from PIL import Image
+from reels.kit import story as ST, sound as S
+from reels.kit.tokens import SR, FPS, ZONES
+
+LINES = ['You are on the eight.', 'Everyone is watching, nobody breathes.', 'You call the corner pocket.', 'Would you take the shot?']
+
+
+def words_for(lines, t=0.2, d=0.3):
+    out = []
+    for ln in lines:
+        for w in ln.split(): out.append([w.strip('.,?'), t, t + d * 0.9]); t += d
+        t += 0.4
+    return out
+
+
+def make(tmp, lines=LINES, **over):
+    for i, c in enumerate([(30, 60, 50), (80, 40, 30)]):
+        Image.new('RGB', (768, 1376), c).save(tmp / f's{i}.png')
+    ws = words_for(lines); json.dump(ws, open(tmp / 'words.json', 'w'))
+    n = int((ws[-1][2] + 0.2) * SR); y = np.zeros(n)
+    for _, a, b in ws: i, j = int(a * SR), int(b * SR); y[i:j] = 0.3 * np.sin(2 * np.pi * 180 * np.arange(j - i) / SR)
+    S.write_wav(str(tmp / 'vo.wav'), y)
+    Image.new('RGB', (64, 64)).save(tmp / 'x.png')
+    spec = dict(kit=1, stem='story-test', template='story', lines=lines, vo='vo.wav', words='words.json', tail=0.8,
+                scenes=[dict(id='s1', at='l0', move='push', src='s0.png'), dict(id='s2', at='l1', move='shake', src='s1.png'),
+                        dict(id='s3', at='l2', move='pan_l', src='s1.png'), dict(id='s4', at='l3', move='pull', src='s0.png')],
+                hud=dict(label='Times missed', steps=[['l0', 0], ['l1.w2', 412]]), hl=['eight'], question='Would you take the shot?',
+                ig_caption='One ball left.\nWould you take the shot?', sfx=[['l2.end', 'thud', -6]])
+    spec.update(over); return ST.Story(spec, str(tmp), str(tmp))
+
+
+def test_align_respelled_and_missing_words_stay_in_order():
+    heard = [('You', 0.1, 0.3), ('are', 0.3, 0.5), ('on', 0.5, 0.6), ('the', 0.6, 0.7), ('ate', 0.7, 1.0), ('four', 1.5, 1.7), ('twelve', 1.7, 2.0)]
+    w, share = ST.align(['You are on the eight.', '412'], heard)
+    flat = [x for r in w for x in r]
+    assert [x[0] for x in flat] == ['You', 'are', 'on', 'the', 'eight.', '412']
+    assert all(a <= b for _, a, b in flat) and all(p[1] <= q[1] for p, q in zip(flat, flat[1:]))
+    assert 0.5 < share < 1
+
+
+def test_time_expressions(tmp_path):
+    st = make(tmp_path)
+    assert st.t('l0') == pytest.approx(0.2) and st.t('l0.w1') == pytest.approx(0.5)
+    assert st.t('l0.end+0.5') == pytest.approx(st.words[0][-1][2] + 0.5) and st.t(3) == 3.0
+    for bad in ('l9', 'l0.w9', 'w2', 'l1.x'):
+        with pytest.raises(ValueError): st.t(bad)
+
+
+def test_chunks_cap_words_and_break_at_lines_and_punctuation(tmp_path):
+    st = make(tmp_path)
+    caps = [' '.join(w) for _, _, w in st.caps]
+    assert caps[:4] == ['You are on', 'the eight.', 'Everyone is watching,', 'nobody breathes.']
+    assert not any('shot?' in c for c in caps)           # the question line is the closing card, not a caption
+    assert all(len(w) <= 3 for _, _, w in st.caps)
+
+
+def test_estimated_clock_without_vo(tmp_path):
+    st = make(tmp_path, vo='none.mp3')
+    assert st.est and st.END > 3 and dict((n, s) for n, _, s, _ in ST.qa(st))[2] == 'WARN'
+
+
+def test_spec_errors(tmp_path):
+    with pytest.raises(ValueError, match='unknown spec keys'): make(tmp_path, shots=[])
+    with pytest.raises(ValueError, match='move'): make(tmp_path, scenes=[dict(id='a', at='l0', move='zoom', src='s0.png')])
+
+
+def test_overlay_stays_out_of_ig_zones_with_long_caption(tmp_path):
+    st = make(tmp_path, lines=['Unbelievably extraordinary championship.', 'Another line.', 'One more.', 'Would you take the shot?'], hud=dict(label='Times you have missed this', steps=[['l0', 1234567]]))
+    for f in range(0, st.N, 5):
+        for kind, x0, y0, x1, y1 in st.overlay(f)[1]:
+            assert not any(x0 < zx1 and x1 > zx0 and y0 < zy1 and y1 > zy0 for zx0, zy0, zx1, zy1 in ZONES), (kind, f)
+
+
+def test_cta_text_fails_qa(tmp_path):
+    st = make(tmp_path, ig_caption='Play it, link in bio\nWould you take the shot?')
+    assert dict((n, s) for n, _, s, _ in ST.qa(st))[9] == 'FAIL'
+
+
+def test_render_and_qa(tmp_path):
+    st = make(tmp_path); od = tmp_path / 'out'; od.mkdir()
+    rep = st.render(str(od))
+    assert os.path.exists(rep['file']) and rep['vo_over_music_db'] is None
+    res = {n: (s, note) for n, _, s, note in ST.qa(st, str(od))}
+    assert res[3][0] == 'FAIL'                             # a 5 s story is too short
+    for n in (1, 2, 4, 6, 8, 9, 12, 13): assert res[n][0] == 'PASS', (n, res[n])
+    a = st.frame(round(st.t('l1') * FPS) + 6); assert a.shape == (1920, 1080, 3)
+    q = st.frame(st.N - 1); assert q.mean() < a.mean()      # the question card dims the plate
+
+
+def test_cli_routes_story_specs(tmp_path, capsys):
+    from reels.kit.__main__ import main
+    st = make(tmp_path); json.dump(st.S, open(tmp_path / 'reel.json', 'w'))
+    with pytest.raises(SystemExit) as e: main(['plan', str(tmp_path), '--work', str(tmp_path)])
+    out = capsys.readouterr().out
+    assert 'scene s3' in out and 'l3' in out and e.value.code == 1     # 1: the 8 s test story fails the 15 s floor

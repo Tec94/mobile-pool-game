@@ -513,6 +513,27 @@ A hook variant is a base template (`quiz`, `tip` or `runout`) with a different f
 
 Rules: one variable per variant; the hook still obeys every frame-0 rule; the viewer's call has an object on the felt ("Where on the white?"), never a bare "Call it."; no slab on f0.
 
+### 5.5 Story (`story`): narrated micro-fiction, no end card
+
+`reels/kit/story.py`. A story reel is a narrated scene over AI stills and game clips: the reel tells a whole story and ends on a would-you question, never a promo (grammar: `reels/story/research/ref-analysis.md`). Every plan/stills/sheet/render/cover/qa/export-edit command routes a spec with `"template": "story"` here. Files (`vo`, `words`, scene `src`) are relative to the work folder.
+
+| Key | Meaning |
+|---|---|
+| `lines` | the narration, one sentence or fragment each, exactly as spoken |
+| `vo`, `words` | the VO (default `vo.mp3`) and its word timings (default `words.json`, from `kit words <vo>` or whisper-cli `-ojf -ml 1 -sow`). Missing: words are estimated at 165 wpm, so `plan` works on a script alone |
+| `scenes` | hard cuts `{id, at, move, src, in, focus}`: `src` a still or a clip (`in` = clip start s); `move` push, pull, pan_l, pan_r, up, down, still, shake; `focus` [x, y] 0..1 for push/pull. `prompt` / `game` describe a scene before it has `src` (drawn as a placeholder) |
+| `hud` | the counter top-left: `{label, steps: [[t, value]], freeze, second: {label, steps, color}}` |
+| `hl` | words drawn in ball yellow in the captions |
+| `question` | the closing card, from the last line's first word when the last line is the question, else the last 1.5 s; dims the plate |
+| `music` | `{file, in, gain_db, out: [[t0, t1]]}`: the bed 14 dB under the voice, +5 dB in gaps of 0.6 s or more, out (-40 dB) in each `out` span |
+| `sfx` | `[[t, kind, gain_db]]`: an app sample (`pocket-2`, `clack-1`, `cue-1`...) or a synth (thud, whoosh, knock, tap, rail, slam, flip) |
+| `tail`, `cover`, `ig_caption`, `notes` | seconds after the last word (default 1.5); cover `{at, text}` (" / " splits rows); the post caption (last line = the question) |
+
+Times: a number (s), `lN` (line N's first word), `lN.wM` (word M), `lN.end`, each with an optional `+s` / `-s`.
+Captions: 3 words or 22 characters at most, never across a line, broken after punctuation, display caps at (480, 1180) so they stay left of the action column.
+QA (`kit qa`, 14 checks): scene media, whisper match >= 90%, 15-90 s, first word <= 0.35 s, hook line done by 2.2 s, scenes mean <= 3 s / max 5 s / min 0.5 s, caption chunks, text clear of `ZONES`, no CTA / app / price text anywhere (lines, counter, question, caption, cover), dead air over 1.2 s, caption ends on the question; after a render: format and frame count, loudness, VO over music >= 8 dB.
+export-edit: V1 one plate per scene (move baked), V2 the text layer (ProRes 4444 alpha), A1 music, A2 sfx, A3 voice, with the ffmpeg rebuild check in `check.json`.
+
 ## 6. QA gate
 
 `kit qa <spec>` runs every check on the rendered files, the timeline and the manifest, writes `qa.json` and `qa.md`, exits 1 on any FAIL. `--final` adds the ship-only checks. A reel goes to review only with zero FAILs.
