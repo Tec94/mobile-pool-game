@@ -70,6 +70,16 @@ def align(lines, heard):
     return out, (len(t) / len(s) if s else 1.0)
 
 
+def voiced_end(st, a, b):
+    """the end of the voice between a and b - 0.05 s: the last 10 ms frame within 30 dB of the loudest (whisper word ends run on
+    into the pause after the word by 0.3-0.6 s); b when there is no VO"""
+    if st.est: return b
+    x = S.load(st.vo); x = (x.mean(1) if x.ndim > 1 else x)[int(a * SR):int((b - 0.05) * SR)]; h = SR // 100   # -0.05: the next word can start a hair early
+    r = np.array([np.sqrt(np.mean(x[i:i + h] ** 2)) for i in range(0, len(x) - h + 1, h)])
+    if not len(r) or r.max() <= 0: return b
+    on = np.nonzero(r >= r.max() * 10 ** (-30 / 20))[0]; return min(b, a + (on[-1] + 1) * h / SR)
+
+
 def estimate(lines):
     """words at WPM_EST, LINE_GAP_EST between lines: the clock before the VO exists"""
     out, t, d = [], 0.1, 60.0 / WPM_EST
@@ -380,7 +390,7 @@ def qa(st, od=None):
     else: add(2, 'vo words', st.match >= 0.9, f'{st.match:.0%} of the script matched by whisper', warn=st.match >= 0.75)
     add(3, 'duration 15-90 s', 15 <= st.END <= 90, f'{st.END:.1f} s')
     fw = st.words[0][0][1]; add(4, 'first word <= 0.35 s', fw <= 0.35, f'{fw:.2f} s')
-    he = st.words[0][-1][2]; add(5, 'hook done <= 2.2 s', he <= 2.2, f'line 0 ends {he:.2f} s, {len(st.lines[0].split())} words', warn=he <= 3.0)
+    he = voiced_end(st, *st.words[0][-1][1:]); add(5, 'hook done <= 2.2 s', he <= 2.2, f'line 0 voice ends {he:.2f} s, {len(st.lines[0].split())} words', warn=he <= 3.0)
     ln = [(d['f1'] - d['f0']) / FPS for d in st.scenes]
     add(6, 'scene pace', max(ln) <= 5.0 and min(ln) >= 0.5 and sum(ln) / len(ln) <= 3.0, f'mean {sum(ln) / len(ln):.2f} s, max {max(ln):.2f} s, min {min(ln):.2f} s',
         warn=max(ln) <= 6.0 and min(ln) >= 0.4)

@@ -122,3 +122,10 @@ def test_align_spreads_a_run_of_unheard_words_over_the_gap():
     out, _ = ST.align(['aaa bcd fgh zzz'], [['aaa', 0.0, 0.3], ['zzz', 1.0, 1.3]])     # no shared letters: bcd, fgh unheard
     (_, _, _), (_, a2, b2), (_, a3, b3), _ = out[0]
     assert (round(a2, 2), round(b2, 2), round(a3, 2), round(b3, 2)) == (0.3, 0.65, 0.65, 1.0)
+
+
+def test_hook_end_is_read_from_the_audio_not_the_whisper_word_end(tmp_path):
+    st = make(tmp_path)
+    ws = json.load(open(tmp_path / 'words.json')); ws[4][2] += 0.35                # whisper runs "eight" on into the pause (next word at +0.4)
+    json.dump(ws, open(tmp_path / 'words.json', 'w')); st = ST.Story(st.S, str(tmp_path), str(tmp_path))
+    assert abs(ST.voiced_end(st, *st.words[0][-1][1:]) - (words_for(LINES)[4][2])) < 0.03
