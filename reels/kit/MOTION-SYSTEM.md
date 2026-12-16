@@ -521,7 +521,7 @@ Rules: one variable per variant; the hook still obeys every frame-0 rule; the vi
 |---|---|
 | `lines` | the narration, one sentence or fragment each, exactly as spoken |
 | `vo`, `words` | the VO (default `vo.mp3`) and its word timings (default `words.json`, from `kit words <vo>` or whisper-cli `-ojf -ml 1 -sow`). Missing: words are estimated at 165 wpm, so `plan` works on a script alone |
-| `scenes` | hard cuts `{id, at, move, src, in, focus}`: `src` a still or a clip (`in` = clip start s); `move` push, pull, pan_l, pan_r, up, down, still, shake; `focus` [x, y] 0..1 for push/pull. `prompt` / `game` describe a scene before it has `src` (drawn as a placeholder) |
+| `scenes` | hard cuts `{id, at, move, src, in, focus}`: `src` a still or a clip (`in` = clip start s); `move` push, pull, pan_l, pan_r, up, down, still, shake; `focus` [x, y] 0..1 for push/pull. `zoom` (default 1) scales the whole move, to crop into a clip. `rate` plays a clip slower (0.5) or faster; `grade: "mono"` desaturates (a flashback). `prompt` / `game` describe a scene before it has `src` (drawn as a placeholder) |
 | `hud` | the counter top-left: `{label, steps: [[t, value]], freeze, second: {label, steps, color}}` |
 | `hl` | words drawn in ball yellow in the captions |
 | `question` | the closing card, from the last line's first word when the last line is the question, else the last 1.5 s; dims the plate |

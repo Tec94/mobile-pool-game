@@ -16,7 +16,7 @@ from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_P
 
 YELLOW = hexrgb(BALL_COLOUR[1])
 KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes'}
-SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'focus', 'prompt', 'game', 'note'}
+SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note'}
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
 SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip}
 CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|' + '|'.join(map(re.escape, BANNED))
@@ -154,8 +154,9 @@ class Story:
         k = f - d['f0']; rd = self._rd
         if not rd or rd[0] is not d or rd[1] != k:
             if rd: rd[2].kill()
-            p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{float(d.get("in", 0)) + k / FPS:.3f}', '-i', self.path(d['src']), '-vf',
-                                  f'scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+            r = float(d.get('rate', 1.0))
+            p = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{float(d.get("in", 0)) + k * r / FPS:.3f}', '-i', self.path(d['src']), '-vf',
+                                  f'setpts=PTS/{r},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps={FPS}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
             rd = self._rd = [d, k, p, None]
         b = rd[2].stdout.read(W * H * 3)
         if len(b) == W * H * 3: rd[3] = np.frombuffer(b, np.uint8).reshape(H, W, 3).astype(np.float32)
@@ -174,10 +175,12 @@ class Story:
         z, dx, dy = {'push': (1 + 0.08 * u, 0, 0), 'pull': (1.08 - 0.08 * u, 0, 0), 'pan_l': (1.1, 40 - 80 * u, 0), 'pan_r': (1.1, -40 + 80 * u, 0),
                      'up': (1.1, 0, 60 - 120 * u), 'down': (1.1, 0, -60 + 120 * u), 'still': (1.02 + 0.01 * u, 0, 0),
                      'shake': (1.06, 7 * math.sin(f * 1.9) * math.cos(f * 0.7), 6 * math.sin(f * 2.3 + 1))}[mv]
+        z *= float(d.get('zoom', 1.0))                    # zoom > 1 crops into a clip (e.g. past the app's top bar)
         fx, fy = d.get('focus', [0.5, 0.5]) if mv in ('push', 'pull', 'still') else (0.5, 0.5)
         P = np.array([(fx - 0.5) * iw * s0 + W / 2, (fy - 0.5) * ih * s0 + H / 2])
         A = s0 * z; b = (np.array([W / 2, H / 2]) - np.array([iw / 2, ih / 2]) * s0 - P) * z + P + (dx, dy)
         out = cv2.warpAffine(img, np.float32([[A, 0, b[0]], [0, A, b[1]]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        if d.get('grade') == 'mono': out = out * 0.15 + out.mean(2, keepdims=True) * np.float32([0.88, 0.86, 0.82])   # a flashback
         out = out * vignette(); g = grain()[..., None]; return out * (0.94 + 0.06 * g)
 
     def placeholder(self, d):

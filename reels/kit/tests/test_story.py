@@ -27,7 +27,7 @@ def make(tmp, lines=LINES, **over):
     Image.new('RGB', (64, 64)).save(tmp / 'x.png')
     spec = dict(kit=1, stem='story-test', template='story', lines=lines, vo='vo.wav', words='words.json', tail=0.8,
                 scenes=[dict(id='s1', at='l0', move='push', src='s0.png'), dict(id='s2', at='l1', move='shake', src='s1.png'),
-                        dict(id='s3', at='l2', move='pan_l', src='s1.png'), dict(id='s4', at='l3', move='pull', src='s0.png')],
+                        dict(id='s3', at='l2', move='pan_l', src='s1.png', grade='mono', zoom=1.2), dict(id='s4', at='l3', move='pull', src='s0.png')],
                 hud=dict(label='Times missed', steps=[['l0', 0], ['l1.w2', 412]]), hl=['eight'], question='Would you take the shot?',
                 ig_caption='One ball left.\nWould you take the shot?', sfx=[['l2.end', 'thud', -6]])
     spec.update(over); return ST.Story(spec, str(tmp), str(tmp))
@@ -97,3 +97,8 @@ def test_cli_routes_story_specs(tmp_path, capsys):
     with pytest.raises(SystemExit) as e: main(['plan', str(tmp_path), '--work', str(tmp_path)])
     out = capsys.readouterr().out
     assert 'scene s3' in out and 'l3' in out and e.value.code == 1     # 1: the 8 s test story fails the 15 s floor
+
+
+def test_mono_grade_desaturates(tmp_path):
+    st = make(tmp_path); a = st.plate(round(st.t('l2') * FPS) + 2)
+    assert np.abs(a[..., 0] - a[..., 2]).mean() < 12        # s1.png is (80, 40, 30): red-brown in colour, near grey in mono
