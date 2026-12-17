@@ -10,6 +10,11 @@ export function readReview(t: string | null | undefined): Review {
   return { n: Number.isInteger(o?.n) && o.n >= 0 ? o.n : 0, asked: typeof o?.asked === 'string' ? o.asked : '' };
 }
 export const asks = (r: Review, won: boolean, version: string, os: string) => (os === 'ios' || os === 'android') && won && r.n >= ASK_AT && !!version && r.asked !== version;
+// A finished match: the file to save (one more match, and the version when it asks) and whether to ask.
+export function counted(was: Review, won: boolean, version: string, os: string) {
+  const r = { ...was, n: was.n + 1 }, ask = asks(r, won, version, os);
+  return { save: ask ? { ...r, asked: version } : r, ask };
+}
 
 // The last finished match as rated() saw it: the count, and whether the sheet was asked for (feedback.ts nudges: never on that match).
 export const last = { n: 0, asked: false };
@@ -21,9 +26,9 @@ export function rated(won: boolean, os: string) {
   try {
     const { loadJson, saveJson } = require('../progress/save') as typeof import('../progress/save');
     const version: string = require('../../app.json').expo.version ?? '', was = readReview(loadJson('review')); // the version in the bundle's app.json
-    const r = { ...was, n: was.n + 1 }, ask = asks(r, won, version, os);
-    if (!saveJson('review', ask ? { ...r, asked: version } : r, false)) return;
-    last.n = r.n; last.asked = ask;
+    const { save, ask } = counted(was, won, version, os);
+    if (!saveJson('review', save, false)) return;
+    last.n = save.n; last.asked = ask;
     if (!ask) return;
     const S = require('expo-store-review') as typeof import('expo-store-review');
     setTimeout(() => S.isAvailableAsync().then(ok => { if (ok) return S.requestReview(); }).catch(() => {}), 2000);
