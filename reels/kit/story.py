@@ -340,7 +340,8 @@ class Story:
         fx = np.zeros(n); placed = []
         for at, kind, gdb in self.S.get('sfx', []):
             s = SYNTH[kind]() if kind in SYNTH else S.app(kind); i = int(self.t(at) * SR); s = s[:max(0, n - i)] * 10 ** (gdb / 20); fx[i:i + len(s)] += s; placed.append((kind, round(self.t(at), 3)))
-        y = np.stack([voice, voice], 1) + music + fx[:, None]
+        room = S.bp(np.random.default_rng(7).standard_normal(n), 80, 2500); room *= 10 ** (S.ROOM_DB / 20) / (np.sqrt(np.mean(room ** 2)) + 1e-9)   # no digital silence
+        y = np.stack([voice + room, voice + room], 1) + music + fx[:, None]
         mus_db = rms(music.mean(1), speak); rep = dict(vo_over_music_db=round(rms(voice, speak) - mus_db, 1) if m and not self.est else None, placed=placed)
         return y, dict(voice=voice, music=music, sfx=fx), rep
 

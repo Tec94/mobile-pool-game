@@ -149,6 +149,12 @@ def test_hud_hides_on_a_game_scene_until_a_counter_ticks(tmp_path):
     assert probe(st.scenes[1]['f0'] + 2) > 100                  # drawn scenes keep it
 
 
+def test_story_mix_has_room_tone_after_the_last_word(tmp_path):
+    st = make(tmp_path)
+    y, _, _ = st.mix(); tail = y[-int(0.5 * SR):].mean(1)
+    assert 20 * np.log10(np.sqrt(np.mean(tail ** 2)) + 1e-12) > -80          # no digital silence at the end
+
+
 def test_scene_can_hide_the_hud(tmp_path):
     st = make(tmp_path, scenes=[dict(id='s1', at='l0', src='s0.png'), dict(id='s2', at='l1', src='s1.png', hud=False),
                                 dict(id='s3', at='l2', src='s1.png'), dict(id='s4', at='l3', src='s0.png')])
