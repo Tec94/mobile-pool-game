@@ -97,14 +97,14 @@ def s02():
     return doc(stage(MIDW, chalkboard=False) + c + old + ch)
 
 
-def s03():
+def s03(sleeve=SLEEVE):
     """insert: a heavy hand in a yellow work-shirt sleeve setting a stack of quarters on the table's wooden rail, the
     felt beyond; the table's body and a pint on the floor below"""
     base, dark = plate('felt', pool=(560, 700, 500, 300))
     rail = rect(-10, 900, W + 10, 1060, mix(WOOD, AMBER, 0.15)) + rect(-10, 900, W + 10, 908, mix(WOOD, AMBER, 0.5)) + rect(-10, 1060, W + 10, 1100, mix(WOOD, INK, 0.45))
     body = rect(-10, 1100, W + 10, 1940, NIGHT) + rect(-10, 1100, W + 10, 1480, mix(WOOD, INK, 0.65)) + rect(140, 1480, 240, 1940, mix(WOOD, INK, 0.7))
     stack = quarters(470, 990, 5, 80) + quarters(700, 990, 3, 80)
-    hd = hand('pinch', 1010, 640, 300, rot=150, sleeve=SLEEVE, cuff=2.0)
+    hd = hand('pinch', 1010, 640, 300, rot=150, sleeve=sleeve, cuff=2.0)
     q = to_world(1010, 640, 300, 150, False, (1.42, -0.56))
     top = rect(q[0] - 80, q[1] + 2, q[0] + 80, q[1] + 16, mix(AMBER, INK, 0.35)) + ell(q[0], q[1] + 2, 80, 24, AMBER)      # the quarter in his fingers
     floor = poly([(-10, 1480), (W + 10, 1480), (W + 10, 1940), (-10, 1940)], mix(NIGHT, WOOD, 0.5)) + rect(140, 1100, 240, 1940, mix(WOOD, INK, 0.7))   # the lamp's spill on the floor, the leg
@@ -117,7 +117,7 @@ def s05():
     u = 230.0; x = 700
     pose = dict(facing='tq', dir=1, head=12, shoulders=0.3, lean=10, hip=-0.3, feet=(-0.3, 0.35), elbowR='down', armL=(-0.15, 2.45))
     h, y = placed('ponytail', x, 560, u, pose)
-    J0 = rig(CAST['ponytail'], x, y, h, pose); pose.update(armR=('at', 975, 985))
+    J0 = rig(CAST['ponytail'], x, y, h, pose); pose.update(armR=('at', 760, 985))   # the roll lands at x 680-850, clear of the IG buttons
     J0 = rig(CAST['ponytail'], x, y, h, pose); m = lerp(J0['hip'], J0['neck'], 0.5)
     sl = J0['SL']; case = cap((sl[0] - 120, J0['hip'][1] + 120), (sl[0] + 110, sl[1] - 210), 64, mix(WOOD, INK, 0.45))
     pl, J = figure('ponytail', x, y, h, pose, shade=((x, -5000), (x, 1066), 0.62))   # the lamp is above: below the rail line he is in the table's shadow
@@ -148,25 +148,23 @@ def beads():
 
 
 def s07():
-    """OTS: the hero (bottom left, from behind) setting his quarters on the near rail; across the table the old man watches,
-    no expression"""
-    old, J = across(215, 810, 380)
-    felt = quarters(520, 748, 4, 66)
-    hero, LJ = listener(330, x=420, top=960)
-    sl = mix(GREY, INK, 0.5); w = (470, 860)
-    arm = cap(add(LJ['SR'], (-30, 40)), w, 90, sl)
-    hd = hand('pinch', *w, 150, rot=-62, sleeve=sl, cuff=0.6)
-    KEEP['s07'] = [head_box(None, J)]
-    return doc(stage(OTS, chalkboard=False, behind=unframe(OTS, old), deco=beads()) + felt + hero + arm + hd)
+    """insert, the s03 rail again: your hand, in the grey hoodie sleeve, setting your quarter on the stack (review A5: the
+    OTS read as quarters held up in a fist)"""
+    return s03(sleeve=GREY)
+
+
+WL, WX, WY = 26, 0.68, 0.62   # s11 whisper: lean toward the hero, hand centre ahead of the face at mouth height (units)
 
 
 def s11():
-    """close: the old man leans in across the table, open hand beside his chin (the says pose, a whisper); the hero's hood
-    and shoulder in the foreground"""
-    u = 300.0; x = 760
+    """close: the old man leans in across the table toward the hero, a hand cupped beside his mouth, out in front of the
+    face and clear of it (a whisper, not a hand on the head); the hero's hood and shoulder in the foreground"""
+    u = 300.0; x = 840
     pose = dict(facing='tq', dir=-1, head=-8, shoulders=0.2, hip=0.2, feet=(-0.3, 0.4), elbowR=-1, armR=(0.1, 2.5))
     h, y = placed('oldman', x, 620, u, pose); h, y = placed('oldman', x, 620, u, says('oldman', x, y, h, pose))
-    pose = says('oldman', x, y, h, pose)
+    pose = dict(says('oldman', x, y, h, pose), lean=WL)
+    hu = h / BUILDS[CAST['oldman']['build']]['heads']; hc = rig(CAST['oldman'], x, y, h, pose)['head']
+    pose['armL'] = ('at', hc[0] - WX * hu, hc[1] + WY * hu + 120)   # review A6: 120 px lower, beside the chin, not the cap brim     # review A5: the says hand read as a facepalm at the temple
     J0 = rig(CAST['oldman'], x, y, h, pose); m = lerp(J0['hip'], J0['neck'], 0.5)
     old, J = figure('oldman', x, y, h, pose, shade=((x, -5000), (x, 1066), 0.62), over='L')
     hero, _ = listener()
@@ -238,8 +236,8 @@ def s14():
         st += rect(ux - 24, uy + 20, ux + 24, uy + 170, INK, r=12) + path(f'M{ux - 70},{uy + 30} A70,58 0 0,1 {ux + 70},{uy + 30} Z', INK) + rect(ux - 3, uy + 30, ux + 3, uy + 60, INK)
     st += ''.join(cap((x, y), (x - 10, y + 40), 2, mix(CHALK, CREAM, 0.4), opacity=0.35) for x, y in ((160, 600), (420, 680), (610, 610), (820, 700), (300, 940), (930, 640)))   # rain
     out += st + rect(x0 - 30, y0 - 30, x1 + 30, y0, mix(WOOD, INK, 0.3)) + rect(x0 - 30, y1, x1 + 30, y1 + 40, mix(WOOD, INK, 0.3)) + rect(530, y0, 550, y1, mix(WOOD, INK, 0.3))
-    u = 330.0; x = 840
-    pose = dict(facing='back', head=6, shoulders=0.2, feet=(-0.3, 0.3), elbowR='down', armR=(-0.1, 2.5), armL=('at', 590, 1330), elbowL='down', flat={'L': (0.36, 0.62)})
+    u = 330.0; x = 690   # 150 px left of the first draft: his head clears the IG right column
+    pose = dict(facing='back', head=6, shoulders=0.2, feet=(-0.3, 0.3), elbowR='down', armR=(-0.1, 2.5), armL=('at', 440, 1330), elbowL='down', flat={'L': (0.36, 0.62)})
     h, y = placed('oldman', x, 840, u, pose)
     old, J = figure('oldman', x, y, h, pose, shade=((x, -5000), (x, -4000), 0.6))
     KEEP['s14'] = [head_box(None, J)]
@@ -247,14 +245,16 @@ def s14():
 
 
 def s15():
-    """insert, the grip: a hand in a green cardigan sleeve clamped on the table's wooden rail, knuckles pale; the front door
-    far behind, out of focus, a line of light under it; the table's apron and a ball in the return below"""
+    """insert, the grip: a hand in a green cardigan sleeve clamped on the table's wooden rail, knuckles pale, the
+    challengers' quarter stacks beside it; the front door far behind, out of focus, a line of light under it; the table's
+    apron, its leg and a pint on the floor below"""
     base = rect(0, 0, W, H, INK) + rect(640, 140, 900, 560, mix(DOOR, INK, 0.45)) + rect(640, 554, 900, 562, mix(AMBER, INK, 0.35))   # the door, soft
     felt = rect(-10, 580, W + 10, 700, mix(FELT, INK, 0.35))
     rail = rect(-10, 700, W + 10, 1010, mix(WOOD, AMBER, 0.1)) + rect(-10, 700, W + 10, 712, mix(WOOD, AMBER, 0.5)) + rect(-10, 1010, W + 10, 1060, mix(WOOD, INK, 0.5))
     apron = rect(-10, 1060, W + 10, 1940, mix(WOOD, INK, 0.72))
-    ret = (rect(200, 1360, 880, 1560, mix(WOOD, INK, 0.35), r=30) + rect(230, 1390, 850, 1540, INK, r=24)          # the ball return, its lip lit
-           + ball(420, 1470, 80, eight=True) + ball(600, 1474, 80, col=mix(CREAM, INK, 0.45)))
+    ret = (quarters(860, 960, 6, 70) + quarters(960, 960, 3, 70)                                        # the challengers' quarters on the rail
+           + poly([(-10, 1480), (W + 10, 1480), (W + 10, 1940), (-10, 1940)], mix(NIGHT, WOOD, 0.5)) + rect(140, 1060, 240, 1940, mix(WOOD, INK, 0.8))
+           + pint(800, 1590, 170))                                                                          # the floor, the table's leg, a pint
     s = 330; w = (560, 520); rot = 90
     hd = hand('grip', *w, s, rot=rot, sleeve=CARDIGAN, cuff=1.8)
     kn = ''.join(ell(*to_world(*w, s, rot, False, p), 16, 10, mix(SKIN, CREAM, 0.6)) for p in ((0.86, -0.3), (0.9, -0.1), (0.88, 0.1), (0.84, 0.28)))   # the knuckles go white
@@ -280,13 +280,14 @@ def s16():
 
 
 def s17():
-    """close: the old man looks straight at us across the table, tired, the cone lamp on him, the red neon on one side of
-    his face"""
-    u = 300.0; x = 560; pose = dict(facing='front', head=-6, shoulders=0.1, feet=(-0.3, 0.3), armL=(-0.1, 2.5), armR=(-0.1, 2.5))
+    """close: the old man, three-quarter back (review A6: no frontal face), tired, looking down the table, the cone lamp
+    on him, the red neon on his near shoulder only; flat colours on the head"""
+    u = 300.0; x = 560; pose = dict(facing='tq', dir=1, head=-12, shoulders=0.25, feet=(-0.3, 0.3), armL=(-0.1, 2.5), armR=(-0.1, 2.5))
     h, y = placed('oldman', x, 600, u, pose)
-    old, J = figure('oldman', x, y, h, pose, shade=((x + 1000, -200), (x + 40, 900), 0.55))
+    J0 = rig(CAST['oldman'], x, y, h, pose); m = lerp(J0['hip'], J0['neck'], 0.75)
+    nk = (x, J0['neck'][1] + 40); old, J = figure('oldman', x, y, h, pose, shade=((x, nk[1] - 1000), nk, 0.55))   # the body in shade below the collar: the caption band stays dark, the head one flat tone
     mid = uid('neon'); glow = (f'<defs><mask id="{mid}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1300" height="2200">{J["sil"].replace("#000", "#FFFFFF")}</mask></defs>'
-                               + g(rect(x - 400, 520, x - 0.12 * u, 1060, RED, opacity=0.3), mask=f'url(#{mid})'))
+                               + g(rect(x - 400, J['neck'][1] + 40, x - 0.12 * u, 1060, RED, opacity=0.3), mask=f'url(#{mid})'))   # below the neck: no two-tone face
     back = rect(0, 0, W, H, WALL) + rect(0, 0, W, 300, NIGHT) + ell(-40, 700, 220, 320, RED, opacity=0.1) + rect(0, 1180, W, H, mix(WOOD, INK, 0.6)) + rect(0, 1180, W, 1192, mix(WOOD, AMBER, 0.3))
     KEEP['s17'] = [head_box(None, J)]
     return doc(back + old + glow + lamp_pool(560, 760, 520, 620, glow=False))
