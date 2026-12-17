@@ -50,3 +50,21 @@ The closing scenes sit at 4.3-4.4 s because they now hold under the spoken quest
 - `reels/story/scripts.md` now disagrees with the specs (last lines, questions, seconds, never-missed's G11 use). I was told to touch no other file.
 - Each spec's `notes` keeps its old timings; one "Review 12-16" sentence is appended with what changed.
 - Scores are my judgment, not measured. Trends say 30-35 s rule stories flopped; on-the-eight is 42 s and is a POV, not a rule story, but it is the shortest bet here.
+
+## the-machine, round 3 (2026-12-16): rewritten, 8.9 -> 9.3
+
+Kept the premise, the HUD and the last line. Replaced the girl who copies a game with "you" and your grandfather's cue. Spec: `reels/specs/story-the-machine/reel.json`.
+
+| Hook | Esc | Turn | End+Q | Pool | Not ad | Overall |
+|---|---|---|---|---|---|---|
+| 8.5 / 9 | 9 | 8.5 / 9.5 | 9.5 | 8.5 / 9.5 | 9.5 | 8.9 -> 9.3 |
+
+- **Hook:** "You can't beat this machine." A dare in "you", 5 words, 1.88 s estimated (was a 5-word rule with nobody in it).
+- **Turn:** "Then your grandfather dies, and leaves you his cue" at 34%, then "its lens finds the cue. And for the first time, it misses" at 50%. The turn is now an event that costs someone, not a girl watching. The reveal gives the machine a reason: the builder's brother missed the 8 in their last game and never came back, so the builder made a machine nobody could beat and taught it to lose to that one cue.
+- **Pool:** nothing replays a rack. The machine misses on purpose, which also lets it leave the cue ball, so "It leaves you the cut he missed" holds. You still have to make the 8.
+- **Question:** "Did you win, or did it let you?" Same two camps, now about the viewer.
+- **Still the risk:** the reveal is four lines of backstory (59-79%) carried by memory drawings, and "your grandfather" is said three times. If the VO drags there, cut "Their last game," first.
+
+Rule check (kit `plan`, 165 wpm estimate): 59.6 s, 143 words (about 54 s at 160 wpm), 24 scenes, 1.53 / 3.97 s, 0 FAIL. Game scenes kept with their clip fields: s03, s05, s08, s11, s17, s18, s20, s22 (8 of 24). Dropped: s12, the third use of the break. s20 now starts 1.2 s before "You make it" so the 8 drops as the line ends.
+
+The table, "Weakest" and build order above are from rounds 1-2 and are not edited. The-machine stays last in the build order: it needs the most new drawings (the machine, the memory palette, the builder).
