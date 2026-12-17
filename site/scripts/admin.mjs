@@ -7,10 +7,11 @@
 //   npm run costs                 the cost guard's daily projections of the month's bill
 //   npm run feedback              the last 200 in-game feedback notes, newest first
 // A pid is the public player id (12 characters, Crockford base32, as the app shows it): checked before it goes in any
-// SQL, and only [0-9A-Z] can pass, so it is safe in the statement. wrangler is run without a shell.
+// SQL, and only [0-9A-Z] can pass, so it is safe in the statement. wrangler is run without a shell: its own script, by node,
+// as Windows can't start the wrangler.cmd shim without one.
 // "Device" in a ban is the install's account (the secret id): no other device identifier is collected (PRIVACY.md).
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { START } from '../../src/online/rating.ts';
 import { shown } from '../../src/online/names.ts';
 
@@ -50,7 +51,7 @@ export const report = rows => rows.map(r => ({ pid: r.pid, name: shown(r), flagg
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, arg] = process.argv.slice(2);
-  const out = execFileSync('wrangler', ['d1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'd1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
   const res = JSON.parse(out), rows = res.at(-1)?.results ?? [];
   if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else if (cmd === 'feedback') console.table(rows.map(r => ({ ...r, mood: ['not great', 'ok', 'love it'][r.mood] ?? '' }))); else console.log(done(cmd, arg, res));
 }
