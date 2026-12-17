@@ -232,12 +232,13 @@ def batch(request, tmp_path_factory):
 
 
 def test_batch_drawn_scenes_are_wired_to_their_stills(batch):
-    """every scene with no game clip shows its drawn still, and every drawing is used"""
+    """every scene with no game clip shows its own drawn still or reuses another scene's, and every drawing is used"""
     G, spec, st = batch
-    want = {d['id'] for d in spec if not d.get('game') and not str(d.get('src', '')).startswith('../')}
-    assert want == set(st), (sorted(want ^ set(st)))
-    for d in spec:
-        if d['id'] in want: assert d.get('src') == f"stills/{d['id']}.png", d['id']
+    drawn = [d for d in spec if not d.get('game') and not str(d.get('src', '')).startswith('../')]
+    own = {d['id'] for d in drawn if d.get('src') == f"stills/{d['id']}.png"}
+    assert own == set(st), (sorted(own ^ set(st)))
+    for d in drawn:
+        if d['id'] not in own: assert d.get('src') in {f'stills/{i}.png' for i in st}, d['id']   # a callback to a drawing already in the reel
 
 
 def test_batch_stills_keep_the_calm_zones_calm(batch):
