@@ -5,6 +5,7 @@
 //                                 so signing in again on a new install comes back banned; off every board
 //   npm run unban -- <pid>        the ban lifted
 //   npm run costs                 the cost guard's daily projections of the month's bill
+//   npm run feedback              the last 200 in-game feedback notes, newest first
 // A pid is the public player id (12 characters, Crockford base32, as the app shows it): checked before it goes in any
 // SQL, and only [0-9A-Z] can pass, so it is safe in the statement. wrangler is run without a shell.
 // "Device" in a ban is the install's account (the secret id): no other device identifier is collected (PRIVACY.md).
@@ -26,6 +27,7 @@ export function sql(cmd, arg, now = Date.now()) {
     FROM accuracy a LEFT JOIN players p ON p.pid = a.pid LEFT JOIN ratings r8 ON r8.pid = a.pid AND r8.game = 8 LEFT JOIN ratings r9 ON r9.pid = a.pid AND r9.game = 9
     WHERE a.flagged IS NOT NULL ORDER BY a.flagged DESC`;
   if (cmd === 'costs') return 'SELECT day, round(usd, 2) AS usd, alerted FROM costs ORDER BY day DESC LIMIT 62';
+  if (cmd === 'feedback') return 'SELECT substr(ts, 1, 16) AS ts, mood, note, at, v, os, level, country FROM feedback ORDER BY ts DESC LIMIT 200';
   throw Error(`unknown command: ${cmd}`);
 }
 
@@ -50,5 +52,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [cmd, arg] = process.argv.slice(2);
   const out = execFileSync('wrangler', ['d1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
   const res = JSON.parse(out), rows = res.at(-1)?.results ?? [];
-  if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else console.log(done(cmd, arg, res));
+  if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else if (cmd === 'feedback') console.table(rows.map(r => ({ ...r, mood: ['not great', 'ok', 'love it'][r.mood] ?? '' }))); else console.log(done(cmd, arg, res));
 }
