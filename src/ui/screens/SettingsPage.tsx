@@ -82,7 +82,9 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   </Line>;
   // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
   // One list: the mail is "Email ›", so four links fit one line on a 375 pt phone (the address is in the mail it opens).
-  const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two ? 'support@runout.win' : 'Email ›'}</Txt>;
+  // Web: no Rate link, and often no mail app for mailto, so the address itself shows where Feedback, it and Terms fit (311 pt).
+  const web = Platform.OS === 'web' && (above ? body : body - name) >= 311;
+  const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email ›'}</Txt>;
   const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>;
   // Feedback: the card (FeedbackCard.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
   // rating sheet, which a tap must not call, and no reward: review.ts). The apps only, not the App Clip.

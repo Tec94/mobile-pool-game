@@ -17,29 +17,29 @@ import { FADE, POP } from './motion';
 import { useFrame } from './shell';
 import { Keys, Txt } from './slab';
 
-type Sent = null | 'paid' | 'note' | 'mood' | 'down' | 'later'; // down = no connection; later = the server refused (the table not live yet)
+type Sent = null | 'paid' | 'note' | 'mood' | 'down' | 'later'; // down = no connection; later = the server refused or timed out (the table not live yet)
 const ios = Platform.OS === 'ios';
 // at = where it was opened (results | settings) and mode = the match it follows ('' from Settings), sent with the note; done = close it.
 export function FeedbackCard({ at, mode = '', done }: { at: 'results' | 'settings'; mode?: string; done: () => void }) {
   const calm = useReducedMotion(), { land } = useFrame(), [mood, setMood] = useState<number | null>(null), [note, setNote] = useState(''), [sent, setSent] = useState<Sent>(null);
-  const [typing, setTyping] = useState(false), busy = useRef(false), tight = typing && land; // tight: landscape with the keyboard up
+  const [typing, setTyping] = useState(false), busy = useRef(false), [wait, setWait] = useState(false), tight = typing && land; // tight: landscape with the keyboard up
   useEffect(() => { // iOS: Will, so the card changes as the keyboard starts to move, not after it lands
     const a = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setTyping(true)), b = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setTyping(false));
-    const c = BackHandler.addEventListener('hardwareBackPress', () => { done(); return true; }); // registered last, so it runs before the screen's under it
+    const c = BackHandler.addEventListener('hardwareBackPress', () => { if (!busy.current) done(); return true; }); // registered last, so it runs before the screen's under it; not mid-send
     return () => { a.remove(); b.remove(); c.remove(); };
   }, []);
   const today = dayKey(new Date()), owed = pays('x'.repeat(20), stash().noteDay, today); // a note now would pay
   const send = async () => {
     if (busy.current) return; // a ref: two taps before the next render send once
-    busy.current = true; Keyboard.dismiss();
+    busy.current = true; setWait(true); Keyboard.dismiss();
     const v: string = require('../../app.json').expo.version ?? '';
     const stop = new AbortController(), late = setTimeout(() => stop.abort(), 15000); // a hung call must not hold the card
     const status = await fetch(`${BASE}/api/feedback`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body(mood, note, at, mode, v, Platform.OS, levelOf(profile().xp).level)), signal: stop.signal })
-      .then(r => r.status, () => 0).finally(() => clearTimeout(late));
+      .then(r => r.status, () => stop.signal.aborted ? -1 : 0).finally(() => clearTimeout(late)); // -1: timed out, the server's slow, not the player
     // paid only once the server has the note: a failed send keeps the words on the card to try again
     const ok = status >= 200 && status < 300;
     setSent(!ok ? (status ? 'later' : 'down') : pays(note, stash().noteDay, today) && give(REWARD, s => ({ ...s, noteDay: today })) ? 'paid' : note.trim() ? 'note' : 'mood');
-    busy.current = false;
+    busy.current = false; setWait(false);
   };
   const thanks = sent === 'paid' || sent === 'note' || sent === 'mood';
   const keys = (cta: string, onPress: () => void, off: boolean, close: boolean) => <View style={[styles.acts, land && styles.flip]}>
@@ -55,12 +55,12 @@ export function FeedbackCard({ at, mode = '', done }: { at: 'results' | 'setting
           {keys('Done', done, false, false)}
         </> : <>
           {!tight && <Txt accessibilityRole="header" style={styles.title}>How's Runout playing?</Txt>}
-          {!tight && <Keys fill label="How it plays" value={mood} pick={m => setMood(m === mood ? null : m)} options={MOODS.map((t, i) => [t, i])} />}
-          <TextInput value={note} onChangeText={setNote} multiline maxLength={NOTE_MAX} maxFontSizeMultiplier={1.3} accessibilityLabel="Your note" returnKeyType="done" submitBehavior="blurAndSubmit"
+          {!tight && <Keys fill label="How it plays" value={mood} pick={m => { setMood(m === mood ? null : m); setSent(null); }} options={MOODS.map((t, i) => [t, i])} />}
+          <TextInput value={note} onChangeText={t => { setNote(t); setSent(null); }} multiline disableFullscreenUI maxLength={NOTE_MAX} maxFontSizeMultiplier={1.3} accessibilityLabel="Your note" returnKeyType="done" submitBehavior="blurAndSubmit"
             placeholder="What should we fix or add? (optional)" placeholderTextColor={C.chalk + '66'} style={[styles.input, tight && styles.short]} />
           {!tight && (sent === 'down' || sent === 'later' ? <Txt accessibilityRole="alert" style={[styles.note, { color: C.warn }]}>{sent === 'down' ? 'Could not send. Check the connection and try again.' : 'Could not send right now. Try again later.'}</Txt>
             : owed && <Txt style={styles.note}>A full sentence gets a Hard Case, once a week.</Txt>)}
-          {keys('Send', send, mood === null && !note.trim(), !tight)}
+          {keys('Send', send, wait || mood === null && !note.trim(), !tight && !wait)}{/* mid-send: no way out, so the reward can't land unseen */}
         </>}
       </Animated.View>
     </KeyboardAvoidingView>
