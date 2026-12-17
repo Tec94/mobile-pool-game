@@ -43,6 +43,11 @@ def shade_of(J, k=1000):
     m = lerp(J['hip'], J['neck'], 0.5); return ((m[0] + k, m[1] - 1.2 * k), m)
 
 
+def amber(fig, J, dim=0.0):
+    """the builder lit in memory: a flat Amber figure with Ink suspenders, drawn above the shade layer (Ink on Ink is lost at phone size)"""
+    return fig.replace(INK, mix(AMBER, INK, dim)) + suspenders(J, INK)
+
+
 def corner(pose='fold', lens_on=True, lit='', behind_dark='', dark='', **kw):
     """the corner mid: the machine lit behind the far rail (its arm over the table), the rest of the stage as the mid"""
     cab, arm = machine(lens_on, pose, s=CORNER[2])
@@ -128,9 +133,9 @@ LC, LR = (720, 830), 215      # the lens in the close: 40% of the frame wide, it
 
 
 def face(on=True, rim=True):
-    """the machine's face panel on a plain Night wall: the cabinet edge, the top cap, a row of vents, four screws, the lens"""
+    """the machine's face panel on a plain Night wall: the cabinet edge, the top cap, four screws, the lens (no vents: beside
+    the HUD's 9,999 they read as a glitch)"""
     out = rect(0, 0, W, H, NIGHT) + rect(330, 300, 1200, 1500, WOOD, r=8) + rect(316, 286, 1200, 352, TRIM, r=8)
-    out += ''.join(rect(420, y, 640, y + 18, NIGHT, r=6) for y in (410, 446, 482))
     out += ''.join(ell(x, y, 13, 13, TRIM) for x, y in ((380, 400), (380, 1450), (1040, 400), (1040, 1450)))
     out += poly([(330, 300), (520, 300), (420, 1500), (330, 1500)], INK, opacity=0.45)      # the panel's shade, away from the lamp
     out += rect(330, 1176, 1200, 1188, mix(WOOD, INK, 0.5))                                 # the seam of the lower panel (rule 6)
@@ -303,12 +308,12 @@ def s15():
     on the Night street; your grandfather gone. Half the frame empty"""
     f = (-30, 58, 1.25)
     bp = dict(facing='front', head=-50, shoulders=-0.1, armL=(-0.05, 2.55), armR=(-0.05, 2.55))
-    b_, J = figure('builder', 640, 1340, 7.6 * 92, bp); b_ += suspenders(J, mix(WOOD, INK, 0.6))
+    b_, J = figure('builder', 640, 1340, 7.6 * 92, bp, lit=False, rim=0); b_ = amber(b_, J)
     street = (rect(14, 556, 156, 1340, mix(NIGHT, AMBER, 0.3)) + ''.join(cap((x, y), (x - 10, y + 60), 3, mix(NIGHT, AMBER, 0.7)) for x, y in
               ((40, 600), (90, 680), (130, 610), (60, 820), (120, 900), (30, 1000), (100, 1060), (70, 1180))) + rect(14, 1260, 156, 1340, INK))
     leaf = poly([(156, 556), (236, 590), (236, 1310), (156, 1340)], mix(NIGHT, WOOD, 0.35)) + rect(196, 680, 222, 800, INK)
     KEEP['s15'] = [head_box(f, J)]
-    st = stage(f, behind=b_ + blank_board() + street + leaf, lit=ball(520, 900, 13), door=False, chalkboard=False, floor=floor_of(J, 1340), neon_on=None)
+    st = stage(f, behind=blank_board() + street + leaf, behind_dark=b_, lit=ball(520, 900, 13), door=False, chalkboard=False, floor=floor_of(J, 1340), neon_on=None)
     return mem(st + stool_fg())
 
 
@@ -319,7 +324,7 @@ def s23():
     u = 100.0; x = 520
     pose = dict(facing='tq', dir=-1, lean=24, head=-30, shoulders=0.3, feet=(-0.3, 0.35), elbowL='down', elbowR='down',
                 armL=('at', 345, 965), armR=('at', 300, 990))
-    b_, J = figure('builder', x, FLOOR, 6.5 * u, pose, lit=False, bulb=BULB, rim=0)    # a silhouette against the cone (the band stays dark)
+    b_, J = figure('builder', x, FLOOR, 6.5 * u, pose, lit=False, bulb=BULB, rim=0); b_ = amber(b_, J, 0.4)   # dim Amber above the shade: reads on Night, the caption band stays under luminance 120
     KEEP['s23'] = [head_box(CORNER, J), lens_box(CORNER)]
     return mem(stage(CORNER, dark=cab + b_, door=False, chalkboard=False))
 
