@@ -1,0 +1,365 @@
+{
+ "kit": 1,
+ "stem": "story-hasnt-played",
+ "template": "story",
+ "lines": [
+  "Says he hasn't played in years.",
+  "A few bucks a rack.",
+  "He chalks without looking.",
+  "He breaks. Two balls drop.",
+  "\"Lucky,\" he says.",
+  "He asks if you mind.",
+  "He steps out to his car.",
+  "He comes back with a case.",
+  "He runs out. You never touch a ball.",
+  "Then he smiles. \"Double or nothing?\"",
+  "Polite. Patient. Like he's doing you a favor.",
+  "He's racking before you answer.",
+  "The regulars stop talking.",
+  "They start betting. Not on him.",
+  "He doesn't even notice.",
+  "He lets you break. To be nice.",
+  "You reach behind the bar.",
+  "For your own case.",
+  "You don't ask if he minds.",
+  "You break and run out.",
+  "He never touches a ball.",
+  "You haven't played in years either.",
+  "Was it a hustle, or karma?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "stills/s01.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A quiet man in his fifties in a navy windbreaker and wire glasses holding a bent house cue at a green-felt pool table, shrugging modestly with an innocent half smile, cone lamp overhead, inside The Runout, a small dive bar with a brick wall and a red-and-white neon sign that reads \"RUNOUT\"."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Close-up of a few crumpled bills tucked under the corner of a wooden triangle rack on the rail of a green-felt pool table, cone lamp light."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "stills/s03.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Close-up of a quiet man in a navy windbreaker and wire glasses chalking his cue tip in one smooth twist while looking straight at the camera instead of the cue, faint smile."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "../story-game/G1J-run.mp4",
+   "in": 3.5,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "8-ball break: a hard, square break; two balls of the same group drop (one in a corner, one in a side), so HIS BALLS LEFT reads 6. Open table. Hold on the spread.",
+   "hud": false,
+   "cap_y": 1400
+  },
+  {
+   "id": "s05",
+   "at": "l3.w2-0.28",
+   "src": "../story-game/G1J-run.mp4",
+   "in": 4.22,
+   "rate": 0.9,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "push",
+   "game": "Continuation of s04 at 0.5x, pushed in on the two balls dropping (one corner, one side). Rev b2: picks up where s04 cuts (clip 4.22, before the first drop), so each pot plays once.",
+   "hud": false,
+   "cap_y": 1400
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "stills/s06.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A quiet man in his fifties in a navy windbreaker and wire glasses holding up one polite finger and nodding toward the bar's front door, apologetic expression, pool table edge in the foreground."
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "stills/s07.png",
+   "move": "pan_r",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small parking lot at night outside a brick dive bar, a quiet man in a navy windbreaker and wire glasses opening the trunk of an old beige sedan, a red-and-white neon sign that reads \"RUNOUT\" glowing on the wall above him."
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "stills/s08.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A worn black leather cue case lying open on a wooden bar counter, a two-piece cue inside with a mother-of-pearl inlaid butt, a hand in a navy windbreaker sleeve lifting it out, bar lights glinting off it."
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "../story-game/G1J-run.mp4",
+   "in": 11.4,
+   "rate": 1.3,
+   "zoom": 2.7,
+   "focus": [
+    0.7176,
+    0.489
+   ],
+   "move": "still",
+   "game": "8-ball at 1.5x from the s04 spread: the same player runs his whole group and the 8 with tidy position play, no misses. Rev b3: zoom 2.7 close on the right side pocket (focus [0.7176, 0.489]): the 6 drops at frame x ~894, y ~900, and the power bar (clip x 888+) stays past the right edge.",
+   "hud": false
+  },
+  {
+   "id": "s10",
+   "at": "l8.w4+0.1",
+   "src": "../story-game/G1J-run.mp4",
+   "in": 35.6,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "Continuation of s09: the 8 drops in the called corner. The other player never shot.",
+   "hud": false
+  },
+  {
+   "id": "s11",
+   "at": "l9",
+   "src": "stills/s11.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A quiet man in his fifties in a navy windbreaker and wire glasses smiling warmly across a green-felt pool table, holding up two fingers, his inlaid cue resting on his shoulder, cone lamp light."
+  },
+  {
+   "id": "s12",
+   "at": "l10",
+   "src": "stills/s12.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A quiet man in a navy windbreaker calmly cleaning his wire glasses with a handkerchief, patient, kindly, leaning against a pool table."
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "stills/s13.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Close-up of a man's hands in navy windbreaker sleeves pressing pool balls tight into a wooden triangle rack on green felt, the balls soft and out of focus, fast practiced motion."
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "stills/s14.png",
+   "move": "pan_l",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A row of bar regulars on stools going silent, slowly sliding folded bills along the counter to a bald bartender with a grey beard and a black apron, all of them looking past the camera at a young man in a grey hoodie seen from behind."
+  },
+  {
+   "id": "s15",
+   "at": "l14",
+   "src": "stills/s15.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A quiet man in a navy windbreaker and wire glasses chalking his inlaid cue with his back to the bar counter, completely relaxed, unaware of the regulars behind him."
+  },
+  {
+   "id": "s16",
+   "at": "l15",
+   "src": "../story-game/G1A-run.mp4",
+   "in": 0.5,
+   "zoom": 1.24,
+   "focus": [
+    0,
+    0.4
+   ],
+   "move": "still",
+   "game": "Fresh 8-ball rack, cue ball in hand behind the head string, lined up for the break. Hold, no stroke."
+  },
+  {
+   "id": "s17",
+   "at": "l16",
+   "src": "stills/s17.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Over-the-shoulder shot of a young man in a grey hoodie leaning over a wooden bar counter, reaching down behind it past rows of bottles, bar lights low."
+  },
+  {
+   "id": "s18",
+   "at": "l17",
+   "src": "stills/s18.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Close-up of a young man's hands in grey hoodie sleeves pulling a battered old leather cue case, scuffed and taped at the corners, up from behind a bar counter.",
+   "hud": false
+  },
+  {
+   "id": "s19",
+   "at": "l18",
+   "src": "stills/s19.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Over-the-shoulder shot of a young man in a grey hoodie screwing a two-piece cue together; across the pool table a quiet man in a navy windbreaker and wire glasses watches, his smile fading."
+  },
+  {
+   "id": "s20",
+   "at": "l19",
+   "src": "../story-game/G1A-run.mp4",
+   "in": 3.3,
+   "rate": 1.5,
+   "zoom": 1.24,
+   "focus": [
+    0,
+    0.4
+   ],
+   "move": "still",
+   "game": "The s16 rack: your break, from just before the strike, at 1.5x; the spread rolls out."
+  },
+  {
+   "id": "s21",
+   "at": "l20",
+   "src": "../story-game/G1A-run.mp4",
+   "in": 33.2,
+   "rate": 1.577,
+   "zoom": 2.2,
+   "focus": [
+    0.65,
+    0.1
+   ],
+   "move": "still",
+   "game": "Continuation of s20: the last ball of the group, then the 8 into a called corner. Drops. Rev b2: crop (zoom 2.2, focus [0.65, 0.1]) to the top-right quarter: the 8, the cue ball and the top-right pocket; his stripes out of frame.",
+   "hud": false
+  },
+  {
+   "id": "s22",
+   "at": "l21.w5",
+   "src": "stills/s22.png",
+   "move": "pull",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A quiet man in his fifties in a navy windbreaker sitting on a bar stool holding his inlaid cue, wire glasses in his hand, staring at the pool table; behind him regulars quietly collect bills from a bald bartender with a grey beard; a red-and-white neon sign that reads \"RUNOUT\" glowing on the brick wall."
+  }
+ ],
+ "hud": {
+  "label": "HIS BALLS LEFT",
+  "steps": [
+   [
+    "l0",
+    8
+   ],
+   [
+    "l3.w2+0.06",
+    7
+   ],
+   [
+    "l3.w4+0.47",
+    6
+   ],
+   [
+    "l8.w2+0.3",
+    5
+   ],
+   [
+    "l8.w4+0.09",
+    1
+   ],
+   [
+    "l8.w7+0.04",
+    0
+   ],
+   [
+    "l11",
+    8
+   ],
+   [
+    "l20",
+    7
+   ]
+  ],
+  "second": {
+   "label": "YOUR BALLS LEFT",
+   "color": "red",
+   "steps": [
+    [
+     "l0",
+     8
+    ],
+    [
+     "l20+0.15",
+     1
+    ],
+    [
+     "l21.w4",
+     0
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "years",
+  "case",
+  "nothing"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l14-0.1",
+    "l14+1.4"
+   ]
+  ]
+ },
+ "sfx": [
+  [
+   5.52,
+   "cue-2",
+   -7
+  ],
+  [
+   5.58,
+   "cluster-2",
+   -8
+  ],
+  [
+   6.44,
+   "pocket-2",
+   -8
+  ],
+  [
+   7.59,
+   "pocket-2",
+   -8
+  ],
+  [
+   14.94,
+   "pocket-2",
+   -9
+  ],
+  [
+   16.28,
+   "pocket-2",
+   -6
+  ],
+  [
+   36.32,
+   "cue-2",
+   -7
+  ],
+  [
+   36.37,
+   "cluster-2",
+   -8
+  ],
+  [
+   40.3,
+   "pocket-2",
+   -6
+  ]
+ ],
+ "question": "Was it a hustle, or karma?",
+ "tail": 1.5,
+ "ig_caption": "He says he hasn't played in years. He brought his own case.\nEvery bar has this guy. #pool #billiards #8ball #poolhall #hustler\nWas it a hustle, or karma?",
+ "cover": {
+  "at": "l0",
+  "text": "HASN'T PLAYED IN YEARS"
+ },
+ "notes": "Relatable POV / hustle reveal, 42.7 s speech + 1.5 s tail = 44.2 s (VO timed), 120 words. Hook 0-2.3 (frame 1 his modest shrug with a house cue: the lie is the tension). Tells ladder 2.3-16.9, each a classic hustler tell, each a bigger reveal: chalks without looking -> two drop on the break ('Lucky') -> asks if you mind and fetches a case from his car. HUD HIS BALLS LEFT 8 -> 6 -> 0 while YOUR BALLS LEFT sits at 8: you never touch a ball. Turn at 16.9 s (38%): 'Double or nothing?' Polite, already racking. The bar shifts 24.6-28.4: regulars go quiet and start betting, not on him; he doesn't notice. He lets you break 'to be nice'. Reversal at 32.0 s (72%): you reach behind the bar for your own case (the hustle flips: this is your bar). 'You don't ask if he minds' calls back his politeness. Break and run, red line 8 -> 0, he never touches a ball (callback, roles swapped). Last line inverts the hook (he hasn't played in years -> you haven't either). Pool check: chalking without looking, a hard square break, a cue case from the car and the polite double-or-nothing are the textbook hustle; letting the loser break is a courtesy. Review 12-16: question changed to a binary on the twist ('Was it a hustle, or karma?') and spoken as the last line; the break must drop two of one group for the HUD's 8 -> 6; s05, s09/s10 and s22 retimed."
+}
