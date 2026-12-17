@@ -95,3 +95,4 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **Story scene overrides (story QA round 2).** A scene may set `hud: false` to hide the counter (it covered a banked 8) and `cap_y` to move its caption and the dark band behind it (the default row covered a straight-in 8 on zoomed clips). Specs without them render as before.
 - **Story room tone.** Every story reel ended in 1.1-1.4 s of digital silence after the music dropped out. The story mix now carries the same band-passed room tone as the other templates (`ROOM_DB`), so no part of a reel is digitally silent.
 - **Story counter plate grows with its rows.** The plate behind a two-row counter was drawn at full height before the second row went live, covering stills under an empty row. It now ends under the last live row.
+- **Story music loops.** A bed shorter than the reel used to stop where its file ended. It now loops with a 1 s equal-power crossfade.

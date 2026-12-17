@@ -174,3 +174,10 @@ def test_hud_box_grows_with_its_live_rows(tmp_path):
     st = make(tmp_path, hud=dict(label='Times', steps=[['l0', 3]], second=dict(label='You', steps=[['l2', 1]])))
     row2 = lambda f: st.overlay(f)[0][ST.HUD['y'] + ST.HUD['gap'] + 60, 52, 3]
     assert row2(round((st.t('l1') + 0.1) * FPS)) == 0 and row2(round((st.t('l2') + 0.3) * FPS)) > 100
+
+
+def test_story_music_loops_when_the_bed_is_shorter_than_the_reel(tmp_path):
+    S.write_wav(str(tmp_path / 'bed.wav'), 0.2 * np.sin(2 * np.pi * 220 * np.arange(SR) / SR))   # a 1 s bed
+    st = make(tmp_path, music=dict(file=str(tmp_path / 'bed.wav')))
+    _, stems, _ = st.mix(); m = stems['music'].mean(1); late = m[int(0.7 * len(m)):int(0.9 * len(m))]
+    assert len(m) > 2 * SR and np.sqrt(np.mean(late ** 2)) > 1e-3

@@ -325,7 +325,10 @@ class Story:
         rms = lambda x, m: 20 * math.log10(np.sqrt(np.mean(x[m] ** 2)) + 1e-12) if m.any() else -120.0
         music = np.zeros((n, 2)); m = self.S.get('music')
         if m:
-            x = S.load(S.music_path(m['file']), 2); x = x[int(float(m.get('in', 0)) * SR):][:n]; music[:len(x)] = x
+            x = S.load(S.music_path(m['file']), 2)[int(float(m.get('in', 0)) * SR):]
+            k = min(SR, len(x) // 4); w = np.sqrt(np.linspace(0, 1, k))[:, None]
+            while len(x) < n: x = np.concatenate([x[:-k], x[-k:] * w[::-1] + x[:k] * w, x[k:]])   # loop a short bed with an equal-power crossfade
+            music[:] = x[:n]
             vdb = rms(voice, speak) if not self.est else -20.0
             g = 10 ** ((vdb + BED_UNDER_VO_DB + float(m.get('gain_db', 0)) - rms(music.mean(1), speak if speak.any() else np.ones(n, bool))) / 20)
             env = np.where(speak, 1.0, 10 ** (BED_GAP_LIFT_DB / 20))
