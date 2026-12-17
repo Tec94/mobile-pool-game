@@ -337,7 +337,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
-      nudge.current = vs && !tour && !unrated && !CLIP && nudgeNow(); // quick match only: one line on its results (FeedbackCard.tsx)
+      // quick match only: one line on its results (FeedbackCard.tsx); not where the results already fill a short phone (a drops row under 360 pt)
+      nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && nudgeNow();
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; delete won.current.theirs; clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
@@ -732,10 +733,10 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {done && ranked && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{ratedLine(ranked[seat as 0 | 1], net!.net.rated, seat, game)}</Text>}{/* the season points (#256) once the server has rated it */}
           {done && net?.net.offers[1 - seat] && !net.net.offers[seat as 0 | 1] && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{`${names[1 - seat]} wants a rematch.`}</Text>}
           {!!paid?.note && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.note}</Text>}
-          {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => setFb(true)} style={[styles.cardNote, styles.left, styles.ask]}>How's Runout playing? Tell us ›</Text>}
           {!!paid?.why && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {done && !stg && !!rest && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{rest}</Text>}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
+          {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => setFb(true)} style={[styles.cardNote, styles.left, styles.ask]}>How's Runout playing? Tell us ›</Text>}{/* the last note: the least of them */}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
               {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
@@ -750,7 +751,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           </View>
         </Results>
       )}
-      {fb && <FeedbackCard at="results" done={() => { nudge.current = false; setFb(false); }} />}
+      {fb && <FeedbackCard at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} done={() => { nudge.current = false; setFb(false); }} />}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
       {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; relay(sr.again()); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the

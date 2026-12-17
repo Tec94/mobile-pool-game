@@ -17,6 +17,7 @@ export const readShown = (t: string | null | undefined): string => { try { const
 export const nudges = (matches: number, asked: boolean, shown: string, sent: unknown, today: string) => matches >= AFTER && !asked && gone(shown, today) && gone(sent, today);
 // A note pays when it is a sentence (NOTE_MIN characters, spaces at the ends not counted) and none paid in the last EVERY days.
 export const pays = (note: string, sent: unknown, today: string) => note.trim().length >= NOTE_MIN && gone(sent, today);
-// What is sent: mood 0..2 or null, the note cut to NOTE_MAX, and where it came from (results | settings), the app's version and OS, the player's level.
-export const body = (mood: number | null, note: string, at: string, v: string, os: string, level: number) =>
-  ({ mood: mood === null ? null : mood, note: note.trim().slice(0, NOTE_MAX), at, v, os, level });
+// What is sent: mood 0..2 or null, the note cut to NOTE_MAX, where it came from (results | settings), the match it follows
+// (results: game, opponent, won or lost; '' from Settings), the app's version and OS, the player's level.
+export const body = (mood: number | null, note: string, at: string, mode: string, v: string, os: string, level: number) =>
+  ({ mood, note: note.trim().slice(0, NOTE_MAX), at, mode, v, os, level });
