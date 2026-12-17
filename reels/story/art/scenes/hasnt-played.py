@@ -34,15 +34,15 @@ def s01():
 def s03():
     """close, chalks without looking: his head square to us, glasses on us, while his hand twists the blue cube onto the
     tip of the cue he holds upright beside his head"""
-    u = 300.0; cx = 880
+    u = 300.0; cx = 880; dy = 110    # rev: the head below the HUD box, the collar above the caption band
     pose = dict(facing='front', head=0, shoulders=0.35, elbowL='down', elbowR='down', armL=(-0.1, 2.5), nohand='L',
-                armR=('at', cx - 66, 700), reach={'R': (0.36, 0.8)})
-    h, y = placed(Q, 470, 520, u, pose); J0 = rig(CAST[Q], 470, y, h, pose)
+                armR=('at', cx - 66, 700 + dy), reach={'R': (0.36, 0.8)})
+    h, y = placed(Q, 470, 520 + dy, u, pose); J0 = rig(CAST[Q], 470, y, h, pose)
     man, J = person(Q, 470, y, h, pose, shade=mid_shade(J0), glass_w=5.0); KEEP['s03'] = [head_box(J)]
-    tip = (cx, 650); c = cue((cx + 20, 2000), tip, w=22)
+    tip = (cx, 650 + dy); c = cue((cx + 20, 2000), tip, w=22)
     cube = chalk(cx, tip[1] - 8, 110)
-    wall = rect(0, 0, W, H, NIGHT) + ell(560, 760, 620, 520, mix(NIGHT, WOOD, 0.35))
-    return doc(wall + c + man + cube + ell(cx + 70, 600, 6, 6, mix(CHALK, CREAM, 0.5)) + ell(cx + 64, 760, 5, 5, mix(CHALK, CREAM, 0.5)))
+    wall = rect(0, 0, W, H, NIGHT) + ell(560, 760 + dy, 620, 520, mix(NIGHT, WOOD, 0.35))
+    return doc(wall + c + man + cube + ell(cx + 70, 600 + dy, 6, 6, mix(CHALK, CREAM, 0.5)) + ell(cx + 64, 760 + dy, 5, 5, mix(CHALK, CREAM, 0.5)))
 
 
 
@@ -191,15 +191,19 @@ def s17():
 
 
 def s18():
-    """insert, for your own case: his grey-sleeved hands pull a battered, taped case up from behind the bar counter"""
-    base, dark = plate('wood', pool=(540, 700, 480, 360))
-    back = rect(0, 0, W, 1330, NIGHT) + ell(540, 720, 480, 420, mix(NIGHT, WOOD, 0.45))
-    a, b = (530, 2000), (545, 520)
-    cs = case(a, b, 160, col=mix(INK, WOOD, 0.5), tape=True)
-    up = insert_hand('grip', (575, 700), 240, 0, sleeve=GREY, cuff=2.6)
-    lo = insert_hand('grip', (500, 900), 240, 180, flip=True, sleeve=GREY, cuff=2.6)
+    """insert, for your own case: his grey-sleeved hands lift a battered case, held level, up from behind the bar counter;
+    its corners taped in Cream"""
+    base, dark = plate('wood', pool=(540, 850, 480, 360))
+    back = rect(0, 0, W, 1330, NIGHT) + ell(540, 850, 500, 400, mix(NIGHT, WOOD, 0.45))
+    col = mix(WOOD, INK, 0.3)                      # 70% of the frame wide, y 760-940: level, below the HUD box
+    cs = (rect(162, 760, 918, 940, col, r=36) + rect(162, 760, 236, 940, mix(col, INK, 0.5), r=36) + rect(844, 760, 918, 940, mix(col, INK, 0.5), r=36) +
+          rect(270, 846, 810, 856, mix(col, AMBER, 0.45)) + rect(236, 760, 844, 772, mix(col, AMBER, 0.25)))      # end caps, the zip, the lit top edge
+    tape = ''.join(g(rect(x - 46, y - 13, x + 46, y + 13, CREAM, r=3), transform=f'rotate({r} {x} {y})')
+                   for x, y, r in ((186, 784, -45), (186, 916, 45), (894, 784, 45), (894, 916, -45)))
+    lf = insert_hand('grip', (330, 760), 240, 0, sleeve=GREY, cuff=2.6)
+    rt = insert_hand('grip', (750, 760), 240, 180, flip=True, sleeve=GREY, cuff=2.6)
     counter = rect(-10, 1360, W + 10, 1940, mix(WOOD, NIGHT, 0.55)) + rect(-10, 1340, W + 10, 1380, WOOD) + rect(-10, 1340, W + 10, 1346, mix(WOOD, AMBER, 0.45))
-    return doc(back + up('back') + lo('back') + cs + up('front') + lo('front') + counter)
+    return doc(back + lf('back') + rt('back') + cs + tape + lf('front') + rt('front') + counter)
 
 
 def s19():
@@ -233,12 +237,13 @@ def s22():
         hh = BUILDS_H[CAST[b]['build']] * u; J0 = rig(CAST[b], x, 0, hh, pose); y = top + 0.52 * u - J0['head'][1]
         f_ = figure(b, x, y, hh, pose, lit=False, bulb=BULB, rim=4 / s); figs.append(f_)
         H = f_[1]['HR']; bl += bills(H[0], H[1] - 6, 30, 20, rot=-10, k=1)
-    u = 108.0; x = 155; seat = 1040
+    u = 108.0; x = 225; seat = 1040     # rev: whole in frame (left edge x >= 140)
     pose = dict(facing='tq', dir=1, head=-16, seat=seat, feet=(-0.35, 0.6), shoulders=0.15, elbowL='down', elbowR='down',
                 armR=('at', 234, 990), armL=(0.2, 1.7))
     man, J = person(Q, x, 1336, 7 * u, pose, glass_w=0, shade=mid_shade(rig(CAST[Q], x, 1336, 7 * u, pose)))
-    c = fine_cue((238, 1336), (240, 600), 9)
-    H = J['HL']; gl = ell(H[0] - 6, H[1] + 6, 9, 8, 'none', stroke=CREAM, stroke_width=3) + ell(H[0] + 14, H[1] + 6, 9, 8, 'none', stroke=CREAM, stroke_width=3)
+    c = fine_cue((236, 1336), (238, 600), 9)    # the cue stays left of the caption band (x < 240)
+    H = J['HL']; gl = (ell(H[0] - 12, H[1] + 8, 15, 13, 'none', stroke=CREAM, stroke_width=5) + ell(H[0] + 22, H[1] + 8, 15, 13, 'none', stroke=CREAM, stroke_width=5) +
+                       cap((H[0] + 3, H[1] + 6), (H[0] + 7, H[1] + 6), 3, CREAM))    # the glasses, big enough to read as glasses
     stl = rect(x - 40, seat + 30, x + 40, seat + 46, WOOD, r=6) + rect(x - 6, seat + 46, x + 6, 1340, WOOD)
     from reels.story.art.props import neon as _n
     nb = _n.__defaults__[:4]
