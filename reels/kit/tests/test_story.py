@@ -136,3 +136,14 @@ def test_a_jump_past_the_clip_end_holds_its_last_frame(tmp_path):
     st = make(tmp_path); d = st.scenes[1]; d['src'] = 'c.mp4'; d['rate'] = 1.0; d['in'] = 0.2
     px = st.clip_frame(d, d['f1'] - 1)                                                   # 0.2 s + scene length is past the 0.5 s clip
     assert px[960, 540, 0] > 200 and px[960, 540, 1] < 60
+
+
+def test_hud_hides_on_a_game_scene_until_a_counter_ticks(tmp_path):
+    scenes = [dict(id='s1', at='l0', src='s0.png'), dict(id='s2', at='l1', src='s1.png'),
+              dict(id='s3', at='l2', src='s1.png', game='the 8 drops'), dict(id='s4', at='l3', src='s0.png')]
+    st = make(tmp_path, scenes=scenes, hud=dict(label='Times', steps=[['l0', 3], ['l2.w2', 4]]))
+    tick = st.t('l2.w2'); f0 = next(d['f0'] for d in st.scenes if d['id'] == 's3')
+    probe = lambda f: st.overlay(f)[0][330, 52, 3]
+    assert probe(f0 + 1) == 0                                   # game scene, no tick yet: the action stays clear
+    assert probe(round((tick + 0.3) * FPS)) > 100               # the tick shows the HUD
+    assert probe(st.scenes[1]['f0'] + 2) > 100                  # drawn scenes keep it

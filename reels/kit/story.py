@@ -24,6 +24,7 @@ TX = re.compile(r'^l(\d+)(?:\.w(\d+)|\.(end))?([+-]\d*\.?\d+)?$')
 WPM_EST, LINE_GAP_EST = 165, 0.3
 CAP = dict(words=3, chars=22, size=92, cx=480, cy=1180, maxw=760, stroke=10)       # cx + maxw/2 stays left of the action column
 HUD = dict(x=64, y=300, label=40, num=112, gap=150, box=0.5)                     # box: alpha of the dark plate behind the counters
+HUD_GAME = dict(hold=1.6, fade=0.25)                                              # on a game scene the HUD shows only for hold s after a tick
 SCRIM = dict(y0=1000, y1=1360, peak=0.45)                                         # dark band behind the captions, over every scene
 Q = dict(cy=860, size=86, maxw=920, dim=0.55)
 BED_UNDER_VO_DB, BED_GAP_LIFT_DB, GAP_S, FADE_S = -14.0, 5.0, 0.6, 0.12
@@ -193,6 +194,12 @@ class Story:
 
     def scene_at(self, f): return next(d for d in reversed(self.scenes) if d['f0'] <= f)
 
+    def hud_alpha(self, f):
+        """1 on a drawn scene; on a game scene, 1 only for HUD_GAME['hold'] s after a counter ticks, so the HUD never covers the shot"""
+        if not self.scene_at(f).get('game'): return 1.0
+        t = f / FPS; ticks = [a for _, st, _, _ in self.hud for a, _ in st if a <= t]
+        return clamp01((HUD_GAME['hold'] + HUD_GAME['fade'] - (t - max(ticks))) / HUD_GAME['fade']) if ticks else 0.0
+
     # ------------------------------------------------------------ plate
     @functools.lru_cache(32)
     def image(self, src):
@@ -256,13 +263,15 @@ class Story:
         qd = self.q_t is not None and t >= self.q_t
         if qd:
             k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * k))))
+        ha = self.hud_alpha(f); top = im
+        if ha < 1: im = Image.new('RGBA', (W, H), (0, 0, 0, 0))   # the HUD draws on its own layer, faded in below
         dr = ImageDraw.Draw(im)
-        if any(st[0][0] <= t for _, st, _, _ in self.hud):
+        if ha > 0 and any(st[0][0] <= t for _, st, _, _ in self.hud):
             w = max(font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud)
             dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, max(620, HUD['x'] + w + 28), HUD['y'] + (len(self.hud) - 1) * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
         for i, (label, steps, col, frz) in enumerate(self.hud):
             live = [(a, v) for a, v in steps if a <= t and (frz is None or a <= frz)]
-            if not live: continue
+            if not live or ha == 0: continue
             a, v = live[-1]; y = HUD['y'] + i * HUD['gap']; num = f'{v:,}' if isinstance(v, int) else str(v)
             sc = 1.25 - 0.25 * spring(t - a, *S_POP) if a > steps[0][0] or i else 1.0
             if frz is not None and t >= frz: col = tuple(round(c * 0.55 + 40) for c in CHALK)
@@ -270,6 +279,9 @@ class Story:
             fn = font('display', round(HUD['num'] * sc)); dr.text((HUD['x'], y + 40), num, font=fn, fill=col + (255,), stroke_width=8, stroke_fill=GROUND + (255,), anchor='la')
             bb = dr.textbbox((HUD['x'], y + 40), num, font=font('display', HUD['num']), anchor='la', stroke_width=8)
             boxes.append(('hud', HUD['x'], y, max(bb[2], HUD['x'] + font('body', HUD['label']).getlength(label.upper())), bb[3]))
+        if ha < 1:
+            hl = np.asarray(im).copy(); hl[..., 3] = (hl[..., 3] * ha).astype(np.uint8)
+            im = Image.alpha_composite(top, Image.fromarray(hl)); dr = ImageDraw.Draw(im)
         c = None if qd else self.caption_at(f)
         if c:
             t0, ws = c; dt = t - t0; sc = 0.9 + 0.1 * spring(dt, *S_POP); al = clamp01((f - round(t0 * FPS) + 1) / CAP_IN)
