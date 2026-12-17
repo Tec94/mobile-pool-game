@@ -11,15 +11,20 @@ export function readReview(t: string | null | undefined): Review {
 }
 export const asks = (r: Review, won: boolean, version: string, os: string) => (os === 'ios' || os === 'android') && won && r.n >= ASK_AT && !!version && r.asked !== version;
 
+// The last finished match as rated() saw it: the count, and whether the sheet was asked for (feedback.ts nudges: never on that match).
+export const last = { n: 0, asked: false };
 // A match against the AI is finished: count it, and ask when asks() says so and the count is saved (else it could ask
 // again). The sheet only where the store says it can show; any failure is swallowed.
 export function rated(won: boolean, os: string) {
+  last.asked = false;
   if (os !== 'ios' && os !== 'android') return;
   try {
     const { loadJson, saveJson } = require('../progress/save') as typeof import('../progress/save');
     const version: string = require('../../app.json').expo.version ?? '', was = readReview(loadJson('review')); // the version in the bundle's app.json
     const r = { ...was, n: was.n + 1 }, ask = asks(r, won, version, os);
-    if (!saveJson('review', ask ? { ...r, asked: version } : r, false) || !ask) return;
+    if (!saveJson('review', ask ? { ...r, asked: version } : r, false)) return;
+    last.n = r.n; last.asked = ask;
+    if (!ask) return;
     const S = require('expo-store-review') as typeof import('expo-store-review');
     setTimeout(() => S.isAvailableAsync().then(ok => { if (ok) return S.requestReview(); }).catch(() => {}), 2000);
   } catch {}
