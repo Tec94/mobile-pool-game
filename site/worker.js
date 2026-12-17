@@ -129,7 +129,7 @@ export async function join(req, env) {
   return reply(true, 200);
 }
 
-// POST /api/feedback from the apps and /play (src/ui/FeedbackCard.tsx): { mood: 0..2 or null, note, at, v, os, level }, a
+// POST /api/feedback from the apps and /play (src/ui/FeedbackCard.tsx): { mood: 0..2 or null, note, at, mode, v, os, level }, a
 // mood or a note needed. No origin check: the apps send none. 6 a minute from one address (ELIMIT, own key), at most 4 KB,
 // the note cut to 1,000 characters. Jack reads them with `npm run feedback`. 503 until the feedback table exists.
 // shortcut: no day cap on rows, only the per-address limit; count them in event_days' way if the table is ever spammed.
@@ -141,11 +141,11 @@ export async function feedback(req, env) {
   if (bytes === false) return say(413);
   const b = await bytes?.text().then(JSON.parse).catch(() => null);
   if (!b || typeof b !== 'object') return say(400);
-  const mood = [0, 1, 2].includes(b.mood) ? b.mood : null, note = typeof b.note === 'string' ? b.note.trim().slice(0, 1000) : '', str = v => (typeof v === 'string' && v ? v.slice(0, 16) : null);
+  const mood = [0, 1, 2].includes(b.mood) ? b.mood : null, note = typeof b.note === 'string' ? b.note.trim().slice(0, 1000) : '', str = (v, n = 16) => (typeof v === 'string' && v ? v.slice(0, n) : null);
   if (mood === null && !note) return say(400);
   try {
-    await env.DB.prepare('INSERT INTO feedback (ts, mood, note, at, v, os, level, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(new Date().toISOString(), mood, note || null, str(b.at), str(b.v), str(b.os), Number.isInteger(b.level) && b.level > 0 && b.level < 1e4 ? b.level : null, req.cf?.country || null).run();
+    await env.DB.prepare('INSERT INTO feedback (ts, mood, note, at, mode, v, os, level, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(new Date().toISOString(), mood, note || null, str(b.at), str(b.mode, 60), str(b.v), str(b.os), Number.isInteger(b.level) && b.level > 0 && b.level < 1e4 ? b.level : null, req.cf?.country || null).run();
     return say(204);
   } catch { return say(503); }
 }

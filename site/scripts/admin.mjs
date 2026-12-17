@@ -27,7 +27,7 @@ export function sql(cmd, arg, now = Date.now()) {
     FROM accuracy a LEFT JOIN players p ON p.pid = a.pid LEFT JOIN ratings r8 ON r8.pid = a.pid AND r8.game = 8 LEFT JOIN ratings r9 ON r9.pid = a.pid AND r9.game = 9
     WHERE a.flagged IS NOT NULL ORDER BY a.flagged DESC`;
   if (cmd === 'costs') return 'SELECT day, round(usd, 2) AS usd, alerted FROM costs ORDER BY day DESC LIMIT 62';
-  if (cmd === 'feedback') return 'SELECT substr(ts, 1, 16) AS ts, mood, note, at, v, os, level, country FROM feedback ORDER BY ts DESC LIMIT 200';
+  if (cmd === 'feedback') return 'SELECT substr(ts, 1, 16) AS ts, mood, note, at, mode, v, os, level, country FROM feedback ORDER BY ts DESC LIMIT 200';
   throw Error(`unknown command: ${cmd}`);
 }
 

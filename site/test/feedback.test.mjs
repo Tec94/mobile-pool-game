@@ -9,16 +9,16 @@ const limiter = n => { const used = {}; return { limit: async ({ key }) => ({ su
 const fresh = () => ({ DB: d1(), LIMIT: limiter(100), ELIMIT: limiter(6), ETOTAL: limiter(10) });
 const post = (env, body, ip = '1.2.3.4') => worker.fetch(new Request('https://runout.win/api/feedback', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
   body: typeof body === 'string' ? body : JSON.stringify(body) }), env);
-const rows = env => env.DB.db.prepare('SELECT mood, note, at, v, os, level FROM feedback ORDER BY rowid').all().map(r => ({ ...r }));
+const rows = env => env.DB.db.prepare('SELECT mood, note, at, mode, v, os, level FROM feedback ORDER BY rowid').all().map(r => ({ ...r }));
 
 test('a note from the apps (no origin) is stored as sent, trimmed and cut, its fields fitted', async () => {
   const env = fresh();
-  assert.equal((await post(env, { mood: 2, note: '  The rail is too fast.  ', at: 'results', v: '1.4.0', os: 'ios', level: 12 })).status, 204);
+  assert.equal((await post(env, { mood: 2, note: '  The rail is too fast.  ', at: 'results', mode: '8-ball Pro won', v: '1.4.0', os: 'ios', level: 12 })).status, 204);
   assert.equal((await post(env, { mood: 7, note: 'x'.repeat(1500), at: 'y'.repeat(40), level: 2.5 })).status, 204);
   assert.equal((await post(env, { mood: 0 })).status, 204, 'a mood alone');
   const r = rows(env);
-  assert.deepEqual(r[0], { mood: 2, note: 'The rail is too fast.', at: 'results', v: '1.4.0', os: 'ios', level: 12 });
-  assert.deepEqual([r[1].mood, r[1].note.length, r[1].at.length, r[1].level, r[1].v], [null, 1000, 16, null, null]);
+  assert.deepEqual(r[0], { mood: 2, note: 'The rail is too fast.', at: 'results', mode: '8-ball Pro won', v: '1.4.0', os: 'ios', level: 12 });
+  assert.deepEqual([r[1].mood, r[1].note.length, r[1].at.length, r[1].level, r[1].v, r[1].mode], [null, 1000, 16, null, null, null]);
   assert.deepEqual([r[2].mood, r[2].note], [0, null]);
 });
 test('no mood and no note, a body that is not JSON or past 4 KB, or a 7th post in a minute is refused and not stored', async () => {
