@@ -16,7 +16,7 @@ from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_P
 
 YELLOW = hexrgb(BALL_COLOUR[1])
 KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes'}
-SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note'}
+SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y'}   # hud: false hides the counter; cap_y moves the caption
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
 SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip}
 CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|' + '|'.join(map(re.escape, BANNED))
@@ -138,9 +138,10 @@ def clip_len(path):
     return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True).stdout.strip() or 'inf')
 
 
-@functools.lru_cache(1)
-def scrim():
-    y = np.arange(H, dtype=np.float32); m = (SCRIM['y0'] + SCRIM['y1']) / 2
+@functools.lru_cache(4)
+def scrim(cy=None):
+    """the dark band behind the captions, centred on cy (the default caption row when None)"""
+    y = np.arange(H, dtype=np.float32); m = (SCRIM['y0'] + SCRIM['y1']) / 2 if cy is None else cy
     a = np.clip(1 - np.abs(y - m) / ((SCRIM['y1'] - SCRIM['y0']) / 2), 0, 1) * SCRIM['peak'] * 255
     im = np.zeros((H, W, 4), np.uint8); im[..., 3] = a[:, None].astype(np.uint8); return Image.fromarray(im, 'RGBA')
 
@@ -196,7 +197,9 @@ class Story:
 
     def hud_alpha(self, f):
         """1 on a drawn scene; on a game scene, 1 only for HUD_GAME['hold'] s after a counter ticks, so the HUD never covers the shot"""
-        if not self.scene_at(f).get('game'): return 1.0
+        d = self.scene_at(f)
+        if d.get('hud') is False: return 0.0
+        if not d.get('game'): return 1.0
         t = f / FPS; ticks = [a for _, st, _, _ in self.hud for a, _ in st if a <= t]
         return clamp01((HUD_GAME['hold'] + HUD_GAME['fade'] - (t - max(ticks))) / HUD_GAME['fade']) if ticks else 0.0
 
@@ -259,7 +262,7 @@ class Story:
 
     def overlay(self, f):
         """the text layer at f: RGBA (straight alpha), and the boxes it drew [(kind, x0, y0, x1, y1)]"""
-        im = scrim().copy(); t = f / FPS; boxes = []
+        cy = self.scene_at(f).get('cap_y'); im = scrim(cy).copy(); t = f / FPS; boxes = []; cy = cy or CAP['cy']
         qd = self.q_t is not None and t >= self.q_t
         if qd:
             k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * k))))
@@ -290,8 +293,8 @@ class Story:
             fn = font('display', round(size * sc)); x = CAP['cx'] - fn.getlength(txt) / 2
             for w in ws:
                 s = w.upper() + ' '; col = YELLOW if norm(w) in self.hl else CHALK
-                dr.text((x, CAP['cy']), s, font=fn, fill=col + (round(255 * al),), stroke_width=CAP['stroke'], stroke_fill=GROUND + (round(255 * al),), anchor='lm'); x += fn.getlength(s)
-            fw = font('display', size).getlength(txt); boxes.append(('caption', CAP['cx'] - fw / 2 - CAP['stroke'], CAP['cy'] - size * 0.6, CAP['cx'] + fw / 2 + CAP['stroke'], CAP['cy'] + size * 0.6))
+                dr.text((x, cy), s, font=fn, fill=col + (round(255 * al),), stroke_width=CAP['stroke'], stroke_fill=GROUND + (round(255 * al),), anchor='lm'); x += fn.getlength(s)
+            fw = font('display', size).getlength(txt); boxes.append(('caption', CAP['cx'] - fw / 2 - CAP['stroke'], cy - size * 0.6, CAP['cx'] + fw / 2 + CAP['stroke'], cy + size * 0.6))
         if qd:
             k = spring(t - self.q_t, *S_POP); fn = font('display', Q['size'])
             rows = q_rows(self.S['question'].split(), lambda s: fn.getlength(s) <= Q['maxw']); lh = Q['size'] * 1.12; y = Q['cy'] - lh * (len(rows) - 1) / 2 + 30 * (1 - k)

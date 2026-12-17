@@ -147,3 +147,18 @@ def test_hud_hides_on_a_game_scene_until_a_counter_ticks(tmp_path):
     assert probe(f0 + 1) == 0                                   # game scene, no tick yet: the action stays clear
     assert probe(round((tick + 0.3) * FPS)) > 100               # the tick shows the HUD
     assert probe(st.scenes[1]['f0'] + 2) > 100                  # drawn scenes keep it
+
+
+def test_scene_can_hide_the_hud(tmp_path):
+    st = make(tmp_path, scenes=[dict(id='s1', at='l0', src='s0.png'), dict(id='s2', at='l1', src='s1.png', hud=False),
+                                dict(id='s3', at='l2', src='s1.png'), dict(id='s4', at='l3', src='s0.png')])
+    probe = lambda f: st.overlay(f)[0][330, 52, 3]
+    assert probe(st.scenes[1]['f0'] + 2) == 0 and probe(st.scenes[2]['f0'] + 2) > 100
+
+
+def test_scene_can_move_the_caption(tmp_path):
+    st = make(tmp_path, scenes=[dict(id='s1', at='l0', src='s0.png', cap_y=760), dict(id='s2', at='l1', src='s1.png'),
+                                dict(id='s3', at='l2', src='s1.png'), dict(id='s4', at='l3', src='s0.png')])
+    cy = lambda f: [(b[2] + b[4]) / 2 for b in st.overlay(f)[1] if b[0] == 'caption']
+    f0 = round((st.caps[0][0] + 0.1) * FPS); f1 = round((next(c for c in st.caps if c[0] >= st.scenes[1]['f0'] / FPS)[0] + 0.1) * FPS)
+    assert cy(f0) == [760] and cy(f1) == [ST.CAP['cy']]
