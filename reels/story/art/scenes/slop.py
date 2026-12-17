@@ -1,5 +1,6 @@
 """story-slop: scene id -> drawing (art-direction.md 8-10). The stranger (tall, long tan coat) is the subject; the hero shows
 only as his back, his hands and his grey sleeves; the bearded barman keeps the house rule."""
+import math
 from reels.story.art.core import *
 from reels.story.art.stage import stage, unframe, to_frame, WIDE, MID, OTS, BULB
 from reels.story.art.figure import figure, crowd, rig, CAST, crowd_row
@@ -69,7 +70,8 @@ def s02():
 def face_shade(J, op=0.42):
     """the far half of a front-facing head in shadow (Ink, the head ellipse's half away from the lamp)"""
     (cx, cy), u = J['head'], J['u']; rx, ry = 0.44 * u, 0.55 * u
-    return path(f'M{n(cx)},{n(cy - ry)} A{n(rx)},{n(ry)} 0 0,1 {n(cx)},{n(cy + ry)} Z', INK, opacity=op)
+    y0 = cy - 0.08 * u; x0 = cx + rx * math.sqrt(1 - ((y0 - cy) / ry) ** 2)     # from under the cap's brim: the flat cap stays whole
+    return path(f'M{n(cx)},{n(y0)} L{n(x0)},{n(y0)} A{n(rx)},{n(ry)} 0 0,1 {n(cx)},{n(cy + ry)} Z', INK, opacity=op)
 
 
 def s03():
@@ -195,12 +197,13 @@ def s17():
 
 
 def s18():
-    """insert, he pushes it back: the stranger's tan-sleeved hand lies over the hero's fist of bills and pushes it back
-    across the felt; the cue ball and chalk below"""
+    """insert, he pushes it back: the hero's wallet, bills sticking out, on the felt; the stranger's tan-sleeved hand lies
+    palm down flat on it and pushes it back toward the hero's open grey-sleeved hand; the cue ball and chalk below"""
     base, dark = plate('felt', pool=(540, 800, 500, 320))
-    fist = insert_hand('grip', (540, 840), 250, 0, sleeve=GREY, cuff=2.4)
-    push = insert_hand('flat', (470, 760), 250, 186, flip=True, sleeve=TAN, cuff=2.4)
-    return doc(base + bills(560, 800, 200, 110, rot=-12, k=3) + dark + fist() + push() + ball(780, 1360, 60) + chalk(330, 1400, 80) + near_rail(1450))
+    yours = insert_hand('flat', (190, 990), 220, 10, sleeve=GREY, cuff=2.4)
+    push = insert_hand('flat', (560, 800), 250, 196, flip=True, sleeve=TAN, cuff=2.4)
+    money = bills(420, 800, 220, 110, rot=-10, k=3) + wallet(440, 850, 300, 180, rot=-10)
+    return doc(base + dark + yours() + money + push() + ball(780, 1360, 60) + chalk(330, 1400, 80) + near_rail(1450))
 
 
 def side_pocket(cx=540, y0=660, y1=840):
@@ -231,7 +234,7 @@ def s20():
 def s21():
     """outside, he leaves: the stranger walks out of the lit door into the rain, his case in his hand; in the doorway the
     hero, a silhouette, watches him go; the neon over it all"""
-    u = 104.0; x = 880     # right of the closing question card, walking off toward the lot
+    u = 104.0; x = 700     # right of centre, walking off toward the lot; body x <= 860, clear of the IG right column
     pose = dict(facing='tq', dir=1, head=-10, lean=4, shoulders=0.15, feet=(-0.45, 0.5), elbowL='down', elbowR='down',
                 armL=(0.1, 2.35), armR=(-0.25, 2.35))
     h, y = placed(S, x, 560, u, pose); J0 = rig(CAST[S], x, y, h, pose)
@@ -240,6 +243,11 @@ def s21():
     hp = dict(facing='front', head=-6, armL=(-0.05, 2.5), armR=(-0.05, 2.5))
     hh, hy = placed('hero', 124, 900, 62, hp); hero = figure('hero', 124, hy, hh, hp, lit=False)[0]
     return doc(exterior(figs=hero + cs + man))
+
+
+def s22():
+    """the s21 picture held still under the last line (review A5: hold the last still)"""
+    return s21()
 
 
 INSERTS = ('s06', 's15', 's18', 's19', 's20')   # rule 10.5: a second element below layout y 1300
