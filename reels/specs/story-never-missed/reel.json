@@ -15,7 +15,7 @@
   "Then nobody will play you.",
   "Not for money. Not for beer.",
   "When you walk in, people put their cues away.",
-  "You play yourself until closing.",
+  "You play yourself, until closing.",
   "Tonight, a kid in a blue cap wants a game.",
   "He has no idea who you are.",
   "You break and run seven.",
@@ -40,15 +40,15 @@
    "id": "s02",
    "at": "l1",
    "src": "../story-game/G2M-six-shots.mp4",
-   "in": 10.1,
-   "rate": 2.6,
-   "zoom": 1.24,
+   "in": 12.3,
+   "rate": 2.3,
+   "zoom": 1.25,
    "focus": [
     0,
-    0.4
+    0.02
    ],
    "move": "still",
-   "game": "Rapid montage at 2x: six different shots from six racks (cut, bank, long straight-in, thin cut, combo, the 8), every one dropping, hard cut on each pocket."
+   "game": "Rapid montage at 2x: six different shots from six racks (cut, bank, long straight-in, thin cut, combo, the 8), every one dropping, hard cut on each pocket. Rev b2: opens after the bottom-left pot (in 12.3), so all three pots land in the top-right corner."
   },
   {
    "id": "s03",
@@ -56,10 +56,10 @@
    "src": "../story-game/G1C-run.mp4",
    "in": 1.4,
    "rate": 2.2,
-   "zoom": 1.24,
+   "zoom": 1.25,
    "focus": [
     0,
-    0.4
+    0.15
    ],
    "move": "still",
    "game": "8-ball break and run at 2x: break, then all seven of one group and the 8. No miss."
@@ -82,12 +82,12 @@
    "id": "s06",
    "at": "l4.w5",
    "src": "../story-game/G1M-eight-drops.mp4",
-   "in": 7.45,
+   "in": 6.9,
    "rate": 3.3,
-   "zoom": 1.24,
+   "zoom": 1.25,
    "focus": [
     0,
-    0.4
+    0.15
    ],
    "move": "still",
    "game": "Time-lapse montage at 4x: ten racks in a row, each a break and run by the same player, the 8 dropping at the end of each."
@@ -97,7 +97,8 @@
    "at": "l5.w1",
    "src": "stills/s07.png",
    "move": "still",
-   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A lean man in a black leather vest with a ponytail sitting alone at a rainy bus stop at night, cue case across his knees, an empty truck-shaped parking space behind him."
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A lean man in a black leather vest with a ponytail sitting alone at a rainy bus stop at night, cue case across his knees, an empty truck-shaped parking space behind him.",
+   "cap_y": 1400
   },
   {
    "id": "s08",
@@ -119,10 +120,10 @@
    "src": "../story-game/G9-long-thin-cut-rail.mp4",
    "in": 1.45,
    "rate": 0.5,
-   "zoom": 1.24,
+   "zoom": 1.25,
    "focus": [
     0,
-    0.4
+    0.15
    ],
    "move": "still",
    "game": "A very thin long cut down the rail into the far corner, slowed to 0.5x, the ball drops dead center."
@@ -170,18 +171,33 @@
    "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small boy in a blue baseball cap pushing pool balls into a wooden triangle rack with both hands, tongue out in concentration, the balls soft and out of focus."
   },
   {
-   "id": "s17",
+   "id": "s17a",
    "at": "l15",
    "src": "../story-game/G7-run.mp4",
-   "in": 27.7,
-   "rate": 1.5,
-   "zoom": 1.24,
+   "in": 1.15,
+   "zoom": 1.25,
    "focus": [
     0,
-    0.4
+    0.15
    ],
    "move": "still",
-   "game": "8-ball: break, then a run of all seven solids at 1.5x. Stripes untouched. Leaves the 8 near the top-right corner with a makeable cut."
+   "hud": false,
+   "game": "You break: the first 0.6 s of the G7 break, the cue ball hitting the rack (no pot yet), then s17 cuts to the seventh ball."
+  },
+  {
+   "id": "s17",
+   "at": "l15.w3",
+   "src": "../story-game/G7-run.mp4",
+   "in": 28.66,
+   "rate": 1.5,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "8-ball: break, then a run of all seven solids at 1.5x. Stripes untouched. Leaves the 8 near the top-right corner with a makeable cut.",
+   "hud": false
   },
   {
    "id": "s18",
@@ -195,27 +211,43 @@
    "at": "l17",
    "src": "../story-game/G6B-cut-eight-jaw-miss.mp4",
    "in": 1.7,
-   "zoom": 1.24,
+   "zoom": 1.6,
    "focus": [
-    0,
-    0.4
+    0.54,
+    0.1
    ],
-   "move": "push",
-   "game": "From the s17 leave: the cut on the 8 into the top-right corner, played a hair thick; the 8 hits the jaw and stays out by an inch. Slow to 0.5x at the jaw."
+   "move": "still",
+   "game": "From the s17 leave: the cut on the 8 into the top-right corner, played a hair thick; the 8 hits the jaw and stays out by an inch. Slow to 0.5x at the jaw. Rev b2: still at zoom 1.6, focus [0.54, 0.1]: the jawed 8 near x 874, y 324, the power bar just off the right edge."
   },
   {
    "id": "s20",
-   "at": "l19",
-   "src": "../story-game/G11M-four-misses.mp4",
-   "in": 6.0,
-   "rate": 2.35,
-   "zoom": 1.24,
+   "at": "l19-0.35",
+   "src": "../story-game/G11B3-off-the-point.mp4",
+   "in": 1.17,
+   "rate": 2.6,
+   "zoom": 1.25,
    "focus": [
     0,
-    0.4
+    0.02
    ],
    "move": "still",
-   "game": "Montage: four beginner misses in a row on stripes (one overcut, one too soft, one off the point of the pocket, one miscue-weak hit). Nothing drops."
+   "game": "He misses: the 10 rattles between both jaws of the top-left corner, stays out and rolls back to the cue ball (G11B3 off-the-point, 2.6x). Top framing [0, 0.02]: the pocket at frame y ~320.",
+   "hud": false
+  },
+  {
+   "id": "s20b",
+   "at": "l19.w2",
+   "src": "../story-game/G6M-cut-eight-jaw-miss-mirror.mp4",
+   "in": 1.45,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "You miss again, on the 8 (chip \"On the 8\"): a cut on the 8 into the called top-left corner that rattles and stays on the lip (engine take G6M, the G6B layout mirrored, 1.8x). Top framing [0, 0.02]: the pocket at frame x ~170, y ~320.",
+   "rate": 1.8,
+   "hud": false
   },
   {
    "id": "s21",
@@ -236,10 +268,10 @@
    "at": "l22",
    "src": "../story-game/G6B-cut-eight-jaw-miss.mp4",
    "in": 4.6,
-   "zoom": 1.4,
+   "zoom": 2.0,
    "focus": [
-    0.35,
-    0.27
+    0.55,
+    0.1
    ],
    "move": "push",
    "game": "End frame of s19 held: the 8 resting in the jaw of the top-right corner, an inch from dropping. Slow push in."
@@ -260,7 +292,7 @@
     0
    ],
    [
-    "l2",
+    "l2.end",
     8
    ],
    [
@@ -280,7 +312,7 @@
     39992
    ],
    [
-    "l15",
+    "l15+1.35",
     40000
    ]
   ],
@@ -294,11 +326,11 @@
      0
     ],
     [
-     "l18",
+     "l18.w2",
      1
     ],
     [
-     "l19",
+     "l19.w3",
      2
     ],
     [
@@ -312,6 +344,137 @@
   "missed",
   "eight",
   "purpose"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l8-0.1",
+    "l9"
+   ],
+   [
+    "l12-0.15",
+    "l12+1.4"
+   ]
+  ]
+ },
+ "sfx": [
+  [
+   "l2",
+   "cluster-2",
+   -8
+  ],
+  [
+   3.0,
+   "pocket-2",
+   -10
+  ],
+  [
+   3.86,
+   "pocket-2",
+   -10
+  ],
+  [
+   4.75,
+   "pocket-2",
+   -9
+  ],
+  [
+   7.41,
+   "pocket-2",
+   -10
+  ],
+  [
+   11.74,
+   "pocket-2",
+   -11
+  ],
+  [
+   12.29,
+   "pocket-2",
+   -10
+  ],
+  [
+   19.4,
+   "clack-2",
+   -11
+  ],
+  [
+   22.0,
+   "pocket-2",
+   -7
+  ],
+  [
+   35.51,
+   "cue-2",
+   -8
+  ],
+  [
+   35.57,
+   "cluster-2",
+   -8
+  ],
+  [
+   36.55,
+   "pocket-2",
+   -10
+  ],
+  [
+   39.14,
+   "clack-2",
+   -9
+  ],
+  [
+   40.34,
+   "rail",
+   -8
+  ],
+  [
+   "l19-0.31",
+   "cue-2",
+   -9
+  ],
+  [
+   "l19+0.03",
+   "rail",
+   -9
+  ],
+  [
+   "l19+0.15",
+   "rail",
+   -11
+  ],
+  [
+   "l19+0.37",
+   "clack-2",
+   -12
+  ],
+  [
+   "l19.w2+0.12",
+   "cue-2",
+   -9
+  ],
+  [
+   "l19.w2+0.25",
+   "clack-2",
+   -9
+  ],
+  [
+   "l19.w2+0.81",
+   "rail",
+   -9
+  ],
+  [
+   "l19.w2+0.92",
+   "rail",
+   -11
+  ],
+  [
+   "l19.w2+1.08",
+   "rail",
+   -12
+  ]
  ],
  "question": "Would you miss on purpose?",
  "tail": 1.5,

@@ -2,7 +2,7 @@
 (named), the barman (behind his bar). Places: the Runout (wide, mid, OTS, the bar), the bus stop bench, the TV hall and
 its commentary booth."""
 from reels.story.art.core import *
-from reels.story.art.stage import stage, unframe, to_frame, table, lamp, light, WIDE, MID, OTS, BULB, TABLE
+from reels.story.art.stage import stage, unframe, to_frame, frame, table, lamp, light, WIDE, MID, OTS, BULB, TABLE
 from reels.story.art.figure import figure, crowd, rig, CAST, LEGS, says, crowd_row, crowd_check, BUILDS
 from reels.story.art.props import cue, ball, chalk, wallet, pint, neon
 from reels.story.art.insert import hand, plate, to_world
@@ -222,17 +222,18 @@ def s08():
     the table with a towel on his shoulder, the hero at the table from behind, a TV camera in the foreground"""
     s = WIDE[2]
     opp_pose = dict(facing='tq', dir=-1, seat=1180, feet=(-0.7, -0.4), head=-10, armL=(0.5, 1.5), armR=(0.6, 1.6))
-    opp = person('extra_tall', 900, 1340, 7.6 * 92, opp_pose, lit=False, bulb=BULB, rim=4 / s)
-    oj = opp[1]; towel = rpoly([add(oj['neck'], (-30, 6)), add(oj['neck'], (38, 0)), add(oj['neck'], (44, 150)), add(oj['neck'], (6, 160))], 8, CREAM)
-    chair = rect(840, 1170, 990, 1196, mix(NIGHT, GREY, 0.3)) + rect(960, 1010, 984, 1340, mix(NIGHT, GREY, 0.3)) + rect(850, 1196, 866, 1340, mix(NIGHT, GREY, 0.3))
+    opp = person('extra_tall', 690, 1340, 7.6 * 92, opp_pose, lit=False, bulb=BULB, rim=4 / s)
+    oj = opp[1]; towel = rpoly([add(oj['neck'], (-30, 6)), add(oj['neck'], (38, 0)), add(oj['neck'], (44, 150)), add(oj['neck'], (6, 160))], 8, mix(CREAM, NIGHT, 0.55))   # unlit towel: pale, under the caption band's luminance cap
+    ox = -210    # rev: the chair moved in so he sits whole in frame (x <= 900), drawn above the low shade
+    chair = rect(840 + ox, 1170, 990 + ox, 1196, mix(NIGHT, GREY, 0.3)) + rect(960 + ox, 1010, 984 + ox, 1340, mix(NIGHT, GREY, 0.3)) + rect(850 + ox, 1196, 866 + ox, 1340, mix(NIGHT, GREY, 0.3))
     hero, J = hero_back(420, 1478, 100, armR=('at', 520, 1110), elbowR='down'); JOINTS['s08'] = J
     c = cue((524, 1476), (530, 860), w=10 / s)
     KEEP['s08'] = [head_box(J, WIDE)]
     floor = floor_spill(J['hip'][0], 1478, mix(NIGHT, CREAM, 0.12))
     lights = ''.join(ell(x, 120, 50, 22, CREAM) + rect(x - 60, 60, x + 60, 112, NIGHT) for x in (300, 600, 900))
-    body = stage(WIDE, lit=c, behind_dark=audience('s08'), dark=chair + crowd([opp]) + towel + hero, floor=floor, neon_on=None, door=False,
+    body = stage(WIDE, lit=c, behind_dark=audience('s08'), dark=hero, floor=floor, neon_on=None, door=False,
                  chalkboard=False, bar_=False, rack_=False, wall_col=HALL_WALL, cone=CREAM, deco=unframe(WIDE, '') )
-    return doc(body + low_shade(0.55) + tv_camera(200, 1330, 1.25, mix(NIGHT, GREY, 0.3)))
+    return doc(body + low_shade(0.55) + frame(WIDE, chair + crowd([opp]) + towel) + tv_camera(200, 1330, 1.25, mix(NIGHT, GREY, 0.3)))
 
 
 def s09():
@@ -321,11 +322,12 @@ def s14():
     pose.update(armR=('at', *lerp(butt, tip, 0.25)), armL=('at', *lerp(butt, tip, 0.85)))
     J0 = rig(CAST['hero'], x, feet, 7 * u, pose); nk = J0['neck']; JOINTS['s14'] = J0
     hero, J = figure('hero', x, feet, 7 * u, pose, shade=((nk[0] + 600, nk[1] - 1000), nk, 0.5), over='R')
+    hero = hero.replace(GREY, mix(GREY, INK, 0.25)).replace(SKIN, mix(SKIN, INK, 0.3))   # hoodie and hands a step darker: reads off the felt, under the caption band's luminance cap
     c = cue(butt, tip, w=10 / s); balls = ball(530, 980, 16) + ball(720, 960, 16, eight=True)
     KEEP['s14'] = [head_box(J, WIDE)]
     ups = ''.join(stool(xx, 885, 740, 76, mix(WOOD, AMBER, 0.15), upside=True) for xx in (850, 960, 1070))
     floor = floor_spill(J['hip'][0], feet)
-    return doc(stage(WIDE, lit=balls + c, dark=hero, floor=floor, neon_on=False, door=False, stools=False, deco=ups) + low_shade(0.56))
+    return doc(stage(WIDE, lit=balls + c, floor=floor, neon_on=False, door=False, stools=False, deco=ups) + low_shade(0.56) + frame(WIDE, hero))   # the hoodie above the shade
 
 
 # ---------------------------------------------------------------- the boy
