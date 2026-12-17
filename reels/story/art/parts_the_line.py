@@ -18,8 +18,8 @@ def calm_col(cid):
     return f'<defs><clipPath id="{cid}"><path clip-rule="evenodd" d="M-9000,-9000 H9000 V9000 H-9000 Z {holes}"/></clipPath></defs>'
 
 
-def glow(ps, w=6.0, op=1.0, clip=True, smooth=True):
-    """the line (art-direction.md: 6 px Cream over a 24 px copy at 30%) through frame points ps; smooth: a quadratic
+def glow(ps, w=6.0, op=1.0, clip=True, smooth=True, halo=0.3):
+    """the line (art-direction.md: 6 px Cream over a 24 px copy at 30%, or halo) through frame points ps; smooth: a quadratic
     spline through the midpoints. clip keeps it out of the HUD box and the caption text column"""
     if smooth and len(ps) > 2:
         d = f'M{n(ps[0][0])},{n(ps[0][1])}'
@@ -30,7 +30,7 @@ def glow(ps, w=6.0, op=1.0, clip=True, smooth=True):
         d = 'M' + ' L'.join(f'{n(x)},{n(y)}' for x, y in ps)
     st = lambda ww, o: path(d, stroke=CREAM, stroke_width=n(ww), stroke_linecap='round', stroke_linejoin='round', opacity=n(o))
     cid = uid('calmx')
-    return (calm_col(cid) if clip else '') + g(st(4 * w, 0.3 * op) + st(w, op), clip_path=f'url(#{cid})' if clip else None)
+    return (calm_col(cid) if clip else '') + g(st(4 * w, halo * op) + st(w, op), clip_path=f'url(#{cid})' if clip else None)
 
 
 def seated(b, x, top, u, pose, floor):

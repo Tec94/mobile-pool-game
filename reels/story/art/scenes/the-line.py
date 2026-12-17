@@ -121,10 +121,10 @@ def door_plate(gap=0.0):
     return wall + frame, out + leaf
 
 
-def s11():
+def s11(gap=60):
     """it runs out the door: the line across the bar's floorboards, under the door that stands a crack open on the rain;
     the neon's red glow lies on the wet floor"""
-    wall, door = door_plate(gap=60)
+    wall, door = door_plate(gap=gap)
     fl = floorboards(1180, vp=(630, 400))
     redglow = ell(860, 1300, 200, 34, RED, opacity=0.1) + ell(860, 1300, 110, 16, RED, opacity=0.12)
     line = glow([(-20, 1580), (400, 1480), (840, 1450), (920, 1330), (730, 1184)])
@@ -132,12 +132,17 @@ def s11():
     return doc(wall + door + fl + redglow + line + low_shade(0.25, 1040, 1040))
 
 
+def s16b():
+    """you see her line: the s11 floor tonight, her line out under a door that stands wider open"""
+    return s11(gap=140)
+
+
 def s14():
     """the line just gets brighter: close on the floor, the line burning twice as bright, straight to the bottom of the
     closed door"""
     wall, door = door_plate()
     fl = floorboards(1180, vp=(630, 400))
-    line = glow([(1000, 1590), (940, 1360), (900, 1180)], w=11, smooth=False) + glow([(1000, 1590), (940, 1360), (900, 1180)], w=4, smooth=False)
+    line = glow([(1000, 1570), (940, 1360), (900, 1180)], w=6, halo=0.6, smooth=False)    # Cream 100% over its 24 px copy at 60%: brighter than s11
     spill = ell(900, 1180, 80, 10, CREAM, opacity=0.4)
     KEEP['s14'] = []
     return doc(wall + door + fl + low_shade(0.2, 1040, 1040) + line + spill)
@@ -250,11 +255,12 @@ def s13():
 def s15():
     """tonight she racks one more game: insert, her hands lift the wooden triangle off the racked balls, the red scarf's
     tail hanging between them"""
-    base, dark = plate('felt', pool=(540, 760, 480, 360))
-    tri = triangle(540, 740, 560, balls=mix(FELT, CREAM, 0.12))
+    base, dark = plate('felt', pool=(540, 900, 480, 360))
+    dy = 180    # rev: the hands and the scarf below the HUD box
+    tri = triangle(540, 740 + dy, 560, balls=mix(FELT, CREAM, 0.12))
     sl = HER_TOP
-    hs = hand('grip', 270, 560, 190, rot=70, sleeve=sl, cuff=2.0) + hand('grip', 810, 560, 190, rot=110, flip=True, sleeve=sl, cuff=2.0)
-    scarf = cap((740, -20), (730, 560), 64, RED) + cap((730, 560), (744, 680), 58, mix(RED, INK, 0.2)) + ''.join(cap((712 + k * 16, 680), (708 + k * 16, 730), 6, RED) for k in range(4))
+    hs = hand('grip', 270, 560 + dy, 190, rot=8, sleeve=sl, cuff=2.0) + hand('grip', 810, 560 + dy, 190, rot=172, flip=True, sleeve=sl, cuff=2.0)
+    scarf = cap((740, -20), (730, 560 + dy), 64, RED) + cap((730, 560 + dy), (744, 680 + dy), 58, mix(RED, INK, 0.2)) + ''.join(cap((712 + k * 16, 680 + dy), (708 + k * 16, 730 + dy), 6, RED) for k in range(4))
     rail = rect(-10, 1460, W + 10, 1580, mix(WOOD, INK, 0.2)) + rect(-10, 1460, W + 10, 1466, mix(WOOD, AMBER, 0.45))
     return doc(base + tri + dark + hs + scarf + rail + chalk(300, 1405, 100) + cue((60, 1700), (1100, 1395), w=18))
 
@@ -276,16 +282,17 @@ def s19():
 
 def s21():
     """for the first time you don't know what's next: the wide, the hero from behind and her across the table, racking
-    together; no lines anywhere"""
-    s = WIDE[2]; bu = 96.0; bh = BUILDS[CAST[HER]['build']]['heads'] * bu
-    bp = dict(facing='front', head=-12, armL=('at', 560, 965), armR=('at', 660, 965), elbowL='down', elbowR='down')
-    J0 = rig(CAST[HER], 610, 1060, bh, bp); m = J0['neck']
-    hr, BJ = person(HER, 610, 1060, bh, bp, shade=((m[0] - 600, m[1] - 1000), m, 0.4))
-    tri = triangle(600, 950, 120, balls=mix(FELT, CREAM, 0.12))
+    together; no lines anywhere. She stands behind the far rail (cut at the hip by it), her head right of the lamp shade"""
+    x, top, u = 735, 432, 100.0; tc = (690, 905)
+    bp = dict(facing='front', head=-12, armL=('at', tc[0] - 50, tc[1] + 8), armR=('at', tc[0] + 50, tc[1] + 8), elbowL='down', elbowR='down')
+    hr, BJ = her(x, top, u, bp, shade_dir=-1, op=0.4, over='')
+    cols = {'top': HER_TOP, 'topshade': mix(HER_TOP, INK, 0.3), 'skin': SKIN}
+    arms = ''.join(f_(cols[k]) for sd in 'LR' for k, f_ in BJ['arm'][sd] if k in cols)    # over the felt: her hands on the rack
+    tri = triangle(*tc, 120, balls=mix(FELT, CREAM, 0.12))
     hero, J = hero_back(400, 1470, 100, head=4, armR=('at', 520, 1060), elbowR='down'); JOINTS['s21'] = J
     KEEP['s21'] = [head_box(J, WIDE), head_box(BJ, WIDE), neon_keep()]
     floor = floor_spill(J['hip'][0], 1470)
-    return doc(stage(WIDE, behind=hr, lit=tri, dark=hero, floor=floor, door=False))
+    return doc(stage(WIDE, behind=hr, lit=tri + arms, dark=hero, floor=floor, door=False))
 
 
 def s22():
@@ -299,4 +306,4 @@ def s22():
 
 INSERTS = ('s15',)
 SCENES = {'s01': s01, 's03': s03, 's06': s06, 's07': s07, 's08': s08, 's10': s10, 's11': s11, 's12': s12, 's13': s13,
-          's14': s14, 's15': s15, 's17': s17, 's19': s19, 's21': s21, 's22': s22}
+          's14': s14, 's15': s15, 's16b': s16b, 's17': s17, 's19': s19, 's21': s21, 's22': s22}
