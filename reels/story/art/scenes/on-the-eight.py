@@ -111,12 +111,13 @@ def s03():
     pose.update(armL=('at', *add(tip, cd, 420 / cd[1])), armR=(-0.95, 2.1))    # one hand on the cue, the other reaching back to his pocket
     h, y = placed('buddy', x, 570, u, pose)          # head top lower than the doc's 490: the beanie clears the HUD box to the end of the push
     x += 670 - rig(CAST['buddy'], x, y, h, pose)['head'][0]     # rev 3: head centre on x 670, his right elbow in frame
+    pose['armR'] = ('at', 700, 1335)   # review A5: the hand (and wallet) on the hip pocket, under the caption band, the wallet above y 1500 (IG bottom zone)
     J = rig(CAST['buddy'], x, y, h, pose)
     m = lerp(J['hip'], J['neck'], 0.5)   # the lamp is up and to his left: the shadow is his right half
     # rule 5: the wallet, and the forearm and hand on it, sit above the shade shape
     bud, J = figure('buddy', x, y, h, pose, shade=((m[0] - 1000, m[1] - 350), m))
     c = cue(add(tip, cd, 1416), tip, w=14)
-    H = J['HR']; wl = wallet(H[0] + 4, H[1] + 70, 130, 170, rot=8).replace(WOOD, mix(WOOD, AMBER, 0.5), 1)   # 60% out of the pocket
+    H = J['HR']; wl = wallet(H[0] + 4, H[1] + 45, 130, 170, rot=8).replace(WOOD, mix(WOOD, AMBER, 0.5), 1)   # 60% out of the pocket
     pocket = rpoly([(H[0] - 62, H[1] + 120), (H[0] + 74, H[1] + 128), (H[0] + 66, H[1] + 220), (H[0] - 56, H[1] + 212)], 8, mix(LEGS, INK, 0.5))
     arm = ''.join(f(DENIM if k == 'top' else SKIN) for k, f in J['arm']['R'])
     table = ball(EIGHT[0], EIGHT[1] + 144, 46, eight=True) + ball(CB[0], CB[1] + 144, 46)
