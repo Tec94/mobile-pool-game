@@ -1,0 +1,488 @@
+{
+ "kit": 1,
+ "stem": "story-never-missed",
+ "template": "story",
+ "lines": [
+  "What if you never missed?",
+  "Not once. Not one ball. Not ever.",
+  "A free beer? You run the rack.",
+  "The whole bar buys you another.",
+  "A hustler bets his truck? You run ten.",
+  "He takes the bus home.",
+  "A final on TV? He never leaves his chair.",
+  "The announcers run out of words.",
+  "At twenty-five, you have never missed a single ball.",
+  "Then nobody will play you.",
+  "Not for money. Not for beer.",
+  "When you walk in, people put their cues away.",
+  "You play yourself, until closing.",
+  "Tonight, a kid in a blue cap wants a game.",
+  "He has no idea who you are.",
+  "You break and run seven.",
+  "He still hasn't touched the table.",
+  "So you miss the eight.",
+  "By an inch.",
+  "He misses. You miss again.",
+  "It takes him twenty minutes to win.",
+  "He's already racking the next one.",
+  "Forty thousand shots. The ones you're proud of, you missed.",
+  "Would you miss on purpose?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "stills/s01.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Over-the-shoulder shot of a young man in a grey hoodie down on a shot at a green-felt pool table, cue drawn back, a packed crowd behind the table holding its breath, cone lamp overhead, inside The Runout, a small dive bar with a brick wall and a red-and-white neon sign that reads \"RUNOUT\"."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "../story-game/G2M-six-shots.mp4",
+   "in": 12.3,
+   "rate": 2.3,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "Rapid montage at 2x: six different shots from six racks (cut, bank, long straight-in, thin cut, combo, the 8), every one dropping, hard cut on each pocket. Rev b2: opens after the bottom-left pot (in 12.3), so all three pots land in the top-right corner."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "../story-game/G1C-run.mp4",
+   "in": 1.4,
+   "rate": 2.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "8-ball break and run at 2x: break, then all seven of one group and the 8. No miss."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.png",
+   "move": "pan_r",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A bald bartender with a grey beard and a black apron sliding a pint of beer down a long wooden bar counter, regulars cheering with raised glasses, a young man in a grey hoodie seen from behind at the end of the bar."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "stills/s05.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A lean man in a black leather vest with a ponytail tossing a set of pickup truck keys onto the wooden rail of a green-felt pool table, cocky grin, cue in his other hand."
+  },
+  {
+   "id": "s06",
+   "at": "l4.w5",
+   "src": "../story-game/G1M-eight-drops.mp4",
+   "in": 6.9,
+   "rate": 3.3,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "Time-lapse montage at 4x: ten racks in a row, each a break and run by the same player, the 8 dropping at the end of each."
+  },
+  {
+   "id": "s07",
+   "at": "l5.w1",
+   "src": "stills/s07.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A lean man in a black leather vest with a ponytail sitting alone at a rainy bus stop at night, cue case across his knees, an empty truck-shaped parking space behind him.",
+   "cap_y": 1400
+  },
+  {
+   "id": "s08",
+   "at": "l6",
+   "src": "stills/s08.png",
+   "move": "pull",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A televised pool final in an arena: one green-felt table under bright white TV lights, cameras on cranes, a packed audience in the dark, an opponent in a waistcoat sitting in his chair beside the table with a towel over his shoulder, a young man in a grey hoodie seen from behind at the table."
+  },
+  {
+   "id": "s09",
+   "at": "l7",
+   "src": "stills/s09.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small commentary booth above an arena, two announcers in headsets and suits leaning back from their microphones, mouths open, saying nothing, a monitor glowing green in front of them."
+  },
+  {
+   "id": "s10",
+   "at": "l8",
+   "src": "../story-game/G9-long-thin-cut-rail.mp4",
+   "in": 1.45,
+   "rate": 0.5,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "A very thin long cut down the rail into the far corner, slowed to 0.5x, the ball drops dead center."
+  },
+  {
+   "id": "s11",
+   "at": "l9",
+   "src": "stills/s11.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A young man in a grey hoodie seen from behind walking into a small dive bar holding a cue case; at every pool table the players stop and look away, cone lamps overhead, a red-and-white neon sign that reads \"RUNOUT\" on the brick wall."
+  },
+  {
+   "id": "s12",
+   "at": "l10",
+   "src": "stills/s12.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Close-up of a young man's hand in a grey hoodie sleeve setting a stack of quarters on the wooden rail of a pool table; behind it, empty bar stools and nobody stepping up."
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "stills/s13.png",
+   "move": "pan_l",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Bar regulars sliding their cues into cases and turning back to the bar counter, avoiding eye contact, an empty green-felt pool table lit by a cone lamp in the middle of the room."
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "stills/s14.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small dive bar after closing, chairs upside down on the tables, one cone lamp still on over a green-felt pool table, a young man in a grey hoodie seen from behind playing alone."
+  },
+  {
+   "id": "s15",
+   "at": "l13",
+   "src": "stills/s15.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small boy in a blue baseball cap holding a house cue taller than he is, looking up hopefully, a fistful of quarters in his other hand, standing beside a green-felt pool table under a cone lamp."
+  },
+  {
+   "id": "s16",
+   "at": "l14",
+   "src": "stills/s16.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small boy in a blue baseball cap pushing pool balls into a wooden triangle rack with both hands, tongue out in concentration, the balls soft and out of focus."
+  },
+  {
+   "id": "s17a",
+   "at": "l15",
+   "src": "../story-game/G7-run.mp4",
+   "in": 1.15,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "You break: the first 0.6 s of the G7 break, the cue ball hitting the rack (no pot yet), then s17 cuts to the seventh ball."
+  },
+  {
+   "id": "s17",
+   "at": "l15.w3",
+   "src": "../story-game/G7-run.mp4",
+   "in": 28.66,
+   "rate": 1.5,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "8-ball: break, then a run of all seven solids at 1.5x. Stripes untouched. Leaves the 8 near the top-right corner with a makeable cut.",
+   "hud": false
+  },
+  {
+   "id": "s18",
+   "at": "l16",
+   "src": "stills/s18.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small boy in a blue baseball cap sitting on a tall bar stool beside a pool table, legs dangling, holding his cue upright, still waiting for his turn."
+  },
+  {
+   "id": "s19",
+   "at": "l17",
+   "src": "../story-game/G6B-cut-eight-jaw-miss.mp4",
+   "in": 1.7,
+   "zoom": 1.6,
+   "focus": [
+    0.54,
+    0.1
+   ],
+   "move": "still",
+   "game": "From the s17 leave: the cut on the 8 into the top-right corner, played a hair thick; the 8 hits the jaw and stays out by an inch. Slow to 0.5x at the jaw. Rev b2: still at zoom 1.6, focus [0.54, 0.1]: the jawed 8 near x 874, y 324, the power bar just off the right edge."
+  },
+  {
+   "id": "s20",
+   "at": "l19-0.35",
+   "src": "../story-game/G11B3-off-the-point.mp4",
+   "in": 1.17,
+   "rate": 2.6,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "He misses: the 10 rattles between both jaws of the top-left corner, stays out and rolls back to the cue ball (G11B3 off-the-point, 2.6x). Top framing [0, 0.02]: the pocket at frame y ~320.",
+   "hud": false
+  },
+  {
+   "id": "s20b",
+   "at": "l19.w2",
+   "src": "../story-game/G6M-cut-eight-jaw-miss-mirror.mp4",
+   "in": 1.45,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "You miss again, on the 8 (chip \"On the 8\"): a cut on the 8 into the called top-left corner that rattles and stays on the lip (engine take G6M, the G6B layout mirrored, 1.8x). Top framing [0, 0.02]: the pocket at frame x ~170, y ~320.",
+   "rate": 1.8,
+   "hud": false
+  },
+  {
+   "id": "s21",
+   "at": "l20",
+   "src": "stills/s21.png",
+   "move": "push",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small boy in a blue baseball cap grinning ear to ear with a missing front tooth, leaning on a pool cue, warm cone lamp light."
+  },
+  {
+   "id": "s22",
+   "at": "l21",
+   "src": "stills/s22.png",
+   "move": "still",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. A small boy in a blue baseball cap already lifting the wooden triangle rack onto the green felt for another game, looking up across the table at a young man in a grey hoodie seen from behind."
+  },
+  {
+   "id": "s23",
+   "at": "l22",
+   "src": "../story-game/G6B-cut-eight-jaw-miss.mp4",
+   "in": 4.6,
+   "zoom": 2.0,
+   "focus": [
+    0.55,
+    0.1
+   ],
+   "move": "push",
+   "game": "End frame of s19 held: the 8 resting in the jaw of the top-right corner, an inch from dropping. Slow push in."
+  },
+  {
+   "id": "s24",
+   "at": "l22.w8",
+   "src": "stills/s24.png",
+   "move": "pull",
+   "prompt": "Low-poly PS2-era 3D video game render, vertical 9:16, chunky polygons, flat shading, low-res textures, cinematic lighting, no text, no watermark. Wide shot of The Runout, a small dive bar late at night: a young man in a grey hoodie and a small boy in a blue baseball cap at a green-felt pool table under a cone lamp, the rest of the bar empty, a red-and-white neon sign that reads \"RUNOUT\" on the brick wall."
+  }
+ ],
+ "hud": {
+  "label": "SHOTS WITHOUT A MISS",
+  "steps": [
+   [
+    "l0",
+    0
+   ],
+   [
+    "l2.end",
+    8
+   ],
+   [
+    "l4",
+    88
+   ],
+   [
+    "l6",
+    1288
+   ],
+   [
+    "l8",
+    31000
+   ],
+   [
+    "l12",
+    39992
+   ],
+   [
+    "l15+1.35",
+    40000
+   ]
+  ],
+  "freeze": "l17",
+  "second": {
+   "label": "MISSES",
+   "color": "red",
+   "steps": [
+    [
+     "l0",
+     0
+    ],
+    [
+     "l18.w2",
+     1
+    ],
+    [
+     "l19.w3",
+     2
+    ],
+    [
+     "l20",
+     9
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "missed",
+  "eight",
+  "purpose"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l8-0.1",
+    "l9"
+   ],
+   [
+    "l12-0.15",
+    "l12+1.4"
+   ]
+  ]
+ },
+ "sfx": [
+  [
+   "l2",
+   "cluster-2",
+   -8
+  ],
+  [
+   3.0,
+   "pocket-2",
+   -10
+  ],
+  [
+   3.86,
+   "pocket-2",
+   -10
+  ],
+  [
+   4.75,
+   "pocket-2",
+   -9
+  ],
+  [
+   7.41,
+   "pocket-2",
+   -10
+  ],
+  [
+   11.74,
+   "pocket-2",
+   -11
+  ],
+  [
+   12.29,
+   "pocket-2",
+   -10
+  ],
+  [
+   19.4,
+   "clack-2",
+   -11
+  ],
+  [
+   22.0,
+   "pocket-2",
+   -7
+  ],
+  [
+   35.51,
+   "cue-2",
+   -8
+  ],
+  [
+   35.57,
+   "cluster-2",
+   -8
+  ],
+  [
+   36.55,
+   "pocket-2",
+   -10
+  ],
+  [
+   39.14,
+   "clack-2",
+   -9
+  ],
+  [
+   40.34,
+   "rail",
+   -8
+  ],
+  [
+   "l19-0.31",
+   "cue-2",
+   -9
+  ],
+  [
+   "l19+0.03",
+   "rail",
+   -9
+  ],
+  [
+   "l19+0.15",
+   "rail",
+   -11
+  ],
+  [
+   "l19+0.37",
+   "clack-2",
+   -12
+  ],
+  [
+   "l19.w2+0.12",
+   "cue-2",
+   -9
+  ],
+  [
+   "l19.w2+0.25",
+   "clack-2",
+   -9
+  ],
+  [
+   "l19.w2+0.81",
+   "rail",
+   -9
+  ],
+  [
+   "l19.w2+0.92",
+   "rail",
+   -11
+  ],
+  [
+   "l19.w2+1.08",
+   "rail",
+   -12
+  ]
+ ],
+ "question": "Would you miss on purpose?",
+ "tail": 1.5,
+ "ig_caption": "What if you never missed? Not once.\nTurns out a sure thing can't find a game. #pool #billiards #8ball #poolhall\nWould you miss on purpose?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s24.png",
+  "text": "YOU NEVER MISS"
+ },
+ "notes": "What-if, 54.9 s speech + 1.5 s tail = 56.4 s (VO timed), 146 words. Hook 0-2.3 (frame 1 down on a shot, crowd holding its breath). Proof 2.3-7.9: a free beer, run the rack (HUD 0 -> 8). Ladder 7.9-19.4, same cell '[stake]? You run [n].' with a reaction shot after each: beer -> a hustler's truck (he takes the bus) -> a TV final (he never leaves his chair, the announcers go quiet); HUD 88 -> 1,288 -> 31,000. Plateau 19.4: 'At twenty-five, you have never missed a single ball.' Turn at 23.0 s (41%): nobody will play you; people put their cues away; you play yourself until closing. Kid in the blue cap at 31.7 s. You break and run seven: HUD lands on exactly 40,000 and freezes at the reversal. Reversal at 40.5 s (72%): you miss the 8 on purpose, by an inch, so there is a next rack; red MISSES 0 -> 1. He misses four, grins, racks again (callback to the rack you never let anyone else touch). Last line inverts the hook (never missed -> the one you're proud of, you missed). Pool check: break and run seven leaves you on the 8; a jawed 8 hands the table over; a beginner missing four in a row is honest. Review 12-16: turn order fixed: after your miss the kid cannot miss four in a row unless you keep missing too, so you do, until he wins (red MISSES 1 -> 2 -> 9; s20's miss montage now covers both players); 'A hustler bets his truck?' reads on first listen; question spoken as the last line; s05/s06/s07/s23/s24 retimed."
+}

@@ -120,6 +120,14 @@ def cmd_check_take(a):
     sys.exit(0 if ok else 1)
 
 
+def cmd_words(a):
+    from .story import whisper
+    print(whisper(a.audio, a.out))
+
+
+STORY_CMDS = {'plan', 'stills', 'sheet', 'render', 'cover', 'qa', 'export-edit'}    # a "template": "story" spec goes to story.cmd
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='python3 -m reels.kit'); sp = ap.add_subparsers(dest='cmd', required=True)
     def add(name, fn, *args, spec=True):
@@ -134,8 +142,12 @@ def main(argv=None):
     p = sp.add_parser('beats'); p.add_argument('music'); p.set_defaults(fn=cmd_beats)
     p = sp.add_parser('lag'); p.add_argument('take', help='take path without extension'); p.set_defaults(fn=cmd_lag)
     p = sp.add_parser('check-take'); p.add_argument('take'); p.set_defaults(fn=cmd_check_take)
+    p = sp.add_parser('words', help='whisper word timings of a VO -> words.json'); p.add_argument('audio'); p.add_argument('--out'); p.set_defaults(fn=cmd_words)
     a = ap.parse_args(argv)
-    try: a.fn(a)
+    from . import story
+    try:
+        if a.cmd in STORY_CMDS and story.is_story(a.spec): a.fn = story.cmd
+        a.fn(a)
     except (FileNotFoundError, ValueError) as e: sys.exit(f'kit {a.cmd}: {e}')
 
 
