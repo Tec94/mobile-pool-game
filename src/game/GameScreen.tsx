@@ -62,6 +62,7 @@ import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
 import { feel, Slab } from '../ui/slab';
 import { CLIP, fullGame, update } from '../clip';
+import { FeedbackCard, nudgeNow } from '../ui/FeedbackCard';
 import { ended as visited, points, weekKey } from '../online/week';
 import type { Play } from '../online/protocol';
 import { useCueTricks } from './useCueTricks';
@@ -182,6 +183,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
+  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its card open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
   const rankOn = quick({ ai, unrated, tour, net }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
@@ -335,6 +337,8 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
+      // quick match only: one line on its results (FeedbackCard.tsx); not where the results already fill a short phone (a drops row under 360 pt)
+      nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && nudgeNow();
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; delete won.current.theirs; clearTimeout(hold.current.timer); tr.rack(pick); }
     else { for (const id of s.spot) spotBall(t.B, t.ids.indexOf(id)); if (s.hand) handCue(t.B, s.hand); Object.assign(t, { rules: s, rec: null, push: false }); }
@@ -565,7 +569,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   const rerack = (breaker = over ? nextBreak : rules.breaker) => {
     if (over || done) { rackK.current = done ? 0 : rackK.current + 1; if (done) picks.current = noPicks(); } // the next rack's opponent (Winner Stays, Vesper)
     const next = tour?.racks ? { ...tour, ...tour.racks.at(rackK.current, picks.current) } : tour; now.current = next; // before apply: it rules and saves with the next rack's sheet
-    if (done) { onMatch?.(); score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
+    if (done) { onMatch?.(); nudge.current = false; score.current = [0, 0]; if (rival) { level.current = profile().rival[game].rating; moved.current = ''; } won.current = newLedger(); end.current = null; pure.current = true; }
     const from = fromOf(ruleSheet); // a set start: each new try (or rack) starts from its layout again, as Play does, with a seed of its own
     if (from && done) seed.current = Math.floor(Math.random() * 2 ** 31);
     memo.current = memoOf(from?.memo); stopped.current = false; if (moody) temper.current = calmMood(moody); if (boss) wits.current = done ? sharp() : nextRack(wits.current); // before apply: its snap saves the new rack with this memo, mood and Wits
@@ -732,6 +736,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           {!!paid?.why && !stg && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{paid.why}</Text>}
           {done && !stg && !!rest && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{rest}</Text>}
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
+          {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => setFb(true)} style={[styles.cardNote, styles.left, styles.ask]}>How's Runout playing? Tell us ›</Text>}{/* the last note: the least of them */}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
               {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
@@ -746,6 +751,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           </View>
         </Results>
       )}
+      {fb && <FeedbackCard at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} done={() => { nudge.current = false; setFb(false); }} />}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
       {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; relay(sr.again()); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
@@ -824,6 +830,7 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: C.menu + 'B3' },
   pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
   left: { textAlign: 'left' },
+  ask: { color: C.gold, fontFamily: FONT.bold, paddingVertical: 12, marginVertical: -12 }, // the feedback nudge: a link with a 44 pt touch, laid out as one line
   goals: { marginTop: 8 }, // a stage's three goals on the results slab
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }, // wraps: three results on a narrow phone
   flip: { flexDirection: 'row-reverse' }, // landscape results: right-aligned, the first (cream) at the far right

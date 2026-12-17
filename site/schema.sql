@@ -215,3 +215,11 @@ CREATE TABLE IF NOT EXISTS bans (kind TEXT NOT NULL, key TEXT NOT NULL, at INTEG
 CREATE TABLE IF NOT EXISTS gifts (hash TEXT PRIMARY KEY, id TEXT, used_at TEXT) WITHOUT ROWID;
 -- gifts is not on the live DB yet: run this file as above (needs Jack's OK), then the SQL gifts.mjs wrote. Until then
 -- /api/gift answers 503 and /api/forget answers 503.
+
+-- In-game feedback (2026-12-17, worker.js feedback, src/ui/FeedbackCard.tsx): ts ISO; mood 0 not great, 1 OK, 2 love it, or
+-- NULL; note up to 1,000 characters or NULL; at = where it was sent from (results | settings); mode = the match it
+-- follows (game, opponent, won or lost; NULL from Settings); v = app version; os =
+-- ios | android | web; level = the player's level; country = Cloudflare's guess. No player id: a note is not tied to an
+-- account (PRIVACY.md). Read with `npm run feedback` in site/.
+CREATE TABLE IF NOT EXISTS feedback (ts TEXT NOT NULL, mood INTEGER, note TEXT, at TEXT, mode TEXT, v TEXT, os TEXT, level INTEGER, country TEXT);
+-- feedback is not on the live DB yet: run this statement on it (needs Jack's OK). Until then /api/feedback answers 503 and the card says it could not send.

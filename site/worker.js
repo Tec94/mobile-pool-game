@@ -129,6 +129,28 @@ export async function join(req, env) {
   return reply(true, 200);
 }
 
+// POST /api/feedback from the apps and /play (src/ui/FeedbackCard.tsx): { mood: 0..2 or null, note, at, mode, v, os, level }, a
+// mood or a note needed. No origin check: the apps send none. 6 a minute from one address (ELIMIT, own key), at most 4 KB,
+// the note cut to 1,000 characters. Jack reads them with `npm run feedback`. 503 until the feedback table exists.
+// shortcut: no day cap on rows, only the per-address limit; count them in event_days' way if the table is ever spammed.
+export async function feedback(req, env) {
+  const say = status => new Response(null, { status, headers: API });
+  if (!(await env.ELIMIT.limit({ key: `fb:${req.headers.get('cf-connecting-ip') || 'none'}` })).success) return say(429);
+  if (+req.headers.get('content-length') > FMAX) return say(413);
+  const bytes = await read(req.body, FMAX).catch(() => null);
+  if (bytes === false) return say(413);
+  const b = await bytes?.text().then(JSON.parse).catch(() => null);
+  if (!b || typeof b !== 'object') return say(400);
+  const mood = [0, 1, 2].includes(b.mood) ? b.mood : null, note = typeof b.note === 'string' ? b.note.trim().slice(0, 1000) : '', str = (v, n = 16) => (typeof v === 'string' && v ? v.slice(0, n) : null);
+  if (mood === null && !note) return say(400);
+  try {
+    await env.DB.prepare('INSERT INTO feedback (ts, mood, note, at, mode, v, os, level, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(new Date().toISOString(), mood, note || null, str(b.at), str(b.mode, 60), str(b.v), str(b.os), Number.isInteger(b.level) && b.level > 0 && b.level < 1e4 ? b.level : null, req.cf?.country || null).run();
+    return say(204);
+  } catch { return say(503); }
+}
+const FMAX = 4096;
+
 // The body as a Blob, or false past max bytes: reading stops there, so a big body costs no more than max.
 async function read(body, max = MAX) {
   const parts = [], reader = body?.getReader();
@@ -1895,6 +1917,7 @@ export default {
     if (pathname === '/api/queue') return req.method === 'GET' ? queue(req, env) : new Response('GET only', { status: 405, headers: { ...API, allow: 'GET' } });
     if (pathname === '/api/version') return ['GET', 'POST'].includes(req.method) ? version(req) : new Response('GET or POST only', { status: 405, headers: { ...API, allow: 'GET, POST' } });
     if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
+    if (pathname === '/api/feedback') return req.method === 'POST' ? feedback(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
     if (req.method === 'GET' && PAGES.includes(pathname)) { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // never holds the page up
