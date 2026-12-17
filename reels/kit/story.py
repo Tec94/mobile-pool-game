@@ -269,9 +269,10 @@ class Story:
         ha = self.hud_alpha(f); top = im
         if ha < 1: im = Image.new('RGBA', (W, H), (0, 0, 0, 0))   # the HUD draws on its own layer, faded in below
         dr = ImageDraw.Draw(im)
-        if ha > 0 and any(st[0][0] <= t for _, st, _, _ in self.hud):
+        rows = [i for i, (_, st, _, _) in enumerate(self.hud) if st[0][0] <= t]   # the plate grows as rows go live
+        if ha > 0 and rows:
             w = max(font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud)
-            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, max(620, HUD['x'] + w + 28), HUD['y'] + (len(self.hud) - 1) * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
+            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, max(620, HUD['x'] + w + 28), HUD['y'] + rows[-1] * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
         for i, (label, steps, col, frz) in enumerate(self.hud):
             live = [(a, v) for a, v in steps if a <= t and (frz is None or a <= frz)]
             if not live or ha == 0: continue
