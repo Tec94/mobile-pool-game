@@ -389,10 +389,17 @@ class Story:
         sh.save(out); return out
 
     def cover(self, od):
-        c = self.S.get('cover') or {}; f = min(self.N - 1, round(self.t(c.get('at', 0.0)) * FPS)); p = self.plate(f); self.close()
-        im = Image.fromarray(to8(p * 0.8)).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
-        while txt and font('display', size).getlength(max(txt.split(' / '), key=len)) > 900 and size > 60: size -= 6
-        rows = txt.split(' / ') if txt else []; y = H / 2 - (len(rows) - 1) * size * 0.55
+        c = self.S.get('cover') or {}; f = min(self.N - 1, round(self.t(c.get('at', 0.0)) * FPS))
+        if c.get('src'):   # its own still, cover-fit
+            p = self.image(c['src']); s0 = max(W / p.shape[1], H / p.shape[0]); p = cv2.resize(p, (round(p.shape[1] * s0), round(p.shape[0] * s0)), interpolation=cv2.INTER_AREA)
+            y0, x0 = (p.shape[0] - H) // 2, (p.shape[1] - W) // 2; p = p[y0:y0 + H, x0:x0 + W]
+        else: p = self.plate(f)
+        self.close(); im = Image.fromarray(to8(p * 0.8)).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
+        rows = txt.split(' / ') if txt else []; fits = lambda rs, sz: font('display', sz).getlength(max(rs, key=len)) <= 700   # centred, clear of the IG action column (x 940)
+        if len(rows) == 1 and ' ' in txt and not fits(rows, 96):   # one long line: two balanced rows, not one small line
+            ws = txt.split(); k = min(range(1, len(ws)), key=lambda i: abs(len(' '.join(ws[:i])) - len(' '.join(ws[i:])))); rows = [' '.join(ws[:k]), ' '.join(ws[k:])]
+        while rows and not fits(rows, size) and size > 60: size -= 6
+        y = H / 2 - (len(rows) - 1) * size * 0.55
         for r in rows:
             dr.text((W / 2, y), r, font=font('display', size), fill=YELLOW + (255,) if r is rows[-1] else CHALK + (255,), stroke_width=10, stroke_fill=GROUND + (255,), anchor='mm'); y += size * 1.1
         out = os.path.join(od, self.S['stem'] + '-cover.png'); im.convert('RGB').save(out); return out

@@ -96,3 +96,5 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **Story room tone.** Every story reel ended in 1.1-1.4 s of digital silence after the music dropped out. The story mix now carries the same band-passed room tone as the other templates (`ROOM_DB`), so no part of a reel is digitally silent.
 - **Story counter plate grows with its rows.** The plate behind a two-row counter was drawn at full height before the second row went live, covering stills under an empty row. It now ends under the last live row.
 - **Story music loops.** A bed shorter than the reel used to stop where its file ended. It now loops with a 1 s equal-power crossfade.
+- **Story cover fits the IG action column.** A long one-line cover title ran under the right-hand buttons. It now wraps to two balanced rows inside x 190-890.
+- **Story cover can use its own still.** `cover.src` names a still for the cover instead of the reel frame at `cover.at`.

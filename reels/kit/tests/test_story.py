@@ -181,3 +181,21 @@ def test_story_music_loops_when_the_bed_is_shorter_than_the_reel(tmp_path):
     st = make(tmp_path, music=dict(file=str(tmp_path / 'bed.wav')))
     _, stems, _ = st.mix(); m = stems['music'].mean(1); late = m[int(0.7 * len(m)):int(0.9 * len(m))]
     assert len(m) > 2 * SR and np.sqrt(np.mean(late ** 2)) > 1e-3
+
+
+def cover_ink(png, base):
+    a = np.asarray(Image.open(png).convert('RGB'), np.int32); ink = np.abs(a - np.array(base)).sum(2) > 60
+    ys, xs = np.nonzero(ink); return xs.min(), xs.max(), ys.min(), ys.max()
+
+
+def test_cover_text_wraps_clear_of_the_action_column(tmp_path):
+    st = make(tmp_path, cover=dict(at='l0', text="You can't beat this machine")); png = st.cover(str(tmp_path))
+    x0, x1, y0, y1 = cover_ink(png, [round(c * 0.8) for c in (30, 60, 50)])
+    assert x1 < 920 and x0 > 160, (x0, x1)
+    assert y1 - y0 > 2 * 64, (y0, y1)    # two rows of big caps, not one shrunk line
+
+
+def test_cover_can_use_its_own_still(tmp_path):
+    Image.new('RGB', (768, 1376), (200, 20, 20)).save(tmp_path / 'red.png')
+    st = make(tmp_path, cover=dict(at='l0', src='red.png', text='Hi')); px = Image.open(st.cover(str(tmp_path))).getpixel((20, 20))
+    assert px[0] > 140 and px[1] < 40, px
