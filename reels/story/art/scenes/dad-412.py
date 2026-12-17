@@ -183,7 +183,7 @@ DADF = (250, 405, 2.0)    # s10: dad shooting, his head right of the HUD box, th
 
 def s10():
     """mid, at thirty: dad, grey now, bent over a shot behind the table under the same lamp, the bridge hand on the felt"""
-    dad, J, c = behind_table('dad_old', 380, 700, bridge_y=890)
+    dad, J, c = behind_table('dad_old', 380, 700, bridge_y=890, reach=1.0)   # review A5: a shorter reach puts the bridge hand in frame (it was off the right edge); x 380 keeps the head clear of the HUD box
     KEEP['s10'] = [head_box(DADF, J)]
     return doc(basement(DADF, lit=over_felt(dad + c, J['hip'])))
 
@@ -274,22 +274,28 @@ def s16():
 
 
 def s18():
-    """close: dad, grey, three-quarter toward us, one small nod (head dipped), the lamp's pool behind him on a plain dark wall"""
-    u = 300.0; x = 700; pose = dict(facing='front', head=-16, shoulders=0.15, feet=(-0.3, 0.3), armL=(-0.1, 2.5), armR=(-0.1, 2.5))
+    """close: dad, grey, three-quarter back (art direction 3: no frontal faces), one small nod (head dipped), the lamp's pool
+    beyond him on a plain dark wall"""
+    u = 300.0; x = 640; pose = dict(facing='tq', dir=1, head=-12, shoulders=0.25, feet=(-0.3, 0.3), armL=(-0.1, 2.5), armR=(-0.1, 2.5))
     J0 = rig(CAST['dad_old'], x, 0, 7 * u, pose); y = 760 - J0['head'][1]
     m = lerp(J0['hip'], J0['neck'], 0.75); m = (m[0], m[1] + y)
-    dad, J = figure('dad_old', x, y, 7 * u, pose, shade=((m[0] + 400, m[1] - 1000), m, 0.55))
+    pose.update(armL=('at', x - 215, 1490), armR=('at', x + 175, 1490), elbowL=-1, elbowR=1)   # arms down at his sides, hands above the platform UI (y 1600) and left of the IG right column
+    dad, J = figure('dad_old', x, y, 7 * u, pose, shade=((m[0] + 1000, m[1]), (m[0] - 100, m[1]), 0.55))   # the lamp is ahead of him, up right: his near (left) side in shade, a vertical split that misses the head
     KEEP['s18'] = [head_box(None, J)]
     return doc(rect(0, 0, W, H, NIGHT) + ell(760, 640, 380, 330, 'url(#pool)') + dad)
 
 
-def framed_slate(x0, y0, x1, y1, dense=True):
-    """the slate in a Wood picture frame behind glass: dad's side a field of tallies, one mark on yours, a glass glint"""
+def framed_slate(x0, y0, x1, y1, n=412):
+    """the slate in a Wood picture frame behind glass: dad's side exactly n tallies (groups of five on a grid sized to fit),
+    one mark on yours, a glass glint"""
     w = x1 - x0; hgt = y1 - y0; b = 0.08 * w; out = rect(x0, y0, x1, y1, mix(WOOD, AMBER, 0.15)) + rect(x0 + b, y0 + b, x1 - b, y1 - b, INK)
     mx = x0 + w * 0.68; out += rect(mx - 0.006 * w, y0 + b + 0.04 * hgt, mx + 0.006 * w, y1 - b - 0.04 * hgt, mix(CREAM, INK, 0.45))
-    sc = w / 860; rows = int((hgt - 2 * b - 30 * sc) // (56 * sc))
-    marks = ''.join(tally(x0 + b + 24 * sc, y0 + b + 22 * sc + r * 56 * sc, 25, h=38 * sc, w=max(6, 7 * sc), gap=13 * sc) for r in range(rows))
-    out += g(g(marks, clip_path=None), opacity=0.6) + g(cap((mx + 0.12 * w, y0 + b + 22 * sc), (mx + 0.12 * w, y0 + b + 60 * sc), max(6, 7 * sc), CREAM), opacity=0.8)
+    sc = w / 860; L, R, T, B = x0 + b + 0.03 * w, mx - 0.03 * w, y0 + b + 0.04 * hgt, y1 - b - 0.03 * hgt
+    groups = -(-n // 5); cols = min(range(1, groups + 1), key=lambda c: abs(math.log((R - L) / c / ((B - T) / -(-groups // c)) / 1.45)))
+    # a mark never fills more than 60% of its spacing: in the hallway wide (s19) the 412 read as a fine field, not blobs
+    px, py = (R - L) / cols, (B - T) / -(-groups // cols); gap = px / 6.2
+    marks = ''.join(tally(L + 0.6 * gap, T + r * py, min(5 * cols, n - r * 5 * cols), h=0.7 * py, w=min(max(6, 0.55 * gap), 0.6 * gap), gap=gap) for r in range(-(-groups // cols)))
+    out += g(marks, opacity=0.6) + g(cap((mx + 0.12 * w, y0 + b + 22 * sc), (mx + 0.12 * w, y0 + b + 60 * sc), max(6, 7 * sc), CREAM), opacity=0.8)
     glint = poly([(x0 + 0.55 * w, y0 + b), (x0 + 0.68 * w, y0 + b), (x0 + 0.42 * w, y1 - b), (x0 + 0.29 * w, y1 - b)], CREAM, opacity=0.07)
     return out + glint
 
@@ -308,12 +314,16 @@ def s19():
 def s20():
     """insert: the framed slate straight on behind glass, four hundred and twelve tallies on dad's side, one on yours; the
     hall table's edge below"""
-    out = wall_plate() + framed_slate(120, 500, 960, 1062)
+    out = wall_plate() + framed_slate(120, 400, 960, 1080)
     out += rect(-10, 1360, W + 10, 1400, mix(WOOD, AMBER, 0.2)) + rect(-10, 1400, W + 10, 1460, mix(WOOD, INK, 0.3)) + rect(150, 1460, 190, 1940, mix(WOOD, INK, 0.45)) + rect(890, 1460, 930, 1940, mix(WOOD, INK, 0.45))
-    return doc(out + lamp_pool(540, 780, 480, 400))
+    return doc(out + lamp_pool(540, 740, 480, 420))
 
 
 GIRLF = (180, 315, 1.6)   # s21: the hero lifting the rack, his daughter on the crate at the table's end
+
+
+UP = 150   # s21/s22 drawn 150 px higher: the crate clears the IG bottom bar and the girl's head the counter box
+up = lambda b: (b[0], b[1] - UP, b[2], b[3] - UP)
 
 
 def s21():
@@ -321,17 +331,17 @@ def s21():
     overalls on the same red crate at the table's end, holding a cue taller than she is"""
     s = GIRLF[2]; x = 600
     hp = dict(facing='tq', dir=1, head=-20, shoulders=0.2, feet=(-0.32, 0.36), elbowL='down', elbowR='down')
-    J0 = rig(CAST['hero'], x, 1340, 700, hp); hp.update(armL=('at', 730, 850), armR=('at', 850, 850))
+    J0 = rig(CAST['hero'], x, 1340, 700, hp); hp.update(armL=('at', 650, 850), armR=('at', 770, 850))   # review A6: the rack 120 frame px left, clear of the right edge
     J0 = rig(CAST['hero'], x, 1340, 700, hp); nk = J0['neck']
     hero, J = figure('hero', x, 1340, 700, hp, shade=((nk[0] + 300, nk[1] - 1000), lerp(J0['hip'], nk, 0.3), 0.55))
-    tri = path('M690,868 L900,868 L795,812 Z M716,860 L874,860 L795,826 Z', mix(WOOD, AMBER, 0.2), fill_rule='evenodd')
+    tri = path('M610,868 L820,868 L715,812 Z M636,860 L794,860 L715,826 Z', mix(WOOD, AMBER, 0.2), fill_rule='evenodd')
     gx = 290; gp = dict(facing='tq', dir=1, head=4, shoulders=0.1, feet=(-0.3, 0.3), elbowR='down', armL=(-0.05, 2.0))
     G0 = rig(CAST['girl'], gx, 1280, 440, gp); gp.update(armR=('at', gx + 52, G0['neck'][1] + 120))
     G0 = rig(CAST['girl'], gx, 1280, 440, gp)
     girl, GJ = figure('girl', gx, 1280, 440, gp, shade=((gx, 0), (gx, 1010), 0.55))
     gc = cue((gx + 56, 1278), (gx + 56, GJ['head'][1] - 150), w=14 / s)
-    KEEP['s21'] = [head_box(GIRLF, J), head_box(GIRLF, GJ)]
-    return doc(basement(GIRLF, rack_=False, lit=tri, dark=crate(gx, 1280, 104) + girl + gc + hero))
+    KEEP['s21'] = [up(head_box(GIRLF, J)), up(head_box(GIRLF, GJ))]
+    return doc(g(basement(GIRLF, rack_=False, lit=tri, dark=crate(gx, 1280, 104) + girl + gc + hero), transform=f'translate(0,{-UP})'))
 
 
 def s22():
@@ -342,17 +352,17 @@ def s22():
     J0 = rig(CAST['hero'], x, feet, 700, pose); pose.update(armL=('at', x - 100, 1000), armR=('at', x + 110, 1004))
     J0 = rig(CAST['hero'], x, feet, 700, pose); nk = J0['neck']
     hero, J = figure('hero', x, feet, 700, pose, shade=((nk[0], nk[1] - 1000), (nk[0], nk[1] - 16), 0.68))
-    c = cue((x + 210, 1300), (x - 30, 862), w=10 / s, joint=0.9)
-    gx = 785; gp = dict(facing='tq', dir=-1, head=-6, shoulders=0.4, feet=(-0.3, 0.3), lean=-10)
+    c = cue((x + 160, 1300), (x - 30, 862), w=10 / s, joint=0.9)   # butt clear of the daughter
+    gx = 660; gp = dict(facing='tq', dir=-1, head=-6, shoulders=0.4, feet=(-0.3, 0.3), lean=-10)   # frame x <= 840: clear of the IG right column
     G0 = rig(CAST['girl'], gx, 0, 400, gp); gy0 = 1004 - (G0['head'][1] + 0.52 * 400 / 5.5)     # her chin on the rail top
-    girl, GJ = figure('girl', gx, gy0, 400, gp, shade=((gx, 0), (gx, 1060), 0.5))
+    girl, GJ = figure('girl', gx, gy0, 400, gp, shade=((gx, 0), (gx, 1030), 0.75))   # deeper, from just under her chin: her body sits in the caption band
     dp = dict(facing='tq', dir=1, head=10, roll=8, shoulders=0.1, feet=(-0.25, 0.3), armL=(-0.1, 2.5), armR=('at', 276, 1000), elbowR='down')
     dad, DJ = figure('dad_old', 190, 1270, 700, dp)
     floor = poly([(280, 1340), (840, 1340), (820, 1640), (180, 1640)], mix(NIGHT, WOOD, 0.5))
     fx = J['hip'][0]; floor += poly([(fx - 90, feet - 4), (fx + 90, feet - 4), (fx + 210, 1640), (fx - 210, 1640)], INK, opacity=0.55)
-    KEEP['s22'] = [head_box(WIDE, J), head_box(WIDE, GJ), head_box(WIDE, DJ)]
+    KEEP['s22'] = [up(head_box(WIDE, J)), up(head_box(WIDE, GJ)), up(head_box(WIDE, DJ))]
     gy = GJ['F' + 'L'][1]
-    return doc(basement(WIDE, marks=0, behind=dad, dark=crate(gx, gy, 92) + girl + hero + c, floor=floor))
+    return doc(g(basement(WIDE, marks=0, behind=dad, dark=crate(gx, gy, 92) + girl + hero + c, floor=floor), transform=f'translate(0,{-UP})'))
 
 
 INSERTS = ('s02', 's05', 's11')   # the insert rules (one object, a second element below y 1300) apply to these
