@@ -222,4 +222,4 @@ CREATE TABLE IF NOT EXISTS gifts (hash TEXT PRIMARY KEY, id TEXT, used_at TEXT) 
 -- ios | android | web; level = the player's level; country = Cloudflare's guess. No player id: a note is not tied to an
 -- account (PRIVACY.md). Read with `npm run feedback` in site/.
 CREATE TABLE IF NOT EXISTS feedback (ts TEXT NOT NULL, mood INTEGER, note TEXT, at TEXT, mode TEXT, v TEXT, os TEXT, level INTEGER, country TEXT);
--- feedback is not on the live DB yet: run this statement on it (needs Jack's OK). Until then /api/feedback answers 503 and the card says it could not send.
+-- feedback is on the live DB since 2026-12-17 (Jack's OK); npm run deploy's predeploy checks it is there.
