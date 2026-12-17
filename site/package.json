@@ -13,7 +13,8 @@
     "wipe": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin.mjs wipe",
     "ban": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin.mjs ban",
     "unban": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin.mjs unban",
-    "costs": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin.mjs costs"
+    "costs": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin.mjs costs",
+    "feedback": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/admin.mjs feedback"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",

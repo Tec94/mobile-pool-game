@@ -25,8 +25,8 @@ const BY = {
 };
 // The waitlist and site events (no link to a player), merged (a dropped id, which names no kept one), deleted (the id
 // only, so the player's other devices cannot bring the account back), buckets (counts), costs (the bill) and bans (#260: a
-// deleted account must not undo its ban).
-const KEPT = ['signups', 'events', 'event_days', 'merged', 'deleted', 'buckets', 'costs', 'bans'];
+// deleted account must not undo its ban) and feedback (no account id in it).
+const KEPT = ['signups', 'events', 'event_days', 'merged', 'deleted', 'buckets', 'costs', 'bans', 'feedback'];
 const tables = db => db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name).sort();
 // The rows of each table that name one of these values.
 const holding = (db, ...v) => Object.fromEntries(Object.entries(BY).map(([t, cols]) =>
