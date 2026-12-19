@@ -2,10 +2,35 @@
 from .core import *
 
 
-def cue(butt, tip, w=10, joint=0.55):
-    """a cue from butt to tip: Wood butt, Cream shaft, an Ink tip (frame px: 10 wide, 14 mid and OTS, 30 insert; 5.9 heads long)"""
-    j = lerp(butt, tip, joint); t0 = lerp(butt, tip, 1 - min(0.04, 1.2 * w / max(1, dist(butt, tip))))
-    return cap(j, t0, w * 0.85, CREAM) + cap(butt, j, w, WOOD) + cap(t0, tip, w * 0.85, INK)
+TIP, BUTT, CUE_LEN, CHALK_SIDE = 0.455, 1.05, 38.5, 0.77   # in ball radii: 13, 30, 1100 and 22 mm over 28.575 (props-scale.md)
+DRAWN = []   # every cue and chalk drawn: kind, r (None for an old call with no plane), sizes; test_art checks them
+
+
+def ball_r(u=None, hand=None):
+    """the ball radius of a prop's plane, from a figure's head unit u or an insert hand's s"""
+    return 0.114 * u if u else 0.26 * hand
+
+
+def cue(butt, tip, w=None, joint=0.55, r=None, fore=1.0, butt_k=1.0):
+    """a cue toward tip. With r (the plane's ball radius): the in-game cue, a straight taper 0.455 r to 1.05 r (butt_k 1.0-1.3
+    when the butt comes toward the camera), CUE_LEN * r * fore long from the tip toward butt (fore 0.6-1.0 when it points into
+    depth), bands at the in-game fractions: Ink tip, Cream shaft, Wood forearm, butt cap. Without r: the batch-1 bar of width w."""
+    if r is None:
+        w = w or 10; j = lerp(butt, tip, joint); t0 = lerp(butt, tip, 1 - min(0.04, 1.2 * w / max(1, dist(butt, tip))))
+        DRAWN.append(dict(kind='cue', r=None, tip=w * 0.85, butt=w, length=dist(butt, tip)))
+        return cap(j, t0, w * 0.85, CREAM) + cap(butt, j, w, WOOD) + cap(t0, tip, w * 0.85, INK)
+    if not (0.6 <= fore <= 1.0 and 1.0 <= butt_k <= 1.3): raise ValueError(f'cue fore {fore} (0.6-1.0), butt_k {butt_k} (1.0-1.3)')
+    tw = max(6.0, TIP * r); bw = tw * BUTT / TIP * butt_k; L = CUE_LEN * r * fore
+    d = sub(butt, tip); k = math.hypot(*d) or 1; d = (d[0] / k, d[1] / k); nrm = (-d[1], d[0])
+    DRAWN.append(dict(kind='cue', r=r, tip=tw, butt=bw, length=L))
+    def band(t0, t1, col):
+        out = []
+        for t, s in ((t0, 1), (t1, 1), (t1, -1), (t0, -1)):
+            c = add(tip, d, t * L); out.append(add(c, nrm, s * (tw + (bw - tw) * t) / 2))
+        return poly(out, col)
+    t0 = 0.008 if r >= 20 else 0.0   # the Ink tip only when r >= 20 (else under 4 px); the ferrule is Cream on the Cream shaft
+    bands = [(0.0, t0, INK)] * (t0 > 0) + [(t0, 0.66, CREAM), (0.66, 0.88, WOOD), (0.88, 1.0, mix(WOOD, AMBER, 0.5))]
+    return ''.join(band(*b) for b in bands)
 
 
 def ball(x, y, r, col=CREAM, eight=False, digit=False):
@@ -20,11 +45,17 @@ def ball(x, y, r, col=CREAM, eight=False, digit=False):
     return out
 
 
-def chalk(x, y, s, rot=0):
-    """a chalk cube seen from the side, centre (x, y), side s: front face, a lighter top face, a Cream scuff"""
-    top = [(x - s / 2, y - s / 2), (x + s / 2, y - s / 2), (x + s / 2 - 12, y - s * 0.7), (x - s / 2 + 12, y - s * 0.7)]   # rev 3: symmetric, inset 12
-    return g(poly(top, mix(CHALK, CREAM, 0.35)), rect(x - s / 2, y - s / 2, x + s / 2, y + s / 2, CHALK, r=8),
-             rect(x - s * 0.5, y + s * 0.3, x + s * 0.5, y + s * 0.5, mix(CHALK, INK, 0.25), r=6),
+def chalk(x, y, s=None, rot=0, r=None, near=1.0):
+    """a chalk cube seen from the side, centre (x, y): front face, a lighter top face, a scuff. With r (the plane's ball
+    radius) the side is CHALK_SIDE * r * near (near 1.0-1.3 only for a cube on an insert's near rail); else side s (batch 1)."""
+    if r is not None:
+        if not 1.0 <= near <= 1.3: raise ValueError(f'chalk near {near} (1.0-1.3)')
+        s = CHALK_SIDE * r * near
+    DRAWN.append(dict(kind='chalk', r=r, side=s))
+    i, k = (0.11 * s, 0.07 * s) if r is not None else (12, 8)   # inset and corner scale with the side (a 21 px cube)
+    top = [(x - s / 2, y - s / 2), (x + s / 2, y - s / 2), (x + s / 2 - i, y - s * 0.7), (x - s / 2 + i, y - s * 0.7)]
+    return g(poly(top, mix(CHALK, CREAM, 0.35)), rect(x - s / 2, y - s / 2, x + s / 2, y + s / 2, CHALK, r=k),
+             rect(x - s * 0.5, y + s * 0.3, x + s * 0.5, y + s * 0.5, mix(CHALK, INK, 0.25), r=k * 0.75),
              transform=f'rotate({n(rot)} {n(x)} {n(y)})' if rot else None)
 
 
