@@ -560,7 +560,8 @@ def qa(st, od=None):
     short = [' '.join(w) for a, b, w in st.caps if b - a < 0.25]
     add(7, 'captions', not bad and not short, (f'too long: {bad} ' if bad else '') + (f'under 0.25 s: {short}' if short else f'{len(st.caps)} chunks'), warn=not bad)
     hit = set()
-    for f in sorted({0, st.N - 1} | {round(a * FPS) for a, _, _ in st.caps} | {round(st.q_t * FPS) + 20 if st.q_t else 0} | {round(a * FPS) + 3 for _, sp, _, _ in st.hud for a, _ in sp}):
+    end = st.cl['f'] - 1 if st.cl else st.N - 1                 # the last frame before a close card's hold
+    for f in sorted({0, end, st.N - 1} | {round(a * FPS) for a, _, _ in st.caps} | {round(st.q_t * FPS) + 20 if st.q_t else 0} | {round(a * FPS) + 3 for _, sp, _, _ in st.hud for a, _ in sp}):
         for kind, x0, y0, x1, y1 in st.overlay(min(f, st.N - 1))[1]:
             for zx0, zy0, zx1, zy1 in ZONES:
                 if x0 < zx1 and x1 > zx0 and y0 < zy1 and y1 > zy0: hit.add(f'{kind} f{f}')
@@ -598,8 +599,8 @@ def qa(st, od=None):
         ops = st.dl.get('options', []); long = [o for o in ops if len(o.split()) > 3]
         add(23, 'dilemma: two options <= 3 words', len(ops) == 2 and not long, f'{ops}')
         add(24, 'dilemma: send line', bool((st.dl.get('send') or '').strip()), st.dl.get('send') or '(none)')
-        b = st.overlay(st.N - 1)[1]; out = [x[0] for x in b if in_zones(x)]; ks = {x[0] for x in b}
-        add(25, 'dilemma: in safe zones', not out and {'dilemma', 'option 1', 'option 2'} <= ks, f'in a zone: {out}' if out else f'{len(b)} boxes clear at the last frame')
+        b = st.overlay(end)[1]; out = [x[0] for x in b if in_zones(x)]; ks = {x[0] for x in b}
+        add(25, 'dilemma: in safe zones', not out and {'dilemma', 'option 1', 'option 2'} <= ks, f'in a zone: {out}' if out else f'{len(b)} boxes clear at the end card')
     if od:
         mp4 = os.path.join(od, s['stem'] + '.mp4'); snd = os.path.join(od, s['stem'] + '.sound.json')
         if not os.path.exists(mp4): add(12, 'render', False, f'{mp4} missing'); return res
