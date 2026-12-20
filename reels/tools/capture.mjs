@@ -99,6 +99,8 @@ for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null 
 if (!ai) { // the pull on the rail, then the strike with the spec's exact engine shot
   // spec.pull_s: the pull's length (default 0.5 s). The app's guide drops out for ~2 frames as the pull starts: a longer pull puts that before a reel's in-point
   const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round((spec.pull_s ?? 0.5) * FPS);
+  // spec.callLate = pocket: the 8's pocket is called only now, as the pull starts. Until then the app asks ("Call a pocket.") and rings no pocket red: a quiz must not show the answer
+  if (spec.callLate !== undefined) await p.evaluate((k) => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, call: k }; g.paint(); g.redraw(); g.dirty(); }, spec.callLate);
   for (let i = 1; i <= n; i++) { await pose(pull * i / n); await frame(); }
   await p.evaluate((sh) => { globalThis.__forceShot = sh; globalThis.__g.fire(0.5); globalThis.__forceShot = undefined; }, sh);
 }
