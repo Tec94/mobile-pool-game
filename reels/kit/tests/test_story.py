@@ -80,6 +80,17 @@ def test_cta_text_fails_qa(tmp_path):
     assert dict((n, s) for n, _, s, _ in ST.qa(st))[9] == 'FAIL'
 
 
+PLAY = 'Play a free match in your browser: runout.win/play (link in bio).'
+
+
+def test_play_link_line_in_the_caption_passes_only_with_a_dilemma(tmp_path):
+    cap = f'One ball left.\n{PLAY}\nWould you take the shot?'
+    assert dict((n, s) for n, _, s, _ in ST.qa(make(tmp_path, ig_caption=cap, dilemma=DILEMMA)))[9] == 'PASS'   # arm C moves the play link into the caption
+    assert dict((n, s) for n, _, s, _ in ST.qa(make(tmp_path, ig_caption=cap)))[9] == 'FAIL'
+    cap = f'Download it now.\n{PLAY}\nWould you take the shot?'
+    assert dict((n, s) for n, _, s, _ in ST.qa(make(tmp_path, ig_caption=cap, dilemma=DILEMMA)))[9] == 'FAIL'  # only that line is let through
+
+
 def test_render_and_qa(tmp_path):
     st = make(tmp_path); od = tmp_path / 'out'; od.mkdir()
     rep = st.render(str(od))
@@ -199,3 +210,222 @@ def test_cover_can_use_its_own_still(tmp_path):
     Image.new('RGB', (768, 1376), (200, 20, 20)).save(tmp_path / 'red.png')
     st = make(tmp_path, cover=dict(at='l0', src='red.png', text='Hi')); px = Image.open(st.cover(str(tmp_path))).getpixel((20, 20))
     assert px[0] > 140 and px[1] < 40, px
+
+
+# ---------------------------------------------------------------- hybrid test arms: open (A), quiz (B), dilemma (C)
+def game_clip(tmp, name='g.mp4', d=12):
+    """a live test clip (testsrc2 changes every frame: no still run)"""
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=s=216x384:d={d}:r=30', '-pix_fmt', 'yuv420p', str(tmp / name)], check=True)
+    return name
+
+
+def opened(tmp, **over):
+    game_clip(tmp)
+    scenes = [dict(id='s1', at='l0', src='g.mp4', move='still', game='the decisive shot lined up'), dict(id='s2', at='l1', move='shake', src='s1.png'),
+              dict(id='s3', at='l2', src='s1.png'), dict(id='s4', at='l3', src='s0.png')]
+    return make(tmp, scenes=scenes, **{'open': {}, **over})
+
+
+def kinds(st, f): return [b[0] for b in st.overlay(f)[1]]
+
+
+def test_open_puts_the_hook_line_on_screen_from_the_start_and_holds_the_captions(tmp_path):
+    st = opened(tmp_path)
+    assert 'hook' in kinds(st, 15) and 'caption' not in kinds(st, 15)
+    end = ST.voiced_end(st, *st.words[0][-1][1:]) + ST.OPEN['hold']
+    assert 'hook' in kinds(st, round(end * FPS) - 2)
+    after = round((end + 0.3) * FPS)
+    assert 'hook' not in kinds(st, after) and 'caption' in kinds(st, after)
+
+
+def qa_of(st): return {name: s for _, name, s, _ in ST.qa(st)}
+
+
+def test_open_qa_passes_a_cold_open_on_a_game_clip(tmp_path):
+    r = qa_of(opened(tmp_path))
+    for k in ('open: first scene is a game clip', 'open: hook on screen by 0.5 s', 'open: VO starts by 0.5 s', 'open: hook <= 12 words, in safe zones'):
+        assert r[k] == 'PASS', k
+
+
+def test_open_qa_fails_a_still_first_scene(tmp_path):
+    assert qa_of(make(tmp_path, open={}))['open: first scene is a game clip'] == 'FAIL'
+
+
+def test_open_qa_fails_a_long_hook_and_a_late_voice(tmp_path):
+    st = opened(tmp_path, open=dict(text='What if you never missed one single ball in your whole long life, not once?'))
+    assert qa_of(st)['open: hook <= 12 words, in safe zones'] == 'FAIL'
+    ws = json.load(open(tmp_path / 'words.json')); json.dump([[w, a + 0.5, b + 0.5] for w, a, b in ws], open(tmp_path / 'words.json', 'w'))
+    st = ST.Story(st.S, str(tmp_path), str(tmp_path))
+    assert qa_of(st)['open: VO starts by 0.5 s'] == 'FAIL'
+
+
+def test_open_qa_fails_a_hook_in_the_ig_top_zone(tmp_path):
+    assert qa_of(opened(tmp_path, open=dict(cy=200)))['open: hook <= 12 words, in safe zones'] == 'FAIL'
+
+
+QUIZ = dict(at='l2', gap=6.0, src='g.mp4', question='Which pocket does he call?', pockets=[[200, 700], [860, 700], [200, 1300]], answer='B')
+
+
+def quizzed(tmp, q=None, **over):
+    game_clip(tmp)
+    return make(tmp, quiz={**QUIZ, **(q or {})}, **over)
+
+
+def test_quiz_stop_shifts_every_later_time_by_the_gap(tmp_path):
+    plain = make(tmp_path); st = quizzed(tmp_path)
+    T = plain.t('l2')
+    assert st.t('l1.w2') == pytest.approx(plain.t('l1.w2'))                    # before the stop: unchanged
+    assert st.t('l2') == pytest.approx(T + 6) and st.t('l3.end') == pytest.approx(plain.t('l3.end') + 6)
+    assert st.t(T + 0.5) == pytest.approx(T + 6.5) and st.t(1.0) == 1.0           # a number in the VO clock shifts too
+    assert st.END == pytest.approx(plain.END + 6)
+    d = st.scene_at(round((T + 3) * FPS)); assert d['id'] == 'quiz' and d['src'] == 'g.mp4' and d['hud'] is False
+    assert st.scene_at(round((T + 6.1) * FPS))['id'] == 's3'
+
+
+def test_quiz_must_sit_on_a_scene_cut(tmp_path):
+    with pytest.raises(ValueError, match='scene'): quizzed(tmp_path, dict(at='l2.w1'))
+
+
+def test_quiz_stop_splices_silence_into_the_voice_and_the_bed_plays_on(tmp_path):
+    S.write_wav(str(tmp_path / 'bed.wav'), 0.2 * np.sin(2 * np.pi * 220 * np.arange(20 * SR) / SR))
+    st = quizzed(tmp_path, music=dict(file=str(tmp_path / 'bed.wav')))
+    T = st.stop[0]; _, stems, rep = st.mix(); v, m = stems['voice'], stems['music'].mean(1)
+    rms = lambda x, a, b: np.sqrt(np.mean(x[int(a * SR):int(b * SR)] ** 2))
+    assert rms(v, T + 0.1, T + 5.9) < 1e-6                                   # the stop: no voice
+    w = st.words[2][0]; assert rms(v, w[1] + 0.05, w[2] - 0.05) > 0.05          # line 2 is heard at its shifted time
+    assert rms(m, T + 1, T + 5) > 1e-3                                         # the bed plays on under the stop
+
+
+def test_quiz_count_ticks_on_each_number(tmp_path):
+    st = quizzed(tmp_path); _, _, rep = st.mix()
+    ticks = [t for k, t in rep['placed'] if k == 'tick']
+    assert len(ticks) == 3
+    for n, t in zip('321', ticks):
+        assert f'count {n}' in kinds(st, round(t * FPS)) and f'count {n}' not in kinds(st, round(t * FPS) - 2), (n, t)   # the tick lands as the number pops
+
+
+def test_quiz_stop_draws_the_letters_the_question_and_the_reveal(tmp_path):
+    st = quizzed(tmp_path); q = st.quiz
+    before = q['reveal'] - 10; after = q['reveal'] + 12
+    ks = kinds(st, before)
+    assert {'letter A', 'letter B', 'letter C', 'quiz'} <= set(ks) and 'caption' not in ks
+    box = {b[0]: b for b in st.overlay(before)[1]}['letter B']
+    assert abs((box[1] + box[3]) / 2 - (540 + 1.02 * (860 - 540))) < 12             # at its pocket, through the scene's move
+    ink = lambda f, k: (lambda o, b: o[round(b[2]):round(b[4]), round(b[1]):round(b[3])])(st.overlay(f)[0], {b[0]: b for b in st.overlay(f)[1]}[k])
+    a, b = ink(before, 'letter A'), ink(after, 'letter A')
+    assert b[..., 3].mean() < 0.75 * a[..., 3].mean()                                   # the wrong letters dim
+    on = ink(after, 'letter B'); on = on[on[..., 3] > 200][:, :3].mean(0)
+    assert on[2] > on[0] + 60                                                              # the answer lights blue
+    assert 'letter A' not in kinds(st, q['s1'] + 1)                                        # the story resumes clean
+
+
+QZ = ('quiz: answer is A, B or C', 'quiz: count ticks on its numbers', 'quiz: letters in safe zones', 'quiz: clip runs through the stop')
+
+
+def test_quiz_qa_passes_a_good_stop_and_leaves_pace_and_dead_air_alone(tmp_path):
+    plain = qa_of(make(tmp_path)); r = qa_of(quizzed(tmp_path))
+    for k in QZ: assert r[k] == 'PASS', k
+    assert r['scene pace'] == plain['scene pace'] and r['no dead air > 1.2 s'] == plain['no dead air > 1.2 s'] == 'PASS'
+
+
+@pytest.mark.parametrize('q, check', [(dict(answer='D'), QZ[0]), (dict(pockets=[[200, 700], [1000, 1300], [200, 1300]]), QZ[2])])
+def test_quiz_qa_fails(tmp_path, q, check):
+    assert qa_of(quizzed(tmp_path, q))[check] == 'FAIL'
+
+
+def test_quiz_qa_fails_a_clip_that_would_freeze(tmp_path):
+    st = quizzed(tmp_path); game_clip(tmp_path, 'short.mp4', d=3)
+    st = ST.Story({**st.S, 'quiz': {**QUIZ, 'src': 'short.mp4'}}, str(tmp_path), str(tmp_path))
+    assert qa_of(st)[QZ[3]] == 'FAIL'
+
+
+DILEMMA = dict(question='Would you take the shot?', options=['Take it', 'Walk away'], send='Send this to the one who always takes it.')
+
+
+def test_dilemma_replaces_the_closing_card_and_holds_through_the_tail(tmp_path):
+    st = make(tmp_path, dilemma=DILEMMA); q_t = st.t('l3')
+    assert st.q_t == pytest.approx(q_t) and not any('shot?' in ' '.join(w) for _, _, w in st.caps)
+    end = kinds(st, st.N - 1)
+    assert {'dilemma', 'option 1', 'option 2', 'send'} <= set(end) and 'question' not in end
+    early = kinds(st, round(q_t * FPS) + 2)
+    assert 'dilemma' in early and 'send' not in early                       # the send line waits for the question to be asked
+    assert st.frame(st.N - 1).mean() < st.frame(round(q_t * FPS) - 3).mean()  # the plate dims as for the question card
+
+
+def test_dilemma_qa(tmp_path):
+    r = qa_of(make(tmp_path, dilemma=DILEMMA))
+    for k in ('dilemma: two options <= 3 words', 'dilemma: send line', 'dilemma: in safe zones'): assert r[k] == 'PASS', k
+    r = qa_of(make(tmp_path, dilemma={**DILEMMA, 'options': ['Take the shot right now', 'No'], 'send': ''}))
+    assert r['dilemma: two options <= 3 words'] == 'FAIL' and r['dilemma: send line'] == 'FAIL'
+
+
+@pytest.mark.parametrize('over, msg', [(dict(open=dict(txt='x')), 'open'), (dict(dilemma={**DILEMMA, 'option': []}), 'dilemma'),
+                                       (dict(quiz={**QUIZ, 'pocket': []}), 'quiz'), (dict(quiz={k: v for k, v in QUIZ.items() if k != 'pockets'}), 'pockets'),
+                                       (dict(quiz={**QUIZ, 'gap': 4.0}), 'reveal')])
+def test_arm_keys_are_checked(tmp_path, over, msg):
+    game_clip(tmp_path)
+    with pytest.raises(ValueError, match=msg): make(tmp_path, **over)
+
+
+def held_clip(tmp, name='held.mp4'):
+    """a clip that never changes: a held aim"""
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x2a6a4a:s=216x384:d=12:r=30', '-pix_fmt', 'yuv420p', str(tmp / name)], check=True)
+    return name
+
+
+def test_quiz_qa_fails_a_held_aim(tmp_path):
+    st = quizzed(tmp_path); held_clip(tmp_path)
+    st = ST.Story({**st.S, 'quiz': {**QUIZ, 'src': 'held.mp4'}}, str(tmp_path), str(tmp_path))
+    assert qa_of(st)[QZ[3]] == 'FAIL'
+
+
+def test_open_qa_fails_a_held_first_shot(tmp_path):
+    st = opened(tmp_path); held_clip(tmp_path)
+    st = ST.Story({**st.S, 'scenes': [{**st.S['scenes'][0], 'src': 'held.mp4'}] + st.S['scenes'][1:]}, str(tmp_path), str(tmp_path))
+    assert qa_of(st)['open: first scene is a game clip'] == 'FAIL'
+
+
+def test_open_qa_fails_a_hook_gone_before_half_a_second(tmp_path):
+    assert qa_of(opened(tmp_path, open=dict(hold=-2.0)))['open: hook on screen by 0.5 s'] == 'FAIL'
+
+
+def test_dilemma_question_and_at_set_the_closing_line(tmp_path):
+    st = make(tmp_path, dilemma=DILEMMA, question='Something else?')     # the dilemma's question, the last line, is the question line: no caption
+    assert not any('shot?' in ' '.join(w) for _, _, w in st.caps)
+    assert make(tmp_path, dilemma={**DILEMMA, 'at': 'l2'}).q_t == pytest.approx(st.t('l2'))
+
+
+def test_quiz_letters_ride_the_clip_zoom(tmp_path):
+    st = quizzed(tmp_path, dict(zoom=1.5)); f = st.quiz['reveal'] - 10
+    box = {b[0]: b for b in st.overlay(f)[1]}['letter B']
+    assert abs((box[1] + box[3]) / 2 - (540 + 1.5 * 1.02 * (860 - 540))) < 12
+
+
+def test_quiz_letters_pop_in_one_after_another(tmp_path):
+    st = quizzed(tmp_path); f = st.quiz['s0'] + ST.STAGGER_WORDS
+    assert {'letter A', 'letter B'} <= set(kinds(st, f)) and 'letter C' not in kinds(st, f)
+
+
+CLOSE = dict(text='Free on iPhone. Link in bio.', dur=1.5)
+
+
+def test_close_holds_the_last_frame_and_shows_its_card_after_everything(tmp_path):
+    S.write_wav(str(tmp_path / 'bed.wav'), 0.2 * np.sin(2 * np.pi * 220 * np.arange(20 * SR) / SR))
+    mu = dict(file=str(tmp_path / 'bed.wav'))
+    plain = make(tmp_path, dilemma=DILEMMA, music=mu); st = make(tmp_path, dilemma=DILEMMA, music=mu, close=CLOSE)
+    Image.fromarray(np.tile(np.arange(768, dtype=np.uint8)[None, :, None] // 3, (1376, 1, 3))).save(tmp_path / 's0.png')   # a gradient: the move shows
+    last = plain.N - 1
+    assert st.N == plain.N + round(1.5 * FPS) and st.END == pytest.approx(plain.END + 1.5)
+    assert np.array_equal(st.plate(st.N - 1), plain.plate(last))                          # the final frame holds
+    assert np.array_equal(st.plate(last - 20), plain.plate(last - 20))                    # the reel before it is unchanged
+    assert 'close' not in kinds(st, last) and {'dilemma', 'send', 'close'} <= set(kinds(st, st.N - 1))
+    _, stems, _ = st.mix(); a = int(plain.N / FPS * SR)
+    assert not np.abs(stems['voice'][a:]).any() and np.sqrt(np.mean(stems['music'][a:a + SR // 2] ** 2)) > 1e-3   # no voice; the bed plays on
+    r = qa_of(st); assert r['close: text in safe zones'] == 'PASS' and r['no CTA, app or price'] == 'PASS'
+    assert qa_of(make(tmp_path, close={**CLOSE, 'cy': 200}))['close: text in safe zones'] == 'FAIL'
+
+
+def test_close_export_edit_carries_the_hold(tmp_path):
+    st = make(tmp_path, close=CLOSE); od = tmp_path / 'out'; od.mkdir(); st.render(str(od))
+    ed = tmp_path / 'edit'; ST.export_edit(st, str(od), str(ed))
+    assert json.load(open(ed / 'check.json'))['psnr_min'] > 35                          # the last plate runs through the hold
