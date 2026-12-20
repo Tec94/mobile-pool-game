@@ -114,6 +114,17 @@ test('/get sends an iPhone or iPad to the App Store with the Ref as campaign, an
   assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref]), [['page_view', '/get', 'l.instagram.com inapp ios', 'bio'], ['page_view', '/get', 'ios', 'comment-spin'],
     ['page_view', '/get', null, 'comment-spin'], ['page_view', '/get', null, null], ['page_view', '/get', 'ios', 'other']]);
 });
+test("a request from Meta's network (its link checker, with an ordinary Instagram UA) is stored as a bot, its page view tagged meta", async () => {
+  const env = fresh(), ig = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/22B83 Instagram 356.0.0.30.85';
+  const at = (path, cf, init = {}) => { const req = new Request(`https://runout.win${path}`, { ...init, headers: { 'user-agent': ig, ...init.headers } }); Object.defineProperty(req, 'cf', { value: cf }); return worker.fetch(req, env); };
+  await at('/get?ref=bio', { asn: 32934, asOrganization: 'Facebook' });
+  await at('/play/?ref=bio', { asn: 63293 });
+  await at('/get?ref=bio', { asn: 1, asOrganization: 'Meta Platforms' });
+  await at('/get?ref=bio', { asn: 7922, asOrganization: 'Comcast' });
+  await at('/api/e', { asn: 32934 }, { method: 'POST', headers: { origin: 'https://runout.win' }, body: JSON.stringify({ e: [['cta', 'play']] }) });
+  assert.deepEqual(events(env).map(r => [r.k, r.v, r.bot]), [['/get', 'inapp ios meta', 1], ['/play/', 'inapp meta', 1], ['/get', 'inapp ios meta', 1],
+    ['/get', 'inapp ios', 0], ['play', null, 1]]);
+});
 test('one address writes at most 6 page views a minute, and the page is served past that', async () => {
   const env = fresh();
   for (let i = 0; i < 7; i++) assert.equal(await (await get(env, '/', { 'cf-connecting-ip': 'a' })).text(), 'page');

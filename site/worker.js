@@ -41,7 +41,10 @@ const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '5
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
 const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups
 const EMAX = 2048;
-const row = (req, pid, name, k, v, ref) => [new Date().toISOString(), pid, name, k, v, ref, req.cf?.country || null, +BOT.test(req.headers.get('user-agent') || '')];
+// Meta's link checker opens a bio link from its own network with an ordinary Instagram UA and runs the page.
+const META = [32934, 63293];
+const meta = req => META.includes(req.cf?.asn) || /facebook|meta platforms/i.test(req.cf?.asOrganization || '');
+const row = (req, pid, name, k, v, ref) => [new Date().toISOString(), pid, name, k, v, ref, req.cf?.country || null, +(BOT.test(req.headers.get('user-agent') || '') || meta(req))];
 
 // Event rows under the day budget, read first (the rate limiters count per Cloudflare location, this is the real bound).
 // True when written. Never throws and never touches signups: a refused or failed write costs only the events.
@@ -73,11 +76,11 @@ export async function events(req, env) {
 }
 
 // page_view for an HTML GET of / or /play/ and a tap on /get: k the path, v the referrer host, 'inapp' for Instagram's and
-// Facebook's browsers and the tag (/get: 'ios' for a tap sent to the App Store).
+// Facebook's browsers, the tag (/get: 'ios' for a tap sent to the App Store) and 'meta' for Meta's network (a bot row).
 async function view(req, env, url, tag) {
   try { if (!(await env.ELIMIT.limit({ key: `pv:${req.headers.get('cf-connecting-ip') || 'none'}` })).success) return; } catch { return; }
   let host = null; try { host = new URL(req.headers.get('referer')).hostname.slice(0, 60); } catch {}
-  const v = [host, /Instagram|FBAN|FBAV/.test(req.headers.get('user-agent') || '') && 'inapp', tag].filter(Boolean).join(' ') || null;
+  const v = [host, /Instagram|FBAN|FBAV/.test(req.headers.get('user-agent') || '') && 'inapp', tag, meta(req) && 'meta'].filter(Boolean).join(' ') || null;
   await record(env, [row(req, null, 'page_view', url.pathname, v, refOf(url.searchParams.get('ref') || url.searchParams.get('utm_source')))]);
 }
 
