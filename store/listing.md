@@ -75,12 +75,14 @@ FAIR BY DESIGN
 Runout is made by an independent developer. Questions or ideas: support@runout.win
 ```
 
-### What's New (4000), version 1.3.0
+### What's New (4000), version 1.4.0
 ```whatsnew
-• New Week Pass: the whole game for 7 days, one payment, never renews
-• Week Pass players can keep the full game later at a lower upgrade price
-• Quieter default sound
-• Menus fit better on more screens
+• Career mode: 3 chapters and 30 stages of matches, drills and rival bosses
+• Cue levels: collect pieces to level every cue up to 10
+• New Shop: open Soft, Hard and Tour Cases for cue pieces, with the odds shown
+• New Cues tab for your whole collection
+• Send us feedback from Settings or after a match
+• New menu sounds, and menus fit better on small phones
 
 Enjoying Runout? A rating helps other pool players find it.
 ```
