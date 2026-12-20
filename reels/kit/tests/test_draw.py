@@ -117,6 +117,14 @@ def test_face_and_band_badge():
     assert np.abs(b1[125, 114 + 70, :3].astype(int) - CUE).max() <= 3 and np.abs(b0[125, 114 + 70, :3].astype(int) - CUE).max() > 30
 
 
+def test_band_tag_replaces_series_and_number():
+    """B3 covers: a params.tag (LEAGUE NIGHT) showed CALL IT #1 on the cover band; the tag takes the name's place and no #N is drawn"""
+    from reels.kit.cover import band
+    b0, f0 = band('call', 1); b1, f1 = band('call', 1, '?', 'LEAGUE NIGHT')
+    assert f0 == f1 and np.abs(b0[60:190, 830:960, :3].astype(int) - b1[60:190, 830:960, :3].astype(int)).max() > 30
+    assert np.abs(b1[60:190, 830:960, :3].astype(int) - np.array(f1)).max() <= 3      # nothing drawn where #N was
+
+
 def test_tip_count_uses_ink_on_answer_slab():
     """B3 how-tos: the count sub-line was chalk on the cream answer slab (nearly invisible)"""
     from reels.kit.templates import expand
