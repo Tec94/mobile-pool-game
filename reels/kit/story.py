@@ -361,9 +361,11 @@ class Story:
         return np.asarray(im, np.float32), boxes
 
     def closing(self, f):
-        """the close card over the held last frame: the frame dims as for the question card, the text S-pops in"""
-        c = self.cl; self.plate(f); o, b = self._held[1]; boxes = list(b); k = (f - c['f']) / FPS
-        im = Image.alpha_composite(Image.fromarray(o.astype(np.uint8), 'RGBA'), Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * clamp01(k / 0.25)))))
+        """the close card over the held last frame: the earlier text fades out as the frame dims to the question card's
+        level, then the text S-pops in (no text on text)"""
+        c = self.cl; self.plate(f); o, b = self._held[1]; k = (f - c['f']) / FPS; a = clamp01(k / 0.25)
+        o = o.copy(); o[..., 3] *= 1 - a; boxes = list(b) if a < 1 else []
+        im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
         self.card(ImageDraw.Draw(im), c['text'], spring(k, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])
         return np.asarray(im, np.float32), boxes
 

@@ -418,7 +418,8 @@ def test_close_holds_the_last_frame_and_shows_its_card_after_everything(tmp_path
     assert st.N == plain.N + round(1.5 * FPS) and st.END == pytest.approx(plain.END + 1.5)
     assert np.array_equal(st.plate(st.N - 1), plain.plate(last))                          # the final frame holds
     assert np.array_equal(st.plate(last - 20), plain.plate(last - 20))                    # the reel before it is unchanged
-    assert 'close' not in kinds(st, last) and {'dilemma', 'send', 'close'} <= set(kinds(st, st.N - 1))
+    assert 'close' not in kinds(st, last) and {'dilemma', 'send'} <= set(kinds(st, plain.N))   # the close starts over the end card
+    assert set(kinds(st, st.N - 1)) == {'close'}                                        # which fades out under it: no text on text
     _, stems, _ = st.mix(); a = int(plain.N / FPS * SR)
     assert not np.abs(stems['voice'][a:]).any() and np.sqrt(np.mean(stems['music'][a:a + SR // 2] ** 2)) > 1e-3   # no voice; the bed plays on
     r = qa_of(st); assert r['close: text in safe zones'] == 'PASS' and r['no CTA, app or price'] == 'PASS'
