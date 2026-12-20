@@ -26,11 +26,11 @@ DEFAULTS = {
     'quiz': {'series': 'call', 'episode': 1, 'question': ['Which', 'pocket?'], 'task': 'Call the pocket.', 'options': [],
              'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10, 'answer_cut': 12,
              'trap': {'take': 'T', 'event': 'rail:0', 'beat': 20, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
-             'count': None, 'countdown': True, 'countdown_at': [516, 1056], 'countdown_size': 63, 'badge': '?', 'tease_at': 'b16', 'aids': [], 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
+             'count': None, 'countdown': True, 'countdown_at': [516, 1056], 'countdown_size': 63, 'badge': '?', 'tease_at': 'b16', 'tag': None, 'aids': [], 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does', 'the white', 'follow it in?'],
             'slam_beat': 4, 'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rail:0', 'h': 'Too much follow.'},
             'reset_beat': 12, 'fix': {'take': 'A', 'ball': 1, 'beat': 20, 'face': 'Hit it low.', 'h': 'Stop shot.', 'sub': ''},
-            'aids': [], 'count': None, 'end_beat': 28, 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': 'Stop the white.'},
+            'aids': [], 'count': None, 'end_beat': 28, 'tag': None, 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': 'Stop the white.'},
     'hook': {'base': 'runout', 'base_params': {}, 'hook': {'kind': 'question', 'text': ['5 balls.', '1 turn.'], 'open': 'wide', 'slam_tag': None}},
 }
 
@@ -77,6 +77,7 @@ def quiz(p, stem):
               'follow': {'at': 'b4'}, 'creep': CREEP_QUIZ, 'hit_stop': {'at': 'bb:0', 'frames': 2}, 'answer': True, 'cut': {'type': 'beat', 'at': f'b{p["answer_cut"]:g}'}},
              {'id': 'T', 'take': t['take'], 'sync': [t['event'], f'b{t["beat"]:g}'], 'frame': {'same': 'A'}, 'cut': {'type': 'end', 'at': f'b{END}'}}]
     bd = {'badge': p['badge']} if p['badge'] else {}           # a neutral badge: the series ball may be the answer ball
+    if p['tag']: bd['tag'] = p['tag']                          # in place of the series tag (CALL IT #N)
     ab = p['options'][a['option']].get('text') if a['option'] < len(p['options']) else None   # the answer face shows the answer letter
     series = {'kind': 'series', 'h': p['task'], 'sub': 'A, B or C?', **bd}
     slab = [{'at': 'b4', 'in': 'slam', 'face': series},
@@ -104,14 +105,14 @@ def quiz(p, stem):
 
 
 def tip(p, stem):
-    m, x = p['mistake'], p['fix']
+    m, x = p['mistake'], p['fix']; tg = {'tag': p['tag']} if p['tag'] else {}   # in place of the series tag (HOW TO #N)
     shots = [{'id': 'B', 'take': m['take'], 'sync': [m['sync'], f'b{m["beat"]:g}'], 'frame': 'wide', 'follow': {'at': f'b{p["slam_beat"]:g}'},
               'trail': {'ball': '0', 'from': 'strike', 'to': m['event'], 'fade': 'hold'}, 'cut': {'type': 'beat', 'at': f'b{p["reset_beat"]:g}'}},
              {'id': 'A', 'take': x['take'], 'sync': [f'pocket:{x["ball"]}', f'b{x["beat"]:g}'], 'frame': {'same': 'B'}, 'creep': CREEP_PLAYED,
               'cut': {'type': 'end', 'at': f'b{p["end_beat"]:g}'}}]
-    slab = [{'at': f'b{p["slam_beat"]:g}', 'in': 'slam', 'face': {'kind': 'series', 'h': p['title']}},
+    slab = [{'at': f'b{p["slam_beat"]:g}', 'in': 'slam', 'face': {'kind': 'series', 'h': p['title'], **tg}},
             {'at': f'B.{m["event"]}', 'in': 'flip', 'face': {'kind': 'trap', 'h': m['h']}},
-            {'at': f'b{p["reset_beat"]:g}', 'in': 'flip', 'face': {'kind': 'series', 'h': x['face']}},
+            {'at': f'b{p["reset_beat"]:g}', 'in': 'flip', 'face': {'kind': 'series', 'h': x['face'], **tg}},
             {'at': f'A.pocket:{x["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': x['h'], 'sub': x.get('sub', ''), 'reserve_sub': bool(p['count'])}}]
     if p['count']: slab.append({'at': f'A.pocket:{x["ball"]}+48f', 'in': 'swap', 'face': {'kind': 'answer', 'h': x['h'], 'sub': p['count'], 'sub_style': 'count'}})
     return dict(series=p['series'], episode=p['episode'], takes={m['take']: f'takes/{m["take"]}', x['take']: f'takes/{x["take"]}'},

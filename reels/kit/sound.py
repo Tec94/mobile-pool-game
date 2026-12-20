@@ -256,10 +256,11 @@ class Mix:
         pot = np.abs(voice).max() if lines else max(p for _, p in pots) if pots else 1e9   # the payoff: the voice, else the loudest pot
         top = pot * 10 ** (-ONE_SHOT_UNDER_POCKET_DB / 20); under = lambda x: x * (top / pk(x)) if pk(x) > top else x   # nothing else peaks over it
         for f, kind, x in self.game + brand: place(f, kind, x if kind == 'pocket' else under(x))
-        place(END, 'thud', under(close_thud()))
-        lg = load(LOGO); lg = crest(np.stack([lg, lg], 1), LOGO_CREST_DB)[:, 0] if pots and not lines else lg   # denser: the old master's limiting made it loud
-        lg = lg / np.abs(lg).max() * min(LOGO_PEAK, pot); i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]   # alone after the close: up to the pot
-        self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=min(LOGO_PEAK, pot), len=len(lg) / SR))
+        if reel.end_on:                                          # the close: thud, silence, logo (none with "end": null)
+            place(END, 'thud', under(close_thud()))
+            lg = load(LOGO); lg = crest(np.stack([lg, lg], 1), LOGO_CREST_DB)[:, 0] if pots and not lines else lg   # denser: the old master's limiting made it loud
+            lg = lg / np.abs(lg).max() * min(LOGO_PEAK, pot); i = int((close + LOGO_AT) * SR); voice[i:i + len(lg)] += lg[:n - i]   # alone after the close: up to the pot
+            self.placed.append(dict(f=END + LOGO_AT * FPS, t=close + LOGO_AT, kind='logo', peak=min(LOGO_PEAK, pot), len=len(lg) / SR))
         bed = music_bed(reel, n) if with_music else None
         if bed is not None:
             if lines:
@@ -278,7 +279,7 @@ class Mix:
         if lines:
             room = bp(rng.standard_normal(n), 80, 2500); room *= 10 ** (reel.S.get('room_db', ROOM_DB) / 20) / (np.sqrt(np.mean(room ** 2)) + 1e-9)
         self.voice, self.fx, self.bed = voice + room, fx, bed
-        self.silence = (int((close + CLOSE_THUD) * SR), int((close + CLOSE_SILENCE) * SR))
+        self.silence = (int((close + CLOSE_THUD) * SR), int((close + CLOSE_SILENCE) * SR)) if reel.end_on else (n, n)
 
     def pot_bed(self, bed):
         """the no-VO bed: the pot is the payoff. The bed clears 4.5 dB under it at each pot (an early, deep duck) and never peaks over it"""

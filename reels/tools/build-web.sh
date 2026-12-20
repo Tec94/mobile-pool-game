@@ -26,10 +26,10 @@ sub('App.tsx', "scen={SCENARIOS[scen]} onClear", "scen={(globalThis as any).__RE
 m = open('metro.config.js').read()
 a = "c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file-system'"
 assert a in m, 'metro anchor gone'
-open('metro.config.js', 'w').write(m.replace(a, "c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'react-native-safe-area-context' && !ctx.originModulePath.endsWith('sa-shim.js') ? { type: 'sourceFile', filePath: __dirname + '/sa-shim.js' } : p === 'web' && name === 'expo-file-system'"))
+open('metro.config.js', 'w').write(m.replace(a, "c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'react-native-safe-area-context' && !ctx.originModulePath.endsWith('sa-shim.js') ? { type: 'sourceFile', filePath: require('path').join(__dirname, 'sa-shim.js') } : p === 'web' && name === 'expo-file-system'"))
 PY
 cat > sa-shim.js <<JS
-export * from '$(node -p "require.resolve('react-native-safe-area-context')")';
+export * from $(node -p "JSON.stringify(require.resolve('react-native-safe-area-context'))");
 const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('ins') : null;
 const [top, right, bottom, left] = (q || '0,0,0,0').split(',').map(Number);
 export const useSafeAreaInsets = () => ({ top, right, bottom, left });

@@ -4,7 +4,7 @@ counter view, the Runout exterior, cue case, bills, envelope, triangle rack)."""
 from .core import *
 from .insert import hand, to_world
 from .figure import rig, CAST, BUILDS, LEGS, figure, crowd, crowd_row
-from .props import neon, pint, cue
+from .props import neon, pint, cue, DRAWN
 
 NAVY, TAN = '#1B3542', '#A08560'       # wardrobe (art-direction.md 4): the quiet man's windbreaker, the stranger's coat
 SHIRT = mix(GREY, INK, 0.45)            # the barman's shirt (lit); his apron one step off Ink (rule 9.4)
@@ -83,9 +83,13 @@ def envelope(x, y, w, h, rot=0):
     return g(out, transform=f'rotate({n(rot)} {n(x)} {n(y)})' if rot else None)
 
 
-def fine_cue(butt, tip, w):
+def fine_cue(butt, tip, w=None, r=None, **k):
     """his own cue: the two-tone cue with an Amber joint ring and Cream inlay diamonds on the butt (mother-of-pearl)"""
-    out = cue(butt, tip, w) + cap(lerp(butt, tip, 0.53), lerp(butt, tip, 0.565), w * 1.12, AMBER)
+    out = cue(butt, tip, w, r=r, **k)
+    if r is not None:   # props-scale.md 4: the Amber ring at the joint, 0.66 from the tip; no inlay at this taper
+        d = sub(butt, tip); L = DRAWN[-1]['length'] / (math.hypot(*d) or 1); a, b = add(tip, d, 0.655 * L), add(tip, d, 0.665 * L)
+        return out + cap(a, b, DRAWN[-1]['tip'] + (DRAWN[-1]['butt'] - DRAWN[-1]['tip']) * 0.66, AMBER)
+    out += cap(lerp(butt, tip, 0.53), lerp(butt, tip, 0.565), w * 1.12, AMBER)
     for t in (0.14, 0.26, 0.38):
         c = lerp(butt, tip, t); d = sub(tip, butt); l = math.hypot(*d); a = (d[0] / l * w * 0.9, d[1] / l * w * 0.9); q = (-a[1] * 0.45, a[0] * 0.45)
         if c[1] > 1580 - w or (BAND_X[0] - w < c[0] < BAND_X[1] + w and BAND[0] - w < c[1] < BAND[1] + w): continue   # calm zones (rule 5)

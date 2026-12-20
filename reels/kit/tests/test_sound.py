@@ -33,13 +33,13 @@ def test_span_duck_on_synthetic_vo():
     assert d[:int(1.16 * SR)].max() == 0 and d[int(1.84 * SR):].max() == 0
 
 
-def make_reel(d):
+def make_reel(d, **over):
     for n in ('t1', 't2'): make_take(d, n, n=60, pot_t=0.9, rest_t=1.2)
     spec = {'kit': 1, 'stem': 'snd', 'series': 'runout', 'music': {'bpm': 112.345}, 'takes': {'t1': 't1', 't2': 't2'},
             'shots': [{'id': 's1', 'take': 't1', 'sync': ['pocket:1', 'b2'], 'frame': 'wide', 'cut': {'type': 'whip', 'at': 'rest+1f'}},
                       {'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b6'], 'frame': 'wide', 'cut': {'type': 'end', 'at': 'b9', 'dive': {'pocket': 4}}}],
             'slab': [{'at': 's1.pocket:1', 'in': 'slam', 'face': {'ball': 1, 'tag': '1 OF 2', 'h': 'One.'}}]}
-    return Reel(spec, work=str(d))
+    return Reel(dict(spec, **over), work=str(d))
 
 
 def test_mix_places_the_app_sounds_and_zeroes_the_close(take_dir):
@@ -291,3 +291,48 @@ def test_one_shots_stay_under_the_voice(take_dir):
     mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}]), work=str(take_dir)), with_music=False)
     vo = 0.7; other = [p for p in mx.placed if p['kind'] not in ('pocket', 'logo')]; assert 'slam' in {p['kind'] for p in other}
     assert all(20 * np.log10(vo / p['peak']) >= S.ONE_SHOT_UNDER_POCKET_DB - 1e-6 for p in other), [(p['kind'], p['peak']) for p in other]
+
+
+def test_end_null_drops_the_end_card_and_its_sounds(take_dir):
+    """spec "end": null: the reel stops on END: no end card, no close thud, silence or logo; QA 2 and 27 expect no end card"""
+    from reels.kit import qa as Q
+    r0, r = make_reel(take_dir), make_reel(take_dir, end=None)
+    assert r.END == r0.END and r0.N > r0.END and r.N == r.END and r.manifest()['end'] == dict(END=r.END, N=r.N, lines=[], boxes=[])
+    mx = S.Mix(r, with_music=False); kinds = {p['kind'] for p in mx.placed}
+    assert not kinds & {'thud', 'logo'} and 'click' in kinds and mx.silence[0] >= mx.n
+    assert 'N ' not in Q.c2(Q.Ctx(r))[1] and Q.c27(Q.Ctx(r))[0] == 'SKIP'
+
+
+CLOSE = {'lines': ['Free on iPhone.', 'Link in bio.'], 'dur': 1.5}
+
+
+def test_close_card_holds_the_last_frame_under_its_lines(take_dir):
+    """"close": {lines, dur} (with "end": null): the last frame holds dur s, dims and drops the slab, the lines pop in
+    centred as the story close card; no thud or logo; QA 2 expects N = END + dur, QA 22 reads the card's rows"""
+    from conftest import make_mp4
+    from reels.kit import qa as Q
+    for n in ('t1', 't2'): make_take(take_dir, n, n=60, pot_t=0.9, rest_t=1.2); make_mp4(os.path.join(take_dir, n), 60)
+    with pytest.raises(ValueError, match='end'): make_reel(take_dir, close=CLOSE)
+    with pytest.raises(ValueError, match='lines'): make_reel(take_dir, end=None, close={'text': 'x', 'dur': 1})
+    r = make_reel(take_dir, end=None, close=CLOSE)
+    assert r.N == r.END + 45 and S.Mix(r, with_music=False).silence[0] >= int(r.N / FPS * SR)
+    last, a, z = r.frame(r.END - 1), r.frame(r.END), r.frame(r.N - 1)
+    assert 0 < np.abs(a - last).max() and z[:260].mean() < 0.6 * last[:260].mean()       # moves on its first frame, then dims
+    b = r.close_card(1.0)[1]; assert [x[0] for x in b] == ['close', 'close'] and all(abs((x[1] + x[3]) / 2 - 540) < 1 for x in b)
+    assert np.array_equal(r.frame(r.N - 1, layer='end'), z) and r.frame(r.N - 1, layer='slab', bg=0.0).max() == 0
+    assert 'N ' not in Q.c2(Q.Ctx(r))[1] and 'close' not in Q.c22(Q.Ctx(r))[1]
+    assert 'close' in Q.c22(Q.Ctx(make_reel(take_dir, end=None, close=dict(CLOSE, cy=200))))[1]
+    r.close()
+
+
+def test_qa_23_lets_only_the_close_card_text_through(take_dir):
+    """QA 23 bans "iphone": the close card's lines are the reel's one CTA and pass; the same word anywhere else fails"""
+    from conftest import make_mp4
+    from reels.kit import qa as Q
+    for n in ('t1', 't2'): make_take(take_dir, n, n=60, pot_t=0.9, rest_t=1.2)
+    r = make_reel(take_dir, end=None, close=CLOSE)
+    assert ('close', 'Free on iPhone.') in Q.texts(Q.Ctx(r)) and 'iPhone' not in Q.c23(Q.Ctx(r))[1]
+    r2 = make_reel(take_dir, end=None, close=CLOSE); r2.slab.e[0][2].tag = 'ON IPHONE'
+    assert "banned string in slab: 'ON IPHONE'" in Q.c23(Q.Ctx(r2))[1]
+    r3 = make_reel(take_dir, end=None, close=dict(CLOSE, lines=['Free on iPhone, $4.99.']))
+    assert 'banned string in close' in Q.c23(Q.Ctx(r3))[1]

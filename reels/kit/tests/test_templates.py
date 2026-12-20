@@ -53,3 +53,28 @@ def test_quiz_answer_line_tease_and_aids():
     ans = [m for m in x['marks'] if m['type'] == 'answer']
     assert ans == [{'type': 'answer', 'pts': [{'ball': 1}, {'ev': 'pocket:1'}], 't0': 'A.pocket:1+5f', 't1': 'b14', 'shot': 'A'}] and ring in x['marks']
     assert [e['at'] for e in x['slab'] if e['face'].get('h') == 'Picked A?'] == ['b14']
+
+
+def test_tag_names_the_series_faces():
+    """`tag` replaces the series tag ("CALL IT #N", "HOW TO #N") on the quiz series and tease faces and the tip title and
+    reset faces; without it the faces carry no tag key and the series default shows"""
+    from reels.kit.draw import Face
+    series = lambda x: [e['face'] for e in x['slab'] if e['face'].get('kind') == 'series']
+    for t, n in (('quiz', 2), ('tip', 2)):
+        x = expand({'stem': 'x', 'template': t, 'params': {'tag': 'NEW #3'}}); fs = series(x)
+        assert len(fs) == n and all(f['tag'] == 'NEW #3' for f in fs), t
+        assert Face(fs[0], x['series'], x['episode']).tag == 'NEW #3'
+        fs = series(expand({'stem': 'x', 'template': t, 'params': {}}))
+        assert all('tag' not in f for f in fs), t
+    assert Face(series(expand({'stem': 'x', 'template': 'quiz', 'params': {}}))[0], 'call', 1).tag == 'CALL IT #1'
+
+
+def test_tip_without_end_card_passes(tmp_path):
+    d = str(tmp_path); sp = make_tip(d); p = os.path.join(sp, 'reel.json'); spec = json.load(open(p)); spec['end'] = None; json.dump(spec, open(p, 'w'))
+    assert not render_qa(sp, os.path.join(d, 'work'), os.path.join(d, 'out'))
+
+
+def test_tip_with_close_card_passes(tmp_path):
+    d = str(tmp_path); sp = make_tip(d); p = os.path.join(sp, 'reel.json'); spec = json.load(open(p))
+    spec.update(end=None, close={'lines': ['Free on iPhone.', 'Link in bio.'], 'dur': 1.5}); json.dump(spec, open(p, 'w'))
+    assert not render_qa(sp, os.path.join(d, 'work'), os.path.join(d, 'out'))

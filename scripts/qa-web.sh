@@ -11,7 +11,7 @@ tar -C "$repo" --exclude ./.git --exclude ./dist --exclude node_modules -cf - . 
 cd "$dir/app"; ln -s "$(realpath "$repo/node_modules")" node_modules
 # expo export can stay up after "Exported:" (a watcher): wait for that line, then stop its process group.
 export_web() {
-  rm -rf dist; EXPO_PUBLIC_QA=1 CI=1 setsid npx expo export --platform web > export.log 2>&1 & local pid=$!
+  rm -rf dist; EXPO_PUBLIC_QA=1 CI=1 $(command -v setsid) npx expo export --platform web > export.log 2>&1 & local pid=$!
   until grep -q '^Exported:' export.log; do kill -0 $pid 2>/dev/null || { cat export.log >&2; return 1; }; sleep 2; done
   kill -- -$pid 2>/dev/null || true; wait $pid 2>/dev/null || true
 }
@@ -39,7 +39,7 @@ cat > metro.config.js <<'EOF'
 const { getDefaultConfig } = require('expo/metro-config');
 const c = getDefaultConfig(__dirname), up = c.resolver.resolveRequest;
 c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file-system'
-  ? { type: 'sourceFile', filePath: __dirname + '/qa-fs.js' } : (up ?? ctx.resolveRequest)(ctx, name, p);
+  ? { type: 'sourceFile', filePath: require('path').join(__dirname, 'qa-fs.js') } : (up ?? ctx.resolveRequest)(ctx, name, p);
 module.exports = c;
 EOF
 mkdir -p public && cp node_modules/canvaskit-wasm/bin/full/canvaskit.wasm public/
