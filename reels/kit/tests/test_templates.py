@@ -72,3 +72,9 @@ def test_tag_names_the_series_faces():
 def test_tip_without_end_card_passes(tmp_path):
     d = str(tmp_path); sp = make_tip(d); p = os.path.join(sp, 'reel.json'); spec = json.load(open(p)); spec['end'] = None; json.dump(spec, open(p, 'w'))
     assert not render_qa(sp, os.path.join(d, 'work'), os.path.join(d, 'out'))
+
+
+def test_tip_with_close_card_passes(tmp_path):
+    d = str(tmp_path); sp = make_tip(d); p = os.path.join(sp, 'reel.json'); spec = json.load(open(p))
+    spec.update(end=None, close={'lines': ['Free on iPhone.', 'Link in bio.'], 'dur': 1.5}); json.dump(spec, open(p, 'w'))
+    assert not render_qa(sp, os.path.join(d, 'work'), os.path.join(d, 'out'))

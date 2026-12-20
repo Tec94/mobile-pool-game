@@ -8,7 +8,7 @@ import numpy as np
 import cv2
 from PIL import Image, ImageDraw
 from . import sound as S
-from .draw import font, grain, hook_alpha, draw_cap, cap_pose, Marks
+from .draw import font, grain, hook_alpha, draw_cap, cap_pose, Marks, text_card, CLOSE
 from .motion import spring, clamp01
 from .render import REPO, to8
 from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_POP, CAP_IN, CAP_OUT, ZONES, BANNED, PRICE_RE, WIDE, STAGGER_WORDS, STAGGER_LINES, TICK_SAMPLE, GAIN, STILL_RUN, STILL_PX, STILL_LV,
@@ -33,7 +33,6 @@ SCRIM = dict(y0=1000, y1=1360, peak=0.45)                                       
 Q = dict(cy=860, size=86, maxw=920, dim=0.55)
 QUIZ = dict(gap=6.0, count_at=1.0, count_xy=(540, 1380), count_size=129, cy=420)   # the mid-story stop: s into the stop the 3-2-1 starts; the reveal is 3 s later
 DILEMMA = dict(cy=640, box_y=(790, 970), box_w=400, gap=40, cx=500, size=72, send_y=1090, send_size=54, send_maxw=760)   # cx 500: clear of the action column
-CLOSE = dict(cy=960, size=96, maxw=880)                          # the close card: the question card's style, centred on the held last frame
 OPEN = dict(hold=0.3, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
 BED_UNDER_VO_DB, BED_GAP_LIFT_DB, GAP_S, FADE_S = -14.0, 5.0, 0.6, 0.12
 
@@ -407,15 +406,8 @@ class Story:
             self.card(dr, dl['send'], spring(t - st, *S_POP), boxes, 'send', D['send_y'], D['send_size'], D['send_maxw'], cx=D['cx'])
 
     def card(self, dr, text, k, boxes, kind, cy=Q['cy'], size=Q['size'], maxw=Q['maxw'], alpha=1.0, rise=0.0, cx=W / 2):
-        """centred display rows (q_rows), the last word in ball yellow, popping in on S-pop progress k (30 px rise, alpha 1.5 k)"""
-        fn = font('display', size); a = round(255 * clamp01(k * 1.5) * alpha)
-        rows = q_rows(text.split(), lambda s: fn.getlength(s) <= maxw); lh = size * 1.12; y = cy - lh * (len(rows) - 1) / 2 + 30 * (1 - k) - rise
-        for ri, row in enumerate(rows):
-            txt = ' '.join(row); x = cx - fn.getlength(txt) / 2
-            for wi, w in enumerate(row):
-                last = ri == len(rows) - 1 and wi == len(row) - 1; col = YELLOW if last else CHALK
-                dr.text((x, y), w + ' ', font=fn, fill=col + (a,), stroke_width=8, stroke_fill=GROUND + (a,), anchor='lm'); x += fn.getlength(w + ' ')
-            boxes.append((kind, cx - fn.getlength(txt) / 2 - 8, y - size * 0.6, cx + fn.getlength(txt) / 2 + 8, y + size * 0.6)); y += lh
+        """text broken into q_rows, drawn as a draw.text_card"""
+        fn = font('display', size); text_card(dr, q_rows(text.split(), lambda s: fn.getlength(s) <= maxw), k, boxes, kind, cy, size, alpha, rise, cx)
 
     def frame(self, f, layer='all'):
         if layer == 'over': return self.overlay(f)[0]

@@ -301,3 +301,25 @@ def test_end_null_drops_the_end_card_and_its_sounds(take_dir):
     mx = S.Mix(r, with_music=False); kinds = {p['kind'] for p in mx.placed}
     assert not kinds & {'thud', 'logo'} and 'click' in kinds and mx.silence[0] >= mx.n
     assert 'N ' not in Q.c2(Q.Ctx(r))[1] and Q.c27(Q.Ctx(r))[0] == 'SKIP'
+
+
+CLOSE = {'lines': ['Free on iPhone.', 'Link in bio.'], 'dur': 1.5}
+
+
+def test_close_card_holds_the_last_frame_under_its_lines(take_dir):
+    """"close": {lines, dur} (with "end": null): the last frame holds dur s, dims and drops the slab, the lines pop in
+    centred as the story close card; no thud or logo; QA 2 expects N = END + dur, QA 22 reads the card's rows"""
+    from conftest import make_mp4
+    from reels.kit import qa as Q
+    for n in ('t1', 't2'): make_take(take_dir, n, n=60, pot_t=0.9, rest_t=1.2); make_mp4(os.path.join(take_dir, n), 60)
+    with pytest.raises(ValueError, match='end'): make_reel(take_dir, close=CLOSE)
+    with pytest.raises(ValueError, match='lines'): make_reel(take_dir, end=None, close={'text': 'x', 'dur': 1})
+    r = make_reel(take_dir, end=None, close=CLOSE)
+    assert r.N == r.END + 45 and S.Mix(r, with_music=False).silence[0] >= int(r.N / FPS * SR)
+    last, a, z = r.frame(r.END - 1), r.frame(r.END), r.frame(r.N - 1)
+    assert 0 < np.abs(a - last).max() and z[:260].mean() < 0.6 * last[:260].mean()       # moves on its first frame, then dims
+    b = r.close_card(1.0)[1]; assert [x[0] for x in b] == ['close', 'close'] and all(abs((x[1] + x[3]) / 2 - 540) < 1 for x in b)
+    assert np.array_equal(r.frame(r.N - 1, layer='end'), z) and r.frame(r.N - 1, layer='slab', bg=0.0).max() == 0
+    assert 'N ' not in Q.c2(Q.Ctx(r))[1] and 'close' not in Q.c22(Q.Ctx(r))[1]
+    assert 'close' in Q.c22(Q.Ctx(make_reel(take_dir, end=None, close=dict(CLOSE, cy=200))))[1]
+    r.close()

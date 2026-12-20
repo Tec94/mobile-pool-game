@@ -167,7 +167,7 @@ def c1(c):
 def c2(c):
     lo, hi = SERIES_LEN.get(c.template, (10, 22)); N, END = c.r.N, c.r.END; bad = []
     d = (N if c.r.end_on else END + END_TAIL) / FPS      # the window counts an end card: a reel with "end": null is measured as if it had one
-    tail = END_TAIL if c.r.end_on else 0
+    tail = END_TAIL if c.r.end_on else round(c.r.cl['dur'] * FPS) if c.r.cl else 0
     if not lo <= d <= hi: bad.append(f'{d:.2f} s outside {lo}-{hi} s')
     if N != END + tail: bad.append(f'N {N} != END + {tail}')
     if c.r.end_on and c.template in END_SHARE and (N - END) / N > END_SHARE[c.template] + 1e-9: bad.append(f'end card {(N - END) / N:.0%} of the reel (max {END_SHARE[c.template]:.0%})')
@@ -648,6 +648,8 @@ def c22(c):
             ry = (sz * 0.6 if m['type'] in ('letter', 'text') else 40) * s
             rx = max(ry, font('hand', sz).getlength(m['text']) / 2 * s) if m['type'] in ('letter', 'text') else ry
             if not _zone_ok((q[0] - rx, q[1] - ry, q[0] + rx, q[1] + ry)): bad.append(f'mark {m["type"]} {m.get("text", "")!r} at f{f}'); break
+    for b in (r.close_card(1.0)[1] if r.cl else []):
+        if not _zone_ok(b[1:]): bad.append(f'close row {[round(v) for v in b[1:]]}')
     moving = [(st, st + CAM_SETTLE) for st, _, how, _ in cam.moves if how == 'spring']
     dive = cam.dive[0] if cam.dive else r.END
     for P, k, e in tl.pots():

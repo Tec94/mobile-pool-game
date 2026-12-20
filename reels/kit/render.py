@@ -5,14 +5,14 @@ import cv2
 from PIL import Image, ImageDraw
 from . import draw as D
 from .camera import Camera, affine, to_screen, mask_rows_cols, mask_alpha, WIDE_C
-from .motion import clamp01
+from .motion import clamp01, spring
 from .take import Take, Reader
 from .timeline import Timeline
-from .tokens import W, H, FPS, GROUND, BLUE, CHALK, ZONES, DIVE_DISC, DIVE_LERP, POCKET_BLACK, FELT, BALL_R, END_REST, KIT
+from .tokens import W, H, FPS, GROUND, BLUE, CHALK, ZONES, DIVE_DISC, DIVE_LERP, POCKET_BLACK, FELT, BALL_R, END_REST, KIT, S_POP
 
 REPO = os.path.dirname(os.path.dirname(KIT))
 SPEC_KEYS = {'kit', 'stem', 'template', 'series', 'episode', 'app_commit', 'takes', 'music', 'hook', 'shots', 'slab', 'marks',
-             'caps', 'vo', 'sfx', 'end', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
+             'caps', 'vo', 'sfx', 'end', 'close', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
 SHOT_KEYS = {'id', 'take', 'sync', 'frame', 'cut', 'ramp', 'hit_stop', 'follow', 'pull_out', 'creep', 'trail', 'rate', 'answer'}
 FELT_MID = ((FELT[0] + FELT[2]) / 2, (FELT[1] + FELT[3]) / 2)
 LAYERS = ('plate', 'chalk', 'dive', 'hook', 'caps', 'slab', 'fade')   # 2.0 order, bottom up; 'end' is the end card
@@ -44,7 +44,12 @@ class Reel:
                           tick=bool((c[3] if len(c) > 3 else {}).get('tick')), size=(c[3] if len(c) > 3 else {}).get('size', 63)) for c in spec.get('caps', [])]
         self.end_on = spec.get('end', {}) is not None             # "end": null: no end card, no close thud, silence or logo
         self.end_lines = tuple((spec.get('end') or {}).get('lines', ['Play free: runout.win/play', 'Also on the App Store'])) if self.end_on else ()
-        if not self.end_on: self.N = self.END
+        c = spec.get('close'); self._held = None
+        if c is not None:                                   # the close card: after END the last frame holds dur s under text lines
+            if self.end_on: raise ValueError('close: set "end": null (the close card replaces the end card)')
+            if not {'lines', 'dur'} <= set(c) <= {'lines', 'dur', 'cy', 'size'}: raise ValueError('close: {lines, dur} required, cy and size optional')
+        self.cl = c and {**D.CLOSE, **c}
+        if not self.end_on: self.N = self.END + (round(c['dur'] * FPS) if c else 0)
         self.readers = {}
 
     # ------------------------------------------------------------ spec -> drawable
@@ -97,7 +102,9 @@ class Reel:
         """the reel frame f (float RGB); screen=False leaves out the hook, captions and slab (the cover's footage).
         layer = one of LAYERS or 'end': only that layer, drawn over a flat bg (the edit export's overlay layers)"""
         on = lambda n: layer in (None, n)
-        if f >= self.END: return D.end_card(f, self.END, self.end_lines) if on('end') else np.full((H, W, 3), bg, np.float32)
+        if f >= self.END:
+            if not on('end'): return np.full((H, W, 3), bg, np.float32)
+            return self.closing(f) if self.cl else D.end_card(f, self.END, self.end_lines)
         c = self.cam(f); out = self.footage(f) if on('plate') else np.full((H, W, 3), bg, np.float32)
         if on('chalk'):
             balls = self.balls(f); k = self.tl.shot_at(f)
@@ -124,6 +131,20 @@ class Reel:
         if self.cam.dive and f >= self.END - DIVE_LERP and on('fade'):
             u = (f - (self.END - DIVE_LERP) + 1) / DIVE_LERP; out = out * (1 - u) + np.array(GROUND, np.float32) * u
         return out
+
+    def closing(self, f):
+        """the close card (story's close card): the last frame holds, its hook, captions and slab fade out as it dims to the
+        question card's level (0.25 s from END), and the lines S-pop in; one message on screen, no text on text"""
+        if self._held is None: self._held = (self.frame(self.END - 1), self.frame(self.END - 1, screen=False))
+        k = (f - self.END + 1) / FPS; a = clamp01(k / 0.25); full, clean = self._held     # + 1: the first close frame already moves
+        out = (full + (clean - full) * a) * (1 - self.cl['dim'] * a); o = self.close_card(k)[0]; al = o[..., 3:] / 255
+        return out * (1 - al) + o[..., :3] * al
+
+    def close_card(self, k):
+        """the close card's text layer (straight RGBA) at S-pop time k s, and its row boxes [(kind, x0, y0, x1, y1)]"""
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); boxes = []
+        D.text_card(ImageDraw.Draw(im), [l.split() for l in self.cl['lines']], spring(k, *S_POP), boxes, 'close', self.cl['cy'], self.cl['size'])
+        return np.asarray(im, np.float32), boxes
 
     def close(self):
         for r in self.readers.values(): r.close()
