@@ -117,6 +117,13 @@ def test_face_and_band_badge():
     assert np.abs(b1[125, 114 + 70, :3].astype(int) - CUE).max() <= 3 and np.abs(b0[125, 114 + 70, :3].astype(int) - CUE).max() > 30
 
 
+def test_tip_count_uses_ink_on_answer_slab():
+    """B3 how-tos: the count sub-line was chalk on the cream answer slab (nearly invisible)"""
+    from reels.kit.templates import expand
+    x = expand({'stem': 't', 'template': 'tip', 'params': {'count': 'Pro: 9 of 10'}})
+    assert [f['face']['sub_style'] for f in x['slab'] if f['face'].get('sub') == 'Pro: 9 of 10'] == ['count_ink']
+
+
 def test_countdown_size_and_place():
     """Pilot 1 review: the countdown digits sat beside balls numbered 3, 2, 1. A caption takes "at" and "size"; the quiz
     template passes countdown_at / countdown_size to all three digits"""
