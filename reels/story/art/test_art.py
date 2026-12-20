@@ -276,3 +276,22 @@ def test_batch_no_gradient_but_the_pool(batch):
     for sid, draw in batch[0]['SCENES'].items():
         ids = set(re.findall(r'<(?:linear|radial)Gradient[^>]*id="([^"]+)"', draw()))
         assert ids <= {'pool'}, (sid, ids)
+
+
+def test_cue_and_chalk_take_their_size_from_the_ball():
+    """props-scale.md 3: with the plane's ball radius r, a chalk cube is 0.77 r a side and a cue tapers 0.455 r to 1.05 r over 38.5 r"""
+    from reels.story.art import props
+    props.DRAWN.clear()
+    props.chalk(500, 900, r=60); props.chalk(500, 1400, r=60, near=1.3)
+    props.cue((100, 1800), (600, 900), r=60); props.cue((100, 1800), (600, 900), r=60, fore=0.6, butt_k=1.3)
+    c0, c1, q0, q1 = props.DRAWN
+    assert c0['side'] == pytest.approx(0.77 * 60) and c1['side'] == pytest.approx(0.77 * 60 * 1.3)
+    assert q0['tip'] == pytest.approx(0.455 * 60) and q0['butt'] / q0['tip'] == pytest.approx(30 / 13, rel=0.01)
+    assert q0['length'] == pytest.approx(38.5 * 60) and q1['length'] == pytest.approx(0.6 * 38.5 * 60)
+    assert 2.3 <= q1['butt'] / q1['tip'] <= 3.0
+    props.cue((0, 900), (0, 100), r=4); assert props.DRAWN[-1]['tip'] == 6   # never under the 6 px minimum
+    for bad in (dict(fore=0.5), dict(fore=1.1), dict(butt_k=1.4)):
+        with pytest.raises(ValueError): props.cue((0, 0), (0, 500), r=60, **bad)
+    with pytest.raises(ValueError): props.chalk(0, 0, r=60, near=1.4)
+    props.chalk(0, 0, 90); props.cue((0, 0), (0, 500), 14)   # old calls still draw, with no plane
+    assert props.DRAWN[-2]['r'] is None and props.DRAWN[-1]['r'] is None
