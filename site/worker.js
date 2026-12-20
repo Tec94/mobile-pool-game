@@ -1804,9 +1804,8 @@ const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget':
 const PAGES = ['/', '/play/'];
 // runout.win/get?ref=<Ref>, the one link for the bio and the reels: since 2026-12-10 every sale came from the iOS app, so an
 // iPhone or iPad goes to the App Store, the Ref its campaign token (ct, 30 characters at most), anyone else to the web game.
-// shortcut: no pt (the provider token, shown on a campaign link App Store Connect makes), so App Analytics may not count ct; add pt= once known.
 // shortcut: iPadOS Safari sends a Mac UA and goes to /play/; only the iPad apps' browsers (Instagram's included) say iPad.
-const STORE = 'https://apps.apple.com/app/apple-store/id6833853680';
+const STORE = 'https://apps.apple.com/app/apple-store/id6833853680?pt=129500106'; // pt: the provider token, the same on every campaign link
 
 // The cost guard (#260), run by the daily cron (scheduled). The month measured is the one the cron's day closes: at 00:00
 // UTC on the 1st, the whole month just ended. [start, end) in ms.
@@ -1927,7 +1926,7 @@ export default {
     if (pathname === '/get' && (req.method === 'GET' || req.method === 'HEAD')) {
       const ref = refOf(url.searchParams.get('ref')), ios = device(req.headers.get('user-agent')) === 'ios';
       if (req.method === 'GET') { const p = view(req, env, url, ios && 'ios'); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; }
-      const to = ios ? `${STORE}?${ref ? `ct=${ref.slice(0, 30)}&` : ''}mt=8` : new URL(`/play/${ref ? `?ref=${ref}` : ''}`, req.url).href;
+      const to = ios ? `${STORE}${ref ? `&ct=${ref.slice(0, 30)}` : ''}&mt=8` : new URL(`/play/${ref ? `?ref=${ref}` : ''}`, req.url).href;
       return new Response(null, { status: 302, headers: { ...API, location: to } }); // no-store: the answer depends on the phone
     }
     // A Series short path (runout.win/spin) carries its Ref to the page.
