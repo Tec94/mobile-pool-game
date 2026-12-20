@@ -33,13 +33,13 @@ def test_span_duck_on_synthetic_vo():
     assert d[:int(1.16 * SR)].max() == 0 and d[int(1.84 * SR):].max() == 0
 
 
-def make_reel(d):
+def make_reel(d, **over):
     for n in ('t1', 't2'): make_take(d, n, n=60, pot_t=0.9, rest_t=1.2)
     spec = {'kit': 1, 'stem': 'snd', 'series': 'runout', 'music': {'bpm': 112.345}, 'takes': {'t1': 't1', 't2': 't2'},
             'shots': [{'id': 's1', 'take': 't1', 'sync': ['pocket:1', 'b2'], 'frame': 'wide', 'cut': {'type': 'whip', 'at': 'rest+1f'}},
                       {'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b6'], 'frame': 'wide', 'cut': {'type': 'end', 'at': 'b9', 'dive': {'pocket': 4}}}],
             'slab': [{'at': 's1.pocket:1', 'in': 'slam', 'face': {'ball': 1, 'tag': '1 OF 2', 'h': 'One.'}}]}
-    return Reel(spec, work=str(d))
+    return Reel(dict(spec, **over), work=str(d))
 
 
 def test_mix_places_the_app_sounds_and_zeroes_the_close(take_dir):
@@ -291,3 +291,13 @@ def test_one_shots_stay_under_the_voice(take_dir):
     mx = S.Mix(Reel(dict(r.S, vo=[{'n': 1, 'start': 'f0', 'text': 'One.'}]), work=str(take_dir)), with_music=False)
     vo = 0.7; other = [p for p in mx.placed if p['kind'] not in ('pocket', 'logo')]; assert 'slam' in {p['kind'] for p in other}
     assert all(20 * np.log10(vo / p['peak']) >= S.ONE_SHOT_UNDER_POCKET_DB - 1e-6 for p in other), [(p['kind'], p['peak']) for p in other]
+
+
+def test_end_null_drops_the_end_card_and_its_sounds(take_dir):
+    """spec "end": null: the reel stops on END: no end card, no close thud, silence or logo; QA 2 and 27 expect no end card"""
+    from reels.kit import qa as Q
+    r0, r = make_reel(take_dir), make_reel(take_dir, end=None)
+    assert r.END == r0.END and r0.N > r0.END and r.N == r.END and r.manifest()['end'] == dict(END=r.END, N=r.N, lines=[], boxes=[])
+    mx = S.Mix(r, with_music=False); kinds = {p['kind'] for p in mx.placed}
+    assert not kinds & {'thud', 'logo'} and 'click' in kinds and mx.silence[0] >= mx.n
+    assert 'N ' not in Q.c2(Q.Ctx(r))[1] and Q.c27(Q.Ctx(r))[0] == 'SKIP'

@@ -165,10 +165,12 @@ def c1(c):
 
 
 def c2(c):
-    lo, hi = SERIES_LEN.get(c.template, (10, 22)); N, END = c.r.N, c.r.END; d = N / FPS; bad = []
+    lo, hi = SERIES_LEN.get(c.template, (10, 22)); N, END = c.r.N, c.r.END; bad = []
+    d = (N if c.r.end_on else END + END_TAIL) / FPS      # the window counts an end card: a reel with "end": null is measured as if it had one
+    tail = END_TAIL if c.r.end_on else 0
     if not lo <= d <= hi: bad.append(f'{d:.2f} s outside {lo}-{hi} s')
-    if N != END + END_TAIL: bad.append(f'N {N} != END + {END_TAIL}')
-    if c.template in END_SHARE and (N - END) / N > END_SHARE[c.template] + 1e-9: bad.append(f'end card {(N - END) / N:.0%} of the reel (max {END_SHARE[c.template]:.0%})')
+    if N != END + tail: bad.append(f'N {N} != END + {tail}')
+    if c.r.end_on and c.template in END_SHARE and (N - END) / N > END_SHARE[c.template] + 1e-9: bad.append(f'end card {(N - END) / N:.0%} of the reel (max {END_SHARE[c.template]:.0%})')
     if not c.static:
         n = int(ffprobe(c.mp4)['streams'][0].get('nb_frames', 0))
         if n and n != N: bad.append(f'file has {n} frames, timeline {N}')
@@ -328,11 +330,24 @@ def c11(c):
 
 
 def c12(c):
-    END = c.r.END / FPS; bad = []
+    END = c.r.END / FPS; bad = []; y = S.load(c.mp4, 2).mean(1)
+    if c.r.end_on: note = close_sound(c, END, y, bad)
+    else:
+        note = 'no end card: no thud, silence or logo'; xs = sorted({p['kind'] for p in c.sound['placed'] if p['kind'] in ('thud', 'logo')})
+        if xs: bad.append(f'{xs} placed with no end card')
+    ext = len(y) / SR - c.r.N / FPS                                           # the file's audio: to the last frame plus at most one AAC frame
+    if not -0.001 <= ext <= 0.025: bad.append(f'audio ends {ext * 1000:+.0f} ms from the last frame (0 to +25 ms)')
+    after = np.abs(c.stems['bed'][int((END + 0.001) * SR):]).max() if len(c.stems['bed']) > END * SR else 0
+    if after > 1e-4: bad.append('music after END')
+    return ('FAIL' if bad else 'PASS'), '; '.join(bad) or note
+
+
+def close_sound(c, END, y, bad):
+    """the end card's sound (4.5): the thud on END, the silence, the logo, the 0.5 s tail; problems go to bad"""
     th = [p for p in c.sound['placed'] if p['kind'] == 'thud']
     t = onset(c.stems['sfx'], END, 0.25, 0.5 / FPS) if th else None
     if t is None or abs(t - END) > 0.5 / FPS + 1e-4: bad.append(f'thud onset {t}')
-    y = S.load(c.mp4, 2).mean(1); a, b = int((END + CLOSE_THUD + 0.01) * SR), int((END + CLOSE_SILENCE - 0.01) * SR)
+    a, b = int((END + CLOSE_THUD + 0.01) * SR), int((END + CLOSE_SILENCE - 0.01) * SR)
     sil = 20 * np.log10(np.abs(y[a:b]).max() + 1e-12)
     if sil > -70: bad.append(f'close silence peak {sil:.1f} dBFS')
     lg = onset(c.stems['voice'], END + LOGO_AT, 0.3, 1 / FPS)
@@ -342,18 +357,15 @@ def c12(c):
     last = lo['t'] + np.flatnonzero(np.abs(x) > np.abs(x).max() * 10 ** (-60 / 20))[-1] / SR
     tail = c.r.N / FPS - last   # on the timeline: the AAC end padding (0-20 ms, by frame count) is not the reel's
     if not 0.50 <= tail <= 0.60: bad.append(f'file ends {tail:.2f} s after the logo')
-    ext = len(y) / SR - c.r.N / FPS                                           # the file's audio: to the last frame plus at most one AAC frame
-    if not -0.001 <= ext <= 0.025: bad.append(f'audio ends {ext * 1000:+.0f} ms from the last frame (0 to +25 ms)')
-    after = np.abs(c.stems['bed'][int((END + 0.001) * SR):]).max() if len(c.stems['bed']) > END * SR else 0
-    if after > 1e-4: bad.append('music after END')
-    return ('FAIL' if bad else 'PASS'), '; '.join(bad) or f'thud {(t - END) * FPS:+.2f} f, silence {sil:.0f} dBFS, logo {(lg - END - LOGO_AT) * FPS:+.2f} f, tail {tail:.2f} s'
+    return None if bad else f'thud {(t - END) * FPS:+.2f} f, silence {sil:.0f} dBFS, logo {(lg - END - LOGO_AT) * FPS:+.2f} f, tail {tail:.2f} s'
 
 
 def c13(c):
     r = subprocess.run(['ffmpeg', '-hide_banner', '-i', c.mp4, '-af', 'silencedetect=n=-45dB:d=0.3', '-vn', '-f', 'null', '-'], capture_output=True, text=True).stderr
     st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', r)]; en = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', r)] + [c.r.N / FPS] * len(st)
     END, N = c.r.END / FPS, c.r.N / FPS
-    close = lambda a, b: (abs(a - END - CLOSE_THUD) <= 0.05 and b - a <= 0.4) or (a > END + LOGO_AT and b >= N - 0.05)   # the gap before the logo, the 0.5 s after it (QA 12)
+    close = lambda a, b: (abs(a - END - CLOSE_THUD) <= 0.05 and b - a <= 0.4) or (a > END + LOGO_AT and b >= N - 0.05) if c.r.end_on \
+        else a >= END - 0.05 and b >= N - 0.05   # the gap before the logo, the 0.5 s after it (QA 12); with no end card the music stops on END
     bad = [f'{a:.2f}-{b:.2f} s' for a, b in zip(st, en) if not close(a, b)]
     return ('FAIL' if bad else 'PASS'), ('silence ' + ', '.join(bad)) if bad else 'no 0.3 s under -45 dBFS but the close'
 
@@ -723,6 +735,7 @@ def c26(c):
 
 
 def c27(c):
+    if not c.r.end_on: return 'SKIP', 'no end card ("end": null)'
     fr, bad = c.frames, []
     if fr['end_img'] is None or np.abs(fr['end_img'].astype(np.int16) - np.array(GROUND)).max() < 50: bad.append('end card not visible on END')
     moved = [(f, int(c.changed[f])) for f in range(c.r.END + END_REST + 1, c.r.N) if c.changed[f] > 0.001 * 540 * 960]   # h264 settles a few px after a change

@@ -54,9 +54,11 @@ def video(reel, ed):
         rel = f'media/plates/{k + 1:02d}-{s.id}.mp4'; e = Enc(os.path.join(ed, rel), False)
         for f in range(a, b): e.put(reel.frame(f, layer='plate') if s.start <= f < s.cut else reel.footage(f, k))
         e.close(); v1.append((s.start, s.start - a, min(s.cut, END) - s.start, rel, b - a))
-    e = Enc(os.path.join(ed, 'media', 'end.mp4'), False)
-    for f in range(END, N): e.put(reel.frame(f, layer='end'))
-    e.close(); v1.append((END, 0, N - END, 'media/end.mp4', N - END)); tracks = [('V1 plates', v1)]
+    if N > END:                                         # "end": null with no close card: no clip after the last plate
+        e = Enc(os.path.join(ed, 'media', 'end.mp4'), False)
+        for f in range(END, N): e.put(reel.frame(f, layer='end'))
+        e.close(); v1.append((END, 0, N - END, 'media/end.mp4', N - END))
+    tracks = [('V1 plates', v1)]
     for layer in LAYERS[1:]:
         cuts = {c['t0'] for c in reel.caps} if layer == 'caps' else set()   # each caption its own clip
         clips, e, t0 = [], None, 0

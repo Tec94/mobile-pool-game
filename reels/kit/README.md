@@ -85,6 +85,10 @@ Story test arms (each off when its key is absent; specs without them render byte
 - `close` (any story, `{text, dur}` required, `cy`, `size`, `maxw` optional): after everything else (a dilemma card and its send line too) the last frame holds `dur` s, dims, and `text` S-pops in as a card in the question card's style. The reel gets `dur` s longer, with no voice; the music plays on and tails out under it. QA 26: the card clear of `ZONES`. Check 9 does not read the close text (it is the reel's one CTA).
 - QA adds 15-18 (open), 19-22 (quiz), 23-25 (dilemma). With `dilemma`, check 9 (no CTA) skips an `ig_caption` line with `runout.win/play` (the arm C play link); other lines and other reels are checked as before. export-edit and cover need nothing new: the stop is a scene (V1), its chalk is in the text layer (V2), the ticks are in the sfx stem.
 
+Game reels (`runout`, `quiz`, `tip`, `hook`) take two optional top-level keys beside `params`:
+
+- `"end": null`: no end card. The reel stops on END (N = END): no logo sting, no close thud or silence; the music fades to END as before. QA 2 measures the length as if the end card were there (END + 62 f) and expects N = END; QA 12 checks that no thud or logo is placed; QA 13 allows the silence after END; QA 27 is SKIP. Without the key (or with `end: {lines}`) the end card is as before.
+
 Music is a parameter: any audio file ffmpeg reads, as an absolute path or a name under `RUNOUT_MUSIC`. Measure it with `kit beats`. New reels are beat-locked: take `bpm` and `in` from `kit beats` (`in` from its `in_points`). `"beat_locked": false` is for legacy reels whose frames are fixed by another tempo (the launch reel): it turns QA 6 and the in-point, bar-start and drift parts of QA 7 into WARNs. QA 7 still fails when fewer than half the beats have an onset within 60 ms, or when the spec tempo and a stable track tempo are more than 20 ms apart by END. So a track with no steady beat cannot pass.
 
 ## 4. What fails a reel most often
