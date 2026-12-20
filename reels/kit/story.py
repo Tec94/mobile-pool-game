@@ -22,6 +22,7 @@ ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'size', 'maxw'}, set()), 'dilemma': 
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
 SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip}
+CLOSE_LINE = 'Runout: free on iPhone. Link in bio.'                # a with-line caption's last line, after the question: checks 9 and 11 let it through
 PLAY_LINE = re.compile(r'runout\.win/play\b')                       # arm C's caption carries the play link (hybrid brief); every other reel keeps check 9
 CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|' + '|'.join(map(re.escape, BANNED))
 TX = re.compile(r'^l(\d+)(?:\.w(\d+)|\.(end))?([+-]\d*\.?\d+)?$')
@@ -512,11 +513,17 @@ class Story:
 # ---------------------------------------------------------------- QA (MOTION-SYSTEM.md 5.5)
 def texts(st):
     s = st.S; h = s.get('hud') or {}
-    cap = '\n'.join(x for x in s.get('ig_caption', '').splitlines() if not (st.dl and PLAY_LINE.search(x)))
+    cap = '\n'.join(x for x in cap_lines(s) if not (st.dl and PLAY_LINE.search(x)))
     return [('line', l) for l in st.lines] + [('hud', h.get('label', '')), ('hud', (h.get('second') or {}).get('label', '')), ('question', s.get('question', '')),
                                              ('ig_caption', cap), ('cover', (s.get('cover') or {}).get('text', ''))] + \
         [('open', (st.open or {}).get('text', ''))] + [('quiz', (s.get('quiz') or {}).get('question', ''))] + \
         [('dilemma', x) for x in [(s.get('dilemma') or {}).get(k) or '' for k in ('question', 'send')] + list((s.get('dilemma') or {}).get('options', []))]
+
+
+def cap_lines(s):
+    """the ig_caption's lines, less a last line that is exactly CLOSE_LINE"""
+    ls = (s.get('ig_caption') or '').strip().splitlines()
+    return ls[:-1] if ls and ls[-1].strip() == CLOSE_LINE else ls
 
 
 def in_zones(b): return any(b[1] < zx1 and b[3] > zx0 and b[2] < zy1 and b[4] > zy0 for zx0, zy0, zx1, zy1 in ZONES) or b[1] < 0 or b[3] > W
@@ -562,7 +569,7 @@ def qa(st, od=None):
     gaps = [(round(b[1] - a[2], 2), a[0]) for a, b in zip([w for r in st.words for w in r], [w for r in st.words for w in r][1:])
             if b[1] - a[2] - (st.stop[1] if st.stop and a[2] <= st.stop[0] < b[1] else 0) > 1.2]
     add(10, 'no dead air > 1.2 s', not gaps, f'{gaps}' if gaps else 'ok', warn=True)
-    cap = (s.get('ig_caption') or '').strip(); q = (s.get('dilemma') or {}).get('question') or s.get('question', '')
+    cap = '\n'.join(cap_lines(s)).strip(); q = (s.get('dilemma') or {}).get('question') or s.get('question', '')
     add(11, 'ig caption ends on question', bool(cap) and norm(cap.splitlines()[-1]) .startswith(norm(q)[:20]) if q else bool(cap), f'last line: {cap.splitlines()[-1] if cap else "(none)"}', warn=True)
     if st.open:                                             # arm A, the cold open (5.5)
         d = st.scenes[0]; sr = still_run(st, d, 0, st.open['exit']) if is_clip(d) and os.path.exists(st.path(d['src'])) else None

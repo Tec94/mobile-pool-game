@@ -430,3 +430,13 @@ def test_close_export_edit_carries_the_hold(tmp_path):
     st = make(tmp_path, close=CLOSE); od = tmp_path / 'out'; od.mkdir(); st.render(str(od))
     ed = tmp_path / 'edit'; ST.export_edit(st, str(od), str(ed))
     assert json.load(open(ed / 'check.json'))['psnr_min'] > 35                          # the last plate runs through the hold
+
+
+def test_close_line_may_end_the_caption_after_the_question(tmp_path):
+    """the with-line caption: a final line exactly "Runout: free on iPhone. Link in bio." is let through check 9 and check 11
+    reads the line before it; anywhere else, or changed, it is checked as before"""
+    q = 'One ball left.\nWould you take the shot?\n'
+    r = qa_of(make(tmp_path, ig_caption=q + ST.CLOSE_LINE)); assert r['no CTA, app or price'] == 'PASS' and r['ig caption ends on question'] == 'PASS'
+    assert qa_of(make(tmp_path, ig_caption=f'One ball left.\n{ST.CLOSE_LINE}\nWould you take the shot?'))['no CTA, app or price'] == 'FAIL'
+    assert qa_of(make(tmp_path, ig_caption=q + 'Runout: free on iPhone. Link in bio!'))['no CTA, app or price'] == 'FAIL'
+    assert ST.CLOSE_LINE == 'Runout: free on iPhone. Link in bio.'

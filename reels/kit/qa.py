@@ -139,6 +139,7 @@ def texts(c):
     out += [('mark', m['text']) for m in c.r.marks.m if m.get('text')]
     out += [('caption', ''.join(p[0] for p in cap['parts'])) for cap in c.r.caps] + [('end', l) for l in c.r.end_lines]
     out += [('vo', v.get('text', '')) for v in (S.vo_lines(c.r) if c.S.get('vo') else [])]
+    out += [('close', l) for l in (c.r.cl or {}).get('lines', [])]
     return [(k, t.replace('\n', ' ')) for k, t in out if t]
 
 
@@ -692,8 +693,9 @@ def c23(c):
         if not cap['tick'] and cap['t1'] - cap['t0'] - CAP_IN < read_time(txt) * FPS - 1e-6:   # a countdown digit is a beat clock, not a read
             bad.append(f'caption {txt!r} at rest {cap["t1"] - cap["t0"] - CAP_IN} f < {read_time(txt) * FPS:.0f}')
     allowed, cw = claims(); low = lambda s: s.lower()
-    for where, t in texts(c):
-        if any(b in low(t) for b in BANNED) or re.search(PRICE_RE, low(t)): bad.append(f'banned string in {where}: {t!r}')
+    for where, t in texts(c):                            # the close card is the reel's one CTA: it may name the store ("iPhone"), not a price
+        if any(b in low(t) for b in BANNED) and where != 'close' or re.search(PRICE_RE, low(t)): bad.append(f'banned string in {where}: {t!r}')
+        if where == 'close': continue                    # the close card's words are the brief's ("Free on iPhone."): no claims.txt check
         rest = low(t)
         for a in allowed: rest = rest.replace(a, ' ')
         if any(w in rest for w in cw): bad.append(f'claim not in claims.txt ({where}): {t!r}')

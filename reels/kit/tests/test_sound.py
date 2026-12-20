@@ -323,3 +323,16 @@ def test_close_card_holds_the_last_frame_under_its_lines(take_dir):
     assert 'N ' not in Q.c2(Q.Ctx(r))[1] and 'close' not in Q.c22(Q.Ctx(r))[1]
     assert 'close' in Q.c22(Q.Ctx(make_reel(take_dir, end=None, close=dict(CLOSE, cy=200))))[1]
     r.close()
+
+
+def test_qa_23_lets_only_the_close_card_text_through(take_dir):
+    """QA 23 bans "iphone": the close card's lines are the reel's one CTA and pass; the same word anywhere else fails"""
+    from conftest import make_mp4
+    from reels.kit import qa as Q
+    for n in ('t1', 't2'): make_take(take_dir, n, n=60, pot_t=0.9, rest_t=1.2)
+    r = make_reel(take_dir, end=None, close=CLOSE)
+    assert ('close', 'Free on iPhone.') in Q.texts(Q.Ctx(r)) and 'iPhone' not in Q.c23(Q.Ctx(r))[1]
+    r2 = make_reel(take_dir, end=None, close=CLOSE); r2.slab.e[0][2].tag = 'ON IPHONE'
+    assert "banned string in slab: 'ON IPHONE'" in Q.c23(Q.Ctx(r2))[1]
+    r3 = make_reel(take_dir, end=None, close=dict(CLOSE, lines=['Free on iPhone, $4.99.']))
+    assert 'banned string in close' in Q.c23(Q.Ctx(r3))[1]
