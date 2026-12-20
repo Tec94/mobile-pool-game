@@ -72,11 +72,12 @@ export async function events(req, env) {
   return say(!list.length || await record(env, list) ? 204 : 503);
 }
 
-// page_view for an HTML GET of / or /play/: k the path, v the referrer host and 'inapp' for Instagram's and Facebook's browsers.
-async function view(req, env, url) {
+// page_view for an HTML GET of / or /play/ and a tap on /get: k the path, v the referrer host, 'inapp' for Instagram's and
+// Facebook's browsers and the tag (/get: 'ios' for a tap sent to the App Store).
+async function view(req, env, url, tag) {
   try { if (!(await env.ELIMIT.limit({ key: `pv:${req.headers.get('cf-connecting-ip') || 'none'}` })).success) return; } catch { return; }
   let host = null; try { host = new URL(req.headers.get('referer')).hostname.slice(0, 60); } catch {}
-  const v = [host, /Instagram|FBAN|FBAV/.test(req.headers.get('user-agent') || '') && 'inapp'].filter(Boolean).join(' ') || null;
+  const v = [host, /Instagram|FBAN|FBAV/.test(req.headers.get('user-agent') || '') && 'inapp', tag].filter(Boolean).join(' ') || null;
   await record(env, [row(req, null, 'page_view', url.pathname, v, refOf(url.searchParams.get('ref') || url.searchParams.get('utm_source')))]);
 }
 
@@ -1801,6 +1802,10 @@ const friendPage = code => new Response(`<!doctype html>
 const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/gift': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/push': ['POST'], '/api/games': ['POST'], '/api/cup': ['POST'], '/api/cups': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
 
 const PAGES = ['/', '/play/'];
+// runout.win/get?ref=<Ref>, the one link for the bio and the reels: since 2026-12-10 every sale came from the iOS app, so an
+// iPhone or iPad goes to the App Store, the Ref its campaign token (ct, 30 characters at most), anyone else to the web game.
+// shortcut: iPadOS Safari sends a Mac UA and goes to /play/; only the iPad apps' browsers (Instagram's included) say iPad.
+const STORE = 'https://apps.apple.com/app/apple-store/id6833853680?pt=129500106'; // pt: the provider token, the same on every campaign link
 
 // The cost guard (#260), run by the daily cron (scheduled). The month measured is the one the cron's day closes: at 00:00
 // UTC on the 1st, the whole month just ended. [start, end) in ms.
@@ -1918,6 +1923,12 @@ export default {
     if (pathname === '/api/version') return ['GET', 'POST'].includes(req.method) ? version(req) : new Response('GET or POST only', { status: 405, headers: { ...API, allow: 'GET, POST' } });
     if (pathname === '/api/e') return req.method === 'POST' ? events(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     if (pathname === '/api/feedback') return req.method === 'POST' ? feedback(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
+    if (pathname === '/get' && (req.method === 'GET' || req.method === 'HEAD')) {
+      const ref = refOf(url.searchParams.get('ref')), ios = device(req.headers.get('user-agent')) === 'ios';
+      if (req.method === 'GET') { const p = view(req, env, url, ios && 'ios'); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; }
+      const to = ios ? `${STORE}${ref ? `&ct=${ref.slice(0, 30)}` : ''}&mt=8` : new URL(`/play/${ref ? `?ref=${ref}` : ''}`, req.url).href;
+      return new Response(null, { status: 302, headers: { ...API, location: to } }); // no-store: the answer depends on the phone
+    }
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
     if (req.method === 'GET' && PAGES.includes(pathname)) { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // never holds the page up
