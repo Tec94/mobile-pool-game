@@ -101,14 +101,14 @@ test('/get sends an iPhone or iPad to the App Store with the Ref as campaign, an
   const env = fresh();
   const ig = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 356.0.0.30.85';
   let r = await get(env, '/get?ref=bio', { 'user-agent': ig, referer: 'https://l.instagram.com/' });
-  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://apps.apple.com/app/apple-store/id6833853680?ct=bio&mt=8');
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://apps.apple.com/app/apple-store/id6833853680?pt=129500106&ct=bio&mt=8');
   assert.equal(r.headers.get('cache-control'), 'no-store');
   r = await get(env, '/get?ref=comment-spin', { 'user-agent': 'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X)' });
-  assert.equal(r.headers.get('location'), 'https://apps.apple.com/app/apple-store/id6833853680?ct=comment-spin&mt=8');
+  assert.equal(r.headers.get('location'), 'https://apps.apple.com/app/apple-store/id6833853680?pt=129500106&ct=comment-spin&mt=8');
   r = await get(env, '/get?ref=comment-spin', { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0' });
   assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://runout.win/play/?ref=comment-spin');
   assert.equal((await get(env, '/get', { 'user-agent': 'Mozilla/5.0 (Linux; Android 15)' })).headers.get('location'), 'https://runout.win/play/');
-  assert.equal((await get(env, '/get?ref=<script>', { 'user-agent': 'iPhone' })).headers.get('location'), 'https://apps.apple.com/app/apple-store/id6833853680?ct=other&mt=8');
+  assert.equal((await get(env, '/get?ref=<script>', { 'user-agent': 'iPhone' })).headers.get('location'), 'https://apps.apple.com/app/apple-store/id6833853680?pt=129500106&ct=other&mt=8');
   assert.equal((await worker.fetch(new Request('https://runout.win/get?ref=bio', { method: 'HEAD', headers: { 'user-agent': 'iPhone' } }), env)).status, 302);
   // one row a GET: the store taps marked ios, an in-app tap marked inapp (Instagram's link scanner has neither the app's UA nor a pid)
   assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref]), [['page_view', '/get', 'l.instagram.com inapp ios', 'bio'], ['page_view', '/get', 'ios', 'comment-spin'],
