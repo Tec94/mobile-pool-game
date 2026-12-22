@@ -2,7 +2,7 @@
  "kit": 1,
  "stem": "quiz-pocket-1",
  "template": "quiz",
- "notes": "Q1 v3, WITH the line: close card only (no end card).",
+ "notes": "v5: the answer strike at 10.3 s, the full table until then; each pocket is named while the aim visits it. Cover: the v4 cover.png (this cut has no aim on the slab framing).",
  "params": {
   "series": "call",
   "tag": "LEAGUE NIGHT",
@@ -12,9 +12,9 @@
   ],
   "countdown": true,
   "countdown_size": 150,
-  "answer_beat": 9.5,
-  "answer_cut": 14,
-  "tease_at": "b13.5",
+  "answer_beat": 19,
+  "answer_cut": 24,
+  "tease_at": "b24",
   "task": "Last solid. Call it.",
   "options": [
    {
@@ -23,10 +23,12 @@
     "at": {
      "pocket": 3,
      "off": [
-      70,
-      120
+      150,
+      140
      ]
-    }
+    },
+    "t0": "b12.5",
+    "t1": "b24"
    },
    {
     "type": "letter",
@@ -37,7 +39,9 @@
       -90,
       0
      ]
-    }
+    },
+    "t1": "b24",
+    "t0": "b12.5"
    },
    {
     "type": "letter",
@@ -45,10 +49,12 @@
     "at": {
      "pocket": 1,
      "off": [
-      -70,
-      120
+      -150,
+      140
      ]
-    }
+    },
+    "t0": "b12.5",
+    "t1": "b24"
    }
   ],
   "answer": {
@@ -61,7 +67,7 @@
   "trap": {
    "take": "T",
    "event": "pocket:8",
-   "beat": 17.0,
+   "beat": 27,
    "option": 2,
    "h": "C sinks the 8.",
    "tease": "Picked C?",
@@ -77,58 +83,348 @@
    {
     "type": "ring",
     "at": {
+     "ball": 5
+    },
+    "r": 40,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b7.5",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      0
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      0
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      0
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b7.5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      0
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "ring",
+    "at": {
      "pocket": 5
     },
     "r": 44,
     "color": "red",
     "t0": "T.bb:8",
-    "t1": "b24",
+    "t1": "b30",
     "shot": "T"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 5
+     },
+     [
+      418,
+      722
+     ]
+    ],
+    "t0": "b24+3f",
+    "t1": "T.strike",
+    "shot": "T"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": [
+     480,
+     700
+    ],
+    "size": 100,
+    "pop": true,
+    "t0": "b24+9f",
+    "t1": "T.strike",
+    "shot": "T"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      90
+     ]
+    },
+    "color": "red",
+    "t0": "T.pocket:5+2f",
+    "t1": "b30",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "The 5.",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "A, top left",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "B, the side",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b7.5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "C, top right",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
    }
   ],
   "vo": [
    {
     "n": 1,
     "start": "f0",
-    "text": "Which pocket would you call?"
+    "text": "Which pocket would you call?",
+    "gain_db": 8.0
    },
    {
-    "n": 2,
-    "start": "f64",
-    "text": "C's the easy one... right?"
+    "n": 5,
+    "start": "b3.5",
+    "text": "The 5."
+   },
+   {
+    "n": 6,
+    "start": "b5+2f",
+    "text": "A, top left."
+   },
+   {
+    "n": 7,
+    "start": "b7.5+2f",
+    "text": "B, the side."
+   },
+   {
+    "n": 8,
+    "start": "b10+2f",
+    "text": "C, top right."
+   },
+   {
+    "n": 9,
+    "start": "b12.5+2f",
+    "text": "Lock it in."
    },
    {
     "n": 3,
-    "start": "A.pocket:5+12f",
+    "start": "A.pocket:5+16f",
     "text": "A! The white stays clear."
    },
    {
     "n": 4,
-    "start": "T.pocket:5+13f",
+    "start": "T.pocket:8+2f",
     "text": "There goes the 8. Game over.",
-    "gain_db": 5.0
+    "gain_db": 9.0
    }
   ],
   "music": {
    "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
    "bpm": 100.029,
-   "in": 9.603,
+   "in": 4.804,
    "beat_locked": true,
-   "duck_db": -33
+   "duck_db": -34
   }
  },
  "shots": [
   {
    "id": "A",
    "follow": {
-    "at": "b4",
+    "at": "strike+3f",
     "smin": 1,
+    "smax": 1,
+    "shift": [
+     -40,
+     0
+    ],
     "pts": [
      {
       "pocket": 3
      },
      {
       "pocket": 1
+     },
+     {
+      "pocket": 4
      },
      {
       "pocket": 5
@@ -143,11 +439,78 @@
    },
    "ramp": {
     "from": "pocket:5+8f",
-    "rate": 2.1
+    "rate": 1.85
+   },
+   "trail": {
+    "ball": "0",
+    "from": "bb:0",
+    "to": "rest",
+    "fade": "hold"
    }
   },
   {
-   "id": "T"
+   "id": "T",
+   "frame": {
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     },
+     {
+      "ball": 8
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     205,
+     -24
+    ]
+   },
+   "follow": {
+    "at": "pocket:8+2f",
+    "smin": 1,
+    "smax": 1,
+    "shift": [
+     -40,
+     0
+    ],
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     }
+    ]
+   },
+   "cut": {
+    "type": "end",
+    "at": "b33"
+   },
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "bb:8",
+    "fade": "hold"
+   }
   }
  ],
  "end": null,
@@ -156,42 +519,34 @@
    "Free on iPhone.",
    "Link in bio."
   ],
-  "dur": 1.5
+  "dur": 1.5,
+  "cy": 1090,
+  "size": 82
  },
  "cover": {
-  "at": "f60",
-  "hook": "Which pocket?",
-  "hook_top": 380
+  "at": "b5",
+  "hook": "Which\npocket?",
+  "hook_top": 610,
+  "tag": "Last solid. Call it."
  },
  "slab": [
   {
-   "at": "b3",
+   "at": "A.pocket:5",
    "in": "slam",
-   "face": {
-    "kind": "series",
-    "h": "Last solid. Call it.",
-    "sub": "No side spin. A, B or C?",
-    "tag": "LEAGUE NIGHT",
-    "badge": "?"
-   }
-  },
-  {
-   "at": "A.pocket:5+3f",
-   "in": "flip",
    "face": {
     "kind": "answer",
     "h": "A. Top left.",
-    "sub": "White stays clear.",
+    "sub": "White misses the 8.",
     "badge": "A"
    }
   },
   {
-   "at": "b13.5",
+   "at": "b24",
    "in": "flip",
    "face": {
     "kind": "series",
     "h": "Picked C?",
-    "sub": "The easy cut…",
+    "sub": "Easy cut…",
     "tag": "LEAGUE NIGHT",
     "badge": "?"
    }
@@ -202,11 +557,11 @@
    "face": {
     "kind": "trap",
     "h": "C sinks the 8.",
-    "reserve_sub": true
+    "sub": "8 drops early. You lose."
    }
   },
   {
-   "at": "b21",
+   "at": "b30",
    "in": "swap",
    "face": {
     "kind": "trap",
@@ -214,5 +569,91 @@
     "sub": "Pro bot: lost 500 of 500"
    }
   }
+ ],
+ "clean": "A.strike+3f",
+ "hook": {
+  "lines": [
+   "Which pocket",
+   "would you call?"
+  ],
+  "at": [
+   444,
+   540
+  ],
+  "open": "wide",
+  "exit": "b3.25"
+ },
+ "caps": [
+  [
+   "b5",
+   "b12.5",
+   [
+    [
+     "No side spin",
+     "w"
+    ]
+   ],
+   {
+    "at": [
+     444,
+     1440
+    ],
+    "size": 50
+   }
+  ],
+  [
+   "b14",
+   "b15",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     760
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b15",
+   "b16",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     760
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b16",
+   "b17-6f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     760
+    ],
+    "size": 150
+   }
+  ]
  ]
 }
