@@ -42,7 +42,7 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
         accessibilityRole="tab" aria-selected={on} accessibilityLabel={mark ? `${name}, a free case to open` : name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
         <View style={!on && styles.dim}><TabIcon id={icon} size={24} color={C.chalk} /></View>
         <Txt numberOfLines={1} style={[styles.label, !on && styles.dim]}>{name}</Txt>
-        {mark && <View style={styles.free}><Txt maxFontSizeMultiplier={1} style={styles.freeText}>Free</Txt></View>}
+        {mark && <View style={[styles.free, !land && styles.corner]}><Txt maxFontSizeMultiplier={1} style={styles.freeText}>Free</Txt></View>}
       </Slab>
     );
   });
@@ -72,6 +72,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   label: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk },
   dim: { opacity: 0.6 },
+  corner: { position: 'absolute', top: 3, right: 3 }, // a 320 pt phone has no room for it in the row
   free: { backgroundColor: CREAM[0], borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1 },
   freeText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
 });

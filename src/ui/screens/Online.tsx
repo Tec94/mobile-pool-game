@@ -128,14 +128,14 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
   const tile = (name: string, p: Paint, open: () => void, pic: ReactNode, badge = '') => (
     <Slab key={name} paint={p} onPress={open} accessibilityLabel={badge ? `${name}, ${badge === 'Invite' ? 'an invite waits' : 'your turn in a game'}` : name} style={{ flex: 1 }} face={styles.tile}>
       <View style={styles.pic}>{pic}{!!badge && <View style={styles.badge}><Txt maxFontSizeMultiplier={1} style={styles.badgeText}>{badge}</Txt></View>}</View>
-      <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, land && width < 600 && { fontSize: 19 }, { color: inkOn(p) }]}>{name}</Txt>
+      <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, width < (land ? 600 : 380) && { fontSize: land ? 19 : 18 }, { color: inkOn(p) }]}>{name}</Txt>
     </Slab>
   );
   const you = (me?.name ?? 'You').slice(0, 2);
   const find = [
     tile('Find a match', MODE.online, () => setQuick(true), <>{ball(9, you)}<Txt style={[styles.vs, { color: inkOn(MODE.online) }]}>vs</Txt>{ball(3, '?')}</>),
     tile('Ranked', MODE.tour, () => setRanked(8), <Glyph id="rank" size={28} color={inkOn(MODE.tour)} />),
-  ], friend = tile('Friends', MODE.cues, () => setFriends(true), <>{ball(1, you)}{ball(2, '')}</>, waiting), cup = tile('Friend cups', MODE.scenarios, () => setCups(true), <Trophy medal={3} size={30} />),
+  ], friend = tile('Friends', MODE.cues, () => setFriends(true), <>{ball(1, you)}{(land || width >= 380 || !waiting) && ball(2, '')}</>, waiting), cup = tile('Friend cups', MODE.scenarios, () => setCups(true), <Trophy medal={3} size={30} />),
     board = tile('Leaderboards', MODE.daily, () => setBoards(true), <Glyph id="board" size={28} color={inkOn(MODE.daily)} />);
   return (
     <Shell title="Online" back={() => go('home')}>
