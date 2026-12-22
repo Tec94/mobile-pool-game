@@ -219,7 +219,8 @@ def test_a_front_head_is_no_taller_than_its_ellipse(tmp_path):
 
 
 # ---------------------------------------------------------------- the batch (rev 4): the same per-scene checks on every other drawn reel
-BATCH = ['never-missed', 'the-line', 'the-machine', 'hasnt-played', 'dad-412', 'winner-stays-on', 'slop']     # add a reel here once its scenes file exists
+BATCH = ['never-missed', 'the-line', 'the-machine', 'hasnt-played', 'dad-412', 'winner-stays-on', 'slop',
+         'one-shot-back', 'tab-shot', 'nobody-saw', 'you-at-twenty', 'not-a-word', 'lend-your-cue']     # add a reel here once its scenes file exists
 
 
 @pytest.fixture(scope='module', params=BATCH)

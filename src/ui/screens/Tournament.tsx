@@ -185,7 +185,7 @@ export function Draw({ size, w, row, gap = 8, of, slot, lit }: { size: number; w
 // The panel by the bracket: the next opponent with Play and Abandon, or how the run ended with New cup.
 // more = pt of spare height the opponent's card takes (portrait): half in its two gaps, half round the opponent, whose ball grows to 72 pt.
 function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next: number; peek: number; more: number; abandon: () => void; play: () => void; again: () => void }) {
-  const [sure, setSure] = useState(false), { land } = useFrame(), panelW = usePanel(); // read before the early return: a hook runs on every render
+  const [sure, setSure] = useState(false), { land, height } = useFrame(), panelW = usePanel(); // read before the early return: a hook runs on every render
   if (next < 0) {
     const champ = run.state === 'champion', lostAt = run.res.findIndex((r, m) => r && sides(run, m).some((i, s) => i !== null && run.field[i].human && r.w !== s));
     return (
@@ -219,7 +219,7 @@ function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next:
           <View style={styles.row}><Txt numberOfLines={1} style={styles.foe}>{e.name}</Txt>{e.style && <Glyph id={e.style} size={20} color={C.chalk} />}</View>
           <Txt style={styles.nick}>{e.style ? NICK[e.style] : 'All-rounder'}</Txt>
           {e.style && <Txt numberOfLines={3} style={styles.tell}>{TELL[e.style]}</Txt>}
-          <Bars rating={e.rating} color={C.chalk} w={12} />
+          <View style={{ marginTop: height < 350 ? 0 : 5 }}><Bars rating={e.rating} color={C.chalk} w={12} /></View>{/* clear of the tell line; a 320 pt tall window has no room to give */}
         </View>
       </View>
       <Gap gap={gap} />

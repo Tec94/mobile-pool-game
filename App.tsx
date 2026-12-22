@@ -28,6 +28,7 @@ import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
+import { newsAtBoot } from './src/ui/NewsCard';
 import type { Tab } from './src/ui/TabNav';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
@@ -81,6 +82,7 @@ const lootKit = (__DEV__ || process.env.EXPO_PUBLIC_QA === '1') && Platform.OS =
 // The screen on show and the settings. A match reads its setup when it starts.
 function Root({ full }: { full: boolean }) {
   if (lootKit) { const { Gallery } = require('./src/ui/loot/Gallery') as typeof import('./src/ui/loot/Gallery'); return <Gallery />; } // the same on every render, so the hooks below keep their order
+  useState(newsAtBoot); // What's New: decided before any play (NewsCard.tsx)
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
   // A fresh player (progress.ts firstRun: no XP and no Career try yet) who opens /play/ without ?checkout starts in that
@@ -137,8 +139,8 @@ function Root({ full }: { full: boolean }) {
     wallUp('tap');
   };
   const tab = useRef<Tab>('home'); if (screen === 'home' || screen === 'cues' || screen === 'shop') tab.current = screen; // the tab last on show: Settings, which every tab opens, goes back to it
-  // The paywall asked for by name (Home's week pass line, for the upgrade) leads back to where it was asked.
-  const go = (to: Screen | typeof PLAY[number]) => { if (to === 'paywall') { gate.current = { back: screen as Screen, then: () => {} }; gated.what = undefined; } open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to)); };
+  // The paywall asked for by name (Home's Unlock key, and its week pass line, for the upgrade): the screen a locked tile opens, and it leads back to where it was asked.
+  const go = (to: Screen | typeof PLAY[number]) => { if (to === 'paywall') { gate.current = { back: screen as Screen, then: () => {} }; gated.what = undefined; return wallUp('tap'); } open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to)); };
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
   // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
   const more = !full ? () => { wall.shown(); gate.current = { back: 'home', then: () => {} }; wallUp('won'); } : undefined;
@@ -293,7 +295,7 @@ function Root({ full }: { full: boolean }) {
   const [cupped, setCupped] = useState(false); // left a friend cup's match: Online opens on Cups, until Online is left
   useEffect(() => { if (screen !== 'online') setCupped(false); }, [screen]);
   const [aiOf, setAiOf] = useState<8 | 9>(8), playQuickAi = (game: 8 | 9 = 8) => open('online', () => { setAiOf(game); show('quickAi'); }); // a queue's AI match, in the queue's game (#255, #264)
-  const latest = useRef({ go, playing }); latest.current = { go, playing };
+  const latest = useRef({ go, playing, screen }); latest.current = { go, playing, screen };
   useEffect(() => {
     if (CLIP) return;
     const open = () => { if (link.code && !latest.current.playing) latest.current.go('online'); };
@@ -302,10 +304,10 @@ function Root({ full }: { full: boolean }) {
     const sub = Linking.addEventListener('url', e => take(e.url));
     return () => sub.remove();
   }, []);
-  useEffect(() => { // Android back: from a menu page to home, from Settings to the tab that opened it (as its back key)
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go(screen === 'settings' ? tab.current : 'home'); return true; } return false; });
+  useEffect(() => { // Android back: from Cues or the Shop to Play. A page with a back chip takes it itself (shell.tsx Shell), so this one is added once: the last added runs first
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { const { go, playing, screen } = latest.current; if (screen !== 'home' && !playing) { go('home'); return true; } return false; });
     return () => sub.remove();
-  }, [screen]);
+  }, []);
   return <>
     <StatusBar style="light" />
     {screen === 'match' || screen === 'ai' ? <Game key={screen} set={{ ...set, ...intro }} change={change} ai={screen === 'ai' ? intro?.tier ?? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onMatch={screen === 'ai' ? played : undefined} onQuit={() => soft('home') || go('home')} />

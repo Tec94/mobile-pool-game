@@ -1,0 +1,434 @@
+{
+ "kit": 1,
+ "stem": "story-one-shot-back",
+ "template": "story",
+ "lines": [
+  "What if you could take one shot back?",
+  "Any shot.",
+  "At sixteen, you scratch on the eight in the county final.",
+  "You don't use it.",
+  "At twenty-four, you miss a hanging ball for two thousand dollars.",
+  "You still don't.",
+  "At thirty, a miss keeps your team out of Vegas.",
+  "You save it. Something worse is coming.",
+  "Then your oldest friend packs his truck for Arizona.",
+  "Forty years on this table. He has never beaten you.",
+  "Tonight, his last night, he's on the eight.",
+  "Mid-stroke, a glass breaks behind the bar.",
+  "The eight rattles out. He laughs it off.",
+  "Nobody said it had to be your shot.",
+  "So you take his back.",
+  "This time, you catch the glass.",
+  "The eight drops.",
+  "He beats you. Once in forty years.",
+  "He'll never know how.",
+  "Forty years saving one shot. You spent it on his.",
+  "Which shot would you take back?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/H1-open-make.mp4",
+   "in": 0.0,
+   "zoom": 1.33,
+   "focus": [
+    0,
+    1.0
+   ],
+   "move": "still",
+   "game": "Cold open, new layout: you are on the 8, a table-length straight-in to the bottom-left corner (called, red ring). The aim line sweeps across the pocket mouth from frame 0 and settles; no stroke.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l2",
+   "src": "../story-game/H1-scratch.mp4",
+   "in": 2.0,
+   "rate": 1.4,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.0
+   ],
+   "move": "still",
+   "game": "At sixteen: the 8 cut into the right side pocket, the cue ball runs two rails into the top-left corner. A scratch on the 8 loses the game (engine take H1-scratch, 1.4x)."
+  },
+  {
+   "id": "s03",
+   "at": "l2.w9",
+   "src": "stills/s03.png",
+   "move": "push",
+   "prompt": "Wide, bright hall: the hero at sixteen from behind at the table, head dropped, arms hanging; the crowd in two rows; the cup on its stand."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.png",
+   "move": "push",
+   "prompt": "Insert, felt and rail: the hero's hand (grey sleeve) sets an unused chalk cube on the rail. The saved shot."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "../story-game/H1-hanging.mp4",
+   "in": 2.6,
+   "rate": 1.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.0
+   ],
+   "move": "still",
+   "game": "At twenty-four: a ball hanging in the top-right jaw, the cue ball long. It catches the rail first and the ball stays up (engine take H1-hanging, 1.2x)."
+  },
+  {
+   "id": "s06",
+   "at": "l4.w8",
+   "src": "stills/s06.png",
+   "move": "still",
+   "prompt": "Insert: the fold of bills on the rail, another man's hand (out of the light) closing on it. Holds through l5."
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "../story-game/H1-overcut.mp4",
+   "in": 2.35,
+   "rate": 1.3,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.0
+   ],
+   "move": "still",
+   "game": "At thirty: a long cut on a stripe to the top-left corner, overcut; it comes off the rail short of the pocket and runs away (engine take H1-overcut, 1.3x)."
+  },
+  {
+   "id": "s08",
+   "at": "l6.w5",
+   "src": "stills/s08.png",
+   "move": "pull",
+   "prompt": "Wide, bright hall (s03 framing): four backs in a row, cue cases in their hands, every head dropped."
+  },
+  {
+   "id": "s09",
+   "at": "l7",
+   "src": "stills/s09.png",
+   "move": "push",
+   "prompt": "Insert (s04 framing): the hand closed over the chalk cube."
+  },
+  {
+   "id": "s10",
+   "at": "l8",
+   "src": "stills/s10.png",
+   "move": "pan_r",
+   "prompt": "Exterior, rain: the Runout's front; Buddy (orange beanie) carries a box to his pickup, boxes already in the bed."
+  },
+  {
+   "id": "s11",
+   "at": "l9",
+   "src": "stills/s11.png",
+   "move": "push",
+   "prompt": "Mid: Buddy introduced, three-quarter back at the table, both hands on top of his planted cue (the cue ends at his chest: 4.4 heads)."
+  },
+  {
+   "id": "s12",
+   "at": "l10",
+   "src": "../story-game/H1-miss.mp4",
+   "in": 0.9,
+   "zoom": 1.6,
+   "focus": [
+    0,
+    1.0
+   ],
+   "move": "still",
+   "game": "His shot: the cold-open layout, closer on the 8 and the called corner, the aim line moving, then settling.",
+   "cap_y": 800
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "stills/s13.png",
+   "move": "shake",
+   "prompt": "Insert, the bar's end: a pint tipping off the bar top, beer leaving it; shards on the floor below."
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "../story-game/H1-miss.mp4",
+   "in": 5.05,
+   "rate": 1.45,
+   "zoom": 1.6,
+   "focus": [
+    0,
+    1.0
+   ],
+   "move": "still",
+   "game": "The miss take: struck a hair off line (0.5 degrees), the 8 catches the long-rail jaw, rattles and hangs on the lip (engine take H1-miss, 1.45x).",
+   "hud": false,
+   "cap_y": 800
+  },
+  {
+   "id": "s15",
+   "at": "l12.w4",
+   "src": "stills/s15.png",
+   "move": "still",
+   "prompt": "Mid: Buddy laughing, head thrown back, the cue loose in his hand."
+  },
+  {
+   "id": "s16",
+   "at": "l13",
+   "src": "stills/s16.png",
+   "move": "push",
+   "prompt": "Insert (s04 framing): the hand lifts the chalk cube off the rail."
+  },
+  {
+   "id": "s17",
+   "at": "l14",
+   "src": "../story-game/H1-miss-rev.mp4",
+   "in": 0.0,
+   "rate": 3.0,
+   "zoom": 1.6,
+   "focus": [
+    0,
+    1.0
+   ],
+   "move": "still",
+   "game": "The miss take played backward at 3x (H1-miss-rev = H1-miss 3.9-9.6 s reversed): the 8 rolls out of the jaw to its spot, the cue ball back up the table.",
+   "cap_y": 800
+  },
+  {
+   "id": "s18",
+   "at": "l15",
+   "src": "stills/s18.png",
+   "move": "push",
+   "prompt": "Insert, the bar's end: the same pint tipping, the hero's hand (grey sleeve) closed round it."
+  },
+  {
+   "id": "s19",
+   "at": "l16-0.3",
+   "src": "../story-game/H1-open-make.mp4",
+   "in": 6.2,
+   "rate": 2.0,
+   "zoom": 1.6,
+   "focus": [
+    0,
+    1.0
+   ],
+   "move": "still",
+   "game": "The make take, the same layout: the 8 drops in the middle of the called corner, the cue ball stops short of it (engine take H1-open-make, 2x).",
+   "hud": false,
+   "cap_y": 800
+  },
+  {
+   "id": "s20",
+   "at": "l17",
+   "src": "stills/s20.png",
+   "move": "push",
+   "prompt": "Mid: Buddy, both arms up, heels off the floor, the cue in one fist."
+  },
+  {
+   "id": "s21",
+   "at": "l18",
+   "src": "stills/s21.png",
+   "move": "pull",
+   "prompt": "Wide, the Runout: Buddy in the open door with his cue case, turned for a last look; the hero at the table from behind."
+  },
+  {
+   "id": "s22",
+   "at": "l19.w6",
+   "src": "stills/s22.png",
+   "move": "still",
+   "prompt": "Insert (s04 framing): the chalk cube alone on the rail, blue dust round it. The last still, no move."
+  }
+ ],
+ "open": {},
+ "hud": {
+  "label": "SHOTS TO TAKE BACK",
+  "steps": [
+   [
+    "l3",
+    1
+   ],
+   [
+    "l14.w2",
+    0
+   ]
+  ],
+  "second": {
+   "label": "HIS WINS",
+   "color": "yellow",
+   "steps": [
+    [
+     "l17",
+     1
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "back",
+  "eight",
+  "his"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l11.w2",
+    "l11.w2+1.2"
+   ],
+   [
+    "l14-0.1",
+    "l14+1.7"
+   ]
+  ]
+ },
+ "question": "Which shot would you take back?",
+ "tail": 1.5,
+ "ig_caption": "You get one shot back. Any shot, ever.\nForty years is a long time to save it. #pool #billiards #8ball #poolhall\nWhich shot would you take back?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s11.png",
+  "text": "ONE SHOT BACK"
+ },
+ "notes": "Hybrid test arm A (reels/story/hybrid/BRIEF.md): cold open on the real table, hook card from frame 0, drawn scenes from l2.w8. 149 words, 53.8 s VO + 1.5 s tail. Structure: hook 0-3.5 (real table, new layout, aim line moving); ladder l2-l7: three misses he does not take back (scratch on the 8 at sixteen, a hanging ball at twenty-four, an overcut at thirty), each a real engine take followed by a reaction still, the chalk cube on the rail as the saved shot (set down, closed over); turn at l8 (37%): his oldest friend is leaving, has never beaten him, is on the 8; a glass breaks mid-stroke, the 8 rattles out (H1-miss). Reversal at l13 (67%): nobody said it had to be your shot. The miss runs backward, you catch the glass, the same layout drops (H1-open-make). Closing: he beats you once in forty years and never knows how; the chalk alone on the rail. Pool check: a scratch on the 8 loses; a hanging ball is missable from distance; a table-length straight-in rattles 0.5 degrees off line; two takes of one setup, both engine-checked (reels/work/story-game/H1-*.spec.json, \"engine\"). Changes from scripts.md: HUD row 1 starts at l3 (the chalk beat), not l0, so the cold open carries only the hook; HIS WINS is yellow, not red (it is the good ending) and appears at l17 as 1, not at l9 as 0 (a second row over Buddy's head in his three mids); s19 starts 0.3 s before l16 and plays at 2x so the slow stop shot drops on \"drops\"; s07 comes off the rail short of the pocket and runs away rather than off the far jaw; stripes in the cold open sit mid-table (the top rail is out of the 1.33 crop). Prop scale (art-direction 11): every cue and chalk cube is drawn with r = its plane's ball radius (insert hand 385 px: chalk 77 px; planted cues 4.4 heads). Review 1-c (12-20): s14 at 1.45x so the 8 hangs on the lip 0.55 s before the cut (the miss reads as a miss); s02, s05, s07 at focus [0, 0] so their pockets sit under the IG top bar; s03 on l2.w9. QA 5 (hook line ends 2.4 s by words.json): the 8-word hook is the brief's second-person question, on screen from frame 0 as the open card.",
+ "sfx": [
+  [
+   "l2+0.12",
+   "cue-2",
+   -9
+  ],
+  [
+   "l2+0.24",
+   "clack-2",
+   -10
+  ],
+  [
+   "l2+0.50",
+   "pocket-2",
+   -8
+  ],
+  [
+   "l2+0.71",
+   "rail",
+   -11
+  ],
+  [
+   "l2+2.31",
+   "rail",
+   -11
+  ],
+  [
+   "l2+2.31",
+   "pocket-2",
+   -8
+  ],
+  [
+   "l4+1.08",
+   "rail",
+   -11
+  ],
+  [
+   "l4+1.11",
+   "clack-2",
+   -10
+  ],
+  [
+   "l4+1.56",
+   "rail",
+   -11
+  ],
+  [
+   "l6+0.47",
+   "clack-2",
+   -10
+  ],
+  [
+   "l6+0.81",
+   "rail",
+   -11
+  ],
+  [
+   "l6+1.04",
+   "rail",
+   -11
+  ],
+  [
+   "l6+1.14",
+   "rail",
+   -11
+  ],
+  [
+   "l12+0.08",
+   "cue-2",
+   -9
+  ],
+  [
+   "l12+0.70",
+   "clack-2",
+   -10
+  ],
+  [
+   "l12+0.88",
+   "rail",
+   -11
+  ],
+  [
+   "l12+1.02",
+   "rail",
+   -11
+  ],
+  [
+   "l12+1.14",
+   "rail",
+   -11
+  ],
+  [
+   "l12+1.48",
+   "rail",
+   -11
+  ],
+  [
+   "l14+1.48",
+   "cue-2",
+   -12
+  ],
+  [
+   "l14+1.18",
+   "clack-2",
+   -13
+  ],
+  [
+   "l14+1.09",
+   "rail",
+   -15
+  ],
+  [
+   "l16+0.57",
+   "clack-2",
+   -10
+  ],
+  [
+   "l16+1.10",
+   "pocket-2",
+   -8
+  ],
+  [
+   "l14",
+   "whoosh",
+   -12
+  ],
+  [
+   "l15.w5",
+   "knock",
+   -13
+  ],
+  [
+   "l3.w3",
+   "tap",
+   -14
+  ]
+ ]
+}

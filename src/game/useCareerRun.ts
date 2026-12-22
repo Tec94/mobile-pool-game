@@ -10,7 +10,7 @@
 // make is its verdict (sets.ts setVerdict): a gate's needs the crossings the frame loop counts (useGameLoop.ts). One Shot
 // lays the same one again after a miss (run.ts layoutAt), as the table it was, ball for ball.
 import { useEffect, useRef, useState } from 'react';
-import { bank, bonus, burnt, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
+import { bank, bonus, breaks, burnt, end, fewer, golden, greys, lay, layoutAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -116,6 +116,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
     play, st, run: now, say, over, loop, table, shot, hud,
     // A strike: the try's seed, its shots with this one, and the score and lives before it are saved.
     strike: () => { setRolling(true); keep(cur.current, cur.current.shots + 1); },
+    // The shot up breaks a tight rack: its table is in the rules' play, so the table screen asks here for the break speed.
+    brk: () => breaks(play, cur.current),
     done: () => !!cur.current.done,
     // The HUD's Result key, at the target: the try ends there as a pass.
     end: rolling || now.done || now.score < play.targets[0] ? undefined : () => { const r = end(play, cur.current); if (r !== cur.current) { show(r); finish(r); } },

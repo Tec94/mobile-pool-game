@@ -184,13 +184,13 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={parts.card}>
             <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} short={short} />
-            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
-            {!spots && !((loan || from) && land) && <>
+            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan (in portrait on a short phone too) or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
+            {!spots && !(land ? loan || from : loan && tight) && <>
               {!short && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>}
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell} accessibilityLabel={short ? `${tellLine(foe.tell, foe.mood)} ${say}` : undefined}>{say}</Txt>{/* Short: the tell's line goes (the tag names the style), screen readers still say it */}
             </>}
           </View>
-          {loan && <LoanSlot id={loan} w={slotW} row={land} />}
+          {loan && <LoanSlot id={loan} w={slotW} row={land || tight} />}
           {spots ? <View style={{ gap: 4 }}>
             {!short && <Txt style={parts.label}>Pick your spot</Txt>}
             <View style={styles.spots} accessibilityRole="radiogroup" accessibilityLabel="Spot">
