@@ -1,0 +1,225 @@
+{
+ "kit": 1,
+ "stem": "quiz-pocket-2",
+ "template": "quiz",
+ "notes": "Q2 v3, NO line: no app name, link, price; no end card, no close card. v4: slam b3 (slab override) so VO2 ends before the answer strike.",
+ "params": {
+  "series": "call",
+  "tag": "LEAGUE NIGHT",
+  "question": [
+   "Which pocket",
+   "would you call?"
+  ],
+  "countdown": true,
+  "countdown_size": 150,
+  "answer_beat": 9.5,
+  "answer_cut": 14,
+  "tease_at": "b13.75",
+  "task": "Your 5. Call it.",
+  "options": [
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 3,
+     "off": [
+      70,
+      120
+     ]
+    }
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      0
+     ]
+    }
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -70,
+      120
+     ]
+    }
+   }
+  ],
+  "answer": {
+   "take": "A",
+   "ball": 5,
+   "option": 1,
+   "h": "B. The side.",
+   "sub": "Easy money."
+  },
+  "trap": {
+   "take": "T",
+   "event": "bb:11",
+   "beat": 18,
+   "option": 0,
+   "h": "A hits the 11 first.",
+   "tease": "Picked a corner?",
+   "tease_sub": "The corner's wide open…"
+  },
+  "count": "Pro: 500 of 500 foul",
+  "countdown_at": [
+   690,
+   1250
+  ],
+  "cover_hook": "Which pocket?",
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "m": [
+      0.9626,
+      0.5685
+     ]
+    },
+    "r": 30,
+    "color": "red",
+    "t0": "T.bb:11",
+    "t1": "b24",
+    "shot": "T"
+   }
+  ],
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "Which pocket would you call?"
+   },
+   {
+    "n": 2,
+    "start": "f64",
+    "text": "Corner. Obviously... right?"
+   },
+   {
+    "n": 3,
+    "start": "A.pocket:5+14f",
+    "text": "B! Side pocket."
+   },
+   {
+    "n": 4,
+    "start": "T.bb:11+8f",
+    "text": "The 11's first. Ball in hand."
+   }
+  ],
+  "music": {
+   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+   "bpm": 100.029,
+   "in": 9.603,
+   "beat_locked": true,
+   "duck_db": -30
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "follow": {
+    "at": "b4",
+    "smin": 1,
+    "pts": [
+     {
+      "pocket": 3,
+      "off": [
+       70,
+       120
+      ]
+     },
+     {
+      "pocket": 1,
+      "off": [
+       -70,
+       120
+      ]
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     }
+    ]
+   },
+   "ramp": {
+    "from": "pocket:5+8f",
+    "rate": 2.66
+   }
+  },
+  {
+   "id": "T",
+   "hit_stop": {
+    "at": "bb:11",
+    "frames": 2
+   }
+  }
+ ],
+ "end": null,
+ "cover": {
+  "at": "f60",
+  "hook": "Which pocket?",
+  "hook_top": 380
+ },
+ "slab": [
+  {
+   "at": "b3",
+   "in": "slam",
+   "face": {
+    "kind": "series",
+    "h": "Your 5. Call it.",
+    "sub": "No side spin. A, B or C?",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "A.pocket:5",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "h": "B. The side.",
+    "sub": "Easy money.",
+    "badge": "B"
+   }
+  },
+  {
+   "at": "b13.75",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "h": "Picked a corner?",
+    "sub": "The corner's wide open…",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T.bb:11",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "h": "A hits the 11 first.",
+    "sub": "Foul. Ball in hand."
+   }
+  },
+  {
+   "at": "b21",
+   "in": "swap",
+   "face": {
+    "kind": "trap",
+    "h": "A hits the 11 first.",
+    "sub": "Ball in hand, 500 of 500."
+   }
+  }
+ ]
+}
