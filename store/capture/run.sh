@@ -7,9 +7,12 @@ export PORT=${PORT:-8765} # another port when 8765 is taken: lib.mjs reads it
 export NODE_PATH=${NODE_PATH:-$(npm root -g)} # lib.mjs takes playwright from the global install
 ts() { node --experimental-strip-types --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON "$@"; }
 ts "$here/mkrun.mts" > "$work/run.json"; ts "$here/mkstars.mts" > "$work/stars.json"
-ts --input-type=module -e "import { LESSONS } from '$here/../../src/learn/lessons.ts'; console.log(JSON.stringify(LESSONS))" > "$work/lessons.json"
 "$here/web.sh" "$work/web" >/dev/null
 python3 -m http.server "$PORT" -d "$work/web/app/dist" >/dev/null 2>&1 & srv=$!; trap 'kill $srv' EXIT
 until curl -sf --noproxy '*' -o /dev/null http://localhost:$PORT/; do kill -0 $srv; sleep 0.5; done
-cd "$work" && node "$here/stage.mjs" && node "$here/nine.mjs" all 3.62 && node "$here/menus.mjs" && node "$here/online.mjs"
+cd "$work" # one command a line: set -e does not stop on a failure inside an && list
+node "$here/stage.mjs"
+node "$here/nine.mjs" all 3.68
+node "$here/menus.mjs"
+node "$here/online.mjs"
 node "$here/compose.mjs" "$work/raw" "$out"
