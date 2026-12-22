@@ -1,0 +1,341 @@
+{
+ "kit": 1,
+ "stem": "story-lend-your-cue",
+ "template": "story",
+ "lines": [
+  "Your rival's cue just broke. He's looking at yours.",
+  "Two summers of overtime bought that cue.",
+  "Nobody touches it. Not even your brother.",
+  "This man has beaten you in three straight finals.",
+  "Tonight it's tied. One rack left.",
+  "His tip flew off on the break.",
+  "He could finish with a house cue. They're bent like bananas.",
+  "Then he asks. \"Can I?\"",
+  "The whole bar looks at you.",
+  "You hand it over.",
+  "He chalks it like it's made of glass.",
+  "He runs five balls with it.",
+  "Now he's on the eight. With your cue.",
+  "It drops.",
+  "That's four finals.",
+  "He wipes it down. He hands it back with both hands.",
+  "Your cue has its first title.",
+  "His name goes on the trophy.",
+  "Would you lend him your cue?",
+  "Send this to the one who won't let you touch theirs."
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/H6-eight.mp4",
+   "in": 0.3,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.08
+   ],
+   "move": "still",
+   "game": "Cold open: the 8 on the centre line above the side pockets, the cue ball two diamonds up from the bottom rail, two solids left. A 46 degree cut to the top-right corner (ringed: called); the aim line sweeps a degree either side of it.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "push"
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "stills/s03.png",
+   "move": "push"
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.png",
+   "move": "push"
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "../story-game/H6-break.mp4",
+   "in": 1.02,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "game": "The final rack: a hard break.",
+   "hud": false
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "stills/s06.png",
+   "move": "push"
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "stills/s07.png",
+   "move": "pan_l"
+  },
+  {
+   "id": "s08",
+   "at": "l6.w7",
+   "src": "stills/s08.png",
+   "move": "push"
+  },
+  {
+   "id": "s09",
+   "at": "l7",
+   "src": "stills/s09.png",
+   "move": "pan_l"
+  },
+  {
+   "id": "s10",
+   "at": "l8",
+   "src": "stills/s10.png",
+   "move": "pull"
+  },
+  {
+   "id": "s11",
+   "at": "l9",
+   "src": "stills/s11.png",
+   "move": "push"
+  },
+  {
+   "id": "s12",
+   "at": "l10",
+   "src": "stills/s12.png",
+   "move": "push"
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "../story-game/H6-five.mp4",
+   "in": 0.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.5
+   ],
+   "move": "still",
+   "game": "Five pots, one real chain (each shot from the last one's leave), cut on each pocket.",
+   "hud": false,
+   "rate": 2.37,
+   "cap_y": 420
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "../story-game/H6-eight.mp4",
+   "in": 7.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.08
+   ],
+   "move": "still",
+   "game": "The cold-open leave again: the line settles, the pull, the cut. The 8 drops in the top-right corner on \"It drops.\"",
+   "hud": false,
+   "cap_y": 760
+  },
+  {
+   "id": "s16",
+   "at": "l14",
+   "src": "stills/s16.png",
+   "move": "pull"
+  },
+  {
+   "id": "s17",
+   "at": "l15",
+   "src": "stills/s17.png",
+   "move": "push"
+  },
+  {
+   "id": "s18",
+   "at": "l15.w4",
+   "src": "stills/s18.png",
+   "move": "push"
+  },
+  {
+   "id": "s19",
+   "at": "l16",
+   "src": "stills/s19.png",
+   "move": "push"
+  },
+  {
+   "id": "s20",
+   "at": "l17",
+   "src": "stills/s20.png",
+   "move": "push"
+  },
+  {
+   "id": "s19b",
+   "at": "l18",
+   "src": "stills/s19.png",
+   "move": "still",
+   "hud": false,
+   "zoom": 1.16,
+   "focus": [
+    0.5,
+    0.0
+   ]
+  },
+  {
+   "id": "s20b",
+   "at": "l19",
+   "src": "stills/s20.png",
+   "move": "still",
+   "hud": false
+  }
+ ],
+ "open": {
+  "cy": 610,
+  "size": 96
+ },
+ "dilemma": {
+  "question": "Would you lend him your cue?",
+  "options": [
+   "Lend it",
+   "House cue"
+  ],
+  "send": "Send this to the one who won't let you touch theirs.",
+  "at": "l18",
+  "send_at": "l19"
+ },
+ "hud": {
+  "label": "HIS FINALS",
+  "steps": [
+   [
+    "l3.w5",
+    3
+   ],
+   [
+    "l14.w1",
+    4
+   ]
+  ],
+  "second": {
+   "label": "YOURS",
+   "color": "red",
+   "steps": [
+    [
+     "l3.w5",
+     0
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "yours",
+  "cue",
+  "glass",
+  "eight",
+  "drops",
+  "title",
+  "trophy"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l7-0.1",
+    "l8"
+   ],
+   [
+    "l13-0.1",
+    "l13+0.9"
+   ]
+  ]
+ },
+ "sfx": [
+  [
+   "l4+0.98",
+   "cue-2",
+   -8
+  ],
+  [
+   "l4+0.98",
+   "cluster-2",
+   -8
+  ],
+  [
+   "l4+1.02",
+   "cluster-2",
+   -8
+  ],
+  [
+   "l4+1.85",
+   "clack-2",
+   -13
+  ],
+  [
+   "l4+1.95",
+   "clack-2",
+   -13
+  ],
+  [
+   "l4+2.05",
+   "clack-2",
+   -13
+  ],
+  [
+   "l11+0.30",
+   "pocket-2",
+   -9
+  ],
+  [
+   "l11+0.68",
+   "pocket-2",
+   -9
+  ],
+  [
+   "l11+1.05",
+   "pocket-2",
+   -9
+  ],
+  [
+   "l11+1.43",
+   "pocket-2",
+   -9
+  ],
+  [
+   "l11+1.81",
+   "pocket-2",
+   -9
+  ],
+  [
+   "l12+2.10",
+   "cue-2",
+   -8
+  ],
+  [
+   "l12+2.27",
+   "clack-2",
+   -9
+  ],
+  [
+   "l12+3.63",
+   "pocket-2",
+   -6
+  ]
+ ],
+ "tail": 1.5,
+ "ig_caption": "His cue broke in the final. Yours is right there.\nTwo summers of overtime, in his hands. #pool #billiards #8ball #poolhall\nPlay a free match in your browser: runout.win/play (link in bio).\nWould you lend him your cue?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s11.png",
+  "text": "LEND HIM YOUR CUE?"
+ },
+ "notes": "Hybrid test arm C (dilemma ending), reels/story/hybrid/scripts.md section 6. 47.0 s speech + 1.5 s tail = 48.5 s, 138 words. Cold open 0-3.6 s on the real table (the 8 on the centre line, a 46 degree cut to the ringed top-right corner, aim line sweeping from frame 0), hook card on screen from frame 0; first drawn scene at 3.6 s. Stakes: the cue (two summers of overtime, nobody touches it), the man (three straight finals, HUD HIS FINALS 3 / YOURS 0), tied, one rack left. Turn at l5-l9 (his tip flies off, the house cues are bent, he asks, you hand it over: 41-52%). Cost, no rescue: he runs five, cuts the 8 in with your cue (l13 \"It drops.\"), HIS FINALS 4; he hands it back with both hands. Dilemma card from l18: LEND IT / HOUSE CUE, the send line from l19 (spoken). Engine (reels/tools/lib.mjs sim, the capture's engine): the five pots are one real chain of stop shots, each take starting on the last take's leave (H6-p1..p5: 9 right side, 11 bottom-left, 13 right side, 14 left side, 15 bottom-right; the 8 and the two solids never move), and the cold open is that chain's leave (cue ball 0.630, 0.381). The cut on the 8 pots over a 0.2 degree aim window at every power 0.45-0.7 (clean, no jaw, over 0.12 degrees at power 0.65, the take; no scratch, the solids untouched). The break is the G1J rack with a new aim (dry: nothing drops). Changes from the script: (1) the cue ball sits two diamonds up from the bottom rail, not one, and the cut is 46 degrees, not 39: one diamond up puts the cue ball under the Instagram caption zone at the zoom that hides the app's power rail; (2) the two solids are at (0.85, 1.0) and (0.25, 0.45) m, clear of the chain; (3) s14 and s15 are one scene (the same take, no cut to hide); (4) the last still is shown three times (s20 at l17, the cue in its case again under the question at l18, s20 again under the send line) because one 7.8 s scene fails the 5 s pace rule; the counter is hidden under the card; (5) drawn scenes: s02 is on the felt plate (the Wood butt vanished on bar wood), s04 has the trophy on a wall shelf, s07 shows him looking at the bare tip (the rack is s08), s19 has no hand; (6) line 0's VO had 0.19 s of pause trimmed (0.05 s at the head, 0.14 s after \"broke.\") so the hook ends at 2.92 s (QA 5 warns: 9 words, inside the brief's 12-word cap, the card is up from frame 0; vo.orig.mp3 and words.orig.json are the untrimmed take). QA 9 fails by design: BRIEF arm C moves the play link into the caption (\"free match\", \"runout.win\", \"link in bio\"), and the story template bans that text everywhere; nothing on screen or in the VO carries it. Review 1-b (12-20): s04/s07 cue moved 250 px down its line (tip at the shoulder, butt off frame); s19 butt half drawn as long as the shaft half; s18 the cue ball, not the 8; s01/s14 focus [0, 0.08] (the called pocket clear of the top bar); s13 cap_y 420 (focus [0, 0.8] tried and dropped: the app's aim slider showed); s19b zoom 1.16 from the top edge (the shaft below the HOUSE CUE button).",
+ "close": {
+  "text": "Free on iPhone. Link in bio.",
+  "dur": 1.5
+ }
+}
