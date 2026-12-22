@@ -222,7 +222,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // Dev builds only: every defined stage, played at once, whatever is open.
   const dev = __DEV__ ? <View style={styles.dev}>{STAGES.map(s => <Chip key={s.id} name={`Dev: play ${s.name}`} onPress={() => playStage(s.id)}>{s.id}</Chip>)}</View> : undefined;
   return (
-    <Shell title={done ? 'Career · finished' : 'Career'} back={() => go('home')} extra={dev}>
+    <Shell title={!done ? 'Career' : land ? 'Career · finished' : 'Career · done'} back={() => go('home')} extra={dev}>
       <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap, paddingHorizontal: side, paddingTop: tight ? 8 : 12, paddingBottom: Math.max(pad.bottom, tight ? 10 : 16) }}>
         {chapters}{map}{panel}
       </View>
