@@ -65,7 +65,14 @@ The four stories scored 8.1 to 8.75 after 3 rounds. Brand was 9 to 9.5, so the s
 
 **Tests.** Frame-0 text does not spoil the closing-line test, because reels on both sides get it. The frame-0 trial variants ended when the trial format stopped on 2026-12-20. The cost: batch 3 stories against hybrid arm A is no longer a clean comparison, so a better skip rate counts for the batch and not for one change.
 
-**Review.** These fixes are one repair pass with a fresh reviewer. A story that still fails is late, not dropped (see the drop rule): the fault is in pictures that can be redrawn. If fewer than 3 reels have passed by 2026-12-26 12:00Z, tell the analysis thread, which takes the question to Jack. Nothing under 9.0 posts before he answers.
+**Review.** These fixes are one repair pass with a fresh reviewer. A story that still fails is late, not dropped (see the drop rule): the fault is in pictures that can be redrawn.
+
+**Check the ruler (2026-12-22).** After the fixes the four stories scored 7.8 to 8.2, with craft at about 7.0 because each drawn scene is one held pose under a slow push. The posted stories use the same held poses. They passed at 9.4 to 9.6 (batch 1) and 8.8 to 9.5 (hybrids, first review), on other axes and partly by reviewers who only checked fixes. So the review may have become stricter while the art stayed the same.
+- In the next fresh review, the same reviewer scores two posted stories with the same axes, mixed in and not named as posted: never-missed (20.6% skip, 11.4k views) and the-machine (28.7% skip, 1.4k views).
+- If never-missed scores 9.0 or more, the gap is real: keep fixing. If it scores about the same as the four, report the numbers. Jack then decides on the bar with that fact in front of him.
+- Movement inside drawn scenes stays on put-up-earl only until that review is in. It goes to the other three only if it lifts craft by 1 point or more.
+
+If fewer than 3 reels have passed by 2026-12-26 12:00Z, tell the analysis thread, which takes the question to Jack. Nothing under 9.0 posts before he answers.
 
 ## New 1: `story-rafe` (story, arm A cold open, WITH the closing line)
 
@@ -139,18 +146,18 @@ Career stage "Gates", layout `gates-2` (`src/scenarios/sets.ts`): cue ball (0.7,
 
 ## Order and closing line (5 with, 4 without)
 
-One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 9 posts 2027-01-04 01:00Z. howto-1 was dropped on 2026-12-22 (8.5 after 3 rounds), so the-song moved up a day. Closing-line days now come in blocks, because a 7 PM post earns most of its first-day reach on the next calendar day: the second day of a block is the clean one.
+One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 9 posts 2027-01-04 01:00Z. howto-1 was dropped on 2026-12-22 (8.5 after 3 rounds), so the-song moved up a day. Later that day the four reels without drawn scenes moved to the front: they do not depend on the story art, and they give the stories until 2026-12-31 01:00Z. No reel changed sides. Closing-line days now come in blocks, because a 7 PM post earns most of its first-day reach on the next calendar day: the second day of a block is the clean one.
 
 | Day | Reel | Closing line | Type | Pass line at 72 h |
 |---|---|---|---|---|
-| 1 | story-baby-coming | No | Exploit | Skip 23% or less, 3k views |
-| 2 | quiz-pocket-2 | No | Exploit | Skip 23% or less, 4k views |
-| 3 | story-rafe | Yes | Explore | See above |
-| 4 | story-doubles-ex | Yes | Exploit | Skip 23% or less, 3k views |
-| 5 | gate-shot | No | Explore | See above |
+| 1 | quiz-pocket-2 | No | Exploit | Skip 23% or less, 4k views |
+| 2 | gate-shot | No | Explore | See above |
+| 3 | quiz-pocket-1 | Yes | Exploit | Skip 23% or less, 4k views |
+| 4 | howto-2 | Yes | Explore | Skip 28% or less, saves + shares 5 per 1k reach |
+| 5 | story-baby-coming | No | Exploit | Skip 23% or less, 3k views |
 | 6 | story-put-up-earl | No | Exploit | Skip 23% or less, 3k views |
-| 7 | howto-2 | Yes | Explore | Skip 28% or less, saves + shares 5 per 1k reach |
-| 8 | quiz-pocket-1 | Yes | Exploit | Skip 23% or less, 4k views |
+| 7 | story-rafe | Yes | Explore | See above |
+| 8 | story-doubles-ex | Yes | Exploit | Skip 23% or less, 3k views |
 | 9 | story-the-song | Yes | Exploit | Skip 23% or less, 3k views |
 
 - Batch: 6 profile visits per 1k reach (now about 3), 25 App Store first-time downloads a week, more than 8 iPhone purchases per 10 days. 1.4.0 went out around 2026-12-21, so installs before and after that date are not one series.
@@ -167,7 +174,7 @@ One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 9 posts 2027-01-04 01:00Z
 
 ## Go
 
-- Render now: 2 quizzes. The 4 batch 3 stories get the "Sound off" fixes first.
+- Finish first: quiz-pocket-2, gate-shot, quiz-pocket-1, howto-2, in that order. Then the stories, with the "Sound off" fixes.
 - Render after the change above: howto-2.
 - Script review at 9.0, then build: `story-rafe`, `gate-shot`.
-- No need to wait for the hybrid 72 h reads. If arm A fails there, this thread will say so before day 3.
+- No need to wait for the hybrid 72 h reads. If arm A fails there, this thread will say so before day 5, the first story.
