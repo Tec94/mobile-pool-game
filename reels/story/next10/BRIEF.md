@@ -18,6 +18,15 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 - Quiz viewers argue about spin: 4 of the 5 comments on the CALL IT re-edit say that spin saves the trapped answer. The puzzle never says that spin is off.
 - No story reel says in the reel itself that there is a game, so a viewer has no reason to open the profile for one.
 
+## Review bar for this batch (Jack, 2026-12-22)
+
+This replaces the 9.0 bar for these 9 reels only. Later batches and automatic reels stay at 9.0. A final file passes when:
+1. It has no blocker and no known visible fault.
+2. QA is clean. The only exception is the pocket-sound timing check.
+3. In one blind sitting with one fresh reviewer, its mean is above the posted reel of its type: never-missed (stories), CALL IT #1 re-edit (quizzes), daily kick (howto-2, gate-shot).
+
+Why: in a blind check the 20.9k-view quiz scored 6.0 and a 1.4k-view quiz 5.8, so the score does not predict views. A file that changes after its check needs a new one. Where a line below says 9.0, this section wins.
+
 ## Verdict on the 8
 
 | Reel | Verdict | Change |
@@ -72,7 +81,7 @@ The four stories scored 8.1 to 8.75 after 3 rounds. Brand was 9 to 9.5, so the s
 - If never-missed scores 9.0 or more, the gap is real: keep fixing. If it scores about the same as the four, report the numbers. Jack then decides on the bar with that fact in front of him.
 - Movement inside drawn scenes stays on put-up-earl only until that review is in. It goes to the other three only if it lifts craft by 1 point or more.
 
-If fewer than 3 reels have passed by 2026-12-26 12:00Z, tell the analysis thread, which takes the question to Jack. Nothing under 9.0 posts before he answers.
+If fewer than 3 reels have passed by 2026-12-26 12:00Z, tell the analysis thread.
 
 ## Quiz timing and ball size (added 2026-12-22, for hand-built and automatic quizzes)
 
@@ -201,7 +210,7 @@ One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 9 posts 2027-01-04 01:00Z
 3. **Then count the sides.** A difference of 1 is fine. At 2 or more, change the closing line on one reel of the larger side (the card and the caption line only). Use the first of these that is not posted and is on the larger side: howto-2, quiz-pocket-1, quiz-pocket-2, baby-coming, doubles-ex, the-song, gate-shot. Never change story-rafe (always with) or put-up-earl (always without).
 4. **Then keep pairs.** Order the unposted reels so that each side runs 2 days in a row; one run of 1 or 3 is fine. Inside that, stories and quizzes go first, then gate-shot, then howto-2.
 5. **Fewest per side: 4.** With the 2 on-time hybrid days per side that makes 6, the number the plan needs. At 3 the result is a direction only. At 2 or fewer there is no closing-line result; post the reels anyway.
-6. The 9.0 bar stays. If fewer than 6 reels pass, or if two or more reels fail for the same reason, tell the analysis thread before cutting more.
+6. The review bar is the one at the top. If fewer than 6 reels pass, or if two or more reels fail for the same reason, tell the analysis thread before cutting more.
 
 ## Go
 
