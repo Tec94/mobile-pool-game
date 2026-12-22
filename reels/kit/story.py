@@ -8,7 +8,7 @@ import numpy as np
 import cv2
 from PIL import Image, ImageDraw
 from . import sound as S
-from .draw import font, grain, hook_alpha, draw_cap, cap_pose, Marks
+from .draw import font, grain, hook_alpha, draw_cap, cap_pose, Marks, text_card, CLOSE
 from .motion import spring, clamp01
 from .render import REPO, to8
 from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_POP, CAP_IN, CAP_OUT, ZONES, BANNED, PRICE_RE, WIDE, STAGGER_WORDS, STAGGER_LINES, TICK_SAMPLE, GAIN, STILL_RUN, STILL_PX, STILL_LV,
@@ -22,6 +22,7 @@ ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'size', 'maxw'}, set()), 'dilemma': 
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
 SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip}
+CLOSE_LINE = 'Runout: free on iPhone. Link in bio.'                # a with-line caption's last line, after the question: checks 9 and 11 let it through
 PLAY_LINE = re.compile(r'runout\.win/play\b')                       # arm C's caption carries the play link (hybrid brief); every other reel keeps check 9
 CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|' + '|'.join(map(re.escape, BANNED))
 TX = re.compile(r'^l(\d+)(?:\.w(\d+)|\.(end))?([+-]\d*\.?\d+)?$')
@@ -33,7 +34,6 @@ SCRIM = dict(y0=1000, y1=1360, peak=0.45)                                       
 Q = dict(cy=860, size=86, maxw=920, dim=0.55)
 QUIZ = dict(gap=6.0, count_at=1.0, count_xy=(540, 1380), count_size=129, cy=420)   # the mid-story stop: s into the stop the 3-2-1 starts; the reveal is 3 s later
 DILEMMA = dict(cy=640, box_y=(790, 970), box_w=400, gap=40, cx=500, size=72, send_y=1090, send_size=54, send_maxw=760)   # cx 500: clear of the action column
-CLOSE = dict(cy=960, size=96, maxw=880)                          # the close card: the question card's style, centred on the held last frame
 OPEN = dict(hold=0.3, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
 BED_UNDER_VO_DB, BED_GAP_LIFT_DB, GAP_S, FADE_S = -14.0, 5.0, 0.6, 0.12
 
@@ -407,15 +407,8 @@ class Story:
             self.card(dr, dl['send'], spring(t - st, *S_POP), boxes, 'send', D['send_y'], D['send_size'], D['send_maxw'], cx=D['cx'])
 
     def card(self, dr, text, k, boxes, kind, cy=Q['cy'], size=Q['size'], maxw=Q['maxw'], alpha=1.0, rise=0.0, cx=W / 2):
-        """centred display rows (q_rows), the last word in ball yellow, popping in on S-pop progress k (30 px rise, alpha 1.5 k)"""
-        fn = font('display', size); a = round(255 * clamp01(k * 1.5) * alpha)
-        rows = q_rows(text.split(), lambda s: fn.getlength(s) <= maxw); lh = size * 1.12; y = cy - lh * (len(rows) - 1) / 2 + 30 * (1 - k) - rise
-        for ri, row in enumerate(rows):
-            txt = ' '.join(row); x = cx - fn.getlength(txt) / 2
-            for wi, w in enumerate(row):
-                last = ri == len(rows) - 1 and wi == len(row) - 1; col = YELLOW if last else CHALK
-                dr.text((x, y), w + ' ', font=fn, fill=col + (a,), stroke_width=8, stroke_fill=GROUND + (a,), anchor='lm'); x += fn.getlength(w + ' ')
-            boxes.append((kind, cx - fn.getlength(txt) / 2 - 8, y - size * 0.6, cx + fn.getlength(txt) / 2 + 8, y + size * 0.6)); y += lh
+        """text broken into q_rows, drawn as a draw.text_card"""
+        fn = font('display', size); text_card(dr, q_rows(text.split(), lambda s: fn.getlength(s) <= maxw), k, boxes, kind, cy, size, alpha, rise, cx)
 
     def frame(self, f, layer='all'):
         if layer == 'over': return self.overlay(f)[0]
@@ -520,11 +513,17 @@ class Story:
 # ---------------------------------------------------------------- QA (MOTION-SYSTEM.md 5.5)
 def texts(st):
     s = st.S; h = s.get('hud') or {}
-    cap = '\n'.join(x for x in s.get('ig_caption', '').splitlines() if not (st.dl and PLAY_LINE.search(x)))
+    cap = '\n'.join(x for x in cap_lines(s) if not (st.dl and PLAY_LINE.search(x)))
     return [('line', l) for l in st.lines] + [('hud', h.get('label', '')), ('hud', (h.get('second') or {}).get('label', '')), ('question', s.get('question', '')),
                                              ('ig_caption', cap), ('cover', (s.get('cover') or {}).get('text', ''))] + \
         [('open', (st.open or {}).get('text', ''))] + [('quiz', (s.get('quiz') or {}).get('question', ''))] + \
         [('dilemma', x) for x in [(s.get('dilemma') or {}).get(k) or '' for k in ('question', 'send')] + list((s.get('dilemma') or {}).get('options', []))]
+
+
+def cap_lines(s):
+    """the ig_caption's lines, less a last line that is exactly CLOSE_LINE"""
+    ls = (s.get('ig_caption') or '').strip().splitlines()
+    return ls[:-1] if ls and ls[-1].strip() == CLOSE_LINE else ls
 
 
 def in_zones(b): return any(b[1] < zx1 and b[3] > zx0 and b[2] < zy1 and b[4] > zy0 for zx0, zy0, zx1, zy1 in ZONES) or b[1] < 0 or b[3] > W
@@ -571,7 +570,7 @@ def qa(st, od=None):
     gaps = [(round(b[1] - a[2], 2), a[0]) for a, b in zip([w for r in st.words for w in r], [w for r in st.words for w in r][1:])
             if b[1] - a[2] - (st.stop[1] if st.stop and a[2] <= st.stop[0] < b[1] else 0) > 1.2]
     add(10, 'no dead air > 1.2 s', not gaps, f'{gaps}' if gaps else 'ok', warn=True)
-    cap = (s.get('ig_caption') or '').strip(); q = (s.get('dilemma') or {}).get('question') or s.get('question', '')
+    cap = '\n'.join(cap_lines(s)).strip(); q = (s.get('dilemma') or {}).get('question') or s.get('question', '')
     add(11, 'ig caption ends on question', bool(cap) and norm(cap.splitlines()[-1]) .startswith(norm(q)[:20]) if q else bool(cap), f'last line: {cap.splitlines()[-1] if cap else "(none)"}', warn=True)
     if st.open:                                             # arm A, the cold open (5.5)
         d = st.scenes[0]; sr = still_run(st, d, 0, st.open['exit']) if is_clip(d) and os.path.exists(st.path(d['src'])) else None

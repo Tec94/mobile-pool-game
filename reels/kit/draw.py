@@ -470,6 +470,22 @@ def _end_card(f, END, lines):
     return out
 
 
+# ---------------------------------------------------------------- text cards (story cards, the close card)
+CLOSE = dict(cy=960, size=96, maxw=880, dim=0.55)                 # the close card: the story question card's style and dim, centred on the held last frame
+
+
+def text_card(dr, rows, k, boxes, kind, cy, size, alpha=1.0, rise=0.0, cx=W / 2):
+    """centred display rows (lists of words), the last word in ball yellow, popping in on S-pop progress k (30 px rise, alpha 1.5 k)"""
+    fn = font('display', size); a = round(255 * clamp01(k * 1.5) * alpha); yellow = hexrgb(BALL_COLOUR[1])
+    lh = size * 1.12; y = cy - lh * (len(rows) - 1) / 2 + 30 * (1 - k) - rise
+    for ri, row in enumerate(rows):
+        txt = ' '.join(row); x = cx - fn.getlength(txt) / 2
+        for wi, w in enumerate(row):
+            last = ri == len(rows) - 1 and wi == len(row) - 1; col = yellow if last else CHALK
+            dr.text((x, y), w + ' ', font=fn, fill=col + (a,), stroke_width=8, stroke_fill=GROUND + (a,), anchor='lm'); x += fn.getlength(w + ' ')
+        boxes.append((kind, cx - fn.getlength(txt) / 2 - 8, y - size * 0.6, cx + fn.getlength(txt) / 2 + 8, y + size * 0.6)); y += lh
+
+
 def end_boxes(lines=('Play free: runout.win/play', 'Also on the App Store')):
     """text boxes of the end card at rest (manifest)"""
     out = [('icon', (372, 390, 708, 726))]
