@@ -161,6 +161,8 @@ export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }
 export const end = (play: RunPlay, run: Run): Run => { const r = play.rule === 'bank' ? bank(run) : run; return !r.done && !fewer(play) && r.score >= play.targets[0] ? { ...r, done: 'pass' } : run; };
 // A count (Three-Ball, Six for Six): the score is the shots, fewer better.
 export const fewer = (play: RunPlay) => play.rule === 'count' || play.rule === 'six';
+// The next shot breaks a tight rack, so it is struck at the cue's break speed: The Ghost's each rack, Three-Ball's first.
+export const breaks = (play: RunPlay, run: Run) => 'racked' in play.table && !!play.table.racked && (run.brk ?? !run.shots);
 // Bank the Run's Bank key (between shots: the host's): the run moves into the score, where no miss can take it. A run of
 // k pots is worth 1 + 2 + ... + k (worth), so the longer the run the more each pot adds, and the more a miss loses.
 export const bank = (run: Run): Run => (run.done || !run.streak ? run : { ...run, score: run.score + worth(run.streak), streak: 0 });
