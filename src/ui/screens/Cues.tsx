@@ -45,7 +45,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   // The keys, in order of need: Use (owned, not in use) beside Level up; Unlock once it has the pieces; Buy; else the
   // unlock, off, with what is missing. An off key's sub line names it. A waiting stash (progress.ts boot) holds level-ups
   // and unlocks off until the cloud save meets it.
-  const k = cueKey(p, s, id), why = k.wait ? 'Syncing your cues' : k.short.pieces ? `${n(k.short.pieces)} more piece${k.short.pieces > 1 ? 's' : ''}` : `${n(k.short.coins)} more coin${k.short.coins > 1 ? 's' : ''}`;
+  const k = cueKey(p, s, id), why = k.wait ? 'Syncing your cues' : id === 'heirloom' && !owned ? 'Boss prize' /* no case or pot gives its pieces */ : k.short.pieces ? `${n(k.short.pieces)} more piece${k.short.pieces > 1 ? 's' : ''}` : `${n(k.short.coins)} more coin${k.short.coins > 1 ? 's' : ''}`;
   const wild = k.wild ? `, using ${k.wild} wild piece${k.wild > 1 ? 's' : ''}` : '', wilds = k.wild ? ` · ${k.wild} wild` : '';
   const off = (label: string): Action => ({ label, sub: why, name: `${label} ${c.name}: ${why}`, off: true, onPress: () => {} }); // a forced tap takes nothing
   const level: Action = k.up ? { label: 'Level up', sub: `${n(k.coins)}${wilds}`, coin: true, name: `Level up ${c.name} for ${k.need} pieces and ${k.coins} coins${wild}`, quiet: true, onPress: () => both(levelUpCue(id)) } : off('Level up');
