@@ -26,8 +26,8 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 | story-doubles-ex | Change | Picture fixes, see "Sound off" |
 | story-put-up-earl | Change | Picture fixes, see "Sound off" |
 | story-the-song | Change | Picture fixes, see "Sound off" |
-| quiz-pocket-1 | Keep | Caption line below; no new render |
-| quiz-pocket-2 | Keep | Caption line below; no new render |
+| quiz-pocket-1 | Change | Caption line below; new timing, see "Quiz timing" |
+| quiz-pocket-2 | Change | Caption line below; new timing, see "Quiz timing" |
 | howto-2 (hooked behind the 8) | Change | Mistake stroke starts by 1.2 s |
 | howto-1 (drop the English) | Dropped 2026-12-22 | 8.5 after 3 rounds: dead air before the fix shot |
 
@@ -43,7 +43,7 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 
 The four stories scored 8.1 to 8.75 after 3 rounds. Brand was 9 to 9.5, so the scripts stay. The shared fault: with the sound off, the picture does not carry the key beat.
 
-1. **Hook text is complete on frame 0.** Full size, full opacity, no fade and no word-by-word entry. It sits over the full-size table: no slab, no smaller table (the December slab openings had about 39% median skip). It does not cover the cue ball, the target ball, the pocket or the aim line, and the aim line still moves from frame 0. This also holds for story-rafe, gate-shot and howto-2. Leave the two quizzes as they are: they copy the edit that reached 72k.
+1. **Hook text is complete on frame 0.** Full size, full opacity, no fade and no word-by-word entry. It sits over the full-size table: no slab, no smaller table (the December slab openings had about 39% median skip). It does not cover the cue ball, the target ball, the pocket or the aim line, and the aim line still moves from frame 0. This also holds for story-rafe, gate-shot and howto-2. The two quizzes follow "Quiz timing" below.
 2. **The turn and the payoff read without sound.** Each script names one turn and one payoff. Before the voice is recorded, export one still of each at 360 px wide, with no caption. A fresh reader who has not seen the script says what happens in it. If the reader is wrong, change the picture: one subject, at least a third of the frame height, nothing over it. On a table shot, punch in or ring the ball that matters.
 3. **Jargon is read, not heard.** A script review also reads the captions with the sound off. A number that can be a ball and a player is a fail.
 4. **The counter plate never covers a head, a hand, a ball or the object that the line names.** Move it or hide it for that scene.
@@ -73,6 +73,36 @@ The four stories scored 8.1 to 8.75 after 3 rounds. Brand was 9 to 9.5, so the s
 - Movement inside drawn scenes stays on put-up-earl only until that review is in. It goes to the other three only if it lifts craft by 1 point or more.
 
 If fewer than 3 reels have passed by 2026-12-26 12:00Z, tell the analysis thread, which takes the question to Jack. Nothing under 9.0 posts before he answers.
+
+## Quiz timing and ball size (added 2026-12-22, for hand-built and automatic quizzes)
+
+Measured on the posted files. Strike = the first stroke; stats from the 2026-12-22 08:14Z export at 40 to 80 h.
+
+| Reel | First strike | Full table until the strike | Skip | Views |
+|---|---|---|---|---|
+| CALL IT #1 re-edit | 11.3 s | Yes | 22.9% | 20.7k |
+| v3-call-it-2 | 8.3 s | Yes | 25.4% | 8.2k |
+| v3-call-it-4 | about 6 s | Yes | 26.7% | 2.6k |
+| v3-call-it-3 | about 5.5 s | Yes | 30.2% | 2.3k |
+| sys-call-it-20 (this kit) | about 5 s | No, zooms at 2.5 s | 27.8% | 1.7k |
+| v4-call-it-8 (slab opening) | about 4.5 s | No, table under a slab | 41.4% | 1.9k |
+
+The winner does not rush. It names every option, then counts down. The 5.0 s limit came from the kit, not from the winner, so our quizzes copied its look and not its pace. Six reels with different puzzles: a strong hint, not proof.
+
+**Rulings**
+1. **Strike at 8.5 to 11.5 s.** This replaces the kit's `answer strike <= 5.0 s`, `answer pot <= 6.5 s` and `<= 5.0 s per take window` for quizzes. Length 20 to 26 s. Something still changes every second: the aim, a lit letter, a word or a number.
+2. **Full app framing at frame 0, small balls accepted.** Hold the full table until the strike, no zoom. To make the ball easy to find, ring it at 2 s and say its number. No large-ball crop.
+3. How-tos and trick shots keep their early strike.
+
+| Time | Picture | Voice |
+|---|---|---|
+| 0 to 2 s | Full table, hook text, aim moving, letters up | `Which pocket would you call?` |
+| 2 to 3 s | Ring on the 5 | `The 5.` |
+| 3 to 8 s | Aim to each pocket in turn, its letter lit, same time on each | `A, top left.` `B, the side.` `C, top right.` |
+| 8 to 10.5 s | Letters even, 3, 2, 1 | `Lock it in.` |
+| Then | Strike, pot, answer, trap, count as now | Existing lines 3 and 4 |
+
+Both quizzes have the same ball and the same three pocket names, so one new recording serves both. It replaces the current line 2. Keep the guide off where it would draw the cue ball into the trap. Do not hint at the answer while naming the options.
 
 ## New 1: `story-rafe` (story, arm A cold open, WITH the closing line)
 
