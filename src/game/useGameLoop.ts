@@ -21,6 +21,7 @@ import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
 import { farGuide, type Guide, type GuideAsk, nearGuide } from '../shot/far';
 import { guidePacer } from '../shot/pacer';
+import { cutGuide } from '../career/sheet';
 import { type CueId, guideScale } from '../progress/cues';
 import { hindsight, KEEP, type trickFor } from '../progress/tricks';
 import type { Scenario } from '../scenarios/scenarios';
@@ -56,11 +57,12 @@ export interface LoopCtx {
   tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S?: Scenario; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
   run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
+  cut?: () => number | undefined; // the player's guide limit now, metres past the first contact (career/sheet.ts guideCap: Lights Low)
   fast?: RefObject<boolean>; // Skip (#323): the AI's shots run to rest in SKIP chunks, muted, and only the table at rest is drawn
   coil?: () => boolean; // the AI plays the Coil (Juno's curve, #332): her raised line-up's guide pays the Coil's price too
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, fast, coil }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
@@ -147,7 +149,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         else { guides.drop(); line.current = null; }
       }
       if (redo.current) { // the stick follows the finger every frame; the line is the newest guide there is, a few frames old when it came from the other thread
-        const rec = Skia.PictureRecorder(), c = rec.beginRecording(), { aim, power } = shot.get(), g = line.current;
+        const rec = Skia.PictureRecorder(), c = rec.beginRecording(), { aim, power } = shot.get(), lim = cut?.(), g = line.current && lim !== undefined ? cutGuide(line.current, lim) : line.current; // a sheet's guide limit cuts what every cue and trick drew
         if (!shut() || watching() || lining.current) {
           const bad = !!g && !L && !run && !pushOut && g.first > 0 && !legalFirst(s, ids[g.first]); // the ghost meets a ball the rules do not allow first (a Career run has no first-ball rule: its table's 8-ball state would refuse the 8)
           const coiled = (vs && s.turn === 0 && own === 'coil' || !!lining.current && !!coil?.()) && tip.get().elev >= 4; // the Coil's price: with the cue raised the guide stops 20 cm from the cue ball

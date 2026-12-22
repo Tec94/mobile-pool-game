@@ -88,9 +88,9 @@ export function BossCard({ foe, boss, line, rating, tag, short }: { foe: Foe; bo
         <View style={styles.key} accessible accessibilityLabel={`Power: ${trick}`}><View style={styles.token}><Txt numberOfLines={1} style={styles.tokenText}>{trick}</Txt></View></View>
         <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
       </View>}
-      <View style={styles.who}>
+      <View style={[styles.who, short && styles.over]}>{/* short: the label over the line, so the line has the row's width and is not cut */}
         <Txt style={[styles.label, styles.key]}>{rule}</Txt>
-        <Txt numberOfLines={3} style={[styles.tell, { flex: 1 }]}>{line}</Txt>
+        <Txt numberOfLines={3} style={[styles.tell, !short && { flex: 1 }]}>{line}</Txt>
       </View>
     </View>
   );
@@ -147,15 +147,16 @@ function TableArt({ w, cue, balls, ring, call = -1, pockets = false, ringed = []
 // A cue on loan (prototype shot 27): the whole cue on a dark slot, and under it a bar with its name and trick, tonight
 // only. w = its width in points. row = one row, a short cue beside the bar in smaller type (landscape: the slot takes the
 // height of one line, so the key stays in the panel at 852x393); a narrower phone fits or cuts the name and trick, never
-// tonight only.
-export function LoanSlot({ id, w, row = false }: { id: CueId; w: number; row?: boolean }) {
-  const cue = CUES[id], art = row ? Math.round(0.22 * w) : w - 16;
+// tonight only. ids = a cue for each set shot (Wall of Cues, run.ts cues): their butts side by side, as the Cues cards show
+// them (whole, five are too thin to tell apart), the bar their count.
+export function LoanSlot({ id, ids = [id], w, row = false }: { id: CueId; ids?: CueId[]; w: number; row?: boolean }) {
+  const cue = CUES[id], n = ids.length, small = row || w < 300, span = row ? Math.round((n > 1 ? 0.38 : 0.22) * w) : w - 16, art = Math.floor((span - 4 * (n - 1)) / n);
   return (
-    <View style={[styles.loan, row && styles.loanRow]} accessible accessibilityRole="text" accessibilityLabel={`On loan, tonight only: the ${cue.name}. ${cue.trick}: ${cue.does}`}>
-      <View style={[styles.loanArt, row && { height: 22, width: art + 12 }]}><CueArt id={id} w={art} h={row ? 12 : 18} whole /></View>
+    <View style={[styles.loan, row && styles.loanRow]} accessible accessibilityRole="text" accessibilityLabel={n > 1 ? `On loan, tonight only, one shot each: the ${ids.map(i => CUES[i].name).join(', the ')}.` : `On loan, tonight only: the ${cue.name}. ${cue.trick}: ${cue.does}`}>
+      <View style={[styles.loanArt, { flexDirection: 'row', gap: 4 }, row && { height: 22, width: span + 12 }]}>{ids.map(i => <CueArt key={i} id={i} w={art} h={n > 1 ? (row ? 22 : 26) : row ? 12 : 18} whole={n === 1} />)}</View>
       <View style={[styles.loanBar, row && { flex: 1, height: 22 }]}>
-        <Txt numberOfLines={1} adjustsFontSizeToFit={row} minimumFontScale={0.7} style={[styles.loanText, row && styles.loanTextRow, { flexShrink: 1 }]}>{`${cue.name} · ${cue.trick}`}</Txt>
-        <Txt numberOfLines={1} style={[styles.loanText, row && styles.loanTextRow, { flexShrink: 0 }]}>Tonight only</Txt>
+        <Txt numberOfLines={1} adjustsFontSizeToFit={small} minimumFontScale={0.7} style={[styles.loanText, small && styles.loanTextRow, { flexShrink: 1 }]}>{n > 1 ? `${n} boss cues` : `${cue.name} · ${cue.trick}`}</Txt>
+        <Txt numberOfLines={1} style={[styles.loanText, small && styles.loanTextRow, { flexShrink: 0 }]}>Tonight only</Txt>
       </View>
     </View>
   );
@@ -179,6 +180,7 @@ export const styles = StyleSheet.create({
   pips: { flexDirection: 'row', gap: 2 },
   pip: { width: 6, height: 11, borderRadius: 1, backgroundColor: C.chalk },
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
+  over: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
   key: { width: 72 }, // the boss card's row labels and power token, in a column
   token: { alignSelf: 'flex-start', paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
   tokenText: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.ink },

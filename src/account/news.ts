@@ -5,12 +5,11 @@
 export const release = (version: string) => version.split('.').slice(0, 2).join('.');
 export type NewsMark = 'career' | 'piece' | 'case' | 'cues';
 export const NEWS = {
-  release: '1.4',
-  items: [ // 1.4.0 shipped with no card: its news, from its store text (store/listing.md), short enough for one line at 568 pt
-    { mark: 'career', title: 'Career', line: '30 stages, rival bosses' },
-    { mark: 'piece', title: 'Cue levels', line: 'Take any cue to level 10' },
-    { mark: 'case', title: 'Shop', line: 'Three cases, odds shown' },
-    { mark: 'cues', title: 'Cues tab', line: 'All your cues in one place' },
+  release: '1.5',
+  items: [ // short enough for one line at 568 pt
+    { mark: 'career', title: 'Career', line: '30 new stages, 3 new bosses' },
+    { mark: 'cues', title: 'Boss cues', line: 'Win three more from bosses' },
+    { mark: 'case', title: 'Tour Cases', line: 'One from each new boss' },
   ] as { mark: NewsMark; title: string; line: string }[],
 };
 export const readSeen = (t: string | null | undefined) => { let o: any = null; try { o = JSON.parse(t ?? 'null'); } catch {} return typeof o?.seen === 'string' ? o.seen : ''; };
