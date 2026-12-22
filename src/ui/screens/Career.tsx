@@ -160,7 +160,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           {/* a run: the rule line beside a small table with its marks, its lives and balls as chips, then the three goals; a drill: the line and its cue on loan (shot 27) */}
           {loan ? <>
             <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
-            <LoanSlot id={loan} ids={rp.cues} w={slotW} row={land} />
+            <LoanSlot id={loan} ids={rp.cues} w={slotW} />
           </> : <>
             <View style={parts.who}>
               <Txt numberOfLines={short ? 3 : 4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
