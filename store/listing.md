@@ -28,7 +28,7 @@ pass and play, `puzzle` the scenarios, `wifi` offline play. The picks are judgem
 
 ### Promotional text (170, can change without a new version)
 ```promo
-New in 1.4: a 30-stage Career with a boss in every venue, and levels for all 25 cues. Real pool, no ads, no coins for sale. Start free; one purchase unlocks the rest.
+New in 1.5: three new Career venues. 60 stages, a boss in every venue, 26 cues to win. Real pool, no ads, no coins for sale. Start free; one purchase unlocks the rest.
 ```
 
 ### Description (4000)
@@ -36,7 +36,7 @@ New in 1.4: a 30-stage Career with a boss in every venue, and levels for all 25 
 Real pool. No ads, no coins for sale.
 Free: 8-ball and the first Career venue.
 One purchase unlocks 9-ball, online and more.
-New: a 30-stage Career with a boss in every venue, and levels for all 25 cues.
+New: three more Career venues. 60 stages, a boss in every venue, and 26 cues to win.
 
 THE TABLE PLAYS TRUE
 • Physics calibrated to a real 8-foot table: banks, cuts and spin behave the way they do in a pool hall
@@ -45,14 +45,14 @@ THE TABLE PLAYS TRUE
 • Play in portrait or landscape
 
 A CAREER TO WIN
-• 30 stages in three venues: the Garage, the Corner Bar and the Social Club
+• 60 stages in six venues: the Garage, the Corner Bar, the Social Club, the Pool Hall, the Tournament Floor and the Penthouse
 • Five kinds of stage: matches, drills, solo runs, arcade challenges and handicap games
-• A boss holds each venue, with a trick cue and a house rule of their own
+• A boss holds each venue. Five have a trick cue and a house rule of their own; the last plays the cues of the bosses you beat
 • Three stars to earn on every stage
 • The first venue, the Garage, is free to play
 
 CUES WORTH EARNING
-• 25 cues in four rarities. All but the House Cue have a trick, like the Banker's sight line on bank shots
+• 26 cues in four rarities. All but two have a trick, like the Banker's sight line on bank shots
 • Win cue pieces to unlock a cue, then level it up to 10 with pieces and coins. Each level adds a stat point, a pay bonus or a stronger trick
 • Win Soft, Hard and Tour Cases by playing and open them for cue pieces. The Shop shows the odds for every case
 • Ranked matches are played on equal cues
@@ -79,7 +79,7 @@ PLAY ONLINE
 
 WHAT IS FREE, WHAT IS PAID
 • Free: 8-ball against the Rookie and the Regular, the first Career venue, the first five lessons, and the cues, cue levels, cases and Shop
-• One purchase unlocks everything else for good: 9-ball, the stronger AI levels and the Rival, cups, puzzles, the Daily Table, pass and play, online play and the other two venues
+• One purchase unlocks everything else for good: 9-ball, the stronger AI levels and the Rival, cups, puzzles, the Daily Table, pass and play, online play and the other five venues
 • Or open the whole game for a week with a one-time pass. Nothing renews by itself
 • No ads, no energy timers
 • Works offline. No account needed. Sign in to carry your progress to another device
@@ -87,11 +87,19 @@ WHAT IS FREE, WHAT IS PAID
 Runout is made by an independent developer. Questions or ideas: support@runout.win
 ```
 
-### What's New (4000), version 1.4.1
+### What's New (4000), version 1.5.0
+Covers everything since 1.4.1: 1.4.2 does not go to the store.
 ```whatsnew
-• A What's New card shows what a big update added, once
-• Send us feedback straight from that card
-• We ask for a rating less often: at most once per big update
+THE CAREER GOES ON
+• Three new venues: the Pool Hall, the Tournament Floor and the Penthouse
+• 30 new stages, 60 in all
+• Three new bosses: Dez, Mara and Vesper. Beat Vesper to win the Heirloom cue
+• New kinds of stage: play each shot with a different cue, or take a missed shot again
+
+ALSO NEW
+• A clearer Play tab: one key changes the match, and Learn is up front
+• Online is easier to find your way in, with the leaderboards inside
+• The Three-Ball and The Ghost stages now break at full speed
 
 Enjoying Runout? A rating helps other pool players find it.
 ```
