@@ -484,3 +484,12 @@ def test_33_limiter(base, synth):
     assert '5.0 dB' in note
     assert Q.c33(ctx(base, synth, sound=dict(snd, master=dict(snd['master'], main=dict(main, gr_db=3.5)))))[0] == 'WARN'
     fails(Q.c33, ctx(base, synth, sound=dict(snd, master=dict(snd['master'], main={k: v for k, v in main.items() if k != 'gr_db'}))))
+
+
+def test_24_masks_follow_the_take():
+    """gate-shot review: QA 24 looked for slivers under the match-layout masks only, so a career capture's "Made" bar
+    (world y 162-262, above the mask's reach at 167) was never tested; masked() takes the take's own masks"""
+    from test_camera import CAREER
+    from reels.kit.camera import to_screen
+    c = np.array([1.12, 444.0, 990.0]); y = int(to_screen(c, (0, 200))[1]); yy, xx = np.mgrid[y:y + 1, 500:501]
+    assert Q.masked(c, yy, xx, CAREER).all() and not Q.masked(c, yy, xx).any()

@@ -8,7 +8,7 @@ import numpy as np
 import cv2
 from PIL import Image
 from . import sound as S
-from .camera import to_screen, band_ok, in_box, mask_alpha, WIDE_C, follows
+from .camera import to_screen, band_ok, in_box, mask_alpha, mask_of, WIDE_C, follows
 from .motion import bf, read_time, clamp01, E_OUT
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
@@ -69,7 +69,7 @@ class Ctx:
                     if x1 > x0 and y1 > y0: rn += int((red[y0:y1, x0:x1] & ((xx[y0:y1, x0:x1] - q[0]) ** 2 + (yy[y0:y1, x0:x1] - q[1]) ** 2 < 6400)).sum())
                 cs = [cam(f + o) for o in cam.samples(f)]           # each blur sample carries its own masks: test the px all of them cover
                 if min(x[0] for x in cs) >= 1.08:
-                    reg = np.logical_and.reduce([masked(x, yy, xx) for x in cs])
+                    tk = tl.shots[tl.shot_at(f)].take; reg = np.logical_and.reduce([masked(x, yy, xx, tk) for x in cs])
                     if cam.dive and f >= cam.dive[0] + 1:             # the dive disc covers the masks too
                         o = to_screen(c, cam.dive[1]); rr = DIVE_DISC * c[0] * clamp01((f - cam.dive[0] - 1) / 3) + 4
                         reg &= (xx - o[0]) ** 2 + (yy - o[1]) ** 2 > rr * rr
@@ -404,9 +404,9 @@ def ring_band(c, tl, f, yy, xx):
     return band
 
 
-def masked(c, yy, xx):
-    """screen px fully under a world mask at camera c: past the ramp + 8 px (one codec transform block rings next to the ramp)"""
-    x1, y1 = to_screen(c, (MASK_X, MASK_Y)); y2 = to_screen(c, (MASK_X, MASK_YB))[1]; m = MASK_RAMP + 8
+def masked(c, yy, xx, tk=None):
+    """screen px fully under a world mask of take tk at camera c: past the ramp + 8 px (one codec transform block rings next to the ramp)"""
+    mx, my, mb = mask_of(tk); x1, y1 = to_screen(c, (mx, my)); y2 = to_screen(c, (mx, mb))[1]; m = MASK_RAMP + 8
     return (yy < y1 - m) | (yy > y2 + m) | (xx > x1 + m)
 
 
@@ -416,7 +416,7 @@ def cut_diff(c, f):
     for g in (f - 1, f):
         cm = c.cam(g)
         if mask_alpha(cm) > 0:
-            x1, y1 = to_screen(cm, (MASK_X, MASK_Y)); y2 = to_screen(cm, (MASK_X, MASK_YB))[1]
+            tl = getattr(c, 'tl', None); mx, my, mb = mask_of(tl.shots[tl.shot_at(g)].take if tl else None); x1, y1 = to_screen(cm, (mx, my)); y2 = to_screen(cm, (mx, mb))[1]
             d[:max(0, math.ceil(y1 / 2))] = False; d[max(0, int(y2 / 2)):] = False; d[:, max(0, int(x1 / 2)):] = False
     return int(d.sum())
 

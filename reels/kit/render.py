@@ -94,7 +94,7 @@ class Reel:
         for o in offs:                                      # the masks go on each blur sample: a mask on the blended frame lets the HUD smear in (dive)
             c = self.cam(cf + o); o_ = cv2.warpAffine(img, affine(c, tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
             a = mask_alpha(c)
-            if a > 0: rows, cols = mask_rows_cols(c); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
+            if a > 0: rows, cols = mask_rows_cols(c, tk); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
             acc = o_ if acc is None else acc + o_
         return acc / len(offs)
 

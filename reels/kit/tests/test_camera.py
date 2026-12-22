@@ -1,7 +1,7 @@
 import math, random
 import numpy as np
 import pytest
-from reels.kit.camera import Camera, framing, band_ok, in_box, mask_rows_cols, to_screen
+from reels.kit.camera import Camera, framing, band_ok, in_box, mask_of, mask_rows_cols, to_screen
 from reels.kit.motion import bf
 from reels.kit.take import Take
 from reels.kit.timeline import Timeline
@@ -145,3 +145,33 @@ def test_blur_never_crosses_a_cut(take_dir):
     cam = two_shot(take_dir, s1={'follow': two}, s2={'frame': 'wide'}); C = cam.tl.shots[1].start
     assert math.dist(cam.base(C - 1)[1:], cam.base(C)[1:]) > 20                              # the cut jumps the camera
     for f in (C - 1, C, C + 1): assert all((f < C) == (f + o < C) for o in cam.samples(f))
+
+
+class Holes:
+    """a take's pocket centres only (world px)"""
+    def __init__(self, x4, x5, y1, y0): self.h = {0: (x4 - 20, y0), 1: (x4 - 20, y1), 4: (x4, (y0 + y1) / 2), 5: (x5, (y0 + y1) / 2)}
+    def hole(self, k): return self.h[k]
+
+
+MATCH = Holes(818.9338, 69.0846, 234.1393, 1613.6309)       # the 8-ball match capture the MASK_* constants were set on
+CAREER = Holes(798.1702, 89.8495, 338.4736, 1641.5657)      # a career capture: a smaller, lower table under a "Made: 1 of 6" bar (world y 162-262)
+
+
+def test_mask_of_a_match_take_is_the_constants():
+    assert np.allclose(mask_of(MATCH), (MASK_X, MASK_Y, MASK_YB), atol=0.01) and mask_of(None) == (MASK_X, MASK_Y, MASK_YB)
+
+
+def test_mask_follows_a_career_table():
+    """gate-shot review: the career "Made" bar (world y 162-262) showed between the HUD mask and the table's top rail
+    (world y 278); the masks follow the take's table, so the bar is Ground and the rails are not"""
+    c = np.array([1.12, 444.0, 990.0]); rows, cols = mask_rows_cols(c, CAREER)
+    assert rows[int(to_screen(c, (0, 246))[1])] == 1 and rows[int(math.ceil(to_screen(c, (0, 278))[1]))] == 0
+    assert rows[int(to_screen(c, (0, 1745))[1])] == 1 and rows[int(to_screen(c, (0, 1702))[1])] == 0    # aim slider masked, bottom rail kept
+    assert cols[int(to_screen(c, (888, 0))[0])] == 1 and cols[int(to_screen(c, (838, 0))[0])] == 0      # power bar masked, right rail kept
+
+
+def test_close_pull_takes_its_own_framing(take_dir):
+    """a close_pull "pull" frames f0 like a shot's "frame" (pts and limits): a full-bleed table at f0, not the default balls"""
+    cam = two_shot(take_dir, s1={'follow': None}, hook={'lines': ['x'], 'open': 'close_pull',
+                                                        'pull': {'pts': [{'pocket': 4}], 'smin': 1.38, 'smax': 1.38}})
+    assert cam(0)[0] == pytest.approx(1.38) and in_box(cam(0), cam.tl.shots[0].take.hole(4))
