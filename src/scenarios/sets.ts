@@ -103,3 +103,5 @@ export function setVerdict(s: SetShot, r: Rec & { cross?: number }, cue: Ball): 
   return !v.ok || !s.gate ? v : !r.cross ? { ok: false, say: 'The cue ball missed the gate before the 1.' }
     : !r.cush.some(c => c[0] === 0) ? { ok: false, say: 'Off the rail before the 1.' } : v;
 }
+// A drill's miss taken back (the Hindsight): what went wrong only, as the advice after it may name the guide, which is off.
+export const backSay = (say: string) => `${say.split('.')[0]}. Taken back: again, guide off.`;

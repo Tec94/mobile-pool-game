@@ -12,7 +12,7 @@ import { crossed, loanAt } from '../career/run.ts';
 import { STAGES } from '../career/stages.ts';
 import { statsAt } from '../progress/levels.ts';
 import { clear, clearFeats, isOpen, par, pRef, readStars, SCENARIOS, starsFor, totalStars } from './scenarios.ts';
-import { SET_SHOTS, setVerdict } from './sets.ts';
+import { backSay, SET_SHOTS, setVerdict } from './sets.ts';
 
 const kinds = []; // [scenario, what its pot was by what happened], for every shot played below that pots its ball
 const play = (s, ang) => {
@@ -151,6 +151,10 @@ console.log('scenarios: every reference shot clears');
     assert.strictEqual(setVerdict(b, { ...r, high: 0.05 }, cue).ok, false, `${id}: over the 2 is a jump, not a curve`);
     for (let d = -0.4; d <= 0.4; d += 0.002) { const x = made(flat, b.ref.ang + d).r; assert.ok(!verdict(b, x, cue).ok || x.cush.some(c => !c[0]), `${id}: a level cue pots the 1 straight at ${d}: the 2 blocks nothing`); } // only a kick gets round it level
   }
+  // Second Look's miss taken back: what went wrong, and never the advice to watch a guide that is off.
+  const k = SET_SHOTS['look-1'], back = r => backSay(setVerdict(k, { ...newLessonRec(), ...r }, cue).say);
+  assert.deepStrictEqual([back({ first: 1 }), back({}), back({ first: 1, pots: [{ id: 0, pocket: 1 }] })],
+    ['The 1 missed the pocket', 'The cue ball hit nothing', 'The cue ball went in'].map(x => `${x}. Taken back: again, guide off.`));
   // Jailbreak's make (#331): a legal hit as the rules module rules it in 9-ball (rules.ts judge); each set shot a true snooker.
   const nine = s => ({ ...newGame(9, 0, false), phase: 'play', balls: s.balls.map(b => b[0]) });
   for (const id of ['jail-1', 'jail-2', 'jail-3', 'jail-4', 'jail-5']) {

@@ -20,7 +20,7 @@ import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
 import { newLook } from '../render/balls';
 import { handCue, hooked, newGame, type Rec, spotBall, type State } from '../rules/rules';
-import { SET_SHOTS, setVerdict } from '../scenarios/sets';
+import { backSay, SET_SHOTS, setVerdict } from '../scenarios/sets';
 import type { Table } from './GameScreen';
 import type { CareerMatch } from './useCareerMatch';
 
@@ -76,7 +76,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
     const red = play.rule === 'felt' && onRing(was.marks, t.B[0], 'red'); // Hot Felt: read before a scratched cue ball goes back in hand
     setRolling(false);
     if (r === was) return; // over already (the Result key while it rolled): finished once, by end()
-    const line = !v ? '' : play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : r.back ? `${v.say} Taken back: again, guide off.` : v.say;
+    const line = !v ? '' : play.rule === 'oneshot' ? (got ? `Solved: ${r.score} of ${sets!.length}` : `${v.say} Again: the same table.`) : got ? `Made: ${r.score} of ${sets!.length}` : r.back ? backSay(v.say) : v.say;
     if (v) setSay(line);
     else {
       if (off) for (const id of rec.off) if (id) spotBall(t.B, t.ids.indexOf(id)); // Three-Ball, Six for Six: a ball off the table is spotted again (run.ts step: a foul)
