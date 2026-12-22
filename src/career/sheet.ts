@@ -54,7 +54,8 @@ export function cutGuide<G extends { path: number[][]; ob: number[][]; ghost?: n
   const at = g.path[g.base - 1], tail = g.path.slice(g.base - 1), cut = shorten(tail, len), more = (p: number[][]) => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
   const kick = !!g.ghost && Math.hypot(g.ghost[0] - at[0], g.ghost[1] - at[1]) > 1e-6, run = more(tail);
   if (kick && run > len) return { ...g, path: [...g.path.slice(0, g.base), ...cut.slice(1)], ghost: undefined, first: -1, ob: [], stub: [] };
-  return { ...g, path: [...g.path.slice(0, g.base), ...cut.slice(1)], ob: shorten(g.ob, kick ? len - run : len), stub: g.stub.length ? shorten(g.stub, len) : g.stub };
+  const left = kick ? len - run : len; // a near kick: what its line to the ball leaves
+  return { ...g, path: [...g.path.slice(0, g.base), ...cut.slice(1)], ob: shorten(g.ob, left), stub: g.stub.length ? shorten(g.stub, left) : g.stub };
 }
 // The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.
 export const bankOf = (sh?: Sheet): 0 | 1 => (sh?.bent?.rule === 'bank8' ? 1 : 0);

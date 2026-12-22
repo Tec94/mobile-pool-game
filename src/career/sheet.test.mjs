@@ -225,6 +225,15 @@ test('limit.guide: a guide is cut to the length past the first contact, however 
   assert.deepStrictEqual([same.ob, same.path], [short.ob, short.path], 'a guide inside the length (Aim 1: 10 cm) is drawn as it was');
 });
 
+test('limit.guide: the stub of a 30 degree cut, and a near kick\'s lines past its ball, stay inside the length', () => {
+  const g = aimGuide([mk(0.5, P.W / 2), mk(1, P.W / 2 + 0.035)], sh(0), 10);
+  assert.ok(len(g.stub) > 0.11 && Math.abs(len(cutGuide(g, 0.1).stub) - 0.1) < 1e-9, `a cut past 30 degrees: its ${len(g.stub).toFixed(3)} m stub is cut to 10 cm`);
+  const k = aimGuide([mk(0.4, 0.4), mk(0.99, 0.07)], sh(Math.atan2(-0.3725, 0.5)), 10), c = cutGuide(k, 0.1), run = len(k.path.slice(k.base - 1)); // the ghost ball is 5 cm past the cushion
+  assert.ok(k.first === 1 && run > 0.04 && run < 0.06 && len(k.ob) > 0.1 && len(k.stub) > 0.06, `uncut, the kick meets the ball ${run.toFixed(3)} m past the cushion, with a line and a ${len(k.stub).toFixed(3)} m stub`);
+  assert.ok(c.ghost && Math.abs(run + len(c.ob) - 0.1) < 1e-9, `the object ball's line gets what is left (${len(c.ob).toFixed(3)} m)`);
+  assert.ok(Math.abs(run + len(c.stub) - 0.1) < 1e-9, `and so does the stub (${len(c.stub).toFixed(3)} m)`);
+});
+
 test('limit.guide: the Vernier\'s kick line, which runs off two cushions to the ball, stops 10 cm past the first cushion, and shows no ghost ball', () => {
   const v = aimGuide([mk(0.4, 0.4), mk(1.4, 0.4)], sh(Math.atan2(-0.3725, 0.5)), 7, 3200, CUE, false, 1, 'vernier'), c = cutGuide(v, 0.1);
   assert.ok(v.first === 1 && len(v.path.slice(v.base - 1)) > 0.5, 'uncut, the Vernier reaches the ball past the cushion');
