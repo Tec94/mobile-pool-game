@@ -28,6 +28,7 @@ import * as sound from './src/sound/play';
 import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
+import { newsAtBoot } from './src/ui/NewsCard';
 import type { Tab } from './src/ui/TabNav';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
@@ -81,6 +82,7 @@ const lootKit = (__DEV__ || process.env.EXPO_PUBLIC_QA === '1') && Platform.OS =
 // The screen on show and the settings. A match reads its setup when it starts.
 function Root({ full }: { full: boolean }) {
   if (lootKit) { const { Gallery } = require('./src/ui/loot/Gallery') as typeof import('./src/ui/loot/Gallery'); return <Gallery />; } // the same on every render, so the hooks below keep their order
+  useState(newsAtBoot); // What's New: decided before any play (NewsCard.tsx)
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
   // A fresh player (progress.ts firstRun: no XP and no Career try yet) who opens /play/ without ?checkout starts in that
