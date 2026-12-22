@@ -14,7 +14,7 @@
 // loanAt). Wall of Cues' next set shot on another cue goes on in a screen mounted again (c.recue), with the try carried
 // over (Carry: its seed, the run and the line said), as is Again's first shot. Nothing of a loan is saved.
 import { useEffect, useRef, useState } from 'react';
-import { bank, bonus, burnt, end, fewer, golden, greys, lay, layoutAt, loanAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, struck, worth } from '../career/run';
+import { bank, bonus, breaks, burnt, end, fewer, golden, greys, lay, layoutAt, loanAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, struck, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -128,6 +128,8 @@ export function useCareerRun(c: CareerMatch | undefined) {
     blind: () => !!cur.current.back,
     // A strike: the try's seed, its shots with this one, and the score and lives before it are saved.
     strike: () => { setRolling(true); keep(cur.current, cur.current.shots + 1); },
+    // The shot up breaks a tight rack: its table is in the rules' play, so the table screen asks here for the break speed.
+    brk: () => breaks(play, cur.current),
     done: () => !!cur.current.done,
     // The HUD's Result key, at the target: the try ends there as a pass.
     end: rolling || now.done || now.score < play.targets[0] ? undefined : () => { const r = end(play, cur.current); if (r !== cur.current) { show(r); finish(r); } },
