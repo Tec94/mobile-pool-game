@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { canSitOut, careerEnd, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { canSitOut, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -390,23 +390,12 @@ test('every stage passed: the Play hero shows the Career finished', () => {
   assert.deepStrictEqual(heroOf(full(CAREER.chapters.length), true, stage), { kind: 'done' });
 });
 
-// The Career ships with chapters 1 to 3 (#417): it ends at the first chapter with a stage not built.
-test('the Career ends at the first chapter not built', () => {
-  assert.strictEqual(careerEnd(id => (place(id).c === 1 ? undefined : {})), 1, 'chapter 2 short of a stage: the Career is chapter 1');
-  assert.strictEqual(careerEnd(() => ({})), CAREER.chapters.length, 'every stage built: all six');
-  assert.strictEqual(careerEnd(stage), 3, 'this build: chapters 1 to 3 (chapter 4 has some stages, not all)');
-});
-
-test('chapter 3 cleared: the Play hero shows the Career finished, never chapter 4\'s star gate', () => {
-  assert.deepStrictEqual([heroOf(full(3), true, stage), heroOf(full(3), false, stage)], [{ kind: 'done' }, { kind: 'done' }], 'every star of chapters 1 to 3, paid or free');
+// A save from 1.4.0, which ended at chapter 3: it goes on into chapter 4 with nothing given again.
+test('chapter 3 cleared in 1.4.0: the Play hero goes on to chapter 4, by its star gate and the unlock', () => {
+  assert.deepStrictEqual(heroOf(full(3), true, stage), { kind: 'stage', c: 3, n: 0, id: 'hall-1', live: false, fails: 0, sit: false }, 'every star: chapter 4 is open');
+  assert.deepStrictEqual(heroOf(full(3), false, stage), { kind: 'gate', c: 3, have: 90, need: CAREER.chapters[3].gate, paid: true }, 'no unlock: the paid gate');
   const pass = { ...NONE, stars: Object.fromEntries([0, 1, 2].flatMap(c => Array.from({ length: 10 }, (_, n) => [idOf(c, n), 1]))) };
-  assert.deepStrictEqual(heroOf(pass, true, stage), { kind: 'done' }, 'one star each, under chapter 4\'s gate: finished, no star gate');
-});
-
-test('a match in play past the Career\'s end (the dev list) is set aside: the Play hero keeps the next stage built', () => {
-  const at = { ...NONE, stars: { 'garage-1': 1 } }, hall = { ...at, live: { id: 'hall-3', score: [0, 0], table: {} } };
-  assert.deepStrictEqual(heroOf(hall, true, stage), heroOf(at, true, stage), 'chapter 4\'s match in play: chapter 1\'s stage 2, no Resume');
-  assert.deepStrictEqual(heroOf({ ...full(3), live: hall.live }, true, stage), { kind: 'done' }, 'chapters 1 to 3 cleared: finished, never a gate');
+  assert.deepStrictEqual(heroOf(pass, true, stage), { kind: 'gate', c: 3, have: 30, need: CAREER.chapters[3].gate, paid: false }, 'one star each: the star gate');
 });
 
 // Chapters 4 to 6 (#331): the gates, the rewards, the end of the Career and its totals, played through tried().
@@ -433,7 +422,7 @@ test('Dez, Mara and Vesper: each first clear gives its Tour Case and the chapter
 test('the whole Career can be finished in order, then every stage replayed for career.replayPay (#331)', () => {
   let k = NONE, n = 0;
   for (let at = next(k); at; at = next(k), n++) {
-    const id = idOf(at.c, at.n), h = heroOf(k, true, () => undefined);
+    const id = idOf(at.c, at.n), h = heroOf(k, true, stage);
     assert.ok(h.kind === 'stage' && h.id === id, `${id}: the Play hero shows the next stage`);
     k = tried(k, id, 7, PAY).career;
   }

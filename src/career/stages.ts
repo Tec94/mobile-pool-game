@@ -2,7 +2,7 @@
 // and first clear are the generated CAREER's, by its id (progress.ts place); stages.test.mjs holds the two together.
 import type { StyleId } from '../ai/styles.ts';
 import { CAREER, type StageType } from '../progress/economy.ts';
-import { careerEnd, NINE_MARGIN, place } from './progress.ts';
+import { NINE_MARGIN, place } from './progress.ts';
 import type { Boss } from './boss.ts';
 import type { MoodDef } from './mood.ts';
 import type { RunPlay } from './run.ts';
@@ -269,7 +269,5 @@ export function stage(id: string) {
   return def && at ? { ...def, ...at, ...CAREER.chapters[at.c].stages[at.n] } : undefined;
 }
 export type Stage = NonNullable<ReturnType<typeof stage>>;
-// The chapters the player can reach (#417): the Career ends at the first chapter not built; its stages are the dev list's.
-export const END = careerEnd(stage);
-// The Play hero's eyebrow: chapter c of the chapters built, never of every chapter the economy plans (#422).
-export const chapterOf = (c: number) => `Career · ${c + 1} of ${END}`;
+// The Play hero's eyebrow.
+export const chapterOf = (c: number) => `Career · ${c + 1} of ${CAREER.chapters.length}`;

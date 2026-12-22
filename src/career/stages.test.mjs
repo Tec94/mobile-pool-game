@@ -331,9 +331,8 @@ test('Nerves and Hot Hand: Rhea rattles for the shots her line names, Viv sharpe
   assert.ok(calm(v).off === 0 && mood(v, calm(v), potted).off > 0, 'cold at her rating; a pot, over it');
 });
 
-test('the Play hero counts chapters of the Career built, not of every chapter planned (#422)', () => {
-  assert.strictEqual(chapterOf(0), 'Career · 1 of 3', 'this build: chapters 1 to 3 (progress.test.mjs careerEnd)');
-  assert.strictEqual(chapterOf(2), 'Career · 3 of 3');
+test('the Play hero counts the six chapters of the Career', () => {
+  assert.deepStrictEqual([chapterOf(0), chapterOf(5)], ['Career · 1 of 6', 'Career · 6 of 6']);
 });
 
 // Chapters 4 to 6 (#331).
