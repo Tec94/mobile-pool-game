@@ -139,8 +139,8 @@ function Root({ full }: { full: boolean }) {
     wallUp('tap');
   };
   const tab = useRef<Tab>('home'); if (screen === 'home' || screen === 'cues' || screen === 'shop') tab.current = screen; // the tab last on show: Settings, which every tab opens, goes back to it
-  // The paywall asked for by name (Home's week pass line, for the upgrade) leads back to where it was asked.
-  const go = (to: Screen | typeof PLAY[number]) => { if (to === 'paywall') { gate.current = { back: screen as Screen, then: () => {} }; gated.what = undefined; } open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to)); };
+  // The paywall asked for by name (Home's Unlock key, and its week pass line, for the upgrade): the screen a locked tile opens, and it leads back to where it was asked.
+  const go = (to: Screen | typeof PLAY[number]) => { if (to === 'paywall') { gate.current = { back: screen as Screen, then: () => {} }; gated.what = undefined; return wallUp('tap'); } open(to === 'ai' ? { tier: set.tier, game: set.aiGame } : to, () => show(to)); };
   const leave = (bought: boolean) => { show(gate.current.back); if (bought) gate.current.then(); };
   // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
   const more = !full ? () => { wall.shown(); gate.current = { back: 'home', then: () => {} }; wallUp('won'); } : undefined;
