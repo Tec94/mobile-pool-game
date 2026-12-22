@@ -28,6 +28,7 @@ import { Scroll, Shell, useFrame } from '../shell';
 import { Cover } from '../TabNav';
 import { room } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
+import { tap } from '../../sound/play';
 import { FRAME, FRAME_PAD, NAME_W, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
 import { PlayHero } from './PlayHero';
 
@@ -64,9 +65,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
         {!!lines && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{lines === 2 && !days ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
-      <Slab paint={KEY} lip={3} radius={3} onPress={() => go('setup')} accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={{ top: 4, bottom: 8, left: 8, right: 8 }} style={styles.change} face={styles.changeFace}>
-        <Txt maxFontSizeMultiplier={1} style={styles.tagText}>Change</Txt>
-      </Slab>
+      {/* 44 pt high with its padding, not a hitSlop, which the web does not take: a miss here starts a match */}
+      <Pressable onPress={() => { tap(); go('setup'); }} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={styles.change}>{({ pressed }) => <SmallKey title="Change" height={34} down={pressed} />}</Pressable>
       {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, pressed && { opacity: 0.5 }]}>
         <Txt numberOfLines={1} style={styles.tagText}>{`Week pass · ${days} ›`}</Txt>
       </Pressable>}
@@ -111,12 +111,10 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // The paid modes keep these places once bought: only the frame, its title and the dimming go.
   const group = (
     <View style={[{ height: groupH, gap: TILE_GAP }, !full && styles.frame]}>
-      {!full && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel="Unlock the full game" hitSlop={{ top: FRAME_PAD, bottom: 3, left: FRAME_PAD, right: FRAME_PAD }} style={[styles.groupHead, { height: headH }]}>{({ pressed }) => <>{/* the whole title row presses the key, as the key alone is a small target */}
+      {!full && <Pressable onPress={() => { tap(); go('paywall'); }} accessibilityRole="button" accessibilityLabel="Unlock the full game" style={[styles.groupHead, { height: headH + FRAME_PAD + 3 }]}>{({ pressed }) => <>{/* the whole title row presses the key, as the key alone is a small target */}
         <Glyph id="lock" size={13} color={C.chalk} />
         <Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.groupTitle, flat && { fontSize: 13 }]}>Full game</Txt>
-        <Slab paint={KEY} lip={3} radius={3} down={pressed} style={{ height: headH }} face={styles.changeFace}>
-          <Txt maxFontSizeMultiplier={1} style={styles.tagText}>Unlock</Txt>
-        </Slab>
+        <SmallKey title="Unlock" height={headH} down={pressed} />
       </>}</Pressable>}
       {land ? <>
         <View style={styles.tiles}><View style={{ flex: 1.6 }}>{online}</View><View style={{ flex: 1 }}>{passPlay}</View></View>
@@ -160,6 +158,10 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
 
 const TITLE = 6.223; // "Quick match" in BricolageGrotesque-ExtraBold, per pt of type (measured as hero.ts's word)
 const KEY: Paint = ['#2F4F48', '#0C1613']; // a key on a dark slab: lighter than its face, so it reads as its own button
+// A key drawn inside a larger pressable, which presses it.
+const SmallKey = ({ title, height, down }: { title: string; height: number; down: boolean }) => (
+  <Slab paint={KEY} lip={3} radius={3} down={down} style={{ height }} face={styles.changeFace}><Txt maxFontSizeMultiplier={1} style={styles.tagText}>{title}</Txt></Slab>
+);
 const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 8 },
   quick: { paddingHorizontal: 12, paddingVertical: 10, gap: 3 },
@@ -168,7 +170,7 @@ const styles = StyleSheet.create({
   facts: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk, opacity: 0.75 },
   quickTable: { position: 'absolute', top: 10, right: 10 },
   // over Quick match's corner, not in it: a key in a key is no key to a screen reader
-  change: { position: 'absolute', right: 10, bottom: 11, height: 34 },
+  change: { position: 'absolute', right: 2, bottom: 5, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 8 },
   changeFace: { paddingHorizontal: 12, justifyContent: 'center' },
   tag: { backgroundColor: '#EEF2EA1A', borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6, flexShrink: 1 },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk },
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
   learnTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
   learnTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
   frame: { padding: FRAME_PAD, borderRadius: 6, borderWidth: 1.5, borderColor: '#EEF2EA40' },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 3 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, margin: -FRAME_PAD, marginBottom: -3, padding: FRAME_PAD, paddingLeft: FRAME_PAD + 3, paddingBottom: 3 }, // over the frame's padding, so its touch is taller than its key
   groupTitle: { flex: 1, fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk },
   tiles: { flex: 1, flexDirection: 'row', gap: TILE_GAP },
   vs: { flexDirection: 'row', alignItems: 'center', gap: 5 },
