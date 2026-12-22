@@ -1,12 +1,11 @@
-// What's New (src/account/news.ts): a card over Home at a release's first launch. Its news, then Play (closes it), and two
-// quiet links everyone sees: Send feedback (the feedback card) and Rate Runout (the store's write-review page, review.ts
-// rate; the apps only). No stars of our own, no "enjoying it?" and no reward: the store sheet keeps to a won match.
+// What's New (src/account/news.ts): a card over Home at a release's first launch. Its news, then Play (closes it), and a
+// quiet link everyone sees: Send feedback (the feedback card). It never asks for a rating: that is the store's own sheet,
+// after a won match (review.ts), which no key may call.
 // Comes in with POP, leaves at once (motion rules); Android's back closes it.
 import { useEffect } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { launch, NEWS, type NewsMark, readSeen } from '../account/news';
-import { STORE } from '../account/review';
 import { CLIP } from '../clip';
 import { firstRun } from '../progress';
 import { C, CREAM, DARK, FONT } from '../theme';
@@ -20,14 +19,13 @@ import { Txt } from './slab';
 const Art = ({ mark }: { mark: NewsMark }) => mark === 'career' ? <VenueMark i={0} size={28} color={C.gold} />
   : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="hard" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
 
-// done = close it; feedback = close it and open the feedback card; rate = the store's write-review page.
-export function NewsCard({ done, feedback, rate }: { done: () => void; feedback: () => void; rate: () => void }) {
+// done = close it; feedback = close it and open the feedback card.
+export function NewsCard({ done, feedback }: { done: () => void; feedback: () => void }) {
   const calm = useReducedMotion(), { land } = useFrame(), items = NEWS.items;
   useEffect(() => { // a tick late: after the tabs' cover handler (TabNav.tsx), which eats back, so this one runs first
     let b: { remove: () => void } | undefined; const t = setTimeout(() => { b = BackHandler.addEventListener('hardwareBackPress', () => { done(); return true; }); });
     return () => { clearTimeout(t); b?.remove(); };
   }, []);
-  const store = !CLIP && !!STORE[Platform.OS];
   const link = (label: string, onPress: () => void) => <Txt accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={styles.link}>{label} ›</Txt>;
   // landscape: two columns of two; portrait: one column
   const rows = items.map(it => <View key={it.title} accessible accessibilityLabel={`${it.title}: ${it.line}`} style={[styles.row, { width: land ? '48.5%' : '100%' }]}>
@@ -42,7 +40,7 @@ export function NewsCard({ done, feedback, rate }: { done: () => void; feedback:
         <View style={styles.grid}>{rows}</View>
         <View style={[styles.foot, land && styles.flip]}>{/* landscape: Play at the far right, as the results and feedback cards lay it */}
           <View style={land && { minWidth: 120 }}><Act paint={CREAM} label="Play" onPress={done} /></View>
-          <View style={styles.links}>{link('Send feedback', feedback)}{store && link('Rate Runout', rate)}</View>
+          <View style={styles.links}>{link('Send feedback', feedback)}</View>
         </View>
       </Animated.View>
     </View>
