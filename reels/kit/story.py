@@ -369,7 +369,7 @@ class Story:
         c = self.cl; self.plate(f); o, b = self._held[1]; k = (f - c['f']) / FPS; a = clamp01(k / 0.25)
         o = o.copy(); o[..., 3] *= 1 - a; boxes = list(b) if a < 1 else []
         im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
-        self.card(ImageDraw.Draw(im), c['text'], spring(k, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])
+        if a >= 1: self.card(ImageDraw.Draw(im), c['text'], spring(k - 0.25, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])   # once the old text is gone
         return np.asarray(im, np.float32), boxes
 
     def chalk(self, out, f):
