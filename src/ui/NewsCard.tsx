@@ -18,7 +18,7 @@ import { Txt } from './slab';
 
 // In a 40 pt well; the case is long and flat, so it is drawn wider.
 const Art = ({ mark }: { mark: NewsMark }) => mark === 'career' ? <VenueMark i={0} size={28} color={C.gold} />
-  : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="hard" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
+  : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="tour" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
 
 // done = close it; feedback = close it and open the feedback card; rate = the store's write-review page.
 export function NewsCard({ done, feedback, rate }: { done: () => void; feedback: () => void; rate: () => void }) {
