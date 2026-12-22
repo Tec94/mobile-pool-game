@@ -76,21 +76,22 @@ If fewer than 3 reels have passed by 2026-12-26 12:00Z, tell the analysis thread
 
 ## Quiz timing and ball size (added 2026-12-22, for hand-built and automatic quizzes)
 
-Measured on the posted files. Strike = the first stroke; stats from the 2026-12-22 08:14Z export at 40 to 80 h.
+Measured on the posted files. Answer strike = the stroke that shows the answer; stats from the 2026-12-22 08:14Z export at 40 to 80 h.
 
-| Reel | First strike | Full table until the strike | Skip | Views |
+| Reel | Answer strike | Full table until the strike | Skip | Views |
 |---|---|---|---|---|
 | CALL IT #1 re-edit | 11.3 s | Yes | 22.9% | 20.7k |
 | v3-call-it-2 | 8.3 s | Yes | 25.4% | 8.2k |
-| v3-call-it-4 | about 6 s | Yes | 26.7% | 2.6k |
-| v3-call-it-3 | about 5.5 s | Yes | 30.2% | 2.3k |
-| sys-call-it-20 (this kit) | about 5 s | No, zooms at 2.5 s | 27.8% | 1.7k |
-| v4-call-it-8 (slab opening) | about 4.5 s | No, table under a slab | 41.4% | 1.9k |
+| t2-ci23-q (trial reel; plays the trap first, at 3.1 s) | about 8.8 s | No, table under a slab from 3 s | 20.8% | 3.4k |
+| v3-call-it-4 | 6.6 s | Yes | 26.7% | 2.6k |
+| v3-call-it-3 | 6.0 s | Yes | 30.2% | 2.3k |
+| sys-call-it-20 (this kit) | 4.7 s | No, zooms at 2.5 s | 27.8% | 1.7k |
+| v4-call-it-8 (slab opening) | 5.0 s | No, table under a slab | 41.4% | 1.9k |
 
-The winner does not rush. It names every option, then counts down. The 5.0 s limit came from the kit, not from the winner, so our quizzes copied its look and not its pace. Six reels with different puzzles: a strong hint, not proof.
+The winner does not rush. It names every option, then counts down. The 5.0 s limit came from the kit, not from the winner, so our quizzes copied its look and not its pace. Every reel at 26% skip or less shows the answer after 8 s. An early stroke can work when it is the wrong shot (t2-ci23), but not when it gives the answer. Seven reels with different puzzles: a strong hint, not proof.
 
 **Rulings**
-1. **Strike at 8.5 to 11.5 s.** This replaces the kit's `answer strike <= 5.0 s`, `answer pot <= 6.5 s` and `<= 5.0 s per take window` for quizzes. Length 20 to 26 s. Something still changes every second: the aim, a lit letter, a word or a number.
+1. **Answer strike at 8.5 to 11.5 s.** This replaces the kit's `answer strike <= 5.0 s`, `answer pot <= 6.5 s` and `<= 5.0 s per take window` for quizzes. Length 20 to 26 s. Something still changes every second: the aim, a lit letter, a word or a number.
 2. **Full app framing at frame 0, small balls accepted.** Hold the full table until the strike, no zoom. To make the ball easy to find, ring it at 2 s and say its number. No large-ball crop.
 3. How-tos and trick shots keep their early strike.
 
