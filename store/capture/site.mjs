@@ -14,9 +14,10 @@ const cues = async p => {
   await p.locator('[aria-label^="Banker,"]').first().evaluate(e => { let s = e; while (s.scrollHeight <= s.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(s).overflowY)) s = s.parentElement; s.scrollTop += e.getBoundingClientRect().top - s.getBoundingClientRect().top - 16; });
 };
 // Each: the file, the screen (points) and the part of it to keep. A short phone for the tall Career and Shop: a taller one leaves their cards half empty.
+// Career is cut after the list of venues: it also holds the locked ones that are not out yet.
 const SHOTS = [
-  ['career-wide', career, [852, 393], { x: 0, y: 44, width: 852, height: 340 }],
-  ['career-tall', career, [390, 650], { x: 0, y: 42, width: 390, height: 600 }],
+  ['career-wide', career, [852, 393], { x: 152, y: 44, width: 692, height: 340 }],
+  ['career-tall', career, [390, 650], { x: 0, y: 104, width: 390, height: 538 }],
   ['cues-wide', cues, [852, 393], { x: 74, y: 44, width: 778, height: 340 }],
   ['cues-tall', cues, [390, 844], { x: 0, y: 68, width: 390, height: 710 }],
   ['shop-wide', shop, [852, 393], { x: 74, y: 44, width: 778, height: 340 }],
