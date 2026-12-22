@@ -16,7 +16,7 @@ await p.route('**/api/**', (r, q) => {
   return r.fulfill({ json: { ok: true } });
 });
 await p.getByText('Online', { exact: true }).first().click();
-await p.getByText('Boards', { exact: true }).first().click({ timeout: 20000 });
+await p.getByText('Leaderboards', { exact: true }).first().click({ timeout: 20000 });
 await p.getByText('Ranked 8', { exact: true }).first().click({ timeout: 20000 });
 await p.getByText('Vesna').waitFor({ timeout: 20000 }); await p.waitForTimeout(800);
 await p.screenshot({ path: 'raw/69/online.png' });
