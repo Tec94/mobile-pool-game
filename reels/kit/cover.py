@@ -12,8 +12,9 @@ from .tokens import H, SERIES, hexrgb, CUE, INK, CHALK, GROUND
 CY0, CW, CH = 240, 1080, 1440
 
 
-def band(series, ep, badge=None):
-    """RGBA band (984 x 255) and its fill colour; badge: text on a cue disc in place of the series ball"""
+def band(series, ep, badge=None, tag=None):
+    """RGBA band (984 x 255) and its fill colour; badge: text on a cue disc in place of the series ball; tag: text in place
+    of the series name and #N"""
     n, name, fill, style = SERIES[series]; fill = hexrgb(fill); txt = ink_on(fill)
     w, h = 984, 250; big = Image.new('RGBA', (w * SS, (h + 5) * SS), (0, 0, 0, 0)); d = ImageDraw.Draw(big)
     d.rounded_rectangle([0, 4.5 * SS, w * SS - 1, (h + 4.5) * SS - 1], 18 * SS, fill=lip_of(fill) + (255,))
@@ -34,10 +35,12 @@ def band(series, ep, badge=None):
         fn = font('display', 75); bl = line_box_baseline((h - 75 * 0.98) / 2, 75 * 0.98, fn)
         spaced(dr, (x0, bl), 'RUNOUT', fn, -0.75); pw = spaced_len('Play free', fn, -0.75); spaced(dr, (w - 36 - pw, bl), 'Play free', fn, -0.75)
     else:
-        fe = font('display', 150); epw = spaced_len(f'#{ep}', fe, -0.03 * 150); x_ep = w - 36 - epw
-        spaced(dr, (x_ep, line_box_baseline((h - 150) / 2, 150, fe)), f'#{ep}', fe, -0.03 * 150)
+        if tag: x_ep = w - 6
+        else:
+            fe = font('display', 150); epw = spaced_len(f'#{ep}', fe, -0.03 * 150); x_ep = w - 36 - epw
+            spaced(dr, (x_ep, line_box_baseline((h - 150) / 2, 150, fe)), f'#{ep}', fe, -0.03 * 150)
         fn = font('display', 75); maxw = x_ep - 30 - x0; lines = ['']
-        for wd in name.upper().split():
+        for wd in (tag or name).upper().split():
             t = (lines[-1] + ' ' + wd).strip()
             if spaced_len(t, fn, -0.75) <= maxw or not lines[-1]: lines[-1] = t
             else: lines.append(wd)
@@ -56,7 +59,7 @@ def render(reel, od):
     g = np.clip((np.arange(H) - 1540) / 40.0, 0, 1)[:, None, None]; full = full * (1 - g) + np.array(GROUND, np.float32) * g
     bg = full[CY0:CY0 + CH].copy(); Image.fromarray(bg.clip(0, 255).astype(np.uint8)).save(os.path.join(od, 'cover-bg.png'))
     s0 = (reel.S.get('slab') or [{}])[0].get('face', {})
-    b, fill = band(reel.S.get('series', 'runout'), reel.S.get('episode', 0), c.get('badge', s0.get('badge'))); al = b[..., 3:] / 255
+    b, fill = band(reel.S.get('series', 'runout'), reel.S.get('episode', 0), c.get('badge', s0.get('badge')), (reel.S.get('params') or {}).get('tag')); al = b[..., 3:] / 255
     reg = bg[50:50 + b.shape[0], 48:48 + b.shape[1]]; reg += (b[..., :3] - reg) * al
     hk = c['hook']; fh = font('hand', 108); tw = fh.getlength(hk)
     if tw > 900: raise ValueError(f'cover hook {hk!r} is {tw:.0f} px (max 900)')

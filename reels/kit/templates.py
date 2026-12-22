@@ -114,7 +114,7 @@ def tip(p, stem):
             {'at': f'B.{m["event"]}', 'in': 'flip', 'face': {'kind': 'trap', 'h': m['h']}},
             {'at': f'b{p["reset_beat"]:g}', 'in': 'flip', 'face': {'kind': 'series', 'h': x['face'], **tg}},
             {'at': f'A.pocket:{x["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': x['h'], 'sub': x.get('sub', ''), 'reserve_sub': bool(p['count'])}}]
-    if p['count']: slab.append({'at': f'A.pocket:{x["ball"]}+48f', 'in': 'swap', 'face': {'kind': 'answer', 'h': x['h'], 'sub': p['count'], 'sub_style': 'count'}})
+    if p['count']: slab.append({'at': f'A.pocket:{x["ball"]}+48f', 'in': 'swap', 'face': {'kind': 'answer', 'h': x['h'], 'sub': p['count'], 'sub_style': 'count_ink'}})
     return dict(series=p['series'], episode=p['episode'], takes={m['take']: f'takes/{m["take"]}', x['take']: f'takes/{x["take"]}'},
                 music=p['music'], hook={'lines': p['hook'], 'at': list(HOOK_AT), 'open': 'wide'}, shots=shots, slab=slab, marks=list(p['aids']),
                 caps=[], vo=p['vo'], sfx=[], end={'lines': p['end_lines']},
