@@ -88,9 +88,9 @@ export function BossCard({ foe, boss, line, rating, tag, short }: { foe: Foe; bo
         <View style={styles.key} accessible accessibilityLabel={`Power: ${trick}`}><View style={styles.token}><Txt numberOfLines={1} style={styles.tokenText}>{trick}</Txt></View></View>
         <Txt numberOfLines={2} style={[styles.tell, { flex: 1 }]}>{boss.power}</Txt>
       </View>}
-      <View style={styles.who}>
+      <View style={[styles.who, short && styles.over]}>{/* short: the label over the line, so the line has the row's width and is not cut */}
         <Txt style={[styles.label, styles.key]}>{rule}</Txt>
-        <Txt numberOfLines={3} style={[styles.tell, { flex: 1 }]}>{line}</Txt>
+        <Txt numberOfLines={3} style={[styles.tell, !short && { flex: 1 }]}>{line}</Txt>
       </View>
     </View>
   );
@@ -180,6 +180,7 @@ export const styles = StyleSheet.create({
   pips: { flexDirection: 'row', gap: 2 },
   pip: { width: 6, height: 11, borderRadius: 1, backgroundColor: C.chalk },
   tell: { fontFamily: FONT.semi, fontSize: 12.5, lineHeight: 16, color: C.chalk, opacity: 0.85 },
+  over: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
   key: { width: 72 }, // the boss card's row labels and power token, in a column
   token: { alignSelf: 'flex-start', paddingHorizontal: 6, height: 20, borderRadius: 3, backgroundColor: C.chalk, justifyContent: 'center' }, // lit, as the HUD shows it when he lines up a bank
   tokenText: { fontFamily: FONT.bold, fontSize: 11.5, lineHeight: 14, color: C.ink },
