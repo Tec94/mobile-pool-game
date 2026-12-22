@@ -3,7 +3,7 @@
 // The status is also in public/index.html (the chip by the name, the footer) and in public/og.png: change those too. test/roadmap.test.mjs holds the chip to the last step done.
 import { CUE, HOLES, P } from '../../src/physics/engine.ts';
 
-export const STEPS = ['Real physics', '8-ball and 9-ball', 'An AI that banks', 'Scenarios and tournaments', 'Play in the browser', 'Free on iPhone', 'Online play', 'Out on Android', 'iPad'];
+export const STEPS = ['Real physics', '8-ball and 9-ball', 'An AI that banks', 'Scenarios and tournaments', 'Free on iPhone and the web', 'Online play', 'Career mode', 'Out on Android', 'iPad'];
 // What the steps after the one in hand hold, a line each, shown with their rows. No dates: none are set.
 export const PLANS = {
   8: ['The same game on a bigger screen.'],

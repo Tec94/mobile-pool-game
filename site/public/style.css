@@ -130,33 +130,43 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
   .console .cell:has(.spin) { grid-row: span 2; }
 }
 
-/* 02 The app's own screens, each on a slate plate. */
+/* 02 Career, 03 The wins and 05 The cues: the app's own screens, each on a slate plate. */
 .plates { display: flex; flex-direction: column; gap: clamp(22px, 3vw, 36px); }
 .plate { display: block; background: var(--page); padding: 10px; border-radius: 6px; box-shadow: 0 6px 0 var(--cream-lip); }
+.act:not(.cream) .plate { outline: 1px solid var(--hair); outline-offset: -1px; box-shadow: 0 6px 0 var(--dark-lip); } /* on slate and felt; an outline keeps the picture as wide as on cream */
 .plate img { display: block; width: 100%; height: auto; border-radius: 3px; }
 
-/* 03 The modes: an index, one to a line, each with its ball. */
+.plate + .card { width: 100%; margin-top: clamp(22px, 3vw, 36px); } /* the way to play, after the Career and Shop plates */
+.plate + .card .gold { min-height: 56px; } .plate + .card .gold b { font-size: clamp(20px, 5.4vw, 24px); } /* the hero's stays the largest */
+[data-os=android] .plate + .card .stores { display: none; } /* no badge there: no empty row */
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: clamp(20px, 3vw, 36px); }
+
+/* 04 The modes: an index, one to a line, each with its ball. */
 .modes ul { list-style: none; padding: 0; }
 .modes li { display: flex; align-items: center; gap: clamp(16px, 3vw, 28px); padding: clamp(14px, 2.4vw, 22px) 0; border-bottom: 1px solid var(--hair); }
 .modes .ball { width: clamp(40px, 6vw, 56px); }
 .modes li b { font-size: clamp(30px, 7vw, 62px); line-height: .95; }
 
-/* 04 The cues: all 26 on a shelf (two shelves on a phone). The picked one steps up and its place on the shelf turns gold. */
+/* 05 The cues: all the app shows on a shelf (two shelves on a phone). The picked one steps up and its place on the shelf turns gold. */
 .pick { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; } .pick > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 #cue-name { font-size: clamp(36px, 8vw, 88px); color: var(--gold); white-space: nowrap; }
 #cue-trick { display: inline-block; min-height: 26px; }
 .bars { display: grid; grid-template-columns: auto minmax(150px, 280px); gap: 8px 12px; align-items: center; font: 700 14px/1 var(--ui); }
 .bars u { display: block; height: 12px; background: linear-gradient(90deg, var(--gold) calc(var(--n) * 10%), #EEF2EA38 0); -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%); mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%); }
-.rack { display: grid; grid-template-columns: repeat(26, 1fr); row-gap: 30px; margin-top: 34px; touch-action: pan-y; }
+.rack { display: grid; grid-template-columns: repeat(var(--cues), 1fr); row-gap: 30px; margin-top: 34px; touch-action: pan-y; }
 .rack button { min-width: 0; padding: 0; border: 0; border-bottom: 10px solid var(--maple); background: none; color: var(--chalk); }
 .rack button:focus-visible { box-shadow: 0 6px 0 var(--chalk); }
 .rack canvas { width: 145.5%; margin-left: -22.75%; aspect-ratio: 64 / 420; display: block; pointer-events: none; opacity: .5; transition: transform 180ms var(--out), opacity 180ms var(--out); } /* wider than its place on the shelf: some cues have wide ends */
 .rack.keyed canvas { transition: none; } /* a pick by the arrow keys is instant */
 .rack button[aria-pressed=true] { border-bottom-color: var(--gold); }
 .rack button[aria-pressed=true] canvas { opacity: 1; transform: translateY(-24px); }
-@media (max-width: 720px) { .rack { grid-template-columns: repeat(13, 1fr); margin-top: 20px; } }
+@media (max-width: 720px) {
+  .rack { grid-template-columns: repeat(13, 1fr); margin-top: 20px; }
+  .rack:has(> :last-child:nth-child(odd))::after { content: ''; border-bottom: 10px solid var(--maple); } /* an odd number of cues: the second shelf still runs to its end */
+}
+.lede { font: 800 clamp(22px, 3.4vw, 34px)/1.1 var(--display); letter-spacing: -.02em; max-width: 26ch; margin: clamp(44px, 7vw, 88px) 0 clamp(20px, 3vw, 36px); text-wrap: balance; }
 
-/* 05 The roadmap: a nine-ball table, and under it the steps, each with its ball: the done ones fold into one row, the plans show. */
+/* 06 The roadmap: a nine-ball table, and under it the steps, each with its ball: the done ones fold into one row, the plans show. */
 #road { pointer-events: none; }
 .stand { width: 100%; position: relative; container-type: inline-size; }
 .steps { list-style: none; padding: 0; margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); }
@@ -196,11 +206,11 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .road .keys { justify-content: flex-end; margin: 12px 0 0; min-height: 47px; } .road .keys:has(> [hidden]) { min-height: 0; margin: 0; }
 @media (max-width: 360px) { .steps button { gap: 8px; } .steps .ball { width: 30px; } .steps .tray .ball { width: 22px; } .steps .plan { padding-left: 46px; } .steps .also .plan { padding-left: 12px; } }
 
-/* 06 The close: a cream poster, and on it a slate ticket. Buy is second to the free match. */
+/* 07 The close: a cream poster, and on it a slate ticket. Buy is second to the free match. */
 .last .card { width: 100%; background: var(--page); box-shadow: 0 8px 0 var(--cream-lip); }
 .last .buy { --face: var(--cream); --lip: var(--cream-lip); color: var(--ink); min-height: 50px; } .last .buy b { font-size: clamp(18px, 5vw, 22px); }
 
-/* 07 The questions. */
+/* 08 The questions. */
 .faq dl { display: flex; flex-direction: column; gap: 0; max-width: 68ch; }
 .faq dt { font: 800 clamp(22px, 4vw, 30px)/1.1 var(--display); letter-spacing: -.02em; }
 .faq dd { font: 500 17px/1.5 var(--ui); color: #D4DCD6; margin-top: 10px; } .faq dd + dt { margin-top: 32px; }
