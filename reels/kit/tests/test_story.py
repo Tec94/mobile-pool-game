@@ -168,6 +168,12 @@ def test_game_scene_can_keep_the_hud(tmp_path):
     assert st.overlay(f0 + 1)[0][330, 52, 3] > 100              # hud: true keeps it on a game scene (its plate clears every ball)
 
 
+def test_hud_plate_fits_its_counters(tmp_path):
+    st = make(tmp_path, hud=dict(label='Times', steps=[['l0', 3], ['l1', 12]]))
+    ov = st.overlay(next(d['f0'] for d in st.scenes if d['id'] == 's3') + 1)[0]
+    assert ov[330, 52, 3] > 100 and ov[330, 400, 3] == 0              # a short counter gets a plate its size, not a dark slab out to x 620
+
+
 def test_story_mix_has_room_tone_after_the_last_word(tmp_path):
     st = make(tmp_path)
     y, _, _ = st.mix(); tail = y[-int(0.5 * SR):].mean(1)

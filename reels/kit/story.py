@@ -324,8 +324,9 @@ class Story:
         dr = ImageDraw.Draw(im)
         rows = [i for i, (_, st, _, _) in enumerate(self.hud) if st[0][0] <= t]   # the plate grows as rows go live
         if ha > 0 and rows:
-            w = max(font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud)
-            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, max(620, HUD['x'] + w + 28), HUD['y'] + rows[-1] * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
+            fn = font('display', HUD['num'])   # the plate fits its widest label or value, so it does not grow as the counts change
+            w = max([font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud] + [fn.getlength(f'{v:,}' if isinstance(v, int) else str(v)) + 16 for _, st, _, _ in self.hud for _, v in st])
+            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, HUD['x'] + w + 28, HUD['y'] + rows[-1] * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
         for i, (label, steps, col, frz) in enumerate(self.hud):
             live = [(a, v) for a, v in steps if a <= t and (frz is None or a <= frz)]
             if not live or ha == 0: continue
