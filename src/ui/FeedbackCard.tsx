@@ -19,8 +19,8 @@ import { Keys, Txt } from './slab';
 
 type Sent = null | 'paid' | 'note' | 'mood' | 'down' | 'later'; // down = no connection; later = the server refused or timed out (the table not live yet)
 const ios = Platform.OS === 'ios';
-// at = where it was opened (results | settings) and mode = the match it follows ('' from Settings), sent with the note; done = close it.
-export function FeedbackCard({ at, mode = '', done }: { at: 'results' | 'settings'; mode?: string; done: () => void }) {
+// at = where it was opened (results | settings | news) and mode = the match it follows ('' from Settings), sent with the note; done = close it.
+export function FeedbackCard({ at, mode = '', done }: { at: 'results' | 'settings' | 'news'; mode?: string; done: () => void }) {
   const calm = useReducedMotion(), { land } = useFrame(), [mood, setMood] = useState<number | null>(null), [note, setNote] = useState(''), [sent, setSent] = useState<Sent>(null);
   const [typing, setTyping] = useState(false), busy = useRef(false), [wait, setWait] = useState(false), tight = typing && land; // tight: landscape with the keyboard up
   useEffect(() => { // iOS: Will, so the card changes as the keyboard starts to move, not after it lands
@@ -43,7 +43,7 @@ export function FeedbackCard({ at, mode = '', done }: { at: 'results' | 'setting
   };
   const thanks = sent === 'paid' || sent === 'note' || sent === 'mood';
   const keys = (cta: string, onPress: () => void, off: boolean, close: boolean) => <View style={[styles.acts, land && styles.flip]}>
-    <Act paint={CREAM} label={cta} disabled={off} onPress={onPress} />{close && <Act label={at === 'settings' ? 'Close' : 'Not now'} onPress={done} />}
+    <Act paint={CREAM} label={cta} disabled={off} onPress={onPress} />{close && <Act label={at === 'results' ? 'Not now' : 'Close'} onPress={done} />}
   </View>;
   return (
     <KeyboardAvoidingView behavior={ios ? 'padding' : undefined} style={[styles.sheet, tight && { padding: 8 }]} onStartShouldSetResponder={() => true} onResponderRelease={() => Keyboard.dismiss()}>
