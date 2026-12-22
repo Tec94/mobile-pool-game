@@ -160,6 +160,14 @@ def test_hud_hides_on_a_game_scene_until_a_counter_ticks(tmp_path):
     assert probe(st.scenes[1]['f0'] + 2) > 100                  # drawn scenes keep it
 
 
+def test_game_scene_can_keep_the_hud(tmp_path):
+    scenes = [dict(id='s1', at='l0', src='s0.png'), dict(id='s2', at='l1', src='s1.png'),
+              dict(id='s3', at='l2', src='s1.png', game='the 8 drops', hud=True), dict(id='s4', at='l3', src='s0.png')]
+    st = make(tmp_path, scenes=scenes, hud=dict(label='Times', steps=[['l0', 3]]))
+    f0 = next(d['f0'] for d in st.scenes if d['id'] == 's3')
+    assert st.overlay(f0 + 1)[0][330, 52, 3] > 100              # hud: true keeps it on a game scene (its plate clears every ball)
+
+
 def test_story_mix_has_room_tone_after_the_last_word(tmp_path):
     st = make(tmp_path)
     y, _, _ = st.mix(); tail = y[-int(0.5 * SR):].mean(1)
