@@ -165,7 +165,7 @@ export function stageResult(play: MatchPlay, race: number, score: readonly numbe
     const dare = play.star2 === 'bank8' ? !!(r && eight && potKind(r, eight).bank) : play.star2 === 'hook2' ? (t.ledger.hooks?.[1] ?? 0) >= 2 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'plumb' ? !!t.plumb : !!t.boss && dared(play.star2, t.boss);
     return !win ? 0 : 1 | (dare ? 2 : 0) | ((race === 1 ? !t.ledger.fouls : !score[1]) ? 4 : 0);
   }
-  const goal = play.star2 === 'bank' ? (t.ledger.feats?.bank ?? 0) > 0 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'hook' ? (t.ledger.hooks?.[1] ?? 0) >= 1 : play.star2 === 'run5' || play.star2 === 'run6' ? (t.ledger.best ?? 0) >= +play.star2[3] : play.star2 === 'last' && !!eight && eight.pocket === t.memo?.last[0], on = t.ids.filter((id, i) => id !== 0 && t.B[i].on);
+  const goal = play.star2 === 'bank' ? (t.ledger.feats?.bank ?? 0) > 0 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'hook' ? (t.ledger.hooks?.[1] ?? 0) >= 1 : play.star2 === 'run5' ? (t.ledger.best ?? 0) >= 5 : play.star2 === 'run6' ? (t.ledger.best ?? 0) >= 6 : play.star2 === 'last' && !!eight && eight.pocket === t.memo?.last[0], on = t.ids.filter((id, i) => id !== 0 && t.B[i].on);
   return matchStars(race, { won: win, goal, left: theirsLeft(t.rules.solids, on), ahead: score[0] - score[1], ...(play.game === 9 && { potted: t.ledger.theirs ?? 0 }), third: play.star3 === 'nomiss' ? !t.ledger.misses : play.star3 === 'sweep' ? !score[1] : undefined }); // 9-ball has no groups: the opponent's pots
 }
 

@@ -309,7 +309,7 @@ test('all sixty stages are defined at their generated types, and every cue and s
 test('the chapter themes are star 2 of every plain match: a hook, the 8 in your last ball\'s pocket, no foul, a run of five, a run of six', () => {
   for (const [c, star2] of [[1, 'hook'], [2, 'last'], [3, 'clean'], [4, 'run5'], [5, 'run6']]) for (const n of CAREER.chapters[c].stages.keys()) {
     const st = stage(idOf(c, n));
-    if (st?.type === 'match') assert.strictEqual(st.play.star2, star2, `${st.id}: the chapter's theme`);
+    if (st.type === 'match') assert.strictEqual(st.play.star2, star2, `${st.id}: the chapter's theme`);
   }
 });
 

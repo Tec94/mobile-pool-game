@@ -191,7 +191,7 @@ export const STAGES: StageDef[] = [
   { id: 'floor-2', type: 'solo', name: 'Safety Ghost', line: 'Two racks of 7. A miss ends a rack unless the lowest is hidden.', goals: ['8 balls', '11 balls', '14 balls'],
     play: { kind: 'run', table: { rack: 7, racked: true, racks: 2, safety: true }, rule: 'ghost', marks: [], targets: [8, 11, 14] } },
   // Lights Low: the player's guide stops 10 cm past the first ball or cushion, Aim 1's length, whatever the cue or its
-  // trick would draw (sheet.ts limit.guide, guideCut).
+  // trick would draw (sheet.ts limit.guide, guideCap, cutGuide).
   { id: 'floor-3', type: 'match', name: 'Lights Low', line: 'Short guide tonight: it stops 10 cm past the first ball.', goals: FLOOR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Suki', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'run5', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', limit: { guide: 0.1 } } } },
   // Run It Up: fifteen balls laid by the seed (not racked: a break would pay its pots by luck, and the order is planned
