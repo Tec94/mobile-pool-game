@@ -87,7 +87,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { layouts: ['one-1', 'one-2', 'one-3'] }, rule: 'oneshot', marks: [], targets: [2, 3, 3] } },
   // Nerves: hooked at the start of her turn, Rhea's next two shots play under her rating (mood.ts nerves), sized on the AI
   // bench (src/ai/mood.calib.mjs).
-  { id: 'bar-5', type: 'match', name: 'Nerves', line: 'Rhea can\'t stand a hook. Hide the balls and she comes apart.', goals: BAR,
+  { id: 'bar-5', type: 'match', name: 'Nerves', line: 'Rhea can\'t stand a hook. Hide the balls and she cracks.', goals: BAR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Rhea', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook her, then make her pay.' }, star2: 'hook' } },
   // Full Send: five set pots on Kit's spare Ram (sets.ts SET_SHOTS), each made only past full power (its Overdrive), so
   // every shot after the first is played with the guide off, as the Ram's trick owes it.
@@ -122,7 +122,7 @@ export const STAGES: StageDef[] = [
   { id: 'club-4', type: 'arcade', name: 'Six for Six', line: 'One ball in each pocket. A used pocket closes. Twelve shots.', goals: ['Clear in 12 shots', 'Clear with a shot left', 'Clear in 8 shots'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'six', marks: [], targets: [12, 11, 8] } },
   // Hot Hand: each pot in a row plays Viv over her rating (mood.ts hot), a miss cools her; sized on the AI bench (mood.calib.mjs).
-  { id: 'club-5', type: 'match', name: 'Hot Hand', line: 'Viv gets better the longer she stays at the table.', goals: CLUB,
+  { id: 'club-5', type: 'match', name: 'Hot Hand', line: 'The longer Viv shoots, the better she gets.', goals: CLUB,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Viv', mood: { id: 'hot', step: 0.1, top: 0.3 }, tell: 'hot', say: 'Deny her the first easy ball.' }, star2: 'last' } },
   // Round the Block: five set pots on Juno's spare Coil (sets.ts SET_SHOTS), a blocker on the line to the 1, each made
   // only with a curve (rules.ts massed: the cue raised, no cushion first), the Coil's Serpentine curling it.
@@ -160,7 +160,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
   // Nervous Ned: Rhea's nerves in 9-ball (hooked() at the start of his turn: no straight line to the lowest ball), sized on
   // the AI bench (src/ai/mood.calib.mjs).
-  { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Ned hates a hidden ball. One hook and he unravels.', goals: nine('Ned'),
+  { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Ned hates a hidden ball. Hook him and he cracks.', goals: nine('Ned'),
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Ned', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook him, then make him pay.' }, star2: 'clean' } },
   // Two Rails (#331): six set kicks on a Vernier on loan, whose guide follows the cue ball off 2 cushions to the 1: a make
   // is a legal hit off two cushions first (sets.ts setVerdict hit). "Hit four": the 1 need not go in.
