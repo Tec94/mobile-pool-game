@@ -22,7 +22,7 @@ import { Glyph, Trophy } from '../Glyph';
 import { dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, Screen, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot } from '../MiniTable';
-import { NewsCard, takeNews } from '../NewsCard';
+import { NewsCard, newsDue, newsShut } from '../NewsCard';
 import { Scroll, Shell, useFrame } from '../shell';
 import { Cover } from '../TabNav';
 import { room } from '../stage';
@@ -37,8 +37,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const { land, side, pad, width, height, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
   useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback link swaps it for the feedback card.
-  const cover = useContext(Cover), shut = () => cover(null);
-  useEffect(() => { if (takeNews()) cover(<NewsCard done={shut} feedback={() => cover(<FeedbackCard at="news" done={shut} />)} rate={() => { shut(); rate(Platform.OS); }} />); }, []);
+  const cover = useContext(Cover), shut = () => { newsShut(); cover(null); };
+  useEffect(() => { if (newsDue()) cover(<NewsCard done={shut} feedback={() => { newsShut(); cover(<FeedbackCard at="news" done={shut} />); }} rate={() => { shut(); rate(Platform.OS); }} />); }, []);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id)), total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;

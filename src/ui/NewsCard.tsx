@@ -28,9 +28,9 @@ export function NewsCard({ done, feedback, rate }: { done: () => void; feedback:
     return () => { clearTimeout(t); b?.remove(); };
   }, []);
   const store = !CLIP && !!STORE[Platform.OS];
-  const link = (label: string, onPress: () => void) => <Txt accessibilityRole="link" onPress={onPress} style={styles.link}>{label}</Txt>;
+  const link = (label: string, onPress: () => void) => <Txt accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={styles.link}>{label} ›</Txt>;
   // landscape: two columns of two; portrait: one column
-  const rows = items.map(it => <View key={it.title} style={[styles.row, { width: land ? '48.5%' : '100%' }]}>
+  const rows = items.map(it => <View key={it.title} accessible accessibilityLabel={`${it.title}: ${it.line}`} style={[styles.row, { width: land ? '48.5%' : '100%' }]}>
     <View style={styles.well}><Art mark={it.mark} /></View>
     <View style={{ flex: 1 }}><Txt style={styles.name}>{it.title}</Txt><Txt style={styles.line}>{it.line}</Txt></View>
   </View>);
@@ -42,7 +42,7 @@ export function NewsCard({ done, feedback, rate }: { done: () => void; feedback:
         <View style={styles.grid}>{rows}</View>
         <View style={[styles.foot, land && styles.flip]}>{/* landscape: Play at the far right, as the results and feedback cards lay it */}
           <View style={land && { minWidth: 120 }}><Act paint={CREAM} label="Play" onPress={done} /></View>
-          <View style={styles.links}>{link('Send feedback ›', feedback)}{store && link('Rate Runout ›', rate)}</View>
+          <View style={styles.links}>{link('Send feedback', feedback)}{store && link('Rate Runout', rate)}</View>
         </View>
       </Animated.View>
     </View>
@@ -50,7 +50,7 @@ export function NewsCard({ done, feedback, rate }: { done: () => void; feedback:
 }
 
 // At boot (App.tsx), before any play, so a fresh player is still fresh (the web starts them in a match): a release's first
-// launch on this device marks it seen; due = put the card up when Home first shows (takeNews), for an update from before
+// launch on this device marks it seen; due = put the card up when Home shows (newsDue), for an update from before
 // it, saved. Not in the App Clip. Not saved = not shown, so it can't come back.
 let due: boolean | undefined;
 export function newsAtBoot() {
@@ -61,7 +61,8 @@ export function newsAtBoot() {
     due = mark && saveJson('news', { seen: NEWS.release }, false) && show;
   } catch {}
 }
-export const takeNews = () => { const d = !!due; due = false; return d; };
+// Due until the player closes it (newsShut): a cloud pull remounts the menus (App.tsx Root key), and the card comes back.
+export const newsDue = () => !!due, newsShut = () => { due = false; };
 
 const styles = StyleSheet.create({
   sheet: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: 16 },
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
   well: { width: 40, height: 40, borderRadius: 4, backgroundColor: C.chalk + '12', alignItems: 'center', justifyContent: 'center' },
   name: { color: C.chalk, fontFamily: FONT.bold, fontSize: 15, lineHeight: 19 },
   line: { color: C.chalk + 'CC', fontFamily: FONT.semi, fontSize: 13, lineHeight: 17 },
-  foot: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginTop: 4 }, // big text on a 360 pt phone: the links go under Play
   flip: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
   links: { flexDirection: 'row', gap: 16 },
   link: { color: C.gold, fontFamily: FONT.bold, fontSize: 14, lineHeight: 20, paddingVertical: 12, marginVertical: -12 }, // a 44 pt touch, a size under the names

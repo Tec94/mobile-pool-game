@@ -10,7 +10,6 @@ import { CLIP } from '../../clip';
 import { rate, STORE } from '../../account/review';
 import { FeedbackCard } from '../FeedbackCard';
 
-// The store pages, opened on the write-a-review sheet (App Store) or the listing (Play).
 const ABOVE = 680; // pt the nine rows take with their names above them and 12 pt between two rows, at text size 1 (9 x 63, 8 x 12, 10 on top, the links' overhang)
 // Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
 function useAbove() {
@@ -89,7 +88,7 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   // Feedback: the card (FeedbackCard.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
   // rating sheet, which a tap must not call, and no reward: review.ts rate). The apps only, not the App Clip.
   const [fb, setFb] = useState(false), feedback = <Txt accessibilityRole="link" onPress={() => setFb(true)} style={styles.link}>Feedback ›</Txt>;
-  const store = !CLIP && !!STORE[Platform.OS];
+  const store = !CLIP && STORE[Platform.OS];
   const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate ›</Txt>;
   // names above: the last line of text ends the body, its touch reaches into the foot gap
   const links = (...a: ReactNode[]) => <View style={[styles.links, above && { marginBottom: -12 }]}>{a.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</View>;

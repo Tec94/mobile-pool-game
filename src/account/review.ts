@@ -1,8 +1,8 @@
 // The store's rating sheet (expo-store-review): asked at most once a content release (news.ts release: 1.4.1 and 1.4.2
-// ask no more than 1.4.0 did), in the iOS and Android apps, at the end of a won match once 3 matches are finished. The results card is the pause, and no purchase is open there (the
-// paywall is a screen of its own). Kept in review.json, per device and never synced (account.ts FILES).
-// The device modules load only in rated() and rate(), so the tests never load them and the web never runs them. The sheet comes 2 s
-// after the win, so the player sees the result card first.
+// ask no more than 1.4.0 did), in the iOS and Android apps, at the end of a won match once 3 matches are finished. The
+// results card is the pause, and no purchase is open there (the paywall is a screen of its own). Kept in review.json,
+// per device and never synced (account.ts FILES). The device modules load only in rated() and rate(), so the tests
+// never load them and the web never runs them. The sheet comes 2 s after the win, so the player sees the result card first.
 import { release } from './news.ts';
 
 // n = finished matches; asked = the app version it asked in; rated = the release in which the player tapped a Rate link
@@ -45,9 +45,8 @@ export function rated(won: boolean, os: string) {
 export const STORE: Partial<Record<string, string>> = { ios: 'https://apps.apple.com/app/id6833853680?action=write-review', android: 'https://play.google.com/store/apps/details?id=com.tec94.pool' };
 export function rate(os: string) {
   const url = STORE[os]; if (!url) return;
-  try {
+  (require('react-native') as typeof import('react-native')).Linking.openURL(url).then(() => { // marked once the store opened
     const { loadJson, saveJson } = require('../progress/save') as typeof import('../progress/save');
     saveJson('review', { ...readReview(loadJson('review')), rated: release(require('../../app.json').expo.version ?? '') }, false);
-  } catch {}
-  (require('react-native') as typeof import('react-native')).Linking.openURL(url).catch(() => {});
+  }).catch(() => {});
 }

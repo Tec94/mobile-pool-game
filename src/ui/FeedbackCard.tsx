@@ -47,7 +47,7 @@ export function FeedbackCard({ at, mode = '', done }: { at: 'results' | 'setting
   </View>;
   return (
     <KeyboardAvoidingView behavior={ios ? 'padding' : undefined} style={[styles.sheet, tight && { padding: 8 }]} onStartShouldSetResponder={() => true} onResponderRelease={() => Keyboard.dismiss()}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, at !== 'news' && FADE]} />{/* from the news card: its ground is already down */}
       <Animated.View style={[styles.card, tight && styles.row, calm ? FADE : POP]} accessibilityViewIsModal>
         {thanks ? <>
           <Txt accessibilityRole="header" style={styles.title}>Thanks!</Txt>
