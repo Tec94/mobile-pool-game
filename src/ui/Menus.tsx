@@ -6,6 +6,7 @@ import type { Daily } from '../daily/daily';
 import type { Stars } from '../scenarios/scenarios';
 import type { Week } from '../online/protocol';
 import type { Settings } from '../settings/settings';
+import { FeedbackPage } from './FeedbackPage';
 import { Account } from './screens/Account';
 import { Cues } from './screens/Cues';
 import { Career } from './screens/Career';
@@ -22,7 +23,7 @@ import { Setup } from './screens/Setup';
 import { Tournament, type TourProps } from './screens/Tournament';
 import { type Tab, Tabs } from './TabNav';
 
-export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'career' | 'shop'; // setup = quick match, pass = pass and play
+export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'career' | 'shop' | 'feedback' | 'news'; // setup = quick match, pass = pass and play; feedback = the feedback page from Settings, news = the same page from the What's New card
 // match = pass and play, ai = quick match against the AI
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
@@ -44,6 +45,8 @@ export function Menus(p: All) {
   const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
   if (screen === 'tour') return <Tournament {...p} />;
   if (screen === 'settings') return <SettingsPage set={set} change={change} go={go} back={() => go(p.tab)} />;
+  if (screen === 'feedback') return <FeedbackPage at="settings" back={() => go('settings')} />;
+  if (screen === 'news') return <FeedbackPage at="news" back={() => go('home')} />;
   if (screen === 'account') return <Account go={go} />;
   if (screen === 'signin') return <SignIn back={() => go('account')} />;
   if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
