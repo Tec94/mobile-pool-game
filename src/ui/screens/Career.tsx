@@ -134,7 +134,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const sit = !paid && can && !!def && payable(bag) && !first && !live && canSitOut(k, id);
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
   const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
-    : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
+    : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true, small: low || slotW < 230 } // under 230 (667x375) a size down: a two-digit count is cut
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
@@ -215,7 +215,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
       {!tight && <View style={{ flex: 1 }} />}
       <View style={[styles.keys, tight && { marginTop: 'auto' }]}>{/* one row, so the panel is no taller at 852x393 */}
         {sit && <SitKey onPress={sitOut} small={low} />}
-        <View style={{ flex: 1.25 }}><Cta {...cta} small={low} /></View>
+        <View style={{ flex: 1.25 }}><Cta small={low} {...cta} /></View>
       </View>
     </Slab>
   );
