@@ -62,7 +62,7 @@ import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
 import { feel, Slab } from '../ui/slab';
 import { CLIP, fullGame, update } from '../clip';
-import { FeedbackCard, nudgeNow } from '../ui/FeedbackCard';
+import { FeedbackPage, nudgeNow } from '../ui/FeedbackPage';
 import { ended as visited, points, weekKey } from '../online/week';
 import type { Play } from '../online/protocol';
 import { useCueTricks } from './useCueTricks';
@@ -190,7 +190,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
-  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its card open
+  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its page open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
   const rankOn = quick({ ai, unrated, tour, net }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
@@ -345,7 +345,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
-      // quick match only: one line on its results (FeedbackCard.tsx); not where the results already fill a short phone (a drops row under 360 pt)
+      // quick match only: one line on its results (FeedbackPage.tsx); not where the results already fill a short phone (a drops row under 360 pt)
       nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && nudgeNow();
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; delete won.current.theirs; clearTimeout(hold.current.timer); tr.rack(pick); }
@@ -759,7 +759,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           </View>
         </Results>
       )}
-      {fb && <FeedbackCard at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} done={() => { nudge.current = false; setFb(false); }} />}
+      {fb && <FeedbackPage at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} back={sent => { if (sent) nudge.current = false; setFb(false); }} />}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
       {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; const t = sr.again(); if (t) relay(t); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the

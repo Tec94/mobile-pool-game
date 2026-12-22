@@ -1,12 +1,11 @@
-// What's New (src/account/news.ts): a card over Home at a release's first launch. Its news, then Play (closes it), and two
-// quiet links everyone sees: Send feedback (the feedback card) and Rate Runout (the store's write-review page, review.ts
-// rate; the apps only). No stars of our own, no "enjoying it?" and no reward: the store sheet keeps to a won match.
+// What's New (src/account/news.ts): a card over Home at a release's first launch. Its news, then two keys: Play (closes it)
+// and Send feedback (the feedback page, whose back key comes back here). It never asks for a rating: that is the store's own
+// sheet, after a won match (review.ts), which no key may call.
 // Comes in with POP, leaves at once (motion rules); Android's back closes it.
-import { useEffect } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { launch, NEWS, type NewsMark, readSeen } from '../account/news';
-import { STORE } from '../account/review';
 import { CLIP } from '../clip';
 import { firstRun } from '../progress';
 import { C, CREAM, DARK, FONT } from '../theme';
@@ -20,15 +19,15 @@ import { Txt } from './slab';
 const Art = ({ mark }: { mark: NewsMark }) => mark === 'career' ? <VenueMark i={0} size={28} color={C.gold} />
   : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="tour" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
 
-// done = close it; feedback = close it and open the feedback card; rate = the store's write-review page.
-export function NewsCard({ done, feedback, rate }: { done: () => void; feedback: () => void; rate: () => void }) {
-  const calm = useReducedMotion(), { land } = useFrame(), items = NEWS.items;
+let met = false; // shown before in this run: back from the feedback page it is just there, no entrance again
+// done = close it; feedback = open the feedback page.
+export function NewsCard({ done, feedback }: { done: () => void; feedback: () => void }) {
+  const calm = useReducedMotion(), { land } = useFrame(), items = NEWS.items, [enter] = useState(!met);
+  useEffect(() => { met = true; }, []);
   useEffect(() => { // a tick late: after the tabs' cover handler (TabNav.tsx), which eats back, so this one runs first
     let b: { remove: () => void } | undefined; const t = setTimeout(() => { b = BackHandler.addEventListener('hardwareBackPress', () => { done(); return true; }); });
     return () => { clearTimeout(t); b?.remove(); };
   }, []);
-  const store = !CLIP && !!STORE[Platform.OS];
-  const link = (label: string, onPress: () => void) => <Txt accessibilityRole="link" accessibilityLabel={label} onPress={onPress} style={styles.link}>{label} ›</Txt>;
   // landscape: two columns of two; portrait: one column
   const rows = items.map(it => <View key={it.title} accessible accessibilityLabel={`${it.title}: ${it.line}`} style={[styles.row, { width: land ? '48.5%' : '100%' }]}>
     <View style={styles.well}><Art mark={it.mark} /></View>
@@ -36,13 +35,13 @@ export function NewsCard({ done, feedback, rate }: { done: () => void; feedback:
   </View>);
   return (
     <View style={styles.sheet}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
-      <Animated.View style={[styles.card, { width: land ? 600 : 420 }, calm ? FADE : POP]} accessibilityViewIsModal>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, enter && FADE]} />
+      <Animated.View style={[styles.card, { width: land ? 600 : 420 }, enter && (calm ? FADE : POP)]} accessibilityViewIsModal>
         <View style={styles.head}><Txt accessibilityRole="header" style={styles.title}>What's new</Txt><Txt style={styles.tag}>Runout {NEWS.release}</Txt></View>
         <View style={styles.grid}>{rows}</View>
-        <View style={[styles.foot, land && styles.flip]}>{/* landscape: Play at the far right, as the results and feedback cards lay it */}
-          <View style={land && { minWidth: 120 }}><Act paint={CREAM} label="Play" onPress={done} /></View>
-          <View style={styles.links}>{link('Send feedback', feedback)}{store && link('Rate Runout', rate)}</View>
+        <View style={[styles.foot, land && styles.flip]}>{/* landscape: Play at the far right, as the results lay it */}
+          <View style={{ minWidth: 120 }}><Act paint={CREAM} label="Play" onPress={done} /></View>
+          <Act label="Send feedback" onPress={feedback} />
         </View>
       </Animated.View>
     </View>
@@ -61,12 +60,13 @@ export function newsAtBoot() {
     due = mark && saveJson('news', { seen: NEWS.release }, false) && show;
   } catch {}
 }
-// Due until the player closes it (newsShut): a cloud pull remounts the menus (App.tsx Root key), and the card comes back.
+// Due until the player closes it or sends feedback from it (newsShut): back from the feedback page, or after a cloud pull
+// remounts the menus (App.tsx Root key), the card is there again.
 export const newsDue = () => !!due, newsShut = () => { due = false; };
 
 const styles = StyleSheet.create({
   sheet: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: 16 },
-  dim: { backgroundColor: C.menu + 'B3' }, // as the feedback card's ground
+  dim: { backgroundColor: C.menu + 'B3' }, // as the pause card's ground
   card: { maxWidth: '100%', padding: 16, gap: 12, borderRadius: 5, backgroundColor: DARK[0], borderBottomWidth: 5, borderColor: DARK[1] },
   head: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   title: { color: C.chalk, fontFamily: FONT.display, fontSize: 24, lineHeight: 28 },
@@ -76,8 +76,6 @@ const styles = StyleSheet.create({
   well: { width: 40, height: 40, borderRadius: 4, backgroundColor: C.chalk + '12', alignItems: 'center', justifyContent: 'center' },
   name: { color: C.chalk, fontFamily: FONT.bold, fontSize: 15, lineHeight: 19 },
   line: { color: C.chalk + 'CC', fontFamily: FONT.semi, fontSize: 13, lineHeight: 17 },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginTop: 4 }, // big text on a 360 pt phone: the links go under Play
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginTop: 4 }, // big text on a 360 pt phone: the second key goes under Play
   flip: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
-  links: { flexDirection: 'row', gap: 16 },
-  link: { color: C.gold, fontFamily: FONT.bold, fontSize: 14, lineHeight: 20, paddingVertical: 12, marginVertical: -12 }, // a 44 pt touch, a size under the names
 });
