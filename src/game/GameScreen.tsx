@@ -62,7 +62,7 @@ import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
 import { feel, Slab } from '../ui/slab';
 import { CLIP, fullGame, update } from '../clip';
-import { FeedbackCard, nudgeNow } from '../ui/FeedbackCard';
+import { FeedbackPage, nudgeNow } from '../ui/FeedbackPage';
 import { ended as visited, points, weekKey } from '../online/week';
 import type { Play } from '../online/protocol';
 import { useCueTricks } from './useCueTricks';
@@ -183,7 +183,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
   const won = useRef(snap0 ? { ...snap0.ledger, shots: { ...snap0.ledger.shots } } : newLedger()), pre = useRef<Ball[]>([]), end = useRef<Settled | null>(null), prize = useRef<Pay | null>(null);
-  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its card open
+  const nudge = useRef(false), [fb, setFb] = useState(false); // the feedback line on a quick match's results, and its page open
   // The opponent, for pay and feats (pay.ts Vs): an AI tier, or the rating of a Rival or a tournament seat. The Twig's Humble reads the cue.
   // A quick match's rank cut (rank.ts) is the cut of its shots (Vs.cut) and of its match pay alike; the Rival is rated by its frozen tenth.
   const rankOn = quick({ ai, unrated, tour, net }), top = topTier(unlock.full()), foeRating = () => (rival ? tenth(level.current) : ai + 1);
@@ -257,13 +257,14 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
   // The stats and the stick in play. The cue's own, but for a cue whose trick changes its stats in a match (the Marble).
   const inPlay = useRef({ stats: mine, cue });
   const lines = mineOn && (own === 'daybreak' || own === 'banker' || own === 'vernier') ? own : undefined, optic = vs && own === 'optic'; // the cues whose trick is in the guide (aim.ts aimGuide): a drill's loaned Banker draws its bank sight too
-  const struck = () => (inPlay.current.cue.dead && table.current.rules.phase === 'break' ? { ...inPlay.current.cue, dead: false } : inPlay.current.cue); // the stick for the shot now: the Plumb's Dead stop is off on the break
+  const breaking = () => table.current.rules.phase === 'break' || !!sr?.brk(); // the shot now is a break: a match's, or a run's tight rack
+  const struck = () => (inPlay.current.cue.dead && breaking() ? { ...inPlay.current.cue, dead: false } : inPlay.current.cue); // the stick for the shot now: the Plumb's Dead stop is off on the break
   const setStats = (st: typeof mine) => { const was = inPlay.current.stats; if (st.power === was.power && st.spin === was.spin && st.aim === was.aim) return; inPlay.current = { stats: st, cue: stick(own, false, st, mineOn, lv) }; dirty(); };
   const { maxxed, pick, tr, canPick, repick, marble, seer, hold, canSee, shutEye, hind, stay, takeBack, letStand, air, canBrake, free, mustCall, ram, powerOf: trickPower, dark } =
     useCueTricks({ vs: mineOn, loan: !!loan, own, lv, table, moving, shot, tip, won, snooker, mood: temper, memo, apply, redraw, snap, bot, shut: () => shut(), struck, shotOf: p => shotOf(p), setStats, dirty: () => dirty(), paint: () => paint() });
   // The power a pull stands for: the cue's trick's (the Ram's Overdrive), held under the sheet's power limit (Soft Touch: sheet.ts capped).
   const powerOf = (pull: number) => capped(ruleSheet, table.current.rules, trickPower(pull)), capAt = () => capPull(ruleSheet, table.current.rules, trickPower); // capAt = the pull that strikes at the limit
-  const shotOf = (power: number): Shot => { const c = !lining.current ? inPlay.current.cue : net ? cueAt(live!, table.current.rules.turn) : STICK; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (table.current.rules.phase === 'break' ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue; a live friend's aim on their seat's cue, as sent
+  const shotOf = (power: number): Shot => { const c = !lining.current ? inPlay.current.cue : net ? cueAt(live!, table.current.rules.turn) : STICK; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (breaking() ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue; a live friend's aim on their seat's cue, as sent
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
   const shut = () => { const t = table.current; return offerNow().length > 0 || moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!wk && visited(t.rules)) || !!sr?.done() || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
@@ -337,7 +338,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
-      // quick match only: one line on its results (FeedbackCard.tsx); not where the results already fill a short phone (a drops row under 360 pt)
+      // quick match only: one line on its results (FeedbackPage.tsx); not where the results already fill a short phone (a drops row under 360 pt)
       nudge.current = vs && !tour && !unrated && !CLIP && !(height < 360 && drops.current.length > 0) && nudgeNow();
     } }
     if (s.phase === 'break' || lay) { table.current = lay ?? (live ? laid(rackAt(live, s, net!.now().shown)) : newTable(s, wk?.seed)); moving.current = false; safe.current = { row: 0, rack: 0 }; won.current.run = 0; delete won.current.theirs; clearTimeout(hold.current.timer); tr.rack(pick); }
@@ -751,7 +752,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           </View>
         </Results>
       )}
-      {fb && <FeedbackCard at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} done={() => { nudge.current = false; setFb(false); }} />}
+      {fb && <FeedbackPage at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} back={sent => { if (sent) nudge.current = false; setFb(false); }} />}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
       {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; relay(sr.again()); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the

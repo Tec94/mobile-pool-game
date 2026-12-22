@@ -76,7 +76,7 @@ export function offer(p: Profile, s: Stash, card: Card, today: string) {
   const id: CaseId = card === 'daily' ? 'soft' : card, held = card === 'soft' ? [] : s.cases.held[id], none = card === 'daily' ? daily(s, today) : refusal(p, s, id, today);
   return { id, held: held.length, band: held[0] ?? playerBand(p), why: s.wait ? 'wait' as const : held.length ? null : none as Exclude<typeof none, 'ready'> };
 }
-// A case waits to be opened (the Shop tab's dot): one of any kind is held. The Daily Case ready is a held Soft Case.
+// A case waits to be opened (the Shop tab's Free): one of any kind is held. The Daily Case ready is a held Soft Case.
 export const waits = (s: Stash) => Object.values(s.cases.held).some(h => h.length > 0);
 // The Tour card's pity count: the Tour Cases until one surely holds a Legendary (cases.ts open: the sure drop, after
 // pity - 1 with none), 1 = the next one, and never less.

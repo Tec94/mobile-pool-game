@@ -1,0 +1,413 @@
+{
+ "kit": 1,
+ "stem": "story-not-a-word",
+ "template": "story",
+ "lines": [
+  "Your kid's on the eight. You can't say a word.",
+  "In this tournament, one word from you is a foul.",
+  "She's eleven. You taught her on Sunday mornings.",
+  "Round one, she beats a man three times her age.",
+  "In the semifinal, a league captain.",
+  "Now it's the final. One ball left.",
+  "Then she stops.",
+  "There's a trap on this table.",
+  "You fell for it in your own first final.",
+  "You never told her about that one.",
+  "She looks over at you.",
+  "You look at your shoes.",
+  "Which pocket does she call?",
+  "C. The long corner.",
+  "It drops.",
+  "The room stands up. She's already unscrewing her cue.",
+  "You taught her everything but that shot.",
+  "She saw it anyway.",
+  "Now you're allowed to talk. You can't find a word.",
+  "Which pocket did you call?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/H5-open.mp4",
+   "in": 0.1,
+   "zoom": 1.0,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "game": "Cold open, new footage, the whole table: the 8 a diamond off the left rail, the 14 by the left side pocket, the 11 up the table. No pocket called. The aim line swings between the side pocket and the two far corners from frame 0 and never settles."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "pull"
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "stills/s03.png",
+   "move": "push"
+  },
+  {
+   "id": "s04",
+   "at": "l2.w2",
+   "src": "stills/s04.png",
+   "move": "pull"
+  },
+  {
+   "id": "s05",
+   "at": "l3",
+   "src": "../story-game/G4-03-stripe-called.mp4",
+   "in": 0.9,
+   "rate": 2.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "She pots a ball in a corner (2x)."
+  },
+  {
+   "id": "s05b",
+   "at": "l3+0.94",
+   "src": "../story-game/G4-04-stripe-called.mp4",
+   "in": 0.5,
+   "rate": 2.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Then a second ball (2x)."
+  },
+  {
+   "id": "s06",
+   "at": "l3.w6",
+   "src": "stills/s06.png",
+   "move": "push"
+  },
+  {
+   "id": "s07",
+   "at": "l4",
+   "src": "../story-game/H5-straight.mp4",
+   "in": 1.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "A long straight pot into the top-right corner, dead centre."
+  },
+  {
+   "id": "s08",
+   "at": "l5",
+   "src": "stills/s08.png",
+   "move": "pull"
+  },
+  {
+   "id": "s09",
+   "at": "l6",
+   "src": "stills/s09.png",
+   "move": "still"
+  },
+  {
+   "id": "s10",
+   "at": "l7",
+   "src": "../story-game/H5-look.mp4",
+   "in": 0.2,
+   "zoom": 1.0,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "game": "The layout held, wide, no pocket called: the aim line swinging between the pockets."
+  },
+  {
+   "id": "s11",
+   "at": "l8",
+   "src": "stills/s11.png",
+   "move": "pull"
+  },
+  {
+   "id": "s12",
+   "at": "l9",
+   "src": "../story-game/H5-look.mp4",
+   "in": 2.4,
+   "zoom": 2.0,
+   "focus": [
+    0,
+    0.646
+   ],
+   "move": "still",
+   "game": "Punch in: the 8, the side pocket, the 14 on its upper point. No labels, no ring; the line moves from the far-right corner across the side pocket and on."
+  },
+  {
+   "id": "s13",
+   "at": "l10",
+   "src": "stills/s13.png",
+   "move": "still"
+  },
+  {
+   "id": "s14",
+   "at": "l11",
+   "src": "stills/s14.png",
+   "move": "push",
+   "hud": false
+  },
+  {
+   "id": "s15",
+   "at": "l12",
+   "src": "../story-game/H5-open.mp4",
+   "in": 3.94,
+   "zoom": 1.0,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "game": "The quiz layout, live: the aim line still moving between the pockets as the question is asked. It runs on into the stop."
+  },
+  {
+   "id": "s16",
+   "at": "l13",
+   "src": "../story-game/H5-quiz.mp4",
+   "in": 10.0,
+   "zoom": 1.0,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "game": "The reveal shot, the far-left corner now called (red ring): the stroke, the 8 runs five diamonds down the left rail."
+  },
+  {
+   "id": "s16b",
+   "at": "l14",
+   "src": "../story-game/H5-quiz.mp4",
+   "in": 12.12,
+   "zoom": 1.7,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "The far-left corner, punched in: the 8 drops on \"It drops\"."
+  },
+  {
+   "id": "s17",
+   "at": "l15",
+   "src": "stills/s17.png",
+   "move": "pull"
+  },
+  {
+   "id": "s18",
+   "at": "l15.w4",
+   "src": "stills/s18.png",
+   "move": "push"
+  },
+  {
+   "id": "s19",
+   "at": "l16",
+   "src": "../story-game/H5-trap.mp4",
+   "in": 3.3,
+   "rate": 1.3,
+   "zoom": 1.6,
+   "focus": [
+    0,
+    0.694
+   ],
+   "move": "still",
+   "grade": "mono",
+   "game": "The trap played out, as a memory (mono): the side-pocket shot, the 8 clips the 14 and stays out."
+  },
+  {
+   "id": "s20",
+   "at": "l17",
+   "src": "../story-game/H5-quiz.mp4",
+   "in": 13.3,
+   "rate": 0.8,
+   "zoom": 1.7,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "The far-left corner after the pot: the 8 gone (0.8x)."
+  },
+  {
+   "id": "s21",
+   "at": "l18",
+   "src": "stills/s21.png",
+   "move": "still"
+  },
+  {
+   "id": "s22",
+   "at": "l19",
+   "src": "stills/s13.png",
+   "move": "still"
+  }
+ ],
+ "open": {
+  "cy": 480,
+  "size": 88,
+  "maxw": 780
+ },
+ "quiz": {
+  "at": "l13",
+  "gap": 4.4,
+  "src": "../story-game/H5-open.mp4",
+  "in": 5.5,
+  "question": "Which pocket does she call?",
+  "pockets": [
+   [
+    165,
+    850
+   ],
+   [
+    715,
+    345
+   ],
+   [
+    180,
+    345
+   ]
+  ],
+  "answer": "C",
+  "count_at": 0.7,
+  "count_xy": [
+   640,
+   1230
+  ],
+  "cy": 560,
+  "zoom": 1.0,
+  "focus": [
+   0.5,
+   0.5
+  ]
+ },
+ "hud": {
+  "label": "HER AGE",
+  "steps": [
+   [
+    "l2",
+    11
+   ]
+  ],
+  "second": {
+   "label": "HIS AGE",
+   "steps": [
+    [
+     "l3",
+     33
+    ],
+    [
+     "l4",
+     41
+    ],
+    [
+     "l5",
+     52
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "word",
+  "trap",
+  "foul"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l11-0.1",
+    "l12"
+   ]
+  ]
+ },
+ "sfx": [
+  [
+   "l3+0.13",
+   "cue-2",
+   -9
+  ],
+  [
+   "l3+0.70",
+   "pocket-2",
+   -10
+  ],
+  [
+   "l3+1.27",
+   "cue-2",
+   -9
+  ],
+  [
+   "l3+1.56",
+   "pocket-2",
+   -10
+  ],
+  [
+   "l4+0.27",
+   "cue-2",
+   -8
+  ],
+  [
+   "l4+0.77",
+   "clack-2",
+   -9
+  ],
+  [
+   "l4+1.53",
+   "pocket-2",
+   -8
+  ],
+  [
+   "l13+0.47",
+   "cue-2",
+   -8
+  ],
+  [
+   "l13+0.80",
+   "clack-2",
+   -9
+  ],
+  [
+   "l14+0.45",
+   "pocket-2",
+   -6
+  ],
+  [
+   "l16+0.13",
+   "cue-2",
+   -12
+  ],
+  [
+   "l16+0.38",
+   "clack-2",
+   -12
+  ],
+  [
+   "l16+0.59",
+   "clack-2",
+   -12
+  ]
+ ],
+ "question": "Which pocket did you call?",
+ "tail": 1.5,
+ "ig_caption": "She's eleven and on the eight. You can't say a word.\nOne of these pockets is a trap. #pool #billiards #8ball #poolhall\nWhich pocket did you call? A, B or C?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s03.png",
+  "text": "NOT A WORD"
+ },
+ "notes": "Hybrid test, arm B (reels/story/hybrid/BRIEF.md): arm A plus a stop at the decisive shot (pockets A, B, C, the question, 3-2-1 with the app tick, the reveal), then the ending. First comment: \"A, B or C?\". Script: hybrid/scripts.md 5. Changes from it: (1) the layout is turned end for end (she shoots up the table; C is the far-left corner, B the far-right, A the left side pocket): the far pockets then sit at y 234, clear of the IG caption area, and the letters fit the safe zones at zoom 1.0; (2) the 14 sits on the side pocket's upper point at (1.035, 1.075) m: sweep.mjs, side-pocket aim +-2 deg x 7 powers = 287 tries, the 8 stays out in 280 and in every try within +-0.4 deg of the natural line; not 'every try' (7 flukes off the 14 at wide aims). No count is shown or spoken. B: 0 of 42. C: aim 32.92 deg, power 0.5, a 0.3 deg window; (3) the stop is 4.4 s, not 3: letters and question, count from 0.7 s, reveal at 3.7 s, 0.7 s on the blue C; the stroke plays after the stop under 'C. The long corner.' and drops on 'It drops' (s16, s16b); (4) the cold open, the question scene and the stop are one take with no pocket called (the app's red ring would give C away; its own 'Call a pocket.' chip shows instead); the reveal cuts to a second take of the same layout with C called; (5) s10 and s12 are a take with no pocket called and the line swinging (review 1: the ringed side pocket named the trap before the question); s19 shows the trap played out in mono (the kit has no ghost line): the 8 clips the 14 and stays out; (6) s22 is the Girl looking at you (s13 again) under the question: the letters exist only inside the stop; (7) in s04 she holds the cue (the near rail is the caption band, so no cue lies there); her cue ends at her chin: at 4.4 heads it is not taller than a 5.5-head girl (props-scale.md); (8) s05 uses the G4-03 and G4-04 takes, never used in batch 1, from 9.8 s. QA 5 WARN justified: the hook line is ten words and its voice ends at 2.84 s; the card is up from frame 0 and the table moves under it. s14 hides the counter (it would cover the shoes)."
+}

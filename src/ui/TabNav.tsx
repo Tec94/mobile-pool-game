@@ -1,5 +1,5 @@
 // The three tabs, Play, Cues and Shop (SPEC D12): a rail on the left in landscape, a bar at the foot in portrait, with
-// the loot kit's tab icons. A tab switches at once, with no motion. The Shop tab carries a dot while a case waits to be
+// the loot kit's tab icons. A tab switches at once, with no motion. The Shop tab says Free while a case waits to be
 // opened (shop.ts waits): the Daily Case ready is one. The tabs are part of the stage (shell.tsx useFrame), so on the web
 // they scale with it, and the screen inside sizes from the room they leave (shell.tsx Chrome).
 import * as Haptics from 'expo-haptics';
@@ -27,7 +27,7 @@ export function Part({ w, h, scale, children }: { w: number; h: number; scale: n
 
 export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; children: ReactNode }) {
   const { land, pad, width, height, scale } = useFrame(), [cover, setCover] = useState<ReactNode>(null); // the whole stage: this is outside Chrome
-  const cut = tabRoom(land, pad, width), dot = waits(stash());
+  const cut = tabRoom(land, pad, width), free = waits(stash());
   // Android back during a scene does nothing: the case reveal a player paid for plays to its end. Added after App.tsx's, so it runs first.
   const up = !!cover;
   useEffect(() => {
@@ -36,15 +36,13 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
     const sub = BackHandler.addEventListener('hardwareBackPress', () => true); return () => sub.remove();
   }, [up]);
   const keys = TABS.map(([id, icon, name]) => {
-    const on = id === tab, mark = id === 'shop' && dot;
+    const on = id === tab, mark = id === 'shop' && free;
     return (
       <Slab key={id} paint={on ? DARK : OFF} lip={on ? 4 : 0} radius={4} onPress={() => { if (!on) { feel(Haptics.selectionAsync); go(id); } }}
-        accessibilityRole="tab" aria-selected={on} accessibilityLabel={mark ? `${name}, a case to open` : name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
-        <View>
-          <View style={!on && styles.dim}><TabIcon id={icon} size={24} color={C.chalk} /></View>
-          {mark && <View style={styles.dot} />}
-        </View>
+        accessibilityRole="tab" aria-selected={on} accessibilityLabel={mark ? `${name}, a free case to open` : name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
+        <View style={!on && styles.dim}><TabIcon id={icon} size={24} color={C.chalk} /></View>
         <Txt numberOfLines={1} style={[styles.label, !on && styles.dim]}>{name}</Txt>
+        {mark && <View style={[styles.free, !land && styles.corner]}><Txt maxFontSizeMultiplier={1} style={styles.freeText}>Free</Txt></View>}
       </Slab>
     );
   });
@@ -74,5 +72,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   label: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk },
   dim: { opacity: 0.6 },
-  dot: { position: 'absolute', top: -3, right: -7, width: 8, height: 8, borderRadius: 4, backgroundColor: CREAM[0] }, // at the icon's corner, so it reads on a tab with no face too
+  corner: { position: 'absolute', top: 3, right: 3 }, // a 320 pt phone has no room for it in the row
+  free: { backgroundColor: CREAM[0], borderRadius: 3, paddingHorizontal: 4, paddingVertical: 1 },
+  freeText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink },
 });

@@ -21,7 +21,7 @@ import { Txt } from '../slab';
 
 // The rules of an invite in words: "9-ball · best of 3 · call the 8 · own cue stats".
 const told = (r: Rules) => [`${r.game}-ball`, `best of ${2 * r.race - 1}`, ...(r.game === 8 ? [r.callAll ? 'call every shot' : 'call the 8'] : []), ...(r.stats === 'own' ? ['own cue stats'] : []), ...(r.async ? ['turn by turn'] : [])].join(' · ');
-const WEB = Platform.OS === 'web' ? 'No push on the web: check Games for your turn.' : '';
+const WEB = Platform.OS === 'web' ? 'No push on the web: look here for your turn.' : '';
 // Whose turn: "Your turn · 23 h left".
 const turnOf = (g: Game) => `${g.mine ? 'Your turn' : 'Their turn'}${g.left === null ? '' : ` · ${Math.max(1, Math.ceil(g.left / 3_600_000))} h left`}`;
 

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Runout",
     "slug": "pool",
-    "version": "1.4.0",
+    "version": "1.4.2",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

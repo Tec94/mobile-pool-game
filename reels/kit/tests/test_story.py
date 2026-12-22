@@ -422,7 +422,7 @@ def test_close_holds_the_last_frame_and_shows_its_card_after_everything(tmp_path
     assert set(kinds(st, st.N - 1)) == {'close'}                                        # which fades out under it: no text on text
     _, stems, _ = st.mix(); a = int(plain.N / FPS * SR)
     assert not np.abs(stems['voice'][a:]).any() and np.sqrt(np.mean(stems['music'][a:a + SR // 2] ** 2)) > 1e-3   # no voice; the bed plays on
-    r = qa_of(st); assert r['close: text in safe zones'] == 'PASS' and r['no CTA, app or price'] == 'PASS'
+    r = qa_of(st); assert r['close: text in safe zones'] == 'PASS' and r['no CTA, app or price'] == 'PASS' and r['dilemma: in safe zones'] == 'PASS'   # read before the close
     assert qa_of(make(tmp_path, close={**CLOSE, 'cy': 200}))['close: text in safe zones'] == 'FAIL'
 
 
