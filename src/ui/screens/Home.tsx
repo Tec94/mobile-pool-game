@@ -58,17 +58,19 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
   const pass = unlock.pass(), days = pass?.on ? `${pass.days} ${pass.days === 1 ? 'day' : 'days'} left` : '';
   // Quick match: the whole slab plays it, but for one key with a lip of its own, Change, which opens its setup.
+  // The week pass's tag: under the facts, beside the Change key; on a card too narrow for both, over the key, in place of the facts where only one fits.
+  const narrow = quickW < 248, over = !!days && narrow && quickH < 130;
   const quick = (
     <View style={{ width: land ? undefined : quickW, flex: land ? 1 : undefined, minHeight: 0 }}>
       <Slab paint={DARK} onPress={() => go('ai')} accessibilityLabel={`Play quick match, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={{ flex: 1 }} face={styles.quick}>
         <View style={styles.quickHead}>{wide && <Glyph id="play" size={16} color={C.chalk} />}<Txt numberOfLines={1} style={styles.quickTitle}>Quick match</Txt></View>
-        {!!lines && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{lines === 2 && !days ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
+        {!!lines && !over && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{lines === 2 && !days ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
       {/* 44 pt high with its padding, not a hitSlop, which the web does not take: a miss here starts a match */}
       <Pressable onPress={() => { tap(); go('setup'); }} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={styles.change}>{({ pressed }) => <SmallKey title="Change" height={34} down={pressed} />}</Pressable>
-      {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, pressed && { opacity: 0.5 }]}>
-        <Txt numberOfLines={1} style={styles.tagText}>{`Week pass · ${days} ›`}</Txt>
+      {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, narrow && { bottom: 'auto', top: over ? 36 : 56 }, pressed && { opacity: 0.5 }]}>
+        <Txt numberOfLines={1} style={[styles.tagText, { color: inkOn(CREAM) }]}>{narrow && quickH < 110 ? `${quickW < 210 ? '' : 'Pass · '}${days.replace(' left', '')} ›` : `Week pass · ${days} ›`}</Txt>
       </Pressable>}
     </View>
   );
