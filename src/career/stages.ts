@@ -53,7 +53,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dot', style: 'gun', tell: 'gun', say: 'Leave her long.' }, star2: 'bank', sheet: { sides: [{ race: 1, cue: 'ironwood' }, { race: 1 }], breaks: 'alternate' } } },
   { id: 'garage-4', type: 'arcade', name: 'Lit Pocket', line: 'One pocket is lit. A pot there scores triple. The light moves after every pot.', goals: ['Reach 12', '12 and a life left', '15, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] } },
-  { id: 'garage-5', type: 'match', name: 'The Coaster', line: 'Sal coasts until you\'re three balls up. Then he wakes.', goals: GARAGE,
+  { id: 'garage-5', type: 'match', name: 'The Coaster', line: 'Sal looks half asleep. Get too far ahead and he isn\'t.', goals: GARAGE,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Sal', mood: { id: 'coaster', lead: 3, under: -0.3, over: 0.5 }, tell: 'coaster', say: 'Go three up, then expect his best.' }, star2: 'bank' } },
   // The drill: five set banks (sets.ts SET_SHOTS), the same every try, on Rafe's spare Banker with its bank sight.
   { id: 'garage-6', type: 'drill', name: 'Off the Rail', line: 'Rafe\'s spare Banker. Five banks. Make three.', goals: ['3 of 5', '4 of 5', '5 of 5'],
@@ -87,7 +87,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { layouts: ['one-1', 'one-2', 'one-3'] }, rule: 'oneshot', marks: [], targets: [2, 3, 3] } },
   // Nerves: hooked at the start of her turn, Rhea's next two shots play under her rating (mood.ts nerves), sized on the AI
   // bench (src/ai/mood.calib.mjs).
-  { id: 'bar-5', type: 'match', name: 'Nerves', line: 'Rhea rattles. Hook her and her next two shots go wide.', goals: BAR,
+  { id: 'bar-5', type: 'match', name: 'Nerves', line: 'Rhea can\'t stand a hook. Hide the balls and she comes apart.', goals: BAR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Rhea', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook her, then make her pay.' }, star2: 'hook' } },
   // Full Send: five set pots on Kit's spare Ram (sets.ts SET_SHOTS), each made only past full power (its Overdrive), so
   // every shot after the first is played with the guide off, as the Ram's trick owes it.
@@ -122,7 +122,7 @@ export const STAGES: StageDef[] = [
   { id: 'club-4', type: 'arcade', name: 'Six for Six', line: 'One ball in each pocket. A used pocket closes. Twelve shots.', goals: ['Clear in 12 shots', 'Clear with a shot left', 'Clear in 8 shots'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'six', marks: [], targets: [12, 11, 8] } },
   // Hot Hand: each pot in a row plays Viv over her rating (mood.ts hot), a miss cools her; sized on the AI bench (mood.calib.mjs).
-  { id: 'club-5', type: 'match', name: 'Hot Hand', line: 'Every pot makes Viv sharper. A miss cools her.', goals: CLUB,
+  { id: 'club-5', type: 'match', name: 'Hot Hand', line: 'Viv gets better the longer she stays at the table.', goals: CLUB,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Viv', mood: { id: 'hot', step: 0.1, top: 0.3 }, tell: 'hot', say: 'Deny her the first easy ball.' }, star2: 'last' } },
   // Round the Block: five set pots on Juno's spare Coil (sets.ts SET_SHOTS), a blocker on the line to the 1, each made
   // only with a curve (rules.ts massed: the cue raised, no cushion first), the Coil's Serpentine curling it.
@@ -160,7 +160,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
   // Nervous Ned: Rhea's nerves in 9-ball (hooked() at the start of his turn: no straight line to the lowest ball), sized on
   // the AI bench (src/ai/mood.calib.mjs).
-  { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Hook Ned and his next two shots go wide.', goals: nine('Ned'),
+  { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Ned hates a hidden ball. One hook and he unravels.', goals: nine('Ned'),
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Ned', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook him, then make him pay.' }, star2: 'clean' } },
   // Two Rails (#331): six set kicks on a Vernier on loan, whose guide follows the cue ball off 2 cushions to the 1: a make
   // is a legal hit off two cushions first (sets.ts setVerdict hit). "Hit four": the 1 need not go in.
@@ -200,7 +200,7 @@ export const STAGES: StageDef[] = [
   { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
     play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
   // The Coaster again, waking sooner: Dov at two balls up (mood.ts coaster), sized on the AI bench (mood.calib.mjs).
-  { id: 'floor-5', type: 'match', name: 'The Coaster', line: 'Dov coasts until you\'re two balls up. Then he wakes.', goals: FLOOR,
+  { id: 'floor-5', type: 'match', name: 'The Coaster', line: 'Dov never hurries for a close rack. Run away and he will.', goals: FLOOR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dov', mood: { id: 'coaster', lead: 2, under: -0.4, over: 0.4 }, tell: 'coaster', say: 'Go two up, then expect his best.' }, star2: 'run5' } },
   // Second Look (#331): five thin cuts on Mara's spare Hindsight; a miss is taken back once a set shot and played again
   // with the guide off (run.ts step back).

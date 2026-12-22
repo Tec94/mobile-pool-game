@@ -48,8 +48,8 @@ test('stage() gives a defined stage its generated numbers; a stage not built yet
 test('The Coaster: Sal, plain, a coaster who wakes at three balls up, with stage 5\'s own numbers', () => {
   const st = stage('garage-5'), data = CAREER.chapters[0].stages[4];
   assert.deepStrictEqual([st.type, st.n, st.name, st.play.foe.name, st.play.foe.style, st.play.foe.tell, st.rating, st.race, st.first], ['match', 4, 'The Coaster', 'Sal', undefined, 'coaster', data.rating, data.race, data.first]);
-  assert.strictEqual(st.line, 'Sal coasts until you\'re three balls up. Then he wakes.');
-  assert.deepStrictEqual([st.play.foe.mood.id, st.play.foe.mood.lead], ['coaster', 3], 'the lead in the line is the mood\'s');
+  assert.strictEqual(st.line, 'Sal looks half asleep. Get too far ahead and he isn\'t.');
+  assert.deepStrictEqual([st.play.foe.mood.id, st.play.foe.mood.lead], ['coaster', 3], 'three balls up wakes him');
 });
 
 test('Rafe: the boss of stage 10, a Banker bound to bank the 8, racing the generated race with stage 10\'s own numbers', () => {
@@ -104,7 +104,7 @@ test('a scouting card is true of its opponent: the tell is its style\'s, and its
 
 // What a ruling shows the mood (mood.ts Seen): the player's own balls left, then the AI's.
 const at = (mine, theirs) => ({ balls: [mine, theirs], shot: false, again: false, hooked: false });
-test('a reactive card is true: the coaster plays under its rating until the lead its line names, then over it, and stays in the free tier', () => {
+test('a reactive card is true: the coaster plays under its rating until the lead its card prints, then over it, and stays in the free tier', () => {
   const moody = STAGES.filter(s => s.play.kind === 'match' && s.play.foe.mood?.id === 'coaster'); // the nerves and the hot hand: Nerves and Hot Hand below
   assert.ok(moody.length >= 1);
   for (const s of moody) {
@@ -112,7 +112,7 @@ test('a reactive card is true: the coaster plays under its rating until the lead
     assert.strictEqual(s.play.game, 8, `${s.id}: a coaster plays 8-ball: 9-ball has no groups, so no lead wakes it (mood.ts theirsLeft)`);
     const told = tellLine(s.play.foe.tell, def);
     assert.deepStrictEqual(told.match(/\d+/g), [`${n}`], `${s.id}: the card's tell "${told}" prints the lead of ${n}`);
-    assert.ok(s.line.includes(`until you're ${['', 'one', 'two', 'three', 'four', 'five'][n]} balls up`), `${s.id}: the line names the lead of ${n}`);
+    assert.ok(/too far ahead|run away/i.test(s.line), `${s.id}: the line warns of a lead`);
     const asleep = mood(def, calm(def), at(7 - (n - 1), 7)), awake = mood(def, calm(def), at(7 - n, 7)), after = mood(def, awake, at(7 - n, 7 - n));
     assert.ok(calm(def).off < 0 && asleep.off < 0, `${s.id}: coasts, under its rating, short of the lead`);
     assert.ok(awake.off > 0 && after.off > 0, `${s.id}: wakes, over its rating, at the lead, and stays awake`);
@@ -320,11 +320,11 @@ test('Soft Touch: Otis, a banker; the player\'s pull is held at half power after
   assert.ok(/half power/.test(st.line) && /break/.test(st.line), 'the line names half power and the break');
 });
 
-test('Nerves and Hot Hand: Rhea rattles for the shots her line names, Viv sharpens with each pot', () => {
+test('Nerves and Hot Hand: Rhea rattles for the shots her card prints, Viv sharpens with each pot', () => {
   const rhea = stage('bar-5'), viv = stage('club-5'), r = rhea.play.foe.mood, v = viv.play.foe.mood;
   assert.deepStrictEqual([rhea.play.foe.name, rhea.play.foe.style, rhea.play.foe.tell, r.id], ['Rhea', undefined, 'nerves', 'nerves']);
   assert.deepStrictEqual([viv.play.foe.name, viv.play.foe.style, viv.play.foe.tell, v.id], ['Viv', undefined, 'hot', 'hot']);
-  assert.ok(rhea.line.includes(`next ${['', 'one', 'two', 'three'][r.shots]} shots`), `the line names her ${r.shots} shots`);
+  assert.ok(/hook/.test(rhea.line), 'the line names the hook');
   assert.deepStrictEqual(tellLine('nerves', r).match(/\d+/g), [`${r.shots}`], 'the card prints her count');
   const hooked = { balls: [7, 7], shot: false, again: false, hooked: true }, potted = { balls: [7, 6], shot: true, again: true, hooked: false };
   assert.ok(calm(r).off === 0 && mood(r, calm(r), hooked).off < 0, 'calm at her rating; hooked, under it');
@@ -336,13 +336,13 @@ test('the Play hero counts the six chapters of the Career', () => {
 });
 
 // Chapters 4 to 6 (#331).
-test('every nerves and hot opponent: the line names its shots, the card prints them, and the mood moves the way the tell says', () => {
+test('every nerves and hot opponent: the line names the hook, the card prints the shots, and the mood moves the way the tell says', () => {
   const hooked = { balls: [7, 7], shot: false, again: false, hooked: true }, potted = { balls: [7, 6], shot: true, again: true, hooked: false };
   const nerves = STAGES.filter(s => s.play.foe?.mood?.id === 'nerves'), hot = STAGES.filter(s => s.play.foe?.mood?.id === 'hot');
   assert.deepStrictEqual([nerves.map(s => s.play.foe.name), hot.map(s => s.play.foe.name)], [['Rhea', 'Ned'], ['Viv', 'Isla']]);
   for (const s of nerves) {
     const r = s.play.foe.mood;
-    assert.ok(s.line.includes(`next ${['', 'one', 'two', 'three'][r.shots]} shots`), `${s.id}: the line names the ${r.shots} shots`);
+    assert.ok(/hook/.test(s.line), `${s.id}: the line names the hook`);
     assert.deepStrictEqual(tellLine('nerves', r).match(/\d+/g), [`${r.shots}`], `${s.id}: the card prints the count`);
     assert.ok(calm(r).off === 0 && mood(r, calm(r), hooked).off < 0, `${s.id}: calm at the rating; hooked, under it`);
   }
