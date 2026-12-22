@@ -80,3 +80,27 @@ def test_masks_hold_through_the_dive(synth):
         if reg.sum() < 1000: continue
         n += 1; assert np.abs(r.frame(f, screen=False)[reg] - np.array(GROUND)).max() < 1.5, f
     r.close(); assert n
+
+
+class _Flat:
+    """a stand-in reel for cover.render: a flat grey frame, no takes to render"""
+    def __init__(self, **c): self.S = {'series': 'how', 'episode': 3, 'cover': dict(at='b1', hook='GATE. RAIL.\nPOCKET.', **c)}; self.tl = self
+    def frame(self, f, screen=False): return np.full((1920, 1080, 3), 60.0) if not isinstance(f, str) else 10
+    def close(self): pass
+
+
+def test_cover_hook_on_two_lines(tmp_path):
+    """a cover hook with a newline draws one row a line, each row under the 900 px limit"""
+    from reels.kit import cover
+    cover.render(_Flat(), str(tmp_path))
+    m = json.load(open(tmp_path / 'cover.json')); assert 600 < m['hook_w'] <= 900
+
+
+def test_cover_tag_names_the_band(tmp_path):
+    """a cover "tag" (a template-less spec has no params.tag) replaces the series name on the band"""
+    from reels.kit import cover
+    from PIL import Image
+    a, b = tmp_path / 'a', tmp_path / 'b'; a.mkdir(); b.mkdir()
+    cover.render(_Flat(), str(a)); cover.render(_Flat(tag='TRICK SHOT'), str(b))
+    band = lambda d: np.asarray(Image.open(d / 'cover.png').convert('L'))[50:300, 250:1000].astype(int)
+    assert np.abs(band(a) - band(b)).max() > 100
