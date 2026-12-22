@@ -106,7 +106,10 @@ const frame = async () => {
 const pre = Math.round((spec.pre ?? 1.0) * FPS), post = Math.round((spec.post ?? 1.5) * FPS), cap = Math.round((spec.max ?? 25) * FPS);
 // spec.aims = [[t, deg], ...]: the aim line moves between keys (linear) during the pre-roll, e.g. a sweep across three pockets; it ends on the spec's aim
 const aimAt = (t) => { const k = spec.aims; if (!k?.length) return null; if (t <= k[0][0]) return k[0][1]; for (let j = 1; j < k.length; j++) if (t <= k[j][0]) return k[j - 1][1] + (k[j][1] - k[j - 1][1]) * (t - k[j - 1][0]) / (k[j][0] - k[j - 1][0]); return null; };
+// spec.aimRules = rules laid over the table's during the pre-roll only, without a repaint of the HUD: a quiz that aims at a trap sets {solids: -1}, or the guide marks the foul in red before the answer
+const aimRules = (r) => p.evaluate((r) => { const g = globalThis.__g, t = g.table.current, was = t.rules; t.rules = { ...was, ...r }; g.dirty(); return was; }, r), was = spec.aimRules && await aimRules(spec.aimRules);
 for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null && d !== false) await p.evaluate((a) => { globalThis.__g.shot.set({ aim: a }); globalThis.__g.dirty(); }, d * Math.PI / 180); else if (!ai && spec.aims) await pose(0); await frame(); }
+if (was) await aimRules(was);
 if (!ai) { // the pull on the rail, then the strike with the spec's exact engine shot
   // spec.pull_s: the pull's length (default 0.5 s). The app's guide drops out for ~2 frames as the pull starts: a longer pull puts that before a reel's in-point
   const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round((spec.pull_s ?? 0.5) * FPS);
