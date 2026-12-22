@@ -97,7 +97,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   // The one key: Play (Resume for the match in play), else what the chapter waits for.
   const cta: Action = h.kind === 'done' ? { label: 'Map', sub: 'Replay for stars', onPress: () => go('career') }
     : h.kind === 'gate' ? (h.paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
-      : { label: 'Replay', name: `Replay on the Map: ${h.need - h.have} more ${h.need - h.have === 1 ? 'star' : 'stars'} open the ${ch.name}`, sub: `${h.need - h.have} more ${h.need - h.have === 1 ? 'star' : 'stars'} to open`, onPress: () => go('career') })
+      : { label: 'Replay', name: `Replay on the Map: ${h.need - h.have} more ${h.need - h.have === 1 ? 'star opens' : 'stars open'} the ${ch.name}`, sub: `${h.need - h.have} more ${h.need - h.have === 1 ? 'star' : 'stars'} to open`, onPress: () => go('career') })
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !payable(bag) ? { label: 'Play', name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
     : { label: h.live ? 'Resume' : 'Play', name: `${h.live ? 'Resume' : 'Play'} stage ${h.n + 1}, ${def.name}`, sub: mp && `${mp.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, spot) };
