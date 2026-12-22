@@ -195,10 +195,10 @@ export const STAGES: StageDef[] = [
   { id: 'floor-3', type: 'match', name: 'Lights Low', line: 'Short guide tonight: it stops 10 cm past the first ball.', goals: FLOOR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Suki', style: 'spin', tell: 'spin', say: 'Make her shots long.' }, star2: 'run5', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', limit: { guide: 0.1 } } } },
   // Run It Up: fifteen balls laid by the seed (not racked: a break would pay its pots by luck, and the order is planned
-  // from the first shot), sixteen shots, no lives. Targets are first values: ten pots in rows of two or three with a few
-  // lowest balls make 25; a row of eight in number order (72) clears 60.
-  { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 25', 'Reach 40', 'Reach 60'],
-    play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [25, 40, 60] } },
+  // from the first shot), sixteen shots, no lives. A row of six, eight or ten in
+  // number order (42, 72, 110) makes each target. Sized with the AI's shots at the stage's rating (QA round 2 of #331).
+  { id: 'floor-4', type: 'arcade', name: 'Run It Up', line: 'Sixteen shots. A pot pays 1 + your row. The lowest pays double.', goals: ['Reach 40', 'Reach 70', 'Reach 110'],
+    play: { kind: 'run', table: { rack: 15, shots: 16 }, rule: 'runup', marks: [], targets: [40, 70, 110] } },
   // The Coaster again, waking sooner: Dov at two balls up (mood.ts coaster), sized on the AI bench (mood.calib.mjs).
   { id: 'floor-5', type: 'match', name: 'The Coaster', line: 'Dov never hurries for a close rack. Run away and he will.', goals: FLOOR,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Dov', mood: { id: 'coaster', lead: 2, under: -0.4, over: 0.4 }, tell: 'coaster', say: 'Go two up, then expect his best.' }, star2: 'run5' } },
@@ -233,8 +233,8 @@ export const STAGES: StageDef[] = [
     play: { kind: 'match', game: 8, callAll: false, star2: 'run6', star3: 'sweep', sheet: { sides: [{ race: 2 }, { race: 2 }], breaks: 'alternate', racks: 3 },
       foe: [{ name: 'Dot', style: 'gun', tell: 'gun', say: 'Leave her long.' }, { name: 'Bruno', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, { name: 'Corin', style: 'closer', tell: 'closer', say: 'Stop him early.' }] } },
   // Lit Pocket (garage-4) on fifteen balls laid by the seed, three lives.
-  { id: 'penthouse-4', type: 'arcade', name: 'Lit Pocket', line: 'Fifteen balls. One pocket is lit: a pot there scores triple.', goals: ['Reach 30', '30 and a life left', '38, no life lost'],
-    play: { kind: 'run', table: { rack: 15 }, rule: 'lit', lives: 3, marks: [], targets: [30, 30, 38] } },
+  { id: 'penthouse-4', type: 'arcade', name: 'Lit Pocket', line: 'Fifteen balls. One pocket is lit: a pot there scores triple.', goals: ['Reach 30', '30 and a life left', '35, no life lost'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'lit', lives: 3, marks: [], targets: [30, 30, 35] } },
   // Hot Hand (club-5) with Isla, sized on the AI bench (mood.calib.mjs).
   { id: 'penthouse-5', type: 'match', name: 'Hot Hand', line: 'Every pot makes Isla sharper. A miss cools her.', goals: PENT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Isla', mood: { id: 'hot', step: 0.1, top: 0.3 }, tell: 'hot', say: 'Deny her the first easy ball.' }, star2: 'run6' } },
@@ -245,9 +245,9 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { layouts: ['rail-2', 'send-2', 'block-2', 'plumb-1', 'look-3'] }, rule: 'drill', cues: ['banker', 'ram', 'coil', 'plumb', 'hindsight'], marks: [], targets: [3, 4, 5] } },
   { id: 'penthouse-7', type: 'weight', name: 'Getting Weight', line: 'Marek is on tour. He needs two. You need one, and you break.', goals: WEIGHT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Marek', tell: 'plain', say: 'No tell. Play your best rack.' }, spots: SPOTS } },
-  // Bank the Run (hall-4) with two misses: runs of five banked three times (45) pass.
-  { id: 'penthouse-8', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Bank it or risk it. Two misses.', goals: ['Reach 45', '45 and a miss left', '60, no miss'],
-    play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 2, marks: [], targets: [45, 45, 60] } },
+  // Bank the Run (hall-4) with two misses: one run of eight banked (36) passes.
+  { id: 'penthouse-8', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Bank it or risk it. Two misses.', goals: ['Reach 36', '36 and a miss left', '60, no miss'],
+    play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 2, marks: [], targets: [36, 36, 60] } },
   { id: 'penthouse-9', type: 'match', name: 'Lucan', line: 'No tell. Nothing to exploit. Play your best rack.', goals: PENT,
     play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Lucan', tell: 'plain', say: 'Nothing to exploit. Play well.' }, star2: 'run6' } },
   // Vesper: a race to 3 (SPEC open call 3; her pay stays the generated race's). Each rack she plays the cue, trick, bent

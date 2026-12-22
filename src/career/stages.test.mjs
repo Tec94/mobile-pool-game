@@ -275,7 +275,7 @@ test('Ghost with a Safety: chapter 5\'s solo, The Ghost with its safety, two tig
 
 test('Run It Up: chapter 5\'s arcade, fifteen balls laid by the seed, sixteen shots, no lives', () => {
   const st = stage('floor-4');
-  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 4, 3, 'runup', { rack: 15, shots: 16 }, undefined, [25, 40, 60]]);
+  assert.deepStrictEqual([st.type, st.c, st.n, st.play.rule, st.play.table, st.play.lives, st.play.targets], ['arcade', 4, 3, 'runup', { rack: 15, shots: 16 }, undefined, [40, 70, 110]]);
   assert.ok(/pays 1 \+ your row/.test(st.line) && /lowest pays double/.test(st.line), 'the line gives the pay: run.ts bonus()');
 });
 
@@ -364,8 +364,8 @@ test('Getting Weight in every chapter: a visitor from the next venue, at three s
 test('the Penthouse reuses the formats at full size: The Ghost runs nine, Lit Pocket and Bank the Run fifteen (SPEC open call 6)', () => {
   const g = stage('penthouse-2'), lp = stage('penthouse-4'), br = stage('penthouse-8');
   assert.deepStrictEqual([g.play.rule, g.play.table, g.play.targets], ['ghost', { rack: 9, racked: true, racks: 2 }, [12, 15, 18]], 'two tight racks of nine; every ball is the top star');
-  assert.deepStrictEqual([lp.play.rule, lp.play.table, lp.play.lives], ['lit', { rack: 15 }, 3]);
-  assert.deepStrictEqual([br.play.rule, br.play.table, br.play.lives], ['bank', { rack: 15 }, 2]);
+  assert.deepStrictEqual([lp.play.rule, lp.play.table, lp.play.lives, lp.play.targets], ['lit', { rack: 15 }, 3, [30, 30, 35]]);
+  assert.deepStrictEqual([br.play.rule, br.play.table, br.play.lives, br.play.targets], ['bank', { rack: 15 }, 2, [36, 36, 60]]);
   assert.ok(g.line.includes('Run the nine') && lp.line.startsWith('Fifteen balls') && br.line.includes('Two misses'), 'each line names its size');
 });
 
