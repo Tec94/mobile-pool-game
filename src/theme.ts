@@ -27,6 +27,10 @@ export const MODE = { daily: ['#4B98EE', '#2A69B8'], scenarios: ['#E0483C', '#A5
 // By the face, so a mixed paint (a dark face on a learn lip) reads right too.
 export const inkOn = (p: Paint) => ([MODE.scenarios[0], MODE.learn[0], MODE.tour[0], DARK[0]].includes(p[0]) ? C.chalk : C.ink);
 
+// A locked mode's paint: 45% of its colour over the menu ground, so chalk text on it keeps 7 : 1.
+const over = (hex: string) => '#' + [1, 3, 5].map(i => Math.round(0.45 * parseInt(hex.slice(i, i + 2), 16) + 0.55 * parseInt(C.menu.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('');
+export const dim = ([face, lip]: Paint): Paint => [over(face), over(lip)];
+
 // One family name per face, so no fontWeight is ever needed: the names are the PostScript names, which iOS finds in the
 // embedded files; app.json gives Android the same names, and src/ui/fonts.web.ts loads them on the web.
 export const FONT = { display: 'BricolageGrotesque-ExtraBold', semi: 'InstrumentSans-SemiBold', bold: 'InstrumentSans-Bold' };

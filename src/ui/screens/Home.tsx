@@ -1,6 +1,7 @@
 // Play, the first tab (SPEC "Tabs and Play", D12): the Career hero with the next stage on the right (portrait: on top),
-// and the other ways to play on the left: Quick match, which plays in one tap, Online, and five small tiles that each
-// open their screen and show its state as a small picture. Nothing scrolls on a phone; nothing animates.
+// and the other ways to play on the left: Quick match, which plays in one tap, Learn, and five small tiles that each
+// open their screen and show its state as a small picture. Those five are the paid modes: without the unlock they are
+// dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
 import { type ReactNode, useContext, useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { cloud, unlock } from '../../account/device';
@@ -15,19 +16,19 @@ import { shown } from '../../progress/rival';
 import { SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
 import { RIVAL } from '../../settings/settings';
 import { CUPS, cupOpen, nextMatch, roundName, type Run } from '../../tournament/bracket';
-import { C, CREAM, DARK, FONT, inkOn, MODE, type Paint } from '../../theme';
+import { C, CREAM, DARK, dim, FONT, inkOn, MODE, type Paint } from '../../theme';
 import { Star } from '../CareerMarks';
 import { FeedbackCard } from '../FeedbackCard';
 import { Glyph, Trophy } from '../Glyph';
 import { dateOf, THEMES } from '../days';
-import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, Screen, UnlockProps } from '../Menus';
+import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot } from '../MiniTable';
 import { NewsCard, newsDue, newsShut } from '../NewsCard';
 import { Scroll, Shell, useFrame } from '../shell';
 import { Cover } from '../TabNav';
 import { room } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
-import { playSizes } from './hero';
+import { FRAME, FRAME_PAD, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
 import { PlayHero } from './PlayHero';
 
 type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full' | 'wall'> & { run: Run | null; playStage: (id: string, spot?: number) => void };
@@ -40,17 +41,16 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const cover = useContext(Cover), shut = () => { newsShut(); cover(null); };
   useEffect(() => { if (newsDue()) cover(<NewsCard done={shut} feedback={() => { newsShut(); cover(<FeedbackCard at="news" done={shut} />); }} rate={() => { shut(); rate(Platform.OS); }} />); }, []);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
-  const nextLesson = LESSONS.findIndex(l => !done.includes(l.id)), total = totalStars(stars), all = 3 * SCENARIOS.length;
+  const total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;
   // Sizes (hero.ts): landscape the hero on the right and the keys on the left, from the body's measured row, so the tab
   // rail beside it counts; portrait the hero on top and the keys under it, across the column.
-  const sz = playSizes(land ? box.w : width - 2 * side, land);
+  const sz = playSizes(land ? box.w : width - 2 * side, land, full ? 0 : FRAME), quickW = land ? sz.left : (sz.hero - 8) * 0.62;
   // flat: a short landscape phone (568x320, the Career's short step, #414): the rows a size down and the foot 8 pt, so the body fits under the strip with no scroll and the hero's key shows (#422)
-  const flat = land && room(height, pad.top, pad.bottom) < 350, gap = flat ? 6 : 8, onlineH = flat ? 44 : ONLINE;
-  const tileH = land ? Math.max(flat ? 50 : 52, Math.min(96, (box.h - 3 * gap - onlineH - 96) / 2)) : box.h < 600 ? 66 : 76; // landscape: two rows under Quick match and Online; Quick match keeps 96 pt at least, so a week pass's tag clears its chips
-  const quickH = land ? box.h - 3 * gap - onlineH - 2 * tileH : box.h < 600 ? 112 : 132, quickW = land ? sz.left : (sz.hero - 8) * 0.62;
+  const flat = land && room(height, pad.top, pad.bottom) < 350, { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(box.h, land, full, flat);
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
-  const wide = quickW >= 200, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
+  // Two lines under its name where a wide card has their height, none where they would run under the Change key.
+  const wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
   const label = { fontSize: sz.font, lineHeight: Math.round(sz.font * 1.25) };
 
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
@@ -60,7 +60,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     <View style={{ width: land ? undefined : quickW, flex: land ? 1 : undefined, minHeight: 0 }}>
       <Slab paint={DARK} onPress={() => go('ai')} accessibilityLabel={`Play quick match, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={{ flex: 1 }} face={styles.quick}>
         <View style={styles.quickHead}>{wide && <Glyph id="play" size={16} color={C.chalk} />}<Txt numberOfLines={1} style={styles.quickTitle}>Quick match</Txt></View>
-        <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{wide && !days ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>{/* one line where a week pass's tag takes the second */}
+        {!!lines && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{lines === 2 && !days ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
       <Slab paint={KEY} lip={3} radius={3} onPress={() => go('setup')} accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={{ top: 4, bottom: 8, left: 8, right: 8 }} style={styles.change} face={styles.changeFace}>
@@ -71,52 +71,72 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
       </Pressable>}
     </View>
   );
-  const noNet = locked('online', full);
-  const online = ( // the podium: the leaderboards are in there too
-    <Slab paint={MODE.online} onPress={() => go('online')} accessibilityLabel={`Online, play other people, and the leaderboards${noNet ? ', locked' : ''}`} style={land ? { height: onlineH } : { flex: 1 }} face={[styles.online, !land && styles.onlineTall]}>
-      <Txt numberOfLines={1} style={styles.onlineTitle}>Online</Txt>
-      <View style={styles.vs}><BallArt n={9} size={22} label={(set.names[0] || 'You').slice(0, 2)} />{(wide || !noNet) && <Txt style={styles.vsText}>vs</Txt>}<BallArt n={3} size={22} label="?" />{wide && <View style={{ marginLeft: land ? 8 : 0 }}><Glyph id="board" size={20} color={C.ink} /></View>}{noNet && <Glyph id="lock" size={12} color={C.ink} />}</View>
+  const nextLesson = LESSONS.findIndex(l => !done.includes(l.id));
+  const learn = (
+    <Slab paint={MODE.learn} onPress={() => go('learn')} accessibilityLabel={`Learn, ${done.length} of ${LESSONS.length} passed${nextLesson >= 0 ? `, next ${LESSONS[nextLesson].title}` : ''}`} style={land ? { height: learnH } : { flex: 1 }} face={[styles.learn, !land && styles.learnTall]}>
+      <Txt numberOfLines={1} style={styles.learnTitle}>Learn</Txt>
+      <SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} />
     </Slab>
   );
   // The tournament: a run in play by its round, else the trophy of the strongest cup open.
   const live = tourRun?.state === 'playing' ? tourRun : null, m = live ? nextMatch(live) : -1, lvl = levelOf(me.xp).level;
   const top = [3, 2, 1, 0].find(c => cupOpen(c, me.trophies, lvl)) ?? 0;
   const tourLine = live ? `${CUPS[live.opts.cup].name} · ${roundName(live, m)}` : `${CUPS[top].name} Cup`;
-  // The five small tiles: a picture of the mode's state and its name, sized to the tile (hero.ts: no word breaks).
-  const small = (paint: Paint, name: string, title: string, lock: boolean, to: Screen, pic: ReactNode) => (
-    <Slab key={to} paint={paint} onPress={() => go(to)} accessibilityLabel={lock ? `${name}, locked` : name} style={{ flex: 1 }} face={styles.small}>
-      <View style={styles.pic}>{pic}</View>
-      <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={[styles.smallText, label, { color: inkOn(paint) }]}>{title}</Txt>{/* hero.ts sizes the type to the tile: larger system text would break "Tournament" inside the word */}
-      {lock && <View style={styles.lock}><Glyph id="lock" size={11} color={inkOn(paint)} /></View>}
-    </Slab>
-  );
-  const tiles = [
-    small(MODE.tour, `Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`, 'Tournament', locked('tour', full), 'tour', <Trophy medal={me.trophies[top]} size={26} />),
-    small(MODE.daily, `Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, run of ${run} days` : ''}`, 'Daily Table', locked('calendar', full), 'calendar',
+  // The five small tiles: a picture of the mode's state and its name, sized to the tile (hero.ts: no word breaks). A locked
+  // one is dimmed by its paint, not its opacity, so its name stays full chalk.
+  const small = (to: 'online' | 'tour' | 'calendar' | 'scenarios' | 'pass', own: Paint, name: string, title: string, pic: (ink: string) => ReactNode) => {
+    const lock = locked(to, full), paint = lock ? dim(own) : own, ink = lock ? C.chalk : inkOn(own);
+    return (
+      <Slab key={to} paint={paint} onPress={() => go(to)} accessibilityLabel={lock ? `${name}, locked` : name} style={{ flex: 1 }} face={[styles.small, tight && styles.smallTight]}>
+        {!bare && <View style={[styles.pic, tight && { height: 22 }, lock && { opacity: 0.6 }]}>{pic(ink)}</View>}
+        <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={[styles.smallText, label, { color: ink }]}>{title}</Txt>{/* hero.ts sizes the type to the tile: larger system text would break "Tournament" inside the word */}
+        {lock && !bare && <View style={styles.lock}><Glyph id="lock" size={land ? 11 : 9} color={ink} /></View>}
+      </Slab>
+    );
+  };
+  const ball = land ? 18 : full ? 16 : 14; // portrait: the pair clears the padlock
+  const online = small('online', MODE.online, 'Online, play other people, and the leaderboards', 'Online', ink => // the podium: the leaderboards are in there too
+    <View style={styles.vs}><BallArt n={9} size={ball} label={(set.names[0] || 'You').slice(0, 2)} /><BallArt n={3} size={ball} label="?" />{land && <Glyph id="board" size={16} color={ink} />}</View>);
+  const passPlay = small('pass', MODE.pass, `Pass and play, ${set.names[0]} against ${set.names[1]}`, 'Pass and play', () =>
+    <View style={styles.vs}><BallArt n={1} size={ball} label={set.names[0].slice(0, 2)} /><BallArt n={2} size={ball} label={set.names[1].slice(0, 2)} /></View>);
+  // locked, the trophy is silver: the dark one of no medal does not show on a dimmed face
+  const three = [
+    small('tour', MODE.tour, !full ? 'Tournament' : `Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`, 'Tournament', () => <Trophy medal={full ? me.trophies[top] : 2} size={26} />),
+    small('calendar', MODE.daily, `Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, run of ${run} days` : ''}`, 'Daily Table', () =>
       <View style={styles.date}><Txt style={styles.dateText}>{+today.slice(8, 10)}</Txt></View>),
-    small(MODE.scenarios, `Scenarios, ${total} of ${all} stars`, 'Scenarios', locked('scenarios', full), 'scenarios',
+    small('scenarios', MODE.scenarios, `Scenarios, ${total} of ${all} stars`, 'Scenarios', () =>
       <View style={styles.count}><Star size={11} /><Txt style={styles.countText}>{total}</Txt></View>),
-    small(MODE.learn, `Learn, ${done.length} of ${LESSONS.length} passed${nextLesson >= 0 ? `, next ${LESSONS[nextLesson].title}` : ''}`, 'Learn', false, 'learn',
-      <SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} />),
-    small(MODE.pass, `Pass and play, ${set.names[0]} against ${set.names[1]}`, 'Pass and play', locked('pass', full), 'pass',
-      <View style={styles.vs}><BallArt n={1} size={land ? 18 : 16} label={set.names[0].slice(0, 2)} /><BallArt n={2} size={land ? 18 : 16} label={set.names[1].slice(0, 2)} /></View>),
   ];
+  // The paid modes keep these places once bought: only the frame, its title and the dimming go.
+  const group = (
+    <View style={[{ height: groupH, gap: TILE_GAP }, !full && styles.frame]}>
+      {!full && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel="Unlock the full game" hitSlop={{ top: FRAME_PAD, bottom: 3, left: FRAME_PAD, right: FRAME_PAD }} style={[styles.groupHead, { height: headH }]}>{({ pressed }) => <>{/* the whole title row presses the key, as the key alone is a small target */}
+        <Glyph id="lock" size={13} color={C.chalk} />
+        <Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.groupTitle, flat && { fontSize: 13 }]}>Full game</Txt>
+        <Slab paint={KEY} lip={3} radius={3} down={pressed} style={{ height: headH }} face={styles.changeFace}>
+          <Txt maxFontSizeMultiplier={1} style={styles.tagText}>Unlock</Txt>
+        </Slab>
+      </>}</Pressable>}
+      {land ? <>
+        <View style={styles.tiles}><View style={{ flex: 1.6 }}>{online}</View><View style={{ flex: 1 }}>{passPlay}</View></View>
+        <View style={styles.tiles}>{three}</View>
+      </> : <View style={styles.tiles}>{online}{three}{passPlay}</View>}
+    </View>
+  );
   const hero = <PlayHero go={go} full={full} wall={wall} playStage={playStage} />;
   const measure = { onLayout: (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== box.w || h !== box.h) setBox({ w, h }); } };
   const body = land ? (
     <View style={[styles.pair, { flex: 1, minHeight: flat ? 258 : 280 }]} {...measure}>{/* flat: 320 pt less the strip, the foot and the top padding */}
       <View style={{ width: sz.left, gap }}>
-        {quick}{online}
-        <View style={[styles.pair, { height: tileH }]}>{tiles.slice(0, 3)}</View>
-        <View style={[styles.pair, { height: tileH }]}>{tiles.slice(3)}</View>
+        {quick}{learn}{group}
       </View>
       <View style={{ width: sz.hero, minHeight: 0 }}>{hero}</View>
     </View>
   ) : (
     <View style={{ flex: 1, gap: 8, minHeight: 470 }} {...measure}>
       <View style={{ flex: 1, minHeight: 0 }}>{hero}</View>
-      <View style={[styles.pair, { height: quickH }]}>{quick}{online}</View>
-      <View style={[styles.pair, { height: tileH }]}>{tiles}</View>
+      <View style={[styles.pair, { height: quickH }]}>{quick}{learn}</View>
+      {group}
     </View>
   );
   // A damaged save stays on the phone until the player asks, twice, to start again over it.
@@ -137,7 +157,6 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   );
 }
 
-const ONLINE = 50; // landscape: Online's height, a row under Quick match
 const TITLE = 6.223; // "Quick match" in BricolageGrotesque-ExtraBold, per pt of type (measured as hero.ts's word)
 const KEY: Paint = ['#2F4F48', '#0C1613']; // a key on a dark slab: lighter than its face, so it reads as its own button
 const styles = StyleSheet.create({
@@ -153,13 +172,17 @@ const styles = StyleSheet.create({
   tag: { backgroundColor: '#EEF2EA1A', borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6, flexShrink: 1 },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk },
   pass: { position: 'absolute', left: 12, bottom: 17, backgroundColor: CREAM[0] },
-  online: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
-  onlineTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
-  onlineTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.ink },
+  learn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
+  learnTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
+  learnTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
+  frame: { padding: FRAME_PAD, borderRadius: 6, borderWidth: 1.5, borderColor: '#EEF2EA40' },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 3 },
+  groupTitle: { flex: 1, fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk },
+  tiles: { flex: 1, flexDirection: 'row', gap: TILE_GAP },
   vs: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  vsText: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 13, color: C.ink, opacity: 0.7 },
-  lock: { position: 'absolute', top: 5, right: 5 },
-  small: { alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, paddingVertical: 4 },
+  lock: { position: 'absolute', top: 4, right: 4 },
+  small: { alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: TILE_PAD, paddingVertical: 4 },
+  smallTight: { gap: 2, paddingVertical: 2 },
   pic: { height: 26, alignItems: 'center', justifyContent: 'center' },
   smallText: { fontFamily: FONT.bold, textAlign: 'center' },
   date: { width: 24, height: 24, borderRadius: 3, backgroundColor: CREAM[0], alignItems: 'center', justifyContent: 'center' },
