@@ -17,7 +17,7 @@ import { Txt } from './slab';
 
 // In a 40 pt well; the case is long and flat, so it is drawn wider.
 const Art = ({ mark }: { mark: NewsMark }) => mark === 'career' ? <VenueMark i={0} size={28} color={C.gold} />
-  : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="hard" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
+  : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="tour" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
 
 let met = false; // shown before in this run: back from the feedback page it is just there, no entrance again
 // done = close it; feedback = open the feedback page.

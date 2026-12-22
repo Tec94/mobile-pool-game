@@ -3,10 +3,11 @@
 // and PROTOCOL stay as they are. What it needs beyond State is its memo, saved with the match (tournament/snap.ts).
 // Built so far: each side's race and who breaks (Getting Weight, #318); bent bank8 (Rafe, #322); bent lastPocket and from
 // (Closing Time and Juno, #327); the clock (Kit and Mara, #328); bent threeFouls (Dez, #329); limit.power (Soft Touch,
-// #330: capped). limit.guide is typed here and built by the ticket that first uses it.
+// #330: capped); limit.guide (Lights Low, #331: guideCap, cutGuide).
 import { judge, type Player, type Rec, type State } from '../rules/rules.ts';
 import type { CueId } from '../progress/cues.ts';
 import type { Mark } from './run.ts';
+import { shorten } from '../shot/aim.ts';
 
 // race = the racks the side needs to win the match; cue = side 0's cue on loan, side 1's cue for its card and token;
 // trick = the side plays its cue's trick.
@@ -43,6 +44,19 @@ export const capped = (sh: Sheet | undefined, s: Pick<State, 'turn' | 'phase'>, 
 // The least pull that strikes at the limit: the rail's mark, where its fill stops (Soft Touch). power = the pull's, the
 // cue's trick applied: pull times a factor below the limit (the Ram's Overdrive). undefined = no limit now.
 export const capPull = (sh: Sheet | undefined, s: Pick<State, 'turn' | 'phase'>, power: (pull: number) => number) => { const c = capped(sh, s, 1); return c < 1 ? (c * c) / power(c) : undefined; };
+// The player's guide limit now (Lights Low), metres past the first thing the cue ball meets: the player's every shot,
+// the break too. undefined = no limit (the opponent's turn, or none on the sheet).
+export const guideCap = (sh: Sheet | undefined, s: Pick<State, 'turn'>) => (sh?.limit?.guide !== undefined && s.turn === 0 ? sh.limit.guide : undefined);
+// A guide (shot/aim.ts aimGuide) cut to len metres past its base (the first ball, or the first cushion of a kick), whatever
+// the Aim, the cue or its trick drew: the cue ball's line on, the object ball's line and the stub. A kick's line cut short
+// of its ball (the Vernier's) loses the ghost ball, the ball and its line, so nothing shows where the kick lands.
+export function cutGuide<G extends { path: number[][]; ob: number[][]; ghost?: number[] | null; first: number; stub: number[][]; base: number }>(g: G, len: number): G {
+  const at = g.path[g.base - 1], tail = g.path.slice(g.base - 1), cut = shorten(tail, len), more = (p: number[][]) => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+  const kick = !!g.ghost && Math.hypot(g.ghost[0] - at[0], g.ghost[1] - at[1]) > 1e-6, run = more(tail);
+  if (kick && run > len) return { ...g, path: [...g.path.slice(0, g.base), ...cut.slice(1)], ghost: undefined, first: -1, ob: [], stub: [] };
+  const left = kick ? len - run : len; // a near kick: what its line to the ball leaves
+  return { ...g, path: [...g.path.slice(0, g.base), ...cut.slice(1)], ob: shorten(g.ob, left), stub: g.stub.length ? shorten(g.stub, left) : g.stub };
+}
 // The match's bank option (rules.ts newGame): on under a bent bank8, so the bound side must bank the 8.
 export const bankOf = (sh?: Sheet): 0 | 1 => (sh?.bent?.rule === 'bank8' ? 1 : 0);
 // The pocket side's 8 must go in under a bent lastPocket that binds it: its last ball's (memo.last). -1 = any pocket (no

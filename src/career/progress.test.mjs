@@ -4,7 +4,8 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { canSitOut, careerEnd, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { canSitOut, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { loanAt } from './run.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -174,6 +175,25 @@ test('On the Clock, 9-ball: the theme is no foul by the player (a time out is on
   assert.strictEqual(stage('hall-3').goals[2], `Win, Cal pots ${m} or fewer`, 'the card says the margin');
 });
 
+// Chapters 4 to 6 (#331): the themes judged from the ledger, as the match notes it (pay.ts noteShot: fouls, best).
+const led = (l) => ({ ...table(0, stripes(1)), ledger: { shots: { xp: 0, coins: 0 }, fouls: 0, ...l } });
+test('chapters 4 to 6: the theme is no foul, a run of five, a run of six, judged from the ledger (#331)', () => {
+  for (const id of ['hall-1', 'floor-1', 'floor-3', 'floor-5', 'floor-9', 'penthouse-1', 'penthouse-5', 'penthouse-9']) assert.strictEqual(stageResult(stage(id).play, 1, [1, 0], led({})), id.startsWith('hall') ? 3 : 1, `${id}: no foul is chapter 4's theme alone`);
+  assert.deepStrictEqual([0, 1, 2].map(fouls => stageResult(stage('hall-1').play, 1, [1, 0], led({ fouls }))), [3, 1, 1], 'Iris: a foul by the player, and the theme is gone');
+  assert.deepStrictEqual([4, 5, 6, 9].map(best => stageResult(stage('floor-1').play, 1, [1, 0], led({ best, fouls: 2 }))), [1, 3, 3, 3], 'Bruno: five of your own in one visit, or more; fouls do not matter');
+  assert.deepStrictEqual([5, 6, 7].map(best => stageResult(stage('penthouse-9').play, 1, [1, 0], led({ best }))), [1, 3, 3], 'Lucan: six in one visit');
+  assert.deepStrictEqual([stageResult(stage('floor-9').play, 1, [0, 1], led({ best: 7 })), stageResult(stage('penthouse-1').play, 1, [0, 1], led({ best: 7 }))], [0, 0], 'a lost match earns no theme');
+});
+
+test('Nervous Ned and Lena, 9-ball: no foul is the theme, the margin the opponent\'s pots in the winning rack (#331)', () => {
+  const nine = (theirs, fouls = 0) => ({ ids: Array.from({ length: 10 }, (_, id) => id), B: Array.from({ length: 10 }, (_, id) => ({ on: id === 0 })), rules: { solids: -1 }, ledger: { shots: { xp: 0, coins: 0 }, fouls, theirs } });
+  for (const [id, name] of [['hall-5', 'Ned'], ['hall-9', 'Lena']]) {
+    const st = stage(id);
+    assert.deepStrictEqual([st.play.game, st.race, st.play.star2, st.goals[2]], [9, 1, 'clean', `Win, ${name} pots ${NINE_MARGIN} or fewer`]);
+    assert.deepStrictEqual([stageResult(st.play, 1, [1, 0], nine(NINE_MARGIN)), stageResult(st.play, 1, [1, 0], nine(NINE_MARGIN + 1)), stageResult(st.play, 1, [1, 0], nine(0, 1)), stageResult(st.play, 1, [0, 1], nine(0))], [7, 3, 5, 0], `${id}: clean and within the margin; clean; a foul; lost`);
+  }
+});
+
 test('Closing Time\'s stars: the 8 that wins in the player\'s last ball\'s pocket (the sheet\'s memo), and a win without a miss (the ledger)', () => {
   const play = stage('club-3').play;
   const end = ({ turn = 0, pocket = 0, last = 0, misses = 0 } = {}) => ({ ...table(0, []), rules: { solids: 0, turn }, rec: { first: 8, pots: [{ id: 8, pocket }], cush: [] }, memo: { fouls: [0, 0], last: [last, -1] }, ledger: { shots: { xp: 9, coins: 4 }, fouls: 0, ...(misses && { misses }) } });
@@ -297,6 +317,17 @@ test('a cue on loan earns no cue bonus and no play pieces; the player\'s own cue
   assert.deepStrictEqual([earner(stage('garage-1'), 'whisper'), earner(undefined, 'whisper')], ['whisper', 'whisper'], 'a stage with no loan, or no stage');
 });
 
+// Wall of Cues (#331): the loan is the set shot's, from stage data alone, so no exit can keep one: a finish or a fail pays
+// no cue (earner), a try left mid-way (the pause card, or a relaunch) ends on its save, which holds no cue (leftRun).
+test('Wall of Cues: a loan a shot, none earned and none kept; a try left mid-way ends on its save, with no cue in it', () => {
+  const wall = stage('penthouse-6'), cues = wall.play.cues;
+  assert.deepStrictEqual([0, 1, 2, 3, 4].map(k => loanAt(wall.play, k)), cues, 'set shot k plays cues[k]');
+  assert.deepStrictEqual([loanAt(stage('floor-6').play, 3), loanAt(stage('hall-6').play, 5), loanAt(stage('hall-2').play, 2)], ['hindsight', 'vernier', undefined], 'a drill\'s one loan on every shot; Jailbreak plays the house stick');
+  for (const c of [...cues, 'star']) assert.strictEqual(earner(wall, c), undefined, `${c}: no pay bonus and no play pieces from Wall of Cues`);
+  const left = (shots, score) => leftRun({ id: 'penthouse-6', score: [0, 0], table: { seed: 7, shots, score, lives: 0 } }, stage);
+  assert.deepStrictEqual([left(3, 2), left(4, 3)], [{ id: 'penthouse-6', bits: 0, pay: { xp: 0, coins: 0 } }, { id: 'penthouse-6', bits: 1, pay: wall.tryPay.pass }], 'left after the Plumb\'s shot: under three made, a fail; three, a pass');
+});
+
 test('a stage is behind the unlock when its chapter is not in the free slice', () => {
   assert.deepStrictEqual(CAREER.chapters.map((_, c) => locked(wallOf({ c }), false)), [false, true, true, true, true, true], 'chapter 1 plays in a locked build; chapters 2 to 6 open the paywall');
   assert.strictEqual(locked(wallOf(stage('garage-9')), false), false, 'a stage is gated by its own chapter');
@@ -358,23 +389,64 @@ test('a chapter done: the Play hero shows the next chapter\'s gate, shut by star
 
 test('every stage passed: the Play hero shows the Career finished', () => {
   assert.deepStrictEqual(heroOf(full(CAREER.chapters.length), true, stage), { kind: 'done' });
+  const again = { ...full(CAREER.chapters.length), live: { id: 'garage-1', score: [0, 0], table: {} } };
+  assert.deepStrictEqual([heroOf(again, true, stage).kind, heroOf({ ...again, live: undefined }, true, stage).kind], ['stage', 'done'], 'a replay in play: the hero resumes it, and the Career screen, which asks without it, stays finished');
 });
 
-// The Career ships with chapters 1 to 3 (#417): it ends at the first chapter with a stage not built.
-test('the Career ends at the first chapter not built', () => {
-  assert.strictEqual(careerEnd(id => (place(id).c === 1 ? undefined : {})), 1, 'chapter 2 short of a stage: the Career is chapter 1');
-  assert.strictEqual(careerEnd(() => ({})), CAREER.chapters.length, 'every stage built: all six');
-  assert.strictEqual(careerEnd(stage), 3, 'this build: chapters 1 to 3 (chapter 4 has some stages, not all)');
-});
-
-test('chapter 3 cleared: the Play hero shows the Career finished, never chapter 4\'s star gate', () => {
-  assert.deepStrictEqual([heroOf(full(3), true, stage), heroOf(full(3), false, stage)], [{ kind: 'done' }, { kind: 'done' }], 'every star of chapters 1 to 3, paid or free');
+// A save from 1.4.0, which ended at chapter 3: it goes on into chapter 4 with nothing given again.
+test('chapter 3 cleared in 1.4.0: the Play hero goes on to chapter 4, by its star gate and the unlock', () => {
+  assert.deepStrictEqual(heroOf(full(3), true, stage), { kind: 'stage', c: 3, n: 0, id: 'hall-1', live: false, fails: 0, sit: false }, 'every star: chapter 4 is open');
+  assert.deepStrictEqual(heroOf(full(3), false, stage), { kind: 'gate', c: 3, have: 90, need: CAREER.chapters[3].gate, paid: true }, 'no unlock: the paid gate');
   const pass = { ...NONE, stars: Object.fromEntries([0, 1, 2].flatMap(c => Array.from({ length: 10 }, (_, n) => [idOf(c, n), 1]))) };
-  assert.deepStrictEqual(heroOf(pass, true, stage), { kind: 'done' }, 'one star each, under chapter 4\'s gate: finished, no star gate');
+  assert.deepStrictEqual(heroOf(pass, true, stage), { kind: 'gate', c: 3, have: 30, need: CAREER.chapters[3].gate, paid: false }, 'one star each: the star gate');
 });
 
-test('a match in play past the Career\'s end (the dev list) is set aside: the Play hero keeps the next stage built', () => {
-  const at = { ...NONE, stars: { 'garage-1': 1 } }, hall = { ...at, live: { id: 'hall-3', score: [0, 0], table: {} } };
-  assert.deepStrictEqual(heroOf(hall, true, stage), heroOf(at, true, stage), 'chapter 4\'s match in play: chapter 1\'s stage 2, no Resume');
-  assert.deepStrictEqual(heroOf({ ...full(3), live: hall.live }, true, stage), { kind: 'done' }, 'chapters 1 to 3 cleared: finished, never a gate');
+// Chapters 4 to 6 (#331): the gates, the rewards, the end of the Career and its totals, played through tried().
+// played = a save with every stage of the chapters before c passed at the stars given (7 = all three).
+const played = (c, bits = 7) => ({ ...NONE, stars: Object.fromEntries(CAREER.chapters.slice(0, c).flatMap((_, k) => Array.from({ length: 10 }, (_, n) => [idOf(k, n), bits]))) });
+test('chapters 4, 5 and 6 open at their generated star totals, and not one star sooner (#331)', () => {
+  for (const c of [3, 4, 5]) {
+    const need = CAREER.chapters[c].gate, all = played(c), take = 3 * 10 * c - need, ids = Object.keys(all.stars); // take stars off, last stage first
+    const at = n => { const k = { ...all, stars: { ...all.stars } }; for (let i = 0; i < n; i++) { const id = ids[ids.length - 1 - Math.floor(i / 2)]; k.stars[id] = [3, 1][i % 2]; } return k; };
+    assert.deepStrictEqual([gateStars(at(take), c), chapterOpen(at(take), c), gateStars(at(take + 1), c), chapterOpen(at(take + 1), c)], [need, true, need - 1, false], `chapter ${c + 1} opens at ${need}`);
+  }
+});
+
+test('Dez, Mara and Vesper: each first clear gives its Tour Case and the chapter reward once; Vesper\'s gives the Heirloom (#331)', () => {
+  for (const [c, id] of [[3, 'hall-10'], [4, 'floor-10'], [5, 'penthouse-10']]) {
+    const a = tried(played(c), id, 1, PAY), b = tried(a.career, id, 7, PAY), tours = a.drops.filter(d => d.kind === 'case' && d.case === 'tour').reduce((x, d) => x + d.n, 0);
+    assert.deepStrictEqual([a.drops.slice(1), a.reward], [[...CAREER.chapters[c].stages[9].first, ...CAREER.chapters[c].reward], CAREER.chapters[c].reward], `${id}: its first clear and the chapter reward`);
+    assert.strictEqual(tours, c === 5 ? 2 : 1, `${id}: the boss's Tour Case${c === 5 ? ', and the Penthouse reward\'s' : ''}`);
+    assert.deepStrictEqual([b.drops, b.reward, b.replay], [[{ kind: 'diamonds', n: 2 * CAREER.star }], [], true], `${id}: cleared already: new stars only, no reward again`);
+  }
+  assert.ok(tried(played(5), 'penthouse-10', 1, PAY).drops.some(d => d.kind === 'cue' && d.id === 'heirloom'), 'the Heirloom');
+});
+
+test('the whole Career can be finished in order, then every stage replayed for career.replayPay (#331)', () => {
+  let k = NONE, n = 0;
+  for (let at = next(k); at; at = next(k), n++) {
+    const id = idOf(at.c, at.n), h = heroOf(k, true, stage);
+    assert.ok(h.kind === 'stage' && h.id === id, `${id}: the Play hero shows the next stage`);
+    k = tried(k, id, 7, PAY).career;
+  }
+  assert.deepStrictEqual([n, heroOf(k, true, stage), heroOf(k, false, stage).kind], [60, { kind: 'done' }, 'done'], 'sixty stages, then the Career finished');
+  for (const c of CAREER.chapters.keys()) for (const i of CAREER.chapters[c].stages.keys()) {
+    const r = tried(k, idOf(c, i), 7, PAY);
+    assert.deepStrictEqual([r.replay, r.pay, r.drops, stageOpen(k, c, i)], [true, { xp: share(PAY.xp), coins: share(PAY.coins) }, [], true], `${idOf(c, i)}: a replay pays the replay share and nothing else`);
+  }
+});
+
+test('the totals: every star of all sixty stages gives the diamonds, cases, pieces and cue the generated data lists (#331)', async () => {
+  const json = JSON.parse((await import('node:fs')).readFileSync(new URL('../../scripts/economy.json', import.meta.url), 'utf8'));
+  const sum = () => ({ diamonds: 0, coins: 0, cases: {}, pieces: {}, wild: {}, cues: [] }), add = (o, key, k, n) => { o[key][k] = (o[key][k] ?? 0) + n; };
+  const want = sum(), give = x => { if (!x) return; want.diamonds += x.diamonds ?? 0; want.coins += x.coins ?? 0; for (const [k, n] of Object.entries(x.cases ?? {})) add(want, 'cases', k, n); for (const [k, n] of Object.entries(x.pieces ?? {})) add(want, 'pieces', k, n); if (x.wild) add(want, 'wild', x.wild[0], x.wild[1]); if (x.cue) want.cues.push(x.cue); };
+  for (const ch of json.career.chapters) { give(ch.reward); for (const s of ch.stages) give(s.firstClear); }
+  want.diamonds += 180 * json.faucets.diamonds.careerStar;
+  let k = NONE; const got = sum();
+  for (let at = next(k); at; at = next(k)) for (const d of (({ career, drops }) => (k = career, drops))(tried(k, idOf(at.c, at.n), 7, PAY))) {
+    if (d.kind === 'diamonds' || d.kind === 'coins') got[d.kind] += d.n; else if (d.kind === 'case') add(got, 'cases', d.case, d.n); else if (d.kind === 'piece') add(got, 'pieces', d.id, d.n); else if (d.kind === 'wild') add(got, 'wild', d.rarity, d.n); else got.cues.push(d.id);
+  }
+  assert.deepStrictEqual(got, want, 'the pay path gives what economy.json lists');
+  assert.strictEqual(got.diamonds, json.totals.careerDiamonds, 'and the diamonds are economy.json totals.careerDiamonds');
+  console.log(`# Career totals, all 180 stars: ${JSON.stringify(got)}`);
 });

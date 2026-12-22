@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { cueRack } from '../../src/progress/cues.ts';
+import { CUE_IDS } from '../../src/progress/cues.ts';
 
 const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const forms = [...page.matchAll(/<form class="join"[\s\S]*?<\/form>/g)].map(m => m[0]);
@@ -77,7 +77,7 @@ test('the FAQ structured data matches the questions on the page', () => {
   assert.ok(dl.length >= 6);
   assert.deepEqual(ld.mainEntity.map(q => [q.name, q.acceptedAnswer.text]), dl);
 });
-// The rack draws the cues the app shows (cueRack): the heading and the share text say how many.
+// The rack draws the cues the app has (CUE_IDS): the heading and the share text say how many.
 test('the number of cues on the page is the number the app shows', () => {
-  assert.deepEqual([...page.matchAll(/(\d+) wild cues/g)].map(m => +m[1]), Array(2).fill(cueRack([]).length));
+  assert.deepEqual([...page.matchAll(/(\d+) wild cues/g)].map(m => +m[1]), Array(2).fill(CUE_IDS.length));
 });
