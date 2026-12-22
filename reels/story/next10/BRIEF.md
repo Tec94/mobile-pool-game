@@ -22,10 +22,10 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 
 | Reel | Verdict | Change |
 |---|---|---|
-| story-baby-coming | Keep | None |
-| story-doubles-ex | Keep | None |
-| story-put-up-earl | Keep | None |
-| story-the-song | Keep | None |
+| story-baby-coming | Change | Picture fixes, see "Sound off" |
+| story-doubles-ex | Change | Picture fixes, see "Sound off" |
+| story-put-up-earl | Change | Picture fixes, see "Sound off" |
+| story-the-song | Change | Picture fixes, see "Sound off" |
 | quiz-pocket-1 | Keep | Caption line below; no new render |
 | quiz-pocket-2 | Keep | Caption line below; no new render |
 | howto-2 (hooked behind the 8) | Change | Mistake stroke starts by 1.2 s |
@@ -38,6 +38,34 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 - howto-1 hook and VO line 1: `Why do you miss easy shots?` (6 words). VO 1: `[curious] Why do you miss easy shots?` The caption's first line, the first comment and the cover hook take the same question. The word English comes in at the mistake title, after the miss is seen.
 - howto-2 hook, VO, layout: unchanged.
 - If the kit cannot strike under the hook card without a new feature, strike at the first frame after the hook VO ends and tell this thread.
+
+## Sound off: rules for every story (added 2026-12-22)
+
+The four stories scored 8.1 to 8.75 after 3 rounds. Brand was 9 to 9.5, so the scripts stay. The shared fault: with the sound off, the picture does not carry the key beat.
+
+1. **Hook text is complete on frame 0.** Full size, full opacity, no fade and no word-by-word entry. It sits over the full-size table: no slab, no smaller table (the December slab openings had about 39% median skip). It does not cover the cue ball, the target ball, the pocket or the aim line, and the aim line still moves from frame 0. This also holds for story-rafe, gate-shot and howto-2. Leave the two quizzes as they are: they copy the edit that reached 72k.
+2. **The turn and the payoff read without sound.** Each script names one turn and one payoff. Before the voice is recorded, export one still of each at 360 px wide, with no caption. A fresh reader who has not seen the script says what happens in it. If the reader is wrong, change the picture: one subject, at least a third of the frame height, nothing over it. On a table shot, punch in or ring the ball that matters.
+3. **Jargon is read, not heard.** A script review also reads the captions with the sound off. A number that can be a ball and a player is a fail.
+4. **The counter plate never covers a head, a hand, a ball or the object that the line names.** Move it or hide it for that scene.
+
+| Story | Turn | Payoff | Fix |
+|---|---|---|---|
+| baby-coming | l9, you run | l18, it drops | The 8 drops once in the reel, at l18. At l9 the runner is mid-stride and large in the door. Show the lit phone at l5 with no hand or plate over it |
+| doubles-ex | l14, you see the kiss | l16, it drops | Play l14 on the table: punch in on the 8 and the stripe, the aim line settles on the thin side. Drop the memory cutaway (s17) |
+| put-up-earl | l8, you write down Earl | l16, the 8 goes in | Ring the 8 from the break to the drop, and punch in on the top-right pocket. At l10 show the end of the run, with the last balls going in, not the start. Voice change below |
+| the-song | l15 and l16, it is her | l20, she stays | Plate off the sleeve. Hands larger, one hand a scene |
+| story-rafe | l12 to l15, you left him the straight one | l17, it drops | At l11 draw his bank lines and stop each one at your ball. At l15 hold the two balls, ringed |
+
+**put-up-earl voice:** re-record two lines, same voice and settings. "Their seven" and "the seven's on the eight" both read as the 7 ball.
+- l10: `Their best player breaks and runs out. Earl never leaves his chair.`
+- l11: `Next rack, their guy's on the eight. He scratches.`
+- The second counter line changes from `THEIR SEVEN` to `THEIR BEST`. "Dez, your seven" and "A two" stay: they name a person in the same breath.
+
+**doubles-ex, only if the next review still calls 17 to 27 s flat:** cut l5 and l8 from the existing voice (no new recording) and put the s07 picture, which plants her new guy, under l6.
+
+**Tests.** Frame-0 text does not spoil the closing-line test, because reels on both sides get it. The frame-0 trial variants ended when the trial format stopped on 2026-12-20. The cost: batch 3 stories against hybrid arm A is no longer a clean comparison, so a better skip rate counts for the batch and not for one change.
+
+**Review.** These fixes are one repair pass with a fresh reviewer. A story that still fails is late, not dropped (see the drop rule): the fault is in pictures that can be redrawn. If fewer than 3 reels have passed by 2026-12-26 12:00Z, tell the analysis thread, which takes the question to Jack. Nothing under 9.0 posts before he answers.
 
 ## New 1: `story-rafe` (story, arm A cold open, WITH the closing line)
 
@@ -139,7 +167,7 @@ One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 9 posts 2027-01-04 01:00Z
 
 ## Go
 
-- Render now: 4 batch 3 stories, 2 quizzes.
+- Render now: 2 quizzes. The 4 batch 3 stories get the "Sound off" fixes first.
 - Render after the change above: howto-2.
 - Script review at 9.0, then build: `story-rafe`, `gate-shot`.
 - No need to wait for the hybrid 72 h reads. If arm A fails there, this thread will say so before day 3.
