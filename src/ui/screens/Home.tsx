@@ -49,22 +49,23 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const flat = land && room(height, pad.top, pad.bottom) < 350, gap = flat ? 6 : 8, onlineH = flat ? 44 : ONLINE;
   const tileH = land ? Math.max(flat ? 50 : 52, Math.min(96, (box.h - 3 * gap - onlineH - 96) / 2)) : box.h < 600 ? 66 : 76; // landscape: two rows under Quick match and Online; Quick match keeps 96 pt at least, so a week pass's tag clears its chips
   const quickH = land ? box.h - 3 * gap - onlineH - 2 * tileH : box.h < 600 ? 112 : 132, quickW = land ? sz.left : (sz.hero - 8) * 0.62;
-  const table = Math.min(150, quickW - 24 - 8 - TITLE * 20 * fs, (quickH - 60) * 1.75); // beside the title, which grows with the system text (0.56 of its width tall), over the chips
+  // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
+  const wide = quickW >= 200, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
   const label = { fontSize: sz.font, lineHeight: Math.round(sz.font * 1.25) };
 
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
   const pass = unlock.pass(), days = pass?.on ? `${pass.days} ${pass.days === 1 ? 'day' : 'days'} left` : '';
-  // Quick match: the slab plays it in one tap; its setup chips, over it, open the setup.
+  // Quick match: the whole slab plays it, but for one key with a lip of its own, Change, which opens its setup.
   const quick = (
     <View style={{ width: land ? undefined : quickW, flex: land ? 1 : undefined, minHeight: 0 }}>
       <Slab paint={DARK} onPress={() => go('ai')} accessibilityLabel={`Play quick match, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={{ flex: 1 }} face={styles.quick}>
-        <Txt numberOfLines={1} style={styles.quickTitle}>Quick match</Txt>
-        {!days && <Txt style={styles.eye}>{me.xp > 0 ? 'Last game' : 'First game'}</Txt>}
+        <View style={styles.quickHead}>{wide && <Glyph id="play" size={16} color={C.chalk} />}<Txt numberOfLines={1} style={styles.quickTitle}>Quick match</Txt></View>
+        <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{wide && !days ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>{/* one line where a week pass's tag takes the second */}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
-      <Pressable onPress={() => go('setup')} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={8} style={[styles.change, flat && { gap: 2, maxWidth: quickW - 16 }]}>{/* flat: the chips a size closer and their text a size down, so the three stay whole on the card with a Rival and Race to 5 */}
-        {[`${set.aiGame}-ball`, `Race to ${set.aiRace}`, opp].map(t => <View key={t} style={[styles.tag, flat && { paddingHorizontal: 4 }]}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tagText, flat && { fontSize: 11 }]}>{t}</Txt></View>)}
-      </Pressable>
+      <Slab paint={KEY} lip={3} radius={3} onPress={() => go('setup')} accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} hitSlop={{ top: 4, bottom: 8, left: 8, right: 8 }} style={styles.change} face={styles.changeFace}>
+        <Txt maxFontSizeMultiplier={1} style={styles.tagText}>Change</Txt>
+      </Slab>
       {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, pressed && { opacity: 0.5 }]}>
         <Txt numberOfLines={1} style={styles.tagText}>{`Week pass · ${days} ›`}</Txt>
       </Pressable>}
@@ -138,18 +139,20 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
 
 const ONLINE = 50; // landscape: Online's height, a row under Quick match
 const TITLE = 6.223; // "Quick match" in BricolageGrotesque-ExtraBold, per pt of type (measured as hero.ts's word)
+const KEY: Paint = ['#2F4F48', '#0C1613']; // a key on a dark slab: lighter than its face, so it reads as its own button
 const styles = StyleSheet.create({
   pair: { flexDirection: 'row', gap: 8 },
-  quick: { padding: 12, gap: 1 },
+  quick: { paddingHorizontal: 12, paddingVertical: 10, gap: 3 },
+  quickHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   quickTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk, letterSpacing: -0.3 },
-  quickTable: { position: 'absolute', top: 12, right: 12 },
-  eye: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13, color: C.chalk, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 },
-  // over Quick match's foot, not in it: a key in a key is no key to a screen reader (the slab's lip is 5 pt). 44 pt tall,
-  // the chips in its middle where they were: the web takes no hitSlop. As wide as its chips: the rest of the slab plays
-  change: { position: 'absolute', left: 12, maxWidth: '100%', bottom: 4, height: 44, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  facts: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk, opacity: 0.75 },
+  quickTable: { position: 'absolute', top: 10, right: 10 },
+  // over Quick match's corner, not in it: a key in a key is no key to a screen reader
+  change: { position: 'absolute', right: 10, bottom: 11, height: 34 },
+  changeFace: { paddingHorizontal: 12, justifyContent: 'center' },
   tag: { backgroundColor: '#EEF2EA1A', borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6, flexShrink: 1 },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk },
-  pass: { position: 'absolute', left: 12, top: 36, backgroundColor: CREAM[0] },
+  pass: { position: 'absolute', left: 12, bottom: 17, backgroundColor: CREAM[0] },
   online: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   onlineTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
   onlineTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.ink },
