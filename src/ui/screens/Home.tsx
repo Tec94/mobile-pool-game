@@ -71,11 +71,11 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
       </Pressable>}
     </View>
   );
-  const online = (
-    <Slab paint={MODE.online} onPress={() => go('online')} accessibilityLabel={`Online, play other people${locked('online', full) ? ', locked' : ''}`} style={land ? { height: onlineH } : { flex: 1 }} face={[styles.online, !land && styles.onlineTall]}>
+  const noNet = locked('online', full);
+  const online = ( // the podium: the leaderboards are in there too
+    <Slab paint={MODE.online} onPress={() => go('online')} accessibilityLabel={`Online, play other people, and the leaderboards${noNet ? ', locked' : ''}`} style={land ? { height: onlineH } : { flex: 1 }} face={[styles.online, !land && styles.onlineTall]}>
       <Txt numberOfLines={1} style={styles.onlineTitle}>Online</Txt>
-      <View style={styles.vs}><BallArt n={9} size={22} label={(set.names[0] || 'You').slice(0, 2)} /><Txt style={styles.vsText}>vs</Txt><BallArt n={3} size={22} label="?" /></View>
-      {locked('online', full) && <View style={styles.lock}><Glyph id="lock" size={12} color={C.ink} /></View>}
+      <View style={styles.vs}><BallArt n={9} size={22} label={(set.names[0] || 'You').slice(0, 2)} />{(wide || !noNet) && <Txt style={styles.vsText}>vs</Txt>}<BallArt n={3} size={22} label="?" />{wide && <View style={{ marginLeft: land ? 8 : 0 }}><Glyph id="board" size={20} color={C.ink} /></View>}{noNet && <Glyph id="lock" size={12} color={C.ink} />}</View>
     </Slab>
   );
   // The tournament: a run in play by its round, else the trophy of the strongest cup open.
@@ -99,7 +99,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     small(MODE.learn, `Learn, ${done.length} of ${LESSONS.length} passed${nextLesson >= 0 ? `, next ${LESSONS[nextLesson].title}` : ''}`, 'Learn', false, 'learn',
       <SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} />),
     small(MODE.pass, `Pass and play, ${set.names[0]} against ${set.names[1]}`, 'Pass and play', locked('pass', full), 'pass',
-      <View style={styles.vs}><BallArt n={1} size={18} label={set.names[0].slice(0, 2)} /><BallArt n={2} size={18} label={set.names[1].slice(0, 2)} /></View>),
+      <View style={styles.vs}><BallArt n={1} size={land ? 18 : 16} label={set.names[0].slice(0, 2)} /><BallArt n={2} size={land ? 18 : 16} label={set.names[1].slice(0, 2)} /></View>),
   ];
   const hero = <PlayHero go={go} full={full} wall={wall} playStage={playStage} />;
   const measure = { onLayout: (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== box.w || h !== box.h) setBox({ w, h }); } };

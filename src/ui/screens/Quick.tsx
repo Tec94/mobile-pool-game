@@ -1,4 +1,4 @@
-// Quick match (#255): the search for another player (src/online/queue.ts) with its clock. From AI_OFFER_MS an unrated
+// Find a match (#255; the quick queue): the search for another player (src/online/queue.ts) with its clock. From AI_OFFER_MS an unrated
 // match against the AI is offered while the search goes on; a player found before it starts takes its place.
 // ranked = the ranked queue of that game (8 #256, 9 #264): the same search, by rating, and the season it counts in; pick
 // = search the other game's ranked queue.
@@ -19,7 +19,7 @@ export function Quick({ back, live, ai, ranked = 0, pick }: { back: () => void; 
   useEffect(() => { if (q.phase === 'match') live(q.match); else if (q.phase === 'ai') ai(); }, [q.phase]);
   const s = Math.floor((Date.now() - q.since) / 1000), clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   return (
-    <Shell title={ranked ? 'Ranked' : 'Quick match'} back={back}>
+    <Shell title={ranked ? 'Ranked' : 'Find a match'} back={back}>
       <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
         {!!ranked && pick && <Row gap={6}>{([8, 9] as const).map(g => <Btn key={g} label={`${g}-ball`} on={ranked === g} onPress={() => pick(g)} />)}</Row>}
         {/* A refusal (out of date, no unlock) shows alone: the searching line would contradict it. */}

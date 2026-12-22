@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react
 import { bandOfYear } from '../../online/age';
 import { cloud } from '../../account/device';
 import { MOVED, MOVED_YOUNG } from '../../account/signin';
-import { join, loadLocal, saveLocal, storeBand } from '../../online/device';
+import { gamesCall, invitesCall, join, loadLocal, saveLocal, storeBand } from '../../online/device';
 import { checkName } from '../../online/names';
 import { Boards } from './Boards';
 import { Cups } from './Cups';
@@ -13,10 +13,11 @@ import { Friends } from './Friends';
 import { Quick } from './Quick';
 import { DELETED, step, type Local } from '../../online/profile';
 import { type Me, TERMS, type Week } from '../../online/protocol';
-import { C, FONT, inkOn, MODE, type Paint } from '../../theme';
+import { C, CREAM, FONT, inkOn, MODE, type Paint } from '../../theme';
 import type { Props } from '../Menus';
 import { Cta, type Action, Field, Scroll, Shell, useFrame } from '../shell';
-import { Slab, Txt, TYPE } from '../slab';
+import { Glyph, Trophy } from '../Glyph';
+import { BallArt, Slab, Txt, TYPE } from '../slab';
 import { SignIn } from './SignIn';
 
 const RULES = [
@@ -24,7 +25,6 @@ const RULES = [
   'Names and chat are checked automatically. You can report and block any player.',
   'Only an age group is kept. Under 13, other players see a made-up name.',
 ];
-const MODES: [string, Paint][] = [['Quick', MODE.pass], ['Ranked', MODE.tour], ['Cups', MODE.scenarios], ['Friends', MODE.cues], ['Games', MODE.learn], ['Boards', MODE.daily]];
 const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 // A name's width in ems of the display font, by its widest glyphs (W 1.0, N 0.79, b 0.65): the size that fits it on one
 // line is worked out, since adjustsFontSizeToFit does nothing on the web.
@@ -51,6 +51,14 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
   const [friends, setFriends] = useState(!!link), [boards, setBoards] = useState(weekly), [quick, setQuick] = useState(false), [ranked, setRanked] = useState<0 | 8 | 9>(0), [cups, setCups] = useState(cupped);
   useEffect(() => { if (link) setFriends(true); }, [link]);
   useEffect(() => { if (link && friends && at === 'hub') took(); }, [link, friends, at]);
+  // Something waits on Friends: an invite, or the player's turn in a turn-by-turn game. Asked at each return to the hub.
+  const [waiting, setWaiting] = useState<'' | 'Your turn' | 'Invite'>(''), hub = at === 'hub' && !(friends || quick || ranked || cups || boards);
+  useEffect(() => {
+    if (!hub) return;
+    let on = true;
+    Promise.all([gamesCall(), invitesCall()]).then(([g, i]) => { if (on) setWaiting(typeof g !== 'string' && g.some(x => x.mine) ? 'Your turn' : typeof i !== 'string' && i.length ? 'Invite' : ''); });
+    return () => { on = false; };
+  }, [hub]);
   // The store's band is read once; its unknown is kept too, so the year is asked next and the store never again.
   useEffect(() => { if (at === 'age' && !moved) storeBand().then(band => keep({ ...local, band })); }, [at, moved]); // moved: SignIn asks
 
@@ -113,30 +121,30 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
   if (cups && me) return <Cups me={me} back={() => setCups(false)} play={(c, stakes) => live(c, true, stakes)} />;
   if (boards && me) return <Boards back={() => setBoards(false)} play={playWeek} start={weekly ? 'week' : 'daily'} />;
 
-  // The hub: the name others see and the public id, each whole on its own line, then the modes.
-  // The tiles' 0.9 keeps their text at 4.5:1 on its face (learn's chalk is the lowest).
+  // The hub: the name others see and the public id, each whole on its own line, then the modes: a player to find on
+  // top, friends (their turn-by-turn games too, #254), their cups (#262) and the leaderboards under it.
   const size = Math.min(TYPE.title.fontSize, Math.floor((width - 2 * side) / ems(me?.name ?? '')));
-  // Quick, Ranked, Cups (#262), Friends, Games (the turn-by-turn games, listed on Friends, #254) and Boards open.
-  const opens: Record<string, (on: boolean) => void> = { Quick: setQuick, Ranked: on => setRanked(on ? 8 : 0), Cups: setCups, Friends: setFriends, Games: setFriends, Boards: setBoards };
-  const tile = ([t, p]: [string, Paint]) => {
-    const open = Object.hasOwn(opens, t);
-    return (
-      <Slab key={t} paint={p} disabled={!open} onPress={open ? () => opens[t](true) : undefined} accessible accessibilityRole="button" accessibilityState={{ disabled: !open }}
-        accessibilityLabel={open ? t : `${t}, coming soon`} style={{ flex: 1, opacity: open ? 1 : 0.9 }} face={styles.tile}>
-        <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, { color: inkOn(p) }]}>{t}</Txt>
-        {!open && <Txt style={[styles.soon, { color: inkOn(p) }]}>Soon</Txt>}
-      </Slab>
-    );
-  };
+  const ball = (n: number, label: string) => <BallArt n={n} size={26} label={label} />;
+  const tile = (name: string, p: Paint, open: () => void, pic: ReactNode, badge = '') => (
+    <Slab key={name} paint={p} onPress={open} accessibilityLabel={badge ? `${name}, ${badge === 'Invite' ? 'an invite waits' : 'your turn in a game'}` : name} style={{ flex: 1 }} face={styles.tile}>
+      <View style={styles.pic}>{pic}{!!badge && <View style={styles.badge}><Txt maxFontSizeMultiplier={1} style={styles.badgeText}>{badge}</Txt></View>}</View>
+      <Txt numberOfLines={1} adjustsFontSizeToFit style={[styles.tileTitle, land && width < 600 && { fontSize: 19 }, { color: inkOn(p) }]}>{name}</Txt>
+    </Slab>
+  );
+  const you = (me?.name ?? 'You').slice(0, 2);
+  const find = [
+    tile('Find a match', MODE.online, () => setQuick(true), <>{ball(9, you)}<Txt style={[styles.vs, { color: inkOn(MODE.online) }]}>vs</Txt>{ball(3, '?')}</>),
+    tile('Ranked', MODE.tour, () => setRanked(8), <Glyph id="rank" size={28} color={inkOn(MODE.tour)} />),
+  ], friend = tile('Friends', MODE.cues, () => setFriends(true), <>{ball(1, you)}{ball(2, '')}</>, waiting), cup = tile('Friend cups', MODE.scenarios, () => setCups(true), <Trophy medal={3} size={30} />),
+    board = tile('Leaderboards', MODE.daily, () => setBoards(true), <Glyph id="board" size={28} color={inkOn(MODE.daily)} />);
   return (
     <Shell title="Online" back={() => go('home')}>
       <View style={[body, { gap: 10 }]}>
         <View accessible accessibilityLabel={`${me?.name}, player id ${me?.pid.split('').join(' ')}`} style={styles.who}>
           <Txt numberOfLines={1} adjustsFontSizeToFit style={[TYPE.title, { fontSize: size, lineHeight: size + 4 }]}>{me?.name}</Txt>
-          <Txt style={styles.pid}>{`#${spaced(me?.pid ?? '')}`}</Txt>
+          <Txt style={styles.pid}>{`Player ID ${spaced(me?.pid ?? '')}`}</Txt>
         </View>
-        {/* three a row, two in portrait, where three cut "Ranked" and "Friends" */}
-        {(land ? [0, 3] : [0, 2, 4]).map(k => <View key={k} style={[styles.row, { flex: 1 }]}>{MODES.slice(k, k + (land ? 3 : 2)).map(tile)}</View>)}
+        {(land ? [find, [friend, cup, board]] : [find, [friend, cup], [board]]).map((r, i) => <View key={i} style={[styles.row, { flex: r.length > 1 ? 1 : 0.5 }]}>{r}</View>)}
       </View>
     </Shell>
   );
@@ -151,7 +159,10 @@ const styles = StyleSheet.create({
   who: { gap: 2 },
   pid: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.chalk, opacity: 0.7, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', gap: 8 },
-  tile: { paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'space-between' },
-  tileTitle: { fontFamily: FONT.display, fontSize: 22, lineHeight: 24 },
-  soon: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16 },
+  tile: { paddingVertical: 12, paddingHorizontal: 12, justifyContent: 'space-between' },
+  tileTitle: { fontFamily: FONT.display, fontSize: 22, lineHeight: 26 },
+  pic: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 30 },
+  vs: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, opacity: 0.7 },
+  badge: { marginLeft: 'auto', backgroundColor: CREAM[0], borderRadius: 3, paddingVertical: 4, paddingHorizontal: 7 },
+  badgeText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.ink },
 });
