@@ -153,7 +153,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
       {!keyed && !restored && was && offer && offer !== 'offline' && <Txt style={styles.once}>{`Your week pass counts: ${offer.price} instead of ${was}.`}</Txt>}
       {button}
       {/* true of the game whatever the store says, so it holds its place while the price comes */}
-      {!keyed && !restored && !wait && <Txt style={styles.once}>Pay once. No ads. No subscription.</Txt>}
+      {!keyed && !restored && !wait && <Txt style={styles.once}>Pay once. No ads. Nothing renews.</Txt>}
       {!keyed && line('buy')}
       {/* the soft paywall after a win (App.tsx) says plainly that the free game goes on */}
       {!keyed && it === named('won') && <Quiet label="" go="Keep playing free" name="Keep playing free" off={!!busy} onPress={() => leave(false)} />}
