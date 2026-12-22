@@ -27,3 +27,14 @@ def test_check_take_fails_on_a_timed_out_capture(take_dir, monkeypatch):
     tk = Take(make_take(take_dir, 't1')); tk.side['timedOut'] = True
     monkeypatch.setattr(T, 'duplicates', lambda t: []); monkeypatch.setattr(T, 'judder', lambda t: ([], 0))
     ok, lines = T.check_take(tk); assert not ok and any('timed out' in l for l in lines)
+
+
+def test_white_at_ignores_the_spots_on_the_cue_ball():
+    """the cue ball's blue spots (inside or on its edge) are holes in the white mask: they must not move the centre"""
+    import cv2, numpy as np
+    from reels.kit.take import white_at
+    from reels.kit.tokens import BALL_R
+    for dot in ((0.0, 0.0), (0.5, -0.3), (0.85, 0.2), (-0.2, 0.88)):
+        img = np.full((200, 200, 3), (40, 90, 80), np.uint8); cv2.circle(img, (100, 100), round(BALL_R), (245, 245, 240), -1, cv2.LINE_AA)
+        cv2.circle(img, (round(100 + dot[0] * BALL_R), round(100 + dot[1] * BALL_R)), max(2, round(BALL_R * 0.2)), (90, 140, 240), -1, cv2.LINE_AA)
+        x, y = white_at(img, (100, 100)); assert abs(x - 100) < 0.35 and abs(y - 100) < 0.35, (dot, x, y)
