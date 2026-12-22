@@ -70,11 +70,11 @@ export function Keys<T>({ label, show, value, pick, options, fill }: { label: st
   );
 }
 
-// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress; back = the narrow back chip.
+// A chip: a small dark slab for coins, diamonds, back and small facts. Pressable with onPress, and only then on a lip; back = the narrow back chip.
 export function Chip({ children, onPress, name, style, back }: { children: ReactNode; onPress?: () => void; name?: string; style?: StyleProp<ViewStyle>; back?: boolean }) {
   return (
     // A named fact chip is one element, so a screen reader says its name ("800 coins"), not the bare number.
-    <Slab paint={DARK} lip={PRESS} radius={3} onPress={onPress} hitSlop={onPress && (back ? BACK : SLOP)} accessibilityLabel={name} style={style} face={styles.chip}
+    <Slab paint={DARK} lip={onPress ? PRESS : 0} radius={3} onPress={onPress} hitSlop={onPress && (back ? BACK : SLOP)} accessibilityLabel={name} style={style} face={styles.chip}
       {...(name && !onPress && { accessible: true, accessibilityRole: 'text' as const })}>
       {typeof children === 'string' ? <Txt style={styles.chipText}>{children}</Txt> : children}
     </Slab>
