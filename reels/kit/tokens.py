@@ -82,8 +82,9 @@ RAMP_AT, RAMP_RATE = 8, 3
 RATE_LIMITS = (0.95, 1.05)
 # capture lag: picture lags the sidecar stamp (frames); `kit lag` writes measured values into the sidecar
 LAG = {'strike': 1, 'bb': 3, 'rail': 3, 'pocket': 3, 'off': 3, 'land': 3}
-FIRST_PAYOFF = {'runout': 1.6, 'quiz': 6.5, 'tip': (3.5, 12.0)}   # 3.4: s to the first pot / answer pot / (first strike, fix pot)
-SERIES_LEN = {'runout': (10, 18), 'quiz': (14, 20), 'tip': (16, 22)}
+QUIZ_STRIKE = (8.5, 11.5)                 # s: the stroke that shows a quiz's answer (the posted quizzes at 26% skip or less answer after 8 s)
+FIRST_PAYOFF = {'runout': 1.6, 'quiz': 13.0, 'tip': (3.5, 12.0)}   # 3.4: s to the first pot / answer pot / (first strike, fix pot)
+SERIES_LEN = {'runout': (10, 18), 'quiz': (20, 26), 'tip': (16, 22)}
 END_SHARE = {'runout': 0.25, 'quiz': 0.15, 'tip': 0.13}
 BANNED = ['download', 'chinese masters', 'iphone', 'online', 'multiplayer']   # plus any price (qa: PRICE_RE)
 PRICE_RE = r'[$€£]\s?\d|\d+([.,]\d+)?\s?(usd|eur|gbp|dollars?|euros?)\b'
