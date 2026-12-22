@@ -14,7 +14,8 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 
 - Low skip is needed for a breakout and does not cause one alone: "The Line" had 22.6% skip and stopped at 1.7k with 0 shares and 0 saves.
 - A visible failed kick held people before: "Kick day... Try one: not close. Try two: still nothing" 22.6% skip, "Ball in the way? Kick" 25.3%. Both stayed at 1.5k because nobody shared them (0 and 0).
-- New iPhone users follow profile visits (r 0.67 over 14 days, about 1 per 7 visits) more than reach (r 0.58). Small sample: direction only.
+- New iPhone users follow profile visits (r 0.63 over Dec 5 to 21, about 1 per 11 visits) a little more than reach (r 0.58). About 2 to 3 a day come without Instagram: Dec 19 to 21 had 11 profile visits in all and 12 new users. Small sample: direction only.
+- Quiz viewers argue about spin: 4 of the 5 comments on the CALL IT re-edit say that spin saves the trapped answer. The puzzle never says that spin is off.
 - No story reel says in the reel itself that there is a game, so a viewer has no reason to open the profile for one.
 
 ## Verdict on the 8
@@ -25,10 +26,12 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 | story-doubles-ex | Keep | None |
 | story-put-up-earl | Keep | None |
 | story-the-song | Keep | None |
-| quiz-pocket-1 | Keep | None |
-| quiz-pocket-2 | Keep | None |
+| quiz-pocket-1 | Keep | Caption line below; no new render |
+| quiz-pocket-2 | Keep | Caption line below; no new render |
 | howto-2 (hooked behind the 8) | Change | Mistake stroke starts by 1.2 s |
 | howto-1 (drop the English) | Change | New hook, and the mistake stroke starts by 1.2 s |
+
+**Quiz caption.** Add as the second caption line on both: `No side spin allowed. How would you play it?` It answers the spin objection and gives those viewers something to say. Both filmed strokes use no side spin.
 
 **How-to change.** Both hold a still aim until the first strike at 3.5 s. Spin reels that open that way have 0 of 13 under 28% skip.
 - Both: strike the mistake at 1.2 s or earlier, while the hook is still up. The miss is the hook. Move the later beats up; do not pad.
@@ -108,7 +111,7 @@ Career stage "Gates", layout `gates-2` (`src/scenarios/sets.ts`): cue ball (0.7,
 
 ## Order and closing line (5 with, 5 without)
 
-One a day, 7 PM CT, starting the day after the last hybrid reel actually posts. Closing-line days now come in blocks, because a 7 PM post earns most of its first-day reach on the next calendar day: the second day of a block is the clean one.
+One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 10 posts 2027-01-05 01:00Z. Closing-line days now come in blocks, because a 7 PM post earns most of its first-day reach on the next calendar day: the second day of a block is the clean one.
 
 | Day | Reel | Closing line | Type | Pass line at 72 h |
 |---|---|---|---|---|
