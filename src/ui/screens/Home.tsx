@@ -3,9 +3,8 @@
 // open their screen and show its state as a small picture. Those five are the paid modes: without the unlock they are
 // dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
 import { type ReactNode, useContext, useEffect, useState } from 'react';
-import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { cloud, unlock } from '../../account/device';
-import { rate } from '../../account/review';
 import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
 import { streak, weekday } from '../../daily/daily';
@@ -18,7 +17,6 @@ import { RIVAL } from '../../settings/settings';
 import { CUPS, cupOpen, nextMatch, roundName, type Run } from '../../tournament/bracket';
 import { C, CREAM, DARK, dim, FONT, inkOn, MODE, type Paint } from '../../theme';
 import { Star } from '../CareerMarks';
-import { FeedbackCard } from '../FeedbackCard';
 import { Glyph, Trophy } from '../Glyph';
 import { dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
@@ -38,9 +36,9 @@ export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'B
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
   const { land, side, pad, width, height, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
   useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
-  // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback link swaps it for the feedback card.
-  const cover = useContext(Cover), shut = () => { newsShut(); cover(null); };
-  useEffect(() => { if (newsDue()) cover(<NewsCard done={shut} feedback={() => { newsShut(); cover(<FeedbackCard at="news" done={shut} />); }} rate={() => { shut(); rate(Platform.OS); }} />); }, []);
+  // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
+  const cover = useContext(Cover);
+  useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); }, []);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;

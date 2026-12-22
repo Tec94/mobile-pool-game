@@ -87,14 +87,11 @@ WHAT IS FREE, WHAT IS PAID
 Runout is made by an independent developer. Questions or ideas: support@runout.win
 ```
 
-### What's New (4000), version 1.4.0
+### What's New (4000), version 1.4.1
 ```whatsnew
-• Career mode: 3 chapters and 30 stages of matches, drills and rival bosses
-• Cue levels: collect pieces to level every cue up to 10
-• New Shop: open Soft, Hard and Tour Cases for cue pieces, with the odds shown
-• New Cues tab for your whole collection
-• Send us feedback from Settings or after a match
-• New menu sounds, and menus fit better on small phones
+• A What's New card shows what a big update added, once
+• Send us feedback straight from that card
+• We ask for a rating less often: at most once per big update
 
 Enjoying Runout? A rating helps other pool players find it.
 ```
