@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { hooked, newGame } from '../rules/rules.ts';
-import { bank, bonus, burnt, crossed, end, golden, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
+import { bank, bonus, breaks, burnt, crossed, end, golden, lay, layoutAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -458,6 +458,11 @@ test('Golden Ball: a miss or a foul costs a life, a foul\'s pots score nothing; 
   assert.deepStrictEqual(golds([1], [], [4]), golds([1], [], [4]), 'the same seed and shots: the same run');
 });
 
+test('the break of a tight rack: each rack of The Ghost, the first shot of Three-Ball, never a table laid loose', () => {
+  const at = shots => breaks(GHOST, ghost(shots)), three = { kind: 'run', table: { rack: 3, racked: true }, rule: 'count', marks: [], targets: [7, 6, 5] };
+  assert.deepStrictEqual([at([]), at([[pot(), 4]]), at([[pot(), 4], [pot(1), 3]]), at([[pot(), 4], [pot(), 4]])], [true, false, false, true], 'The Ghost: the start, after a break, on a run, the next rack');
+  assert.deepStrictEqual([breaks(three, start(three, 1)), breaks(three, step(three, start(three, 1), pot(), rack4(3))), breaks(PLAY, start(PLAY, 1))], [true, false, false], 'Three-Ball once, Lit Pocket never');
+});
 // Ghost with a Safety (solo): The Ghost (rack and racks stage data), plus a safety: after the break, a shot with no pot
 // and no foul that leaves the cue ball hidden from the lowest ball (hid: the host's rules.ts hooked() on the table at
 // rest, with a 9-ball state) gives the ball in hand, and the rack goes on.
