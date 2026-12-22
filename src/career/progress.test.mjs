@@ -388,6 +388,8 @@ test('a chapter done: the Play hero shows the next chapter\'s gate, shut by star
 
 test('every stage passed: the Play hero shows the Career finished', () => {
   assert.deepStrictEqual(heroOf(full(CAREER.chapters.length), true, stage), { kind: 'done' });
+  const again = { ...full(CAREER.chapters.length), live: { id: 'garage-1', score: [0, 0], table: {} } };
+  assert.deepStrictEqual([heroOf(again, true, stage).kind, heroOf({ ...again, live: undefined }, true, stage).kind], ['stage', 'done'], 'a replay in play: the hero resumes it, and the Career screen, which asks without it, stays finished');
 });
 
 // A save from 1.4.0, which ended at chapter 3: it goes on into chapter 4 with nothing given again.

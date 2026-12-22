@@ -34,9 +34,9 @@ const spotWords = ({ sides: [a, b], breaks }: Sheet, foe: string) =>
 
 export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void }) {
   const { land, side, pad, width, height, fs } = useFrame(), bag = stash(), k = bag.career;
-  // Opens on the match in play, else on the next stage to play; the Career finished (every stage passed), on its last boss.
-  const done = heroOf(k, full, stage).kind === 'done';
-  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || (done ? { c: CAREER.chapters.length - 1, n: 9 } : { c: 0, n: 0 })), [spot, setSpot] = useState(0);
+  // Opens on the match in play, else on the next stage to play; the Career finished (every stage passed, a replay in play or not), on its last boss.
+  const done = heroOf({ ...k, live: undefined }, full, stage).kind === 'done', last = CAREER.chapters.length - 1;
+  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || (done ? { c: last, n: CAREER.chapters[last].stages.length - 1 } : { c: 0, n: 0 })), [spot, setSpot] = useState(0);
   const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
   const before = gateStars(k, c);
   const paid = locked({ chapter: c }, full), open = chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
