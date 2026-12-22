@@ -1,0 +1,138 @@
+# Next 10 reels: verdict on batch 3, two new briefs, order (2026-12-22)
+
+From the analysis thread "Get high views and high engagement on reels". Jack asked for around 10 reels after 1.4.0 shipped.
+Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything there still holds unless a line below changes it.
+
+## Why these ten (115 reels with over 200 reach, 30 days to 2026-12-20; no newer reel has a readable age)
+
+| Format | n | Median views | Median skip | Reels at 28% skip or less | Likes / reach |
+|---|---|---|---|---|---|
+| Story | 8 | 2,063 | 27.2% | 6 of 8 | 4.0% |
+| CALL IT quiz | 16 | 1,572 | 42.5% | 3 of 16 (one of them 72k, one 20.7k) | 0.8% |
+| WHAT SPIN quiz | 13 | 1,470 | 38.4% | 0 of 13 | 0.7% |
+| How-to trial | 1 | 2,696 | 33.8% | 0 of 1 | 1.0% (10 saves, 5 shares) |
+
+- Low skip is needed for a breakout and does not cause one alone: "The Line" had 22.6% skip and stopped at 1.7k with 0 shares and 0 saves.
+- A visible failed kick held people before: "Kick day... Try one: not close. Try two: still nothing" 22.6% skip, "Ball in the way? Kick" 25.3%. Both stayed at 1.5k because nobody shared them (0 and 0).
+- New iPhone users follow profile visits (r 0.63 over Dec 5 to 21, about 1 per 11 visits) a little more than reach (r 0.58). About 2 to 3 a day come without Instagram: Dec 19 to 21 had 11 profile visits in all and 12 new users. Small sample: direction only.
+- Quiz viewers argue about spin: 4 of the 5 comments on the CALL IT re-edit say that spin saves the trapped answer. The puzzle never says that spin is off.
+- No story reel says in the reel itself that there is a game, so a viewer has no reason to open the profile for one.
+
+## Verdict on the 8
+
+| Reel | Verdict | Change |
+|---|---|---|
+| story-baby-coming | Keep | None |
+| story-doubles-ex | Keep | None |
+| story-put-up-earl | Keep | None |
+| story-the-song | Keep | None |
+| quiz-pocket-1 | Keep | Caption line below; no new render |
+| quiz-pocket-2 | Keep | Caption line below; no new render |
+| howto-2 (hooked behind the 8) | Change | Mistake stroke starts by 1.2 s |
+| howto-1 (drop the English) | Change | New hook, and the mistake stroke starts by 1.2 s |
+
+**Quiz caption.** Add as the second caption line on both: `No side spin allowed. How would you play it?` It answers the spin objection and gives those viewers something to say. Both filmed strokes use no side spin.
+
+**How-to change.** Both hold a still aim until the first strike at 3.5 s. Spin reels that open that way have 0 of 13 under 28% skip.
+- Both: strike the mistake at 1.2 s or earlier, while the hook is still up. The miss is the hook. Move the later beats up; do not pad.
+- howto-1 hook and VO line 1: `Why do you miss easy shots?` (6 words). VO 1: `[curious] Why do you miss easy shots?` The caption's first line, the first comment and the cover hook take the same question. The word English comes in at the mistake title, after the miss is seen.
+- howto-2 hook, VO, layout: unchanged.
+- If the kit cannot strike under the hook card without a new feature, strike at the first frame after the hook VO ends and tell this thread.
+
+## New 1: `story-rafe` (story, arm A cold open, WITH the closing line)
+
+**Hypothesis:** naming the game as the place where the story happens lifts profile visits, at the same skip as other stories.
+**Length:** 141 words, about 51 s of speech (limit 142 with the closing card).
+**One new thing against the champion:** the opponent is a real boss in the app, said once near the end.
+**Pass:** skip 23% or less, and 6 or more profile visits per 1k reach on its clean day (see Order).
+
+**Title:** He Only Banks It. **Cover text:** HE ONLY / BANKS IT.
+
+```
+l0  What if you could only bank the eight?
+l1  Rafe does.
+l2  Dead straight, a foot from the pocket, he turns and banks it.
+l3  Everybody thinks he's showing off.
+l4  Nine years ago, league final. Straight in for the win.
+l5  It rattled out.
+l6  He hasn't shot one straight since.
+l7  Tonight you've got him. First to two.
+l8  He banks the eight. One, nothing.
+l9  You take the next.
+l10 Last rack. He's on the eight.
+l11 But your two balls are sitting on his banks.
+l12 All he's got is the straight one.
+l13 He looks at your two balls. Then at you.
+l14 You could've cleared either one.
+l15 You left them there.
+l16 He gets down. He shoots it straight.
+l17 It drops.
+l18 You lose. He racks for you anyway.
+l19 Next night, he's banking it again.
+l20 Rafe's real. He's the first boss in Runout.
+l21 Would you have left him the straight one?
+```
+
+- **Cold open (l0, l1):** 8 a foot from a corner pocket, cue ball dead straight behind it, two of your balls away from the line. The aim line starts on the open pocket, leaves it, and swings to a rail. That wrong-looking swing is the hook. No stroke before l2.
+- **Game clips:** the bank made (l2, l8); a straight 8 that rattles out (l5); the last-rack leave with your two balls on the bank lines (l10 to l12, hold); the straight 8 drops (l16, l17). Prove each on the engine as in `../b3/engine-proof.md`. For the last leave, check that every one-rail bank to a called pocket hits one of your two balls. If one stays open, move a ball, not the script.
+- **Drawn:** Rafe (new config; the app shows no portrait of him, so the look is yours, but he plays the Banker cue from the app), league final wide in the memory palette, Rafe upright looking at the two balls, then at you, Rafe racking. Last still: the 8 in front of the pocket, straight in.
+- **l20 picture:** the real Career boss card or match intro with Rafe, from 1.4.0. This is the only app screen in the reel.
+- **HUD:** `RAFE` 0, 1 at l8, 2 at l17. Second line `YOU` 0, 1 at l9.
+- **Kit:** l20 names the app inside a story. If story check 9 stops it, allow that one line for this reel; do not loosen the check for the others.
+- **Caption:** `He never shoots the eight straight. He banks it.\nLeague night, first to two. You know why he does it. #pool #billiards #8ball #poolleague\nWould you have left him the straight one?` then the kit's closing line.
+- **First comment:** the closing question.
+- **True in the app:** Chapter 1 is free, its boss is Rafe, his card says "Rafe never shoots the 8 straight. He banks it.", and one of his stars is to bank the 8 yourself. The nine years are fiction; do not put them in the caption as fact about the game.
+
+## New 2: `gate-shot` (new format: try, try, make. NO closing line)
+
+**Hypothesis:** a visible obstacle and two failed tries hold skip at 23% or less, and "it went in and did not count" gives people a reason to send it. The old kick reel had the hold and no reason to send.
+**Pass:** skip 23% or less, average watch 60% of length or more, shares + saves 2 or more per 1k reach.
+**Length:** 18 to 22 s. No drawn scenes, no letters, no countdown, no app name.
+
+Career stage "Gates", layout `gates-2` (`src/scenarios/sets.ts`): cue ball (0.7, 0.75), the 1 at the right side pocket (1.117, 0.09), House Cue. Checked on the engine at `e9959bf`:
+
+| Try | Aim | Power | Result |
+|---|---|---|---|
+| 1 | 5.292 (straight at the 1) | 0.3 | The 1 drops. No gate, so it does not count |
+| 2 | 1.3212 | 0.4 | Through the gate, off the rail, hits the 1, which stops in the jaws at (1.09, -0.01) |
+| 3 | 1.30323 (the stage's own reference) | 0.4 | Through the gate, off the rail, the 1 drops. Counts |
+
+| Time | Picture | Text on screen | VO |
+|---|---|---|---|
+| 0 to 2.5 s | Full table, gate and ball both in frame, stroke 1 starts by 1.0 s | `Gate. Rail. Pocket. / Can you make it?` | `[curious] Gate, rail, pocket. Can you make it?` |
+| 2.5 to 5 s | The 1 drops. Red ring on the gate he did not use | `It's in. It doesn't count.` | `[laughs softly] In. Doesn't count.` |
+| 5 to 11 s | Try 2: guide on, slow push through the gate, half speed from the rail to the jaws | `TRY 2` | `[tense] Through the gate... off the rail...` then, on the stop, `[groans] No.` |
+| 11 to 18 s | Try 3, same camera, one take, no slow motion until the hit | `TRY 3` | Silent until the drop. `[relieved] There it is.` |
+| Last 2 s | Freeze on the empty pocket, gate lit | `How many tries / would you need?` | `How many would you need?` |
+
+- **Caption:** `Through the gate, off the rail, into the pocket.\nPotting it straight doesn't count. #pool #billiards #trickshot #poolshots\nHow many tries would you need?`
+- **First comment:** `How many tries would you need? 👇`
+- The attempt counter is the only overlay between tries. If the app's own result text covers the gate, crop it or cut before it.
+
+## Order and closing line (5 with, 5 without)
+
+One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 10 posts 2027-01-05 01:00Z. Closing-line days now come in blocks, because a 7 PM post earns most of its first-day reach on the next calendar day: the second day of a block is the clean one.
+
+| Day | Reel | Closing line | Type | Pass line at 72 h |
+|---|---|---|---|---|
+| 1 | story-baby-coming | No | Exploit | Skip 23% or less, 3k views |
+| 2 | quiz-pocket-2 | No | Exploit | Skip 23% or less, 4k views |
+| 3 | story-rafe | Yes | Explore | See above |
+| 4 | story-doubles-ex | Yes | Exploit | Skip 23% or less, 3k views |
+| 5 | gate-shot | No | Explore | See above |
+| 6 | story-put-up-earl | No | Exploit | Skip 23% or less, 3k views |
+| 7 | howto-2 | Yes | Explore | Skip 28% or less, saves + shares 5 per 1k reach |
+| 8 | quiz-pocket-1 | Yes | Exploit | Skip 23% or less, 4k views |
+| 9 | howto-1 | No | Explore | Skip 28% or less, saves + shares 5 per 1k reach |
+| 10 | story-the-song | Yes | Exploit | Skip 23% or less, 3k views |
+
+- Batch: 6 profile visits per 1k reach (now about 3), 25 App Store first-time downloads a week, more than 8 iPhone purchases per 10 days. 1.4.0 went out around 2026-12-21, so installs before and after that date are not one series.
+- How-tos: if both are over 28% skip, the format stops.
+- If time is short, cut howto-1 first, then howto-2.
+
+## Go
+
+- Render now: 4 batch 3 stories, 2 quizzes.
+- Render after the change above: 2 how-tos.
+- Script review at 9.0, then build: `story-rafe`, `gate-shot`.
+- No need to wait for the hybrid 72 h reads. If arm A fails there, this thread will say so before day 3.
