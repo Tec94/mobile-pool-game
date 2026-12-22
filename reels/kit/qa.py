@@ -8,7 +8,7 @@ import numpy as np
 import cv2
 from PIL import Image
 from . import sound as S
-from .camera import to_screen, band_ok, in_box, mask_alpha, mask_of, WIDE_C, follows
+from .camera import to_screen, band_ok, in_box, mask_alpha, mask_of, mask_left, WIDE_C, follows
 from .motion import bf, read_time, clamp01, E_OUT
 from .timeline import TEXPR
 from .draw import hook_layout, cap_width, font
@@ -16,7 +16,7 @@ from .take import lag, judder, duplicates
 from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOOR, SERIES_LEN, END_TAIL, END_REST, BANNED, PRICE_RE,
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
-                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
+                     CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, CLEAN_RAMP, LOGO, END_SHARE,
                      RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, QUIZ_STRIKE, GR_WARN, GR_MAX)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
@@ -67,9 +67,11 @@ class Ctx:
                     q = to_screen(c, tl.shots[tl.shot_at(f)].take.hole(k))
                     x0, y0, x1, y1 = int(max(0, q[0] - 80)), int(max(0, q[1] - 80)), int(min(W, q[0] + 80)), int(min(H, q[1] + 80))
                     if x1 > x0 and y1 > y0: rn += int((red[y0:y1, x0:x1] & ((xx[y0:y1, x0:x1] - q[0]) ** 2 + (yy[y0:y1, x0:x1] - q[1]) ** 2 < 6400)).sum())
-                cs = [cam(f + o) for o in cam.samples(f)]           # each blur sample carries its own masks: test the px all of them cover
-                if min(x[0] for x in cs) >= 1.08:
-                    tk = tl.shots[tl.shot_at(f)].take; reg = np.logical_and.reduce([masked(x, yy, xx, tk) for x in cs])
+                offs = cam.samples(f); cs = [cam(f + o) for o in offs]           # each blur sample carries its own masks: test the px all of them cover
+                if min(cam.mask(f + o, x) for o, x in zip(offs, cs)) >= 1:
+                    tk = tl.shots[tl.shot_at(f)].take; reg = np.logical_and.reduce([masked(x, yy, xx, tk, cam.clean is not None) for x in cs])
+                    if cam.clean is not None:                         # chalk is drawn over the masks (howto-2's ring behind the rail, a side pocket's pot ring)
+                        ink = np.zeros((H, W, 3), np.float32); r.marks.draw(ink, f, c, r.balls(f)); reg &= cv2.dilate(np.maximum(ink.max(2), ring_band(c, tl, f, yy, xx)), np.ones((17, 17))) == 0
                     if cam.dive and f >= cam.dive[0] + 1:             # the dive disc covers the masks too
                         o = to_screen(c, cam.dive[1]); rr = DIVE_DISC * c[0] * clamp01((f - cam.dive[0] - 1) / 3) + 4
                         reg &= (xx - o[0]) ** 2 + (yy - o[1]) ** 2 > rr * rr
@@ -404,10 +406,10 @@ def ring_band(c, tl, f, yy, xx):
     return band
 
 
-def masked(c, yy, xx, tk=None):
+def masked(c, yy, xx, tk=None, clean=False):
     """screen px fully under a world mask of take tk at camera c: past the ramp + 8 px (one codec transform block rings next to the ramp)"""
-    mx, my, mb = mask_of(tk); x1, y1 = to_screen(c, (mx, my)); y2 = to_screen(c, (mx, mb))[1]; m = MASK_RAMP + 8
-    return (yy < y1 - m) | (yy > y2 + m) | (xx > x1 + m)
+    mx, my, mb = mask_of(tk); x1, y1 = to_screen(c, (mx, my)); y2 = to_screen(c, (mx, mb))[1]; m = (CLEAN_RAMP if clean else MASK_RAMP) + 8
+    return (yy < y1 - m) | (yy > y2 + m) | (xx > x1 + m) | (clean and xx < to_screen(c, (mask_left(tk), my))[0] - m)
 
 
 def cut_diff(c, f):
@@ -714,6 +716,9 @@ def c24(c):
 
 def c25(c):
     tl, bad = c.tl, []
+    if c.template in ('quiz', 'tip'):                        # a runout's first shot shows the real app under its slab by design
+        up = [f for f in range(c.r.END) if c.r.slab.pose(f) and f >= c.r.slab.t0() + SLAM_DROP and c.cam.mask(f, c.cam(f)) < 1]
+        if up: bad.append(f'app controls show beside the slab on {len(up)} f from f{up[0]} (set "clean": true)')
     for k, s in enumerate(tl.shots):
         for e in s.take.events:
             if e['t'] == 'ui' and e['frame'] > 0 and s.start <= math.ceil(s.reel(e['f']) - 1e-6) < s.cut: bad.append(f'{s.id}: app UI "{e.get("text", "")[:30]}" at f{s.reel(e["f"]):.0f}')

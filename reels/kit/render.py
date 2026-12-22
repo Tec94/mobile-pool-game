@@ -4,7 +4,7 @@ import numpy as np
 import cv2
 from PIL import Image, ImageDraw
 from . import draw as D
-from .camera import Camera, affine, to_screen, mask_rows_cols, mask_alpha, WIDE_C
+from .camera import Camera, affine, to_screen, mask_rows_cols, WIDE_C
 from .motion import clamp01, spring
 from .take import Take, Reader
 from .timeline import Timeline
@@ -12,7 +12,7 @@ from .tokens import W, H, FPS, GROUND, BLUE, CHALK, ZONES, DIVE_DISC, DIVE_LERP,
 
 REPO = os.path.dirname(os.path.dirname(KIT))
 SPEC_KEYS = {'kit', 'stem', 'template', 'series', 'episode', 'app_commit', 'takes', 'music', 'hook', 'shots', 'slab', 'marks',
-             'caps', 'vo', 'sfx', 'end', 'close', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
+             'caps', 'vo', 'sfx', 'end', 'close', 'clean', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
 SHOT_KEYS = {'id', 'take', 'sync', 'frame', 'cut', 'ramp', 'hit_stop', 'follow', 'pull_out', 'creep', 'trail', 'rate', 'answer', 'ring_in'}
 FELT_MID = ((FELT[0] + FELT[2]) / 2, (FELT[1] + FELT[3]) / 2)
 LAYERS = ('plate', 'chalk', 'dive', 'hook', 'caps', 'slab', 'fade')   # 2.0 order, bottom up; 'end' is the end card
@@ -93,8 +93,8 @@ class Reel:
         img = self.reader(k).get(math.floor(tf + 0.5)); acc = None; offs = self.cam.samples(cf)
         for o in offs:                                      # the masks go on each blur sample: a mask on the blended frame lets the HUD smear in (dive)
             c = self.cam(cf + o); o_ = cv2.warpAffine(img, affine(c, tk.sc), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=GROUND).astype(np.float32)
-            a = mask_alpha(c)
-            if a > 0: rows, cols = mask_rows_cols(c, tk); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
+            a = self.cam.mask(cf + o, c)
+            if a > 0: rows, cols = mask_rows_cols(c, tk, self.cam.clean is not None); g = np.maximum(rows[:, None], cols[None, :])[..., None] * a; o_ = o_ * (1 - g) + np.array(GROUND, np.float32) * g
             acc = o_ if acc is None else acc + o_
         return acc / len(offs)
 

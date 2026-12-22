@@ -511,3 +511,12 @@ def test_24_masks_follow_the_take():
     from reels.kit.camera import to_screen
     c = np.array([1.12, 444.0, 990.0]); y = int(to_screen(c, (0, 200))[1]); yy, xx = np.mgrid[y:y + 1, 500:501]
     assert Q.masked(c, yy, xx, CAREER).all() and not Q.masked(c, yy, xx).any()
+
+
+def test_25_app_controls_under_the_slab(tmp_path):
+    """quiz-pocket-1: the scoreboard and the power bar showed beside the slab at s 1.0, where the masks are off, and
+    checks 15, 24 and 25 all passed"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    spec['shots'] = [{'id': 'A', 'follow': {'at': 'b4', 'smin': 1, 'smax': 1}}]            # the fault: a framing that never zooms
+    assert 'app controls show' in fails(Q.c25, Q.Ctx(Reel(expand(spec), sp, w)))
+    assert 'app controls show' not in Q.c25(Q.Ctx(Reel(expand(dict(spec, clean=True)), sp, w)))[1]

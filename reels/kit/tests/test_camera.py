@@ -90,11 +90,11 @@ def test_dive(cam):
     assert cam.samples(start + 1) and len(cam.samples(start + 5)) == 33
 
 
-def two_shot(d, s1=None, s2=None, hook=None):
+def two_shot(d, s1=None, s2=None, hook=None, **top):
     takes = {n: Take(make_take(d, n, pot_t=0.9, rest_t=1.2)) for n in ('t1', 't2')}
     spec = {'music': {'bpm': BPM}, 'hook': hook, 'shots': [
         dict({'id': 's1', 'take': 't1', 'sync': ['pocket:1', 'b4'], 'frame': 'wide', 'follow': {'at': 'strike+3f'}, 'cut': {'type': 'beat', 'at': 'b8'}}, **(s1 or {})),
-        dict({'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b11'], 'frame': {'same': 's1'}, 'cut': {'type': 'end', 'at': 'b13'}}, **(s2 or {}))]}
+        dict({'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b11'], 'frame': {'same': 's1'}, 'cut': {'type': 'end', 'at': 'b13'}}, **(s2 or {}))], **top}
     return Camera(Timeline(spec, takes))
 
 
@@ -184,3 +184,20 @@ def test_close_pull_takes_its_own_framing(take_dir):
     cam = two_shot(take_dir, s1={'follow': None}, hook={'lines': ['x'], 'open': 'close_pull',
                                                         'pull': {'pts': [{'pocket': 4}], 'smin': 1.38, 'smax': 1.38}})
     assert cam(0)[0] == pytest.approx(1.38) and in_box(cam(0), cam.tl.shots[0].take.hole(4))
+
+
+def test_clean_masks_are_full_from_the_slab_on(take_dir):
+    """quiz-pocket-1 review: at s 1.0 the scoreboard and power bar stayed on beside the slab; "clean" masks everything
+    outside the table once the slab has landed, at any zoom, and nothing before it"""
+    slab = [{'at': 'b2', 'in': 'slam', 'face': {}}]; t0 = bf(2, BPM); wide = np.array([1.0, 540.0, 960.0])
+    old, cam = (two_shot(take_dir, s1={'follow': None}, slab=slab, **k) for k in ({}, {'clean': True}))
+    assert old.mask(t0 + 60, wide) == 0 and cam.mask(t0, wide) == 0 and cam.mask(t0 + 3, wide) == 1
+    early = two_shot(take_dir, s1={'follow': None}, slab=slab, clean='b1'); assert early.mask(bf(1, BPM) + 3, wide) == 1   # a time: masks from there, before the slab
+    rows, cols = mask_rows_cols(wide, clean=True)
+    assert (rows[:144] == 1).all() and rows[168] == 0 and (cols[888:] == 1).all() and (cols[27:863] == 0).all() and (cols[:6] == 1).all()   # score chips end y 143, power bar starts x 888, table x 24-864
+
+def test_clean_gulp_has_no_double_exposure(take_dir):
+    """quiz-pocket-1 f171, f306, f325: the gulp starts at full size on the pot frame, so its blur samples from before the
+    pot showed the table twice; a "clean" reel's samples stay on one side of the pot"""
+    cam = two_shot(take_dir, s1={'follow': None}, slab=[{'at': 'b2', 'in': 'slam', 'face': {}}], clean=True)
+    for P, _ in cam.gulps: f = math.ceil(P); assert all(f + o >= P for o in cam.samples(f)), f

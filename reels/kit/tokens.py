@@ -24,6 +24,7 @@ MASK_Y, MASK_X = 167, 862                  # world masks: Ground above world y 1
 MASK_YB = 1690                             # and below world y 1690 (the aim slider and the spin ball under the table)
 MASK_RAMP = 30
 CAREER_BAR_END = 72.0                      # world px above pocket 1 (match table scale) where a career take's "Made" bar shadow ends
+CLEAN_RAMP = 20                            # "clean" reels: full before the score chips and the power bar, 24 world px off the table
 HIRES_W = 1620
 
 # ---------------------------------------------------------------- colours
