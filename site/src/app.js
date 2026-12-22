@@ -2,7 +2,7 @@
 // own code (src/render/balls.ts: advance) and show the game's own aim guide (src/shot/aim.ts: aimGuide). They are
 // drawn on a 2D canvas to the same numbers as the app's Skia pictures. esbuild bundles this file to public/app.js.
 import { breakSpot, CUE, HOLES, P, POCKET as CUT, rack, strike } from '../../src/physics/engine.ts';
-import { CUES, cueRack } from '../../src/progress/cues.ts';
+import { CUE_IDS, CUES } from '../../src/progress/cues.ts';
 import { advance, newLook } from '../../src/render/balls.ts';
 import { cushions, RAIL } from '../../src/render/table.ts';
 import { zone } from '../../src/render/tip.ts';
@@ -348,10 +348,10 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
   load(p);
 }
 
-// ---- The cues: all the app shows (cueRack) stand in a rack, each drawn by the app's own drawing (render/cues/art.ts). The one under the
+// ---- The cues: all the app has (CUE_IDS) stand in a rack, each drawn by the app's own drawing (render/cues/art.ts). The one under the
 // pointer, the finger or the arrow keys steps forward and its name, trick and stats show large. ----
 {
-  const rackEl = $('rack'), name = $('cue-name'), trick = $('cue-trick'), bars = $('cue-bars'), ids = cueRack([]);
+  const rackEl = $('rack'), name = $('cue-name'), trick = $('cue-trick'), bars = $('cue-bars'), ids = CUE_IDS;
   rackEl.style.setProperty('--cues', ids.length);
   const W = 64, H = 420, K = 1.8, D = 2, room = c => Math.max(0.012, (c.tail || 0) * K + 0.006), art = id => ALL.find(c => c.name === CUES[id].name);
   const S = (H - 8) / (LENGTH + Math.max(...ids.map(id => room(art(id))))); // one scale for all: a cue with something on its end stands taller
