@@ -20,13 +20,15 @@ import type { Live } from '../tournament/bracket';
 import type { PayLines } from '../ui/MatchHud';
 import type { Rack } from '../tournament/match';
 import type { TourMatch } from './GameScreen';
+import type { Carry } from './useCareerRun';
 
 type Paid = ReturnType<typeof careerDone>;
 // What App gives Game to play a stage: the spot picked (a Getting Weight stage: 0 full, 1 half, 2 even), the match in
 // play as saved (null = a new one), save() at every strike and ruling (false = not saved), done() at the end of a try
 // (progress.ts careerDone: the stars it earned, its pay, the cue played: a run plays none), home() from the result.
-// beaten = the boss stages the player has beaten (Vesper's pick card offers their cues).
-export interface CareerMatch { stage: Stage; spot: number; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void; beaten?: string[] }
+// beaten = the boss stages the player has beaten (Vesper's pick card offers their cues). carry and recue = a run's try
+// carried to the table screen mounted again for another cue on loan (GameScreen.tsx Game, useCareerRun.ts Carry).
+export interface CareerMatch { stage: Stage; spot: number; live: Live | null; save: (l: Live) => boolean; done: (bits: number, pay: Pay, cue?: CueId) => Paid; home: () => void; beaten?: string[]; carry?: () => Carry | undefined; recue?: (c: Carry) => void }
 // The table as Game holds it when a match ends: the balls after the last shot, the rules before its ruling goes on, the
 // last shot's record (a boss's dare), the ledger with that shot noted, the cue in play, the sheet's memo (a last pocket),
 // a boss's Wits (Kit's and Mara's dares), and Vesper's dare (racks.ts plumbed).

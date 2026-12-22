@@ -13,7 +13,7 @@ import { potKind, type Rec } from '../rules/rules.ts';
 import { starCount } from '../scenarios/scenarios.ts';
 import { RARITY } from '../theme.ts';
 import { num } from '../ui/count.ts';
-import { end, type RunPlay, runStars, start } from './run.ts';
+import { end, loanAt, type RunPlay, runStars, start } from './run.ts';
 import { type Memo, plain, won } from './sheet.ts';
 import type { Wits } from './boss.ts'; // type only: boss.ts imports theirsLeft from here
 import type { MatchPlay, Stage, StageDef } from './stages.ts';
@@ -61,9 +61,9 @@ export const sheetOf = (st: { race?: number; play: StageDef['play'] }, spot = 0)
   const b = p?.boss;
   return p?.spots?.[spot] ?? p?.sheet ?? { ...plain(st.race ?? 1), ...(b?.bent && { bent: b.bent }), ...(b?.clock && { clock: b.clock }) };
 };
-// The cue on loan a stage plays (SPEC E1, open call 16): its sheet's for the player's side, or a run's (a drill's).
-// undefined = the player's own. A loan lives in the try alone: it is never written to the player's cues.
-export const loanOf = (st: { play: StageDef['play'] }): CueId | undefined => (st.play.kind === 'match' ? st.play.sheet?.sides[0].cue : st.play.cue);
+// The cue on loan a stage plays (SPEC E1, open call 16): its sheet's for the player's side, or a run's first (a drill's one;
+// Wall of Cues has one a set shot: run.ts loanAt). undefined = the player's own. A loan lives in the try alone: it is never written to the player's cues.
+export const loanOf = (st: { play: StageDef['play'] }): CueId | undefined => (st.play.kind === 'match' ? st.play.sheet?.sides[0].cue : loanAt(st.play, 0));
 // The cue whose pay bonus and play pieces a try earns (GameScreen.tsx settle, useCareerMatch.ts finish): the cue played,
 // but none for a cue on loan (open call 16), so the loan earns nothing and the player's own cue is left as it was.
 // st = the Career stage played, if any.
@@ -146,8 +146,8 @@ export const theirsLeft = (solids: number, on: number[], who = 1) => (solids < 0
 // (ai/turn.ts potPay counts it); 'clean' = no foul by the player (a time out counts, GameScreen.tsx); 'hook' = the player
 // left the opponent hooked once or more (the ledger's hooks: noted at the start of its turn after the player's legal shot); 'last' = the shot
 // that won was the player's and put the 8 in its last ball's pocket (sheet.ts Memo.last). The third star 'nomiss' = no
-// miss by the player (the ledger's misses); 'sweep' = no rack lost, every rack of the sheet's racks won (Winner Stays). 'run6' =
-// six of the player's own balls in one visit (the ledger's best).
+// miss by the player (the ledger's misses); 'sweep' = no rack lost, every rack of the sheet's racks won (Winner Stays). 'run5', 'run6' =
+// five, six of the player's own balls in one visit (the ledger's best: chapters 5 and 6's themes).
 // A Getting Weight stage's stars are the spot it was won at (career.stars.meaning.weight), with the easier spots' (SPEC
 // open call 12): full 1, half 1 and 2, even all three.
 // A boss's (career.stars.meaning.boss): the win; the win with his dare ('bank8': the shot that won was the player's and
@@ -165,28 +165,20 @@ export function stageResult(play: MatchPlay, race: number, score: readonly numbe
     const dare = play.star2 === 'bank8' ? !!(r && eight && potKind(r, eight).bank) : play.star2 === 'hook2' ? (t.ledger.hooks?.[1] ?? 0) >= 2 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'plumb' ? !!t.plumb : !!t.boss && dared(play.star2, t.boss);
     return !win ? 0 : 1 | (dare ? 2 : 0) | ((race === 1 ? !t.ledger.fouls : !score[1]) ? 4 : 0);
   }
-  const goal = play.star2 === 'bank' ? (t.ledger.feats?.bank ?? 0) > 0 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'hook' ? (t.ledger.hooks?.[1] ?? 0) >= 1 : play.star2 === 'run6' ? (t.ledger.best ?? 0) >= 6 : play.star2 === 'last' && !!eight && eight.pocket === t.memo?.last[0], on = t.ids.filter((id, i) => id !== 0 && t.B[i].on);
+  const goal = play.star2 === 'bank' ? (t.ledger.feats?.bank ?? 0) > 0 : play.star2 === 'clean' ? !t.ledger.fouls : play.star2 === 'hook' ? (t.ledger.hooks?.[1] ?? 0) >= 1 : play.star2 === 'run5' ? (t.ledger.best ?? 0) >= 5 : play.star2 === 'run6' ? (t.ledger.best ?? 0) >= 6 : play.star2 === 'last' && !!eight && eight.pocket === t.memo?.last[0], on = t.ids.filter((id, i) => id !== 0 && t.B[i].on);
   return matchStars(race, { won: win, goal, left: theirsLeft(t.rules.solids, on), ahead: score[0] - score[1], ...(play.game === 9 && { potted: t.ledger.theirs ?? 0 }), third: play.star3 === 'nomiss' ? !t.ledger.misses : play.star3 === 'sweep' ? !score[1] : undefined }); // 9-ball has no groups: the opponent's pots
-}
-
-// The chapters this build has, in order: the Career ends at the first chapter with a stage not built (stageOf = stages.ts
-// stage, undefined = not built), so a chapter partly built (chapter 4) is shown coming soon and its stages are dev-only.
-export function careerEnd(stageOf: (id: string) => unknown) {
-  const end = CAREER.chapters.findIndex((_, c) => !ids(c).every(stageOf));
-  return end < 0 ? CAREER.chapters.length : end;
 }
 
 // The Play hero (Home.tsx, SPEC "Tabs and Play"): what it shows. A stage: chapter c, stage n, its id, its fails and
 // whether it can be sat out now (canSitOut, not while its match is in play).
 // A gate: chapter c is shut, by its stars (have of need, from the chapters before it) or, paid, by the unlock too. Done:
-// every stage of the chapters built is passed (careerEnd), the Career finished.
+// every stage is passed, the Career finished.
 export type Hero = { kind: 'stage'; c: number; n: number; id: string; live: boolean; fails: number; sit: boolean } | { kind: 'gate'; c: number; have: number; need: number; paid: boolean } | { kind: 'done' };
 export function heroOf(k: Career, full: boolean, stageOf: (id: string) => Stage | undefined): Hero {
-  // A match in play past the end (started from the dev list) is set aside: the hero stays on the Career built.
-  const end = careerEnd(stageOf), was = resumeFirst(k.live, k.live && stageOf(k.live.id)), first = was && was.c < end ? was : undefined, at = first ? { c: first.c, n: first.n } : next(k);
+  const first = resumeFirst(k.live, k.live && stageOf(k.live.id)), at = first ? { c: first.c, n: first.n } : next(k);
   const gate = (c: number): Hero => ({ kind: 'gate', c, have: gateStars(k, c), need: CAREER.chapters[c].gate, paid: locked({ chapter: c }, full) });
   const shut = CAREER.chapters.findIndex((_, c) => !ids(c).every(id => passed(k, id)));
-  if (!at || at.c >= end) return shut < 0 || shut >= end ? { kind: 'done' } : gate(shut);
+  if (!at) return shut < 0 ? { kind: 'done' } : gate(shut);
   if (locked({ chapter: at.c }, full)) return gate(at.c);
   const id = idOf(at.c, at.n);
   return { kind: 'stage', ...at, id, live: !!first, fails: k.fails[id] ?? 0, sit: !first && canSitOut(k, id) };

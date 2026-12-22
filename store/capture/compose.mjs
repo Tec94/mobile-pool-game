@@ -14,13 +14,13 @@ const SIZES = { 69: [1320, 2868], 63: [1206, 2622], play: [1080, 1920] }; // pla
 const INK = '#16191A', CHALK = '#EEF2EA', GROUND = '#101F1C', FELT = '#27504A';
 // slide (its raw capture's name), ball (its number and colour: the set is a 9-ball runout, 1 to 9), headline lines, the line
 // under it. The first two show the game being played (Apple: the app in use).
-// Claims only what the build ships (store/listing.md): 3 Career chapters of 10 stages, 25 cues (the Heirloom comes later).
+// Claims only what the build ships (store/listing.md): 6 Career chapters of 10 stages, 26 cues.
 // No Shop or case slide: beside 'No coin packs' its coin prices read as a cash shop. The description has the cases.
 const SLIDES = [
   ['play', 1, '#F2C230', ['Real pool.', 'No ads.'], 'No coin packs. Pay once.'],
   ['spin', 2, '#4B98EE', ['Bend the', 'cue ball.'], 'Massé, jump, draw, spin.'],
-  ['career', 3, '#E0483C', ['Beat every', 'boss.'], '3 venues, 30 stages.'], // names the 3: the map's keys 4 to 6 are 'Coming soon'
-  ['cues', 4, '#8448C8', ['Level up', 'your cues.'], '25 cues, won by playing.'],
+  ['career', 3, '#E0483C', ['Beat every', 'boss.'], '6 venues, 60 stages.'],
+  ['cues', 4, '#8448C8', ['Level up', 'your cues.'], '26 cues, won by playing.'],
   ['stars', 5, '#EC7428', ['108 shot', 'puzzles.'], 'Banks to trick shots.'],
   ['tour', 6, '#3FBF7F', ['Win the', 'cup.'], '4 knockout tournaments.'],
   ['ai', 7, '#A8323F', ['Pick your', 'opponent.'], '7 AI levels and a Rival.'], // the Setup screen: it shows the choice, not the AI at the table
