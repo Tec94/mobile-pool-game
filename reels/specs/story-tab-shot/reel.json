@@ -1,0 +1,320 @@
+{
+ "kit": 1,
+ "stem": "story-tab-shot",
+ "template": "story",
+ "lines": [
+  "One shot. Make it, and your bar tab's gone.",
+  "Miss, and it doubles.",
+  "Every New Year's Eve, the bartender sets up one shot.",
+  "This year, the eight sits past the side pocket.",
+  "A regular owes sixty dollars. He misses.",
+  "A hundred and twenty.",
+  "A league captain owes four hundred.",
+  "He misses too. Eight hundred.",
+  "Then the bartender calls your name.",
+  "You owe nine hundred and twelve dollars.",
+  "Rent is due on the first.",
+  "Both of them called the same pocket.",
+  "So you walk the whole table.",
+  "Which pocket do you call?",
+  "B. Off the rail and all the way across.",
+  "It drops.",
+  "He wipes your name off the slate.",
+  "Then he wipes every name on it.",
+  "House rule since nineteen eighty-seven: one make clears the board.",
+  "One shot. Everybody's tab.",
+  "Which pocket did you call?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/H2-hold.mp4",
+   "in": 0.3,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "Cold open: three balls. The 8 two and a half diamonds past the right side pocket toward the top rail, the 12 in the lane to the top-right corner; the aim line swings between the side pocket and the corner and never settles.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "push"
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "stills/s03.png",
+   "move": "pull"
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "../story-game/H2-hold.mp4",
+   "in": 4.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "push",
+   "game": "The layout held: a slow push on the 8 and the side pocket it sits past; the line still swinging.",
+   "hud": false
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "stills/s05.png",
+   "move": "push"
+  },
+  {
+   "id": "s06",
+   "at": "l4.w6",
+   "src": "stills/s06.png",
+   "move": "push"
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "stills/s07.png",
+   "move": "push"
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "stills/s08.png",
+   "move": "push"
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "stills/s09.png",
+   "move": "pan_l"
+  },
+  {
+   "id": "s10",
+   "at": "l9",
+   "src": "stills/s10.png",
+   "move": "push"
+  },
+  {
+   "id": "s11",
+   "at": "l10",
+   "src": "stills/s11.png",
+   "move": "push"
+  },
+  {
+   "id": "s12",
+   "at": "l11",
+   "src": "../story-game/H2-noguide.mp4",
+   "in": 0.4,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "The same layout, guide off: the cue swings from the side pocket down to the corner, the pocket both of them called and the one nobody does.",
+   "hud": false
+  },
+  {
+   "id": "s13",
+   "at": "l12",
+   "src": "stills/s13.png",
+   "move": "pull"
+  },
+  {
+   "id": "s14",
+   "at": "l13",
+   "src": "../story-game/H2-quiz.mp4",
+   "in": 0.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "The quiz frame: the aim line dwells on the side pocket, the corner, the rail.",
+   "hud": false
+  },
+  {
+   "id": "s15",
+   "at": "l14",
+   "src": "../story-game/H2-quiz.mp4",
+   "in": 5.82,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "The reveal: stroke, the right rail, the 8 crosses four diamonds and drops in the left side pocket.",
+   "hud": false
+  },
+  {
+   "id": "s16",
+   "at": "l16",
+   "src": "stills/s16.png",
+   "move": "push"
+  },
+  {
+   "id": "s17",
+   "at": "l17",
+   "src": "stills/s17.png",
+   "move": "pull"
+  },
+  {
+   "id": "s18",
+   "at": "l18",
+   "src": "stills/s18.png",
+   "move": "pan_l"
+  },
+  {
+   "id": "s19",
+   "at": "l19",
+   "src": "../story-game/H2-quiz.mp4",
+   "in": 5.5,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.02
+   ],
+   "move": "still",
+   "game": "The bank once more under the last lines: off the rail, all the way across, down in the left side.",
+   "hud": false
+  }
+ ],
+ "open": {
+  "cy": 990
+ },
+ "quiz": {
+  "at": "l14",
+  "gap": 4.4,
+  "src": "../story-game/H2-quiz.mp4",
+  "in": 1.42,
+  "zoom": 1.25,
+  "focus": [
+   0,
+   0.02
+  ],
+  "question": "Which pocket do you call?",
+  "pockets": [
+   [
+    688,
+    868
+   ],
+   [
+    188,
+    868
+   ],
+   [
+    664,
+    280
+   ]
+  ],
+  "answer": "B",
+  "count_at": 0.4,
+  "cy": 880
+ },
+ "hud": {
+  "label": "TAB",
+  "steps": [
+   [
+    "l4.w3",
+    "$60"
+   ],
+   [
+    "l5",
+    "$120"
+   ],
+   [
+    "l6.w4",
+    "$400"
+   ],
+   [
+    "l7.w3",
+    "$800"
+   ],
+   [
+    "l9.w2",
+    "$912"
+   ],
+   [
+    "l16.w4",
+    "$0"
+   ]
+  ]
+ },
+ "hl": [
+  "gone",
+  "doubles",
+  "eight",
+  "B",
+  "drops",
+  "everybody's"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_3.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l12-0.1",
+    "l13"
+   ],
+   [
+    "l15-0.1",
+    "l15+0.9"
+   ]
+  ]
+ },
+ "sfx": [
+  [
+   "l14+1.25",
+   "cue-2",
+   -8
+  ],
+  [
+   "l14+1.38",
+   "clack-2",
+   -9
+  ],
+  [
+   "l14+4.21",
+   "pocket-2",
+   -6
+  ],
+  [
+   "l19+1.57",
+   "cue-2",
+   -11
+  ],
+  [
+   "l19+1.70",
+   "clack-2",
+   -12
+  ],
+  [
+   "l19+4.53",
+   "pocket-2",
+   -9
+  ]
+ ],
+ "question": "Which pocket did you call?",
+ "tail": 1.5,
+ "ig_caption": "One shot for your whole bar tab. Miss and it doubles.\nPick a pocket before the count ends. #pool #billiards #8ball #poolhall\nWhich pocket did you call? A, B or C?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s09.png",
+  "text": "MAKE IT, TAB'S GONE"
+ },
+ "notes": "Hybrid test arm B (story-quiz), reels/story/hybrid/scripts.md section 2. 48.5 s speech + a 4.4 s stop + 1.5 s tail = 54.4 s, 136 words. Cold open 0-3.3 s on the real table (the app asks \"Call a pocket.\", no pocket ringed, aim line swinging between the side pocket and the corner from frame 0), hook card on screen from frame 0; first drawn scene at 3.33 s. Ladder: $60 -> $120, $400 -> $800, then your $912 and the rent (HUD TAB). Turn at l11-l12 (both called the same pocket; you walk the table). Stop at l14: letters A (right side), B (left side), C (top-right corner), question card, 3-2-1 on the app tick from 0.4 s, reveal at 3.4 s (B blue, others dim), VO \"B.\" at 4.4 s, the pull at 5.1 s rings B red in the app (callLate), strike 5.6 s into the stop, the 8 banks off the right rail and drops in the left side on \"It drops.\" Ending: he wipes your row, then every row (house rule), HUD $0; the bank replays under the closing question. Engine check (reels/tools/lib.mjs sim, the capture's engine; layout 0: [1.9558, 0.64262], 8: [1.78816, 0.22352], 12: [2.06756, 0.08382], mirror of the swept one): B, the cross-side bank, pots at every power 0.45-1.0 with centre ball (window 0.38 degrees at power 0.5, the take: aim -111.34, pot 2.93 s); C never pots clean (the 12 is in the lane: 0 of 804); A direct: 0 of about 21,900 centre-ball tries over every aim that touches the 8, and 12 of 48,681 (0.025%) within 3 degrees of the pocket line with 0.2 side or top/bottom, all off the near jaw at power 0.7 or more; sliding the 8 further down the rail (2.8 diamonds past) left the same sliver (5 of 27,045) and narrowed B, so the 8 stays 2.4 diamonds past the side pocket. Changes from the script: (1) the layout is mirrored to the top of the table (8 past the right side pocket toward the top rail, C = top-right corner) so the shot stays clear of the Instagram caption zone and the app's bottom controls stay out of frame; (2) the 8 sits 0.4 diamond further past the side pocket than scripted (engine: fewer A flukes); (3) s19 replays the bank instead of holding its end frame (a held frame is a freeze; the app shows its result card 0.33 s after the pot); (4) no pocket is called before the pull, so the app's own \"Call a pocket.\" banner shows through the cold open and the quiz and the red call ring appears on B only after the reveal (capture.mjs callLate, new optional spec key); (5) the Bartender is drawn square-on, not three-quarter (the beard read as a mask in three-quarter), leaning 5 degrees, not the says pose's 12; (6) s03 has 6 extras, not 7; the shooters in s05/s07 are Ink extras with a pint / a cue case on the far rail; s08's limp hand is a hand resting on the rail. QA: 5 warns (the hook is 9 words, 2.89 s: inside the brief's 12-word cap, the card is up from frame 0). VO words.json: whisper's \"$60\", \"$120\", \"lead\", \"$400\", \"$200\", \"$800\", \"$912\", \"1987\" respelt as spoken with the same times (words.orig.json is the raw whisper). Set on New Year's Eve: post before 1 January, or change l2 (scripts.md).",
+ "close": {
+  "text": "Free on iPhone. Link in bio.",
+  "dur": 1.5
+ }
+}

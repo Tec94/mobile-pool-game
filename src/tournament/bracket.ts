@@ -37,7 +37,7 @@ export const NICK: Record<StyleId, string> = { banker: 'The Banker', spin: 'Spin
 // Each style is one character, met again from run to run; the plain players are drawn from NAMES.
 // What each style does, in a line the player reads before the match.
 export const TELL: Record<StyleId, string> = {
-  banker: 'Banks and kicks out of trouble', spin: 'Puts the cue ball where it wants it', wall: 'Plays safe when the pot is not clean',
+  banker: 'Banks and kicks out of trouble', spin: 'Puts the cue ball where she wants it', wall: 'Plays safe when the pot is not clean',
   gun: 'Fires at everything, never plays safe', closer: 'Sharper at the end, and never plays safe there',
 };
 export const ROSTER: Record<StyleId, string> = { banker: 'Rafe', spin: 'Juno', wall: 'Dez', gun: 'Kit', closer: 'Mara' };

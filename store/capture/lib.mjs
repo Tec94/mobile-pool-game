@@ -1,12 +1,32 @@
 import { createRequire } from 'node:module';
 export const { chromium } = createRequire(import.meta.url)('playwright');
-export const PROFILE = { xp: 7400, coins: 3420, owned: ['house','ironwood','whisper','banker','surveyor','ratchet','optic','twig','star','daybreak','sixseven','aura','marquise'], cue: 'star', feats: {}, mastery: {}, trophies: [3, 2, 0, 0] };
+// One player on every menu shot: level 22 (625 of 1,250 XP: every scenario pack open), 14 cues, the Garage cleared and the
+// Corner Bar's stages 1 to 9: Kit, its boss, is next.
+// starter: the web build's welcome gift taken (else it adds 25,000 coins); mastery {}: nothing to move into cue levels.
+export const PROFILE = { xp: 15325, coins: 3420, owned: ['house','ironwood','whisper','banker','surveyor','ratchet','optic','twig','star','daybreak','sixseven','aura','marquise','coil'], cue: 'star', feats: {}, mastery: {}, trophies: [3, 2, 0, 0], starter: true, rival: { 8: { rating: 3.4, matches: 12 }, 9: { rating: 3.4, matches: 12 } },
+  tour: { seed: 4242, xp: 280, coins: 210 } }; // mkrun.mts's cup run, paid (else the launch pays its two wins)
+// Career star bits (1 the win, 2 and 4 its goals; a Getting Weight stage 1, 3 or 7) of the stages from 1.
+const stars = (ch, bits) => Object.fromEntries(bits.map((b, i) => [`${ch}-${i + 1}`, b]));
+const GARAGE = stars('garage', [7, 7, 5, 7, 3, 7, 7, 3, 7, 7]); // 27 of 30
+// paid 22: level 22's diamonds paid (else the next pay back-pays them). Only the Star is at level 6 or more: three cues there
+// unlock the Maxxed (Tuningmaxxing). The Star is 3 pieces short of level 7 (29 and 2 wild of 34) and the Banker can level up (22 pieces and 2 wild of 24, 2,000 coins).
+// rank 1: no quick match tier's pay is cut, so the Setup screen shows every opponent's bars, not '-30%' (it reads as a price).
+// held: cases earned at band 2 (levels 10 to 19), none of them Soft, so the Daily card waits for a match and says no 'Free'.
+export const STASH = { diamonds: 142, paid: 22, rank: 1, wild: [4, 2, 0, 0],
+  levels: { star: 6, banker: 5, house: 4, twig: 4, ironwood: 3, marquise: 3, optic: 2, aura: 2, daybreak: 2, surveyor: 2 },
+  pieces: { star: 29, banker: 22, house: 9, twig: 3, marquise: 5, daybreak: 2, coil: 3, ram: 6 }, meter: { star: 320 },
+  cases: { seed: 1726051, opened: { soft: 9, hard: 3, tour: 1 }, held: { soft: [], hard: [2], tour: [2] }, dry: 1 },
+  career: { stars: { ...GARAGE, ...stars('bar', [3, 7, 7, 3, 7, 3, 3, 7, 5]) }, fails: {}, out: [] } };
 export const SETTINGS = { names: ['You', 'Sam'], tier: 3, aiGame: 8, aiRace: 3, game: 8, race: 3, callAll: true };
 export async function open(b, w, h, files = {}, scale = 3) {
   const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: scale });
   p.on('pageerror', e => console.log('ERR', e.message));
   await p.goto(`http://localhost:${process.env.PORT || 8765}/?unlock=full&ins=` + (globalThis.INS ?? '62,0,34,0')); // unlock=full: the whole game, as bought; PORT: run.sh's
-  await p.evaluate(f => { localStorage.clear(); for (const [k, v] of Object.entries(f)) localStorage.setItem('qa-fs:' + k, JSON.stringify(v)); }, files);
+  // the account the app made, kept with the unlock in it: ?unlock=full alone leaves the paid modes and chapters locked
+  await p.waitForFunction(() => localStorage.getItem('qa-fs:account.json') && localStorage.getItem('qa-fs:news.json'), null, { timeout: 60000 });
+  await p.evaluate(f => { const a = JSON.parse(localStorage.getItem('qa-fs:account.json')), news = localStorage.getItem('qa-fs:news.json'); localStorage.clear(); localStorage.setItem('qa-fs:account.json', JSON.stringify({ ...a, full: true }));
+    localStorage.setItem('qa-fs:news.json', news); // the first load marked What's New as seen: kept, or its card covers Home
+    for (const [k, v] of Object.entries(f)) localStorage.setItem('qa-fs:' + k, JSON.stringify(v)); }, { 'stash.json': STASH, ...files });
   await p.reload(); await p.getByText('Quick match').first().waitFor({ timeout: 60000 }); await p.waitForTimeout(800);
   return p;
 }
