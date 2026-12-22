@@ -95,7 +95,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     </> : null;
 
   // The one key: Play (Resume for the match in play), else what the chapter waits for.
-  const cta: Action = h.kind === 'done' ? { label: 'Map', sub: 'Replay for stars', onPress: () => go('career') }
+  const cta: Action = h.kind === 'done' ? { label: 'Map', sub: total(k) < ALL ? 'Replay for stars' : 'Replay a stage', onPress: () => go('career') }
     : h.kind === 'gate' ? (h.paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
       : { label: 'Replay', name: `Replay on the Map: ${h.need - h.have} more ${h.need - h.have === 1 ? 'star opens' : 'stars open'} the ${ch.name}`, sub: `${h.need - h.have} more ${h.need - h.have === 1 ? 'star' : 'stars'} to open`, onPress: () => go('career') })
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
@@ -141,7 +141,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
       <Slab paint={DONE} lip={4} radius={4} face={styles.gate} accessible accessibilityRole="text" accessibilityLabel={`${total(k)} of ${ALL} stars`}>
         <Star size={13} /><Txt style={styles.gateText}>{`${total(k)} / ${ALL}`}</Txt>
       </Slab>
-      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>Every stage is passed. Replay any on the Map for the stars you missed.</Txt>
+      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>{total(k) < ALL ? 'Every stage is passed. Replay any on the Map for the stars you missed.' : 'Every stage is passed, with every star. Replay any on the Map.'}</Txt>
     </Mid>
     <View style={styles.foot}><View style={{ flex: 1 }} />{key}</View>
   </>;
