@@ -30,7 +30,7 @@ const API = { ...SAFE, 'cache-control': 'no-store' };
 // Ref grammar: a Ref outside it is stored as other, so no free text enters the database.
 export const SECTIONS = ['hero', 'demo', 'join'];
 export const WORDS = ['callit', 'whichball', 'spin', 'yousaid', 'tries'];
-export const REFS = ['bio', 'share', 'play'];
+export const REFS = ['bio', 'share', 'play', 'fb', 'tt'];
 const GRAMMAR = new RegExp(`^(?:${REFS.join('|')}|r-(?:${WORDS.join('|')})|comment-[a-z0-9-]+)$`);
 export const refOf = v => typeof v !== 'string' || !v ? null : v.length <= 40 && GRAMMAR.test(v) ? v : 'other';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -1932,6 +1932,8 @@ export default {
       const to = ios ? `${STORE}${ref ? `&ct=${ref.slice(0, 30)}` : ''}&mt=8` : new URL(`/play/${ref ? `?ref=${ref}` : ''}`, req.url).href;
       return new Response(null, { status: 302, headers: { ...API, location: to } }); // no-store: the answer depends on the phone
     }
+    // runout.win/fb and /tt: the Facebook and TikTok links, short enough to type (a new TikTok account gets no tappable bio link).
+    if (req.method === 'GET' && ['/fb', '/tt'].includes(pathname)) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/get?ref=${pathname.slice(1)}`, req.url).href } });
     // A Series short path (runout.win/spin) carries its Ref to the page.
     if (req.method === 'GET' && WORDS.includes(pathname.slice(1))) return new Response(null, { status: 302, headers: { ...SAFE, location: new URL(`/?ref=r-${pathname.slice(1)}`, req.url).href } });
     if (req.method === 'GET' && PAGES.includes(pathname)) { const p = view(req, env, url); if (ctx?.waitUntil) ctx.waitUntil(p); else await p; } // never holds the page up

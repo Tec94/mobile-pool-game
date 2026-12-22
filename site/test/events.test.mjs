@@ -114,6 +114,16 @@ test('/get sends an iPhone or iPad to the App Store with the Ref as campaign, an
   assert.deepEqual(events(env).map(r => [r.name, r.k, r.v, r.ref]), [['page_view', '/get', 'l.instagram.com inapp ios', 'bio'], ['page_view', '/get', 'ios', 'comment-spin'],
     ['page_view', '/get', null, 'comment-spin'], ['page_view', '/get', null, null], ['page_view', '/get', 'ios', 'other']]);
 });
+test('/fb and /tt lead to /get with their own Ref, and an iPhone goes on to the App Store with it as campaign', async () => {
+  const env = fresh();
+  for (const w of ['fb', 'tt']) {
+    const short = await get(env, `/${w}`, { 'user-agent': 'iPhone' });
+    assert.equal(short.status, 302); assert.equal(short.headers.get('location'), `https://runout.win/get?ref=${w}`);
+    const store = await get(env, `/get?ref=${w}`, { 'user-agent': 'iPhone' });
+    assert.equal(store.headers.get('location'), `https://apps.apple.com/app/apple-store/id6833853680?pt=129500106&ct=${w}&mt=8`);
+  }
+  assert.deepEqual(events(env).map(r => [r.k, r.ref]), [['/get', 'fb'], ['/get', 'tt']]); // one tap, one row
+});
 test("a request from Meta's network (its link checker, with an ordinary Instagram UA) is stored as a bot, its page view tagged meta", async () => {
   const env = fresh(), ig = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Mobile/22B83 Instagram 356.0.0.30.85';
   const at = (path, cf, init = {}) => { const req = new Request(`https://runout.win${path}`, { ...init, headers: { 'user-agent': ig, ...init.headers } }); Object.defineProperty(req, 'cf', { value: cf }); return worker.fetch(req, env); };
