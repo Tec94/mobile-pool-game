@@ -5,6 +5,7 @@ import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
 import { canSitOut, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { loanAt } from './run.ts';
 import { stage } from './stages.ts';
 
 const NONE = { stars: {}, fails: {}, out: [] }, PAY = { xp: 101, coins: 41 };
@@ -320,8 +321,8 @@ test('a cue on loan earns no cue bonus and no play pieces; the player\'s own cue
 // no cue (earner), a try left mid-way (the pause card, or a relaunch) ends on its save, which holds no cue (leftRun).
 test('Wall of Cues: a loan a shot, none earned and none kept; a try left mid-way ends on its save, with no cue in it', () => {
   const wall = stage('penthouse-6'), cues = wall.play.cues;
-  assert.deepStrictEqual([0, 1, 2, 3, 4].map(k => loanOf(wall, k)), cues, 'set shot k plays cues[k]');
-  assert.deepStrictEqual([loanOf(stage('floor-6'), 3), loanOf(stage('hall-6'), 5), loanOf(stage('hall-2'), 2)], ['hindsight', 'vernier', undefined], 'a drill\'s one loan on every shot; Jailbreak plays the house stick');
+  assert.deepStrictEqual([0, 1, 2, 3, 4].map(k => loanAt(wall.play, k)), cues, 'set shot k plays cues[k]');
+  assert.deepStrictEqual([loanAt(stage('floor-6').play, 3), loanAt(stage('hall-6').play, 5), loanAt(stage('hall-2').play, 2)], ['hindsight', 'vernier', undefined], 'a drill\'s one loan on every shot; Jailbreak plays the house stick');
   for (const c of [...cues, 'star']) assert.strictEqual(earner(wall, c), undefined, `${c}: no pay bonus and no play pieces from Wall of Cues`);
   const left = (shots, score) => leftRun({ id: 'penthouse-6', score: [0, 0], table: { seed: 7, shots, score, lives: 0 } }, stage);
   assert.deepStrictEqual([left(3, 2), left(4, 3)], [{ id: 'penthouse-6', bits: 0, pay: { xp: 0, coins: 0 } }, { id: 'penthouse-6', bits: 1, pay: wall.tryPay.pass }], 'left after the Plumb\'s shot: under three made, a fail; three, a pass');
