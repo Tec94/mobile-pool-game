@@ -7,10 +7,9 @@ import { Scroll, Shell, useFrame } from '../shell';
 import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 import { CLIP } from '../../clip';
+import { rate, STORE } from '../../account/review';
 import { FeedbackCard } from '../FeedbackCard';
 
-// The store pages, opened on the write-a-review sheet (App Store) or the listing (Play).
-const STORE = { ios: 'https://apps.apple.com/app/id6833853680?action=write-review', android: 'https://play.google.com/store/apps/details?id=com.tec94.pool' };
 const ABOVE = 680; // pt the nine rows take with their names above them and 12 pt between two rows, at text size 1 (9 x 63, 8 x 12, 10 on top, the links' overhang)
 // Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
 function useAbove() {
@@ -87,20 +86,20 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email ›'}</Txt>;
   const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>;
   // Feedback: the card (FeedbackCard.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
-  // rating sheet, which a tap must not call, and no reward: review.ts). The apps only, not the App Clip.
+  // rating sheet, which a tap must not call, and no reward: review.ts rate). The apps only, not the App Clip.
   const [fb, setFb] = useState(false), feedback = <Txt accessibilityRole="link" onPress={() => setFb(true)} style={styles.link}>Feedback ›</Txt>;
-  const store = !CLIP && STORE[Platform.OS as 'ios' | 'android'];
-  const rate = !!store && <Txt accessibilityRole="link" onPress={() => { Linking.openURL(store).catch(() => {}); }} style={styles.link}>Rate ›</Txt>;
+  const store = !CLIP && STORE[Platform.OS];
+  const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate ›</Txt>;
   // names above: the last line of text ends the body, its touch reaches into the foot gap
   const links = (...a: ReactNode[]) => <View style={[styles.links, above && { marginBottom: -12 }]}>{a.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</View>;
-  const support = <Line key="support" label="Support">{links(feedback, mail, rate, terms)}</Line>;
+  const support = <Line key="support" label="Support">{links(feedback, mail, rating, terms)}</Line>;
   // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and a fifth with a link in each: the
   // mail under the left controls, the terms under the right ones. One list (no room for the names above): nine 44 pt rows.
   // The space between rows grows to 40 pt (names above: from 12 pt), then the rows centre. The last row is text:
   // 12 pt of its touch is in the foot gap, and the body starts FOOT pt lower, so the ink has the same room over and under it.
   const pair = (a: ReactNode, b: ReactNode) => <View style={styles.pair}><View style={styles.half}>{a}</View><View style={styles.half}>{b}</View></View>;
   const list = [call, bank, felt, menus, match, zones, table, taps, support];
-  const rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), pair(<Line label="Support">{links(feedback, mail)}</Line>, <Line label="">{links(rate, terms)}</Line>)] : list;
+  const rows = two ? [pair(call, menus), pair(bank, match), pair(felt, table), pair(zones, taps), pair(<Line label="Support">{links(feedback, mail)}</Line>, <Line label="">{links(rating, terms)}</Line>)] : list;
   return (
     // The account sits in the strip: the settings rows fill a landscape phone, in two columns where they fit. Under 390 pt
     // wide its chevron goes and its padding gives the last point, so "Settings" is whole beside a coins chip of five characters.
