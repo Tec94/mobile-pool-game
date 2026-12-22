@@ -28,10 +28,10 @@ export function useFrame() {
   return { land: win.width > win.height, side: Math.max(16, Math.max(pad.left, pad.right) + 12), pad, width, height, scale, fs: Math.min(1.3, win.fontScale) }; // fs = the system text size, capped at 1.3 as every label is
 }
 
-// A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; extra = a fact after the title.
+// A menu: the strip on top, then the body. back = a back chip named title; settings = the settings chip; shop = where the coins and diamonds lead (none: plain facts); extra = a fact after the title.
 // On the web it is drawn on the stage, scaled from the top left to cover the window; at scale 1 too, so a resize across
 // 852 x 430 does not remount the screen and lose its scroll and focus.
-export function Shell({ title, back, settings, extra, children }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode; children: ReactNode }) {
+export function Shell({ title, back, settings, shop, extra, children }: { title?: string; back?: () => void; settings?: () => void; shop?: () => void; extra?: ReactNode; children: ReactNode }) {
   const { pad, width, height, scale } = useFrame(), leave = useRef(back); leave.current = back;
   useEffect(() => { // Android back is the back chip: one step, wherever the screen is
     if (!back || Platform.OS !== 'android') return;
@@ -40,7 +40,7 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
   }, [!back]);
   const menu = (
     <View style={[styles.shell, { paddingTop: pad.top }]}>
-      <Strip title={title} back={back} settings={settings} extra={extra} />
+      <Strip title={title} back={back} settings={settings} shop={shop} extra={extra} />
       {children}
     </View>
   );
@@ -49,7 +49,7 @@ export function Shell({ title, back, settings, extra, children }: { title?: stri
 
 // The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
 // the title and an optional fact (progress), then coins and diamonds. Fresh Chalk's charges are on Setup, where they are spent.
-export function Strip({ title, back, settings, extra }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode }) {
+export function Strip({ title, back, settings, shop, extra }: { title?: string; back?: () => void; settings?: () => void; shop?: () => void; extra?: ReactNode }) {
   const { land, side, width } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   // the level beside the wallet, or, in web portrait, where the site chip takes its room, on the row under it, so
   // 4-digit coins never cut "Level" (#390)
@@ -61,7 +61,7 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
   </>;
   return (
     <View style={{ paddingHorizontal: side, paddingTop: land ? 10 : 8, gap: 8 }}>
-      {/* each chip 3 pt down: its lip hangs under the face, so the face lines up with the title */}
+      {/* each pressable chip 3 pt down: its lip hangs under the face, so the face lines up with the title */}
       <View style={[styles.row, { minHeight: 32 }]}>
         {back ? <>
           <Chip back onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
@@ -75,9 +75,9 @@ export function Strip({ title, back, settings, extra }: { title?: string; back?:
           {land && xp}
         </>}
         {/* pushed right by its margin, not a spacer, which would cost the title a second 10 pt gap */}
-        <Chip name={`${p.coins} coins`} style={[styles.lip, { marginLeft: 'auto' }]}><View style={styles.mark}><Mark id="coin" size={14} /></View>
+        <Chip onPress={shop} name={`${p.coins} coins${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, { marginLeft: 'auto' }]}><View style={styles.mark}><Mark id="coin" size={14} /></View>
           <Txt style={styles.chipNum}>{short(p.coins, !land)}</Txt></Chip>
-        <Chip name={`${diamonds} diamonds`} style={styles.lip}><View style={styles.mark}><Mark id="diamond" size={14} /></View><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
+        <Chip onPress={shop} name={`${diamonds} diamonds${shop ? ', open the Shop' : ''}`} style={shop && styles.lip}><View style={styles.mark}><Mark id="diamond" size={14} /></View><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
       {!land && !back && <View style={styles.row}>{!one && lv}{xp}</View>}

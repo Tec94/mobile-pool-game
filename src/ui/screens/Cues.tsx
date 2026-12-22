@@ -75,7 +75,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   useLayoutEffect(() => { const more = cut < gives.length && hi(text) > hi(mid) + 1; if (more || fit.sig !== sig) setFit({ sig, cut: cut + (more ? 1 : 0) }); });
   const gone = (g: string) => { const i = gives.indexOf(g); return i >= 0 && i < cut; }, on = (g: string) => gives.includes(g) && !gone(g), tight = gone('tight');
   return (
-    <Shell settings={() => go('settings')}>{/* a tab (TabNav.tsx): the strip every tab has */}
+    <Shell settings={() => go('settings')} shop={() => go('shop')}>{/* a tab (TabNav.tsx): the strip every tab has */}
       <Split wide tall={gone('tall')} at={Math.floor(up / cols) * rowH} panel={
         <Panel key={id} head={<View style={{ flex: 1, gap: 2 }}>
           <View style={styles.line}>

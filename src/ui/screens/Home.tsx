@@ -128,7 +128,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   );
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
   return (
-    <Shell settings={() => go('settings')}>
+    <Shell settings={() => go('settings')} shop={() => go('shop')}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, flat ? 8 : 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
       {/* over the XP bar for 3 s, where nothing takes a tap, so the screen still fits without scrolling */}
       {linked && <View pointerEvents="none" style={[styles.toast, { top: pad.top + (land ? 8 : 40) }]}><Txt accessibilityRole="alert" style={styles.toastText}>Linked. Progress loaded.</Txt></View>}
