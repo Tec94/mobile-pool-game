@@ -78,7 +78,7 @@ Runout is made by an independent developer. Questions or ideas: support@runout.w
 ### What's New (4000), version 1.4.1
 ```whatsnew
 • A What's New card shows what a big update added, once
-• Send feedback or rate the game straight from that card
+• Send us feedback straight from that card
 • We ask for a rating less often: at most once per big update
 
 Enjoying Runout? A rating helps other pool players find it.
