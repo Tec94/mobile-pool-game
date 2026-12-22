@@ -15,7 +15,7 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 - Low skip is needed for a breakout and does not cause one alone: "The Line" had 22.6% skip and stopped at 1.7k with 0 shares and 0 saves.
 - A visible failed kick held people before: "Kick day... Try one: not close. Try two: still nothing" 22.6% skip, "Ball in the way? Kick" 25.3%. Both stayed at 1.5k because nobody shared them (0 and 0).
 - New iPhone users follow profile visits (r 0.67 over 14 days, about 1 per 7 visits) more than reach (r 0.58). Small sample: direction only.
-- No story reel has named the game yet, so nobody watching one knows that a game exists.
+- No story reel says in the reel itself that there is a game, so a viewer has no reason to open the profile for one.
 
 ## Verdict on the 8
 
@@ -39,6 +39,7 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 ## New 1: `story-rafe` (story, arm A cold open, WITH the closing line)
 
 **Hypothesis:** naming the game as the place where the story happens lifts profile visits, at the same skip as other stories.
+**Length:** 141 words, about 51 s of speech (limit 142 with the closing card).
 **One new thing against the champion:** the opponent is a real boss in the app, said once near the end.
 **Pass:** skip 23% or less, and 6 or more profile visits per 1k reach on its clean day (see Order).
 
@@ -46,17 +47,17 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 
 ```
 l0  What if you could only bank the eight?
-l1  Rafe does. Every rack.
+l1  Rafe does.
 l2  Dead straight, a foot from the pocket, he turns and banks it.
 l3  Everybody thinks he's showing off.
-l4  Nine years ago, league final, last rack. Straight in for the win.
+l4  Nine years ago, league final. Straight in for the win.
 l5  It rattled out.
 l6  He hasn't shot one straight since.
 l7  Tonight you've got him. First to two.
 l8  He banks the eight. One, nothing.
 l9  You take the next.
-l10 Last rack. He's on the eight again.
-l11 But your two balls are sitting right on his banks.
+l10 Last rack. He's on the eight.
+l11 But your two balls are sitting on his banks.
 l12 All he's got is the straight one.
 l13 He looks at your two balls. Then at you.
 l14 You could've cleared either one.
@@ -71,7 +72,7 @@ l21 Would you have left him the straight one?
 
 - **Cold open (l0, l1):** 8 a foot from a corner pocket, cue ball dead straight behind it, two of your balls away from the line. The aim line starts on the open pocket, leaves it, and swings to a rail. That wrong-looking swing is the hook. No stroke before l2.
 - **Game clips:** the bank made (l2, l8); a straight 8 that rattles out (l5); the last-rack leave with your two balls on the bank lines (l10 to l12, hold); the straight 8 drops (l16, l17). Prove each on the engine as in `../b3/engine-proof.md`. For the last leave, check that every one-rail bank to a called pocket hits one of your two balls. If one stays open, move a ball, not the script.
-- **Drawn:** Rafe (new config: use the look of the in-app boss, not a new character), league final wide in the memory palette, Rafe upright looking at the two balls, then at you, Rafe racking. Last still: the 8 in front of the pocket, straight in.
+- **Drawn:** Rafe (new config; the app shows no portrait of him, so the look is yours, but he plays the Banker cue from the app), league final wide in the memory palette, Rafe upright looking at the two balls, then at you, Rafe racking. Last still: the 8 in front of the pocket, straight in.
 - **l20 picture:** the real Career boss card or match intro with Rafe, from 1.4.0. This is the only app screen in the reel.
 - **HUD:** `RAFE` 0, 1 at l8, 2 at l17. Second line `YOU` 0, 1 at l9.
 - **Kit:** l20 names the app inside a story. If story check 9 stops it, allow that one line for this reel; do not loosen the check for the others.
