@@ -15,7 +15,7 @@ from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_P
                      LUFS, LUFS_TOL, TP_MAX, VO_OVER_MUSIC, VO_CREST_DB)
 
 YELLOW = hexrgb(BALL_COLOUR[1])
-KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close'}
+KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close', 'card_dim'}   # card_dim: the darkening behind the question and close cards
 SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y'}   # hud: false hides the counter (true keeps it on a game scene); cap_y moves the caption
 ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'cx', 'size', 'maxw', 'full'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
             'close': ({'text', 'dur', 'cy', 'size', 'maxw'}, {'text', 'dur'}),
@@ -176,7 +176,7 @@ class Story:
             if d.get('move', 'still') not in MOVES: raise ValueError(f'scene {d.get("id")}: move {d["move"]!r} not one of {MOVES}')
         for k, (ok, need) in ARM_KEYS.items():
             if k in spec and (set(spec[k]) - ok or need - set(spec[k])): raise ValueError(f'{k}: unknown keys {sorted(set(spec[k]) - ok)}, missing {sorted(need - set(spec[k]))}')
-        self.S, self.base = spec, base
+        self.S, self.base, self.dim = spec, base, float(spec.get('card_dim', Q['dim']))
         self.work = work or os.path.join(REPO, 'reels', 'work', spec['stem'])
         self.lines = spec['lines']; self.vo = self.path(spec.get('vo', 'vo.mp3')); wj = self.path(spec.get('words', 'words.json'))
         self.est = not (os.path.exists(self.vo) and os.path.exists(wj))
@@ -321,7 +321,7 @@ class Story:
         im = Image.new('RGBA', (W, H), (0, 0, 0, 0)) if bare else scrim(cy).copy(); boxes = []; cy = cy or CAP['cy']
         qd = self.q_t is not None and t >= self.q_t
         if qd:
-            k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * k))))
+            k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * self.dim * k))))
         ha = self.hud_alpha(f); top = im
         if ha < 1: im = Image.new('RGBA', (W, H), (0, 0, 0, 0))   # the HUD draws on its own layer, faded in below
         dr = ImageDraw.Draw(im)
@@ -369,7 +369,7 @@ class Story:
         level, then the text S-pops in (no text on text)"""
         c = self.cl; self.plate(f); o, b = self._held[1]; k = (f - c['f']) / FPS; a = clamp01(k / 0.25)
         o = o.copy(); o[..., 3] *= 1 - a; boxes = list(b) if a < 1 else []
-        im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
+        im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * self.dim * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
         if a >= 1: self.card(ImageDraw.Draw(im), c['text'], spring(k - 0.25, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])   # once the old text is gone
         return np.asarray(im, np.float32), boxes
 
@@ -503,7 +503,7 @@ class Story:
             p = self.image(c['src']); s0 = max(W / p.shape[1], H / p.shape[0]); p = cv2.resize(p, (round(p.shape[1] * s0), round(p.shape[0] * s0)), interpolation=cv2.INTER_AREA)
             y0, x0 = (p.shape[0] - H) // 2, (p.shape[1] - W) // 2; p = p[y0:y0 + H, x0:x0 + W]
         else: p = self.plate(f)
-        self.close(); im = Image.fromarray(to8(p * 0.8)).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
+        self.close(); im = Image.fromarray(to8(p * float(c.get('dim', 0.8)))).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
         rows = txt.split(' / ') if txt else []; fits = lambda rs, sz: font('display', sz).getlength(max(rs, key=len)) <= 700   # centred, clear of the IG action column (x 940)
         if len(rows) == 1 and ' ' in txt and not fits(rows, 96):   # one long line: two balanced rows, not one small line
             ws = txt.split(); k = min(range(1, len(ws)), key=lambda i: abs(len(' '.join(ws[:i])) - len(' '.join(ws[i:])))); rows = [' '.join(ws[:k]), ' '.join(ws[k:])]

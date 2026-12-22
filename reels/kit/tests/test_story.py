@@ -480,3 +480,16 @@ def test_open_full_draws_no_caption_band_under_the_hook(tmp_path):
     y = round(ST.CAP['cy']); st = opened(tmp_path, open=dict(full=True)); f1 = round(st.words[1][0][1] * FPS) + 3
     assert st.overlay(0)[0][y, 5, 3] == 0 and st.overlay(f1)[0][y, 5, 3] > 90
     assert opened(tmp_path, open={}).overlay(0)[0][y, 5, 3] > 90            # other reels keep it
+
+
+def test_cover_dim_is_a_setting(tmp_path):
+    """cover.dim: how far the cover picture is darkened under its text (default 0.8)"""
+    px = lambda **c: np.asarray(Image.open(make(tmp_path, cover=dict(at='l0', src='s1.png', text='', **c)).cover(str(tmp_path))))[5, 5]
+    assert list(px()) == [64, 32, 24] and list(px(dim=1.0)) == [80, 40, 30]
+
+
+def test_card_dim_is_a_setting(tmp_path):
+    """card_dim: how far the picture is darkened behind the question card and the close card (default 0.55)"""
+    def dims(**kw):
+        st = make(tmp_path, close=CLOSE, **kw); f = st.cl['f']; return [int(st.overlay(k)[0][500, 5, 3]) for k in (f - 1, st.N - 1)]
+    assert dims() == [140, 140] and dims(card_dim=0.3) == [76, 76]
