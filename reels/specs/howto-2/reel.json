@@ -29,7 +29,7 @@
    "sub": "No ball in hand."
   },
   "count": "Pro: 361/500 in (rail spot: 0)",
-  "end_beat": 21.0,
+  "end_beat": 20,
   "aids": [
    {
     "type": "ring",
@@ -40,8 +40,8 @@
      ]
     },
     "r": 30,
-    "t0": "b12",
-    "t1": "A.pocket:5"
+    "t0": "b11",
+    "t1": "A.bb:5+2f"
    },
    {
     "type": "line",
@@ -56,7 +56,7 @@
       ]
      }
     ],
-    "t0": "b12",
+    "t0": "b11",
     "t1": "A.strike"
    },
    {
@@ -70,6 +70,34 @@
     "t0": "f0",
     "t1": "b2",
     "shot": "B"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "ball": 8
+    },
+    "r": 44,
+    "color": "red",
+    "t0": "B.bb:8+3f",
+    "t1": "b4",
+    "shot": "B"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 0
+     },
+     {
+      "m": [
+       1.5786,
+       -0.1714
+      ]
+     }
+    ],
+    "t0": "b11.5",
+    "t1": "A.strike",
+    "width": 8
    }
   ],
   "vo": [
@@ -112,38 +140,49 @@
    ],
    "follow": {
     "at": "b5",
-    "smin": 1,
+    "smin": 0.865,
+    "smax": 0.865,
+    "shift": [
+     -46.24,
+     144
+    ],
     "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
      {
       "ball": 0
      },
      {
       "ball": 5
-     },
-     {
-      "m": [
-       1.5786,
-       -0.1714
-      ]
-     },
-     {
-      "ball": 0,
-      "take": "B"
      }
-    ],
-    "shift": [
-     12,
-     0
     ]
    },
    "ramp": {
     "from": "rail:8#1+8f",
     "rate": 1.4
+   },
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "rest",
+    "fade": "hold"
    }
   },
   {
    "id": "A",
    "frame": {
+    "smin": 1.4,
+    "smax": 1.4,
     "pts": [
      {
       "ball": 0
@@ -152,19 +191,14 @@
       "ball": 5
      },
      {
+      "ball": 8
+     },
+     {
       "m": [
        1.5786,
        -0.1714
       ]
-     },
-     {
-      "pocket": 3
      }
-    ],
-    "smin": 1,
-    "shift": [
-     12,
-     0
     ]
    },
    "trail": {
@@ -172,6 +206,35 @@
     "from": "strike",
     "to": "pocket:5",
     "fade": "hold"
+   },
+   "follow": {
+    "at": "bb:5+2f",
+    "smin": 0.865,
+    "smax": 0.865,
+    "shift": [
+     -46.24,
+     144
+    ],
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     }
+    ]
    }
   }
  ],
@@ -192,13 +255,17 @@
    "Free on iPhone.",
    "Link in bio."
   ],
-  "dur": 1.5
+  "dur": 1.5,
+  "cy": 1180,
+  "size": 72
  },
  "cover": {
   "shot": "A",
-  "at": "pocket:5-1f",
-  "hook": "Mirror kick.",
-  "hook_top": 680
+  "at": "strike-3f",
+  "hook": "Mirror      \nkick.      ",
+  "hook_top": 860,
+  "tag": "Hooked behind the 8?",
+  "badge": "8"
  },
  "slab": [
   {
@@ -206,7 +273,9 @@
    "in": "slam",
    "face": {
     "kind": "trap",
-    "h": "Hits the 8 first."
+    "h": "Hits the 8 first.",
+    "sub": "Foul. Ball in hand.",
+    "tag": "Rail spot"
    }
   },
   {
@@ -215,7 +284,9 @@
    "face": {
     "kind": "series",
     "h": "Kick at the mirror.",
-    "tag": "LEAGUE TIP"
+    "tag": "LEAGUE TIP",
+    "sub": "Aim at the 5's twin.",
+    "badge": "5"
    }
   },
   {
@@ -225,17 +296,20 @@
     "kind": "answer",
     "h": "Pocketed.",
     "sub": "No ball in hand.",
-    "reserve_sub": true
+    "reserve_sub": true,
+    "badge": "5"
    }
   },
   {
-   "at": "A.pocket:5+48f",
+   "at": "A.pocket:5+42f",
    "in": "swap",
    "face": {
     "kind": "answer",
     "h": "Pocketed.",
-    "sub": "500 tries: mirror 361, rail spot 0."
+    "sub": "Pro bot: 72% in. Rail spot: 0%.",
+    "badge": "5"
    }
   }
- ]
+ ],
+ "clean": true
 }

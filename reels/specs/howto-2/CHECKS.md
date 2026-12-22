@@ -104,3 +104,7 @@ no s ≥ 1 frame fits (`framing` raises); after the 8 contact the white runs off
 | "Pocketed." / "No ball in hand." | §4 A: the 5 in pocket 3, first contact the 5, no foul, no scratch |
 | "Pro: 361/500 in (rail spot: 0)" | §4: A Pro called 361; B Pro potAny 0 (all 500 foul) |
 | "Kick at the mirror." / "Aim at its twin." | §2: A aims at (1.5786, -0.1714), the 5 reflected in the right cushion line (y = 2R − y5) |
+
+## Take B re-captured (2026-12-22)
+Only the pre-roll `aims` changed: the aim line swings about 5 deg on frames 0 to 12 of the reel, then settles. Same layout, aim,
+power and result (engine check 0.5 mm; final 0 (0.254, 0.169), 5 (1.521, 0.394), 8 (1.243, 0.417), as before).
