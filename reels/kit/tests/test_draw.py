@@ -163,7 +163,7 @@ def test_trap_letter_turns_red(monkeypatch):
                                                             'trap': {'take': 'T', 'event': 'bb:8', 'beat': 18, 'h': 'B clips the 8.', 'option': 1,
                                                                      'tease': 'Picked B?', 'tease_sub': 'It looks straight…'}}})
     lt = [m for m in x['marks'] if m['type'] == 'letter']; b = lt[1]
-    assert (b['t1'], b['trap_at'], b['dim_at']) == ('b24', 'T.bb:8', 'A.pocket:1') and lt[0]['t1'] == 'b16'
+    assert (b['t1'], b['trap_at'], b['dim_at']) == ('b33', 'T.bb:8', 'A.pocket:1') and lt[0]['t1'] == 'b25'
 
 
 def test_red_blocked_mark_and_countdown_exit(monkeypatch):
@@ -175,4 +175,4 @@ def test_red_blocked_mark_and_countdown_exit(monkeypatch):
     m = {'type': 'blocked', 't0': 0, 't1': 99, 'pts': [(300, 1200), (540, 900)], 'isball': [False, False], 'blk': (560, 880), 'color': 'red'}
     out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 20, WIDE_C, [])
     px = out[out.max(2) > 1]; assert len(px) and np.abs(px.max(0) - np.array(RED, np.float32)).max() < 3
-    x = expand({'stem': 'q', 'template': 'quiz', 'params': {}}); assert [c[1] for c in x['caps']] == ['b6', 'b7', 'b8-6f']
+    x = expand({'stem': 'q', 'template': 'quiz', 'params': {}}); assert [c[1] for c in x['caps']] == ['b15', 'b16', 'b17-6f']

@@ -264,7 +264,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 | Hook text | Big chalk on the felt, screen-fixed. Question or number first. Size: the largest whole size <= 129 px at which every line is <= 620 px (the felt is 672 px wide; Shantell runs about 0.57 em a character). Short hook (<= 4 words): <= 2 lines, floor 96 px. Spoken hook (9-12 words): <= 4 lines, floor 72 px. | manifest: size at or over its floor, box inside y 270-1500 and on the felt (x 108-780; default centre (444, 540), the felt's middle), >= 36 px from every ball and from the shot's paths until it exits |
 | No spoiler | No app called-pocket ring, no red no-entry marker, and the aim line dwells the same time (+-3 f) on every option. A dwell is a live hover: its `aims` keys move <= 1 deg (`AIM_HOVER`), so no hook frame is a copy. | port `check_frame0`; sweep dwell from the take spec's `aims` |
 | Slab arrival | On the first pot (trick-shot) or the first bar start after the hook line ends (quiz, tip, hook). The hook chalk exits under it (5 f). | cause in spec |
-| First action | Trick-shot: strike <= f24, pot <= f48. Quiz: aim moving f0-f72, answer strike <= 5.0 s. Tip and hook: a real strike <= 3.5 s. | `kit plan` |
+| First action | Trick-shot: strike <= f24, pot <= f48. Quiz: aim moving f0-f72, answer strike from 8.5 to 11.5 s. Tip and hook: a real strike <= 3.5 s. | `kit plan` |
 
 ### 3.2 Cuts
 
@@ -302,7 +302,7 @@ Port: `kit/kit.py` `mark_layers` (letter, ring, zone, spin, spot, line, answer, 
 | Series | Length incl. end card | First payoff | Shot length | Pots / reveals on | End card share |
 |---|---|---|---|---|---|
 | Trick-shot runout | 10-18 s | pot <= 1.6 s | 3-4.5 beats; the hero (last) 4-5 beats and the longest | beat or half-beat; the hero and at least half on full beats | <= 25% (brand cap) |
-| CALL IT / WHAT SPIN | 14-20 s | answer pot <= 6.5 s | <= 5.0 s per take window | answer pot and trap flip on a beat | <= 15% |
+| CALL IT / WHAT SPIN | 20-26 s | answer strike 8.5-11.5 s, answer pot <= 13.0 s | the answer take runs from f0 to its cut | answer pot and trap flip on a beat | <= 15% |
 | Tip / how-to | 16-22 s | first strike <= 3.5 s, the fix shown <= 12 s | <= 5.0 s | fix pot on a beat | <= 13% |
 | Trial hook | as its base template | as base | as base | as base | as base |
 
@@ -458,6 +458,8 @@ Without the deal this is the everyday trick-shot reel: 3 shots (pots b2.5, b6.5,
 
 ### 5.2 Quiz (`quiz`): CALL IT, WHAT SPIN
 
+**Timing changed (2026-12-22).** The answer strike is 8.5 to 11.5 s and the reel 20 to 26 s: the posted quizzes at 26% skip or less answer after 8 s. The defaults now pot on b19, so everything from the countdown on is 9 beats later than in the table below (`answer_beat` moves it: countdown, count, letters and END follow). In the added beats the aim visits each option in turn, the same time on each, with its letter lit.
+
 VO on (3-4 lines). Music `quiz-tick_4`, nominal 100 BPM (18 f/beat). Takes: A (the answer, with a long pre-roll: `pre` 4.3 s, `aims` sweeping the options) and T (the tempting wrong answer, same layout, with a live pre-roll of about 4 s: T is on screen from b12, its trouble on b20). Nominal 494 f (16.5 s). Bars start on b0, b4, b8...
 
 | Slot | Frames | Cause | Picture and camera | Slab and text | VO and sound |
@@ -576,7 +578,7 @@ export-edit: V1 one plate per scene (move baked), V2 the text layer (ProRes 4444
 | 28 | Flashing | <= 2 big luma swings (> 10% of full scale) in any 1 s | file |
 | 29 | Black or blank | no frame with mean luma < 16 before END; no blank Ground frame at or after END | file |
 | 30 | Cover | 1080x1440, band and hook per the brand kit; hook <= 900 px wide | cover.png |
-| 31 | First payoff | 3.4's row per series: runout first pot <= 1.6 s; quiz answer pot <= 6.5 s; tip first strike <= 3.5 s and fix (last shot) pot <= 12 s | timeline |
+| 31 | First payoff | 3.4's row per series: runout first pot <= 1.6 s; quiz answer pot <= 13.0 s; tip first strike <= 3.5 s and fix (last shot) pot <= 12 s | timeline |
 | 32 | Cut frames | no blur sub-frame of the frames either side of a cut crosses it; each cut frame keeps >= 0.8 of the next frame's detail (Laplacian energy at 540x960, screen y 560-1500), so it is no double exposure; a camera change at a cut is reported | timeline, file |
 | 33 | Limiter | the master limiter's largest gain reduction (the mix peak at the final gain over the limiter's ceiling, from `.sound.json`) <= 4 dB; WARN above 3 dB | sound log |
 

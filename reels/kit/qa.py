@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, GROUND, ZONES, SLAB, TEXT_Y, FELT, TYPE_FLOO
                      CLOSE_THUD, CLOSE_SILENCE, LOGO_AT, LUFS, LUFS_TOL, TP_MAX, TP_TARGET, VO_OVER_MUSIC, VO_OVER_SFX, CAM_SETTLE,
                      SCALE_MAX, SCALE_MAX_HIRES, WHIP_MIN_PX, WHIP_MIN_DS, BEAT_SAME_PX, BEAT_SAME_DS, BEAT_DIFF_PX, BEAT_DIFF_DS,
                      CUT_AFTER_CONTACT, REST_PX, STILL_RUN, STILL_PX, STILL_LV, KIT, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, LOGO, END_SHARE,
-                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, GR_WARN, GR_MAX)
+                     RATE_LIMITS, AIM_HOLD, CREEP_MAX, SLAM_DROP, CAP_IN, DIVE_DISC, RING_LEN, AIM_HOVER, FIRST_PAYOFF, QUIZ_STRIKE, GR_WARN, GR_MAX)
 
 CLAIMS = os.path.join(KIT, 'claims.txt')
 TOL = {'pocket': 0.5, 'thud': 0.5}                               # 4.2 onset tolerance (f); 1 f for every other sound
@@ -449,7 +449,8 @@ def c15(c):
     if c.template == 'tip' and st > 3.5 * FPS: bad.append(f'first strike f{st:.0f} after 3.5 s')
     if c.template == 'quiz':
         k = next((j for j, s in enumerate(tl.shots) if s.d.get('answer')), 0); sa = tl.frame('strike', k)
-        if sa > 5.0 * FPS: bad.append(f'answer strike f{sa:.0f} after 5.0 s')
+        lo, hi = QUIZ_STRIKE
+        if not lo * FPS - 1e-6 <= sa <= hi * FPS + 1e-6: bad.append(f'answer strike f{sa:.0f} ({sa / FPS:.2f} s) outside {lo}-{hi} s')
         dw = aim_dwells(tl.shots[0].take)
         if not dw: warn.append('no aim dwells in the take spec: the no-spoiler check did not run')
         elif max(dw) - min(dw) > 6: bad.append(f'aim dwells {dw} f: not the same +-3 f (a spoiler)')
