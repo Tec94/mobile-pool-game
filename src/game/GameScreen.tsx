@@ -751,7 +751,7 @@ export function Game({ net, friend = true, again, stakes, set, change, ai = -1, 
           </View>
         </Results>
       )}
-      {fb && <FeedbackPage at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} back={() => { nudge.current = false; setFb(false); }} />}
+      {fb && <FeedbackPage at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} back={sent => { if (sent) nudge.current = false; setFb(false); }} />}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
       {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; relay(sr.again()); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the

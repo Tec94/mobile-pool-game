@@ -2,7 +2,7 @@
 // and Send feedback (the feedback page, whose back key comes back here). It never asks for a rating: that is the store's own
 // sheet, after a won match (review.ts), which no key may call.
 // Comes in with POP, leaves at once (motion rules); Android's back closes it.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { launch, NEWS, type NewsMark, readSeen } from '../account/news';
@@ -19,9 +19,11 @@ import { Txt } from './slab';
 const Art = ({ mark }: { mark: NewsMark }) => mark === 'career' ? <VenueMark i={0} size={28} color={C.gold} />
   : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="hard" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
 
+let met = false; // shown before in this run: back from the feedback page it is just there, no entrance again
 // done = close it; feedback = open the feedback page.
 export function NewsCard({ done, feedback }: { done: () => void; feedback: () => void }) {
-  const calm = useReducedMotion(), { land } = useFrame(), items = NEWS.items;
+  const calm = useReducedMotion(), { land } = useFrame(), items = NEWS.items, [enter] = useState(!met);
+  useEffect(() => { met = true; }, []);
   useEffect(() => { // a tick late: after the tabs' cover handler (TabNav.tsx), which eats back, so this one runs first
     let b: { remove: () => void } | undefined; const t = setTimeout(() => { b = BackHandler.addEventListener('hardwareBackPress', () => { done(); return true; }); });
     return () => { clearTimeout(t); b?.remove(); };
@@ -33,12 +35,12 @@ export function NewsCard({ done, feedback }: { done: () => void; feedback: () =>
   </View>);
   return (
     <View style={styles.sheet}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, FADE]} />
-      <Animated.View style={[styles.card, { width: land ? 600 : 420 }, calm ? FADE : POP]} accessibilityViewIsModal>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, enter && FADE]} />
+      <Animated.View style={[styles.card, { width: land ? 600 : 420 }, enter && (calm ? FADE : POP)]} accessibilityViewIsModal>
         <View style={styles.head}><Txt accessibilityRole="header" style={styles.title}>What's new</Txt><Txt style={styles.tag}>Runout {NEWS.release}</Txt></View>
         <View style={styles.grid}>{rows}</View>
-        <View style={[styles.foot, land && styles.flip]}>{/* landscape: Play at the far right, as the results and feedback cards lay it */}
-          <View style={land && { minWidth: 120 }}><Act paint={CREAM} label="Play" onPress={done} /></View>
+        <View style={[styles.foot, land && styles.flip]}>{/* landscape: Play at the far right, as the results lay it */}
+          <View style={{ minWidth: 120 }}><Act paint={CREAM} label="Play" onPress={done} /></View>
           <Act label="Send feedback" onPress={feedback} />
         </View>
       </Animated.View>

@@ -36,7 +36,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
   const cover = useContext(Cover);
-  useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('news')} />); }, []);
+  useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); }, []);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id)), total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;
