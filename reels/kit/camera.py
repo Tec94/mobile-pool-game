@@ -4,7 +4,7 @@ import math
 import numpy as np
 from .motion import spring, bump, E_INOUT, clamp01
 from .tokens import (W, H, FPS, BOX, BOX_C, WIDE, S_CAM, GULP_AMOUNT, DIVE_LEN, DIVE_SCALE, SHUTTER, BLUR_MIN_PX,
-                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, HIRES_W, CREEP_PLAYED)
+                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, CAREER_BAR_END, HIRES_W, CREEP_PLAYED)
 
 WIDE_C = np.array(WIDE, float)
 
@@ -70,8 +70,11 @@ def mask_of(tk=None):
 def mask_rows_cols(c, tk=None):
     """(alpha per screen row, alpha per screen column) of the Ground masks above, below and right of the take's table
     (world y < 167, y > 1690, x > 862 on the match layout)"""
-    mx, my, mb = mask_of(tk); x1, y1 = to_screen(c, (mx, my)); y2 = to_screen(c, (mx, mb))[1]; ys = np.arange(H)
-    return np.maximum(np.clip((y1 - ys) / MASK_RAMP, 0, 1), np.clip((ys - y2) / MASK_RAMP, 0, 1)), np.clip((np.arange(W) - x1) / MASK_RAMP, 0, 1)
+    mx, my, mb = mask_of(tk); x1, y1 = to_screen(c, (mx, my)); y2 = to_screen(c, (mx, mb))[1]; ys = np.arange(H); rt = MASK_RAMP
+    if tk is not None:                              # a career take's "Made" bar ends just above the rail: the top ramp fits that gap, or the bar's edge shows through it
+        q = (tk.hole(4)[0] - tk.hole(5)[0]) / (MATCH_HOLES[0] - MATCH_HOLES[1])
+        if abs(q - 1) > 0.01: rt = min(MASK_RAMP, max(1.0, (my - (tk.hole(1)[1] - CAREER_BAR_END * q)) * c[0]))
+    return np.maximum(np.clip((y1 - ys) / rt, 0, 1), np.clip((ys - y2) / MASK_RAMP, 0, 1)), np.clip((np.arange(W) - x1) / MASK_RAMP, 0, 1)
 
 
 class Camera:

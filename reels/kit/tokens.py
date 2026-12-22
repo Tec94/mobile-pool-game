@@ -23,6 +23,7 @@ HOLES = [(-0.03, -0.03), (2.2652, -0.03), (-0.03, 1.1476), (2.2652, 1.1476), (1.
 MASK_Y, MASK_X = 167, 862                  # world masks: Ground above world y 167 and right of world x 862 when s > 1
 MASK_YB = 1690                             # and below world y 1690 (the aim slider and the spin ball under the table)
 MASK_RAMP = 30
+CAREER_BAR_END = 72.0                      # world px above pocket 1 (match table scale) where a career take's "Made" bar shadow ends
 HIRES_W = 1620
 
 # ---------------------------------------------------------------- colours

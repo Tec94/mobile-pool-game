@@ -170,6 +170,15 @@ def test_mask_follows_a_career_table():
     assert cols[int(to_screen(c, (888, 0))[0])] == 1 and cols[int(to_screen(c, (838, 0))[0])] == 0      # power bar masked, right rail kept
 
 
+def test_career_bar_edge_is_not_in_the_mask_ramp():
+    """gate-shot blind review: a faint line above the table after the pull-out; the "Made" bar's bottom edge (world y 260)
+    and its shadow (to 270) sat in the top mask's ramp, 5 world px above the rail (276), so they showed at half strength"""
+    c = np.array([1.12, 444.0, 990.0]); rows, _ = mask_rows_cols(c, CAREER)
+    assert all(rows[int(to_screen(c, (0, y))[1])] == 1 for y in (259, 262, 266, 269.5))
+    assert rows[int(math.ceil(to_screen(c, (0, 276))[1]))] == 0                                         # the rail is kept
+    m_rows, _ = mask_rows_cols(c, MATCH); assert np.array_equal(m_rows, mask_rows_cols(c)[0])          # the match layout keeps its ramp
+
+
 def test_close_pull_takes_its_own_framing(take_dir):
     """a close_pull "pull" frames f0 like a shot's "frame" (pts and limits): a full-bleed table at f0, not the default balls"""
     cam = two_shot(take_dir, s1={'follow': None}, hook={'lines': ['x'], 'open': 'close_pull',
