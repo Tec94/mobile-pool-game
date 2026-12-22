@@ -95,14 +95,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   );
   const map = (
     <Slab paint={DARK} style={land ? { flex: 1 } : undefined} face={[styles.pane, { gap: tight ? 8 : 14 }]}>
-      <View style={styles.head}>
+      <View style={[styles.head, short && styles.headOver]}>{/* short: the reward under the title, or the Penthouse's chips stack three high onto the map */}
         <View style={{ flexShrink: 0 }}>{/* the title first: a long reward (a cue filled part way adds a coins chip) wraps, never cuts it (667x375) */}
-          <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{ch.name}</Txt>
+          <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={[parts.title, tight && !land && styles.titleTight]}>{ch.name}</Txt>
           <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>
         </View>
-        <View style={{ alignItems: 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>
+        <View style={{ alignItems: short ? 'flex-start' : 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>
           <Txt style={parts.label}>Chapter reward</Txt>
-          <Drops drops={ch.reward} end />
+          <Drops drops={ch.reward} end={!short} />
         </View>
       </View>
       <View style={[{ gap: tight ? 10 : 18 }, land && { flex: 1, justifyContent: 'center' }]}>
@@ -247,6 +247,8 @@ const styles = StyleSheet.create({
   small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
   pane: { flex: 1, padding: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  headOver: { flexDirection: 'column', alignItems: 'stretch', gap: 3 },
+  titleTight: { fontSize: 20 }, // 375x667: the Penthouse's three reward chips stay on one row beside it, or the panel's key hangs over its foot
   nodes: { flexDirection: 'row', alignItems: 'flex-start' },
   link: { flex: 1, height: 3, backgroundColor: C.chalk },
   ring: { padding: 2, borderWidth: 2 },
