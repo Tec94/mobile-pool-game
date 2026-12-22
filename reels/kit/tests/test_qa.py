@@ -312,7 +312,7 @@ def test_18_judder_skips_the_contact_frame(tmp_path, monkeypatch):
     p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110); tk = Take(p)
     hit = round(next(e for e in tk.events if e['t'] == 'bb')['f']); real = T.track_white
     def nudged(k):
-        def tw(take, ks): out = real(take, ks); out[k] = (out[k][0] + 4, out[k][1]) if k in out else out.get(k); return out
+        def tw(take, ks): out = real(take, ks); out[k] = (out[k][0] + 5, out[k][1]) if k in out else out.get(k); return out
         return tw
     monkeypatch.setattr(T, 'track_white', nudged(hit)); bad, n = T.judder(tk); assert n and hit not in [b[0] for b in bad], bad
     monkeypatch.setattr(T, 'track_white', nudged(hit - 3)); bad, _ = T.judder(tk); assert hit - 3 in [b[0] for b in bad], bad
