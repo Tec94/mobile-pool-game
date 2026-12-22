@@ -29,7 +29,7 @@ Base: `../b3/BRIEF.md`, `../b3/scripts.md`, `../b3/quiz-howto.md`. Everything th
 | quiz-pocket-1 | Keep | Caption line below; no new render |
 | quiz-pocket-2 | Keep | Caption line below; no new render |
 | howto-2 (hooked behind the 8) | Change | Mistake stroke starts by 1.2 s |
-| howto-1 (drop the English) | Change | New hook, and the mistake stroke starts by 1.2 s |
+| howto-1 (drop the English) | Dropped 2026-12-22 | 8.5 after 3 rounds: dead air before the fix shot |
 
 **Quiz caption.** Add as the second caption line on both: `No side spin allowed. How would you play it?` It answers the spin objection and gives those viewers something to say. Both filmed strokes use no side spin.
 
@@ -109,9 +109,9 @@ Career stage "Gates", layout `gates-2` (`src/scenarios/sets.ts`): cue ball (0.7,
 - **First comment:** `How many tries would you need? 👇`
 - The attempt counter is the only overlay between tries. If the app's own result text covers the gate, crop it or cut before it.
 
-## Order and closing line (5 with, 5 without)
+## Order and closing line (5 with, 4 without)
 
-One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 10 posts 2027-01-05 01:00Z. Closing-line days now come in blocks, because a 7 PM post earns most of its first-day reach on the next calendar day: the second day of a block is the clean one.
+One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 9 posts 2027-01-04 01:00Z. howto-1 was dropped on 2026-12-22 (8.5 after 3 rounds), so the-song moved up a day. Closing-line days now come in blocks, because a 7 PM post earns most of its first-day reach on the next calendar day: the second day of a block is the clean one.
 
 | Day | Reel | Closing line | Type | Pass line at 72 h |
 |---|---|---|---|---|
@@ -123,16 +123,23 @@ One a day, 7 PM CT. Day 1 posts 2026-12-27 01:00Z, day 10 posts 2027-01-05 01:00
 | 6 | story-put-up-earl | No | Exploit | Skip 23% or less, 3k views |
 | 7 | howto-2 | Yes | Explore | Skip 28% or less, saves + shares 5 per 1k reach |
 | 8 | quiz-pocket-1 | Yes | Exploit | Skip 23% or less, 4k views |
-| 9 | howto-1 | No | Explore | Skip 28% or less, saves + shares 5 per 1k reach |
-| 10 | story-the-song | Yes | Exploit | Skip 23% or less, 3k views |
+| 9 | story-the-song | Yes | Exploit | Skip 23% or less, 3k views |
 
 - Batch: 6 profile visits per 1k reach (now about 3), 25 App Store first-time downloads a week, more than 8 iPhone purchases per 10 days. 1.4.0 went out around 2026-12-21, so installs before and after that date are not one series.
-- How-tos: if both are over 28% skip, the format stops.
-- If time is short, cut howto-1 first, then howto-2.
+- How-to: if howto-2 is over 28% skip, the format stops.
+
+### When a reel drops or is late
+
+1. **Close the gap.** Every later reel moves up one day. No empty day in the middle, never two reels in a day, no repost or trial as filler. A shorter batch is fine.
+2. **Late, not dropped:** the next ready reel on the same side of the closing line takes its slot, and the late one takes that reel's slot. If none on that side is ready, close the gap and put the late reel at the end.
+3. **Then count the sides.** A difference of 1 is fine. At 2 or more, change the closing line on one reel of the larger side (the card and the caption line only). Use the first of these that is not posted and is on the larger side: howto-2, quiz-pocket-1, quiz-pocket-2, baby-coming, doubles-ex, the-song, gate-shot. Never change story-rafe (always with) or put-up-earl (always without).
+4. **Then keep pairs.** Order the unposted reels so that each side runs 2 days in a row; one run of 1 or 3 is fine. Inside that, stories and quizzes go first, then gate-shot, then howto-2.
+5. **Fewest per side: 4.** With the 2 on-time hybrid days per side that makes 6, the number the plan needs. At 3 the result is a direction only. At 2 or fewer there is no closing-line result; post the reels anyway.
+6. The 9.0 bar stays. If fewer than 6 reels pass, or if two or more reels fail for the same reason, tell the analysis thread before cutting more.
 
 ## Go
 
 - Render now: 4 batch 3 stories, 2 quizzes.
-- Render after the change above: 2 how-tos.
+- Render after the change above: howto-2.
 - Script review at 9.0, then build: `story-rafe`, `gate-shot`.
 - No need to wait for the hybrid 72 h reads. If arm A fails there, this thread will say so before day 3.
