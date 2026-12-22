@@ -176,3 +176,8 @@ def test_red_blocked_mark_and_countdown_exit(monkeypatch):
     out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 20, WIDE_C, [])
     px = out[out.max(2) > 1]; assert len(px) and np.abs(px.max(0) - np.array(RED, np.float32)).max() < 3
     x = expand({'stem': 'q', 'template': 'quiz', 'params': {}}); assert [c[1] for c in x['caps']] == ['b6', 'b7', 'b8-6f']
+
+
+def test_answer_badge_tick_is_drawn_not_a_missing_glyph():
+    face = lambda b: np.asarray(Face(dict(kind='answer', tag='TRY 3', h='It counts.', badge=b)).img)
+    assert not np.array_equal(face('\u2713'), face('\ue000'))     # the display font has no check mark: draw it, as the trap's x
