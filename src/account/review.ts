@@ -1,15 +1,20 @@
-// The store's rating sheet (expo-store-review): asked at most once an app version, in the iOS and Android apps, at the
-// end of a won match once 3 matches are finished. The results card is the pause, and no purchase is open there (the
+// The store's rating sheet (expo-store-review): asked at most once a content release (news.ts release: 1.4.1 and 1.4.2
+// ask no more than 1.4.0 did), in the iOS and Android apps, at the end of a won match once 3 matches are finished. The results card is the pause, and no purchase is open there (the
 // paywall is a screen of its own). Kept in review.json, per device and never synced (account.ts FILES).
-// The device modules load only in rated(), so the tests never load them and the web never runs them. The sheet comes 2 s
+// The device modules load only in rated() and rate(), so the tests never load them and the web never runs them. The sheet comes 2 s
 // after the win, so the player sees the result card first.
-export interface Review { n: number; asked: string } // n = finished matches; asked = the app version it asked in
+import { release } from './news.ts';
+
+// n = finished matches; asked = the app version it asked in; rated = the release in which the player tapped a Rate link
+// (we can't see a review, only that tap: no sheet for that release then).
+export interface Review { n: number; asked: string; rated: string }
 export const ASK_AT = 3;
 export function readReview(t: string | null | undefined): Review {
   let o: any = null; try { o = JSON.parse(t ?? 'null'); } catch {}
-  return { n: Number.isInteger(o?.n) && o.n >= 0 ? o.n : 0, asked: typeof o?.asked === 'string' ? o.asked : '' };
+  const str = (v: unknown) => typeof v === 'string' ? v : '';
+  return { n: Number.isInteger(o?.n) && o.n >= 0 ? o.n : 0, asked: str(o?.asked), rated: str(o?.rated) };
 }
-export const asks = (r: Review, won: boolean, version: string, os: string) => (os === 'ios' || os === 'android') && won && r.n >= ASK_AT && !!version && r.asked !== version;
+export const asks = (r: Review, won: boolean, version: string, os: string) => (os === 'ios' || os === 'android') && won && r.n >= ASK_AT && !!version && release(r.asked) !== release(version) && r.rated !== release(version);
 // A finished match: the file to save (one more match, and the version when it asks) and whether to ask.
 export function counted(was: Review, won: boolean, version: string, os: string) {
   const r = { ...was, n: was.n + 1 }, ask = asks(r, won, version, os);
@@ -33,4 +38,16 @@ export function rated(won: boolean, os: string) {
     const S = require('expo-store-review') as typeof import('expo-store-review');
     setTimeout(() => S.isAvailableAsync().then(ok => { if (ok) return S.requestReview(); }).catch(() => {}), 2000);
   } catch {}
+}
+
+// The store's own write-review page, a lasting link the stores allow (never the sheet, which a tap must not call; no
+// reward ever). A tap marks the release as rated, so the sheet doesn't ask again for it. The apps only.
+export const STORE: Partial<Record<string, string>> = { ios: 'https://apps.apple.com/app/id6833853680?action=write-review', android: 'https://play.google.com/store/apps/details?id=com.tec94.pool' };
+export function rate(os: string) {
+  const url = STORE[os]; if (!url) return;
+  try {
+    const { loadJson, saveJson } = require('../progress/save') as typeof import('../progress/save');
+    saveJson('review', { ...readReview(loadJson('review')), rated: release(require('../../app.json').expo.version ?? '') }, false);
+  } catch {}
+  (require('react-native') as typeof import('react-native')).Linking.openURL(url).catch(() => {});
 }
