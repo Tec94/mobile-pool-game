@@ -127,7 +127,7 @@ def chunks(words, stop_line=None):
 
 def q_rows(words, fits):
     """question card rows: one if it fits, else two broken by sense (after a comma, before "or") when the short row is
-    at least 40% of the long one, else the most even two; greedy rows only if no two-row split fits"""
+    at least 40% of the long one, else the most even two; greedy rows only if no two-row split fits, the last one never a word alone"""
     if fits(' '.join(words)): return [words]
     two = [(words[:i], words[i:]) for i in range(1, len(words)) if fits(' '.join(words[:i])) and fits(' '.join(words[i:]))]
     if not two:
@@ -135,6 +135,7 @@ def q_rows(words, fits):
         for w in words:
             if cur and not fits(' '.join(cur + [w])): rows.append(cur); cur = []
             cur.append(w)
+        if len(cur) == 1 and rows and len(rows[-1]) > 2 and fits(' '.join(rows[-1][-1:] + cur)): cur.insert(0, rows[-1].pop())   # no word alone on the last row
         return rows + [cur]
     even = lambda ab: min(len(' '.join(ab[0])), len(' '.join(ab[1]))) / max(len(' '.join(ab[0])), len(' '.join(ab[1])))
     sense = [ab for ab in two if (re.search(r'[,;:]$', ab[0][-1]) or ab[1][0].lower() == 'or') and even(ab) >= 0.4]

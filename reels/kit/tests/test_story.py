@@ -121,6 +121,7 @@ def test_question_rows_break_by_sense():
     assert ST.q_rows('Would you sink it, or go home?'.split(), fits) == [['Would', 'you', 'sink', 'it,'], ['or', 'go', 'home?']]
     assert ST.q_rows('Would you want the line?'.split(), fits) == [['Would', 'you'], ['want', 'the', 'line?']]   # no orphan word
     assert ST.q_rows('Paid him?'.split(), fits) == [['Paid', 'him?']]
+    assert ST.q_rows('Would you play doubles with your ex?'.split(), fits) == [['Would', 'you', 'play'], ['doubles', 'with'], ['your', 'ex?']]   # three rows: no orphan either
 
 
 def test_hud_has_a_backing_box(tmp_path):
