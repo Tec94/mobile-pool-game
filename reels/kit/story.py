@@ -198,6 +198,7 @@ class Story:
         o = spec.get('open')
         self.open = None if o is None else {**OPEN, 'text': self.lines[0], **o}
         if self.open: self.open['exit'] = round((voiced_end(self, *self.words[0][-1][1:]) + self.open['hold']) * FPS)
+        if self.open: self.caps = [c for c in self.caps if c[0] >= self.words[0][-1][2] - 1e-6]     # line 0 is the hook card: its captions never flash after the card leaves
         self.hl = {norm(w) for w in spec.get('hl', [])}
         sc = [{**d, 't0': self.t(d['at'])} for d in spec['scenes']]
         if self.stop:

@@ -454,3 +454,10 @@ def test_close_line_may_end_the_caption_after_the_question(tmp_path):
     assert qa_of(make(tmp_path, ig_caption=f'One ball left.\n{ST.CLOSE_LINE}\nWould you take the shot?'))['no CTA, app or price'] == 'FAIL'
     assert qa_of(make(tmp_path, ig_caption=q + 'Runout: free on iPhone. Link in bio!'))['no CTA, app or price'] == 'FAIL'
     assert ST.CLOSE_LINE == 'Runout: free on iPhone. Link in bio.'
+
+
+def test_the_hook_line_does_not_return_as_a_caption(tmp_path):
+    """the hook card is line 0: once it has left, no caption of that line flashes in the frames before line 1"""
+    st = opened(tmp_path, open=dict(hold=0.0)); f1 = round(st.words[1][0][1] * FPS)
+    assert f1 > st.open['exit'] and not [f for f in range(f1) if 'caption' in kinds(st, f)]
+    assert 'caption' in kinds(st, f1 + 2)
