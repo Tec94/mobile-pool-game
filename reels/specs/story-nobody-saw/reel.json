@@ -1,0 +1,271 @@
+{
+ "kit": 1,
+ "stem": "story-nobody-saw",
+ "template": "story",
+ "lines": [
+  "You fouled on the eight. Nobody saw it.",
+  "A practice stroke. Your tip grazes the cue ball.",
+  "It rolls the width of a dime.",
+  "That's a foul. He gets the cue ball anywhere he likes.",
+  "League final. No referee. You call your own.",
+  "Your team hasn't won in eleven years.",
+  "Then you stand up. \"Foul.\"",
+  "He looks up from his phone.",
+  "He sets the cue ball down. One ball. Then the eight.",
+  "Eleven years becomes twelve.",
+  "Your captain doesn't speak to you in the parking lot.",
+  "Back inside, the other guy slides you a beer.",
+  "\"I saw it,\" he says.",
+  "\"I wanted to see if you'd call it.\"",
+  "Somebody saw.",
+  "Would you call it?",
+  "Send this to the one who'd keep quiet."
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/H3-open.mp4",
+   "in": 0.0,
+   "rate": 0.75,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.323
+   ],
+   "move": "still",
+   "game": "Cold open, new layout: the 8 and the cue ball level across the middle, a straight 8 into the left side pocket (called, red ring), his last solid (the 3) by the bottom-right corner. The aim line sweeps the pocket mouth from frame 0 and settles. The shot is never played.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "push",
+   "prompt": "Insert, felt: the chalked cue tip on the cue ball, a blue smudge where it touched."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "stills/s03.png",
+   "move": "still",
+   "prompt": "Insert (s02 framing): the ball a hair further on, the smudge turned with it, a blue dot left on the felt, the tip drawn back."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "../story-game/H3-open.mp4",
+   "in": 2.6,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.8
+   ],
+   "move": "push",
+   "game": "The same table, held: a slow push from the cue ball toward his 3 by the corner. No stroke.",
+   "hud": false
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "stills/s05.png",
+   "move": "pull",
+   "prompt": "Wide, the Runout: the two teams either side with their cue cases, every head on the table, nobody at the rail."
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "stills/s06.png",
+   "move": "push",
+   "prompt": "Mid: the captain from behind (extra, Ink and rim), both hands flat on top of his skull, his cue case against the rail."
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "stills/s07.png",
+   "move": "push",
+   "prompt": "Mid: the hero from behind, straightening off the shot, one open hand raised, his cue planted in the other."
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "stills/s08.png",
+   "move": "still",
+   "prompt": "Mid: the Opponent introduced (maroon polo), head lifting, the phone a blank Cream rectangle in his hand."
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "../story-game/H3-three-ramp.mp4",
+   "in": 0.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    1.0
+   ],
+   "move": "still",
+   "game": "Ball in hand: the cue ball set down behind the 3, the 3 potted in the bottom-right corner, the cue ball coming off the rail up the table for the 8 (engine take H3-three; H3-three-ramp = the take from 0.92 s, 1x through the pot to 2.9 s, then 5x to rest, so s10 opens on the same cue ball).",
+   "hud": false
+  },
+  {
+   "id": "s10",
+   "at": "l8.w8",
+   "src": "../story-game/H3-eight.mp4",
+   "in": 2.0,
+   "rate": 1.3,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    1.0
+   ],
+   "move": "still",
+   "game": "From that leave: he cuts the 8 into the left side pocket (engine take H3-eight, starts on H3-three's final layout, 1.3x).",
+   "hud": false
+  },
+  {
+   "id": "s11",
+   "at": "l9",
+   "src": "stills/s11.png",
+   "move": "still",
+   "prompt": "Wide (s05 framing): his team with their arms up, yours with their heads down."
+  },
+  {
+   "id": "s12",
+   "at": "l10",
+   "src": "stills/s12.png",
+   "move": "pan_r",
+   "prompt": "Exterior, rain: the captain's back walking to his car, case on his shoulder; the hero left under the lit window."
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "stills/s13.png",
+   "move": "still",
+   "prompt": "Insert, bar wood: a pint pushed along the bar by a hand in a maroon sleeve; the hero's grey sleeve below."
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "stills/s14.png",
+   "move": "still",
+   "prompt": "Mid: the Opponent leaning toward the hero's foreground shoulder, an open hand beside his chin (says)."
+  },
+  {
+   "id": "s15",
+   "at": "l13",
+   "src": "stills/s03.png",
+   "move": "push",
+   "prompt": "Insert (s03 again): the ball, the turned smudge, the blue dot. Holds through \"Somebody saw.\""
+  },
+  {
+   "id": "s16",
+   "at": "l15",
+   "src": "stills/s16.png",
+   "move": "still",
+   "prompt": "Wide, the Runout late: two backs at the bar (maroon polo, grey hoodie), the table lit and empty. The last still, no move; the dilemma card sits on it.",
+   "hud": false
+  }
+ ],
+ "open": {
+  "cy": 700
+ },
+ "dilemma": {
+  "question": "Would you call it?",
+  "options": [
+   "Call it",
+   "Keep quiet"
+  ],
+  "send": "Send this to the one who'd keep quiet.",
+  "at": "l15",
+  "send_at": "l16"
+ },
+ "hud": {
+  "label": "YEARS WITHOUT THE TITLE",
+  "steps": [
+   [
+    "l5.w5",
+    11
+   ],
+   [
+    "l9.w3",
+    12
+   ]
+  ]
+ },
+ "hl": [
+  "nobody",
+  "foul",
+  "foul.",
+  "twelve",
+  "somebody"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_3.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l6.w4-0.15",
+    "l7"
+   ],
+   [
+    "l12-0.1",
+    "l12+1.4"
+   ]
+  ]
+ },
+ "tail": 1.5,
+ "ig_caption": "Your tip touched the cue ball. Nobody saw.\nLeague final, no referee. #pool #billiards #8ball #poolleague\nPlay a free match in your browser: runout.win/play (link in bio).\nWould you call it?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s07.png",
+  "text": "NOBODY SAW IT"
+ },
+ "notes": "Hybrid test arm C (reels/story/hybrid/BRIEF.md): arm A's cold open plus the dilemma end card (CALL IT / KEEP QUIET), the VO asks it, one send line. First comment is the question; the play link is in the caption. 122 words, 42.5 s VO + 1.5 s tail. Structure: hook 0-2.7 on the real table (the 8 lined up into the left side, never shot); the foul is drawn (the engine has no tip touch): tip on the ball, the ball a dime further on; stakes l3-l5 (ball in hand, no referee, eleven years); decision at l6 (41%): you stand up, \"Foul.\"; cost l7-l10: he takes ball in hand, pots the 3 then the 8 (a real two-shot chain, H3-three then H3-eight from its final layout), eleven becomes twelve, the captain will not speak to you; reversal at l11 (72%): the other guy slides you a beer, he saw it and waited. Somebody saw. Pool check: touching the cue ball with the tip outside a stroke is a foul under WPA, BCA and APA rules, ball in hand; league play has no referee; the opponent may call what he saw and chose not to. Changes from scripts.md: s15 (the smudge) holds through \"Somebody saw.\" and the last wide (s16) starts on the question at l15, so no scene runs 7 s under the card; the counter's 12 stays yellow (the kit colours a row, not a step) and pops on the change; s04 is a push toward the 3, not a pan; s06 shows the captain from behind with both hands on his head; the ball-in-hand placement is the cut to s09 (the cue ball already set behind the 3). Prop scale (art-direction 11): the tip insert's cue takes r = the 230 px cue ball (tip 105 px; no chalk cube is drawn in this reel, the blue is the smudge); the hero's planted cue is 4.4 heads; the pint is 5.2 r of its hand's plane. Review 1-c (12-20): the chalked tip is a flat chalk-blue face the full tip width; s03 rolls a full dime (144 px); the counter is off under the dilemma card; s09 runs to rest (ramp clip) and s10 keeps its framing, so the cue ball does not jump on the cut; the captain stands apart in s12. QA 9: the caption's play-link line is the brief's arm C change, not story text. QA 5 WARN: the 8-word hook ends at 2.6 s, on screen from frame 0 as the open card. QA 6 WARN: the last still holds 5.6 s under the dilemma card (question, two options, send line arrive in turn).",
+ "sfx": [
+  [
+   "l8.w8+0.13",
+   "cue-2",
+   -9
+  ],
+  [
+   "l8.w8+0.41",
+   "clack-2",
+   -10
+  ],
+  [
+   "l8.w8+0.87",
+   "pocket-2",
+   -8
+  ],
+  [
+   "l1.w5",
+   "tap",
+   -12
+  ],
+  [
+   "l8.w5",
+   "knock",
+   -14
+  ],
+  [
+   "l8+1.25",
+   "cue-2",
+   -9
+  ],
+  [
+   "l8+1.38",
+   "clack-2",
+   -10
+  ],
+  [
+   "l8+1.55",
+   "pocket-2",
+   -8
+  ],
+  [
+   "l8+1.88",
+   "rail",
+   -11
+  ]
+ ]
+}
