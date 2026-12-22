@@ -38,7 +38,7 @@ const HALL: StageDef['goals'] = ['Win', 'Win with no foul', GARAGE[2]];
 const nine = (foe: string): StageDef['goals'] => ['Win', 'Win with no foul', `Win, ${foe} pots ${NINE_MARGIN} or fewer`];
 const FLOOR: StageDef['goals'] = ['Win', 'Win, with a run of five', GARAGE[2]];
 const PENT: StageDef['goals'] = ['Win', 'Win, with a run of six', GARAGE[2]];
-// Getting Weight's spots (garage-7): full, you need one, they need two, you break; half, one each, you break; even, they break.
+// Getting Weight's spots: full, you need one, they need two, you break; half, one each, you break; even, they break.
 const SPOTS: [Sheet, Sheet, Sheet] = [{ sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }];
 const WEIGHT: StageDef['goals'] = ['Win with the full spot', 'Win with half the spot', 'Win even'];
 // Chapter 1 calls the 8 only, as a new player's first match does (App.tsx FIRST).
@@ -59,10 +59,8 @@ export const STAGES: StageDef[] = [
   { id: 'garage-6', type: 'drill', name: 'Off the Rail', line: 'Rafe\'s spare Banker. Five banks. Make three.', goals: ['3 of 5', '4 of 5', '5 of 5'],
     play: { kind: 'run', table: { layouts: ['rail-1', 'rail-2', 'rail-3', 'rail-4', 'rail-5'] }, rule: 'drill', cue: 'banker', marks: [], targets: [3, 4, 5] } },
   // The spots are a race per side and who breaks, never balls off the table (SPEC D5, open call 2).
-  { id: 'garage-7', type: 'weight', name: 'Getting Weight', line: 'Cole plays the Corner Bar. He needs two racks. You need one, and you break.',
-    goals: ['Win with the full spot', 'Win with half the spot', 'Win even'],
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Cole', style: 'gun', tell: 'gun', say: 'Leave him long.' }, spots: [
-      { sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }] } },
+  { id: 'garage-7', type: 'weight', name: 'Getting Weight', line: 'Cole plays the Corner Bar. He needs two racks. You need one, and you break.', goals: WEIGHT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Cole', style: 'gun', tell: 'gun', say: 'Leave him long.' }, spots: SPOTS } },
   // Six set shots, each with its gate (sets.ts SET_SHOTS): no lives, a try is the six.
   { id: 'garage-8', type: 'arcade', name: 'Gates', line: 'Through the gate, off the rail, into the pocket. Four of six.', goals: ['4 of 6', '5 of 6', '6 of 6'],
     play: { kind: 'run', table: { layouts: ['gates-1', 'gates-2', 'gates-3', 'gates-4', 'gates-5', 'gates-6'] }, rule: 'gate', marks: [], targets: [4, 5, 6] } },
@@ -95,10 +93,8 @@ export const STAGES: StageDef[] = [
   // every shot after the first is played with the guide off, as the Ram's trick owes it.
   { id: 'bar-6', type: 'drill', name: 'Full Send', line: 'Kit\'s spare Ram. Pot past full power; the next has no guide.', goals: ['3 of 5', '4 of 5', '5 of 5'],
     play: { kind: 'run', table: { layouts: ['send-1', 'send-2', 'send-3', 'send-4', 'send-5'] }, rule: 'drill', cue: 'ram', marks: [], targets: [3, 4, 5] } },
-  { id: 'bar-7', type: 'weight', name: 'Getting Weight', line: 'Ines, from the Social Club, needs two. You need one; you break.',
-    goals: ['Win with the full spot', 'Win with half the spot', 'Win even'],
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Ines', style: 'closer', tell: 'closer', say: 'Stop her early.' }, spots: [
-      { sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }] } },
+  { id: 'bar-7', type: 'weight', name: 'Getting Weight', line: 'Ines, from the Social Club, needs two. You need one; you break.', goals: WEIGHT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Ines', style: 'closer', tell: 'closer', say: 'Stop her early.' }, spots: SPOTS } },
   // Hot Felt: six balls laid by the seed, the rings fixed, three lives; a miss costs a life, as Lit Pocket's. Targets are first values.
   { id: 'bar-8', type: 'arcade', name: 'Hot Felt', line: 'Stop on gold: next pot doubles. Red, or a miss: lose a life.', goals: ['Reach 8', '8 and a life left', '10, no life lost'],
     play: { kind: 'run', table: { rack: 6 }, rule: 'felt', lives: 3, marks: [{ t: 'ring', at: [0.8, 0.32, 0.12], tone: 'gold' }, { t: 'ring', at: [1.44, 0.8, 0.12], tone: 'red' }], targets: [8, 8, 10] } },
@@ -132,10 +128,8 @@ export const STAGES: StageDef[] = [
   // only with a curve (rules.ts massed: the cue raised, no cushion first), the Coil's Serpentine curling it.
   { id: 'club-6', type: 'drill', name: 'Round the Block', line: 'Juno\'s spare Coil. Curve round the blocker. Make three of five.', goals: ['3 of 5', '4 of 5', '5 of 5'],
     play: { kind: 'run', table: { layouts: ['block-1', 'block-2', 'block-3', 'block-4', 'block-5'] }, rule: 'drill', cue: 'coil', marks: [], targets: [3, 4, 5] } },
-  { id: 'club-7', type: 'weight', name: 'Getting Weight', line: 'Hank, from the Pool Hall, needs two. You need one; you break.',
-    goals: ['Win with the full spot', 'Win with half the spot', 'Win even'],
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Hank', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, spots: [
-      { sides: [{ race: 1 }, { race: 2 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 0 }, { sides: [{ race: 1 }, { race: 1 }], breaks: 1 }] } },
+  { id: 'club-7', type: 'weight', name: 'Getting Weight', line: 'Hank, from the Pool Hall, needs two. You need one; you break.', goals: WEIGHT,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Hank', style: 'wall', tell: 'wall', say: 'Answer a safety with a safety.' }, spots: SPOTS } },
   // Golden Ball: seven balls laid by the seed, the 1 gold (so no other yellow ball reads as gold), three lives; a miss
   // costs a life, as Lit Pocket's. Targets are first values: every ball potted (7) passes, the gold last (6 + 5) is 11.
   { id: 'club-8', type: 'arcade', name: 'Golden Ball', line: 'The gold scores 5, but only last. Miss or scratch: lose a life.', goals: ['Reach 7', '7 and a life left', '11, no life lost'],
