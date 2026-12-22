@@ -136,6 +136,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
 .act:not(.cream) .plate { outline: 1px solid var(--hair); outline-offset: -1px; box-shadow: 0 6px 0 var(--dark-lip); } /* on slate and felt; an outline keeps the picture as wide as on cream */
 .plate img { display: block; width: 100%; height: auto; border-radius: 3px; }
 
+.plate + .card { width: 100%; margin-top: clamp(22px, 3vw, 36px); } /* the way to play, after the Career and Shop plates */
 .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: clamp(20px, 3vw, 36px); }
 
 /* 04 The modes: an index, one to a line, each with its ball. */
