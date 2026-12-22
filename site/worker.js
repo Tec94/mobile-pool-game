@@ -133,7 +133,7 @@ export async function join(req, env) {
   return reply(true, 200);
 }
 
-// POST /api/feedback from the apps and /play (src/ui/FeedbackCard.tsx): { mood: 0..2 or null, note, at, mode, v, os, level }, a
+// POST /api/feedback from the apps and /play (src/ui/FeedbackPage.tsx): { mood: 0..2 or null, note, at, mode, v, os, level }, a
 // mood or a note needed. No origin check: the apps send none. 6 a minute from one address (ELIMIT, own key), at most 4 KB,
 // the note cut to 1,000 characters. Jack reads them with `npm run feedback`. 503 until the feedback table exists.
 // shortcut: no day cap on rows, only the per-address limit; count them in event_days' way if the table is ever spammed.

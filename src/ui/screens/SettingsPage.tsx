@@ -8,7 +8,6 @@ import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 import { CLIP } from '../../clip';
 import { rate, STORE } from '../../account/review';
-import { FeedbackCard } from '../FeedbackCard';
 
 const ABOVE = 680; // pt the nine rows take with their names above them and 12 pt between two rows, at text size 1 (9 x 63, 8 x 12, 10 on top, the links' overhang)
 // Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
@@ -85,9 +84,9 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const web = Platform.OS === 'web' && (above ? body : body - name) >= 311;
   const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email ›'}</Txt>;
   const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>;
-  // Feedback: the card (FeedbackCard.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
+  // Feedback: its page (FeedbackPage.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
   // rating sheet, which a tap must not call, and no reward: review.ts rate). The apps only, not the App Clip.
-  const [fb, setFb] = useState(false), feedback = <Txt accessibilityRole="link" onPress={() => setFb(true)} style={styles.link}>Feedback ›</Txt>;
+  const feedback = <Txt accessibilityRole="link" onPress={() => go('feedback')} style={styles.link}>Feedback ›</Txt>;
   const store = !CLIP && STORE[Platform.OS];
   const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate ›</Txt>;
   // names above: the last line of text ends the body, its touch reaches into the foot gap
@@ -107,7 +106,6 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
       <Scroll style={{ flex: 1, marginBottom: pad.bottom + 4 }} contentContainerStyle={[{ paddingHorizontal: side, paddingTop: above ? 10 : 10 + FOOT, paddingBottom: 12 }, styles.fill]}>{/* 12 pt of the 16 pt foot gap is the content's: a link's touch may reach into it */}
         {rows.map((r, i) => <Fragment key={i}>{i > 0 && <View style={[styles.space, above && { minHeight: 12 }]} />}{!above && i === rows.length - 1 ? <View style={styles.last}>{r}</View> : r}</Fragment>)}
       </Scroll>
-      {fb && <FeedbackCard at="settings" done={() => setFb(false)} />}
     </Shell>
   );
 }
