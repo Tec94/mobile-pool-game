@@ -17,6 +17,15 @@ export function playSizes(body: number, land: boolean, frame = 0) {
   return { hero, left, small, names, font: Math.max(1, Math.min(13, Math.floor(2 * (small - 2 * TILE_PAD) / WORD) / 2)) };
 }
 
+// The week pass's tag on a Quick match card of w x h (Home.tsx): under the facts, beside the Change key; on a card too
+// narrow for both, above the key, in place of the facts (over) where only one fits. y = the top of its 23 pt face, below =
+// what its touch takes under that, short of the key's.
+export function passTag(w: number, h: number, days: number) {
+  const narrow = w < 252, over = narrow && h < 130, n = `${days} ${days === 1 ? 'day' : 'days'}`;
+  const text = !narrow || h >= 112 ? `Week pass · ${n} left ›` : w >= 210 ? `Pass · ${n} ›` : `Pass ${days}d ›`;
+  return { over, text, y: !narrow ? h - 40 : over ? 36 : 56, below: narrow ? 4 : 13 };
+}
+
 // The heights under and beside the hero (Home.tsx), from the body's height h. Without the unlock the five paid tiles sit
 // in the Full game frame, whose title row and edges come out of the tiles and Quick match.
 export const FRAME_PAD = 5, FRAME = 2 * (FRAME_PAD + 1.5); // the frame's padding inside its 1.5 pt line, and both edges together

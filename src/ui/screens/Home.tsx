@@ -29,7 +29,7 @@ import { Cover } from '../TabNav';
 import { room } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
 import { tap } from '../../sound/play';
-import { FRAME, FRAME_PAD, NAME_W, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
+import { FRAME, FRAME_PAD, NAME_W, passTag, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
 import { PlayHero } from './PlayHero';
 
 type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full' | 'wall'> & { run: Run | null; playStage: (id: string, spot?: number) => void };
@@ -56,21 +56,19 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const wordW = (i: number) => (bare ? { flexGrow: 1, flexBasis: font * NAME_W[i] + 2 * TILE_PAD } : { flex: 1 }); // names alone: a tile as wide as its word
 
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
-  const pass = unlock.pass(), days = pass?.on ? `${pass.days} ${pass.days === 1 ? 'day' : 'days'} left` : '';
+  const pass = unlock.pass(), tag = pass?.on ? passTag(quickW, quickH, pass.days) : null;
   // Quick match: the whole slab plays it, but for one key with a lip of its own, Change, which opens its setup.
-  // The week pass's tag: under the facts, beside the Change key; on a card too narrow for both, over the key, in place of the facts where only one fits.
-  const narrow = quickW < 248, over = !!days && narrow && quickH < 130;
   const quick = (
     <View style={{ width: land ? undefined : quickW, flex: land ? 1 : undefined, minHeight: 0 }}>
       <Slab paint={DARK} onPress={() => go('ai')} accessibilityLabel={`Play quick match, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={{ flex: 1 }} face={styles.quick}>
         <View style={styles.quickHead}>{wide && <Glyph id="play" size={16} color={C.chalk} />}<Txt numberOfLines={1} style={styles.quickTitle}>Quick match</Txt></View>
-        {!!lines && !over && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{lines === 2 && !days ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
+        {!!lines && !tag?.over && <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={styles.facts}>{lines === 2 && !tag ? `${set.aiGame}-ball · Race to ${set.aiRace}\nvs ${opp}` : `${set.aiGame}-ball · vs ${opp}`}</Txt>}{/* one line where a week pass's tag takes the second */}
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
-      {/* 44 pt high with its padding, not a hitSlop, which the web does not take: a miss here starts a match */}
+      {/* Change and the week pass's tag take their touch from padding, not a hitSlop, which the web does not take: a miss here starts a match */}
       <Pressable onPress={() => { tap(); go('setup'); }} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={styles.change}>{({ pressed }) => <SmallKey title="Change" height={34} down={pressed} />}</Pressable>
-      {!!days && <Pressable onPress={() => go('paywall')} accessibilityRole="button" accessibilityLabel={`Week pass, ${days}. Keep the whole game for good`} hitSlop={8} style={({ pressed }) => [styles.tag, styles.pass, narrow && { bottom: 'auto', top: over ? 36 : 56 }, pressed && { opacity: 0.5 }]}>
-        <Txt numberOfLines={1} style={[styles.tagText, { color: inkOn(CREAM) }]}>{narrow && quickH < 110 ? `${quickW < 210 ? '' : 'Pass · '}${days.replace(' left', '')} ›` : `Week pass · ${days} ›`}</Txt>
+      {tag && <Pressable onPress={() => { tap(); go('paywall'); }} accessibilityRole="button" accessibilityLabel={`Week pass, ${pass!.days} ${pass!.days === 1 ? 'day' : 'days'} left. Keep the whole game for good`} style={({ pressed }) => [styles.pass, { top: tag.y - 10, paddingBottom: tag.below }, pressed && { opacity: 0.5 }]}>
+        <View style={styles.passFace}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tagText, { color: inkOn(CREAM) }]}>{tag.text}</Txt></View>
       </Pressable>}
     </View>
   );
@@ -174,9 +172,9 @@ const styles = StyleSheet.create({
   // over Quick match's corner, not in it: a key in a key is no key to a screen reader
   change: { position: 'absolute', right: 2, bottom: 5, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 8 },
   changeFace: { paddingHorizontal: 12, justifyContent: 'center' },
-  tag: { backgroundColor: '#EEF2EA1A', borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6, flexShrink: 1 },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk },
-  pass: { position: 'absolute', left: 12, bottom: 17, backgroundColor: CREAM[0] },
+  pass: { position: 'absolute', left: 4, paddingLeft: 8, paddingTop: 10 },
+  passFace: { backgroundColor: CREAM[0], borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6 },
   learn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   learnTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
   learnTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },

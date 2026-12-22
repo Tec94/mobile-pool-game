@@ -2,7 +2,7 @@
 // label breaks inside a word.
 import assert from 'node:assert';
 import test from 'node:test';
-import { FRAME, NAME_W, playRows, playSizes, TILE_GAP, TILE_PAD as PAD } from './hero.ts';
+import { FRAME, NAME_W, passTag, playRows, playSizes, TILE_GAP, TILE_PAD as PAD } from './hero.ts';
 
 // Measured in the web build (canvas measureText, 324 scratch measure.cjs): "Tournament", the widest word of the five
 // small tiles' labels, is 5.887 pt wide per pt of InstrumentSans-Bold.
@@ -48,4 +48,13 @@ test('the rows fill the body with and without the Full game frame, and none is t
   for (let h = 470; h <= 760; h++) for (const full of [true, false]) { // portrait: the hero keeps what it had at 360x640
     const r = playRows(h, false, full, false); assert.ok(h - r.quickH - r.groupH - 2 * r.gap >= 276, `${h} pt: the hero is ${h - r.quickH - r.groupH - 2 * r.gap} pt`);
   }
+});
+
+// Measured in the web build at 12 pt with the tag's padding: "Week pass · 14 days left ›", "Pass · 14 days ›" and "Pass 14d ›" (14 days = two passes).
+const TAG_W = [[/^Week/, 151], [/^Pass ·/, 94], [/^Pass \d/, 72]];
+test('the week pass tag never takes a touch of the Change key, on any card it is drawn on', () => {
+  const clear = (w, h) => { const t = passTag(w, h, 14), right = 12 + TAG_W.find(([r]) => r.test(t.text))[1]; // Change: 85 x 44 pt, 2 pt from the right and 5 from the bottom
+    assert.ok(right <= w - 87 || t.y + 23 + t.below <= h - 49, `${w} x ${h} pt: "${t.text}"`); assert.ok(right <= w - 6, `${w} x ${h} pt: the tag fits the card`); };
+  for (let w = 172; w <= 420; w++) { for (let h = 96; h <= 111; h++) clear(w, h); for (const h of [112, 132, 188, 273]) clear(w, h); }
+  assert.match(passTag(271, 96, 1).text, /1 day left/);
 });

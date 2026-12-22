@@ -27,7 +27,7 @@ export const MODE = { daily: ['#4B98EE', '#2A69B8'], scenarios: ['#E0483C', '#A5
 // By the face, so a mixed paint (a dark face on a learn lip) reads right too.
 export const inkOn = (p: Paint) => ([MODE.scenarios[0], MODE.learn[0], MODE.tour[0], DARK[0]].includes(p[0]) ? C.chalk : C.ink);
 
-// A locked mode's paint: 45% of its colour over the menu ground, so chalk text on it keeps 7 : 1.
+// A locked mode's paint: 45% of its colour over the menu ground, so chalk text on it keeps about 7 : 1 (6.99 on Online).
 const over = (hex: string) => '#' + [1, 3, 5].map(i => Math.round(0.45 * parseInt(hex.slice(i, i + 2), 16) + 0.55 * parseInt(C.menu.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('');
 export const dim = ([face, lip]: Paint): Paint => [over(face), over(lip)];
 
