@@ -17,7 +17,7 @@ from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_P
 YELLOW = hexrgb(BALL_COLOUR[1])
 KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close'}
 SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y'}   # hud: false hides the counter (true keeps it on a game scene); cap_y moves the caption
-ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'size', 'maxw'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
+ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'cx', 'size', 'maxw', 'full'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
             'close': ({'text', 'dur', 'cy', 'size', 'maxw'}, {'text', 'dur'}),
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
@@ -34,7 +34,7 @@ SCRIM = dict(y0=1000, y1=1360, peak=0.45)                                       
 Q = dict(cy=860, size=86, maxw=920, dim=0.55)
 QUIZ = dict(gap=6.0, count_at=1.0, count_xy=(540, 1380), count_size=129, cy=420)   # the mid-story stop: s into the stop the 3-2-1 starts; the reveal is 3 s later
 DILEMMA = dict(cy=640, box_y=(790, 970), box_w=400, gap=40, cx=500, size=72, send_y=1090, send_size=54, send_maxw=760)   # cx 500: clear of the action column
-OPEN = dict(hold=0.3, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
+OPEN = dict(hold=0.3, full=False, cx=W / 2, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
 BED_UNDER_VO_DB, BED_GAP_LIFT_DB, GAP_S, FADE_S = -14.0, 5.0, 0.6, 0.12
 
 
@@ -317,7 +317,8 @@ class Story:
     def overlay(self, f):
         """the text layer at f: RGBA (straight alpha), and the boxes it drew [(kind, x0, y0, x1, y1)]"""
         if self.cl and f >= self.cl['f']: return self.closing(f)
-        cy = self.scene_at(f).get('cap_y'); im = scrim(cy).copy(); t = f / FPS; boxes = []; cy = cy or CAP['cy']
+        cy = self.scene_at(f).get('cap_y'); t = f / FPS; bare = self.open and self.open['full'] and t < self.words[0][-1][2]      # no caption yet: no band across the table
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0)) if bare else scrim(cy).copy(); boxes = []; cy = cy or CAP['cy']
         qd = self.q_t is not None and t >= self.q_t
         if qd:
             k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * k))))
@@ -348,7 +349,7 @@ class Story:
             self.card(dr, q['question'], spring(t - self.stop[0], *S_POP), boxes, 'quiz', q['cy'])
         hk = self.open and hook_alpha(f, self.open['exit'])
         if hk and hk[0] > 0.004:
-            o = self.open; self.card(dr, o['text'], spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1])
+            o = self.open; self.card(dr, o['text'], 1.0 if o['full'] else spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1], cx=o['cx'])   # full: at rest from frame 0
         c = None if qd or (hk and hk[0] > 0) else self.caption_at(f)
         if c:
             t0, ws = c; dt = t - t0; sc = 0.9 + 0.1 * spring(dt, *S_POP); al = clamp01((f - round(t0 * FPS) + 1) / CAP_IN)

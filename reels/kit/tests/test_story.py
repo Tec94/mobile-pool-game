@@ -463,3 +463,20 @@ def test_the_hook_line_does_not_return_as_a_caption(tmp_path):
     st = opened(tmp_path, open=dict(hold=0.0)); f1 = round(st.words[1][0][1] * FPS)
     assert f1 > st.open['exit'] and not [f for f in range(f1) if 'caption' in kinds(st, f)]
     assert 'caption' in kinds(st, f1 + 2)
+
+
+def test_open_full_shows_the_whole_hook_on_frame_0(tmp_path):
+    """opt-in open.full: the card is at rest, full size and opacity, from frame 0; without it the card still pops in. open.cx moves it aside"""
+    st = opened(tmp_path, open=dict(full=True)); o0, b0 = st.overlay(0); o1, b1 = st.overlay(30)
+    hook = lambda b: [x for x in b if x[0] == 'hook']
+    y0, y1 = int(hook(b0)[0][2]), int(hook(b0)[-1][4]); assert hook(b0) == hook(b1) and np.array_equal(o0[y0:y1], o1[y0:y1]) and o0[y0:y1, :, 3].max() == 255
+    pop = opened(tmp_path, open={}); assert pop.overlay(0)[0][y0:y1, :, 3].max() < 128
+    left = hook(opened(tmp_path, open=dict(full=True, cx=400, maxw=600)).overlay(0)[1]); mid = [(x[1] + x[3]) / 2 for x in left]
+    assert all(abs(m - 400) < 1 for m in mid)
+
+
+def test_open_full_draws_no_caption_band_under_the_hook(tmp_path):
+    """with open.full the dark caption band waits for the first caption: under the hook card it is a stripe across the table"""
+    y = round(ST.CAP['cy']); st = opened(tmp_path, open=dict(full=True)); f1 = round(st.words[1][0][1] * FPS) + 3
+    assert st.overlay(0)[0][y, 5, 3] == 0 and st.overlay(f1)[0][y, 5, 3] > 90
+    assert opened(tmp_path, open={}).overlay(0)[0][y, 5, 3] > 90            # other reels keep it
