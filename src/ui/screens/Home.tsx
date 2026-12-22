@@ -3,7 +3,7 @@
 // open their screen and show its state as a small picture. Those five are the paid modes: without the unlock they are
 // dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
 import { type ReactNode, useContext, useEffect, useState } from 'react';
-import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { cloud, unlock } from '../../account/device';
 import { rate } from '../../account/review';
 import { locked } from '../../account/unlock';
@@ -28,7 +28,7 @@ import { Scroll, Shell, useFrame } from '../shell';
 import { Cover } from '../TabNav';
 import { room } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
-import { FRAME, FRAME_PAD, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
+import { FRAME, FRAME_PAD, NAME_W, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
 import { PlayHero } from './PlayHero';
 
 type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProps, 'day'> & Pick<UnlockProps, 'full' | 'wall'> & { run: Run | null; playStage: (id: string, spot?: number) => void };
@@ -51,7 +51,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
   // Two lines under its name where a wide card has their height, none where they would run under the Change key.
   const wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
-  const label = { fontSize: sz.font, lineHeight: Math.round(sz.font * 1.25) };
+  const font = bare ? sz.names : sz.font, label = { fontSize: font, lineHeight: Math.round(font * 1.25) };
+  const wordW = (i: number) => (bare ? { flexGrow: 1, flexBasis: font * NAME_W[i] + 2 * TILE_PAD } : { flex: 1 }); // names alone: a tile as wide as its word
 
   // A week pass running (unlock.ts): its days left on Quick match, and the way to keep the game.
   const pass = unlock.pass(), days = pass?.on ? `${pass.days} ${pass.days === 1 ? 'day' : 'days'} left` : '';
@@ -84,13 +85,13 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const tourLine = live ? `${CUPS[live.opts.cup].name} · ${roundName(live, m)}` : `${CUPS[top].name} Cup`;
   // The five small tiles: a picture of the mode's state and its name, sized to the tile (hero.ts: no word breaks). A locked
   // one is dimmed by its paint, not its opacity, so its name stays full chalk.
-  const small = (to: 'online' | 'tour' | 'calendar' | 'scenarios' | 'pass', own: Paint, name: string, title: string, pic: (ink: string) => ReactNode) => {
+  const small = (to: 'online' | 'tour' | 'calendar' | 'scenarios' | 'pass', own: Paint, name: string, title: string, pic: (ink: string) => ReactNode, w: ViewStyle = { flex: 1 }) => {
     const lock = locked(to, full), paint = lock ? dim(own) : own, ink = lock ? C.chalk : inkOn(own);
     return (
-      <Slab key={to} paint={paint} onPress={() => go(to)} accessibilityLabel={lock ? `${name}, locked` : name} style={{ flex: 1 }} face={[styles.small, tight && styles.smallTight]}>
+      <Slab key={to} paint={paint} onPress={() => go(to)} accessibilityLabel={lock ? `${name}, locked` : name} style={w} face={[styles.small, tight && styles.smallTight]}>
         {!bare && <View style={[styles.pic, tight && { height: 22 }, lock && { opacity: 0.6 }]}>{pic(ink)}</View>}
         <Txt numberOfLines={2} maxFontSizeMultiplier={1} style={[styles.smallText, label, { color: ink }]}>{title}</Txt>{/* hero.ts sizes the type to the tile: larger system text would break "Tournament" inside the word */}
-        {lock && !bare && <View style={styles.lock}><Glyph id="lock" size={land ? 11 : 9} color={ink} /></View>}
+        {lock && <View style={[styles.lock, bare && { top: 2, right: 2 }]}><Glyph id="lock" size={bare ? 7 : land ? 11 : 9} color={ink} /></View>}
       </Slab>
     );
   };
@@ -101,11 +102,11 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     <View style={styles.vs}><BallArt n={1} size={ball} label={set.names[0].slice(0, 2)} /><BallArt n={2} size={ball} label={set.names[1].slice(0, 2)} /></View>);
   // locked, the trophy is silver: the dark one of no medal does not show on a dimmed face
   const three = [
-    small('tour', MODE.tour, !full ? 'Tournament' : `Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`, 'Tournament', () => <Trophy medal={full ? me.trophies[top] : 2} size={26} />),
+    small('tour', MODE.tour, !full ? 'Tournament' : `Tournament, ${live ? `${tourLine} next` : `${tourLine}, ${['no medal', 'bronze', 'silver', 'gold'][me.trophies[top]]} won`}`, 'Tournament', () => <Trophy medal={full ? me.trophies[top] : 2} size={26} />, wordW(0)),
     small('calendar', MODE.daily, `Daily Table, ${dateOf(today)}, ${THEMES[wd]}, ${k} of 3 stars${run ? `, run of ${run} days` : ''}`, 'Daily Table', () =>
-      <View style={styles.date}><Txt style={styles.dateText}>{+today.slice(8, 10)}</Txt></View>),
+      <View style={styles.date}><Txt style={styles.dateText}>{+today.slice(8, 10)}</Txt></View>, wordW(1)),
     small('scenarios', MODE.scenarios, `Scenarios, ${total} of ${all} stars`, 'Scenarios', () =>
-      <View style={styles.count}><Star size={11} /><Txt style={styles.countText}>{total}</Txt></View>),
+      <View style={styles.count}><Star size={11} /><Txt style={styles.countText}>{total}</Txt></View>, wordW(2)),
   ];
   // The paid modes keep these places once bought: only the frame, its title and the dimming go.
   const group = (

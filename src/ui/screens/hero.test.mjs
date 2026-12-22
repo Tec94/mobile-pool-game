@@ -2,7 +2,7 @@
 // label breaks inside a word.
 import assert from 'node:assert';
 import test from 'node:test';
-import { FRAME, playRows, playSizes, TILE_GAP, TILE_PAD as PAD } from './hero.ts';
+import { FRAME, NAME_W, playRows, playSizes, TILE_GAP, TILE_PAD as PAD } from './hero.ts';
 
 // Measured in the web build (canvas measureText, 324 scratch measure.cjs): "Tournament", the widest word of the five
 // small tiles' labels, is 5.887 pt wide per pt of InstrumentSans-Bold.
@@ -34,8 +34,13 @@ test('the label size is positive for any measured row, however narrow (Android t
   for (let w = 0; w <= 1000; w += 0.5) for (const land of [true, false]) assert.ok(playSizes(w, land).font >= 1, `${w} pt ${land ? 'landscape' : 'portrait'}`);
 });
 
+test('names alone fit three tiles as wide as their words, and are 8.5 pt or more on the smallest phone', () => {
+  const at = playSizes(LAND['568x320'], true, FRAME);
+  assert.ok(NAME_W.reduce((n, w) => n + w * at.names + 2 * PAD, 0) + 2 * TILE_GAP <= at.left - FRAME + 0.01); assert.ok(at.names >= 8.5, `${at.names} pt`);
+});
+
 test('the rows fill the body with and without the Full game frame, and none is too short for what it holds', () => {
-  for (let h = 258; h <= 460; h++) for (const full of [true, false]) for (const flat of h < 280 ? [true] : [false]) { // landscape: Home's least body is 258 pt flat, 280 else
+  for (let h = 258; h <= 460; h++) for (const full of [true, false]) for (const flat of h < 280 ? [true] : [true, false]) { // landscape: Home's least body is 258 pt flat, 280 else
     const r = playRows(h, true, full, flat), at = `${h} pt ${full ? 'bought' : 'locked'}`;
     assert.ok(Math.abs(r.quickH + r.learnH + r.groupH + 2 * r.gap - h) < 0.01, `${at}: the column is the body`);
     assert.ok(r.quickH >= 78, `${at}: Quick match is ${r.quickH} pt`); assert.ok(r.tileH >= (r.bare ? 36 : r.tight ? 47 : 50), `${at}: a tile is ${r.tileH} pt`);
