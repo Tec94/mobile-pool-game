@@ -1,0 +1,218 @@
+{
+ "kit": 1,
+ "stem": "quiz-pocket-1",
+ "template": "quiz",
+ "notes": "Q1 v3, WITH the line: close card only (no end card).",
+ "params": {
+  "series": "call",
+  "tag": "LEAGUE NIGHT",
+  "question": [
+   "Which pocket",
+   "would you call?"
+  ],
+  "countdown": true,
+  "countdown_size": 150,
+  "answer_beat": 9.5,
+  "answer_cut": 14,
+  "tease_at": "b13.5",
+  "task": "Last solid. Call it.",
+  "options": [
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 3,
+     "off": [
+      70,
+      120
+     ]
+    }
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      0
+     ]
+    }
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -70,
+      120
+     ]
+    }
+   }
+  ],
+  "answer": {
+   "take": "A",
+   "ball": 5,
+   "option": 0,
+   "h": "A. Top left.",
+   "sub": "The white stays clear."
+  },
+  "trap": {
+   "take": "T",
+   "event": "pocket:8",
+   "beat": 17.0,
+   "option": 2,
+   "h": "C sinks the 8.",
+   "tease": "Picked C?",
+   "tease_sub": "The easy cut…"
+  },
+  "count": "Pro: 500 of 500 lose",
+  "countdown_at": [
+   560,
+   1250
+  ],
+  "cover_hook": "Which pocket?",
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 5
+    },
+    "r": 44,
+    "color": "red",
+    "t0": "T.bb:8",
+    "t1": "b24",
+    "shot": "T"
+   }
+  ],
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "Which pocket would you call?"
+   },
+   {
+    "n": 2,
+    "start": "f64",
+    "text": "C's the easy one... right?"
+   },
+   {
+    "n": 3,
+    "start": "A.pocket:5+12f",
+    "text": "A! The white stays clear."
+   },
+   {
+    "n": 4,
+    "start": "T.pocket:5+13f",
+    "text": "There goes the 8. Game over.",
+    "gain_db": 5.0
+   }
+  ],
+  "music": {
+   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+   "bpm": 100.029,
+   "in": 9.603,
+   "beat_locked": true,
+   "duck_db": -33
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "follow": {
+    "at": "b4",
+    "smin": 1,
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     }
+    ]
+   },
+   "ramp": {
+    "from": "pocket:5+8f",
+    "rate": 2.1
+   }
+  },
+  {
+   "id": "T"
+  }
+ ],
+ "end": null,
+ "close": {
+  "lines": [
+   "Free on iPhone.",
+   "Link in bio."
+  ],
+  "dur": 1.5
+ },
+ "cover": {
+  "at": "f60",
+  "hook": "Which pocket?",
+  "hook_top": 380
+ },
+ "slab": [
+  {
+   "at": "b3",
+   "in": "slam",
+   "face": {
+    "kind": "series",
+    "h": "Last solid. Call it.",
+    "sub": "No side spin. A, B or C?",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "A.pocket:5+3f",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "h": "A. Top left.",
+    "sub": "White stays clear.",
+    "badge": "A"
+   }
+  },
+  {
+   "at": "b13.5",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "h": "Picked C?",
+    "sub": "The easy cut…",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T.pocket:8",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "h": "C sinks the 8.",
+    "reserve_sub": true
+   }
+  },
+  {
+   "at": "b21",
+   "in": "swap",
+   "face": {
+    "kind": "trap",
+    "h": "C sinks the 8.",
+    "sub": "Pro bot: lost 500 of 500"
+   }
+  }
+ ]
+}
