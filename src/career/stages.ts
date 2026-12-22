@@ -160,7 +160,7 @@ export const STAGES: StageDef[] = [
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 3, marks: [], targets: [30, 30, 45] } },
   // Nervous Ned: Rhea's nerves in 9-ball (hooked() at the start of his turn: no straight line to the lowest ball), sized on
   // the AI bench (src/ai/mood.calib.mjs).
-  { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Ned hates a hidden ball. Hook him and he cracks.', goals: nine('Ned'),
+  { id: 'hall-5', type: 'match', name: 'Nervous Ned', line: '9-ball. Ned hates a hook. Leave him one and he cracks.', goals: nine('Ned'),
     play: { kind: 'match', game: 9, callAll: false, foe: { name: 'Ned', mood: { id: 'nerves', shots: 2, under: -1 }, tell: 'nerves', say: 'Hook him, then make him pay.' }, star2: 'clean' } },
   // Two Rails (#331): six set kicks on a Vernier on loan, whose guide follows the cue ball off 2 cushions to the 1: a make
   // is a legal hit off two cushions first (sets.ts setVerdict hit). "Hit four": the 1 need not go in.
