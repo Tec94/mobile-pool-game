@@ -355,10 +355,10 @@ def trail(out, take, tl, shot_k, tr, f, c, balls):
     put(out, keep_out(down(big), balls, c), thin=True)
 
 
-def pocket_ring(out, c, p, f, P, color=CHALK):
-    """P5 ring: radius 30 + 60 E-out(u), opacity 1 - E-out(u), u = (f - P) / 9, f in P..P+8"""
+def pocket_ring(out, c, p, f, P, color=CHALK, inset=0):
+    """P5 ring: radius 30 + 60 E-out(u) - inset, opacity 1 - E-out(u), u = (f - P) / 9, f in P..P+8"""
     if not (P <= f < P + RING_LEN): return
-    u = E_OUT((f - P) / RING_LEN); r = 30 + 60 * u; big = blank(); ring_mask(ImageDraw.Draw(big), to_screen(c, p), r, 12)
+    u = E_OUT((f - P) / RING_LEN); r = 30 + 60 * u - inset; big = blank(); ring_mask(ImageDraw.Draw(big), to_screen(c, p), r, 12)
     put(out, down(big), color, 1 - u, thin=True)
 
 

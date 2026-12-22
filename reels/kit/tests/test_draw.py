@@ -181,3 +181,11 @@ def test_red_blocked_mark_and_countdown_exit(monkeypatch):
 def test_answer_badge_tick_is_drawn_not_a_missing_glyph():
     face = lambda b: np.asarray(Face(dict(kind='answer', tag='TRY 3', h='It counts.', badge=b)).img)
     assert not np.array_equal(face('\u2713'), face('\ue000'))     # the display font has no check mark: draw it, as the trap's x
+
+
+def test_pot_ring_inset_draws_the_ring_smaller():
+    """gate-shot T3: a pot ring by a side pocket next to the mask is drawn 'ring_in' px inside its P5 radius, so its codec halo stays in QA 24's ring band"""
+    c = np.array([1.0, W / 2, H / 2]); edge = lambda o: np.nonzero(o[H // 2, :, 0] > 0.05)[0].max() - W // 2
+    a = np.zeros((H, W, 3), np.float32); b = np.zeros((H, W, 3), np.float32)
+    draw.pocket_ring(a, c, (W / 2, H / 2), 104, 100); draw.pocket_ring(b, c, (W / 2, H / 2), 104, 100, inset=4)
+    r = 30 + 60 * E_OUT(4 / 9); assert abs(edge(a) - (r + 6)) <= 1.5 and edge(a) - edge(b) == pytest.approx(4, abs=1)
