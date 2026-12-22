@@ -171,6 +171,8 @@ export const bank = (run: Run): Run => (run.done || !run.streak ? run : { ...run
 export const worth = (k: number) => k * (k + 1) / 2;
 // The cue on loan that set shot k plays: its own (Wall of Cues), else the stage's; none for a stage with no loan.
 export const loanAt = (play: RunPlay, k: number) => play.cues?.[k] ?? play.cue;
+// The shots struck in a try, for its save: one taken back (back) too, so a try left on its retry is a try left (progress.ts runLeft).
+export const struck = (run: Run) => run.shots + (run.back ? 1 : 0);
 // The set shot up (its index in layouts): the next after each shot, or for One Shot the next once one is made, so a miss
 // is retried on the same layout.
 export const layoutAt = (play: RunPlay, run: Run) => (play.rule === 'oneshot' ? run.score : run.shots);

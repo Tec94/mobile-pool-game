@@ -14,7 +14,7 @@
 // loanAt). Wall of Cues' next set shot on another cue goes on in a screen mounted again (c.recue), with the try carried
 // over (Carry: its seed, the run and the line said), as is Again's first shot. Nothing of a loan is saved.
 import { useEffect, useRef, useState } from 'react';
-import { bank, bonus, burnt, end, fewer, golden, greys, lay, layoutAt, loanAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, worth } from '../career/run';
+import { bank, bonus, burnt, end, fewer, golden, greys, lay, layoutAt, loanAt, type Mark, onRing, racked, type Run, runStars, safety, start, step, struck, worth } from '../career/run';
 import { lessonTable, litCushions } from '../learn/lessons';
 import { breakSpot, P, type Ball } from '../physics/engine';
 import { profile, stash } from '../progress';
@@ -58,7 +58,7 @@ export function useCareerRun(c: CareerMatch | undefined) {
   };
   const show = (r: Run) => { cur.current = r; loop.current.marks = marksAt(r); setNow(r); };
   // The try saved as of r (shots: a strike's counts itself): its seed, shots, score and lives.
-  const keep = (r: Run, shots = r.shots) => c.save({ score: [0, 0], table: { seed, shots, score: r.score, lives: r.lives } });
+  const keep = (r: Run, shots = struck(r)) => c.save({ score: [0, 0], table: { seed, shots, score: r.score, lives: r.lives } });
   // The try is over: its stars and its pay (the stage's tryPay: a pass or a fail), through careerDone.
   const finish = (r: Run) => {
     const bits = runStars(play, r), xp0 = profile().xp;

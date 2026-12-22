@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { hooked, newGame } from '../rules/rules.ts';
-import { bank, bonus, burnt, crossed, end, golden, lay, layoutAt, loanAt, greys, onRing, racked, runStars, safety, start, step, touches } from './run.ts';
+import { bank, bonus, burnt, crossed, end, golden, lay, layoutAt, loanAt, greys, onRing, racked, runStars, safety, start, step, struck, touches } from './run.ts';
 
 const PLAY = { kind: 'run', table: { rack: 6 }, rule: 'lit', lives: 3, marks: [], targets: [12, 12, 15] };
 const lit = r => r.marks.find(m => m.t === 'pocket' && m.lit).pocket;
@@ -187,6 +187,7 @@ test('the Hindsight in a drill: a miss is taken back once a set shot, then the m
   const a = step(LOOK, start(LOOK, 1), miss, one);
   assert.deepStrictEqual([a.back, a.shots, a.score, layoutAt(LOOK, a), a.done], [true, 0, 0, 0, null], 'taken back: no shot counted, the same set shot again');
   const b = step(LOOK, a, miss, one), c = step(LOOK, a, make, one);
+  assert.deepStrictEqual([start(LOOK, 1), a, b, c].map(struck), [0, 1, 1, 1], 'saved as struck: the shot taken back is one, and its retry adds none');
   assert.deepStrictEqual([b.back, b.shots, b.score, layoutAt(LOOK, b)], [undefined, 1, 0, 1], 'missed again: it stands, the next set shot is up, its own take-back fresh');
   assert.deepStrictEqual([c.back, c.shots, c.score], [undefined, 1, 1], 'made on the take-back: it counts');
   assert.deepStrictEqual(step(LOOK, start(LOOK, 1), make, one), { ...start(LOOK, 1), score: 1, shots: 1 }, 'a make is never taken back');
