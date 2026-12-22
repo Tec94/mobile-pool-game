@@ -2,8 +2,8 @@
 // the body: a Split (choices left, the Panel with the one cream button right) or a grid of Tiles. Landscape when the
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
-import { createContext, type ReactNode, type Ref, type RefObject, useContext, useRef, useState } from 'react';
-import { type HostInstance, Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { createContext, type ReactNode, type Ref, type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import { BackHandler, type HostInstance, Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
@@ -32,7 +32,12 @@ export function useFrame() {
 // On the web it is drawn on the stage, scaled from the top left to cover the window; at scale 1 too, so a resize across
 // 852 x 430 does not remount the screen and lose its scroll and focus.
 export function Shell({ title, back, settings, extra, children }: { title?: string; back?: () => void; settings?: () => void; extra?: ReactNode; children: ReactNode }) {
-  const { pad, width, height, scale } = useFrame();
+  const { pad, width, height, scale } = useFrame(), leave = useRef(back); leave.current = back;
+  useEffect(() => { // Android back is the back chip: one step, wherever the screen is
+    if (!back || Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { leave.current?.(); return true; });
+    return () => sub.remove();
+  }, [!back]);
   const menu = (
     <View style={[styles.shell, { paddingTop: pad.top }]}>
       <Strip title={title} back={back} settings={settings} extra={extra} />

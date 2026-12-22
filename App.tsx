@@ -295,7 +295,7 @@ function Root({ full }: { full: boolean }) {
   const [cupped, setCupped] = useState(false); // left a friend cup's match: Online opens on Cups, until Online is left
   useEffect(() => { if (screen !== 'online') setCupped(false); }, [screen]);
   const [aiOf, setAiOf] = useState<8 | 9>(8), playQuickAi = (game: 8 | 9 = 8) => open('online', () => { setAiOf(game); show('quickAi'); }); // a queue's AI match, in the queue's game (#255, #264)
-  const latest = useRef({ go, playing }); latest.current = { go, playing };
+  const latest = useRef({ go, playing, screen }); latest.current = { go, playing, screen };
   useEffect(() => {
     if (CLIP) return;
     const open = () => { if (link.code && !latest.current.playing) latest.current.go('online'); };
@@ -304,10 +304,10 @@ function Root({ full }: { full: boolean }) {
     const sub = Linking.addEventListener('url', e => take(e.url));
     return () => sub.remove();
   }, []);
-  useEffect(() => { // Android back: from a menu page to home, from Settings to the tab that opened it (as its back key)
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (screen !== 'home' && !playing) { go(screen === 'settings' ? tab.current : 'home'); return true; } return false; });
+  useEffect(() => { // Android back: from Cues or the Shop to Play. A page with a back chip takes it itself (shell.tsx Shell), so this one is added once: the last added runs first
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { const { go, playing, screen } = latest.current; if (screen !== 'home' && !playing) { go('home'); return true; } return false; });
     return () => sub.remove();
-  }, [screen]);
+  }, []);
   return <>
     <StatusBar style="light" />
     {screen === 'match' || screen === 'ai' ? <Game key={screen} set={{ ...set, ...intro }} change={change} ai={screen === 'ai' ? intro?.tier ?? set.tier : -1} chalk={screen === 'ai' ? chalk : undefined} unchalk={unchalk} onMore={screen === 'ai' ? more : undefined} onMatch={screen === 'ai' ? played : undefined} onQuit={() => soft('home') || go('home')} />
