@@ -47,9 +47,7 @@ function page(W, H) {
       <div class="head" style="left:${i * W}px;width:${W}px;top:${84 * k}px;color:${fg}"><h1>${lines.map(l => `<span>${l}</span>`).join('<br>')}</h1><p><span>${line}</span></p></div>`;
   };
   const phone = ([name], i) => {
-    const turn = i === N - 1 ? 0 : i % 2 ? -22 : 22; // in pairs, facing each other; the last stands upright
-    return `<div class="phone${SLIDES[i][2] === INK ? ' rim' : ''}" style="left:${i * W + (W - sw) / 2 - bez}px;top:${top}px;width:${sw + 2 * bez}px;height:${sh + 2 * bez}px;border-radius:${55 * pt + bez}px;
-      transform:perspective(${3600 * k}px) rotateY(${turn}deg) rotateZ(${Math.sign(-turn) * 2.5}deg)">
+    return `<div class="phone${SLIDES[i][2] === INK ? ' rim' : ''}" style="left:${i * W + (W - sw) / 2 - bez}px;top:${top}px;width:${sw + 2 * bez}px;height:${sh + 2 * bez}px;border-radius:${55 * pt + bez}px">
       <div class="screen" style="inset:${bez}px;border-radius:${55 * pt}px;background-image:url('${pathToFileURL(`${raw}/69/${name}.png`).href}')">
         <div class="bar" style="height:${62 * pt}px;font-size:${17 * pt}px;padding:0 ${34 * pt}px 0 ${44 * pt}px">
           <span>9:41</span><i style="width:${126 * pt}px;height:${37 * pt}px;top:${11 * pt}px"></i>
