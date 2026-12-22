@@ -38,7 +38,7 @@ class Reel:
         series = spec.get('series'); ep = spec.get('episode', 0)
         self.slab = D.Slab([(round(tl.frame(e['at'])), e['in'], D.Face(e['face'], series, ep) if e.get('face') else None) for e in spec.get('slab', [])])
         self.hook = spec.get('hook')
-        self.hook_exit = self.slab.t0() if self.hook else None
+        self.hook_exit = (round(tl.frame(self.hook['exit'])) if 'exit' in self.hook else self.slab.t0()) if self.hook else None   # optional hook "exit": leave before the slab lands
         self.marks = D.Marks([self.mark(m) for m in spec.get('marks', [])])
         self.caps = [dict(t0=round(tl.frame(c[0])), t1=round(tl.frame(c[1])), parts=c[2], at=tuple((c[3] if len(c) > 3 else {}).get('at', (516, 1056))),
                           tick=bool((c[3] if len(c) > 3 else {}).get('tick')), size=(c[3] if len(c) > 3 else {}).get('size', 63)) for c in spec.get('caps', [])]

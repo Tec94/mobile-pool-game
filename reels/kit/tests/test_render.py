@@ -104,3 +104,13 @@ def test_cover_tag_names_the_band(tmp_path):
     cover.render(_Flat(), str(a)); cover.render(_Flat(tag='TRICK SHOT'), str(b))
     band = lambda d: np.asarray(Image.open(d / 'cover.png').convert('L'))[50:300, 250:1000].astype(int)
     assert np.abs(band(a) - band(b)).max() > 100
+
+
+def test_hook_exit_can_lead_the_slab(synth):
+    """hook "exit" (a time) starts the hook's exit there, so it is gone before the slab lands; default: at the slab"""
+    sp, w, o = synth; r = reel(synth); t0 = r.slab.t0(); assert r.hook_exit == t0; r.close()
+    spec = json.load(open(os.path.join(sp, 'reel.json'))); spec = expand(spec); spec['hook']['exit'] = (t0 - 6) / 30
+    r = Reel(spec, sp, w); assert r.hook_exit == t0 - 6
+    from reels.kit.draw import hook_alpha
+    assert hook_alpha(t0 - 7, r.hook_exit)[0] == 1.0 and hook_alpha(t0, r.hook_exit)[0] <= 0.004
+    r.close()
