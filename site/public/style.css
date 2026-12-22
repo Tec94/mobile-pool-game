@@ -161,7 +161,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 26px; border: 0; bord
   .rack { grid-template-columns: repeat(13, 1fr); margin-top: 20px; }
   .rack:has(> :last-child:nth-child(odd))::after { content: ''; border-bottom: 10px solid var(--maple); } /* an odd number of cues: the second shelf still runs to its end */
 }
-.lede { font: 600 clamp(18px, 2.6vw, 24px)/1.35 var(--ui); max-width: 34ch; margin: clamp(44px, 7vw, 88px) 0 clamp(20px, 3vw, 36px); text-wrap: pretty; }
+.lede { font: 800 clamp(22px, 3.4vw, 34px)/1.1 var(--display); letter-spacing: -.02em; max-width: 26ch; margin: clamp(44px, 7vw, 88px) 0 clamp(20px, 3vw, 36px); text-wrap: pretty; }
 
 /* 06 The roadmap: a nine-ball table, and under it the steps, each with its ball: the done ones fold into one row, the plans show. */
 #road { pointer-events: none; }
