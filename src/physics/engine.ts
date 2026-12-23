@@ -368,3 +368,4 @@ export function simulate(B:Ball[],shot:Shot,stick?:Cue,maxSteps=12000){
     for(const e of ev){if(e.t==='pocket')potted.push(e.a);else if(e.t==='off')off.push(e.a);else if(e.t==='bb'&&e.a===0&&first<0)first=e.b!;}}
   return {balls:S,potted,off,scratch:potted.includes(0)||off.includes(0),first,settled:!mv,steps:n};
 }
+// Balls off the table are judged in src/rules/rules.ts (r.off); the unused jumpRuling is gone (2026-12-23).

@@ -19,6 +19,7 @@ const ms = (k: string) => Date.parse(`${k}T00:00:00Z`);
 export const addDays = (k: string, n: number) => new Date(ms(k) + n * 864e5).toISOString().slice(0, 10);
 export const daysBetween = (a: string, b: string) => Math.round((ms(b) - ms(a)) / 864e5);
 export const weekday = (k: string) => new Date(ms(k)).getUTCDay(); // 0 Sunday
+// The month grid for a calendar is gone (2026-12-23): no screen showed one.
 export const isDay = (k: unknown): k is string => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && !isNaN(ms(k)) && addDays(k, 0) === k; // 2026-02-30 fails the round trip
 
 // The scenario packs (PACKS in progress/profile.ts) of each weekday, Sunday first. 9-ball (4) is never a daily.
