@@ -63,7 +63,9 @@ export const report = rows => rows.map(r => ({ pid: r.pid, name: shown(r), flagg
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, arg] = process.argv.slice(2);
-  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'd1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+  let out;
+  try { out = execFileSync(process.execPath, [fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'd1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] }); }
+  catch (e) { console.error(e.stdout || e.message); process.exit(1); } // with --json wrangler says what is wrong on stdout
   const res = JSON.parse(out), rows = res.at(-1)?.results ?? [];
   if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else if (cmd === 'tables') console.log(`live DB: all ${res.length} tables are there`); else if (cmd === 'feedback') console.table(rows.map(r => ({ ...r, mood: ['not great', 'ok', 'love it'][r.mood] ?? '' }))); else console.log(done(cmd, arg, res));
 }
