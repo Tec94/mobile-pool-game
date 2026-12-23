@@ -48,16 +48,26 @@ def grain_thin():
 def put(out, m, color=CHALK, alpha=1.0, thin=False, shadow=False, grain_on=True):
     """composite a chalk mask (float 0..1, screen size) onto out (float RGB); shadow = the 9 px 55% Ground stroke behind"""
     if alpha <= 0.004: return
+    ys = np.flatnonzero(m.any(1))
+    if not len(ys): return
+    xs = np.flatnonzero(m[ys[0]:ys[-1] + 1].any(0)); p = 14 if shadow else 0   # work only where the mask is; 14 px: the shadow's dilate (9) and blur (4)
+    box = np.s_[max(0, ys[0] - p):ys[-1] + p + 1, max(0, xs[0] - p):xs[-1] + p + 1]; out, m = out[box], m[box]
     if shadow:
         sh = cv2.dilate((m > 0.02).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))).astype(np.float32) / 255.0
         sh = cv2.GaussianBlur(sh, (0, 0), 1.0)[..., None] * 0.55 * alpha
         out *= 1 - sh; out += np.array(GROUND, np.float32) * sh
-    if grain_on: m = m * (grain_thin() if thin else grain())
+    if grain_on: m = m * (grain_thin() if thin else grain())[box]
     a = (m * alpha)[..., None]; out *= 1 - a; out += np.array(color, np.float32) * a
 
 
 def blank(ss=SS): return Image.new('L', (W * ss, H * ss), 0)
-def down(img, ss=SS): return np.asarray(img.resize((W, H), Image.BOX) if ss > 1 else img, np.float32) / 255.0
+def down(img, ss=SS):
+    """a supersampled mask at screen size (float 0..1); only the drawn part is resized"""
+    m = np.zeros((H, W), np.float32); b = img.getbbox()
+    if b:
+        x0, y0, x1, y1 = b[0] // ss, b[1] // ss, -(-b[2] // ss), -(-b[3] // ss)
+        m[y0:y1, x0:x1] = np.asarray(img.crop((x0 * ss, y0 * ss, x1 * ss, y1 * ss)).resize((x1 - x0, y1 - y0), Image.BOX), np.float32) / 255.0
+    return m
 
 
 # ---------------------------------------------------------------- slab faces (P6, P7)

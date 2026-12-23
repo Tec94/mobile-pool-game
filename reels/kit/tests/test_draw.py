@@ -1,6 +1,8 @@
 import math
+import cv2
 import numpy as np
 import pytest
+from PIL import Image, ImageDraw
 from reels.kit import draw
 from reels.kit.draw import (Face, Slab, Marks, slam_pose, jolt_px, cap_pose, cap_width, end_card, end_boxes, icon_pose,
                             hook_layout, trail, ink_on, lip_of)
@@ -64,7 +66,7 @@ def test_chalk_line_and_ring(monkeypatch):
     yy, xx = np.mgrid[0:H, 0:W]; inside = (xx - 540) ** 2 + (yy - 900) ** 2 <= (BALL_R + 1) ** 2
     assert out[inside].max() == 0 and out[1000, 540].max() > 100                            # keep-out disc, line drawn
     m = {'type': 'ring', 't0': 0, 't1': 99, 'xy': (540, 900)}
-    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)                                      # measure the stroke without grain
+    monkeypatch.setattr(draw, 'grain_thin', lambda: np.ones((H, W), np.float32))                                      # measure the stroke without grain
     out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 5, c, [])
     r = np.hypot(xx + 0.5 - 540, yy + 0.5 - 900)[out.max(2) > 0.5 * max(CHALK)]               # px centres
     assert (r.min() + r.max()) / 2 == pytest.approx(BALL_R + 8, abs=1) and r.max() - r.min() == pytest.approx(12, abs=1)
@@ -152,7 +154,7 @@ def test_trap_letter_turns_red(monkeypatch):
     answer pot like the other wrong options, then comes back red at full opacity on the trap's trouble frame."""
     from reels.kit.templates import expand
     from reels.kit.tokens import RED
-    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)
+    monkeypatch.setattr(draw, 'grain_thin', lambda: np.ones((H, W), np.float32))
     m = {'type': 'letter', 'text': 'B', 't0': 0, 't1': 99, 'xy': (540, 900), 'dim_at': 10, 'trap_at': 40}
     def px(f):
         out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, f, WIDE_C, []); return out[out.max(2) > 1].max(0)
@@ -171,7 +173,7 @@ def test_red_blocked_mark_and_countdown_exit(monkeypatch):
     countdown "1" was still up at the strike while the answer was the 1-ball"""
     from reels.kit.templates import expand
     from reels.kit.tokens import RED
-    monkeypatch.setattr(draw, 'grain_thin', lambda: 1.0)
+    monkeypatch.setattr(draw, 'grain_thin', lambda: np.ones((H, W), np.float32))
     m = {'type': 'blocked', 't0': 0, 't1': 99, 'pts': [(300, 1200), (540, 900)], 'isball': [False, False], 'blk': (560, 880), 'color': 'red'}
     out = np.zeros((H, W, 3), np.float32); Marks([m]).draw_one(out, m, 20, WIDE_C, [])
     px = out[out.max(2) > 1]; assert len(px) and np.abs(px.max(0) - np.array(RED, np.float32)).max() < 3
@@ -189,3 +191,14 @@ def test_pot_ring_inset_draws_the_ring_smaller():
     a = np.zeros((H, W, 3), np.float32); b = np.zeros((H, W, 3), np.float32)
     draw.pocket_ring(a, c, (W / 2, H / 2), 104, 100); draw.pocket_ring(b, c, (W / 2, H / 2), 104, 100, inset=4)
     r = 30 + 60 * E_OUT(4 / 9); assert abs(edge(a) - (r + 6)) <= 1.5 and edge(a) - edge(b) == pytest.approx(4, abs=1)
+
+
+def test_a_mask_is_drawn_whole_with_its_shadow():
+    """put and down work only where the mask is: the same picture as the full-frame sum, also at the frame's edge"""
+    big = draw.blank(); ImageDraw.Draw(big).ellipse([-41, 3001, 263, 3305], fill=255); m = draw.down(big)
+    assert np.array_equal(m, np.asarray(big.resize((W, H), Image.BOX), np.float32) / 255)
+    out = np.full((H, W, 3), 90, np.float32); draw.put(out, m, alpha=0.8, shadow=True)
+    sh = cv2.dilate((m > 0.02).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))).astype(np.float32) / 255
+    sh = cv2.GaussianBlur(sh, (0, 0), 1.0)[..., None] * 0.55 * 0.8; a = (m * draw.grain() * 0.8)[..., None]
+    full = (90 * (1 - sh) + np.array(GROUND) * sh) * (1 - a) + np.array(draw.CHALK) * a
+    assert np.abs(out - full).max() < 0.01
