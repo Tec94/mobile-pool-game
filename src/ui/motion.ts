@@ -4,7 +4,6 @@
 import { cubicBezier } from 'react-native-reanimated';
 
 export const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1); // entering, and a press letting go
-export const EASE_IN_OUT = cubicBezier(0.77, 0, 0.175, 1); // a thing already on screen that moves or changes shape
 // A card, sheet or banner comes in. FADE is its reduced-motion form (pick with `calm ? FADE : POP`), and how a ground under a card comes in.
 export const POP = { animationName: { from: { opacity: 0, transform: [{ scale: 0.95 }] } }, animationDuration: '200ms', animationTimingFunction: EASE_OUT } as const;
 export const FADE = { animationName: { from: { opacity: 0 } }, animationDuration: '200ms', animationTimingFunction: EASE_OUT } as const;
