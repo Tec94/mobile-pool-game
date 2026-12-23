@@ -109,7 +109,11 @@ class Face:
         if style in ('solid', 'stripe'):
             ri = 33 * SS; d.ellipse([cx - ri, cy - ri, cx + ri, cy + ri], fill=CUE + (255,))
             d.text((cx, cy + SS), str(num), font=font('display', (42 if len(str(num)) < 2 else 36) * SS), fill=INK + (255,), anchor='mm')
-        if style == 'text': d.text((cx, cy + 2 * SS), num, font=font('display', 72 * SS), fill=INK + (255,), anchor='mm')
+        if style == 'text' and num == '\u2713':   # the display font has no check mark: two strokes, as the trap's x
+            k, wd = 25 * SS, 12 * SS; pts = [(cx - 1.1 * k, cy + 0.05 * k), (cx - 0.3 * k, cy + 0.85 * k), (cx + 1.2 * k, cy - 0.85 * k)]
+            d.line(pts, fill=INK + (255,), width=wd, joint='curve')
+            for px, py in (pts[0], pts[2]): d.ellipse([px - wd / 2, py - wd / 2, px + wd / 2, py + wd / 2], fill=INK + (255,))
+        elif style == 'text': d.text((cx, cy + 2 * SS), num, font=font('display', 72 * SS), fill=INK + (255,), anchor='mm')
         if style == 'x':
             k, wd = 17 * SS, 9 * SS
             for s in (1, -1): d.line([cx - k, cy - s * k, cx + k, cy + s * k], fill=CUE + (255,), width=wd)
@@ -351,10 +355,10 @@ def trail(out, take, tl, shot_k, tr, f, c, balls):
     put(out, keep_out(down(big), balls, c), thin=True)
 
 
-def pocket_ring(out, c, p, f, P, color=CHALK):
-    """P5 ring: radius 30 + 60 E-out(u), opacity 1 - E-out(u), u = (f - P) / 9, f in P..P+8"""
+def pocket_ring(out, c, p, f, P, color=CHALK, inset=0):
+    """P5 ring: radius 30 + 60 E-out(u) - inset, opacity 1 - E-out(u), u = (f - P) / 9, f in P..P+8"""
     if not (P <= f < P + RING_LEN): return
-    u = E_OUT((f - P) / RING_LEN); r = 30 + 60 * u; big = blank(); ring_mask(ImageDraw.Draw(big), to_screen(c, p), r, 12)
+    u = E_OUT((f - P) / RING_LEN); r = 30 + 60 * u - inset; big = blank(); ring_mask(ImageDraw.Draw(big), to_screen(c, p), r, 12)
     put(out, down(big), color, 1 - u, thin=True)
 
 
