@@ -40,7 +40,7 @@ function start() {
 // A browser starts audio only inside a touch: the first one anywhere wakes it.
 if (Platform.OS === 'web' && typeof document !== 'undefined') {
   const wake = () => { start()?.resume?.().catch(() => {}); };
-  document.addEventListener('pointerdown', wake, { capture: true }); document.addEventListener('keydown', wake, { capture: true });
+  for (const e of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(e, wake, { capture: true }); // a finger counts as a touch only when it lifts
 }
 
 // The Settings volumes, 0 to 10 (squared, so each step sounds about as big), and the pause card's mute.
@@ -56,7 +56,7 @@ let asked = -Infinity;
 
 function play(name: Name, take: number, gain: number, delay = 0) {
   if (muted || !start() || ctx.state === 'closed') return;
-  if (ctx.state === 'suspended' && Date.now() - asked > ASK_MS) { asked = Date.now(); ctx.resume?.().catch(() => {}); }
+  if (ctx.state === 'suspended' && Math.abs(Date.now() - asked) > ASK_MS) { asked = Date.now(); ctx.resume?.().catch(() => {}); }
   const b = bufs[name]?.[take]; if (!b) return;
   try {
     const src = ctx.createBufferSource(), g = ctx.createGain();

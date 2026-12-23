@@ -26,9 +26,11 @@ test('ten hits on a paused engine ask it to start once; one that never answers i
   assert.strictEqual(log.resumes, 1);
   t.mock.timers.tick(501); sound.tap();
   assert.strictEqual(log.resumes, 2);
+  t.mock.timers.setTime(500); sound.tap(); // the phone's clock was set back
+  assert.strictEqual(log.resumes, 3);
   log.ctx.state = 'running'; await settle(); log.starts = 0; t.mock.timers.tick(501);
   sound.table(hits, 0);
-  assert.deepStrictEqual([log.resumes, log.starts], [2, 10], 'running: nothing to ask, and every hit sounds');
+  assert.deepStrictEqual([log.resumes, log.starts], [3, 10], 'running: nothing to ask, and every hit sounds');
 });
 
 test('a start that fails is silent', async () => {
