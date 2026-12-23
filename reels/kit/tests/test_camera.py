@@ -1,7 +1,7 @@
 import math, random
 import numpy as np
 import pytest
-from reels.kit.camera import Camera, framing, band_ok, in_box, mask_rows_cols, to_screen
+from reels.kit.camera import Camera, framing, band_ok, in_box, mask_of, mask_rows_cols, to_screen
 from reels.kit.motion import bf
 from reels.kit.take import Take
 from reels.kit.timeline import Timeline
@@ -90,11 +90,11 @@ def test_dive(cam):
     assert cam.samples(start + 1) and len(cam.samples(start + 5)) == 33
 
 
-def two_shot(d, s1=None, s2=None, hook=None):
+def two_shot(d, s1=None, s2=None, hook=None, **top):
     takes = {n: Take(make_take(d, n, pot_t=0.9, rest_t=1.2)) for n in ('t1', 't2')}
     spec = {'music': {'bpm': BPM}, 'hook': hook, 'shots': [
         dict({'id': 's1', 'take': 't1', 'sync': ['pocket:1', 'b4'], 'frame': 'wide', 'follow': {'at': 'strike+3f'}, 'cut': {'type': 'beat', 'at': 'b8'}}, **(s1 or {})),
-        dict({'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b11'], 'frame': {'same': 's1'}, 'cut': {'type': 'end', 'at': 'b13'}}, **(s2 or {}))]}
+        dict({'id': 's2', 'take': 't2', 'sync': ['pocket:1', 'b11'], 'frame': {'same': 's1'}, 'cut': {'type': 'end', 'at': 'b13'}}, **(s2 or {}))], **top}
     return Camera(Timeline(spec, takes))
 
 
@@ -145,3 +145,59 @@ def test_blur_never_crosses_a_cut(take_dir):
     cam = two_shot(take_dir, s1={'follow': two}, s2={'frame': 'wide'}); C = cam.tl.shots[1].start
     assert math.dist(cam.base(C - 1)[1:], cam.base(C)[1:]) > 20                              # the cut jumps the camera
     for f in (C - 1, C, C + 1): assert all((f < C) == (f + o < C) for o in cam.samples(f))
+
+
+class Holes:
+    """a take's pocket centres only (world px)"""
+    def __init__(self, x4, x5, y1, y0): self.h = {0: (x4 - 20, y0), 1: (x4 - 20, y1), 4: (x4, (y0 + y1) / 2), 5: (x5, (y0 + y1) / 2)}
+    def hole(self, k): return self.h[k]
+
+
+MATCH = Holes(818.9338, 69.0846, 234.1393, 1613.6309)       # the 8-ball match capture the MASK_* constants were set on
+CAREER = Holes(798.1702, 89.8495, 338.4736, 1641.5657)      # a career capture: a smaller, lower table under a "Made: 1 of 6" bar (world y 162-262)
+
+
+def test_mask_of_a_match_take_is_the_constants():
+    assert np.allclose(mask_of(MATCH), (MASK_X, MASK_Y, MASK_YB), atol=0.01) and mask_of(None) == (MASK_X, MASK_Y, MASK_YB)
+
+
+def test_mask_follows_a_career_table():
+    """gate-shot review: the career "Made" bar (world y 162-262) showed between the HUD mask and the table's top rail
+    (world y 278); the masks follow the take's table, so the bar is Ground and the rails are not"""
+    c = np.array([1.12, 444.0, 990.0]); rows, cols = mask_rows_cols(c, CAREER)
+    assert rows[int(to_screen(c, (0, 246))[1])] == 1 and rows[int(math.ceil(to_screen(c, (0, 278))[1]))] == 0
+    assert rows[int(to_screen(c, (0, 1745))[1])] == 1 and rows[int(to_screen(c, (0, 1702))[1])] == 0    # aim slider masked, bottom rail kept
+    assert cols[int(to_screen(c, (888, 0))[0])] == 1 and cols[int(to_screen(c, (838, 0))[0])] == 0      # power bar masked, right rail kept
+
+
+def test_career_bar_edge_is_not_in_the_mask_ramp():
+    """gate-shot blind review: a faint line above the table after the pull-out; the "Made" bar's bottom edge (world y 260)
+    and its shadow (to 270) sat in the top mask's ramp, 5 world px above the rail (276), so they showed at half strength"""
+    c = np.array([1.12, 444.0, 990.0]); rows, _ = mask_rows_cols(c, CAREER)
+    assert all(rows[int(to_screen(c, (0, y))[1])] == 1 for y in (259, 262, 266, 269.5))
+    assert rows[int(math.ceil(to_screen(c, (0, 276))[1]))] == 0                                         # the rail is kept
+    m_rows, _ = mask_rows_cols(c, MATCH); assert np.array_equal(m_rows, mask_rows_cols(c)[0])          # the match layout keeps its ramp
+
+
+def test_close_pull_takes_its_own_framing(take_dir):
+    """a close_pull "pull" frames f0 like a shot's "frame" (pts and limits): a full-bleed table at f0, not the default balls"""
+    cam = two_shot(take_dir, s1={'follow': None}, hook={'lines': ['x'], 'open': 'close_pull',
+                                                        'pull': {'pts': [{'pocket': 4}], 'smin': 1.38, 'smax': 1.38}})
+    assert cam(0)[0] == pytest.approx(1.38) and in_box(cam(0), cam.tl.shots[0].take.hole(4))
+
+
+def test_clean_masks_are_full_from_the_slab_on(take_dir):
+    """quiz-pocket-1 review: at s 1.0 the scoreboard and power bar stayed on beside the slab; "clean" masks everything
+    outside the table once the slab has landed, at any zoom, and nothing before it"""
+    slab = [{'at': 'b2', 'in': 'slam', 'face': {}}]; t0 = bf(2, BPM); wide = np.array([1.0, 540.0, 960.0])
+    old, cam = (two_shot(take_dir, s1={'follow': None}, slab=slab, **k) for k in ({}, {'clean': True}))
+    assert old.mask(t0 + 60, wide) == 0 and cam.mask(t0, wide) == 0 and cam.mask(t0 + 3, wide) == 1
+    early = two_shot(take_dir, s1={'follow': None}, slab=slab, clean='b1'); assert early.mask(bf(1, BPM) + 3, wide) == 1   # a time: masks from there, before the slab
+    rows, cols = mask_rows_cols(wide, clean=True)
+    assert (rows[:144] == 1).all() and rows[168] == 0 and (cols[888:] == 1).all() and (cols[27:863] == 0).all() and (cols[:6] == 1).all()   # score chips end y 143, power bar starts x 888, table x 24-864
+
+def test_clean_gulp_has_no_double_exposure(take_dir):
+    """quiz-pocket-1 f171, f306, f325: the gulp starts at full size on the pot frame, so its blur samples from before the
+    pot showed the table twice; a "clean" reel's samples stay on one side of the pot"""
+    cam = two_shot(take_dir, s1={'follow': None}, slab=[{'at': 'b2', 'in': 'slam', 'face': {}}], clean=True)
+    for P, _ in cam.gulps: f = math.ceil(P); assert all(f + o >= P for o in cam.samples(f)), f

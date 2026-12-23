@@ -9,6 +9,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
+import { laidAt } from './laid.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const { aimOf, shotOf, POCKET_NAMES, run, table } = await import(new URL('./sweep.mjs', import.meta.url));
 const TIERS = ['Rookie', 'Regular', 'Hustler', 'Shark', 'Pro', 'Legend', 'Chinese Masters'];
@@ -36,12 +37,22 @@ if (scen) { // a custom Scenarios table (build-web.sh: Root plays globalThis.__R
   await p.getByText('Scenarios', { exact: true }).first().click(); await p.waitForTimeout(1500);
   await p.getByText('☆☆☆').first().click(); await p.waitForTimeout(2500);
 } else { await p.getByText(spec.mode === 'pass' ? 'Pass and play' : 'Play', { exact: true }).first().click(); await p.waitForTimeout(2500); }
+// mode 'career': Play opens the Career's next stage (set it with spec.files['stash.json'].career). A set-shot stage (Gates, a drill)
+// lays set shot k after k shots, so spec.lead = the k shots before it ([{aim, power}], played unfilmed in real time); spec.balls
+// must then be set shot k's layout. spec.rules is laid over the stage's rules (e.g. call: -1 takes the red pocket mark off)
+const career = spec.mode === 'career';
+for (const ld of career ? spec.lead || [] : []) {
+  await p.evaluate((sh) => { globalThis.__forceShot = sh; globalThis.__g.fire(0.5); globalThis.__forceShot = undefined; }, shotOf({ ...spec, ...ld }));
+  await p.waitForFunction((n) => { const t = globalThis.__g.table.current; return !t.rec && !t.B.some((b) => b.on && (b.vx || b.vy)) && Math.hypot(t.B[0].x - n[0], t.B[0].y - n[1]) < 1e-6; }, spec.balls[0], { timeout: 60000 });
+  await p.waitForTimeout(1500);
+}
+if (career && spec.rules) await p.evaluate((r) => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, ...r }; g.paint(); g.redraw(); g.dirty(); }, spec.rules);
 await p.clock.pauseAt(await p.evaluate(() => Date.now()) + 1000); // from here app time only moves when we say
 
 // the layout: listed balls on at their spots, every other object ball off; rules: open table in play, shooter's turn
 const ids = await p.evaluate(() => globalThis.__g.table.current.ids);
 const missing = Object.keys(spec.balls).map(Number).filter((id) => !ids.includes(id)); if (missing.length) throw new Error('no such balls in ' + game + '-ball: ' + missing);
-if (!scen) await p.evaluate(([spec, ai]) => {
+if (!scen && !career) await p.evaluate(([spec, ai]) => {
   const g = globalThis.__g, t = g.table.current;
   t.B.forEach((b, k) => { const q = spec.balls[t.ids[k]]; Object.assign(b, { vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, z: 0, vz: 0 }); if (q) { b.on = true; b.x = q[0]; b.y = q[1]; } else b.on = false; });
   t.rules = { ...t.rules, phase: 'play', turn: ai ? 1 : 0, hand: false, call: -1, balls: t.ids.filter((id, k) => id && t.B[k].on).sort((a, b) => a - b), ...(spec.rules || {}) };
@@ -80,12 +91,12 @@ await p.evaluate(() => {
   globalThis.__snd = (h) => { for (const x of Array.isArray(h) ? h : [h]) if (x) L.push({ t: 'snd', at: performance.now(), k: x.k, take: x.take, gain: x.gain }); return h; };
 });
 const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', VF, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
-const times = [], ui = []; let lastText = '', lastRules = '';
+const times = [], ui = [], poss = [], movs = []; let lastText = '', lastRules = '';
 let clk = 0, ran = 0; // app ms: frame k ends at floor(k * DT), so a 1000/30 step runs 33, 33, 34 (the fake clock takes whole ms)
 const frame = async () => {
   clk += DT; const step = Math.floor(clk + 1e-6) - ran; ran += step; await p.clock.runFor(step);
-  const st = await p.evaluate(() => { const t = globalThis.__g.table.current, r = t.rules; return { now: performance.now(), text: document.body.innerText, rules: JSON.stringify({ turn: r.turn, phase: r.phase, foul: r.foul, winner: r.winner, note: r.note, hand: r.hand, solids: r.solids }), moving: t.B.some((b) => b.on && (b.vx || b.vy)) || !!t.rec }; });
-  times.push(st.now);
+  const st = await p.evaluate(() => { const t = globalThis.__g.table.current, r = t.rules; return { now: performance.now(), text: document.body.innerText, rules: JSON.stringify({ turn: r.turn, phase: r.phase, foul: r.foul, winner: r.winner, note: r.note, hand: r.hand, solids: r.solids }), moving: t.B.some((b) => b.on && (b.vx || b.vy)) || !!t.rec, pos: Object.fromEntries(t.ids.map((id, k) => [id, t.B[k].on ? [t.B[k].x, t.B[k].y] : null])) }; });
+  times.push(st.now); poss.push(st.pos); movs.push(st.moving);
   if (st.text !== lastText) { const was = new Set(lastText.split('\n')); const add = st.text.split('\n').filter((l) => l.trim() && !was.has(l)); if (add.length) ui.push({ t: 'ui', at: st.now, text: add.join(' | ') }); lastText = st.text; }
   if (st.rules !== lastRules) { ui.push({ t: 'rules', at: st.now, ...JSON.parse(st.rules) }); lastRules = st.rules; }
   const img = await p.screenshot({ type: 'jpeg', quality: 93 });
@@ -95,7 +106,10 @@ const frame = async () => {
 const pre = Math.round((spec.pre ?? 1.0) * FPS), post = Math.round((spec.post ?? 1.5) * FPS), cap = Math.round((spec.max ?? 25) * FPS);
 // spec.aims = [[t, deg], ...]: the aim line moves between keys (linear) during the pre-roll, e.g. a sweep across three pockets; it ends on the spec's aim
 const aimAt = (t) => { const k = spec.aims; if (!k?.length) return null; if (t <= k[0][0]) return k[0][1]; for (let j = 1; j < k.length; j++) if (t <= k[j][0]) return k[j - 1][1] + (k[j][1] - k[j - 1][1]) * (t - k[j - 1][0]) / (k[j][0] - k[j - 1][0]); return null; };
+// spec.aimRules = rules laid over the table's during the pre-roll only, without a repaint of the HUD: a quiz that aims at a trap sets {solids: -1}, or the guide marks the foul in red before the answer
+const aimRules = (r) => p.evaluate((r) => { const g = globalThis.__g, t = g.table.current, was = t.rules; t.rules = { ...was, ...r }; g.dirty(); return was; }, r), was = spec.aimRules && await aimRules(spec.aimRules);
 for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null && d !== false) await p.evaluate((a) => { globalThis.__g.shot.set({ aim: a }); globalThis.__g.dirty(); }, d * Math.PI / 180); else if (!ai && spec.aims) await pose(0); await frame(); }
+if (was) await aimRules(was);
 if (!ai) { // the pull on the rail, then the strike with the spec's exact engine shot
   // spec.pull_s: the pull's length (default 0.5 s). The app's guide drops out for ~2 frames as the pull starts: a longer pull puts that before a reel's in-point
   const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round((spec.pull_s ?? 0.5) * FPS);
@@ -108,7 +122,8 @@ let still0 = 0, struck = false, i = 0;
 for (; i < cap; i++) { const st = await frame(); struck ||= (await p.evaluate(() => globalThis.__log.some((e) => e.t === 'strike'))); still0 = struck && !st.moving ? still0 + 1 : 0; if (still0 >= post) break; }
 ff.stdin.end(); await new Promise((r) => ff.on('close', r));
 const log = await p.evaluate(() => globalThis.__log);
-const fin = await p.evaluate(() => { const t = globalThis.__g.table.current; return Object.fromEntries(t.ids.map((id, k) => [id, t.B[k].on ? [t.B[k].x, t.B[k].y] : null])); });
+let fin = await p.evaluate(() => { const t = globalThis.__g.table.current; return Object.fromEntries(t.ids.map((id, k) => [id, t.B[k].on ? [t.B[k].x, t.B[k].y] : null])); });
+if (career) { const j = laidAt(poss, movs); if (j > 0) { fin = poss[j - 1]; console.log('career: next layout laid at frame', j); } }
 const r3 = (v) => Math.round(v * 1000) / 1000, fr = (at) => { const k = times.findIndex((t) => t >= at); return k < 0 ? times.length : k; };
 const ev = [...log, ...ui].sort((a, b) => a.at - b.at).map((e) => ({ ...e, frame: fr(e.at), s: r3(fr(e.at) / FPS) }));
 const side = { spec, fps: FPS, dt: DT, times, ev, final: Object.fromEntries(Object.entries(fin).filter(([id]) => spec.balls[id] !== undefined).map(([id, q]) => [id, q && q.map(r3)])), pockets: POCKET_NAMES, mapping, timedOut: i >= cap };

@@ -48,16 +48,26 @@ def grain_thin():
 def put(out, m, color=CHALK, alpha=1.0, thin=False, shadow=False, grain_on=True):
     """composite a chalk mask (float 0..1, screen size) onto out (float RGB); shadow = the 9 px 55% Ground stroke behind"""
     if alpha <= 0.004: return
+    ys = np.flatnonzero(m.any(1))
+    if not len(ys): return
+    xs = np.flatnonzero(m[ys[0]:ys[-1] + 1].any(0)); p = 14 if shadow else 0   # work only where the mask is; 14 px: the shadow's dilate (9) and blur (4)
+    box = np.s_[max(0, ys[0] - p):ys[-1] + p + 1, max(0, xs[0] - p):xs[-1] + p + 1]; out, m = out[box], m[box]
     if shadow:
         sh = cv2.dilate((m > 0.02).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (19, 19))).astype(np.float32) / 255.0
         sh = cv2.GaussianBlur(sh, (0, 0), 1.0)[..., None] * 0.55 * alpha
         out *= 1 - sh; out += np.array(GROUND, np.float32) * sh
-    if grain_on: m = m * (grain_thin() if thin else grain())
+    if grain_on: m = m * (grain_thin() if thin else grain())[box]
     a = (m * alpha)[..., None]; out *= 1 - a; out += np.array(color, np.float32) * a
 
 
 def blank(ss=SS): return Image.new('L', (W * ss, H * ss), 0)
-def down(img, ss=SS): return np.asarray(img.resize((W, H), Image.BOX) if ss > 1 else img, np.float32) / 255.0
+def down(img, ss=SS):
+    """a supersampled mask at screen size (float 0..1); only the drawn part is resized"""
+    m = np.zeros((H, W), np.float32); b = img.getbbox()
+    if b:
+        x0, y0, x1, y1 = b[0] // ss, b[1] // ss, -(-b[2] // ss), -(-b[3] // ss)
+        m[y0:y1, x0:x1] = np.asarray(img.crop((x0 * ss, y0 * ss, x1 * ss, y1 * ss)).resize((x1 - x0, y1 - y0), Image.BOX), np.float32) / 255.0
+    return m
 
 
 # ---------------------------------------------------------------- slab faces (P6, P7)
@@ -109,7 +119,11 @@ class Face:
         if style in ('solid', 'stripe'):
             ri = 33 * SS; d.ellipse([cx - ri, cy - ri, cx + ri, cy + ri], fill=CUE + (255,))
             d.text((cx, cy + SS), str(num), font=font('display', (42 if len(str(num)) < 2 else 36) * SS), fill=INK + (255,), anchor='mm')
-        if style == 'text': d.text((cx, cy + 2 * SS), num, font=font('display', 72 * SS), fill=INK + (255,), anchor='mm')
+        if style == 'text' and num == '\u2713':   # the display font has no check mark: two strokes, as the trap's x
+            k, wd = 25 * SS, 12 * SS; pts = [(cx - 1.1 * k, cy + 0.05 * k), (cx - 0.3 * k, cy + 0.85 * k), (cx + 1.2 * k, cy - 0.85 * k)]
+            d.line(pts, fill=INK + (255,), width=wd, joint='curve')
+            for px, py in (pts[0], pts[2]): d.ellipse([px - wd / 2, py - wd / 2, px + wd / 2, py + wd / 2], fill=INK + (255,))
+        elif style == 'text': d.text((cx, cy + 2 * SS), num, font=font('display', 72 * SS), fill=INK + (255,), anchor='mm')
         if style == 'x':
             k, wd = 17 * SS, 9 * SS
             for s in (1, -1): d.line([cx - k, cy - s * k, cx + k, cy + s * k], fill=CUE + (255,), width=wd)
@@ -351,10 +365,10 @@ def trail(out, take, tl, shot_k, tr, f, c, balls):
     put(out, keep_out(down(big), balls, c), thin=True)
 
 
-def pocket_ring(out, c, p, f, P, color=CHALK):
-    """P5 ring: radius 30 + 60 E-out(u), opacity 1 - E-out(u), u = (f - P) / 9, f in P..P+8"""
+def pocket_ring(out, c, p, f, P, color=CHALK, inset=0):
+    """P5 ring: radius 30 + 60 E-out(u) - inset, opacity 1 - E-out(u), u = (f - P) / 9, f in P..P+8"""
     if not (P <= f < P + RING_LEN): return
-    u = E_OUT((f - P) / RING_LEN); r = 30 + 60 * u; big = blank(); ring_mask(ImageDraw.Draw(big), to_screen(c, p), r, 12)
+    u = E_OUT((f - P) / RING_LEN); r = 30 + 60 * u - inset; big = blank(); ring_mask(ImageDraw.Draw(big), to_screen(c, p), r, 12)
     put(out, down(big), color, 1 - u, thin=True)
 
 
