@@ -1,0 +1,315 @@
+{
+ "kit": 1,
+ "stem": "howto-2",
+ "template": "tip",
+ "notes": "howto-2 v4: the miss strikes at 1 s under the hook; mistake face on the slam, title on the reset; WITH the line (close card).",
+ "params": {
+  "series": "how",
+  "tag": "LEAGUE TIP",
+  "title": "Kick at the mirror.",
+  "hook": [
+   "Hooked behind",
+   "the 8 in league?"
+  ],
+  "cover_hook": "Mirror kick.",
+  "mistake": {
+   "take": "B",
+   "sync": "strike",
+   "beat": 5,
+   "event": "rail:8#1",
+   "h": "Hits the 8 first."
+  },
+  "reset_beat": 10.0,
+  "fix": {
+   "take": "A",
+   "ball": 5,
+   "beat": 15.0,
+   "face": "Aim at its twin.",
+   "h": "Pocketed.",
+   "sub": "No ball in hand."
+  },
+  "count": "Pro: 361/500 in (rail spot: 0)",
+  "end_beat": 20,
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "m": [
+      1.5786,
+      -0.1714
+     ]
+    },
+    "r": 30,
+    "t0": "b11",
+    "t1": "A.bb:5+2f"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 5
+     },
+     {
+      "m": [
+       1.5786,
+       -0.1714
+      ]
+     }
+    ],
+    "t0": "b11",
+    "t1": "A.strike"
+   },
+   {
+    "type": "spot",
+    "at": {
+     "m": [
+      1.5786,
+      0.0
+     ]
+    },
+    "t0": "f0",
+    "t1": "b2",
+    "shot": "B"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "ball": 8
+    },
+    "r": 44,
+    "color": "red",
+    "t0": "B.bb:8+3f",
+    "t1": "b4",
+    "shot": "B"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 0
+     },
+     {
+      "m": [
+       1.5786,
+       -0.1714
+      ]
+     }
+    ],
+    "t0": "b11.5",
+    "t1": "A.strike",
+    "width": 8
+   }
+  ],
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "Hooked behind the 8 in league?"
+   },
+   {
+    "n": 2,
+    "start": "f119",
+    "text": "Rail spot... right into the 8."
+   },
+   {
+    "n": 3,
+    "start": "b10+2f",
+    "text": "Picture its twin behind the rail."
+   },
+   {
+    "n": 4,
+    "start": "A.pocket:5+13f",
+    "text": "Pocketed. No ball in hand."
+   }
+  ],
+  "music": {
+   "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+   "bpm": 85.013,
+   "in": 5.653,
+   "beat_locked": true,
+   "duck_db": -32.0
+  },
+  "slam_beat": 5.0
+ },
+ "shots": [
+  {
+   "id": "B",
+   "sync": [
+    "strike",
+    "f30"
+   ],
+   "follow": {
+    "at": "b5",
+    "smin": 0.865,
+    "smax": 0.865,
+    "shift": [
+     -46.24,
+     144
+    ],
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     }
+    ]
+   },
+   "ramp": {
+    "from": "rail:8#1+8f",
+    "rate": 1.4
+   },
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "rest",
+    "fade": "hold"
+   }
+  },
+  {
+   "id": "A",
+   "frame": {
+    "smin": 1.4,
+    "smax": 1.4,
+    "pts": [
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     },
+     {
+      "ball": 8
+     },
+     {
+      "m": [
+       1.5786,
+       -0.1714
+      ]
+     }
+    ]
+   },
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "pocket:5",
+    "fade": "hold"
+   },
+   "follow": {
+    "at": "bb:5+2f",
+    "smin": 0.865,
+    "smax": 0.865,
+    "shift": [
+     -46.24,
+     144
+    ],
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 0
+     },
+     {
+      "ball": 5
+     }
+    ]
+   }
+  }
+ ],
+ "hook": {
+  "lines": [
+   "Hooked behind",
+   "the 8 in league?"
+  ],
+  "at": [
+   445,
+   1365
+  ],
+  "open": "wide"
+ },
+ "end": null,
+ "close": {
+  "lines": [
+   "Free on iPhone.",
+   "Link in bio."
+  ],
+  "dur": 1.5,
+  "cy": 1180,
+  "size": 72
+ },
+ "cover": {
+  "shot": "A",
+  "at": "strike-3f",
+  "hook": "Mirror      \nkick.      ",
+  "hook_top": 860,
+  "tag": "Hooked behind the 8?",
+  "badge": "8"
+ },
+ "slab": [
+  {
+   "at": "b5",
+   "in": "slam",
+   "face": {
+    "kind": "trap",
+    "h": "Hits the 8 first.",
+    "sub": "Foul. Ball in hand.",
+    "tag": "Rail spot"
+   }
+  },
+  {
+   "at": "b10",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "h": "Kick at the mirror.",
+    "tag": "LEAGUE TIP",
+    "sub": "Aim at the 5's twin.",
+    "badge": "5"
+   }
+  },
+  {
+   "at": "A.pocket:5",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "h": "Pocketed.",
+    "sub": "No ball in hand.",
+    "reserve_sub": true,
+    "badge": "5"
+   }
+  },
+  {
+   "at": "A.pocket:5+42f",
+   "in": "swap",
+   "face": {
+    "kind": "answer",
+    "h": "Pocketed.",
+    "sub": "Pro bot: 72% in. Rail spot: 0%.",
+    "badge": "5"
+   }
+  }
+ ],
+ "clean": true
+}

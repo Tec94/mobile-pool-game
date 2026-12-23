@@ -1,0 +1,317 @@
+{
+ "kit": 1,
+ "stem": "story-the-song",
+ "template": "story",
+ "lines": [
+  "Would you sink this to stop her song?",
+  "The jukebox here takes no quarters.",
+  "Win a game, pick a song.",
+  "Every Thursday at midnight, a nurse walks in.",
+  "One game. She wins. She plays B7. She leaves.",
+  "Four years. She's lost three times.",
+  "Everybody hates B7.",
+  "Seven slow minutes about a bus station.",
+  "Tonight, you're number four.",
+  "She hooks you on the eight.",
+  "You kick it off the long rail. It drops.",
+  "The bar goes nuts. \"Anything but B7!\"",
+  "Everybody's yelling songs.",
+  "She reaches for her coat.",
+  "The bartender slides you a record sleeve.",
+  "A woman at a microphone. Her.",
+  "\"That's her on B7. Nineteen eighty-three.\"",
+  "\"The owner pulls any record nobody picks.\"",
+  "\"She's the only one who picks it.\"",
+  "You press B7.",
+  "At the door, she stops, and stays to the end.",
+  "Would you tell the bar it's her?"
+ ],
+ "vo": "vo-tight.wav",
+ "words": "words-tight.json",
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/N4-open-ring.mp4",
+   "in": 0.35,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Cold open: the 8 near the top-left, her 15 dead in the straight line; the aim line swings from the blocked 15 to the left rail and back, rebound drawn, never settles, no stroke.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "push",
+   "prompt": "Wide, the Runout: the jukebox lit on the corner spot (rounded top, Amber arch, Cream buttons, no lettering); the hero and the regulars at the table from behind."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "../story-game/G1M-eight-drops.mp4",
+   "in": 2.35,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "A clean 8 into a corner ends a game.",
+   "hud": false,
+   "cap_y": 1400
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.png",
+   "move": "push",
+   "prompt": "Wide at the door: the door open on the rain, the Nurse (maroon scrubs, grey bun) stepping in; the regulars' heads turning to the door."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "stills/s05.png",
+   "move": "push",
+   "prompt": "Mid: the Nurse side-on, down on the shot, chin over the cue."
+  },
+  {
+   "id": "s06",
+   "at": "l4.w5",
+   "src": "stills/s06.png",
+   "move": "push",
+   "prompt": "Insert, the jukebox buttons: a maroon-cuffed finger pressing one button; the lit Amber title strip below."
+  },
+  {
+   "id": "s24",
+   "at": "l4.w7",
+   "src": "stills/s24.png",
+   "move": "push",
+   "prompt": "She leaves: the Nurse walking out of the open door into the rain, the lit jukebox behind her."
+  },
+  {
+   "id": "s07",
+   "at": "l5",
+   "src": "../story-game/G11B1-overcut.mp4",
+   "in": 1.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Someone's miss against her: overcut, off the jaw.",
+   "hud": false,
+   "cap_y": 1400
+  },
+  {
+   "id": "s08",
+   "at": "l6",
+   "src": "stills/s08.png",
+   "move": "push",
+   "prompt": "Wide (s02 framing): heads dropped, one flat hand on top of a skull."
+  },
+  {
+   "id": "s09",
+   "at": "l7",
+   "src": "stills/s09.png",
+   "move": "push",
+   "hud": false,
+   "prompt": "The song's own picture, Amber and Ink: a woman alone on a bench in a bus station at night, her suitcase beside her, a clock, slow notes."
+  },
+  {
+   "id": "s10",
+   "at": "l8",
+   "src": "../story-game/G1B-00-break.mp4",
+   "in": 1.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Your break against her.",
+   "hud": false
+  },
+  {
+   "id": "s11",
+   "at": "l9",
+   "src": "../story-game/N4-safety.mp4",
+   "in": 2.0,
+   "rate": 2.2,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Her safety: the cue ball rolls in behind the 15 and stops: the cold-open leave.",
+   "hud": false
+  },
+  {
+   "id": "s12",
+   "at": "l10",
+   "src": "../story-game/N4-kick-ring.mp4",
+   "in": 1.5,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "The kick: off the left rail, the 8 cut into the top-left corner, drops on \"It drops\".",
+   "hud": false
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "stills/s13.png",
+   "move": "push",
+   "prompt": "Wide (s02 framing): one pair of arms up, every head toward the jukebox."
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "stills/s14.png",
+   "move": "push",
+   "prompt": "Wide: the hero at the jukebox from behind, in its glow; the regulars behind leaning in, one flat hand up."
+  },
+  {
+   "id": "s15",
+   "at": "l13",
+   "src": "stills/s15.png",
+   "move": "push",
+   "prompt": "Mid: her coat on its hook on the wall, the Nurse reaching for it, her hand on its collar."
+  },
+  {
+   "id": "s16",
+   "at": "l14",
+   "src": "stills/s16.png",
+   "move": "push",
+   "prompt": "Insert, bar wood: the bartender's hand (dark sleeve) holding the record sleeve by its edge, pushing it along the bar."
+  },
+  {
+   "id": "s17",
+   "at": "l15",
+   "src": "stills/s17.png",
+   "move": "pull",
+   "prompt": "Insert, bar wood: the sleeve close: Amber, a woman at a microphone stand in a maroon dress, no lettering."
+  },
+  {
+   "id": "s18",
+   "at": "l16",
+   "src": "stills/s18.png",
+   "move": "push",
+   "prompt": "Mid: the record sleeve held up in the hero's hand beside the Nurse herself: the same maroon, the same hair up."
+  },
+  {
+   "id": "s19",
+   "at": "l17",
+   "src": "stills/s19.png",
+   "move": "push",
+   "prompt": "Insert (s06 framing): the button rows, one slot dark where a record was pulled."
+  },
+  {
+   "id": "s20",
+   "at": "l18",
+   "src": "stills/s20.png",
+   "move": "still",
+   "prompt": "Insert (s17 framing), pushed in on the silhouette.",
+   "hud": false
+  },
+  {
+   "id": "s21",
+   "at": "l19",
+   "src": "stills/s21.png",
+   "move": "push",
+   "prompt": "Insert (s06 framing): the hero's grey-sleeved finger on the same button, lit."
+  },
+  {
+   "id": "s22",
+   "at": "l20",
+   "src": "stills/s22.png",
+   "move": "push",
+   "prompt": "The Nurse stopped just inside the open door, her coat over her arm, head turned to the lit jukebox, a hand at her ear, music notes coming to her.",
+   "focus": [
+    0.2,
+    0.45
+   ],
+   "hud": false
+  },
+  {
+   "id": "s23",
+   "at": "l21",
+   "src": "stills/s23.png",
+   "move": "still",
+   "prompt": "Insert (s17 framing): the sleeve alone on the bar. Holds under the question.",
+   "hud": false
+  }
+ ],
+ "open": {
+  "full": true,
+  "cx": 700,
+  "cy": 690,
+  "size": 88,
+  "maxw": 640
+ },
+ "hud": {
+  "label": "HER RECORD",
+  "steps": [
+   [
+    "l5",
+    "205-3"
+   ],
+   [
+    "l10.w8+0.3",
+    "205-4"
+   ]
+  ],
+  "second": {
+   "label": "B7 PLAYS",
+   "color": "red",
+   "steps": [
+    [
+     "l19",
+     205
+    ],
+    [
+     "l19.w2",
+     206
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "song",
+  "B7"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l10-0.1",
+    "l11"
+   ]
+  ]
+ },
+ "question": "Would you tell the bar it's her?",
+ "tail": 1.5,
+ "ig_caption": "Bar table rule: win a game, pick the jukebox song.\nShe almost never loses. And everybody hates B7. #pool #billiards #8ball #barpool\nWould you tell the bar it's her?\nRunout: free on iPhone. Link in bio.",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s17.png",
+  "text": "STOP / HER SONG?",
+  "dim": 1.0
+ },
+ "close": {
+  "text": "Free on iPhone. Link in bio.",
+  "dur": 1.5
+ },
+ "notes": "Batch 3 slot 4, arm A, closing card on (reels/story/b3/scripts.md section 4). 140 words, ~51 s speech + 1.5 s tail + 1.5 s card. Drawn stills: reels/story/art/scenes/the-song.py (16; the jukebox prop and the Nurse are new, in parts_b3.py). Game files in reels/work/story-game/ (captured; 'in' times from the sidecars): N4-open.mp4 (the cold-open leave, aim swinging; it strikes at 8.47 s, so s01 stays before it), N4-safety.mp4 (strike 1.97 s, the cue ball at rest on the leave by 5.2 s; s11 plays 2.0-5.3 s at 2.2x), N4-kick.mp4 (strike 2.47 s, rail 2.9 s, the 8 drops top-left 3.73 s), and the reused G1M-eight-drops.mp4 (first segment: strike 0.3 s, the 8 drops 3.97 s, hard cut 4.37 s), G11B1-overcut.mp4 (strike 1.27 s), G11B2-too-soft.mp4 (strike 1.27 s, contact 2.4 s; its sidecar engine check reads not ok, 0.455 m), G1B-00-break.mp4 (strike 1.37 s). The engine proof moved the stripe and cue-ball spots from the script's cold-open numbers; the drawn stills show no table layout. The caption's last line is the closing-card line, so kit QA 9 (CTA) and 11 (caption ends on the question) flag it by design.",
+ "card_dim": 0.3
+}
