@@ -6,8 +6,8 @@ on:
     paths: [.github/workflows/launch-check.yml]
 jobs:
   launch:
-    runs-on: macos-latest
-    timeout-minutes: 75
+    runs-on: xcode-27
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -19,11 +19,10 @@ jobs:
         with: { ref: "${{ matrix.ref }}" }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - name: Pick the newest Xcode
+      - name: Xcode and simulators
         run: |
-          sw_vers; ls -d /Applications/Xcode*.app
-          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1); [ -z "$x" ] || sudo xcode-select -s "$x"
-          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -E 'iPhone 1[678]|iPad (Air|Pro|mini)' 
+          sudo xcode-select -s /Applications/Xcode_27.1.app  # EAS built 1.5.0 (24) with 27.1
+          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available
       - run: npm ci
       - run: npx expo prebuild -p ios
       - name: Build
@@ -35,14 +34,14 @@ jobs:
       - name: Open on fresh installs
         run: |
           mkdir -p out; app=build/Build/Products/Release-iphonesimulator/Runout.app; id=com.tec94.pool; bad=0
-          rt=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and .platform=="iOS")] | sort_by(.version | split(".") | map(tonumber)) | last.identifier'); echo "runtime $rt"
-          pick() { xcrun simctl list runtimes -j | jq -r --arg r "$rt" --arg n "$1" '[.runtimes[] | select(.identifier==$r) | .supportedDeviceTypes[] | select(.name | test($n))] | last.identifier'; }
-          for want in '^iPhone 17 Pro$' '^iPad Air 11'; do
-            t=$(pick "$want"); n=$(echo "${t##*.}"); u=$(xcrun simctl create "$n" "$t" "$rt"); xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null
-            for i in 1 2 3; do
+          for want in 'iPhone 18 Pro' 'iPhone Duo' 'iPad Air 11-inch (M4)'; do
+            u=$(xcrun simctl list devices available -j | jq -r --arg n "$want" '[.devices[][] | select(.name==$n)] | last.udid // empty'); n=${want//[ ()]/-}
+            [ -n "$u" ] || { echo "NONE $want"; bad=1; continue; }
+            xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 60
+            for i in 1 2 3 4; do
               xcrun simctl uninstall "$u" $id 2>/dev/null || true; xcrun simctl install "$u" "$app"
               pid=$(xcrun simctl launch --stdout="$PWD/out/$n-$i.out" --stderr="$PWD/out/$n-$i.err" "$u" $id | awk '{print $2}')
-              sleep 25; xcrun simctl io "$u" screenshot "out/$n-$i.png" > /dev/null 2>&1 || true
+              sleep 30; xcrun simctl io "$u" screenshot "out/$n-$i.png" > /dev/null 2>&1 || true
               if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then echo "OK   $n fresh install $i"; else echo "DIED $n fresh install $i"; bad=1; fi
               xcrun simctl terminate "$u" $id 2>/dev/null || true
             done
