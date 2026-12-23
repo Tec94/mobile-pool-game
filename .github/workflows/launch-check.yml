@@ -1,0 +1,55 @@
+# Diagnostic: builds a commit as Release for the simulator and opens it on fresh installs (Apple's 1.5.0 launch crash).
+name: Launch check
+on:
+  push:
+    branches: [claude/project-thread-586fhi]
+    paths: [.github/workflows/launch-check.yml]
+jobs:
+  launch:
+    runs-on: macos-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 1.5.0, ref: 9bfdb03ea264eb180334b3cb600a3c03e955595b }
+          - { version: 1.4.1, ref: 0e01e5db5df72314074269448f615aec1f3daca5 }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Pick the newest Xcode
+        run: |
+          sw_vers; ls -d /Applications/Xcode*.app
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1); [ -z "$x" ] || sudo xcode-select -s "$x"
+          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devicetypes | grep -E 'iPhone 1[678]|iPad (Air|Pro|mini)' 
+      - run: npm ci
+      - run: npx expo prebuild -p ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Runout.xcworkspace -scheme Runout -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -60
+      - name: Open on fresh installs
+        run: |
+          mkdir -p out; app=build/Build/Products/Release-iphonesimulator/Runout.app; id=com.tec94.pool; bad=0
+          rt=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and .platform=="iOS")] | sort_by(.version | split(".") | map(tonumber)) | last.identifier'); echo "runtime $rt"
+          pick() { xcrun simctl list runtimes -j | jq -r --arg r "$rt" --arg n "$1" '[.runtimes[] | select(.identifier==$r) | .supportedDeviceTypes[] | select(.name | test($n))] | last.identifier'; }
+          for want in '^iPhone 17 Pro$' '^iPad Air 11'; do
+            t=$(pick "$want"); n=$(echo "${t##*.}"); u=$(xcrun simctl create "$n" "$t" "$rt"); xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null
+            for i in 1 2 3; do
+              xcrun simctl uninstall "$u" $id 2>/dev/null || true; xcrun simctl install "$u" "$app"
+              pid=$(xcrun simctl launch --stdout="$PWD/out/$n-$i.out" --stderr="$PWD/out/$n-$i.err" "$u" $id | awk '{print $2}')
+              sleep 25; xcrun simctl io "$u" screenshot "out/$n-$i.png" > /dev/null 2>&1 || true
+              if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then echo "OK   $n fresh install $i"; else echo "DIED $n fresh install $i"; bad=1; fi
+              xcrun simctl terminate "$u" $id 2>/dev/null || true
+            done
+            xcrun simctl spawn "$u" log show --last 5m --style compact --predicate 'process == "Runout" AND messageType >= 16' > "out/$n.log" 2>/dev/null || true
+            xcrun simctl shutdown "$u"
+          done
+          sleep 10; cp ~/Library/Logs/DiagnosticReports/Runout* out/ 2>/dev/null || true; ls -la out; exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "launch-${{ matrix.version }}", path: out, retention-days: 14 }
