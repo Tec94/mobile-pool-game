@@ -29,6 +29,7 @@ import { RIVAL, type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
 import { newsAtBoot } from './src/ui/NewsCard';
+import { Oops } from './src/ui/Oops';
 import type { Tab } from './src/ui/TabNav';
 import { checkoutLink, gated } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
@@ -62,7 +63,7 @@ export default function App() {
   const ready = useFontsReady();
   useLayoutEffect(() => { if (ready) funnel('load'); }, [ready]); // a layout effect: before the first match's (a passive one)
   if (!ready) return null;
-  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Root key={pulls} full={full} /></SafeAreaProvider>;
+  return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Oops><Root key={pulls} full={full} /></Oops></SafeAreaProvider>;
 }
 
 const LOCKS = [ScreenOrientation.OrientationLock.DEFAULT, ScreenOrientation.OrientationLock.PORTRAIT_UP, ScreenOrientation.OrientationLock.LANDSCAPE];
