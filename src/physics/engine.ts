@@ -368,21 +368,3 @@ export function simulate(B:Ball[],shot:Shot,stick?:Cue,maxSteps=12000){
     for(const e of ev){if(e.t==='pocket')potted.push(e.a);else if(e.t==='off')off.push(e.a);else if(e.t==='bb'&&e.a===0&&first<0)first=e.b!;}}
   return {balls:S,potted,off,scratch:potted.includes(0)||off.includes(0),first,settled:!mv,steps:n};
 }
-
-// Jump rulings, the same for 8-ball and 9-ball (WPA rules, from memory). A jump made by striking down on the cue ball
-// is a legal stroke; the illegal one is the scoop (digging under the ball), which this engine cannot produce: a level
-// cue never lifts the ball. The cue ball must still hit a legal ball first. What a jump can add is a ball leaving the
-// table. off = ball numbers that left the table on the shot, game = 8 or 9. onBreak: the 8 leaving the table on the
-// break is a foul but not a loss; it is spotted, and the incoming player may only take the cue ball above the head
-// string (headString). Checked against WPA 3.3(g), 3.7 and 3.8, June 2025.
-// 9-ball checked against WPA 2.6 (June 2025): only the 9 is ever spotted.
-export function jumpRuling(off:number[],game:Game,onBreak=false){
-  const r={foul:off.length>0,ballInHand:off.length>0,headString:false,lossOfRack:false,respot:[] as number[],removed:[] as number[]};
-  for(const id of off){
-    if(id===0)continue;                              // cue ball: plain foul, ball in hand
-    if(game===8&&onBreak)r.headString=true;          // WPA 3.3(g): object ball off the table on the 8-ball break
-    if(id===game){if(game===8&&!onBreak)r.lossOfRack=true;else r.respot.push(id);} // 8 off the table loses the rack; the 9 is spotted
-    else r.removed.push(id);                         // any other object ball stays off the table
-  }
-  return r;
-}
