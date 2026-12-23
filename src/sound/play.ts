@@ -49,9 +49,14 @@ export function set({ table = levels.table, taps = levels.taps, mute = muted }: 
   if (buses) { buses.table.gain.value = mute ? 0 : (table / 10) ** 2; buses.taps.gain.value = mute ? 0 : (taps / 10) ** 2; }
 }
 
+// A paused engine is asked to start once per burst, not once a sound. By time, not until it answers: an ask can stay
+// unanswered for good (a browser before the first touch), and the next sound must ask again.
+const ASK_MS = 500;
+let asked = -Infinity;
+
 function play(name: Name, take: number, gain: number, delay = 0) {
   if (muted || !start() || ctx.state === 'closed') return;
-  if (ctx.state === 'suspended') ctx.resume?.().catch(() => {});
+  if (ctx.state === 'suspended' && Date.now() - asked > ASK_MS) { asked = Date.now(); ctx.resume?.().catch(() => {}); }
   const b = bufs[name]?.[take]; if (!b) return;
   try {
     const src = ctx.createBufferSource(), g = ctx.createGain();
