@@ -12,6 +12,7 @@ on:
         type: choice
         options: [Release, Debug]
         default: Release
+concurrency: { group: 'ios-${{ github.event_name }}-${{ github.ref }}', cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
 jobs:
   ipa:
     if: github.event_name == 'workflow_dispatch'
@@ -60,6 +61,9 @@ jobs:
           import { tap } from './src/sound/play';
           for (const t of [50, 400, 420, 440, 900, 1500, 1520, 2500, 2510, 4000]) setTimeout(tap, t);
           JS
+          # the error screen would hide a throw from the check below: here it closes the app
+          sed -i '' 's/getDerivedStateFromError() { return { broke: true }; }/getDerivedStateFromError(e: unknown): never { throw e; }/' src/ui/Oops.tsx
+          grep -q 'never { throw e; }' src/ui/Oops.tsx
       - run: npx expo prebuild -p ios
       - name: Build
         run: |
@@ -73,7 +77,7 @@ jobs:
           mkdir -p out; app=build/Build/Products/Release-iphonesimulator/Runout.app; id=com.tec94.pool; bad=0
           for kind in iPhone iPad; do
             # the last one of that kind: the newest iOS
-            u=$(xcrun simctl list devices available -j | jq -r --arg k "$kind" '[.devices | to_entries | sort_by(.key)[] | .value[] | select(.name | startswith($k))] | last.udid // empty')
+            u=$(xcrun simctl list devices available -j | jq -r --arg k "$kind" '[.devices | to_entries | sort_by(.key | split("-") | map(tonumber? // 0))[] | .value[] | select(.name | startswith($k))] | last.udid // empty')
             [ -n "$u" ] || { echo "::error::no $kind simulator"; bad=1; continue; }
             xcrun simctl list devices | grep "$u"; xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 20
             for i in 1 2 3 4 5; do
