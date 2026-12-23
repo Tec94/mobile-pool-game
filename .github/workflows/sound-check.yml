@@ -1,0 +1,53 @@
+# Diagnostic: 1.5.0 as Release, with menu tap sounds right after each cold launch (Apple's 1.5.0 launch crash).
+name: Sound check
+on:
+  push:
+    branches: [claude/project-thread-586fhi]
+    paths: [.github/workflows/sound-check.yml]
+jobs:
+  sound:
+    name: sound ${{ matrix.audio }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, xcode-27]
+        audio: [1.0.2, 1.0.3]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: 9bfdb03ea264eb180334b3cb600a3c03e955595b }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm install --no-save react-native-audio-api@${{ matrix.audio }} && node -p "require('react-native-audio-api/package.json').version"
+      - name: Tap sounds after launch
+        run: |
+          cat >> index.ts <<'JS'
+          import { tap } from './src/sound/play';
+          for (const t of [50, 400, 420, 440, 900, 1500, 1520, 2500, 2510, 4000]) setTimeout(tap, t);
+          JS
+      - run: npx expo prebuild -p ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/Runout.xcworkspace -scheme Runout -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -20
+      - name: Cold launches
+        run: |
+          mkdir -p out; app=build/Build/Products/Release-iphonesimulator/Runout.app; id=com.tec94.pool; bad=0
+          u=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key) | .[].value[] | select(.name | test("^iPhone 1[78] Pro$"))] | last.udid')
+          xcrun simctl list devices | grep -B0 "$u"; xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 20
+          xcrun simctl install "$u" "$app"
+          for i in $(seq 1 10); do
+            pid=$(xcrun simctl launch --stderr="$PWD/out/$i.err" "$u" $id | awk '{print $2}'); sleep 8
+            if ! kill -0 "$pid" 2>/dev/null; then echo "DIED launch $i"; bad=$((bad+1)); continue; fi
+            xcrun simctl launch "$u" com.apple.Preferences > /dev/null; sleep 2; xcrun simctl launch "$u" $id > /dev/null; sleep 3
+            if kill -0 "$pid" 2>/dev/null; then echo "OK   launch $i"; else echo "DIED after background $i"; bad=$((bad+1)); fi
+            xcrun simctl terminate "$u" $id 2>/dev/null || true
+          done
+          echo "RESULT $bad of 10 died"; sleep 8; cp ~/Library/Logs/DiagnosticReports/Runout* out/ 2>/dev/null || true; ls -la out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "sound-${{ matrix.audio }}-${{ matrix.os }}", path: out, retention-days: 14 }
