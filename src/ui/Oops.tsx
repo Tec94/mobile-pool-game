@@ -4,10 +4,12 @@
 import { Component, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { C, CREAM, FONT } from '../theme';
+import { crashed } from '../crash';
 
 export class Oops extends Component<{ children: ReactNode }, { broke: boolean }> {
   state = { broke: false };
   static getDerivedStateFromError() { return { broke: true }; }
+  componentDidCatch(e: unknown) { crashed(e); }
   render() {
     if (!this.state.broke) return this.props.children;
     return (
