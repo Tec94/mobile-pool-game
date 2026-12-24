@@ -100,6 +100,7 @@ def game_sounds(tl):
     has them, else picked from the sidecar speeds with the app's rules (pockets at strength 0.8)"""
     out = []
     for k, s in enumerate(tl.shots):
+        if s.d.get('mute'): continue                        # a replay under the voice
         tk = s.take; snd = [e for e in tk.events if e['t'] == 'snd']; engine = [e for e in tk.events if e['t'] in ('strike', 'bb', 'rail', 'pocket')]
         if snd:
             items = []

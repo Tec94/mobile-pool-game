@@ -224,7 +224,7 @@ def c6(c):
     if not c.tl.bpm: return 'SKIP', 'no beat grid'
     bad, rows = [], []
     for f, k, e in c.tl.pots():
-        if f >= c.r.END: continue
+        if f >= c.r.END or c.tl.shots[k].d.get('mute'): continue
         d, n = on_beat(f, c.tl.bpm); rows.append(f'ball {e["a"]} f{f:.1f} b{n:g} ({d:+.1f})')
         if d > 1: bad.append(f'ball {e["a"]} pot f{f:.1f} is {d:.1f} f off b{n:g}')
         if not c.static and c.music:
@@ -662,10 +662,11 @@ def c22(c):
         s = tl.shots[k]; st = tl.frame('strike', k); tk = s.take
         bb = [x for x in tk.events if x['t'] == 'bb' and int(e['a']) in (x.get('a'), x.get('b')) and s.reel(x['f']) >= s.start][:1]   # only a contact the shot shows
         fo = tl.frame(follows(s.d)[0].get('at', 'strike+3f'), k) + CAM_SETTLE if follows(s.d) else None
+        hit = next((s.reel(x['f']) for x in tk.events if x['t'] == 'bb' and 0 in (x.get('a'), x.get('b'))), st)
         for f in range(max(s.start, math.floor(st - 12)), min(s.cut, math.ceil(P + 9) + 1, dive)):
             if any(a <= f < b for a, b in moving): continue
             cc = cam.base(f); q = tk.ball_at(str(e['a']), s.tf(f))
-            if fo is not None and f < fo: pts = [('cue ball', tk.ball_at('0', s.tf(f)))] if st >= s.start else []    # P4: the aim framing, the follow brings the rest
+            if fo is not None and f < fo: pts = [('cue ball', tk.ball_at('0', s.tf(f)))] if s.start <= st and f <= hit else []    # P4: the aim framing up to the hit, the follow brings the rest
             else:
                 pts = [('pocket', tk.hole(e['pocket']))] + ([('contact', tk.m2w(bb[0]['x'], bb[0]['y']))] if bb else [])
                 if f < P and q: pts.append((f'ball {e["a"]}', q))
