@@ -4,7 +4,7 @@
 // Nothing moves on a tap: every part has a set size from the window (useFrame), a line that changes keeps the room of its
 // longest text, and a part that does not apply keeps its place.
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
 import { locked, topTier } from '../../account/unlock';
 import { MASTERS, TIERS } from '../../ai/shot-ai';
@@ -14,7 +14,7 @@ import { CUT, rankCut } from '../../progress/rank';
 import { between, MOODS, shown, tenth } from '../../progress/rival';
 import { NAME_MAX, RACES, RIVAL, type Settings } from '../../settings/settings';
 import { C, CREAM, DARK, FONT, SEAL } from '../../theme';
-import { Card, Rack, Sheet } from '../Cards';
+import { Card, Rack, RuleRows, RulesKey, Sheet, TERM } from '../Cards';
 import { Glyph } from '../Glyph';
 import { Mark } from '../loot/icons';
 import type { DailyProps, Props, UnlockProps } from '../Menus';
@@ -25,26 +25,9 @@ import { BallArt, feel, Key, Keys, num, Slab, Txt } from '../slab';
 import { KEY, setupSizes } from '../stage';
 
 const GAMES: [string, 8 | 9][] = [['8-ball', 8], ['9-ball', 9]];
-export const LABEL = 82; // a row label's width beside its keys: "BANK SHOTS" (76.3 pt) on one line
-const NARROW = 430; // up to NARROW pt wide a row's label goes above its keys
 const RACE_KEYS = RACES.map((r): [string, typeof r] => [String(r), r]);
 const TOP = MASTERS - 1, LADDER = TIERS.slice(0, TOP), OPPS = [RIVAL, ...TIERS.map((_, i) => i)]; // TOP = the Masters' index in TIERS, off the ladder
 const GAP = 8; // between two cards
-
-// A row: its label, centred on the key face, then its keys. Up to 430 pt wide the label goes above.
-// The keys' box has a set width and stretches its child: on a phone, Yoga sizes a wrapping row that shrinks to its
-// keys a fraction too narrow, so the last key wraps, and gives the row one line's height, so rows overlap.
-// inline = keep the label beside the keys on a narrow window too (a short phone, where the rows must give up height);
-// wide = the screen's panel is the wide one.
-export function Line({ label, inline, wide, children }: { label: string; inline?: boolean; wide?: boolean; children: ReactNode }) {
-  const { width, side, land } = useFrame(), narrow = width <= NARROW && !inline, panel = usePanel(wide);
-  return (
-    <View style={[styles.line, narrow && { flexDirection: 'column', alignItems: 'stretch', gap: 4 }]}>
-      <Txt style={[styles.label, !narrow && { marginBottom: 3 }]}>{label}</Txt>
-      <View style={!narrow && { width: width - 2 * side - LABEL - (land ? panel + 16 : 0) }}>{children}</View>
-    </View>
-  );
-}
 
 // An opponent's ball: the Rival a plain cue ball, a tier its strength, the Master the 8.
 const Foe = ({ t, size }: { t: number; size: number }) => t === RIVAL ? <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.white, boxShadow: '1px 2px 0 #0006' }} /> : <BallArt n={t === TOP ? 8 : t + 1} size={size} />;
@@ -76,7 +59,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
   const all = OPPS.length * (cardW + GAP) - GAP, over = all > left, scroll = useRef<ScrollViewInstance>(null);
-  const at = (t: number) => (over ? Math.max(0, Math.min(all - left + 26, OPPS.indexOf(t) * (cardW + GAP) - (left - 26 - cardW) / 2)) : 0);
+  const end = all - left + 26, at = (t: number) => { const x = OPPS.indexOf(t) * (cardW + GAP) - (left - 26 - cardW) / 2; return !over || x < GAP ? 0 : x > end - GAP ? end : x; }; // a last few points either way go to the end, or they would cut the end card's outline
   const first = useMemo(() => ({ x: at(set.tier), y: 0 }), [land]);
   useLayoutEffect(() => { scroll.current?.scrollTo({ ...first, animated: false }); }, [first]);
   const fromSheet = (t: number) => { setOpen(null); wall({ tier: t }, () => { change({ tier: t }); scroll.current?.scrollTo({ x: at(t), animated: false }); }); };
@@ -114,11 +97,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const close = land && left < 265 * fs && { gap: 4, paddingHorizontal: 6 }; // a 568 pt wide phone with 1.3 text: "Rules ›" fits beside the Chalk key
   const rulesKey = (
     <View testID="setup-rules" style={land && { flex: 1 }}>
-      <Slab paint={DARK} lip={3} radius={3} onPress={() => setOpen('rules')} disabled={game === 9} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={`Rules: ${game === 9 ? 'None in 9-ball' : rules}`} face={[styles.wideKey, close, { height: row }]}>
-        <Txt style={styles.cap}>Rules</Txt>
-        <Txt numberOfLines={2} style={[styles.value, { flex: 1 }]}>{!bare && (game === 9 ? 'None in 9-ball' : rules)}</Txt>
-        <Txt style={styles.dim}>›</Txt>
-      </Slab>
+      <RulesKey game={game} rules={rules} height={row} show={bare ? 'name' : undefined} face={close} onPress={() => setOpen('rules')} />
     </View>
   );
   const chalkKey = chalk && (
@@ -144,8 +123,8 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           </View>
           {land ? <View style={[styles.line, { gap: 8 }]}>{rulesKey}{chalkKey}</View> : <>{rulesKey}{chalkKey}</>}
           <View testID="setup-hand" style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}>
-            {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} starts={!over ? undefined : all - left + 26 - first.x > 6 ? 'more' : 'end'} style={{ flex: 1, maxHeight: 190 }}>
-              <View style={styles.hand} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
+            {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} starts={!over ? undefined : end - first.x > 6 ? 'more' : 'end'} style={{ flex: 1, maxHeight: 198, margin: -4 }}>{/* 4 pt more on every side: a picked card's outline, which the scroll view would cut */}
+              <View style={[styles.hand, { padding: 4 }]} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
                 {OPPS.map(t => {
                   const seal = t === TOP, sub = C.chalk + (seal ? 'E6' : 'B3');
                   return <Card key={t} id={`setup-card-${nameOf(t).toLowerCase()}`} name={said(t)} on={set.tier === t} paint={seal ? SEAL : DARK} width={cardW} onPress={() => wall({ tier: t }, () => change({ tier: t }))}>
@@ -178,8 +157,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
         {land ? panel : play}
       </View>
       {open === 'rules' && <Sheet title="Rules" w={left} close={() => setOpen(null)}>
-        <Line label="Call shots" wide={!quick}><Keys label="Call shots" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
-        <Line label="Bank shots" wide={!quick}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
+        <RuleRows value={set} pick={change} wide={!quick} />
       </Sheet>}
       {open === 'opp' && <Sheet title="Opponent" w={left} close={() => setOpen(null)}>
         <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
@@ -196,15 +174,11 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   );
 }
 
-const cap = { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, textTransform: 'uppercase', color: C.chalk, opacity: 0.6 } as const;
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
-  cap,
-  label: { ...cap, width: LABEL },
+  ...TERM,
   keys: { flexDirection: 'row', alignItems: 'center', columnGap: 4 },
   race: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  wideKey: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
-  value: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 14.5, color: C.chalk, fontVariant: ['tabular-nums'] },
   tip: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 13, color: C.chalk + 'B3' },
   track: { width: 34, height: 20, borderRadius: 10, borderWidth: 2, borderColor: C.chalk + '73' },
   knob: { position: 'absolute', left: 1, top: 1, width: 14, height: 14, borderRadius: 7, backgroundColor: C.chalk },
@@ -220,7 +194,6 @@ const styles = StyleSheet.create({
   panel: { paddingHorizontal: 12, paddingVertical: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
-  dim: { fontFamily: FONT.semi, fontSize: 12, lineHeight: 15, color: C.chalk + 'B3', fontVariant: ['tabular-nums'] },
   table: { alignItems: 'center', justifyContent: 'center' },
   pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pay2: { justifyContent: 'center' },

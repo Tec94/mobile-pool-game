@@ -35,7 +35,7 @@ if (scen) { // a custom Scenarios table (build-web.sh: Root plays globalThis.__R
   await p.evaluate((r) => { globalThis.__REEL = r; }, { id: 'reel', pack: 0, type: 'direct', tol: spec.tol ?? 0.02, title: spec.title ?? 'Reel', say: spec.say ?? `Pot the ${tg.ball}.`, how: '', cue: c,
     balls: Object.entries(spec.balls).filter(([id]) => +id).map(([id, q]) => [+id, q[0], q[1]]), goal: spec.goal ?? { pot: tg.ball, ...(tg.pocket !== undefined && { pocket: tg.pocket }) }, ref: { ang: 0, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } });
   await p.getByText('Scenarios', { exact: true }).first().click(); await p.waitForTimeout(1500);
-  await p.getByText('☆☆☆').first().click(); await p.waitForTimeout(2500);
+  await p.getByRole('button', { name: /, next$/ }).first().click(); await p.waitForTimeout(2500);
 } else { await p.getByText(spec.mode === 'pass' ? 'Pass and play' : 'Play', { exact: true }).first().click(); await p.waitForTimeout(2500); }
 // mode 'career': Play opens the Career's next stage (set it with spec.files['stash.json'].career). A set-shot stage (Gates, a drill)
 // lays set shot k after k shots, so spec.lead = the k shots before it ([{aim, power}], played unfilmed in real time); spec.balls

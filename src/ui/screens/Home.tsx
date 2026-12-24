@@ -22,7 +22,7 @@ import { dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot } from '../MiniTable';
 import { NewsCard, newsDue, newsShut } from '../NewsCard';
-import { Scroll, Shell, useFrame } from '../shell';
+import { Scroll, Shell, useFrame, useToast } from '../shell';
 import { Cover } from '../TabNav';
 import { room } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
@@ -34,8 +34,7 @@ type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProp
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
-  const { land, side, pad, width, height, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
-  useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
+  const { land, side, pad, width, height, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
   const cover = useContext(Cover);
   useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); }, []);
@@ -73,8 +72,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id));
   const learn = (
     <Slab paint={MODE.learn} onPress={() => go('learn')} accessibilityLabel={`Learn, ${done.length} of ${LESSONS.length} passed${nextLesson >= 0 ? `, next ${LESSONS[nextLesson].title}` : ''}`} style={land ? { height: learnH } : { flex: 1 }} face={[styles.learn, !land && styles.learnTall]}>
-      <Txt numberOfLines={1} style={styles.learnTitle}>Learn</Txt>
-      <SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} />
+      <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.learnTitle}>Learn</Txt>
+      <View style={styles.learnCount}><Txt numberOfLines={1} style={styles.countText}>{`${done.length} / ${LESSONS.length}`}</Txt><SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} /></View>
     </Slab>
   );
   // The tournament: a run in play by its round, else the trophy of the strongest cup open.
@@ -148,8 +147,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   return (
     <Shell settings={() => go('settings')} shop={() => go('shop')}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, flat ? 8 : 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
-      {/* over the XP bar for 3 s, where nothing takes a tap, so the screen still fits without scrolling */}
-      {linked && <View pointerEvents="none" style={[styles.toast, { top: pad.top + (land ? 8 : 40) }]}><Txt accessibilityRole="alert" style={styles.toastText}>Linked. Progress loaded.</Txt></View>}
+      {toast}
     </Shell>
   );
 }
@@ -175,7 +173,8 @@ const styles = StyleSheet.create({
   passFace: { backgroundColor: CREAM[0], borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6 },
   learn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   learnTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
-  learnTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
+  learnCount: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  learnTitle: { flexShrink: 1, fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
   frame: { padding: FRAME_PAD, borderRadius: 6, borderWidth: 1.5, borderColor: '#EEF2EA40' },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, margin: -FRAME_PAD, marginBottom: -3, padding: FRAME_PAD, paddingLeft: FRAME_PAD + 3, paddingBottom: 3 }, // over the frame's padding, so its touch is taller than its key
   groupTitle: { flex: 1, fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk },
@@ -191,8 +190,6 @@ const styles = StyleSheet.create({
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   countText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
   lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  toast: { position: 'absolute', alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 4, backgroundColor: CREAM[0], borderBottomWidth: 3, borderBottomColor: CREAM[1] },
-  toastText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.ink },
   lostText: { flex: 1, fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk },
   fresh: { paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   freshText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.85 },

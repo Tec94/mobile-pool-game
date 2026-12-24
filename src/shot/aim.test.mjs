@@ -1,6 +1,7 @@
 // Run: npm test   (checks the shot controls: what a touch does to the aim and the power, and what the guide shows)
 import assert from 'node:assert';
 import { CUE, P, predict, step, strike } from '../physics/engine.ts';
+import { forAll } from '../forall.mjs';
 import { DIAL, shotLayout } from '../render/cue.ts';
 import { RAIL } from '../render/table.ts';
 import { aimGuide, dialTurn, guideLen, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim } from './aim.ts';
@@ -179,4 +180,22 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   near(g.roll, S[1].x - 0.9, 0.01 * g.roll, 'the ring of the first ball is how far the engine rolls it');
   assert.deepStrictEqual([pointAt([[0, 0], [1, 0], [1, 1]], 1.5), pointAt([[0, 0], [1, 0]], 1.5)], [[1, 0.5], null], 'the mark is on the path, or nowhere past its end');
   ok('the roll of a ball on bare cloth');
+}
+{ // Any guide (bounded: seeds): it names the ball the engine hits, and its stub leaves square to that ball. In half the cases
+  // the ball stands less than 2 mm off the line of a kick, so the cue ball goes by it and may come back to it (9f2ff18).
+  let kicks = 0, stubs = 0;
+  forAll(1500, d => {
+    const c = [d.real(0.05, 0.8), d.real(0.05, 0.8)], s = { ang: d.real(-3.1, 3.1), speed: d.real(0.8, 5), a: d.real(-0.4, 0.4), b: d.real(-0.4, 0.4) };
+    const line = aimGuide([mk(...c)], s, 10, 20000, undefined, false, 1, 'vernier').path, rail = p => Math.min(p[0], P.L - p[0], p[1], P.W - p[1]) < P.R + 2e-3;
+    const i = d.bool() ? line.findIndex((p, j) => j && rail(p)) + d.int(3, 60) : d.int(20, line.length - 2), [p, q] = [line[i], line[i + 1]]; if (!q) return;
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, off = (d.bool() ? 1 : -1) * (2 * P.R + d.of([d.real(0, 2e-3), d.real(-2 * P.R, 0)])), O = mk(p[0] - (q[1] - p[1]) / l * off, p[1] + (q[0] - p[0]) / l * off);
+    if (O.x < P.R || O.y < P.R || O.x > P.L - P.R || O.y > P.W - P.R || Math.hypot(O.x - c[0], O.y - c[1]) < 0.06) return;
+    const B = [mk(...c), O], g = aimGuide(B, s, 10), S = B.map(b => ({ ...b })); strike(S[0], s); let hit = false; for (let t = 0; t < 40000 && !hit && step(S); t++) hit = !!(S[1].vx || S[1].vy);
+    if (g.first === 1) assert(hit, 'the guide names a ball that the engine does not hit');
+    if (!g.stub.length) return; stubs++; const at = g.path[g.base - 1]; if (Math.hypot(at[0] - g.ghost[0], at[1] - g.ghost[1]) > 1e-6) kicks++;
+    const [a, b] = g.stub, n = Math.hypot(b[0] - a[0], b[1] - a[1]), r = Math.hypot(O.x - a[0], O.y - a[1]), dot = ((b[0] - a[0]) * (O.x - a[0]) + (b[1] - a[1]) * (O.y - a[1])) / n / r;
+    assert(Math.abs(dot) < 0.12 && n <= 4 * P.R + 1e-9, `the stub is ${dot.toFixed(3)} off square to the ball`);
+  });
+  assert(process.env.SEED || kicks > 20 && stubs > 200, `too few cases: ${kicks} kicks of ${stubs} stubs`);
+  ok('any guide: the ball it names is the ball the engine hits, and the stub leaves square to it');
 }
