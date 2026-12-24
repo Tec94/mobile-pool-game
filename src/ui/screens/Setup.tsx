@@ -58,7 +58,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const { left, foot, above, gap, row, together, bare, close, tip, text, you, foe, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
-  const all = OPPS.length * (cardW + GAP) - GAP, over = all > left, scroll = useRef<ScrollViewInstance>(null);
+  const all = OPPS.length * (cardW + GAP) - GAP, over = all > left + 1, scroll = useRef<ScrollViewInstance>(null);
   const end = all - left + 26, at = (t: number) => { const x = OPPS.indexOf(t) * (cardW + GAP) - (left - 26 - cardW) / 2; return !over || x < GAP ? 0 : x > end - GAP ? end : x; }; // a last few points either way go to the end, or they would cut the end card's outline
   const first = useMemo(() => ({ x: at(set.tier), y: 0 }), [land]);
   useLayoutEffect(() => { scroll.current?.scrollTo({ ...first, animated: false }); }, [first]);
