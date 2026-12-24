@@ -302,7 +302,7 @@ function roll(p: Pt, d: Pt, L: number, balls: Obj[], ignore: number[]) {
   return { x, y, path, travelled, scratch: false };
 }
 // Where the cue ball can be left after contact at G: one option per spin and power.
-function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers = POWERS): Leave[] {
+function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers: number[]): Leave[] {
   const c = dot(v, u), t = { x: v.x - c * u.x, y: v.y - c * u.y }, out: Leave[] = [];
   for (const spin of SPINS) for (const power of powers) {
     const d = { x: t.x + spin * 0.5 * c * v.x, y: t.y + spin * 0.5 * c * v.y }, m = len(d);
@@ -505,7 +505,7 @@ export function safety(cue: Pt, balls: Obj[], group: number[], oppGroup: number[
       const G = { x: B.x - 2 * R * u.x, y: B.y - 2 * R * u.y };
       if (!clear(cue, G, balls, [B.id])) continue;
       const v = norm(sub(G, cue)), c = dot(v, u);
-      for (const lv of leaves(G, v, u, balls, [B.id])) {
+      for (const lv of leaves(G, v, u, balls, [B.id], POWERS)) {
         const obj = roll(B, u, lv.power * c, balls, [B.id]);
         if (lv.scratch || obj.scratch || dist(lv, obj) < 2 * R) continue;
         if (lv.path.length < 3 && obj.path.length < 3) continue; // legal hit: a ball must reach a cushion after contact
@@ -577,7 +577,7 @@ export function decide(cue: Pt, balls: Obj[], group: number[], oppGroup: number[
   while ((r -= w[i]) > 0) i++;
   const pick = ranked[i];
   if (!pick.leave) { // unplanned: the cue ball goes wherever the hit sends it
-    const all = leaves(pick.G, pick.v, pick.u, balls, [pick.first, pick.ball]), ok = all.filter((l) => !l.scratch);
+    const all = leaves(pick.G, pick.v, pick.u, balls, [pick.first, pick.ball], POWERS), ok = all.filter((l) => !l.scratch);
     const pool = tier.ctrl && ok.length ? ok : all;
     pick.leave = pool[Math.floor(rnd() * pool.length)];
   }

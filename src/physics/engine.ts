@@ -1,4 +1,5 @@
-'worklet'; // every function here also runs on the AI's worklet runtime (src/ai/think.ts): define a function before its callers
+'worklet'; // every function here also runs on the AI's worklet runtime (src/ai/think.ts): define a function before its callers,
+// and give no parameter a default that names anything of this file (cue=CUE): on that runtime such a name exists only inside the body
 // Pool physics engine. This file is the source. The lab page (physics/pool-physics-lab.html in the project files, the
 // <script id="engine"> block) is a copy with the types stripped: change this file first, then copy it there. Pure TS: no React, no DOM.
 // Exact maths. Math.sin/cos/tan/atan2/asin/acos/exp/pow/hypot and ** may round differently on each JS engine (and on
@@ -67,7 +68,8 @@ export const hyp=(x:number,y:number,z=0)=>Math.sqrt(x*x+y*y+z*z);
 // A cushion segment is [x0,y0,x1,y1, unit normal x,y, 1/length^2]; a hole is [x,y,radius].
 export const SEGS:number[][]=[],HOLES:number[][]=[];
 export const POCKET={cc:0.082,sc:0.065,deep:0.05,ca:38*Math.PI/180,sa:14*Math.PI/180,r:0.06,cornerOut:0.03,sideOut:0.065};
-export function setTable(L=P.L,W=P.W){
+export function setTable(l?:number,w?:number){
+ const L=l??P.L,W=w??P.W;
  const {cc,sc,deep,ca,sa,r,cornerOut,sideOut}=POCKET,cj=deep/tan(ca),sj=deep*tan(sa);
  P.L=L;P.W=W;SEGS.length=HOLES.length=0;
  for(const [fx,fy] of [[0,0],[1,0],[0,1],[1,1]]){
@@ -93,7 +95,8 @@ const RACKS:Record<Game,number[][]>={8:[[1],[9,2],[10,8,3],[11,7,14,4],[5,13,15,
 // a 1 ms step the cue ball reaches the rack, and 14 mm is one step of cue-ball travel at the fastest break. Before the
 // seed the default 9-ball break at Power 6 potted the 9 every rack. No seed = the fixed rack (lessons, scenarios, benches).
 export const SLIDE=0.014;
-export function rack(game:Game,g=2*P.R+3e-4,play=(g-2*P.R)/3,seed?:number){
+export function rack(game:Game,gap?:number,loose?:number,seed?:number){
+  const g=gap??2*P.R+3e-4,play=loose??(g-2*P.R)/3;
   const out:[number,number,number][]=[];let s=seed===undefined?2:seed|0;
   const next=()=>(s=Math.imul(s,1664525)+1013904223|0)/2147483648; // -1 to 1, in whole-number arithmetic so every device agrees
   const off=()=>next()*play;
@@ -121,7 +124,8 @@ function bounce(b:Ball,e:number,mu:number){
 //  - forward speed is speed*cos(elev) and the ball is driven into the slate at speed*sin(elev), which bounces it up (jump);
 //  - side offset a spins the ball about an axis tilted forward by elev, i.e. partly about its line of travel (masse).
 // Spin = 2.5*speed/R * (a*(r x d) + b*(u x d)) for cue axis d, tip-right r, tip-up u. Maths: https://claude.ai/artifact/TVh3RwdDyQP2htw8iHVYFd
-export function strike(b:Ball,s:Shot,cue:Cue=CUE){
+export function strike(b:Ball,s:Shot,stick?:Cue){
+  const cue=stick??CUE;
   const el=Math.max(s.elev||0,cue.minElev||0),ce=cos(el),se=sin(el);
   // shot.speed is the ball speed of a centre hit. Off centre, part of the stroke goes into spin, so the ball leaves
   // slower: v = v0 (1+m)/(1+m+2.5 off^2), the standard tip-ball impact result (32% slower at the miscue limit).
