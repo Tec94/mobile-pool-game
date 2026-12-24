@@ -93,10 +93,10 @@ export function drawDial(api: typeof Skia, canvas: SkCanvas, w: number, h: numbe
 // each column 40% of the spare width away from the table (Jack: less ground between table and controls).
 // shortcut: the rail is always on the right, the Power side setting of the settings screen mirrors this.
 export interface Box { left: number; top: number; width: number; height: number }
-export const RAIL_W = 56, DIAL = 36; // DIAL = the thickness of the fine aim dial (it has a hit slop of 6 on each long side)
+export const RAIL_W = 56, DIAL = 36; // DIAL = the thickness of the fine aim dial (it has a hit slop of 4 on each long side)
 // shortcut: the low portrait controls are on trial on a real phone, remove this and the row under the table once Jack keeps them (false = that row again).
 export const LOW = true;
-const ROOM = 6 + 44 + 6 + 48 + 8; // what the low layout needs under the table at the least: the tools button and the spin button, one over the other, and the ground round them
+const ROOM = 2 + 44 + 2 + 48 + 4; // what the low layout needs under the table at the least: the tools button and the spin button, one over the other, and the ground round them. A lesson's or a stage's 92 pt strip leaves 104 on a 393x852 phone, and the dial has one place in every mode
 export function shotLayout(w: number, h: number, pad: Inset, fs = 1, low = LOW): { view: View; rail: Box; dial: Box; spin: Box; tools: Box; note?: Box } {
   const [t, r, b, l] = [pad.top, pad.right, pad.bottom, pad.left].map(p => Math.max(p, 8));
   if (w > h) { // fit() keeps BAR on the right, for the rail; the larger inset keeps the same on the left
@@ -110,10 +110,11 @@ export function shotLayout(w: number, h: number, pad: Inset, fs = 1, low = LOW):
   const top = t, foot = view.oy + (P.L + RAIL) * view.s, row = Math.min(h - b - BAR, foot + 6); // + 6: the spin button sits 8 down the row
   const rail = { left: w - r - RAIL_W, top, width: RAIL_W, height: foot - top };
   const band = Math.max(44, Math.ceil(32 * Math.min(1.3, fs) + 11)); // the banner's two lines (they grow to 1.3) and its padding and lip
-  if (low && h - b - foot >= Math.max(ROOM, 6 + band + 54)) { // 54 = from the dial's touch to the foot
-    const left = view.ox - RAIL * view.s, width = (P.W + 2 * RAIL) * view.s, end = h - b - BAR;
-    return { view, rail, note: { left, top: foot + 6, width, height: band }, tools: { left: rail.left, top: foot + 6, width: RAIL_W, height: 44 },
-      dial: { left, top: end + 32 - DIAL / 2, width, height: DIAL }, spin: { left: rail.left + 4, top: end + 8, width: 48, height: 48 } };
+  const room = h - b - foot, k = Math.min(1, (room - ROOM) / 12), gap = 2 + 4 * k, end = 4 + 4 * k; // the ground over the tools button and under the spin button: 6 and 8 with 112 pt or more, 2 and 4 at ROOM (between the two buttons: the rest, 6 to 2)
+  if (low && room >= ROOM && room >= gap + band + 46 + end) { // 46 = the dial's touch (44) and what the spin button is taller by under it
+    const left = view.ox - RAIL * view.s, width = (P.W + 2 * RAIL) * view.s, spin = h - b - end - 48;
+    return { view, rail, note: { left, top: foot + gap, width, height: band }, tools: { left: rail.left, top: foot + gap, width: RAIL_W, height: 44 },
+      dial: { left, top: spin + 24 - DIAL / 2, width, height: DIAL }, spin: { left: rail.left + 4, top: spin, width: 48, height: 48 } };
   }
   return { view, rail,
     tools: { left: l, top: row + 10, width: 56, height: 44 }, dial: { left: l + 68, top: row + 32 - DIAL / 2, width: w - r - l - 128, height: DIAL }, spin: { left: w - r - 48, top: row + 8, width: 48, height: 48 } };

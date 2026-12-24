@@ -141,24 +141,27 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   ok('the controls and the table fit the window without overlap');
 }
 { // The low portrait controls: the table and the rail as before, the note's band under the table, the dial as wide as the
-  // table, the tools button over the spin button under the rail. Under 112 pt below the table, or switched off: the row.
+  // table, the tools button over the spin button under the rail. Under 100 pt below the table, or switched off: the row.
   assert.strictEqual(LOW, true, 'on');
   const box = (left, top, width, height) => ({ left, top, width, height }), ends = b => [b.left, b.top, b.left + b.width, b.top + b.height];
   const row = (w, h, [t, r, b, l], v) => { const foot = v.oy + (P.L + RAIL) * v.s, y = Math.min(h - b - 64, foot + 6); return { rail: box(w - r - 56, t, 56, foot - t), tools: box(l, y + 10, 56, 44), dial: box(l + 68, y + 14, w - r - l - 128, 36), spin: box(w - r - 48, y + 8, 48, 48) }; }; // the layout before
+  const ground = room => { const k = Math.min(1, (room - 100) / 12); return [2 + 4 * k, 4 + 4 * k]; }; // over the tools button, under the spin button
   let lows = 0, rows = 0;
   for (let w = 320; w <= 480; w += 7) for (let h = 480; h <= 1000; h += 9) for (const [top, bottom] of [[0, 0], [24, 0], [59, 34], [62, 34], [24, 48]]) for (const hud of [56, 80, 92]) {
     if (w >= h) continue;
     const pad = { top: top + hud, right: 0, bottom, left: 0 }, e = [pad.top, 8, Math.max(bottom, 8), 8], at = `${w}x${h} ${top} ${bottom} ${hud}`;
     const { view: v, ...ui } = shotLayout(w, h, pad), off = shotLayout(w, h, pad, 1, false), { view: ov, ...was } = off, foot = v.oy + (P.L + RAIL) * v.s, room = h - e[2] - foot;
     assert.deepStrictEqual([ov, was], [v, row(w, h, e, v)], `off: the row, to the number, at ${at}`);
-    if (room < 112) { rows++; assert.deepStrictEqual(ui, was, `no room (${room}): the row at ${at}`); continue; }
+    if (room < 100) { rows++; assert.deepStrictEqual(ui, was, `no room (${room}): the row at ${at}`); continue; }
     lows++;
     assert.deepStrictEqual(ui.rail, was.rail, `the rail stays at ${at}`);
     const table = box(v.ox - RAIL * v.s, v.oy - RAIL * v.s, (P.W + 2 * RAIL) * v.s, (P.L + 2 * RAIL) * v.s), touch = box(ui.dial.left, ui.dial.top - 4, ui.dial.width, 44);
     assert(ui.dial.left === table.left && Math.abs(ui.dial.width - table.width) < 1e-9 && ui.dial.height === DIAL, `the dial spans the table at ${at}`);
     assert(ui.note.left === table.left && Math.abs(ui.note.width - table.width) < 1e-9 && ui.note.height === 44, `the band spans the table at ${at}`);
     assert(ui.tools.top + 44 <= ui.spin.top && Math.abs(ui.spin.left + 24 - ui.rail.left - 28) < 1e-9 && ui.tools.left === ui.rail.left, `the tools over the spin button, under the rail at ${at}`);
-    assert(Math.abs(ui.spin.top + 48 + 8 - (h - e[2])) < 1e-9, `at the foot of the window at ${at}`);
+    const [over, under] = ground(room);
+    assert(Math.abs(ui.spin.top + 48 + under - (h - e[2])) < 1e-9 && Math.abs(ui.tools.top - foot - over) < 1e-9 && ui.note.top === ui.tools.top, `the ground over and under the controls (${room}) at ${at}`);
+    assert(ui.spin.top - ui.tools.top - 44 >= 2 - 1e-9 && Math.abs(ui.dial.top + DIAL / 2 - ui.spin.top - 24) < 1e-9, `the ground between the buttons, the dial level with the spin button at ${at}`);
     const all = Object.entries({ ...ui, dial: touch, table });
     for (const [n, a] of all) {
       const [x0, y0, x1, y1] = ends(a); assert(x0 >= e[3] - 1e-9 && x1 <= w - e[1] + 1e-9 && y0 >= pad.top - 1e-9 && y1 <= h - e[2] + 1e-9, `${n} inside the safe area at ${at}`);
@@ -171,10 +174,28 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   // Large text: the band grows for its two lines, and the room it needs with it; nothing else moves.
   for (const fs of [0.8, 1, 1.15, 1.3, 2]) for (let h = 600; h <= 1000; h++) {
     const pad = { top: 80, right: 0, bottom: 34, left: 0 }, a = shotLayout(393, h, pad), b = shotLayout(393, h, pad, fs), off = shotLayout(393, h, pad, 1, false), H = Math.max(44, Math.ceil(32 * Math.min(1.3, fs) + 11)), room = h - 34 - b.view.oy - (P.L + RAIL) * b.view.s;
-    assert.strictEqual(!!b.note, room >= Math.max(112, H + 60), `the room rule at ${h}, text ${fs}`);
+    assert.strictEqual(!!b.note, room >= 100 && room >= ground(room)[0] + H + 46 + ground(room)[1], `the room rule at ${h}, text ${fs}`);
     if (!b.note) assert.deepStrictEqual(b, off, `the row at ${h}, text ${fs}`);
     else { assert.deepStrictEqual({ ...b, note: a.note }, a, `only the band changes at ${h}, text ${fs}`); assert(b.note.height === H && b.note.top + H <= b.dial.top - 4 + 1e-9, `the band clears the dial's touch at ${h}, text ${fs}`); }
   }
+  // One layout on a phone, in every mode: 8-ball (56), 9-ball (80), a lesson, a scenario or a solo stage (92). At a larger text a mode may keep the row.
+  const PHONES = [['iPhone 14', 390, 844, 47, 34, true], ['iPhone 16', 393, 852, 59, 34, true], ['iPhone 16 Pro', 402, 874, 62, 34, true], ['iPhone 13 mini', 375, 812, 50, 34, true], ['iPhone 16 Plus', 430, 932, 59, 34, true], ['iPhone 16 Pro Max', 440, 956, 62, 34, true],
+    ['Android', 360, 800, 24, 0, true], ['Android', 384, 832, 24, 0, true], ['Android', 412, 915, 24, 0, true], ['iPhone SE', 375, 667, 20, 0, false], ['Android small', 360, 640, 24, 0, false]];
+  const falls = [];
+  for (const [phone, w, h, t, b, low] of PHONES) for (const fs of [1, 1.15, 1.3]) for (const hud of [56, 80, 92]) {
+    const pad = { top: t + hud, right: 0, bottom: b, left: 0 }, { view: v, note, ...ui } = shotLayout(w, h, pad, fs), at = `${phone}, ${hud}, text ${fs}`, foot = v.oy + (P.L + RAIL) * v.s;
+    if (process.env.TABLE) console.log([phone, hud, fs, (h - Math.max(b, 8) - foot).toFixed(1), note ? 'low' : 'row'].join('\t'));
+    if (fs === 1) assert.strictEqual(!!note, low, at); else if (low && !note) falls.push(`${phone} ${hud} ${fs}`);
+    if (!note) continue;
+    const table = box(v.ox - RAIL * v.s, v.oy - RAIL * v.s, (P.W + 2 * RAIL) * v.s, (P.L + 2 * RAIL) * v.s);
+    assert(ui.dial.left === table.left && Math.abs(ui.dial.width - table.width) < 1e-9, `the dial spans the table: ${at}`);
+    const all = Object.entries({ ...ui, dial: box(ui.dial.left, ui.dial.top - 4, ui.dial.width, 44), table, band: box(note.left + 44, note.top, note.width - 88, note.height), clock: box(note.left, note.top + (note.height - 44) / 2, 40, 44) });
+    for (const [n, a] of all) {
+      const [x0, y0, x1, y1] = ends(a); assert(x0 >= 8 - 1e-9 && x1 <= w - 8 + 1e-9 && y0 >= pad.top - 1e-9 && y1 <= h - Math.max(b, 8) + 1e-9, `${n} inside the safe area: ${at}`);
+      for (const [m, c] of all) { const [u0, t0, u1, t1] = ends(c); assert(n === m || x1 <= u0 + 1e-9 || u1 <= x0 + 1e-9 || y1 <= t0 + 1e-9 || t1 <= y0 + 1e-9, `${n} and ${m} overlap: ${at}`); }
+    }
+  }
+  assert.deepStrictEqual(falls, ['iPhone 16 92 1.3', 'iPhone 16 Pro 92 1.3', 'iPhone 13 mini 92 1.3'], 'the phones and modes that keep the row at a larger text');
   for (const pad of [{ top: 56, right: 59, bottom: 21, left: 59 }, { top: 80, right: 0, bottom: 0, left: 24 }]) assert.deepStrictEqual(shotLayout(852, 393, pad), shotLayout(852, 393, pad, 1, false), 'landscape is the same on and off');
   const r1 = n => Math.round(n * 10) / 10, { view: lv, ...land } = shotLayout(852, 393, { top: 56, right: 59, bottom: 21, left: 59 });
   assert.deepStrictEqual([lv.s, lv.ox, lv.oy, ...Object.values(land).flatMap(b => [b.left, b.top, b.width, b.height])].map(r1), [226.1, 173.3, 87.7, 721.8, 56, 56, 316, 78.2, 56, 48, 48, 84.2, 116, 36, 200, 74.2, 328, 56, 44], 'landscape, to the tenth: the view, then the rail, the spin button, the dial and the tools');
