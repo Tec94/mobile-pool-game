@@ -675,14 +675,14 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => setFb(true)} style={[styles.cardNote, styles.left, styles.ask]}>How's Runout playing? Tell us ›</Text>}{/* the last note: the least of them */}
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
-              {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? DARK : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act paint={DARK} label="Home" onPress={stg.home} />
+              {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? undefined : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act label="Home" onPress={stg.home} />
             </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
               {done && net && <Act paint={CREAM} label={net.net.offers[seat as 0 | 1] ? 'Rematch sent' : ranked || again ? 'Rematch · unrated' : 'Rematch'} onPress={() => net.feed({ t: 'rematch' })} />}{/* both asked: Live goes to the new match */}
-              {done && (CLIP ? <Act paint={DARK} label="Get the full game" onPress={fullGame} /> : <>
-                {onMore && <Act paint={DARK} label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act paint={DARK} label="Menu" onPress={onQuit} />
+              {done && (CLIP ? <Act label="Get the full game" onPress={fullGame} /> : <>
+                {onMore && <Act label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act label="Menu" onPress={onQuit} />
               </>)}
-              {net && <Act paint={DARK} label="Chat" onPress={() => setTalk(true)} />}
+              {net && <Act label="Chat" onPress={() => setTalk(true)} />}
             </>}
           </View>
         </Results>
@@ -697,7 +697,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
           <View style={[styles.acts, view.land && styles.flip]}>
             {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}
-            <Act paint={DARK} label="Boards" onPress={onQuit} />
+            <Act label="Boards" onPress={onQuit} />
           </View>
         </Results>
       )}

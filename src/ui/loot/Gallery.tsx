@@ -64,7 +64,7 @@ function Play({ scene, again, close }: { scene: Scene; again: () => void; close:
     <Results rules={newGame(8)} kind="Quick match" title={win ? 'You win the match' : 'Regular wins the match'} gold={win} score={win ? [3, 1] : [1, 3]} names={['You', 'Regular']}
       pay={win ? PAY : { rows: [{ label: 'Match', xp: 20, coins: 10 }, { label: 'Shots', xp: 44, coins: 18 }], total: { xp: 64, coins: 28 } }}
       level={{ from: XP7 + into, to: XP7 + into + (win ? 206 : 64) }} drops={dropped ? MATCH : undefined}>
-      <View style={[styles.acts, land && styles.flip]}><Act paint={CREAM} label="Rematch" onPress={again} /><Act paint={DARK} label="Menu" onPress={close} /></View>{/* as GameScreen lays them */}
+      <View style={[styles.acts, land && styles.flip]}><Act paint={CREAM} label="Rematch" onPress={again} /><Act label="Menu" onPress={close} /></View>{/* as GameScreen lays them */}
     </Results>
   );
 }

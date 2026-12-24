@@ -8,7 +8,7 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { P } from '../physics/engine';
 import type { State } from '../rules/rules';
 import { RAIL, type View as TableView } from '../render/table';
-import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint } from '../theme';
+import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint, SECOND } from '../theme';
 import { banner, clockText, fresh, type Plate, plates, strip } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
@@ -339,12 +339,11 @@ function Coin({ t, at, d, right, dy }: { t: SharedValue<number>; at: number; d: 
   return <Animated.View pointerEvents="none" style={[styles.coin, { right }, st]}><Mark id="coin" size={13} /></Animated.View>;
 }
 
-// A button of a card or the results: cream = the one that goes on (Resume, Rematch, Next rack), dark on the ground, or by
-// default a key-off face, which reads on a dark card. Its lip's room is padding, so the flat one is a 44 pt touch too.
-// disabled = dim, and takes no tap.
-export function Act({ label, paint, disabled, onPress }: { label: string; paint?: Paint; disabled?: boolean; onPress: () => void }) {
+// A button of a card or the results: cream = the one that goes on (Resume, Rematch, Next rack); by default the second
+// button's dark slab, the same on every card. disabled = dim, and takes no tap.
+export function Act({ label, paint = SECOND, disabled, onPress }: { label: string; paint?: Paint; disabled?: boolean; onPress: () => void }) {
   return (
-    <Slab paint={paint ?? [C.keyOff, 'transparent']} lip={paint ? LIP : 0} radius={3} onPress={onPress} disabled={disabled} accessibilityLabel={label} style={!paint && { paddingTop: LIP }} face={styles.act}>
+    <Slab paint={paint} lip={LIP} radius={3} onPress={onPress} disabled={disabled} accessibilityLabel={label} face={styles.act}>
       <Txt style={[styles.actText, paint === CREAM && { color: C.ink }]}>{label}</Txt>
     </Slab>
   );

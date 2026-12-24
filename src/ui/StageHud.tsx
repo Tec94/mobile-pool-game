@@ -89,7 +89,7 @@ export function StageResult({ st, unit, rules, over, next, again, home }: { st: 
       {!!row.rest && <Txt style={[TYPE.body, styles.note]}>{row.rest}</Txt>}
       {!p.saved && <Txt style={[TYPE.body, styles.note]}>This try could not be saved.</Txt>}
       <View style={[styles.acts, land && styles.flip]}>
-        {p.saved ? <>{cleared && <Act paint={CREAM} label="Next" onPress={next} />}<Act paint={cleared ? DARK : CREAM} label="Again" onPress={again} /><Act paint={DARK} label="Home" onPress={home} /></>
+        {p.saved ? <>{cleared && <Act paint={CREAM} label="Next" onPress={next} />}<Act paint={cleared ? undefined : CREAM} label="Again" onPress={again} /><Act label="Home" onPress={home} /></>
           : <Act paint={CREAM} label="Home" onPress={home} />}
       </View>
     </Results>
