@@ -9,6 +9,8 @@ import { begin, fits, play } from './replay.ts';
 
 // The week of a time (ms): the date of its Monday, UTC, 'YYYY-MM-DD'.
 export const weekKey = (ms: number) => new Date(ms - ((new Date(ms).getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+// The week is still on at a time (ms): the server takes a visit for this week only (409).
+export const isOn = (week: string, ms: number) => weekKey(ms) === week;
 // The week's rack seed (engine.ts rack): FNV-1a 32 of 'week#' and the week, worked out by the server and sent to the app.
 // shortcut: anyone can work out a coming week's seed and practise its rack ahead; add a server secret to it if that matters.
 export function weekSeed(key: string) {
