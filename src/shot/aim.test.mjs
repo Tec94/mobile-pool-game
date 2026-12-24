@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { CUE, P, predict, step, strike } from '../physics/engine.ts';
 import { forAll } from '../forall.mjs';
-import { DIAL, LOW, shotLayout } from '../render/cue.ts';
+import { DIAL, shotLayout } from '../render/cue.ts';
 import { RAIL } from '../render/table.ts';
 import { aimGuide, dialTurn, guideLen, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim } from './aim.ts';
 const mk = (x, y, on = true) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on });
@@ -141,9 +141,8 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   }
   ok('the controls and the table fit the window without overlap');
 }
-{ // The low portrait controls: the table and the rail as before, the note's band under the table, the dial as wide as the
+{ // The low portrait controls, on whatever LOW says: the table and the rail as before, the note's band under the table, the dial as wide as the
   // table, the tools button over the spin button under the rail. Under 100 pt below the table, or switched off: the row.
-  assert.strictEqual(LOW, true, 'on');
   const box = (left, top, width, height) => ({ left, top, width, height }), ends = b => [b.left, b.top, b.left + b.width, b.top + b.height];
   const row = (w, h, [t, r, b, l], v) => { const foot = v.oy + (P.L + RAIL) * v.s, y = Math.min(h - b - 64, foot + 6); return { rail: box(w - r - 56, t, 56, foot - t), tools: box(l, y + 10, 56, 44), dial: box(l + 68, y + 14, w - r - l - 128, 36), spin: box(w - r - 48, y + 8, 48, 48) }; }; // the layout before
   const ground = room => { const k = Math.min(1, (room - 100) / 12); return [2 + 4 * k, 4 + 4 * k]; }; // over the tools button, under the spin button
@@ -151,7 +150,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   for (let w = 320; w <= 480; w += 7) for (let h = 480; h <= 1000; h += 9) for (const [top, bottom] of [[0, 0], [24, 0], [59, 34], [62, 34], [24, 48]]) for (const hud of [56, 80, 92]) {
     if (w >= h) continue;
     const pad = { top: top + hud, right: 0, bottom, left: 0 }, e = [pad.top, 8, Math.max(bottom, 8), 8], at = `${w}x${h} ${top} ${bottom} ${hud}`;
-    const { view: v, ...ui } = shotLayout(w, h, pad), off = shotLayout(w, h, pad, 1, false), { view: ov, ...was } = off, foot = v.oy + (P.L + RAIL) * v.s, room = h - e[2] - foot;
+    const { view: v, ...ui } = shotLayout(w, h, pad, 1, true), off = shotLayout(w, h, pad, 1, false), { view: ov, ...was } = off, foot = v.oy + (P.L + RAIL) * v.s, room = h - e[2] - foot;
     assert.deepStrictEqual([ov, was], [v, row(w, h, e, v)], `off: the row, to the number, at ${at}`);
     if (room < 100) { rows++; assert.deepStrictEqual(ui, was, `no room (${room}): the row at ${at}`); continue; }
     lows++;
@@ -171,10 +170,10 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   }
   assert(lows > 500 && rows > 500, `both layouts are checked: ${lows}, ${rows}`);
   for (const [w, h, top, bottom, low] of [[390, 844, 47, 34, true], [393, 852, 59, 34, true], [440, 956, 62, 34, true], [375, 812, 50, 34, true], [360, 800, 0, 0, true], [375, 667, 20, 0, false], [320, 568, 20, 0, false]])
-    for (const hud of [56, 80]) assert.strictEqual(!!shotLayout(w, h, { top: top + hud, right: 0, bottom, left: 0 }).note, low, `${w}x${h}, 8-ball and 9-ball (${hud})`);
+    for (const hud of [56, 80]) assert.strictEqual(!!shotLayout(w, h, { top: top + hud, right: 0, bottom, left: 0 }, 1, true).note, low, `${w}x${h}, 8-ball and 9-ball (${hud})`);
   // Large text: the band grows for its two lines, and the room it needs with it; nothing else moves.
   for (const fs of [0.8, 1, 1.15, 1.3, 2]) for (let h = 600; h <= 1000; h++) {
-    const pad = { top: 80, right: 0, bottom: 34, left: 0 }, a = shotLayout(393, h, pad), b = shotLayout(393, h, pad, fs), off = shotLayout(393, h, pad, 1, false), H = Math.max(44, Math.ceil(32 * Math.min(1.3, fs) + 11)), room = h - 34 - b.view.oy - (P.L + RAIL) * b.view.s;
+    const pad = { top: 80, right: 0, bottom: 34, left: 0 }, a = shotLayout(393, h, pad, 1, true), b = shotLayout(393, h, pad, fs, true), off = shotLayout(393, h, pad, 1, false), H = Math.max(44, Math.ceil(32 * Math.min(1.3, fs) + 11)), room = h - 34 - b.view.oy - (P.L + RAIL) * b.view.s;
     assert.strictEqual(!!b.note, room >= 100 && room >= ground(room)[0] + H + 46 + ground(room)[1], `the room rule at ${h}, text ${fs}`);
     if (!b.note) assert.deepStrictEqual(b, off, `the row at ${h}, text ${fs}`);
     else { assert.deepStrictEqual({ ...b, note: a.note }, a, `only the band changes at ${h}, text ${fs}`); assert(b.note.height === H && b.note.top + H <= b.dial.top - 4 + 1e-9, `the band clears the dial's touch at ${h}, text ${fs}`); }
@@ -184,7 +183,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
     ['Android', 360, 800, 24, 0, true], ['Android', 384, 832, 24, 0, true], ['Android', 412, 915, 24, 0, true], ['iPhone SE', 375, 667, 20, 0, false], ['Android small', 360, 640, 24, 0, false]];
   const falls = [];
   for (const [phone, w, h, t, b, low] of PHONES) for (const fs of [1, 1.15, 1.3]) for (const hud of [56, 80, 92]) {
-    const pad = { top: t + hud, right: 0, bottom: b, left: 0 }, { view: v, note, ...ui } = shotLayout(w, h, pad, fs), at = `${phone}, ${hud}, text ${fs}`, foot = v.oy + (P.L + RAIL) * v.s;
+    const pad = { top: t + hud, right: 0, bottom: b, left: 0 }, { view: v, note, ...ui } = shotLayout(w, h, pad, fs, true), at = `${phone}, ${hud}, text ${fs}`, foot = v.oy + (P.L + RAIL) * v.s;
     if (process.env.TABLE) console.log([phone, hud, fs, (h - Math.max(b, 8) - foot).toFixed(1), note ? 'low' : 'row'].join('\t'));
     if (fs === 1) assert.strictEqual(!!note, low, at); else if (low && !note) falls.push(`${phone} ${hud} ${fs}`);
     if (!note) continue;
@@ -197,7 +196,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
     }
   }
   assert.deepStrictEqual(falls, ['iPhone 16 92 1.3', 'iPhone 16 Pro 92 1.3', 'iPhone 13 mini 92 1.3'], 'the phones and modes that keep the row at a larger text');
-  for (const pad of [{ top: 56, right: 59, bottom: 21, left: 59 }, { top: 80, right: 0, bottom: 0, left: 24 }]) assert.deepStrictEqual(shotLayout(852, 393, pad), shotLayout(852, 393, pad, 1, false), 'landscape is the same on and off');
+  for (const pad of [{ top: 56, right: 59, bottom: 21, left: 59 }, { top: 80, right: 0, bottom: 0, left: 24 }]) assert.deepStrictEqual(shotLayout(852, 393, pad, 1, true), shotLayout(852, 393, pad, 1, false), 'landscape is the same on and off');
   const r1 = n => Math.round(n * 10) / 10, { view: lv, ...land } = shotLayout(852, 393, { top: 56, right: 59, bottom: 21, left: 59 });
   assert.deepStrictEqual([lv.s, lv.ox, lv.oy, ...Object.values(land).flatMap(b => [b.left, b.top, b.width, b.height])].map(r1), [226.1, 173.3, 87.7, 721.8, 56, 56, 316, 78.2, 56, 48, 48, 84.2, 116, 36, 200, 74.2, 328, 56, 44], 'landscape, to the tenth: the view, then the rail, the spin button, the dial and the tools');
   ok('the low portrait controls');
