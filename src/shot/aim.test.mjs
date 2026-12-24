@@ -48,6 +48,13 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   for (let a = 1; a < 10; a++) assert(guideLen(a + 1) > guideLen(a), `Aim ${a + 1} shows more than Aim ${a}`);
   near(nearest([mk(0.5, 0.5), mk(1, 0.5, false), mk(0.5, 1.2), mk(2, 0.5)]), Math.PI / 2, 1e-12, 'nearest ball on the table');
   assert(nearest([mk(0.5, 0.5)], 1.5) === 1.5, 'no ball: the aim stays');
+  { // the ball a shot may hit first: 1 is not legal and nearest; 2 is legal and hides behind it; 3 is legal, further, in the open
+    const T = [mk(0.5, 0.5), mk(0.8, 0.5), mk(1.1, 0.5), mk(0.5, 1.2)], legal = i => i > 1;
+    near(nearest(T, 0, legal), Math.PI / 2, 1e-12, 'the nearest legal ball with a clear line');
+    near(nearest(T.slice(0, 3), 1, legal), 0, 1e-12, 'every legal ball hidden: the nearest legal one');
+    near(nearest(T, 0, i => i === 2), 0, 1e-12, 'a hidden legal ball, not an open illegal one');
+    assert(nearest(T, 1.5, () => false) === 1.5, 'no legal ball: the aim stays');
+  }
   const B = [mk(0.5, mid), mk(1, mid + 0.03)], shot = { ang: 0, speed: 2, a: 0, b: 0 };
   const m = aimGuide(B, shot, 5), end = m.path[m.path.length - 1];
   near(Math.hypot(end[0] - 1, end[1] - mid - 0.03), 2 * P.R, 2e-3, 'Aim 5: the cue line stops at the first contact');

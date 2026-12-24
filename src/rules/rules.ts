@@ -157,7 +157,7 @@ function rule(s: State, r: Rec, push: boolean): State {
     : pots.length ? '' : brk ? (G === 9 && r.rails.length < 4 ? 'fewer than four balls to a rail' : '') : r.railAfter ? '' : 'no rail after contact';
   const n: State = { ...s, phase: 'play', balls: s.balls.filter(id => !gone(id)), hand: false, call: -1, push: false, choice: null, spot: [], note: foul && `Foul: ${foul}.`, foul: !!foul, early: false, fouls: [s.fouls[0], s.fouls[1]] };
   const spot = (id: number) => { n.balls.push(id); n.spot.push(id); };
-  const pass = (hand: Hand = false) => { n.turn = opp; n.hand = hand; };
+  const pass = (hand: Hand = false) => { n.turn = opp; n.hand = hand; n.note ||= `${pots.length ? 'Not your ball' : 'No pot'}: the turn passes.`; }; // a turn never passes without a reason
   const over = (w: Player, why: string) => { n.phase = 'over'; n.winner = w; n.hand = false; n.note = why; };
 
   if (G === 9) {

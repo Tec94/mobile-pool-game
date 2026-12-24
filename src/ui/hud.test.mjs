@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, clockText, does, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
+import { banner, cause, clockText, does, FIRST_SHOT, fresh, noteKey, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -13,10 +13,10 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 }
 { // 8-ball plates
   let [a, b] = plates(newGame(8));
-  eq([a.name, a.on, a.text, b.on, b.text, a.pips], ['Player 1', true, 'Break', false, 'Open', []], 'the breaker\'s plate says Break, the other is open');
-  eq(plates(newGame(8), ['Ann', 'Bob']).map(q => [q.name, q.label]), [['Ann', 'Ann, to shoot, Break'], ['Bob', 'Bob, Open']], 'pass and play names go on the plates');
+  eq([a.name, a.on, a.text, b.on, b.text, a.pips], ['Player 1', true, 'To break', false, 'Open table', []], 'the breaker\'s plate says To break, the other Open table');
+  eq(plates(newGame(8), ['Ann', 'Bob']).map(q => [q.name, q.label]), [['Ann', 'Ann, to shoot, To break'], ['Bob', 'Bob, Open table']], 'pass and play names go on the plates');
   [a, b] = plates(play8({ turn: 1 }));
-  eq([a.on, a.text, b.on, b.text], [false, 'Open', true, 'Open'], 'open table after the break: both plates say Open, the turn moved');
+  eq([a.on, a.text, b.on, b.text], [false, 'Open table', true, 'Open table'], 'after the break both plates say Open table, the turn moved');
   const s = play8({ solids: 1, balls: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }); // player 2 has solids; the 3 is down
   [a, b] = plates(s);
   eq(b.pips.map(p => p.id), [1, 2, 3, 4, 5, 6, 7], 'solids show balls 1 to 7');
@@ -30,7 +30,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 }
 { // the three-fouls counter (8-ball, Dez's bent rule, #329): fouls in a row on each plate, read out with the warning at two
   let [a, b] = plates(play8({ turn: 1 }), undefined, [1, 0]);
-  eq([a.fouls, a.text, a.warn, a.label, b.fouls, b.label], [1, 'Open', false, 'Player 1, Open, 1 foul in a row', 0, 'Player 2, to shoot, Open'], 'one foul in a row: counted');
+  eq([a.fouls, a.text, a.warn, a.label, b.fouls, b.label], [1, 'Open table', false, 'Player 1, Open table, 1 foul in a row', 0, 'Player 2, to shoot, Open table'], 'one foul in a row: counted');
   [a, b] = plates(play8({ solids: 0, balls: [1, 2, 9, 10] }), undefined, [0, 2]);
   eq([a.fouls, b.fouls, b.pips.length, b.label], [0, 2, 7, 'Player 2, stripes, 2 left, 2 fouls in a row, the next loses the rack'], 'two in a row: the warning, beside the pips');
   eq(plates(play8({ turn: 1 })).map(q => q.fouls), [0, 0], 'no counter off the rule');
@@ -73,11 +73,24 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false).note, '', 'a decision card says it, not the banner');
   const nine = { ...newGame(9), phase: 'play', hand: 'any', turn: 1, note: 'Foul: scratch.' };
   eq(banner({ ...nine, fouls: [0, 2] }, false).note, 'Foul: scratch.', '9-ball on two fouls: the plate warns, the banner keeps to the ruling');
+  const miss = judge(play8({ turn: 1 }), rec(1));
+  eq(banner(miss, false, undefined, false, '', true), { note: 'No pot.', foul: false, hint: '', turn: 'Your turn.' }, 'the turn came to the player: why, and that it is theirs');
+  eq(banner(judge(play8({ turn: 1 }), rec(-1)), false, undefined, false, '', true), { note: 'Foul: no ball hit.', foul: true, hint: 'Ball in hand: drag the cue ball.', turn: 'Your turn.' }, 'after a foul too, with ball in hand');
+  eq(banner(miss, false, '', false, '', true), { note: 'No pot.', foul: false, hint: '' }, 'their own stroke rolls: the same note, so the banner does not pop it again');
+  eq(banner(miss, false, undefined, false, '', false, true).note, 'No pot.', 'a match resumed on their turn');
+  eq(banner(miss, false, FIRST_SHOT, false, '', true), { note: 'No pot.', foul: false, hint: FIRST_SHOT, turn: 'Your turn.' }, 'a new player too');
+  eq(banner(judge(play8(), rec(1)), false, 'Rookie is thinking…'), { note: 'No pot: the turn passes.', foul: false, hint: 'Rookie is thinking…' }, 'the player missed: why the turn passed');
+  eq(banner({ ...miss, choice: [{ label: 'Shoot' }] }, false, undefined, false, '', true), { note: '', foul: false, hint: '' }, 'a decision card says it');
   ok('banner');
+}
+{ // the reason alone, where no turn passes to anyone (the weekly table's visit)
+  eq(['No pot: the turn passes.', 'Foul: scratch.', ''].map(cause), ['No pot.', 'Foul: scratch.', ''], 'the passing words go, a foul keeps its own');
+  ok('the reason alone');
 }
 { // when the banner pops a note
   const balls = [1, 2], last = { note: 'Push out.', balls };
   eq([fresh(null, 'Push out.', balls), fresh(null, '', balls)], [true, false], 'a first note pops, no note does not');
+  eq([fresh(last, noteKey('Push out.', true), balls), noteKey('', true)], [true, ''], 'the turn comes back with the same note and balls (a push out passed back): it pops, but no note never does');
   eq(fresh(last, 'Push out.', balls), false, 'the same note back after a decision card closes does not pop again');
   eq([fresh(last, 'Solids.', balls), fresh(last, 'Push out.', [1, 2])], [true, true], 'a new ruling or a new shot pops');
   ok('banner pop');

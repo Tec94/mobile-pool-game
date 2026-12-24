@@ -42,6 +42,14 @@ const solids1 = () => judge(open8(), rec(3, [[3]]));
   a = judge(s, rec(1, [[12], [1]])); eq(a.turn, 1, 'both down: the shooter goes on');
   ok('open table and groups follow 4.4 and 4.5');
 }
+{ // the ruling says why the turn passed, a miss and a dry break too; a shot that keeps the table says nothing
+  const no = 'No pot: the turn passes.', dry = { rails: [1, 2, 3, 4] }, nine = judge(newGame(9), rec(1, [], dry));
+  eq([open8().note, nine.note, judge(open8(), rec(2)).note, judge(solids1(), rec(1)).note, judge(nine, rec(1)).note], [no, no, no, no, no], 'a dry break and a miss');
+  eq(judge(solids1(), rec(1, [[12]])).note, 'Not your ball: the turn passes.', 'only the opponent\'s ball down');
+  eq([judge(solids1(), rec(1, [[1]])).note, judge(nine, rec(1, [[4]])).note, judge(newGame(8), rec(1, [[5]], { rails: [5] })).note], ['', '', ''], 'the shooter goes on: no reason');
+  eq([judge(solids1(), rec(-1)).note, judge(nine, rec(-1), true).note], ['Foul: no ball hit.', 'Push out.'], 'a foul and a push out keep their own words');
+  ok('why the turn passed');
+}
 { // 4.9: standard fouls give ball in hand anywhere
   const s = solids1(), foul = (r, why) => { const a = judge(s, r); eq([a.turn, a.hand], [0, 'any'], why); assert(a.note.startsWith('Foul'), why); };
   foul(rec(1, [[0]]), '3.1 scratch'); foul(rec(1, [], { off: [0] }), '3.1 cue ball off the table');

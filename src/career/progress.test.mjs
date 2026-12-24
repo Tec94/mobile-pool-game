@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { canSitOut, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { canSitOut, followUp, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, paidFor, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { loanAt } from './run.ts';
 import { stage } from './stages.ts';
 
@@ -26,6 +26,7 @@ test('star bits are OR-ed across tries, and each new star pays its diamonds once
   const b = tried(a.career, 'garage-3', 1 | 4, PAY);
   assert.deepStrictEqual([b.career.stars, b.stars, b.drops], [{ 'garage-3': 5 }, 1, [{ kind: 'diamonds', n: CAREER.star }]], 'a replay with the margin: the third star is new, the first is not paid again');
   const c = tried(b.career, 'garage-3', 1 | 2, PAY);
+  assert.deepStrictEqual([a, b, tried(b.career, 'garage-3', 1, PAY), tried(NONE, 'garage-3', 0, PAY)].map(paidFor), [['First clear'], ['New star'], [], []], 'why the drops were paid: none on a replay with no new star, or a fail');
   assert.deepStrictEqual([c.career.stars, c.stars], [{ 'garage-3': 7 }, 1], 'the bits add up to all three');
   const d = tried(c.career, 'garage-3', 7, PAY);
   assert.deepStrictEqual([d.career.stars, d.stars, d.drops], [{ 'garage-3': 7 }, 0, []], 'three stars held: a perfect replay earns none and drops nothing');
@@ -82,6 +83,17 @@ test('stages go in order inside a chapter; a sat-out stage counts as passed', ()
   assert.strictEqual(stageOpen({ ...one, out: ['garage-2'] }, 0, 2), true, 'stage 2 sat out: stage 3 opens');
   assert.strictEqual(stageOpen({ ...NONE, stars: { 'garage-1': 1, 'garage-3': 7 } }, 0, 3), false, 'a gap before it keeps a stage shut');
   assert.deepStrictEqual([next(NONE), next(one), next({ ...one, out: ['garage-2'] })], [{ c: 0, n: 0 }, { c: 0, n: 1 }, { c: 0, n: 2 }], 'the next stage: the first one open and not passed');
+});
+
+test('Next on a result: the stage after this one, when one tap can start it', () => {
+  const at = (id, k, all = true) => followUp(k, id, all, stage), upTo = (n, more = {}) => ({ ...NONE, stars: Object.fromEntries(Array.from({ length: n }, (_, i) => [idOf(0, i), 1])), ...more });
+  assert.strictEqual(at('garage-1', upTo(1)), 'garage-2', 'the stage that this pass opened');
+  assert.strictEqual(at('garage-1', upTo(5)), 'garage-2', 'a replay: the one after it, not the first not passed');
+  assert.strictEqual(at('garage-1', NONE), null, 'not passed: the next one is shut');
+  assert.deepStrictEqual([at('garage-10', upTo(10)), at('garage-10', full(1))], [null, 'bar-1'], 'the end of a chapter: the next chapter\'s first, at its gate only');
+  assert.strictEqual(at('garage-10', full(1), CAREER.chapters[1].free), CAREER.chapters[1].free ? 'bar-1' : null, 'a chapter behind the unlock: the map sells it');
+  assert.strictEqual(at('penthouse-10', full(6)), null, 'the last stage of all');
+  for (const [c, ch] of CAREER.chapters.entries()) for (let n = 1; n < ch.stages.length; n++) assert.strictEqual(at(idOf(c, n - 1), full(6)), stage(idOf(c, n)).play.spots ? null : idOf(c, n), 'a stage with spots to pick from starts on the map');
 });
 
 test('a stage can be sat out after the sit-out count of failed tries, never a boss, never one passed', () => {
