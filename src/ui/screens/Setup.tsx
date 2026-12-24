@@ -51,16 +51,17 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const game = quick ? set.aiGame : set.game, rival = set.tier === RIVAL, rating = shown(profile().rival[set.aiGame].rating);
   const opp = quick ? (rival ? `Rival ${rating}` : TIERS[set.tier].name) : names[1].trim() || 'Player 2', me = quick ? 'You' : names[0].trim() || 'Player 1';
   const start = () => { if (quick) return go('ai'); change({ names: names.map((n, i) => n.trim() || `Player ${i + 1}`) as [string, string] }); go('match'); };
-  const { charges, armed } = daily.chalk, { land, height, width, side, pad, fs } = useFrame(), wide = !quick, inner = usePanel(wide) - 24, tight = land ? height < 380 : room(height, pad.top, pad.bottom) < ROOMY, il = tight && !land; // a short phone: labels beside the keys and a small table, so nothing scrolls
+  const { charges, armed } = daily.chalk, { land, height, width, pad, fs } = useFrame(), wide = !quick, inner = usePanel(wide) - 24, tight = land ? height < 380 : room(height, pad.top, pad.bottom) < ROOMY, il = tight && !land; // a short phone: labels beside the keys and a small table, so nothing scrolls
   const narrow = width <= NARROW, text = 74 * fs; // the sum's text (head, pay line, the strip's title past its 32 pt row) grows with the system text size, capped at 1.3
   // What the picked opponent is, where the name alone does not say it: the Rival's rating among the tiers and how it moves
   // (progress/rival.ts rate), and what a Masters win pays. Nothing scrolls: beside the Opponent label on a phone, else at the panel's foot, the table
   // giving up the height in landscape (strip, gutters, panel padding, head on two lines, the line and gaps: 179 pt at text size 1, and the button).
   // Only a win that ran out every rack it took pays that; else it pays as a Legend win (the results card says why).
   const like = between(profile().rival[set.aiGame].rating, TIERS.slice(0, TOP).map(t => t.name)); // "plays like Rookie"; on a phone it has one line (two and the Mood row would scroll at 390x844)
-  const tip = quick && (rival || set.tier === TOP) && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.note, { textAlign: narrow ? 'right' : 'center' }, narrow && { flex: 1 }]}>{rival ? (narrow ? `${like[0].toUpperCase()}${like.slice(1)}. Adapts to you.` : `Rival ${rating}: ${like}.\nA win raises it, a loss lowers it.`)
-    : <>Above Legend. Clean win pays up to{'\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></>}</Txt>;
-  const chalkTip = 'One a day. Only a win uses it.', beside = !narrow && !il && width - 2 * side - LABEL - (land ? inner + 40 : 0) >= 360; // beside the keys (184 pt) where they leave it a line; a short phone goes without
+  const slim = land && inner < 230; // the panel of a short phone, 667 pt wide: "Rival 3.5: between Hustler and Shark." would fill both lines. At 568 the Master's pay needs its line too
+  const tip = quick && (rival || set.tier === TOP) && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.note, { textAlign: narrow ? 'right' : 'center' }, narrow && { flex: 1 }]}>{rival ? (narrow || slim ? `${like[0].toUpperCase()}${like.slice(1)}.${narrow ? ' ' : '\n'}Adapts to you.` : `Rival ${rating}: ${like}.\nA win raises it, a loss lowers it.`)
+    : <>{inner >= 200 && 'Above Legend. '}Clean win pays up to{'\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></>}</Txt>;
+  const chalkTip = 'One a day. Only a win uses it.', beside = !narrow || il; // the tip stands in the row, beside the keys, on as many lines as the room asks (three at 360 pt: no taller than a key); else beside the label
   // Portrait: the body (the stage under the strip and over the foot gap: 52 pt) less the rows at their least, the gap to the panel and the
   // panel round a table of the least width (padding, head, gaps and lip: 71 pt, the pay line, the button) is spare: ../stage tableFit shares it out.
   const spMin = tight ? 6 : land ? 10 : 14, spaces = 1 + +(game === 8) + +(quick && charges > 0), cap = tight ? 150 : 280, cta = height >= 430 ? 64 : 58;
@@ -137,7 +138,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Fresh Chalk">
               <Key label="Off" name="Chalk off" on={!armed} onPress={() => arm(false)} />
               <Key label={`Win pays ×2 · ${charges} left`} name={`Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left`} on={armed} onPress={() => arm(true)} icon={<Mark id="chalk" size={13} ring={armed} />} />
-              {beside && <Txt numberOfLines={1} style={[styles.note, { marginLeft: 8, marginBottom: 3 }]}>{chalkTip}</Txt>}
+              {beside && <Txt numberOfLines={3} style={[styles.note, { flex: 1, lineHeight: 12, marginLeft: 8, marginBottom: 3 }, il && { fontSize: 11, marginLeft: 0 }]}>{chalkTip}</Txt>}
             </View>
           </Line>}
           </View>
