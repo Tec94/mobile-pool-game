@@ -55,7 +55,7 @@ def f07(t=None):
 
 def f08(t=None):
     """would you have missed the first one?: the 8 alone on the felt, the chalk on the rail"""
-    base, dark = plate('felt', pool=(560, 1010, 500, 330)); return doc(base + ball(560, 1040, 112 + sway(t, 0.6, 0.2), eight=True, digit=True) + dark + near_rail(1400, 170) + chalk(820, 1470, r=R_INS))
+    base, dark = plate('felt', pool=(560, 1110, 500, 300)); return doc(base + ball(560, 1140, 108 + sway(t, 0.6, 0.2), eight=True, digit=True) + dark + near_rail(1400, 170) + chalk(820, 1470, r=R_INS))
 
 
 ANIM = {'f01': 2.6, 'f02': 1.8, 'f03': 1.6, 'f04': 1.6, 'f05': 2.4, 'f06': 1.6, 'f07': 1.8, 'f08': 3.4}
