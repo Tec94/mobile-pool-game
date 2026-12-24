@@ -96,7 +96,7 @@ export interface Box { left: number; top: number; width: number; height: number 
 export const RAIL_W = 56, DIAL = 36; // DIAL = the thickness of the fine aim dial (it has a hit slop of 4 on each long side)
 // shortcut: the low portrait controls are on trial on a real phone, remove this and the row under the table once Jack keeps them (false = that row again).
 export const LOW = true;
-const ROOM = 2 + 44 + 2 + 48 + 4; // what the low layout needs under the table at the least: the tools button and the spin button, one over the other, and the ground round them. A lesson's or a stage's 92 pt strip leaves 104 on a 393x852 phone, and the dial has one place in every mode
+const ROOM = 2 + 44 + 2 + 48 + 4; // what the low layout needs under the table at the least: the tools button and the spin button, one over the other, and the ground round them. A lesson's or a stage's 92 pt strip leaves 104 on a 393x852 phone, and the dial keeps its place within 3 pt in every mode
 export function shotLayout(w: number, h: number, pad: Inset, fs = 1, low = LOW): { view: View; rail: Box; dial: Box; spin: Box; tools: Box; note?: Box } {
   const [t, r, b, l] = [pad.top, pad.right, pad.bottom, pad.left].map(p => Math.max(p, 8));
   if (w > h) { // fit() keeps BAR on the right, for the rail; the larger inset keeps the same on the left
