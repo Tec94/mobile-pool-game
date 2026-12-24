@@ -3,7 +3,7 @@
 // The opponent is the Rival, who adapts between matches, or a fixed AI tier; each mode keeps its own setup.
 // Nothing moves on a tap: every part has a set size from the window (useFrame), a line that changes keeps the room of its
 // longest text, and a part that does not apply keeps its place.
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type ScrollViewInstance, StyleSheet, TextInput, View } from 'react-native';
 import { locked, topTier } from '../../account/unlock';
 import { MASTERS, TIERS } from '../../ai/shot-ai';
@@ -23,27 +23,10 @@ import { Cta, Scroll, Shell, useFrame, usePanel } from '../shell';
 import { BallArt, Key, Keys, num, Slab, Txt } from '../slab';
 
 const GAMES: [string, 8 | 9][] = [['8-ball', 8], ['9-ball', 9]];
-export const LABEL = 82; // a row label's width beside its keys: "BANK SHOTS" (76.3 pt) on one line
-const NARROW = 430; // up to NARROW pt wide a row's label goes above its keys
 const RACE_KEYS = RACES.map((r): [string, typeof r] => [String(r), r]);
 const TOP = MASTERS - 1, LADDER = TIERS.slice(0, TOP), OPPS = [RIVAL, ...TIERS.map((_, i) => i)]; // TOP = the Masters' index in TIERS, off the ladder
 const GAP = 8; // between two cards
 const KEY = 37; // a key and its lip
-
-// A row: its label, centred on the key face, then its keys. Up to 430 pt wide the label goes above.
-// The keys' box has a set width and stretches its child: on a phone, Yoga sizes a wrapping row that shrinks to its
-// keys a fraction too narrow, so the last key wraps, and gives the row one line's height, so rows overlap.
-// inline = keep the label beside the keys on a narrow window too (a short phone, where the rows must give up height);
-// wide = the screen's panel is the wide one.
-export function Line({ label, inline, wide, children }: { label: string; inline?: boolean; wide?: boolean; children: ReactNode }) {
-  const { width, side, land } = useFrame(), narrow = width <= NARROW && !inline, panel = usePanel(wide);
-  return (
-    <View style={[styles.line, narrow && { flexDirection: 'column', alignItems: 'stretch', gap: 4 }]}>
-      <Txt style={[styles.label, !narrow && { marginBottom: 3 }]}>{label}</Txt>
-      <View style={!narrow && { width: width - 2 * side - LABEL - (land ? panel + 16 : 0) }}>{children}</View>
-    </View>
-  );
-}
 
 // An opponent's ball: the Rival a plain cue ball, a tier its strength, the Master the 8.
 const Foe = ({ t, size }: { t: number; size: number }) => t === RIVAL ? <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.white, boxShadow: '1px 2px 0 #0006' }} /> : <BallArt n={t === TOP ? 8 : t + 1} size={size} />;
@@ -199,7 +182,6 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
   ...TERM,
-  label: { ...TERM.cap, width: LABEL },
   keys: { flexDirection: 'row', alignItems: 'center', columnGap: 4 },
   race: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tip: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 13, color: C.chalk + 'B3' },
