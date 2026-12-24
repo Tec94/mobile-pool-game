@@ -28,7 +28,7 @@ const NAME = 110; // a player's name of 14 ordinary letters at 13.5 pt ("Barthol
 // The sizes of the match setup (screens/Setup.tsx) from the window alone, so nothing there moves on a tap. top, bottom = the safe area; panelW = its panel.
 // room = the body under the strip (42 pt, portrait 40) and over the foot; left = the choices' width; inner = the panel's.
 export const KEY = 37; // a key and its lip
-export const rulesH = (fs: number) => Math.max(34, 27.5 * fs); // the Rules key's face, and the Chalk key's: two small lines (at text 1.3 a line box is 1 pt past it, its letters are not)
+const rulesH = (fs: number) => Math.max(34, 27.5 * fs); // the Rules key's face, and the Chalk key's: two small lines (at text 1.3 a line box is 1 pt past it, its letters are not)
 export function setupSizes({ land, width, height, side, top, bottom, fs, panelW, quick, chalk }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; quick: boolean; chalk: boolean }) {
   const inner = panelW - 24, left = width - 2 * side - (land ? panelW + 16 : 0);
   const foot = Math.max(bottom, 16), above = land ? 12 : 8, room = height - top - (land ? 42 : 40) - above - foot, tight = room < (land ? 270 : 640), cta = height >= 430 ? 64 : 58;
