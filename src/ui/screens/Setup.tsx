@@ -61,7 +61,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const slim = land && inner < 230; // the panel of a short phone, 667 pt wide: "Rival 3.5: between Hustler and Shark." would fill both lines. At 568 the Master's pay needs its line too
   const tip = quick && (rival || set.tier === TOP) && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.note, { textAlign: narrow ? 'right' : 'center' }, narrow && { flex: 1 }]}>{rival ? (narrow || slim ? `${like[0].toUpperCase()}${like.slice(1)}.${narrow ? ' ' : '\n'}Adapts to you.` : `Rival ${rating}: ${like}.\nA win raises it, a loss lowers it.`)
     : <>{inner >= 200 && 'Above Legend. '}Clean win pays up to{'\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></>}</Txt>;
-  const chalkTip = 'One a day. Only a win uses it.', beside = !narrow || il; // the tip stands in the row, beside the keys, on as many lines as the room asks (three at 360 pt: no taller than a key); else beside the label
+  const chalkTip = 'One a day. Only a win uses it.', beside = !narrow || il; // the tip stands in the row, beside the keys, on as many lines as the room asks (three at 360 pt: no taller than a key), or whole under them where the room is less; else beside the label
   // Portrait: the body (the stage under the strip and over the foot gap: 52 pt) less the rows at their least, the gap to the panel and the
   // panel round a table of the least width (padding, head, gaps and lip: 71 pt, the pay line, the button) is spare: ../stage tableFit shares it out.
   const spMin = tight ? 6 : land ? 10 : 14, spaces = 1 + +(game === 8) + +(quick && charges > 0), cap = tight ? 150 : 280, cta = height >= 430 ? 64 : 58;
@@ -138,7 +138,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Fresh Chalk">
               <Key label="Off" name="Chalk off" on={!armed} onPress={() => arm(false)} />
               <Key label={`Win pays ×2 · ${charges} left`} name={`Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left`} on={armed} onPress={() => arm(true)} icon={<Mark id="chalk" size={13} ring={armed} />} />
-              {beside && <Txt numberOfLines={3} style={[styles.note, { flex: 1, lineHeight: 12, marginLeft: 8, marginBottom: 3 }, il && { fontSize: 11, marginLeft: 0 }]}>{chalkTip}</Txt>}
+              {beside && <Txt numberOfLines={3} style={[styles.note, { flex: 1, minWidth: 90, lineHeight: 12, marginLeft: 8, marginBottom: 3 }, il && { minWidth: 56, fontSize: 11, marginLeft: 0 }]}>{chalkTip}</Txt>}
             </View>
           </Line>}
           </View>
