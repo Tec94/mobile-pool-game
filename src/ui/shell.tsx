@@ -124,7 +124,7 @@ export function Split({ children, panel, at, wide, onRoom, tall }: { children: R
 // starts = the caller knows the content is longer, and if it opens with more past the far edge ('more') or at its end: the
 // strip stands from the first draw. Else it comes a few frames late, once measured, and narrows the view.
 export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, starts, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; starts?: 'more' | 'end'; onRoom?: (len: number) => void }) {
-  const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: -1, box: -1, size: -1, at: (horizontal ? rest.contentOffset?.x : rest.contentOffset?.y) ?? 0 }), [more, setMore] = useState(starts === 'more'), [over, setOver] = useState(!!starts), [top, setTop] = useState(false), [fade, setFade] = useState(18);
+  const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: -1, box: -1, size: -1, at: (horizontal ? rest.contentOffset?.x : rest.contentOffset?.y) ?? 0 }), [more, setMore] = useState(starts === 'more'), [over, setOver] = useState(!!starts), [top, setTop] = useState(!!starts && m.current.at > 6), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
   const check = () => { const { outer, box, size, at } = m.current; if (Math.min(outer, box, size) < 0) return; /* not all measured yet */ setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
   const page = () => { const { box, at } = m.current, to = more ? at + box * 0.8 : 0; ref.current?.scrollTo(horizontal ? { x: to } : { y: to }); };
@@ -139,7 +139,7 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, star
         {more && <View pointerEvents="none" style={[styles.fade, horizontal ? { top: 0, bottom: 0, right: 0, width: 28, flexDirection: 'row' } : { left: 0, right: 0, bottom: 0, height: fade }]}>
           {[0.15, 0.35, 0.55, 0.75, 0.92].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
-        {over && top && !horizontal && <View pointerEvents="none" style={[styles.fade, { left: 0, right: 0, top: 0, height: fade }]}>
+        {over && top && <View pointerEvents="none" style={[styles.fade, horizontal ? { top: 0, bottom: 0, left: 0, width: 28, flexDirection: 'row' } : { left: 0, right: 0, top: 0, height: fade }]}>
           {[0.92, 0.75, 0.55, 0.35, 0.15].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
       </View>

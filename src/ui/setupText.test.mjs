@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { MASTERS, TIERS } from '../ai/shot-ai.ts';
-import { CHALK_TIP, masterLine, rivalLine, rulesLine, tierLine } from './setupText.ts';
+import { CHALK_TIP, masterLine, rivalLine, rulesLine, tierLine, whole } from './setupText.ts';
 
 test('a tier says its strength and what it adds to the tier under it', () => {
   const ladder = TIERS.slice(0, MASTERS - 1);
@@ -28,4 +28,12 @@ test('the words that stay as they are: the Rival, the Masters and the chalk tip'
   assert.strictEqual(rivalLine('3.5', 'between Hustler and Shark'), 'Rival 3.5: between Hustler and Shark. A win raises it, a loss lowers it.');
   assert.deepStrictEqual(masterLine('4,320', '1,000'), ['Above Legend. Clean win pays up to ', '4,320 XP · 1,000 coins'], 'the second part is the gold one');
   assert.strictEqual(CHALK_TIP, 'One a day. Only a win uses it.');
+});
+
+test('a line of items is drawn with breaks after a dot only, the words the same', () => {
+  const lines = [...[true, false].flatMap(callAll => [0, 1, 2].map(bank => `8-ball · Race to 5 · ${rulesLine({ callAll, bank })}`)), masterLine('4,320', '1,000')[1]];
+  for (const t of lines) {
+    assert.strictEqual(whole(t).replaceAll('\u00a0', ' '), t);
+    assert.deepStrictEqual(whole(t).split(' ').map(x => x.at(-1)), [...t.split(' · ').slice(1).map(() => '·'), t.at(-1)]);
+  }
 });

@@ -52,7 +52,7 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 }
 { // the match setup: the parts fill the room and no more, at every window, text size and state
   const bad = [];
-  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [667, 375], [640, 360], [568, 320], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 20]])
+  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [812, 375, 0, 50, 21], [667, 375], [640, 360], [640, 360, 0, 24, 0], [568, 320], [568, 320, 0, 59, 21], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 20]])
     for (const fs of [1, 1.15, 1.3]) for (const quick of [true, false]) for (const chalk of quick ? [true, false] : [false]) {
       const land = width > height, side = Math.max(16, sides + 12), at = `${width}x${height} ${top}/${bottom} text ${fs} ${quick ? 'quick' : 'pass'}${chalk ? ' chalk' : ''}`;
       const s = setupSizes({ land, width, height, side, top, bottom, fs, panelW: panelWidth(land, side, width, height, !quick), quick, chalk });
@@ -64,9 +64,15 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
       is(Math.abs((land ? choices : col(s.gap, [panel, choices, s.cta])) - s.room) < 0.01, `the choices take ${choices}, not the room`);
       if (land) is(panel <= s.room + 0.01, `the table runs ${(panel - s.room).toFixed(1)} pt past its box`);
       is(s.table >= 0 && s.table <= s.inner, `a table ${s.table} wide`);
-      const nameOnly = width === 320 && top && fs === 1.3 && chalk; // the one window with no room for the pay on a card
+      const nameOnly = fs === 1.3 && ((width === 320 && top && chalk) || (width === 568 && sides && quick)); // the two windows with no room for the pay on a card
       is(s.pays === !nameOnly && s.hand >= (nameOnly ? 9 + 18 * fs : 13 + 33 * fs) - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name, pay and edges`);
       if (quick) is(s.detail === s.text + Math.min(6, s.gap) + KEY && s.text >= 16 * s.aboutLines * fs, 'the detail does not hold its lines');
+      if (!quick) { // "Montgomery Lee" is 110 pt at 13.5 pt: whole in its field, between the balls, the "vs" and their gaps
+        const g = s.trim ? 4 : 8, field = (s.inner - (s.balls ? 2 * (26 + g) : 0) - (s.vs ? 12.2 * fs + g : 0) - g) / 2 - (s.trim ? 8 : 16) - 1, pt = s.nameSize * fs;
+        is(field >= 110 * pt / 13.5 - 0.01, `a name of 14 letters needs ${(110 * pt / 13.5).toFixed(1)}, not ${field.toFixed(1)}`);
+        is(pt >= (sides && width === 568 ? 9 : 12), `a name in letters of ${pt.toFixed(1)} pt`);
+      }
+      is(s.termsH >= 15 * [272, 174, 96].findIndex(w => (s.inner + 8) / fs >= w) * fs + 15 * fs - 0.01, 'the terms need more lines');
       is(s.ball >= 0 && s.rackBall >= 0, `a ball of ${s.ball.toFixed(1)}`);
     }
   eq(bad, []);

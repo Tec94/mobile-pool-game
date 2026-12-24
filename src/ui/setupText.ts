@@ -20,3 +20,5 @@ export const rivalLine = (rating: string, like: string) => `Rival ${rating}: ${l
 // The Masters' sentence in two parts: the second, what the best win pays, is gold.
 export const masterLine = (xp: string, coins: string) => ['Above Legend. Clean win pays up to ', `${xp} XP · ${coins} coins`] as const;
 export const CHALK_TIP = 'One a day. Only a win uses it.';
+// A line of items drawn so that it breaks after a "·" only; what a screen reader says keeps its plain spaces.
+export const whole = (t: string) => t.replaceAll(' ', '\u00a0').replaceAll('·\u00a0', '· ');
