@@ -173,7 +173,7 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // The standing rule is no live region: the rack's first note said it once.
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
 // On a narrow banner (portrait, 667x375) the hint waits for the note to go: a long note and the hint cut each other there.
-const LONG = 60; // a note of more characters (a stage's rule line) is drawn smaller and stands longer
+const LONG = 60; // a note of more characters (a stage's rule line, a long foul with "Your turn.") is drawn smaller, or on more lines in portrait
 const NARROW = 300; // a banner narrower than this holds a long note or a hint in two lines, not both (852x393's holds both)
 function Banner({ rules, push, calm, wait, tag, free, rule, came, fill, style }: { rules: State; push: boolean; calm: boolean; came?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
   const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came), [shown, setShown] = useState({ n: 0, old: true }), last = useRef<{ note: string; balls: number[] } | null>(null);
@@ -181,16 +181,16 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, fill, style }:
     if (!fresh(last.current, note, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
     last.current = { note, balls: rules.balls };
     setShown(s => ({ n: s.n + 1, old: false }));
-    const t = setTimeout(() => setShown(s => ({ ...s, old: true })), note.length > LONG ? 5000 : foul ? 2800 : 2600);
+    const t = setTimeout(() => setShown(s => ({ ...s, old: true })), rules.phase === 'break' ? 5000 : foul ? 2800 : 2600); // a rack's opening line is read, not glanced at
     return () => clearTimeout(t);
-  }, [note, foul, rules.balls]);
-  const say = shown.old ? '' : note, tip = say && fill < NARROW ? '' : hint, stand = !say && !tip && !!fill && !!rule, long = say === rule || say.length > LONG, small = !!fill && !tip && (stand || long);
+  }, [note, foul, rules.balls, rules.phase]);
+  const say = shown.old ? '' : note, words = say && turn ? `${say} ${turn}` : say, tip = say && fill < NARROW ? '' : hint, stand = !say && !tip && !!fill && !!rule, long = say === rule || words.length > LONG, small = !!fill && !tip && (stand || long);
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
       {!!(say || tip || stand) && <Animated.View key={shown.n} role={stand ? undefined : 'status'} accessibilityLiveRegion={stand ? 'none' : 'polite'} aria-hidden={stand} style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 3} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid may take a third line (Hindsight's is long) */}
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{say && turn ? ` ${turn}` : ''}{say && tip ? ' ' : ''}{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid and a long note may take a third or a fourth line */}
+            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{words.slice(say.length)}{say && tip ? ' ' : ''}{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
