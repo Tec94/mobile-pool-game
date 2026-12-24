@@ -7,7 +7,7 @@ import { MASTERS, TIERS } from '../../ai/shot-ai';
 import { profile, rivalReset, stash } from '../../progress';
 import { matchPay } from '../../progress/pay';
 import { CUT, rankCut } from '../../progress/rank';
-import { MOODS, shown, tenth } from '../../progress/rival';
+import { between, MOODS, shown, tenth } from '../../progress/rival';
 import { NAME_MAX, RACES, RIVAL, type Settings } from '../../settings/settings';
 import { C, CREAM, DARK, FONT, SEAL } from '../../theme';
 import { Glyph } from '../Glyph';
@@ -51,16 +51,20 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const game = quick ? set.aiGame : set.game, rival = set.tier === RIVAL, rating = shown(profile().rival[set.aiGame].rating);
   const opp = quick ? (rival ? `Rival ${rating}` : TIERS[set.tier].name) : names[1].trim() || 'Player 2', me = quick ? 'You' : names[0].trim() || 'Player 1';
   const start = () => { if (quick) return go('ai'); change({ names: names.map((n, i) => n.trim() || `Player ${i + 1}`) as [string, string] }); go('match'); };
-  const { charges, armed } = daily.chalk, { land, height, width, pad, fs } = useFrame(), wide = !quick, inner = usePanel(wide) - 24, tight = land ? height < 380 : room(height, pad.top, pad.bottom) < ROOMY, il = tight && !land; // a short phone: labels beside the keys and a small table, so nothing scrolls
+  const { charges, armed } = daily.chalk, { land, height, width, side, pad, fs } = useFrame(), wide = !quick, inner = usePanel(wide) - 24, tight = land ? height < 380 : room(height, pad.top, pad.bottom) < ROOMY, il = tight && !land; // a short phone: labels beside the keys and a small table, so nothing scrolls
   const narrow = width <= NARROW, text = 74 * fs; // the sum's text (head, pay line, the strip's title past its 32 pt row) grows with the system text size, capped at 1.3
-  // What a Masters win pays, where nothing scrolls: beside the Opponent label on a phone, else at the panel's foot, the table
+  // What the picked opponent is, where the name alone does not say it: the Rival's rating among the tiers and how it moves
+  // (progress/rival.ts rate), and what a Masters win pays. Nothing scrolls: beside the Opponent label on a phone, else at the panel's foot, the table
   // giving up the height in landscape (strip, gutters, panel padding, head on two lines, the line and gaps: 179 pt at text size 1, and the button).
   // Only a win that ran out every rack it took pays that; else it pays as a Legend win (the results card says why).
-  const pays = quick && set.tier === TOP && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.note, { textAlign: narrow ? 'right' : 'center' }, narrow && { flex: 1 }]}>Clean win pays up to{narrow ? ' ' : '\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></Txt>;
+  const like = between(profile().rival[set.aiGame].rating, TIERS.slice(0, TOP).map(t => t.name)); // "plays like Rookie"; on a phone it has one line (two and the Mood row would scroll at 390x844)
+  const tip = quick && (rival || set.tier === TOP) && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.note, { textAlign: narrow ? 'right' : 'center' }, narrow && { flex: 1 }]}>{rival ? (narrow ? `${like[0].toUpperCase()}${like.slice(1)}. Adapts to you.` : `Rival ${rating}: ${like}.\nA win raises it, a loss lowers it.`)
+    : <>Above Legend. Clean win pays up to{'\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></>}</Txt>;
+  const chalkTip = 'One a day. Only a win uses it.', beside = !narrow && !il && width - 2 * side - LABEL - (land ? inner + 40 : 0) >= 360; // beside the keys (184 pt) where they leave it a line; a short phone goes without
   // Portrait: the body (the stage under the strip and over the foot gap: 52 pt) less the rows at their least, the gap to the panel and the
   // panel round a table of the least width (padding, head, gaps and lip: 71 pt, the pay line, the button) is spare: ../stage tableFit shares it out.
   const spMin = tight ? 6 : land ? 10 : 14, spaces = 1 + +(game === 8) + +(quick && charges > 0), cap = tight ? 150 : 280, cta = height >= 430 ? 64 : 58;
-  const fit = tableFit(least ? height - pad.top - 52 - Math.max(pad.bottom, 16) - least - 16 - 71 - (!narrow && pays ? 8 + 28 * fs : 0) - cta - 0.56 * cap : 0, spaces, spMin, tight ? 12 : 18, inner, cap);
+  const fit = tableFit(least ? height - pad.top - 52 - Math.max(pad.bottom, 16) - least - 16 - 71 - (!narrow && tip ? 8 + 28 * fs : 0) - cta - 0.56 * cap : 0, spaces, spMin, tight ? 12 : 18, inner, cap);
   // Landscape pass and play: its few rows span the panel, first row on its top and last on its bottom. The panel is its content with
   // two full Gaps (padding, head, Gaps and lip: 135 pt, the table, the button), or the column where that is less (strip and gutter: 54 pt over it).
   const span = Math.min(height - pad.top - 54 - Math.max(pad.bottom, 16), 135 + 0.56 * inner + cta);
@@ -74,8 +78,8 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           <BallArt n={1} size={26} label={quick ? undefined : me.slice(0, 2)} /><Txt numberOfLines={1} adjustsFontSizeToFit={!quick} minimumFontScale={0.8} style={[styles.name, quick && { flexShrink: 0 }]}>{me}</Txt>
           <View style={{ flex: 1 }} />
           <Txt numberOfLines={quick ? 2 : 1} adjustsFontSizeToFit={!quick} minimumFontScale={0.8} style={[styles.name, { textAlign: 'right' }]}>{opp}</Txt><BallArt n={8} size={26} label={opp[0]} />
-        </>} picture={w => <MiniTable width={!land ? fit.table : pays ? Math.min(w, (height - pad.top - Math.max(pad.bottom, 16) - 105 - text - cta) / 0.56) : w} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} />}
-          cta={{ label: 'Play', name: quick ? 'Play quick match' : 'Play pass and play', onPress: start }} foot={!narrow && pays} />}>
+        </>} picture={w => <MiniTable width={!land ? fit.table : tip ? Math.min(w, (height - pad.top - Math.max(pad.bottom, 16) - 105 - text - cta) / 0.56) : w} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} />}
+          cta={{ label: 'Play', name: quick ? 'Play quick match' : 'Play pass and play', onPress: start }} foot={!narrow && tip} />}>
         <View style={styles.rows}>
           {/* a landscape quick match: the spaces flex in the column; else the rows at their own height, measured less what the spaces grew */}
           <View style={flex && styles.rows} onLayout={flex ? undefined : e => setLeast(Math.ceil(e.nativeEvent.layout.height - spaces * (spH - spMin)))}>
@@ -90,7 +94,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           </View>
           {sp}
           {quick ? <View style={[styles.group, tight && { gap: 6 }]}>
-            <Line label="Opponent" note={narrow && pays}>
+            <Line label="Opponent" note={narrow && tip}>
               <View style={styles.opps} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
                 {[RIVAL, ...TIERS.map((_, i) => i)].map(t => {
                   // A tier the rank cuts (rank.ts) says so in place of its bars or rating, which the panel's head still shows.
@@ -129,10 +133,11 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             <Line label="Bank shots" inline={il} wide={wide}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
           </View>}
           {quick && charges > 0 && sp}
-          {quick && charges > 0 && <Line label="Chalk" inline={il}>
+          {quick && charges > 0 && <Line label="Chalk" inline={il} note={<Txt numberOfLines={1} style={[styles.note, { flex: 1, textAlign: 'right' }]}>{chalkTip}</Txt>}>
             <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel="Fresh Chalk">
               <Key label="Off" name="Chalk off" on={!armed} onPress={() => arm(false)} />
-              <Key label={`Win pays ×2 · ${charges}`} name={`Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left`} on={armed} onPress={() => arm(true)} icon={<Mark id="chalk" size={13} ring={armed} />} />
+              <Key label={`Win pays ×2 · ${charges} left`} name={`Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left`} on={armed} onPress={() => arm(true)} icon={<Mark id="chalk" size={13} ring={armed} />} />
+              {beside && <Txt numberOfLines={1} style={[styles.note, { marginLeft: 8, marginBottom: 3 }]}>{chalkTip}</Txt>}
             </View>
           </Line>}
           </View>
