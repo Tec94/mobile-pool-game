@@ -55,7 +55,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
     : <View style={styles.bars}>{LADDER.map((_, k) => <View key={k} style={[styles.bar, { backgroundColor: color, opacity: k <= t ? 1 : 0.25 }]} />)}</View>;
 
   const { land, height, width, side, pad, fs } = useFrame(), panelW = usePanel(!quick);
-  const { inner, left, foot, above, gap, row, together, bare, close, tip, text, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
+  const { left, foot, above, gap, row, together, bare, close, tip, text, you, foe, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
   const all = OPPS.length * (cardW + GAP) - GAP, over = all > left, scroll = useRef<ScrollViewInstance>(null);
@@ -67,7 +67,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const rules = rulesLine(set), raceCap = !quick || left >= 195 + 118 * fs;
   const terms = `${game}-ball · Race to ${race}${game === 8 ? ` · ${rules}` : ''}`, sum = pay(set.tier), best = masterLine(sum.xp, sum.coins);
   const play = <View testID="setup-play"><Cta label="Play" name={quick ? 'Play quick match' : 'Play pass and play'} onPress={start} /></View>;
-  const vs = (quick || versus) && <View testID="setup-vs"><Txt style={styles.dim}>vs</Txt></View>;
+  const vs = versus && <View testID="setup-vs"><Txt style={styles.dim}>vs</Txt></View>;
   const field = (i: 0 | 1) => <TextInput value={names[i]} onChangeText={t => setNames(i ? [names[0], t] : [t, names[1]])} maxLength={NAME_MAX} autoCorrect={false} autoCapitalize="words" autoComplete="off" returnKeyType="done" maxFontSizeMultiplier={1.3}
     selectTextOnFocus accessibilityLabel={`Player ${i + 1} name`} placeholder={`Player ${i + 1}`} placeholderTextColor={C.chalk + '80'} style={[styles.input, { fontSize: nameSize }, trim && { paddingHorizontal: 4 }]} />;
   const panel = (
@@ -76,9 +76,9 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
         {/* the opponent's name is clipped in its own column, so "vs" never moves; a narrow panel has no centre left and keeps "vs" beside "You" */}
         <View style={[styles.head, { height: headH }, !quick && trim && { gap: 4 }]}>
           {quick ? <>
-            <View style={[styles.who, !slim && { flex: 1 }]}>{inner >= Math.max(200, 160 * fs) && <BallArt n={1} size={26} />}<Txt numberOfLines={1} style={styles.name}>You</Txt></View>
+            <View style={[styles.who, !slim && { flex: 1 }]}>{you && <BallArt n={1} size={26} />}<Txt numberOfLines={1} style={styles.name}>You</Txt></View>
             {vs}
-            <View style={[styles.who, { flex: 1, justifyContent: 'flex-end' }]}><Txt numberOfLines={1} style={styles.name}>{rival ? `Rival ${rating}` : TIERS[set.tier].name}</Txt>{inner >= 135 * fs && <Foe t={set.tier} size={26} />}</View>
+            <View style={[styles.who, { flex: 1, justifyContent: 'flex-end' }]}><Txt numberOfLines={1} style={styles.name}>{rival ? `Rival ${rating}` : TIERS[set.tier].name}</Txt>{foe && <Foe t={set.tier} size={26} />}</View>
           </> : <>{balls && <BallArt n={1} size={26} />}{field(0)}{vs}{field(1)}{balls && <BallArt n={2} size={26} />}</>}
         </View>
         <View testID="setup-terms" style={{ height: termsH, justifyContent: 'center', marginHorizontal: -4 }}><Txt accessibilityLabel={terms} numberOfLines={termLines} style={[styles.dim, { textAlign: 'center' }]}>{whole(terms)}</Txt></View>
@@ -86,7 +86,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
         {quick && <View testID="setup-pay" style={[pay2 ? styles.pay2 : styles.pay, { height: payH }]}>
           <Txt numberOfLines={1} style={styles.dim}>{`${set.tier === TOP ? 'Win, up to' : 'Win, no fouls'}${armed ? ' · ×2' : ''}`}</Txt>
           {/* each number in a column as wide as its largest: the Masters' with chalk */}
-          <View style={styles.sum}><Txt style={[styles.gold, { width: 60 * fs }]}>{`${sum.xp} XP`}</Txt><Txt style={[styles.gold, { width: 42 * fs }]}>{sum.coins}</Txt><Mark id="coin" size={13} /></View>
+          <View style={styles.sum}><Txt style={[styles.gold, { width: 54 * fs }]}>{`${sum.xp} XP`}</Txt><Txt style={[styles.gold, { width: 35 * fs }]}>{sum.coins}</Txt><Mark id="coin" size={13} /></View>
         </View>}
         {land && play}
       </Slab>

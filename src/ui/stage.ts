@@ -35,10 +35,13 @@ export function setupSizes({ land, width, height, side, top, bottom, fs, panelW,
   const aboutLines = left < 28 + 257 * fs ? 3 : 2, row = rulesH(fs), text = Math.max(34, 16 * aboutLines * fs); // aboutLines = the Rival's sentence (402 pt long) beside the "All 8" key; row = the Rules and Chalk faces; text = the detail's
   const slim = inner < 240 * fs, termLines = inner + 8 < 176 * fs ? 3 : inner < 300 * fs ? 2 : 1, pay2 = inner < 236 * fs; // the head has no centre for "vs"; the longest terms ("8-ball · Race to 5 · Call every shot · Bank every ball") and the Masters' pay with chalk need two lines, the terms, which stand 4 pt out on each side and break after a dot only, on a 568 pt wide phone with larger text three
   const headH = quick ? Math.max(26, 18 * fs) : 34, termsH = 15 * termLines * fs, payH = quick ? (pay2 ? 32 : 16) * fs : 0;
+  // Quick match's head: a ball beside a name only where the widest name, "Rival 6.5", stays whole, and "vs" the same.
+  const foe = inner >= 48 + 103 * fs, you = inner >= Math.max(200, 80 + 103 * fs);
   // The two name fields: the first of these that shows NAME whole: the balls, "vs" and the full space; less space; no balls; both; no "vs" too. Where none does, the letters are as large as it takes.
   const fieldW = ([balls, vs, trim]: boolean[]) => { const g = trim ? 4 : 8; return (inner - (balls ? 52 + 2 * g : 0) - (vs ? 13 * fs + g : 0) - g) / 2 - (trim ? 8 : 16) - 1; };
-  const head = [[true, true, false], [true, true, true], [false, true, false], [false, true, true], [false, false, true]], [balls, vs, trim] = head.find(h => fieldW(h) >= NAME * fs) ?? head[4];
-  const nameSize = 13.5 / fs * Math.min(fs, fieldW([balls, vs, trim]) / NAME); // before the system text size
+  const head = [[true, true, false], [true, true, true], [false, true, false], [false, true, true], [false, false, true]], [balls, both, trim] = head.find(h => fieldW(h) >= NAME * fs) ?? head[4];
+  const nameSize = 13.5 / fs * Math.min(fs, fieldW([balls, both, trim]) / NAME); // before the system text size
+  const vs = quick ? inner >= 16 + 103 * fs : both;
   // At a gap g and with n rows for the Rules and Chalk keys: pg = the panel's own; panelH = the panel less its table (padding, lip, head, terms, pay, gaps and, in landscape, Play); about = the detail; freeAt = the cards', in portrait with the table.
   const pgAt = (g: number) => Math.min(8, g), about = (g: number) => (quick ? text + Math.min(6, g) + KEY : 0);
   const panelAt = (g: number) => 25 + headH + termsH + payH + (land ? cta : 0) + pgAt(g) * (2 + (quick ? 1 : 0) + (land ? 1 : 0));
@@ -53,7 +56,7 @@ export function setupSizes({ land, width, height, side, top, bottom, fs, panelW,
   const pays = hand >= least, small = hand < 76 + 47 * (fs - 1) + 26, cardW = small ? Math.max(78, 64 * fs) : 90; // small = no room under the name: the ball, the name and the pay (a lock in its place); no pays = no room for the pay too (320 x 568 with a status bar, text 1.3 and chalk): the name alone
   const spare = Math.min(small ? 28 : 44, small ? hand - 21 - 33 * fs : hand - 29 - 47 * fs), ball = spare < 14 ? 0 : spare; // under 14 pt a card has no ball (0)
   const rackBall = Math.max(0, Math.floor(Math.min(28, ((left - 8) / 2 - 24) / 5, (hand - 33 - 20 * fs) / 4.5)));
-  return { inner, left, foot, above, room, gap, cta, row, together, bare, close, tip, text, balls, vs, trim, nameSize, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, hand, pays, small, cardW, ball, rackBall };
+  return { inner, left, foot, above, room, gap, cta, row, together, bare, close, tip, text, you, foe, balls, vs, trim, nameSize, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, hand, pays, small, cardW, ball, rackBall };
 }
 
 // The sizes of the Tournament setup (screens/Tournament.tsx), as setupSizes: from the window alone, whatever the cup, the players or the game.
