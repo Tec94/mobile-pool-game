@@ -14,7 +14,7 @@ export function Card({ id, name, on, closed, paint = DARK, width, onPress, child
   return (
     <View testID={id} style={width ? { width } : { flex: 1 }}>
       <Slab paint={paint} onPress={() => { if (!on && !closed) feel(Haptics.selectionAsync); onPress(); }} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
-        chosen={on} style={{ flex: 1 }} face={styles.face}>{children}</Slab>
+        hitSlop={{ top: 2, bottom: 2 }} chosen={on} style={{ flex: 1 }} face={styles.face}>{children}</Slab>
     </View>
   );
 }
