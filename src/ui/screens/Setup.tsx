@@ -163,7 +163,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             const on = set.tier === t, seal = t === TOP, ink = on ? (seal ? SEAL[1] : C.ink) : C.chalk;
             return <Slab key={t} paint={on ? CREAM : seal ? SEAL : [C.keyOff, 'transparent']} lip={on || seal ? 3 : 0} radius={3} hitSlop={{ top: 2, bottom: on || seal ? 2 : 5 }} onPress={() => fromSheet(t)} accessibilityRole="radio" accessibilityLabel={said(t)} accessibilityState={{ checked: on }} aria-checked={on}
               style={{ width: (left - GAP) / 2, marginBottom: on || seal ? 0 : 3 }} face={[styles.opp, { height: land && height < 380 ? 37 : 44 }]}>
-              {(left >= 300 || fs === 1) && <Foe t={t} size={22} />}<Txt numberOfLines={1} style={[styles.value, { flex: 1, color: ink }]}>{nameOf(t)}</Txt>{mark(t, ink)}
+              {(left >= 300 || (fs === 1 && left >= 288)) && <Foe t={t} size={22} />}<Txt numberOfLines={1} style={[styles.value, { flex: 1, color: ink }]}>{nameOf(t)}</Txt>{mark(t, ink)}
             </Slab>;
           })}
         </View>
