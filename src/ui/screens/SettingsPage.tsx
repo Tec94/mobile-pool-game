@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { type GestureResponderEvent, Linking, Platform, StyleSheet, View } from 'react-native';
-import { C, CLOTHS, FONT } from '../../theme';
+import { C, CLOTHS, CREAM, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
-import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
+import { Chip, Keys, Slab, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 import { CLIP } from '../../clip';
 import { rate, STORE } from '../../account/review';
@@ -23,15 +23,15 @@ function Line({ label, w, children }: { label: string; w?: number; children: Rea
   return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{w ? <View style={{ width: w }}>{children}</View> : children}</View>;
 }
 
-// A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it, and so do the arrow keys once
-// it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
+// A volume, 0 to 10, as a slider: a cream handle on a track, tap or drag along it (never the gold blocks: those are a cue's stats, read only);
+// a screen reader steps it, and so do the arrow keys once it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
 const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -10, End: 10 }; // Home: Off, End: 100%
-const BAR = 160, READ = 52, LEVEL = BAR + READ; // the bar, its readout with the gap, and both: the widest control
+const BAR = 154, GRIP = 16, READ = 52, LEVEL = BAR + READ; // the track, its handle's width, its readout with the gap, and track and readout: the widest control
 const FOOT = 6; // pt the body starts lower where its last row is a line of text in a 44 pt row
 const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
 function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void; bar?: number }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
-  const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / scale / bar * 10))); // past the bar's end is 10; the web's locationX is in window px, not stage points
+  const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round((e.nativeEvent.locationX / scale - GRIP / 2) / (bar - GRIP) * 10))); // the handle's centre goes to the finger; past the bar's end is 10; the web's locationX is in window px, not stage points
   const done = (to: number) => { setV(to); pick(to); hear(to); }, step = (d: number) => done(Math.max(0, Math.min(10, v + d)));
   return (
     <View style={[styles.level, { width: bar + READ }]}
@@ -40,7 +40,7 @@ function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: 
       accessible focusable accessibilityRole="adjustable" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={10} aria-valuenow={v} aria-valuetext={v ? `${v * 10}%` : 'Off'}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
       onKeyDown={e => { const d = KEYS[e.nativeEvent.key]; if (d) { e.preventDefault(); step(d); } }}>
-      <View pointerEvents="none" style={styles.levelRow}><Blocks value={v} width={bar} /><Txt style={[TYPE.small, TYPE.num, styles.levelNum, bar !== BAR && { textAlign: 'right' }]}>{v ? `${v * 10}%` : 'Off'}</Txt></View>
+      <View pointerEvents="none" style={styles.levelRow}><View style={[styles.rail, { width: bar }]}><View style={[styles.loud, { width: GRIP / 2 + v / 10 * (bar - GRIP) }]} /><Slab paint={CREAM} lip={3} radius={3} style={[styles.grip, { left: v / 10 * (bar - GRIP) }]} /></View><Txt style={[TYPE.small, TYPE.num, styles.levelNum, bar !== BAR && { textAlign: 'right' }]}>{v ? `${v * 10}%` : 'Off'}</Txt></View>
     </View>
   );
 }
@@ -125,6 +125,9 @@ const styles = StyleSheet.create({
   col: { gap: 6 },
   level: { paddingVertical: 12, marginTop: -2, marginBottom: 1 }, // a 38 pt touch on a 14 pt row, laid out 37 pt tall like a key on its lip, the bar on the key faces' line: rows keep one pitch
   levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  rail: { height: 8, borderRadius: 2, backgroundColor: C.keyOff },
+  loud: { height: 8, borderRadius: 2, backgroundColor: CREAM[1] },
+  grip: { position: 'absolute', top: -8, width: GRIP, height: 26 }, // its face, not its lip, centred on the track
   levelNum: { width: 40, marginTop: 1.5 }, // 0.75 pt down: the ink on the bar's centre line
   links: { flexDirection: 'row', gap: 16, marginTop: -4, marginBottom: -2 }, // laid out 38 pt tall, the ink on the key faces' line; the touch overhangs
   link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.gold }, // a 44 pt touch
