@@ -2,7 +2,7 @@
 // and the calls to /api/friends and /api/friend with fetch faked.
 import assert from 'node:assert';
 import test from 'node:test';
-import { codeOf, cups, friends, games, invite, invites, push } from './friends.ts';
+import { codeOf, cups, dropCode, friends, games, invite, invites, push } from './friends.ts';
 import { OFFLINE } from './profile.ts';
 
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -21,6 +21,12 @@ test('anything else is no code: wrong length, U and letters outside the alphabet
   for (const text of ['', 'AB12CD3', 'AB12CD345', 'AB12CDU4', 'ÀB12CD34', 'https://runout.win/play/', 'https://runout.win/AB12CD34', 'https://runout.win/f/AB12CD3',
     'https://runout.win/f/AB12CD345', 'call me AB12CD34'])
     eq(codeOf(text), null, text);
+});
+test('a taken code leaves the web address, and only it: the other parameters and the hash stay (2e8bdc4)', () => {
+  for (const [href, left] of [['https://runout.win/play/?f=AB12CD34', 'https://runout.win/play/'], ['https://runout.win/play/?ref=x&f=AB12CD34&loot=kit#top', 'https://runout.win/play/?ref=x&loot=kit#top'],
+    ['https://runout.win/play/?ref=f#f=1', 'https://runout.win/play/?ref=f#f=1'], ['https://runout.win/play/', 'https://runout.win/play/']]) {
+    eq(dropCode(href), left, href); eq(codeOf(dropCode(href)), null, 'a reload finds no code');
+  }
 });
 
 const server = (answer = { status: 200, body: { friends: [] } }) => {
