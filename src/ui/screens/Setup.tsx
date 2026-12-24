@@ -19,7 +19,7 @@ import { room, tableFit } from '../stage';
 import { BallArt, Key, Keys, num, Slab, Txt } from '../slab';
 
 const GAMES: [string, 8 | 9][] = [['8-ball', 8], ['9-ball', 9]];
-export const LABEL = 76; // a row label's width beside its keys
+export const LABEL = 82; // a row label's width beside its keys: "BANK SHOTS" (76.3 pt) on one line
 const NARROW = 430; // up to NARROW pt wide a row's label goes above its keys
 const ROOMY = 772; // the portrait room under the safe area (../stage room) the rows with their labels above and a 280 pt table need: 771 pt measured
 const RACE_KEYS = RACES.map((r): [string, typeof r] => [String(r), r]);
@@ -125,8 +125,8 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           </View>}
           {game === 8 && sp}
           {game === 8 && <View style={[styles.group, tight && { gap: 6 }]}>
-            <Line label="Call" inline={il} wide={wide}><Keys label="Call" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
-            <Line label="Banks" inline={il} wide={wide}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
+            <Line label="Call shots" inline={il} wide={wide}><Keys label="Call shots" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
+            <Line label="Bank shots" inline={il} wide={wide}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
           </View>}
           {quick && charges > 0 && sp}
           {quick && charges > 0 && <Line label="Chalk" inline={il}>
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
   label: { width: LABEL, fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, textTransform: 'uppercase', color: C.chalk, opacity: 0.6 },
   keys: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 8 },
-  opps: { flexDirection: 'row', gap: 4, maxWidth: 452 }, // eight keys on one line, each as wide as its name and the room left shared: 306 pt in all, so they fit 315 on a 667 pt landscape phone
+  opps: { flexDirection: 'row', gap: 4, maxWidth: 452 }, // eight keys on one line, each as wide as its name and the room left shared: 306 pt in all, so they fit 309 on a 667 pt landscape phone
   opp: { height: 40, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 1 },
   oppName: { fontFamily: FONT.bold, fontSize: 10, lineHeight: 13 },
   two: { lineHeight: 12, textAlign: 'center' },

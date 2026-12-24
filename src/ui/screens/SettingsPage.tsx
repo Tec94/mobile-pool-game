@@ -55,8 +55,8 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   // Two columns with the room: the keys of a group share its column, the left one to 24 pt before the right column's names, the right one to the
   // body's edge, so no key group ends short. shortcut: the room is three keys of 82 pt ("8-ball only", measured on the web, and 3 pt); measure the keys if a label changes
   const wide = two && (body / 2 - name - 24 - 8) / 3 >= 82 * fs, fill = above || wide, lw = wide ? body / 2 - name - 24 : undefined, rw = wide ? body / 2 - name : undefined;
-  const call = <Line key="call" label="Calling" w={lw}>
-    <Keys fill={fill} label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
+  const call = <Line key="call" label="Call shots" w={lw}>
+    <Keys fill={fill} label="Call shots" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
   </Line>;
   const bank = <Line key="bank" label="Bank shots" w={lw}>
     <Keys<Settings['bank']> fill={fill} label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
