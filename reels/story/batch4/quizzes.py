@@ -15,9 +15,9 @@ Q = {
  'quiz-w-goes-too': dict(hook=['Which pocket?', 'A, B or C'], pot=0.63, rest=6.63, sub='White stays up.', event='pocket:0', dt=0.85, end=7, ask=[500, 690],
     tease=['Picked B?', 'The 3 goes in…'], trap=['The white drops too.', 'Pro bot: {n} of 500', 'Scratch. Ball in hand.'],
     vo3='A! The white stays up.', vo4='Ball in hand.'),
- 'quiz-eleven-first': dict(hook=['One of these', 'is a foul.', 'Which pocket?'], pot=3.22, rest=3.65, dy=10, sub='Nothing in it.', event='bb:11', dt=0.16, end=7, zoom=1.45,
+ 'quiz-eleven-first': dict(hook=['One of these', 'is a foul.', 'Which pocket?'], pot=3.22, rest=3.65, dy=10, sub='Nothing in it.', event='bb:11', dt=0.16, end=7, zoom=1.45, swap=4,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', 'Pro bot: {n} of 500', 'Foul. Ball in hand.'],
-    vo3='C! Top left, all day.', vo4="The 11's first. Ball in hand."),
+    vo3='C! Top left.', vo4="The 11's first. Ball in hand."),
  'quiz-hanger': dict(hook=['Which pocket?', 'A, B or C'], hy=1080, ny=1080, cy=1080, side_y=1250, pot=2.89, rest=3.6, sub='The long way.', event='pocket:10', dt=0.25, end=7,
     tease=['Picked A?', "It's right there…"], trap=['You sank his 10.', 'Pro bot: {n} of 500', 'Yours stays up.'],
     vo3='B! The long way.', vo4='You just made his ball.'),
@@ -112,7 +112,7 @@ def specs(stem):
      'cover': {'at': 'f116', 'hook': 'Which\npocket?', 'hook_top': 610, 'tag': f'Your {ball}. Call it.' if ball == 3 else '8 for the game.'},
      'slab': [{'at': f'A.pocket:{ball}' + ('+3f' if slow else ''), 'in': 'slam', 'face': {'kind': 'answer', 'h': h, 'sub': q['sub'], 'badge': O}},
               {'at': B(tease), 'in': 'flip', 'face': {'kind': 'series', 'h': q['tease'][0], 'sub': q['tease'][1], 'tag': 'LEAGUE NIGHT', 'badge': '?'}},
-              {'at': f"T.{q['event']}", 'in': 'flip', 'face': mk(q['trap'][2])}, {'at': B(tr + 3), 'in': 'swap', 'face': mk(q['trap'][1].format(n=n500))}],
+              {'at': f"T.{q['event']}", 'in': 'flip', 'face': mk(q['trap'][2])}, {'at': B(tr + q.get('swap', 3)), 'in': 'swap', 'face': mk(q['trap'][1].format(n=n500))}],
      'caps': [['b5', B(lock), [['No side spin', 'w']], {'at': [444, q.get('side_y', 1440)], 'size': 50}]] +
              [[B(three + i), B(three + i + 1) if i < 2 else f'{B(three + 3)}-6f', [[str(3 - i), 'w']], cd] for i in range(3)]}
     return A, T, reel

@@ -33,8 +33,8 @@
    "id": "S",
    "take": "S",
    "sync": [
-    "strike",
-    "f3"
+    "strike+4f",
+    "f0"
    ],
    "frame": "wide",
    "freeze": [
@@ -192,7 +192,7 @@
    }
   },
   {
-   "at": "W.pocket:8",
+   "at": "W.pocket:8+6f",
    "in": "flip",
    "face": {
     "kind": "answer",
@@ -260,6 +260,19 @@
    "shot": "R",
    "color": "red",
    "r": 60
+  },
+  {
+   "type": "text",
+   "text": "GAME OVER",
+   "at": [
+    444,
+    760
+   ],
+   "t0": "b14.8",
+   "t1": "b16",
+   "shot": "R",
+   "size": 100,
+   "pop": true
   }
  ],
  "caps": [
@@ -328,7 +341,7 @@
   {
    "n": 2,
    "start": "b11+4f",
-   "text": "In a lot of bar leagues, yes. You lose, right there."
+   "text": "In a lot of bar leagues, yes. You lose."
   },
   {
    "n": 3,

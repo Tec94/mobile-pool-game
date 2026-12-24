@@ -362,7 +362,7 @@
    {
     "n": 3,
     "start": "b22+4f",
-    "text": "C! Top left, all day."
+    "text": "C! Top left."
    },
    {
     "n": 4,
@@ -503,7 +503,7 @@
    }
   },
   {
-   "at": "b33",
+   "at": "b34",
    "in": "swap",
    "face": {
     "kind": "trap",

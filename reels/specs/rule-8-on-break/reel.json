@@ -34,7 +34,7 @@
    "take": "B",
    "sync": [
     "pocket:8",
-    "b10"
+    "b11"
    ],
    "frame": "wide",
    "freeze": [
@@ -68,7 +68,7 @@
    },
    "cut": {
     "type": "beat",
-    "at": "b16"
+    "at": "b17"
    }
   },
   {
@@ -77,7 +77,7 @@
    "mute": true,
    "sync": [
     "pocket:8",
-    "b18.5"
+    "b19.5"
    ],
    "frame": {
     "smin": 1.45,
@@ -103,7 +103,7 @@
    ],
    "cut": {
     "type": "beat",
-    "at": "b20"
+    "at": "b21"
    }
   },
   {
@@ -111,7 +111,7 @@
    "take": "K",
    "sync": [
     "strike",
-    "b31.5"
+    "b32.5"
    ],
    "frame": {
     "smin": 1,
@@ -137,7 +137,7 @@
    },
    "cut": {
     "type": "beat",
-    "at": "b28"
+    "at": "b29"
    }
   },
   {
@@ -146,7 +146,7 @@
    "mute": true,
    "sync": [
     "pocket:0",
-    "b31"
+    "b32"
    ],
    "frame": {
     "smin": 1,
@@ -178,7 +178,7 @@
    ],
    "cut": {
     "type": "end",
-    "at": "b36"
+    "at": "b38"
    }
   }
  ],
@@ -194,7 +194,7 @@
    }
   },
   {
-   "at": "b16",
+   "at": "b17",
    "in": "flip",
    "face": {
     "kind": "answer",
@@ -204,7 +204,7 @@
    }
   },
   {
-   "at": "b20",
+   "at": "b21",
    "in": "flip",
    "face": {
     "kind": "trap",
@@ -214,7 +214,7 @@
    }
   },
   {
-   "at": "b24.5",
+   "at": "b25.5",
    "in": "swap",
    "face": {
     "kind": "trap",
@@ -224,7 +224,7 @@
    }
   },
   {
-   "at": "b28",
+   "at": "b29",
    "in": "flip",
    "face": {
     "kind": "trap",
@@ -234,7 +234,7 @@
    }
   },
   {
-   "at": "b33",
+   "at": "b34.5",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -263,7 +263,7 @@
     "ball": 8,
     "follow": true
    },
-   "t0": "b16",
+   "t0": "b17",
    "t1": "R.pocket:8",
    "shot": "R",
    "color": "chalk",
@@ -275,7 +275,7 @@
     "ball": 8,
     "follow": true
    },
-   "t0": "b28",
+   "t0": "b29",
    "t1": "X.pocket:8",
    "shot": "X",
    "color": "chalk",
@@ -287,16 +287,68 @@
     "pocket": 4
    },
    "t0": "X.pocket:0+3f",
-   "t1": "b33",
+   "t1": "b34.5",
    "shot": "X",
-   "color": "red",
+   "color": "chalk",
    "r": 46
+  },
+  {
+   "type": "text",
+   "text": "SCRATCH",
+   "at": [
+    444,
+    760
+   ],
+   "t0": "X.pocket:0+15f",
+   "t1": "b34.5",
+   "shot": "X",
+   "size": 100,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "You win?",
+   "at": [
+    444,
+    700
+   ],
+   "t0": "b35",
+   "t1": "b38",
+   "shot": "X",
+   "size": 88,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "Spot the 8?",
+   "at": [
+    444,
+    800
+   ],
+   "t0": "b35.8",
+   "t1": "b38",
+   "shot": "X",
+   "size": 88,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "Break again?",
+   "at": [
+    444,
+    900
+   ],
+   "t0": "b36.6",
+   "t1": "b38",
+   "shot": "X",
+   "size": 88,
+   "pop": true
   }
  ],
  "caps": [
   [
-   "b12.5",
-   "b13.5-4f",
+   "b13.5",
+   "b14.5-4f",
    [
     [
      "3",
@@ -313,8 +365,8 @@
    }
   ],
   [
-   "b13.5",
-   "b14.5-4f",
+   "b14.5",
+   "b15.5-4f",
    [
     [
      "2",
@@ -331,8 +383,8 @@
    }
   ],
   [
-   "b14.5",
-   "b15.5-4f",
+   "b15.5",
+   "b16.5-4f",
    [
     [
      "1",
@@ -353,28 +405,35 @@
   {
    "n": 1,
    "start": "f0",
-   "text": "You break. The 8 drops. Did you win?",
+   "text": "You break. The 8 drops.",
    "gain_db": 8
   },
   {
    "n": 2,
-   "start": "b16+4f",
+   "start": "b17+4f",
    "text": "In most bar leagues, that's the game."
   },
   {
    "n": 3,
-   "start": "b20+4f",
-   "text": "Under world rules, it isn't. The 8 comes back up, or you break again."
+   "start": "b21+4f",
+   "text": "Under world rules, it isn't. The 8 comes back up, or you break again.",
+   "gain_db": 2
   },
   {
    "n": 4,
-   "start": "b28+4f",
+   "start": "b29+4f",
    "text": "Scratch on it, and bar rules say you lost."
   },
   {
    "n": 5,
-   "start": "b33+4f",
+   "start": "b34.5+4f",
    "text": "Which does your bar play?"
+  },
+  {
+   "n": 6,
+   "start": "B.pocket:8+16f",
+   "text": "Did you win?",
+   "gain_db": 8
   }
  ],
  "sfx": [],

@@ -110,7 +110,7 @@
  ],
  "slab": [
   {
-   "at": "D.pocket:8",
+   "at": "D.pocket:8+4f",
    "in": "slam",
    "face": {
     "kind": "answer",
@@ -175,7 +175,7 @@
   {
    "type": "strike",
    "word": "no",
-   "t0": "D.pocket:8+30f",
+   "t0": "D.pocket:8+48f",
    "t1": "b18",
    "shot": "D"
   },
@@ -195,7 +195,7 @@
    "at": {
     "pocket": 0
    },
-   "t0": "D.pocket:8+17f",
+   "t0": "D.pocket:8+26f",
    "t1": "b18",
    "shot": "D",
    "color": "blue",
@@ -322,7 +322,7 @@
   },
   {
    "n": 3,
-   "start": "D.pocket:8+16f",
+   "start": "D.pocket:8+14f",
    "text": "Yes! The whole table."
   },
   {
