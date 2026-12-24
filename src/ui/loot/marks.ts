@@ -58,8 +58,8 @@ export const piece = ([face, lip]: readonly [string, string] = MAPLE, wild = fal
   [poly([29.56, 9.96], [31.52, 8], [40, 16.48], [38.04, 18.44]), PEARL, 0, , 20],
 ];
 // The tier as four cue points (the spear inlays of a butt) in a 26 x 12 box: tier + 1 filled, the rest outlines at 70%.
-// Colour is never the only sign of a tier: this is the other. col (#RRGGBB) = chalk on a dark plate, the tier's ink on
-// a band of its colour. From the design page, not kit.mjs.
+// Colour is never the only sign of a tier: this is the other on a drop's tile. col (#RRGGBB) = the tier's
+// ink, on a band of its colour. From the design page, not kit.mjs.
 const spear = (i: number) => `M${i * 7 + 2.5} .8 ${i * 7 + 4.6} 11.4H${i * 7 + .4}z`;
 export const points = (t: Rarity, col: string) =>
   [0, 1, 2, 3].flatMap((i): Part[] => i <= t ? [[spear(i), col], [spear(i), col, 0.9]] : [[spear(i), col + 'B3', 0.9]]);
