@@ -4,7 +4,7 @@ import math
 import numpy as np
 from .motion import spring, bump, E_INOUT, clamp01
 from .tokens import (W, H, FPS, BOX, BOX_C, WIDE, S_CAM, GULP_AMOUNT, DIVE_LEN, DIVE_SCALE, SHUTTER, BLUR_MIN_PX,
-                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, HIRES_W, CREEP_PLAYED)
+                     BLUR_MIN_DS, BLUR_CAP, SCALE_MAX, SCALE_MAX_HIRES, MASK_X, MASK_Y, MASK_YB, MASK_RAMP, CLEAN_RAMP, CAREER_BAR_END, SLAM_DROP, HIRES_W, CREEP_PLAYED)
 
 WIDE_C = np.array(WIDE, float)
 
@@ -56,23 +56,48 @@ def mask_alpha(c):
     return clamp01((c[0] - 1.0) / 0.08)
 
 
-def mask_rows_cols(c):
-    """(alpha per screen row, alpha per screen column) of the Ground masks over world y < 167, world y > 1690 and world x > 862"""
-    x1, y1 = to_screen(c, (MASK_X, MASK_Y)); y2 = to_screen(c, (MASK_X, MASK_YB))[1]; ys = np.arange(H)
-    return np.maximum(np.clip((y1 - ys) / MASK_RAMP, 0, 1), np.clip((ys - y2) / MASK_RAMP, 0, 1)), np.clip((np.arange(W) - x1) / MASK_RAMP, 0, 1)
+MATCH_HOLES = (818.9338, 69.0846, 234.1393, 1613.6309)   # pocket 4 x, pocket 5 x, pocket 1 y, pocket 0 y of the match capture MASK_* were set on
+
+
+def mask_of(tk=None):
+    """(x, top, bottom) world edges of the masks around a take's table: MASK_* on the match layout; a career capture
+    draws a smaller, lower table under an extra "Made" bar, so the edges follow its pockets"""
+    if tk is None: return MASK_X, MASK_Y, MASK_YB
+    x4, x5, y1, y0 = MATCH_HOLES; q = (tk.hole(4)[0] - tk.hole(5)[0]) / (x4 - x5)
+    return tk.hole(4)[0] + (MASK_X - x4) * q, tk.hole(1)[1] - (y1 - MASK_Y) * q, tk.hole(0)[1] + (MASK_YB - y0) * q
+
+
+def mask_left(tk=None):
+    """world x of a "clean" reel's left mask: the right mask mirrored about the table's centre"""
+    return (tk.hole(4)[0] + tk.hole(5)[0] if tk else MATCH_HOLES[0] + MATCH_HOLES[1]) - mask_of(tk)[0]
+
+
+def mask_rows_cols(c, tk=None, clean=False):
+    """(alpha per screen row, alpha per screen column) of the Ground masks above, below and right of the take's table
+    (world y < 167, y > 1690, x > 862 on the match layout); clean: left of it too, on a tighter ramp"""
+    mx, my, mb = mask_of(tk); x1, y1 = to_screen(c, (mx, my)); y2 = to_screen(c, (mx, mb))[1]; ys = np.arange(H)
+    r = CLEAN_RAMP if clean else MASK_RAMP; xs = np.arange(W); cols = np.clip((xs - x1) / r, 0, 1); rt = r
+    if tk is not None:                              # a career take's "Made" bar ends just above the rail: the top ramp fits that gap, or the bar's edge shows through it
+        q = (tk.hole(4)[0] - tk.hole(5)[0]) / (MATCH_HOLES[0] - MATCH_HOLES[1])
+        if abs(q - 1) > 0.01: rt = min(r, max(1.0, (my - (tk.hole(1)[1] - CAREER_BAR_END * q)) * c[0]))
+    if clean: cols = np.maximum(cols, np.clip((to_screen(c, (mask_left(tk), my))[0] - xs) / r, 0, 1))
+    return np.maximum(np.clip((y1 - ys) / rt, 0, 1), np.clip((ys - y2) / r, 0, 1)), cols
 
 
 class Camera:
     """built from the timeline: shot framings, whips (cut - 3), beat-cut jumps, follows, pull-outs, creeps, gulps, dive"""
     def __init__(self, tl):
         self.tl = tl; sp = tl.spec; self.moves = []; self.creeps = []; self.gulps = []; self.dive = None
+        cl = sp.get('clean'); self.clean = float(round(tl.frame(cl if isinstance(cl, str) else sp['slab'][0]['at']))) if cl else None   # "clean": only the table shows once the slab has landed, or from a given time
         self.frames = []; hook = sp.get('hook') or {}; self.cuts = [float(s.start) for s in tl.shots[1:]]
         for k, s in enumerate(tl.shots):
             self.frames.append(self.shot_frame(k))      # after the earlier shots' moves: a "same" framing reads them
             if k == 0:
                 self.c0 = self.frames[0].copy()
                 if hook.get('open') == 'close_pull':     # 5.4: f0 framed on the decisive balls, then a spring out to the shot's framing
-                    self.c0 = framing(self.default_pts(0), hires=self.hires(0), name=f'{s.id} close_pull')
+                    pl = hook.get('pull') or {}          # optional f0 framing (pts, smin, smax, pad, shift), like a shot's "frame"
+                    pts = [q for p in pl.get('pts', []) for q in tl.pts(p, 0)] or self.default_pts(0)
+                    self.c0 = framing(pts, pl.get('smin', 1.12), pl.get('smax', 1.42), pl.get('pad', 70), self.hires(0), pl.get('shift', (0, 0)), f'{s.id} close_pull')
                     self.moves.append((0.0, self.frames[0].copy(), 'spring', 'pull'))
             else: self.moves.append((float(s.start - 3), self.frames[k], 'spring', tl.shots[k - 1].type) if tl.shots[k - 1].type in ('whip', 'match')
                                     else (float(s.start), self.frames[k], 'jump', 'beat'))
@@ -92,6 +117,11 @@ class Camera:
             self.moves.sort(key=lambda m: m[0])
         for f, k, e in tl.pots():
             if f < tl.END: self.gulps.append((float(f), tl.shots[k].take.hole(e['pocket'])))
+        if self.clean is not None: self.cuts += [P for P, _ in self.gulps]     # a gulp jumps on its pot frame: a blur sample from before it shows the table twice
+
+    def mask(self, f, c):
+        """the world masks' strength at reel frame f, camera c: by zoom, and in a "clean" reel full from the slab's landing"""
+        return mask_alpha(c) if self.clean is None else max(mask_alpha(c), clamp01((f - self.clean) / (SLAM_DROP - 1)))      # a frame early: the landing frame's blur samples are full too
 
     def hires(self, k): return self.tl.shots[k].take.sc * W >= HIRES_W
 

@@ -1,4 +1,5 @@
 import { registerRootComponent } from 'expo';
+import './src/crash'; // before the game: it reports a crash in what loads after it
 
 import App from './App';
 

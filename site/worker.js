@@ -36,7 +36,7 @@ export const refOf = v => typeof v !== 'string' || !v ? null : v.length <= 40 &&
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // The k each page event may carry (no prototype: the name is anyone's text). v is only a short number. game and card: the
 // web game's funnel and its refused cards (src/account/funnel.ts).
-const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'],
+const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join_focus', 'join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'],
   game: STEPS, card: CARD };
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
 const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups

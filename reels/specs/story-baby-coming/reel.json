@@ -1,0 +1,300 @@
+{
+ "kit": 1,
+ "stem": "story-baby-coming",
+ "template": "story",
+ "lines": [
+  "Would you shoot if your baby's coming?",
+  "League final. Hill-hill. You're on the eight.",
+  "It's frozen to the rail, two diamonds out.",
+  "Your wife is the team's best shooter.",
+  "Tonight she's home, nine months pregnant.",
+  "Your phone lights up on the rail. \"It's time.\"",
+  "The hospital's twenty minutes away.",
+  "Your captain says, \"It's one shot.\"",
+  "Their captain says, \"Go.\"",
+  "You hand your captain your cue, and you run.",
+  "That forfeit costs your team the title.",
+  "At two in the morning, your daughter is born.",
+  "Your wife's first words: \"Did you make the eight?\"",
+  "\"I didn't shoot.\"",
+  "She stares at you. \"It was one shot.\"",
+  "A month later, she brings the baby to the bar.",
+  "She sets the eight on the rail, two diamonds out.",
+  "\"Shoot it.\"",
+  "You shoot. It drops.",
+  "\"We'd have won,\" she says. The baby sleeps through it.",
+  "Would you have shot first?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/N2-open.mp4",
+   "in": 0.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Cold open: the 8 frozen to the right rail two diamonds below the top-right corner, the cue ball straight below it on the rail; the aim line slides between the 8 and the rail from frame 0, never settles, no stroke.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "push",
+   "prompt": "Wide, the Runout, league final: two team clusters either side of the table, every head on the hero, side-on, down on the shot."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "../story-game/N2-open.mp4",
+   "in": 2.0,
+   "zoom": 2.2,
+   "focus": [
+    0.65,
+    0.253
+   ],
+   "move": "still",
+   "game": "Punched in on the 8 frozen against the right rail, the aim line sliding.",
+   "hud": false
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.png",
+   "move": "push",
+   "prompt": "Mid: the Wife (green team jacket) side-on, down on the shot, chin over the cue."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "stills/s05.png",
+   "move": "push",
+   "prompt": "Her living room at night: the Wife side-on by the lamp, a hand on her nine-month belly."
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "stills/s06.png",
+   "move": "push",
+   "prompt": "Insert, bar wood: the phone alone on the rail, big, its screen lit with a message bubble (no lettering), buzzing.",
+   "hud": false
+  },
+  {
+   "id": "s07",
+   "at": "l5.w7",
+   "src": "stills/s07.png",
+   "move": "push",
+   "prompt": "s02 framing: the hero upright off the shot, half turned, his lit phone held up in front of him; every head on him."
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "../story-game/N2-open.mp4",
+   "in": 4.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "The 8 on the rail, the aim line on it: how easy one shot looks (N2-open never settles; see notes).",
+   "hud": false
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "stills/s09.png",
+   "move": "push",
+   "prompt": "s02 framing: their captain, far right, turned to the door with a flat hand out toward it; the hero upright."
+  },
+  {
+   "id": "s10",
+   "at": "l9",
+   "src": "stills/s10.png",
+   "move": "push",
+   "prompt": "Insert, felt: the cue passing level over the rail from a grey sleeve to an Ink hand."
+  },
+  {
+   "id": "s11",
+   "at": "l9.w7",
+   "src": "stills/s11.png",
+   "move": "pan_l",
+   "prompt": "Wide, the door open on the rain, the hero running for it in profile, one foot in the doorway; the table lit and abandoned, his captain holding his cue."
+  },
+  {
+   "id": "s12",
+   "at": "l10.w2",
+   "src": "stills/leave.png",
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "The leave, frozen: no shot.",
+   "hud": false
+  },
+  {
+   "id": "s13",
+   "at": "l11",
+   "src": "stills/s13.png",
+   "move": "push",
+   "prompt": "Elsewhere, the hospital room at night: one window (rain), one pole lamp, the bed; the Wife sitting up, head bowed to the bundle in its bassinet; the hero standing, from behind.",
+   "hud": false
+  },
+  {
+   "id": "s14",
+   "at": "l12",
+   "src": "stills/s14.png",
+   "move": "push",
+   "prompt": "s13 framing: the Wife sitting up in bed, green jacket over the rail, head turned to the hero, speaking.",
+   "hud": false
+  },
+  {
+   "id": "s15",
+   "at": "l13",
+   "src": "stills/leave.png",
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "grade": "mono",
+   "move": "still",
+   "game": "The leave again, frozen and desaturated: the shot he never took.",
+   "hud": false
+  },
+  {
+   "id": "s16",
+   "at": "l14",
+   "src": "stills/s16.png",
+   "move": "push",
+   "prompt": "s14 framing: the Wife stares at him, a hand to her forehead.",
+   "hud": false
+  },
+  {
+   "id": "s17",
+   "at": "l15",
+   "src": "stills/s17.png",
+   "move": "push",
+   "prompt": "A month later, afternoon: the door open on daylight, the Wife in the doorway carrying the car seat by its handle; chairs down, the table under its lamp.",
+   "hud": false
+  },
+  {
+   "id": "s18",
+   "at": "l16",
+   "src": "../story-game/N2-open.mp4",
+   "in": 0.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "The cold-open layout, held (N2-open: same leave, no stroke until 8.9 s): she has set it back up.",
+   "hud": false
+  },
+  {
+   "id": "s19",
+   "at": "l18",
+   "src": "../story-game/N2-make-ring.mp4",
+   "in": 2.3,
+   "zoom": 2.5,
+   "focus": [
+    0.684,
+    0.141
+   ],
+   "move": "still",
+   "game": "Punched in on the top-right corner, the 8 ringed: it runs up the rail and drops on \"It drops\".",
+   "hud": false,
+   "cap_y": 1400
+  },
+  {
+   "id": "s20",
+   "at": "l19",
+   "src": "stills/s20.png",
+   "hud": false,
+   "move": "push",
+   "prompt": "Insert, bar wood: the car seat on the bar, Cream blanket, one small hand; a chalk cube on the bar wood below."
+  },
+  {
+   "id": "s21",
+   "at": "l20",
+   "src": "../story-game/N2-open.mp4",
+   "in": 0.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "The cold-open frame again; holds under the question (loops to frame 0). Aim line off wanted; see notes.",
+   "hud": false
+  }
+ ],
+ "open": {
+  "full": true,
+  "cx": 420,
+  "size": 92,
+  "maxw": 720,
+  "cy": 760
+ },
+ "hud": {
+  "label": "TITLE SHOTS",
+  "steps": [
+   [
+    "l1",
+    1
+   ],
+   [
+    "l10",
+    0
+   ]
+  ],
+  "second": {
+   "label": "MINUTES TO THE HOSPITAL",
+   "color": "red",
+   "steps": [
+    [
+     "l6",
+     20
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "baby's",
+  "coming",
+  "eight",
+  "drops"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l10-0.1",
+    "l10+1.6"
+   ],
+   [
+    "l18-0.1",
+    "l18+1.4"
+   ]
+  ]
+ },
+ "question": "Would you have shot first?",
+ "tail": 1.5,
+ "ig_caption": "League final, hill-hill, you're on the eight. Then your phone lights up.\nTwenty minutes to the hospital. #pool #billiards #8ball #poolleague\nWould you have shot first?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s11.png",
+  "text": "SHOOT / OR GO?",
+  "dim": 1.0
+ },
+ "notes": "Batch 3 slot 1, arm A, no closing card (reels/story/b3/scripts.md section 1). 145 words, ~52.7 s speech + 1.5 s tail. Drawn stills: reels/story/art/scenes/baby-coming.py (13). Game files expected in reels/work/story-game/: N2-open.mp4 (the cold-open leave, guide on, aim line sliding, 8 s, no stroke, pre 8.4) and N2-make.mp4 (same leave, the rail shot made, pre 2; strike ~2.45 s file time, the 8 drops ~3.44 s). The 'in' times match the captured sidecars (N2-make strike 2.47 s, the 8 drops 3.43 s; N2-open strikes at 8.87 s, so its scenes end before it). s08 wants a settled aim line and s12 wants the aim line off; N2-open never settles and keeps the guide on, so those two need their own short clips or a cut point in N2-make before the stroke (s08 can use N2-make in 0.0).",
+ "card_dim": 0.3
+}

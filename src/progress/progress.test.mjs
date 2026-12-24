@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { CUE, HOLES, P } from '../physics/engine.ts';
 import { afterSoft, auraLine, brakeAt, brakeLine, flukeLine, gold, maxLine, newBrake, hindsight, newOmen, newPast, omenLine, pastLine, mog, mogLead, mogLine, newSoft, noteSunk, notch, overdrive, ramOwes, ratchet, softCan, softHands, softLine, STEPS, trickFor, whatever } from './tricks.ts';
 import { ahead, judge, newGame, newRec } from '../rules/rules.ts';
-import { CUE_IDS, CUES, specLine, specs, stick } from './cues.ts';
+import { CUE_IDS, CUES, specs, stick } from './cues.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { hustler, matchFeats, matchPay, newLedger, noteHook, noteShot, NOT_RUN, online, timedOut, RAN_OUT, rackOver, settle, shotPay } from './pay.ts';
 import { masteryLevel, maxStats, nextPick, readMastery } from './mastery.ts';
@@ -46,7 +46,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([CUE_IDS.length, CUE_IDS.filter(id => /coming/i.test(CUES[id].note ?? ''))], [26, []], '26 cues, none said to come later');
   eq(['house', 'performative', 'marquise', 'heirloom'].map(id => CUES[id].rarity), [0, 1, 2, 3], 'rarity from the economy data: Common, Rare (the Performative moved up), Epic, Legendary');
   ok('cue stats give the engine cue');
-  eq(specLine(specs('house')), 'Power: 3.88 m/s top shot, 10.3 m/s break\nSpin: tip up to 10.5 mm off centre\nAim: guide 32 cm past contact', 'House Cue in real units');
+  { const { shot, brk, tipMm, guideCm } = specs('house'); eq([shot.toFixed(2), brk.toFixed(1), tipMm.toFixed(1), guideCm], ['3.88', '10.3', '10.5', 32], 'House Cue in real units'); }
   eq(specs('ram').shot.toFixed(2) + ' ' + specs('ram').brk.toFixed(1), '4.50 12.0', 'Ram: Power 10');
   eq([specs('twig').guideCm, specs('heirloom').guideCm], [10, 54], 'Aim 1: 10 cm, Aim 9: 54 cm'); eq(specs('surveyor').guideCm, 27, 'Surveyor: 15% off the 32 cm of Aim 5');
   ok('cue stats in real units');
