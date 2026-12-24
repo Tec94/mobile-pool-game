@@ -97,7 +97,7 @@
     0.4694,
     0.1691
    ],
-   "11": [
+   "10": [
     1.1671,
     1.1049
    ],
@@ -118,7 +118,7 @@
    "aim": 160.613,
    "power": 0.55,
    "pro": 100,
-   "does": "the 3 knocks the 11 in and stays out"
+   "does": "the 3 knocks the 10 in and stays out"
   },
   "decoy": 0,
   "letters": {
@@ -126,7 +126,7 @@
    "B": 2,
    "C": 0
   },
-  "why": "Their 11 is in the way. You'd pot it for them."
+  "why": "Their 10 is in the way. You'd pot it for them."
  },
  "quiz-eight-game": {
   "balls": {
@@ -182,7 +182,7 @@
     1.3662,
     0.2501
    ],
-   "11": [
+   "10": [
     1.0854,
     1.0833
    ],
@@ -202,7 +202,7 @@
    "pocket": 5,
    "aim": 31.2913,
    "power": 0.55,
-   "does": "the 3 knocks the 11 in and stays out",
+   "does": "the 3 knocks the 10 in and stays out",
    "pro": 95.5
   },
   "decoy": 1,

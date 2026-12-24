@@ -1,0 +1,336 @@
+{
+ "kit": 1,
+ "stem": "story-back-in-five",
+ "template": "story",
+ "lines": [
+  "Nobody's allowed to break this rack.",
+  "Back table, your local. Racked since March.",
+  "Sal racked it. He said, \"Back in five.\"",
+  "He stepped out for some air. He never came back in.",
+  "Forty years he played that table.",
+  "So nobody touched it. Not league. Not Friday nights.",
+  "Somebody dusts the rail. Nobody says who.",
+  "Tonight a kid walks in. Maybe sixteen.",
+  "He puts his quarters on that table.",
+  "The whole bar goes quiet. You get up to tell him.",
+  "Then you see the cue. Sal's cue.",
+  "\"Grandpa said somebody owes him a game.\"",
+  "You look at the rack. You look at the kid.",
+  "You take off your jacket.",
+  "\"Your break.\"",
+  "He breaks.",
+  "Next morning, that table's racked again.",
+  "Would you have let him break it?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/brk.mp4",
+   "in": 1.1,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table, full screen: the full rack, the cue drawing back, the white on its way; cut a hand before it hits."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "takes/rack.mp4",
+   "in": 0.2,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0
+   ],
+   "move": "push",
+   "hud": false,
+   "game": "The rack, untouched. Nobody at the table."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "clips/s03.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Sal beside the table, his cue planted, one open hand up."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.png",
+   "move": "still",
+   "hud": false,
+   "prompt": "The front of the bar at night: Sal outside, looking up."
+  },
+  {
+   "id": "s04b",
+   "at": "l3.w6",
+   "src": "stills/s04b.png",
+   "move": "still",
+   "hud": false,
+   "prompt": "The same street, the same open door, nobody."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "clips/s05.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Sal's bridge hand on the felt."
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "clips/s06.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The regulars at both sides, the rack alone in the light."
+  },
+  {
+   "id": "s06b",
+   "at": "l5.w4",
+   "src": "takes/rack.mp4",
+   "in": 4,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The rack again."
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "clips/s07.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "A hand in a dark sleeve wiping the rail."
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "clips/s08.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "A teenager in a blue hoodie, a cue case on his back."
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "clips/s09.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Blue-cuffed fingers setting quarters on the rail."
+  },
+  {
+   "id": "s10",
+   "at": "l9",
+   "src": "clips/s10.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Every head turned to the kid at the head of the table; you, rising."
+  },
+  {
+   "id": "s11",
+   "at": "l10",
+   "src": "clips/s11.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The butt of Sal's cue, the orange wrap, in the kid's fist."
+  },
+  {
+   "id": "s12",
+   "at": "l11",
+   "src": "clips/s12.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The kid over your shoulder."
+  },
+  {
+   "id": "s13a",
+   "at": "l12",
+   "src": "takes/rack.mp4",
+   "in": 6,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0
+   ],
+   "move": "push",
+   "hud": false,
+   "game": "The rack."
+  },
+  {
+   "id": "s13",
+   "at": "l12.w5",
+   "src": "clips/s13.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The kid."
+  },
+  {
+   "id": "s14",
+   "at": "l13",
+   "src": "clips/s14.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The grey jacket dropped on a stool."
+  },
+  {
+   "id": "s15",
+   "at": "l14",
+   "src": "clips/s15.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The kid's bridge hand, Sal's cue."
+  },
+  {
+   "id": "s16",
+   "at": "l15-0.35",
+   "src": "takes/brk.mp4",
+   "in": 3.25,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The break from the opening, all of it."
+  },
+  {
+   "id": "s17",
+   "at": "l16",
+   "src": "takes/rack.mp4",
+   "in": 7.2,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "pull",
+   "hud": false,
+   "game": "The rack, set again."
+  },
+  {
+   "id": "s18",
+   "at": "l17",
+   "src": "clips/s06.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The regulars and the rack, under the question."
+  }
+ ],
+ "open": {
+  "full": true,
+  "cy": 1000,
+  "cx": 450,
+  "size": 92
+ },
+ "question": "Would you have let him break it?",
+ "hl": [
+  "nobody",
+  "five.",
+  "never",
+  "sal",
+  "cue.",
+  "racked"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_4.mp3",
+  "in": 0
+ },
+ "tail": 1.6,
+ "sfx": [],
+ "ig_caption": "Sal said \"back in five.\" That was March.\nThe back table at your local. #pool #billiards #8ball #poolhall\nWould you have let him break it?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "NOBODY BREAKS / THIS RACK"
+ },
+ "notes": "Batch 4 S1, drawn story. Sal is told by one color: his orange cardigan and the orange wrap of his cue, which the kid carries back in. The rack is always the game's own table; the break is one real stroke, cut before the hit in the opening and played in full at 'He breaks'. The kid is a teenager in a pool hall, no drinks near him."
+}

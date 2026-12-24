@@ -65,10 +65,10 @@
   },
   "trap": {
    "take": "T",
-   "event": "pocket:11",
-   "beat": 30,
+   "event": "pocket:10",
+   "beat": 31,
    "option": 1,
-   "h": "You sank his 11.",
+   "h": "You sank his 10.",
    "tease": "Picked B?",
    "tease_sub": "It's right there…"
   },
@@ -302,7 +302,7 @@
      }
     ],
     "t0": "b25.5+3f",
-    "t1": "T.pocket:11",
+    "t1": "T.pocket:10",
     "shot": "T"
    },
    {
@@ -316,7 +316,7 @@
      ]
     },
     "t0": "b25.5+7f",
-    "t1": "b37",
+    "t1": "b38",
     "shot": "T"
    },
    {
@@ -326,8 +326,8 @@
     },
     "r": 52,
     "color": "red",
-    "t0": "T.pocket:11+2f",
-    "t1": "b37",
+    "t0": "T.pocket:10+2f",
+    "t1": "b38",
     "shot": "T"
    }
   ],
@@ -365,7 +365,7 @@
    },
    {
     "n": 4,
-    "start": "T.pocket:11+22f",
+    "start": "T.pocket:10+22f",
     "text": "You just made his ball.",
     "gain_db": 6.0
    }
@@ -425,7 +425,7 @@
    "id": "T",
    "cut": {
     "type": "end",
-    "at": "b37"
+    "at": "b38"
    },
    "trail": {
     "ball": "0",
@@ -457,7 +457,7 @@
  },
  "slab": [
   {
-   "at": "A.pocket:3",
+   "at": "A.pocket:3+3f",
    "in": "slam",
    "face": {
     "kind": "answer",
@@ -478,20 +478,20 @@
    }
   },
   {
-   "at": "T.pocket:11",
+   "at": "T.pocket:10",
    "in": "flip",
    "face": {
     "kind": "trap",
-    "h": "You sank his 11.",
+    "h": "You sank his 10.",
     "sub": "Yours stays up."
    }
   },
   {
-   "at": "b33",
+   "at": "b34",
    "in": "swap",
    "face": {
     "kind": "trap",
-    "h": "You sank his 11.",
+    "h": "You sank his 10.",
     "sub": "Pro bot: 491 of 500"
    }
   }

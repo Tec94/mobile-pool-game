@@ -470,7 +470,7 @@
  },
  "slab": [
   {
-   "at": "A.pocket:3",
+   "at": "A.pocket:3+3f",
    "in": "slam",
    "face": {
     "kind": "answer",
