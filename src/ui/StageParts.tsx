@@ -1,7 +1,7 @@
 // The parts of a Career stage that the Career screen's panel and the Play hero (Home.tsx) both draw: what a first clear
 // gives, the opponent's row, the boss card, a run's table and its chips, a match's set start, and a cue on loan. Every size comes in from the
 // caller, which has it from useFrame().
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import type { Boss } from '../career/boss';
 import { dropWords, idOf } from '../career/progress';
 import { golden, hazards, lay, litAt, racked, type RunPlay, start } from '../career/run';
@@ -43,7 +43,7 @@ export function Rewards({ drops, dim, end }: RewardsProps) {
   return (
     <View style={[styles.drops, dim && { opacity: 0.5 }, end && { justifyContent: 'flex-end' }]}>
       {drops.map((d, i) => (
-        <View key={i} style={styles.drop} accessible accessibilityRole="text" accessibilityLabel={dropWords(d)}>
+        <View key={i} style={styles.drop} accessible accessibilityRole="text" role={Platform.OS === 'web' ? 'img' : undefined} accessibilityLabel={dropWords(d)}>{/* the web drops a label from a plain box */}
           {d.kind === 'case' ? <CaseArt id={d.case!} size={30} /> : d.kind === 'xp' ? <Mark id="xp" size={14} /> : d.kind === 'coins' ? <Mark id="coin" size={14} /> : d.kind === 'diamonds' ? <Mark id="diamond" size={14} /> : <Piece size={14} rarity={d.kind === 'wild' ? d.rarity : undefined} />}
           <Txt style={styles.dropText}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'xp' || d.kind === 'coins' || d.kind === 'diamonds' ? num(d.n) : `×${d.n}`}</Txt>
         </View>
