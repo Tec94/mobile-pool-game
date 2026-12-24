@@ -13,10 +13,10 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 }
 { // 8-ball plates
   let [a, b] = plates(newGame(8));
-  eq([a.name, a.on, a.text, b.on, b.text, a.pips], ['Player 1', true, 'Break', false, 'Open', []], 'the breaker\'s plate says Break, the other is open');
-  eq(plates(newGame(8), ['Ann', 'Bob']).map(q => [q.name, q.label]), [['Ann', 'Ann, to shoot, Break'], ['Bob', 'Bob, Open']], 'pass and play names go on the plates');
+  eq([a.name, a.on, a.text, b.on, b.text, a.pips], ['Player 1', true, 'To break', false, 'Open table', []], 'the breaker\'s plate says To break, the other Open table');
+  eq(plates(newGame(8), ['Ann', 'Bob']).map(q => [q.name, q.label]), [['Ann', 'Ann, to shoot, To break'], ['Bob', 'Bob, Open table']], 'pass and play names go on the plates');
   [a, b] = plates(play8({ turn: 1 }));
-  eq([a.on, a.text, b.on, b.text], [false, 'Open', true, 'Open'], 'open table after the break: both plates say Open, the turn moved');
+  eq([a.on, a.text, b.on, b.text], [false, 'Open table', true, 'Open table'], 'after the break both plates say Open table, the turn moved');
   const s = play8({ solids: 1, balls: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] }); // player 2 has solids; the 3 is down
   [a, b] = plates(s);
   eq(b.pips.map(p => p.id), [1, 2, 3, 4, 5, 6, 7], 'solids show balls 1 to 7');
@@ -30,7 +30,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 }
 { // the three-fouls counter (8-ball, Dez's bent rule, #329): fouls in a row on each plate, read out with the warning at two
   let [a, b] = plates(play8({ turn: 1 }), undefined, [1, 0]);
-  eq([a.fouls, a.text, a.warn, a.label, b.fouls, b.label], [1, 'Open', false, 'Player 1, Open, 1 foul in a row', 0, 'Player 2, to shoot, Open'], 'one foul in a row: counted');
+  eq([a.fouls, a.text, a.warn, a.label, b.fouls, b.label], [1, 'Open table', false, 'Player 1, Open table, 1 foul in a row', 0, 'Player 2, to shoot, Open table'], 'one foul in a row: counted');
   [a, b] = plates(play8({ solids: 0, balls: [1, 2, 9, 10] }), undefined, [0, 2]);
   eq([a.fouls, b.fouls, b.pips.length, b.label], [0, 2, 7, 'Player 2, stripes, 2 left, 2 fouls in a row, the next loses the rack'], 'two in a row: the warning, beside the pips');
   eq(plates(play8({ turn: 1 })).map(q => q.fouls), [0, 0], 'no counter off the rule');

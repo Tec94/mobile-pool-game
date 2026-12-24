@@ -19,8 +19,8 @@ export function plates(s: State, names = ['Player 1', 'Player 2'], fouls?: reado
     const name = names[p], on = s.turn === p, n = fouls?.[p] ?? 0, warn = s.game === 9 && s.fouls[p] === 2;
     let text = '', pips: Pip[] = [];
     if (s.game === 9) text = warn ? '2 fouls · next loses' : ''; // WPA 5.8 warning: on the plate, where the banner's 2-line cap cannot cut it
-    else if (s.phase === 'break') text = on ? 'Break' : 'Open';
-    else if (s.solids < 0) text = 'Open';
+    else if (s.phase === 'break') text = on ? 'To break' : 'Open table';
+    else if (s.solids < 0) text = 'Open table';
     else {
       pips = (s.solids === p ? range(1, 7) : range(9, 15)).map(pip);
       if (pips.every(q => q.gone)) { pips = [pip(8)]; text = 'On the 8'; }
