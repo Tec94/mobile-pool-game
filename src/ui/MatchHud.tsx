@@ -47,7 +47,7 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
 // its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, came, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; children?: ReactNode }) {
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, came, mine, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; children?: ReactNode }) {
   const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: over the
   // foot rail, between the corner pockets.
@@ -66,7 +66,7 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
       {races && <Txt aria-hidden style={[styles.raceText, !i && { color: C.ink }]}>{`of ${races[i]}`}</Txt>}
     </Slab>
   );
-  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} fill={view.land ? room : 0} style={view.land ? styles.over : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
+  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} fill={view.land ? room : 0} style={view.land ? styles.over : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
     <>
       {/* Landscape: the rail starts under the HUD, so the row spans the window. The plates are as wide as their text and
@@ -175,15 +175,16 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // On a narrow banner (portrait, 667x375) the hint waits for the note to go: a long note and the hint cut each other there.
 const LONG = 60; // a note of more characters (a stage's rule line, a long foul with "Your turn.") is drawn smaller, or on more lines in portrait
 const NARROW = 300; // a banner narrower than this holds a long note or a hint in two lines, not both (852x393's holds both)
-function Banner({ rules, push, calm, wait, tag, free, rule, came, fill, style }: { rules: State; push: boolean; calm: boolean; came?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
-  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came), [shown, setShown] = useState({ n: 0, old: true }), last = useRef<{ note: string; balls: number[] } | null>(null);
-  useEffect(() => { // a new shot (its balls) or a new ruling pops the note; anything else ends it
-    if (!fresh(last.current, note, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
-    last.current = { note, balls: rules.balls };
+function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, fill, style }: { rules: State; push: boolean; calm: boolean; came?: boolean; mine?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
+  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = note && came ? `${note} ` : note, [shown, setShown] = useState({ n: 0, old: true }), last = useRef<{ note: string; balls: number[] } | null>(null);
+  useEffect(() => { // a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
+    const first = !last.current;
+    if (!fresh(last.current, key, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
+    last.current = { note: key, balls: rules.balls };
     setShown(s => ({ n: s.n + 1, old: false }));
-    const t = setTimeout(() => setShown(s => ({ ...s, old: true })), rules.phase === 'break' ? 5000 : foul ? 2800 : 2600); // a rack's opening line is read, not glanced at
+    const t = setTimeout(() => setShown(s => ({ ...s, old: true })), first || rules.phase === 'break' ? 5000 : foul ? 2800 : 2600); // the line a match or a rack opens on is read, not glanced at
     return () => clearTimeout(t);
-  }, [note, foul, rules.balls, rules.phase]);
+  }, [key, foul, rules.balls, rules.phase]);
   const say = shown.old ? '' : note, words = say && turn ? `${say} ${turn}` : say, tip = say && fill < NARROW ? '' : hint, stand = !say && !tip && !!fill && !!rule, long = say === rule || words.length > LONG, small = !!fill && !tip && (stand || long);
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>

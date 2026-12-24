@@ -48,16 +48,18 @@ export const cause = (note: string) => note.replace(': the turn passes.', '.');
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
 // a decision the AI makes, where the ruling stays on (no card shows it: a time out on the break, #328). undefined = the player's own turn. free = the player calls no pocket (the Nonchalant). tag = a match note
-// added after the hint either way (a ranked match that is unrated). came = this ruling gave the player at the phone the
-// turn: `turn` says so after the note, for as long as the note shows.
-export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false) {
+// added after the hint either way (a ranked match that is unrated). mine = the player at the phone has the turn: the note
+// does not say that it passed, before, during and after their stroke. came = this ruling gave it to them: `turn` says so
+// after the note, for as long as the note shows, until they strike.
+export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came) {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  if (wait !== undefined) return { note: s.note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' ') };
-  const ask = !free && canCall(s) && s.call < 0, note = s.note;
+  const note = mine ? cause(s.note) : s.note, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
+  if (wait !== undefined) return { note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' '), ...turn };
+  const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
   const hint = [s.hand === 'kitchen' ? (said ? 'Drag the cue ball behind the line.' : 'Ball in hand behind the line: drag the cue ball.') : s.hand ? (said ? 'Drag the cue ball.' : 'Ball in hand: drag the cue ball.') : '',
     ask ? 'Call a pocket.' : '', push ? 'Push out: no ball or rail needed.' : '', tag].filter(Boolean).join(' ');
-  return { note: came ? cause(note) : note, foul: s.foul, hint, ...(came && { turn: 'Your turn.' }) };
+  return { note, foul: s.foul, hint, ...turn };
 }
 
 // Should the banner pop this note? Only a new ruling or a new shot (judge makes a new balls array): the same note coming

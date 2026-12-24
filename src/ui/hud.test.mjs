@@ -76,6 +76,9 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   const miss = judge(play8({ turn: 1 }), rec(1));
   eq(banner(miss, false, undefined, false, '', true), { note: 'No pot.', foul: false, hint: '', turn: 'Your turn.' }, 'the turn came to the player: why, and that it is theirs');
   eq(banner(judge(play8({ turn: 1 }), rec(-1)), false, undefined, false, '', true), { note: 'Foul: no ball hit.', foul: true, hint: 'Ball in hand: drag the cue ball.', turn: 'Your turn.' }, 'after a foul too, with ball in hand');
+  eq(banner(miss, false, '', false, '', true), { note: 'No pot.', foul: false, hint: '' }, 'their own stroke rolls: the same note, so the banner does not pop it again');
+  eq(banner(miss, false, undefined, false, '', false, true).note, 'No pot.', 'a match resumed on their turn');
+  eq(banner(miss, false, FIRST_SHOT, false, '', true), { note: 'No pot.', foul: false, hint: FIRST_SHOT, turn: 'Your turn.' }, 'a new player too');
   eq(banner(judge(play8(), rec(1)), false, 'Rookie is thinking…'), { note: 'No pot: the turn passes.', foul: false, hint: 'Rookie is thinking…' }, 'the player missed: why the turn passed');
   eq(banner({ ...miss, choice: [{ label: 'Shoot' }] }, false, undefined, false, '', true), { note: '', foul: false, hint: '' }, 'a decision card says it');
   ok('banner');
