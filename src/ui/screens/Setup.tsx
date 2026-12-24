@@ -71,7 +71,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
     : <View style={styles.bars}>{LADDER.map((_, k) => <View key={k} style={[styles.bar, { backgroundColor: color, opacity: k <= t ? 1 : 0.25 }]} />)}</View>;
 
   const { land, height, width, side, pad, fs } = useFrame(), panelW = usePanel(!quick);
-  const { inner, left, foot, above, gap, row, text, detail, slim, terms2, pay2, headH, termsH, payH, pg, table, small, cardW, ball, rackBall } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
+  const { inner, left, foot, above, gap, row, text, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
   const all = OPPS.length * (cardW + GAP) - GAP, over = all > left, scroll = useRef<ScrollViewInstance>(null);
@@ -80,7 +80,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   useLayoutEffect(() => { scroll.current?.scrollTo({ ...first, animated: false }); }, [first]);
   const fromSheet = (t: number) => { setOpen(null); wall({ tier: t }, () => { change({ tier: t }); scroll.current?.scrollTo({ x: at(t), animated: false }); }); };
 
-  const rules = rulesLine(set), bare = left < 340 && chalk && land; // bare = a 568 pt wide phone: the Rules key has room for its name only, and the panel's terms say the rules
+  const rules = rulesLine(set), bare = chalk && land && left < 108 + 280 * fs; // bare = beside the Chalk key the rules do not fit whole on two lines: the Rules key has its name only, and the panel's terms say the rules
   const terms = `${game}-ball · Race to ${race}${game === 8 ? ` · ${rules}` : ''}`, sum = pay(set.tier), chalkTip = 'One a day. Only a win uses it.';
   const play = <View testID="setup-play"><Cta label="Play" name={quick ? 'Play quick match' : 'Play pass and play'} onPress={start} /></View>;
   const vs = <View testID="setup-vs"><Txt style={styles.dim}>vs</Txt></View>;
@@ -92,12 +92,12 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
         {/* the opponent's name is clipped in its own column, so "vs" never moves; a narrow panel has no centre left and keeps "vs" beside "You" */}
         <View style={[styles.head, { height: headH }]}>
           {quick ? <>
-            <View style={[styles.who, !slim && { flex: 1 }]}>{inner >= 200 && <BallArt n={1} size={26} />}<Txt numberOfLines={1} style={styles.name}>You</Txt></View>
+            <View style={[styles.who, !slim && { flex: 1 }]}>{inner >= Math.max(200, 160 * fs) && <BallArt n={1} size={26} />}<Txt numberOfLines={1} style={styles.name}>You</Txt></View>
             {vs}
-            <View style={[styles.who, { flex: 1, justifyContent: 'flex-end' }]}><Txt numberOfLines={1} style={styles.name}>{rival ? `Rival ${rating}` : TIERS[set.tier].name}</Txt><Foe t={set.tier} size={26} /></View>
+            <View style={[styles.who, { flex: 1, justifyContent: 'flex-end' }]}><Txt numberOfLines={1} style={styles.name}>{rival ? `Rival ${rating}` : TIERS[set.tier].name}</Txt>{inner >= 135 * fs && <Foe t={set.tier} size={26} />}</View>
           </> : <>{inner >= 230 && <BallArt n={1} size={26} />}{field(0)}{vs}{field(1)}{inner >= 230 && <BallArt n={2} size={26} />}</>}
         </View>
-        <View testID="setup-terms" style={{ height: termsH, justifyContent: 'center' }}><Txt numberOfLines={terms2 ? 2 : 1} style={[styles.dim, { textAlign: 'center' }]}>{terms}</Txt></View>
+        <View testID="setup-terms" style={{ height: termsH, justifyContent: 'center' }}><Txt numberOfLines={termLines} style={[styles.dim, { textAlign: 'center' }]}>{terms}</Txt></View>
         {(land || table > 0) && <View style={[styles.table, land && { flex: 1 }]}>{table > 0 && <View testID="setup-table"><MiniTable width={table} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} /></View>}</View>}
         {quick && <View testID="setup-pay" style={[pay2 ? styles.pay2 : styles.pay, { height: payH }]}>
           <Txt numberOfLines={1} style={styles.dim}>{`${set.tier === TOP ? 'Win, up to' : 'Win, no fouls'}${armed ? ' · ×2' : ''}`}</Txt>
@@ -108,9 +108,10 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
       </Slab>
     </View>
   );
+  const close = land && left < 265 * fs && { gap: 4, paddingHorizontal: 6 }; // a 568 pt wide phone with 1.3 text: "Rules ›" fits beside the Chalk key
   const rulesKey = (
     <View testID="setup-rules" style={land && { flex: 1 }}>
-      <Slab paint={DARK} lip={3} radius={3} onPress={() => setOpen('rules')} disabled={game === 9} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={`Rules: ${game === 9 ? 'None in 9-ball' : rules}`} face={[styles.wideKey, { height: row }]}>
+      <Slab paint={DARK} lip={3} radius={3} onPress={() => setOpen('rules')} disabled={game === 9} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={`Rules: ${game === 9 ? 'None in 9-ball' : rules}`} face={[styles.wideKey, close, { height: row }]}>
         <Txt style={styles.cap}>Rules</Txt>
         <Txt numberOfLines={2} style={[styles.value, { flex: 1 }]}>{!bare && (game === 9 ? 'None in 9-ball' : rules)}</Txt>
         <Txt style={styles.dim}>›</Txt>
@@ -120,7 +121,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const chalkKey = chalk && (
     <View testID="setup-chalk" style={!land && { alignSelf: 'flex-start' }}>
       <Slab paint={DARK} lip={3} radius={3} onPress={() => arm(!armed)} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="switch" accessibilityState={{ checked: armed }} aria-checked={armed}
-        accessibilityLabel={armed ? `Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left` : 'Chalk off'} accessibilityHint={chalkTip} face={[styles.wideKey, { height: row }]}>
+        accessibilityLabel={armed ? `Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left` : 'Chalk off'} accessibilityHint={chalkTip} face={[styles.wideKey, close, { height: row }]}>
         <View style={[styles.track, armed && { backgroundColor: C.blue, borderColor: C.blue }]}><View style={[styles.knob, armed && { left: 15 }]} /></View>
         <View><Txt numberOfLines={1} style={styles.value}>{`Chalk · ${left < 420 * fs && land ? '' : 'win pays '}×2 · ${charges} left`}</Txt><Txt numberOfLines={1} style={styles.tip}>{chalkTip}</Txt></View>
       </Slab>
@@ -136,7 +137,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
               {GAMES.map(([t, g]) => <Key key={t} label={t} name={locked({ game: g }, full) ? `${t}, locked` : t} on={game === g} icon={locked({ game: g }, full) && <Glyph id="lock" size={13} color={C.chalk} />}
                 onPress={() => wall({ game: g }, () => change({ aiGame: g }))} />)}
             </View>}
-            <View testID="setup-race" style={styles.race}><Txt style={[styles.cap, { marginBottom: 3 }]}>Race to</Txt><Keys label="Race to" value={race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></View>
+            <View testID="setup-race" style={styles.race}>{(!quick || left >= 195 + 118 * fs) && <Txt style={[styles.cap, { marginBottom: 3 }]}>Race to</Txt>}<Keys label="Race to" value={race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></View>
           </View>
           {land ? <View style={[styles.line, { gap: 8 }]}>{rulesKey}{chalkKey}</View> : <>{rulesKey}{chalkKey}</>}
           <View testID="setup-hand" style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}>
@@ -148,7 +149,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
                     {ball > 0 && <Foe t={t} size={ball} />}
                     <Txt numberOfLines={1} style={styles.name}>{nameOf(t)}</Txt>
                     {!small && <View style={{ height: 14 * fs, justifyContent: 'center' }}>{mark(t, sub, 'Up to')}</View>}
-                    {small && isLocked(t) ? <View style={{ height: 15 * fs, justifyContent: 'center' }}>{mark(t, sub)}</View> : <Txt numberOfLines={1} style={styles.xp}>{`${pay(t).xp} XP`}</Txt>}
+                    {!pays ? null : small && isLocked(t) ? <View style={{ height: 15 * fs, justifyContent: 'center' }}>{mark(t, sub)}</View> : <Txt numberOfLines={1} style={styles.xp}>{`${pay(t).xp} XP`}</Txt>}
                   </Card>;
                 })}
               </View>
@@ -156,14 +157,14 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
               {GAMES.map(([t, g]) => <Card key={t} id={`setup-card-${t}`} name={t} on={game === g} onPress={() => change({ game: g })}><Rack game={g} d={rackBall} /><Txt style={[styles.name, { marginTop: 4 }]}>{t}</Txt></Card>)}
             </View>}
           </View>
-          {quick && <View testID="setup-detail" style={{ height: detail, gap: 6 }}>
+          {quick && <View testID="setup-detail" style={{ height: detail, justifyContent: 'space-between' }}>
             <View style={[styles.line, { height: text, gap: 10 }]}>
-              <Txt numberOfLines={2} style={styles.about}>{rival ? `Rival ${rating}: ${between(level, LADDER.map(t => t.name))}. A win raises it, a loss lowers it.`
+              <Txt numberOfLines={aboutLines} style={styles.about}>{rival ? `Rival ${rating}: ${between(level, LADDER.map(t => t.name))}. A win raises it, a loss lowers it.`
                 : set.tier === TOP ? <>{'Above Legend. Clean win pays up to '}<Txt style={{ color: C.gold }}>{`${sum.xp} XP · ${sum.coins} coins`}</Txt></> : tierLine(LADDER, set.tier)}</Txt>
               {over && <View testID="setup-all"><Slab paint={DARK} lip={3} radius={3} onPress={() => setOpen('opp')} hitSlop={{ top: 4, bottom: 4, left: 5, right: 5 }} accessibilityLabel={`All ${OPPS.length} opponents`} face={styles.small}><Txt style={styles.smallText}>{`All ${OPPS.length} ›`}</Txt></Slab></View>}
             </View>
             <View testID="setup-mood" style={[styles.line, { height: KEY }]}>{rival && <>
-              <Txt style={[styles.cap, { marginBottom: 3, marginRight: 8 }]}>Mood</Txt>
+              {left >= 80 + 202 * fs && <Txt style={[styles.cap, { marginBottom: 3, marginRight: 8 }]}>Mood</Txt>}
               <Keys label="Rival mood" value={set.mood} pick={mood => change({ mood })} options={MOODS.map(m => [m[0].toUpperCase() + m.slice(1), m])} />
               <Slab paint={DARK} lip={3} radius={3} onPress={reset} hitSlop={{ top: 5, bottom: 5, left: 4, right: 4 }} accessibilityLabel={sure ? `Tap again to reset the ${set.aiGame}-ball Rival` : 'Reset Rival rating'} style={{ marginLeft: 8 }} face={[styles.small, { width: 52 * fs, paddingHorizontal: 0 }]}>
                 <Txt style={styles.smallText}>{sure ? 'Sure?' : 'Reset'}</Txt>
@@ -183,7 +184,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             const on = set.tier === t, seal = t === TOP, ink = on ? (seal ? SEAL[1] : C.ink) : C.chalk;
             return <Slab key={t} paint={on ? CREAM : seal ? SEAL : [C.keyOff, 'transparent']} lip={on || seal ? 3 : 0} radius={3} onPress={() => fromSheet(t)} accessibilityRole="radio" accessibilityLabel={said(t)} accessibilityState={{ checked: on }} aria-checked={on}
               style={{ width: (left - GAP) / 2, marginBottom: on || seal ? 0 : 3 }} face={[styles.opp, { height: land && height < 380 ? 36 : 44 }]}>
-              <Foe t={t} size={22} /><Txt numberOfLines={1} style={[styles.value, { flex: 1, color: ink }]}>{nameOf(t)}</Txt>{mark(t, ink)}
+              {(left >= 300 || fs === 1) && <Foe t={t} size={22} />}<Txt numberOfLines={1} style={[styles.value, { flex: 1, color: ink }]}>{nameOf(t)}</Txt>{mark(t, ink)}
             </Slab>;
           })}
         </View>

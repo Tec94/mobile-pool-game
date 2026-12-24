@@ -52,7 +52,7 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 }
 { // the match setup: the parts fill the room and no more, at every window, text size and state
   const bad = [];
-  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [667, 375], [640, 360], [568, 320], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568]])
+  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [667, 375], [640, 360], [568, 320], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 20]])
     for (const fs of [1, 1.15, 1.3]) for (const quick of [true, false]) for (const chalk of quick ? [true, false] : [false]) {
       const land = width > height, side = Math.max(16, sides + 12), at = `${width}x${height} ${top}/${bottom} text ${fs} ${quick ? 'quick' : 'pass'}${chalk ? ' chalk' : ''}`;
       const s = setupSizes({ land, width, height, side, top, bottom, fs, panelW: panelWidth(land, side, width, height, !quick), quick, chalk });
@@ -64,7 +64,9 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
       is(Math.abs((land ? choices : col(s.gap, [panel, choices, s.cta])) - s.room) < 0.01, `the choices take ${choices}, not the room`);
       if (land) is(panel <= s.room + 0.01, `the table runs ${(panel - s.room).toFixed(1)} pt past its box`);
       is(s.table >= 0 && s.table <= s.inner, `a table ${s.table} wide`);
-      is(s.hand >= 13 + 33 * fs - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name, pay and edges`);
+      const nameOnly = width === 320 && top && fs === 1.3 && chalk; // the one window with no room for the pay on a card
+      is(s.pays === !nameOnly && s.hand >= (nameOnly ? 9 + 18 * fs : 13 + 33 * fs) - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name, pay and edges`);
+      if (quick) is(s.detail === s.text + Math.min(6, s.gap) + KEY && s.text >= 16 * s.aboutLines * fs, 'the detail does not hold its lines');
       is(s.ball >= 0 && s.rackBall >= 0, `a ball of ${s.ball.toFixed(1)}`);
     }
   eq(bad, []);
