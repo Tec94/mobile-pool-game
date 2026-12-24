@@ -1,4 +1,4 @@
-// House-rules strokes on the app engine. node break.mjs <eight|solid|scratch8> [secs]
+// House-rules strokes on the app engine. Breaks use the app's House break speed (9.3 to 10.3 m/s), not power 1 (3.9 m/s). node break.mjs <eight|solid|scratch8> [secs]
 import { rack } from '../../../src/physics/engine.ts';
 import { run, table, shotOf } from '../../tools/sweep.mjs';
 import { L, W, R, D, HOLES, HOUSE } from '../../tools/lib.mjs';
@@ -12,7 +12,7 @@ while (f < 3 && Date.now() - t0 < +secs * 1000) {
   const x = U(0.3, L / 4), y = kind === 'eight' ? U(0.06, 0.2) : U(0.25, W - 0.25), balls = { 0: [r4(x), r4(y)] };
   for (const [id, bx, by] of rack(8, undefined, undefined, Math.floor(rnd() * 1e6))) balls[id] = [+bx.toFixed(6), +by.toFixed(6)];
   const at = kind === 'eight' ? balls[2] : balls[1], to = at[1] > W / 2 && kind === 'eight' ? balls[9] : at;   // eight: the second-ball break from the side rail, the classic way to make the 8
-  sp = { balls, aim: r4(Math.atan2(to[1] - y, to[0] - x) / D + U(-1.5, 1.5)), power: r4(U(0.85, 1)), tip: [0, kind === 'eight' ? r4(U(-0.4, 0)) : 0] };
+  sp = { balls, aim: r4(Math.atan2(to[1] - y, to[0] - x) / D + U(-1.5, 1.5)), speed: r4(U(9.3, 10.3)), tip: [0, kind === 'eight' ? r4(U(-0.4, 0)) : 0] };
   const r = run(table(sp).B, table(sp).ids, shotOf(sp)); if (r.scratch) continue; const p = r.pots.map((q) => q.ball);
   if (kind === 'eight' ? !p.includes(8) : !(p.length === 1 && p[0] < 8)) continue;
   f++; console.log(JSON.stringify({ kind, sp, pots: r.pots, rest: r4(r.t) }));

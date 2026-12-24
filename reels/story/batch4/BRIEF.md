@@ -79,7 +79,7 @@ Finish Jan 5 to 14 first and book it, then Jan 15 to 25. A reel that is late mov
 
 **Does it drop (3), 12 to 18 s, new.** Frame 0: the ball is already rolling. Freeze where a good player could not be sure (before the jaws for drop-rattle, after the first long rail for drop-long-way, just after the first pot for drop-count). YES / NO on screen, or 1 / 2 / 3 for drop-count. 3-2-1. Play on in real time, and hold the result for a second. Answers across the three: no, yes, two. Miniclip's account posts outcome questions daily; that shows the genre exists, not that it works. Don't copy its look, name or wording.
 
-**House rules (3), 20 to 25 s, new.** The shot plays from frame 0, the question lands with it, 3-2-1, then both answers, and the viewer's bar settles it. H1's break: our engine almost never drops the 8 on the break (0 in 26,000 tries of mine, 15 in 3,444 from one spot). Use the sweep in `reels/story/b3/engine-proof.md` (cue ball at 2.4, 6.4 in its units, 41 racks) and take a different one of its 15 hits than put-up-earl, mirrored if the picture is close.
+**House rules (3), 20 to 25 s, new.** The shot plays from frame 0, the question lands with it, 3-2-1, then both answers, and the viewer's bar settles it. H1's break: the House break leaves at 9.3 to 10.3 m/s, not at power 1 (3.9 m/s), so give the stroke a `speed`. Use the sweep in `reels/story/b3/engine-proof.md` (cue ball at 2.4, 6.4 in its units, 41 racks) and take a different one of its 15 hits than put-up-earl, mirrored if the picture is close.
 
 **Table stories (4), 26 to 32 s.** Live table all the way, no drawn scenes, the look of nobody-saw's opening. The picture must show what the voice says at each line.
 
