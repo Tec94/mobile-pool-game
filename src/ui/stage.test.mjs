@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, KEY, levelAt, miniH, panelWidth, room, setupSizes, snap, spread, stage, stretch } from './stage.ts';
+import { fitGrid, KEY, levelAt, miniH, panelWidth, room, setupSizes, snap, spread, stage, stretch, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -52,7 +52,7 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 }
 { // the match setup: the parts fill the room and no more, at every window, text size and state
   const bad = [];
-  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [667, 375], [640, 360], [568, 320], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 20]])
+  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [812, 375, 0, 50, 21], [667, 375], [640, 360], [640, 360, 0, 24, 0], [568, 320], [568, 320, 0, 59, 21], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 20]])
     for (const fs of [1, 1.15, 1.3]) for (const quick of [true, false]) for (const chalk of quick ? [true, false] : [false]) {
       const land = width > height, side = Math.max(16, sides + 12), at = `${width}x${height} ${top}/${bottom} text ${fs} ${quick ? 'quick' : 'pass'}${chalk ? ' chalk' : ''}`;
       const s = setupSizes({ land, width, height, side, top, bottom, fs, panelW: panelWidth(land, side, width, height, !quick), quick, chalk });
@@ -64,13 +64,55 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
       is(Math.abs((land ? choices : col(s.gap, [panel, choices, s.cta])) - s.room) < 0.01, `the choices take ${choices}, not the room`);
       if (land) is(panel <= s.room + 0.01, `the table runs ${(panel - s.room).toFixed(1)} pt past its box`);
       is(s.table >= 0 && s.table <= s.inner, `a table ${s.table} wide`);
-      const nameOnly = width === 320 && top && fs === 1.3 && chalk; // the one window with no room for the pay on a card
+      const nameOnly = fs === 1.3 && ((width === 320 && top && chalk) || (width === 568 && sides && quick)); // the two windows with no room for the pay on a card
       is(s.pays === !nameOnly && s.hand >= (nameOnly ? 9 + 18 * fs : 13 + 33 * fs) - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name, pay and edges`);
       if (quick) is(s.detail === s.text + Math.min(6, s.gap) + KEY && s.text >= 16 * s.aboutLines * fs, 'the detail does not hold its lines');
+      if (!quick) { // "Montgomery Lee" is 110 pt at 13.5 pt: whole in its field, between the balls, the "vs" and their gaps
+        const g = s.trim ? 4 : 8, field = (s.inner - (s.balls ? 2 * (26 + g) : 0) - (s.vs ? 12.2 * fs + g : 0) - g) / 2 - (s.trim ? 8 : 16) - 1, pt = s.nameSize * fs;
+        is(field >= 110 * pt / 13.5 - 0.01, `a name of 14 letters needs ${(110 * pt / 13.5).toFixed(1)}, not ${field.toFixed(1)}`);
+        is(pt >= (sides && width === 568 ? 9 : 12), `a name in letters of ${pt.toFixed(1)} pt`);
+      }
+      is(s.termsH >= 15 * [272, 174, 96].findIndex(w => (s.inner + 8) / fs >= w) * fs + 15 * fs - 0.01, 'the terms need more lines');
       is(s.ball >= 0 && s.rackBall >= 0, `a ball of ${s.ball.toFixed(1)}`);
     }
   eq(bad, []);
   ok('the match setup');
+}
+{ // the Tournament setup: no part over another at any window and text size. No size may depend on the players or the game, so the function does not take them.
+  // measured = the narrowest box, at text 1, that holds the words on 1, 2, 3 or 4 lines (the game's fonts in a browser)
+  const WORDS = [214, 118, 87, 59], NOTE = [270, 135, 97, 74], DETAIL = [394, 214, 138, 113], lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0 ? 9 : n + 1; }, bad = [], gone = {};
+  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [812, 375, 0, 50, 21], [667, 375], [640, 360], [640, 360, 0, 24, 0], [568, 320], [568, 320, 0, 59, 21], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568]])
+    for (const fs of [1, 1.15, 1.3]) {
+      const land = width > height, side = Math.max(16, sides + 12), at = `${width}x${height}${sides ? ` in ${sides}` : ''} ${top}/${bottom} text ${fs}`;
+      const s = tourSizes({ land, width, height, side, top, bottom, fs, panelW: panelWidth(land, side, width, height) }), is = (yes, msg) => yes || bad.push(`${at}: ${msg}`);
+      const col = (gap, parts) => { const p = parts.filter(h => h > 0); return p.reduce((a, b) => a + b, 0) + gap * (p.length - 1); };
+      const nums = Object.entries(s).filter(([, v]) => typeof v === 'number'); nums.forEach(([k, v]) => is(Number.isFinite(v) && v >= 0, `${k} is ${v}`));
+      // what each part needs in the panel's width, against the height it gets
+      const chips = 2 * (30 + 34 * fs) + 4, noteW = s.beside ? s.inner - 8 - chips : s.inner, noteNeeds = s.note ? 15 * lines(noteW / fs, NOTE) * fs : 0, chipsNeed = chips <= s.inner ? 22 : 48;
+      is(s.prizeH >= (s.beside ? Math.max(noteNeeds, chipsNeed) : col(4, [noteNeeds, chipsNeed])) - 0.01, `the prize needs more than ${s.prizeH}`);
+      is(!s.words || s.wordsH >= 15 * lines(s.inner / fs, WORDS) * fs - 0.01, `the medals' words need more than ${s.wordsH}`);
+      is(s.wonH >= Math.max(s.medal, s.wonText ? 15 * fs : 0) && 3 * s.medal + 10 + (s.wonText ? 5 + 67.2 * fs : 0) <= s.inner + 0.01, '"Medals won" and its trophies do not fit side by side');
+      is(s.title * 6.56 * fs + (s.clock ? 10 + 42 * fs + (s.clock > 1 ? 19 : 0) : 0) <= s.inner && s.title * fs >= 11, `the cup's name at ${s.title.toFixed(1)}`);
+      is(s.text >= 16 * lines(s.left / fs, DETAIL) * fs - 0.01, `the line under the cards needs more than ${s.text}`);
+      // the panel's parts and gaps, in its room; the choices the same
+      const medals = s.tree === 'beside' ? s.wordsH : s.wonH + (s.words ? s.wordsH + 2 : 0);
+      const panel = 25 + col(s.pg, [s.headH, s.treeH, medals, s.prizeH, land ? s.cta : 0]), choices = col(s.gap, [KEY + (s.over ? 4 + 14 * fs : 0), s.row + 3, s.hand, s.text]);
+      if (land) is(panel <= s.room + 0.01, `the panel runs ${(panel - s.room).toFixed(1)} pt past its room`);
+      is(Math.abs((land ? choices : col(s.gap, [panel, choices, s.cta])) - s.room) < 0.01, `the choices take ${choices.toFixed(1)}, not the room`);
+      is(s.hand >= 13 + 32 * fs - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name and strength`);
+      is(s.nameSize * 4.13 * fs <= s.cardW - 8, 'a cup\'s name past its card');
+      is(s.tree ? s.treeH >= 22 + 15 * fs : s.treeH === 0, `a bracket ${s.treeH} tall`); // whole or not at all
+      is((!s.tree || s.words) && (!s.words || s.note), 'the parts go out of order');
+      const out = [!s.tree && 'bracket', !s.words && 'words', !s.note && 'note'].filter(Boolean).join(); if (out) gone[at] = out;
+    }
+  eq(bad, []);
+  eq(gone, {
+    '640x360 0/0 text 1.3': 'bracket', '640x360 in 24 0/0 text 1.3': 'bracket',
+    '568x320 0/0 text 1.15': 'bracket', '568x320 0/0 text 1.3': 'bracket,words',
+    '568x320 in 59 0/21 text 1': 'bracket,words', '568x320 in 59 0/21 text 1.15': 'bracket,words,note', '568x320 in 59 0/21 text 1.3': 'bracket,words,note',
+    '360x640 24/48 text 1.3': 'bracket', '320x568 0/0 text 1.15': 'bracket', '320x568 0/0 text 1.3': 'bracket',
+  }, 'what has no room');
+  ok('the Tournament setup');
 }
 { // the grid
   const mini = w => w / 2 + Math.max(4, w * 0.06), lesson = t => 16 + mini(t - 16) + 7 + (t < 130 ? 33 : 37) + 5, table = t => 14 + mini(t - 14) + 6 + 20 + 5;

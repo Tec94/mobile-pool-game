@@ -43,7 +43,7 @@ export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLo
   return (
     <Pressable onPress={() => { tap(); onPress(); }} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" pressRetentionOffset={16} {...a11y}
       accessibilityState={{ disabled: !!disabled, ...a11y.accessibilityState }} style={box}
-      onKeyDown={Platform.OS === 'web' && a11y.accessibilityRole === 'radio' ? e => { if (e.nativeEvent.key === ' ' && !disabled && !e.nativeEvent.repeat) { e.preventDefault(); tap(); onPress(); } } : undefined}>{/* the web presses a radio on Enter only */}
+      onKeyDown={Platform.OS === 'web' && (a11y.accessibilityRole === 'radio' || a11y.accessibilityRole === 'switch') ? e => { if (e.nativeEvent.key === ' ' && !disabled && !e.nativeEvent.repeat) { e.preventDefault(); tap(); onPress(); } } : undefined}>{/* the web presses a radio or a switch on Enter only */}
       {({ pressed }) => body(pressed)}
     </Pressable>
   );

@@ -5,14 +5,15 @@ import { BackHandler, Platform, Pressable, StyleSheet, type TextStyle, View, typ
 import { P, rack } from '../physics/engine';
 import type { Settings } from '../settings/settings';
 import { C, CREAM, DARK, FONT, type Paint } from '../theme';
+import { whole } from './setupText';
 import { useFrame, usePanel } from './shell';
 import { BallArt, feel, Keys, Slab, SLOP, Txt } from './slab';
 
-// One card of a hand (a radio): as tall as its row. Picked = CHOSEN round it, so a pick moves nothing in it.
-export function Card({ id, name, on, paint = DARK, width, onPress, children }: { id: string; name: string; on: boolean; paint?: Paint; width?: number; onPress: () => void; children: ReactNode }) {
+// One card of a hand (a radio): as tall as its row. Picked = CHOSEN round it, so a pick moves nothing in it. closed = a tap picks nothing: no haptic.
+export function Card({ id, name, on, closed, paint = DARK, width, onPress, children }: { id: string; name: string; on: boolean; closed?: boolean; paint?: Paint; width?: number; onPress: () => void; children: ReactNode }) {
   return (
     <View testID={id} style={width ? { width } : { flex: 1 }}>
-      <Slab paint={paint} onPress={() => { if (!on) feel(Haptics.selectionAsync); onPress(); }} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
+      <Slab paint={paint} onPress={() => { if (!on && !closed) feel(Haptics.selectionAsync); onPress(); }} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
         chosen={on} style={{ flex: 1 }} face={styles.face}>{children}</Slab>
     </View>
   );
@@ -29,7 +30,7 @@ export function Rack({ game, d }: { game: 8 | 9; d: number }) {
 }
 
 // A sheet over the choices: landscape, the left side (w pt wide), so the match panel stays in view; portrait, it stands on the foot.
-// Done, Android back, Escape on the web and, in portrait, a tap beside it close it.
+// On the web the caller makes what it covers inert: no focus and no press gets there. Done, Android back, Escape on the web and, in portrait, a tap beside it close it.
 export function Sheet({ title, w, close, children }: { title: string; w: number; close: () => void; children: ReactNode }) {
   const { land, side, pad } = useFrame();
   useEffect(() => { // added after the Shell's back, so it runs first
@@ -39,8 +40,6 @@ export function Sheet({ title, w, close, children }: { title: string; w: number;
     return () => document.removeEventListener('keydown', key);
   }, [close]);
   // shortcut: with TalkBack on Android the strip stays reachable under a sheet (accessibilityViewIsModal is iOS only); hide it when a sheet is a screen of its own
-  // shortcut: on the web the focus leaves the covered key but Tab still reaches it (as the Shop's sheet); hold it in the sheet when the web game has keyboard players
-  useEffect(() => { if (Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur(); }, []);
   return (
     <View style={[StyleSheet.absoluteFill, land && { right: undefined, width: side + w + 8 }]} accessibilityViewIsModal>
       {!land && <Pressable onPress={close} aria-hidden tabIndex={-1} style={[StyleSheet.absoluteFill, { backgroundColor: C.menu + 'A6' }]} />}
@@ -55,14 +54,14 @@ export function Sheet({ title, w, close, children }: { title: string; w: number;
   );
 }
 
-// The key of the rules in force: it opens their rows (RuleRows) in a Sheet; 9-ball has none. show = a narrow key has room for its name or the rules only; face = the caller's own style on the face.
+// The key of the rules in force: it opens their rows (RuleRows) in a Sheet; 9-ball has none. It is then as a locked key, not dimmed whole: its text can be read. show = a narrow key has room for its name or the rules only; face = the caller's own style on the face.
 export function RulesKey({ game, rules, height, show, face, onPress }: { game: 8 | 9; rules: string; height: number; show?: 'name' | 'rules'; face?: ViewStyle | false; onPress: () => void }) {
-  const text = game === 9 ? 'None in 9-ball' : rules;
+  const none = game === 9, text = none ? 'None in 9-ball' : rules, faint = none && { opacity: C.lockText };
   return (
-    <Slab paint={DARK} lip={3} radius={3} onPress={onPress} disabled={game === 9} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={`Rules: ${text}`} face={[TERM.wideKey, face, { height }]}>
+    <Slab paint={none ? [C.keyLock, 'transparent'] : DARK} lip={3} radius={3} onPress={onPress} disabled={none} style={{ opacity: 1 }} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={`Rules: ${text}`} face={[TERM.wideKey, face, { height }]}>
       {show !== 'rules' && <Txt style={TERM.cap}>Rules</Txt>}
-      <Txt numberOfLines={2} style={[TERM.value, { flex: 1 }]}>{show !== 'name' && text}</Txt>
-      <Txt style={TERM.dim}>›</Txt>
+      <Txt numberOfLines={2} style={[TERM.value, { flex: 1 }, faint]}>{show !== 'name' && whole(text)}</Txt>
+      <Txt style={[TERM.dim, faint]}>›</Txt>
     </Slab>
   );
 }
