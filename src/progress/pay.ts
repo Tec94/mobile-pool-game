@@ -2,6 +2,7 @@
 import { MASTERS } from '../ai/shot-ai.ts';
 import { type CueId, dial } from './cues.ts';
 import type { FeatId } from './profile.ts';
+import type { State } from '../rules/rules.ts';
 
 export interface Pay { xp: number; coins: number }
 export type ShotType = 'direct' | 'bank' | 'combo' | 'kick';
@@ -112,6 +113,8 @@ export function noteShot(l: Ledger, p: { pay: Pay; run: number; own: number; fea
   if (!p.run) delete l.turn; // the turn is over
   if (lost) { l.pairs = 0; delete l.held; }
 }
+// A ruling's foul costs the clean-match bonus (noteShot's foul), but for one that ends the rack: the rack is its price.
+export const fouled = (s: Pick<State, 'foul' | 'phase'>) => s.foul && s.phase !== 'over';
 // A time out on the clock against the AI (GameScreen.tsx): a foul that pays nothing and ends the player's run and turn.
 // lost = it lost the rack (a third foul in 9-ball): noted as the shot path notes a losing foul (useGameLoop.ts), the held pay dropped.
 export const timedOut = (l: Ledger, lost = false) => noteShot(l, { pay: { xp: 0, coins: 0 }, run: 0, own: 0 }, !lost, false, false, lost);
@@ -124,6 +127,9 @@ export function rackOver(l: Ledger, won: boolean, hard: boolean, ran = true) {
   if (won && hard && l.behind) count(l, 'lives');
   l.pairs = 0; l.behind = false; delete l.turn; l.run = 0; if (l.hooks) l.hooks = [0, l.hooks[1]];
 }
+// A new rack is laid, after a rack over or a break to play again: the run of pots starts at zero. The opponent's pots go here and
+// not in rackOver: a 9-ball stage's margin reads them once the rack is over (career/progress.ts stageResult).
+export const newRack = (l: Ledger) => { l.run = 0; delete l.theirs; };
 // The feats of a finished match: what its shots and racks counted, and what the result counts. A win on the break
 // alone (settle's note) counts for none. Living Legend: a win against Legend, or a Rival rated 6.0 or more. Giant
 // Killer: a win against Shark or harder with the Twig. Nine Lives in 9-ball: a race won after being 2 racks down.
