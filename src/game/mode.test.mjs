@@ -1,0 +1,70 @@
+// Run: npm test. The kinds of play (mode.ts): the kind each set of props is, and the rules, names and exits of each.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { stage } from '../career/stages.ts';
+import { LESSONS } from '../learn/lessons.ts';
+import { SCENARIOS } from '../scenarios/scenarios.ts';
+import { DEFAULTS, RIVAL } from '../settings/settings.ts';
+import { modeOf, setupOf } from './mode.ts';
+
+// Two players' settings that differ in everything a kind may read, so a fact read from the wrong place shows.
+const SET = { ...DEFAULTS, names: ['Ann', 'Bo'], game: 9, race: 5, callAll: false, bank: 2, aiGame: 8, aiRace: 3 };
+const SET2 = { ...DEFAULTS, names: ['Cy', 'Di'], game: 8, race: 1, callAll: true, bank: 1, aiGame: 9, aiRace: 5 };
+const cup = { name: 'Vera', game: 9, race: 3, callAll: true, bank: 1, breaker: 1, live: null }, foe = { ...cup, name: 'Benji', game: 8, race: 1, callAll: false, bank: 0, breaker: 0 };
+const match = { stage: stage('garage-1') }, solo = { stage: stage('garage-2') };
+const net = (seat, more) => { const now = { setup: { game: 9, race: 3, callAll: true, seed: 5 }, seat, names: ['Host', 'Guest'], async: false, ...more }; return { net: now, now: () => now }; };
+const host = net(0), guest = net(1, { setup: { game: 8, race: 1, callAll: false, seed: 5 } }), slow = net(1, { async: true });
+const week = { week: '2026-11-30', seed: 5, done: () => {} };
+
+const PASS = { game: 9, race: 5, callAll: false, bank: 2, names: ['Ann', 'Bo'], me: -1, vs: false, breaker: 0 };
+const QUICK = { ...PASS, game: 8, race: 3, me: 0, vs: true };
+const NO_PAY = { label: 'Leave match', sure: 'Leave: the match ends with no pay. Tap again' };
+const SAVED = { leave: { label: 'Save and leave' }, lose: { label: 'Forfeit match', sure: 'Forfeit: a loss, shots still pay. Tap again' } };
+const online = (name, sure = `Leave: back in time or ${name} wins. Tap again`) => ({ leave: { label: 'Leave match', sure }, lose: { label: 'Concede match', sure: `Concede: ${name} wins. Tap again` } });
+const HOST = { game: 9, race: 3, callAll: true, bank: 0, names: ['Host', 'Guest'], me: 0, vs: false, breaker: 0, exit: 'Online', ...online('Guest') };
+const CUP = { game: 9, race: 3, callAll: true, bank: 1, names: ['You', 'Vera'], me: 0, vs: true, breaker: 1, exit: 'Bracket', ...SAVED };
+
+// name: the props of the table screen, what setupOf reads beside the settings, the mode, and its facts.
+const ALL = {
+  'quick match': [{ ai: 2 }, {}, { kind: 'quick', ai: 2, unrated: false }, { ...QUICK, names: ['You', 'Hustler'], exit: 'Home', leave: NO_PAY }],
+  'the Rival': [{ ai: RIVAL }, { rating: 2.449 }, { kind: 'quick', ai: RIVAL, unrated: false }, { ...QUICK, names: ['You', 'Rival 2.4'], exit: 'Home', leave: NO_PAY }],
+  'the quick queue\'s AI': [{ ai: 0, unrated: true }, {}, { kind: 'quick', ai: 0, unrated: true }, { ...QUICK, names: ['You', 'Rookie AI'], exit: 'Online', leave: NO_PAY }],
+  'pass and play': [{ ai: -1 }, {}, { kind: 'pass' }, { ...PASS, exit: 'Home', leave: NO_PAY }],
+  'cup match': [{ tour: cup }, { tour: cup }, { kind: 'cup', tour: cup }, CUP],
+  'Career match': [{ career: match }, { tour: foe }, { kind: 'stage', career: match }, { game: 8, race: 1, callAll: false, bank: 0, names: ['You', 'Benji'], me: 0, vs: true, breaker: 0, exit: 'Career', ...SAVED }],
+  'Career run': [{ career: solo }, {}, { kind: 'run', career: solo }, { ...PASS, exit: 'Career', leave: { label: 'Leave stage' } }],
+  lesson: [{ lesson: 0, fresh: true }, {}, { kind: 'lesson', n: 0, lesson: LESSONS[0], fresh: true }, { ...PASS, exit: 'Learn', leave: { label: 'Leave lesson' } }],
+  scenario: [{ scen: SCENARIOS[0] }, {}, { kind: 'scenario', scen: SCENARIOS[0], back: 'Scenarios' }, { ...PASS, exit: 'Scenarios', leave: { label: 'Leave scenario' } }],
+  'Daily Table': [{ scen: SCENARIOS[1], back: 'Daily Table' }, {}, { kind: 'scenario', scen: SCENARIOS[1], back: 'Daily Table' }, { ...PASS, exit: 'Daily Table', leave: { label: 'Leave table' } }],
+  'weekly table': [{ week }, {}, { kind: 'week', week }, { game: 8, race: 1, callAll: true, bank: 0, names: ['You', 'Weekly table'], me: -1, vs: false, breaker: 0, exit: 'Leaderboards', leave: { label: 'Leave table' } }],
+  'friend match': [{ net: host, again: false }, { live: host.now() }, { kind: 'live', net: host, friend: true, again: false, stakes: undefined }, HOST],
+  'queue match, as the guest': [{ net: guest, friend: false }, { live: guest.now() }, { kind: 'live', net: guest, friend: false, again: false, stakes: undefined }, { ...HOST, game: 8, race: 1, callAll: false, me: 1, ...online('Host') }],
+  'ranked rematch': [{ net: host, friend: false, again: true }, { live: host.now() }, { kind: 'live', net: host, friend: false, again: true, stakes: undefined }, HOST],
+  'friend cup match': [{ net: host, stakes: 1.5 }, { live: host.now() }, { kind: 'live', net: host, friend: true, again: false, stakes: 1.5 }, { ...HOST, exit: 'Bracket' }],
+  'turn-by-turn match': [{ net: slow }, { live: slow.now() }, { kind: 'live', net: slow, friend: true, again: false, stakes: undefined }, { ...HOST, me: 1, ...online('Host', 'Leave: back within a day of your turn. Tap again') }],
+};
+const each = f => { for (const [name, [props, x, mode, facts]] of Object.entries(ALL)) f(name, setupOf(modeOf(props), { set: SET, ...x }), mode, props, x, facts); };
+
+test('the props of each kind of play give its mode, with only what that kind has', () => each((name, _, mode, props) => assert.deepStrictEqual(modeOf(props), mode, name)));
+
+test('each kind has its own rules, names, side, breaker and exits', () => each((name, got, _mode, _props, _x, facts) => assert.deepStrictEqual(got, facts, name)));
+
+test('the player is "You" against the AI and on the weekly table; only pass and play\'s settings name two players', () => each((name, got, { kind }) => {
+  if (got.vs || kind === 'week') assert.equal(got.names[0], 'You', name);
+  assert.equal(got.names === SET.names, ['pass', 'run', 'lesson', 'scenario'].includes(kind), name);
+}));
+
+test('the player has a side against the AI (0) and in a live match (their seat), and none anywhere else', () => each((name, got, { kind }, _p, x) =>
+  assert.equal(got.me, got.vs ? 0 : kind === 'live' ? x.live.seat : -1, name)));
+
+test('the settings change nothing of a live match, a cup or Career match or the weekly table', () => each((name, got, { kind }, props, x) => {
+  const same = ['live', 'cup', 'stage', 'week'].includes(kind), other = setupOf(modeOf(props), { set: SET2, ...x });
+  if (same) assert.deepStrictEqual(other, got, name); else assert.notDeepStrictEqual(other, got, name);
+}));
+
+test('a match restarted from its score breaks by its frames, unless its sheet says who breaks', () => {
+  const breaker = (more) => { const tour = { ...cup, ...more }; return setupOf(modeOf({ tour }), { set: SET, tour }).breaker; }, sheet = breaks => ({ sides: [{ race: 1 }, { race: 1 }], breaks });
+  const at = (a, b) => ({ live: { score: [a, b], table: null } });
+  assert.deepEqual([breaker(at(0, 0)), breaker(at(1, 0)), breaker(at(1, 1)), breaker({ breaker: 0, ...at(0, 1) })], [1, 0, 1, 1]);
+  assert.deepEqual([breaker({ ...at(1, 0), sheet: sheet(1) }), breaker({ ...at(1, 1), sheet: sheet(0) }), breaker({ ...at(1, 0), sheet: sheet('alternate') })], [1, 0, 0]);
+});
