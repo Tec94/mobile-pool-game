@@ -58,9 +58,10 @@ export function nose(k: number) {
   return [[cc, 0, m - sc, 0], [m + sc, 0, L - cc, 0], [L, cc, L, W - cc], [L - cc, W, m + sc, W], [m - sc, W, cc, W], [0, W - cc, 0, cc]][k];
 }
 export const ENDS = [[0, 4], [4, 1], [1, 3], [3, 5], [5, 2], [2, 0]]; // the pockets at the two ends of each cushion
-// The cushion whose nose a ball centred at (x, y) touches (within `near` of the nose line), or -1: a pocket jaw or point
+// The cushion whose nose a ball centred at (x, y) touches (centre within `within`, a radius when left out, of the nose line), or -1: a pocket jaw or point
 // is no cushion to bank off.
-export function cushionAt(x: number, y: number, near = P.R) {
+export function cushionAt(x: number, y: number, within?: number) {
+  const near = within ?? P.R;
   for (let k = 0; k < 6; k++) {
     const [a, b, c, d] = nose(k), ex = c - a, ey = d - b, l = Math.sqrt(ex * ex + ey * ey), t = ((x - a) * ex + (y - b) * ey) / (l * l);
     if (t >= 0 && t <= 1 && Math.abs((x - a) * ey - (y - b) * ex) / l < near) return k;

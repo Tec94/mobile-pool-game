@@ -61,6 +61,28 @@ jobs:
           import { tap } from './src/sound/play';
           for (const t of [50, 400, 420, 440, 900, 1500, 1520, 2500, 2510, 4000]) setTimeout(tap, t);
           JS
+          cat >> index.ts <<'JS'
+          // Opened with `-speed 1`: the AI and the aim guide on their worklet runtimes, no wall clock limit, each table once.
+          // A worklet that throws there has no other symptom: the app thinks on the JS thread instead, and freezes.
+          import { Settings } from 'react-native';
+          import { createWorkletRuntime, runOnRuntimeAsync } from 'react-native-worklets';
+          import { think } from './src/ai/turn';
+          import { randomLayout, rng } from './src/ai/shot-ai';
+          import { aimGuide } from './src/shot/aim';
+          import { stick } from './src/progress/cues';
+          import { newGame } from './src/rules/rules';
+          if (Settings.get('speed')) setTimeout(async () => { try {
+            const rt = createWorkletRuntime({ name: 'speed' }), S = stick('house', true), row = (name: string, a: number[]) => { a.sort((x, y) => x - y); console.error(`SPEED ${name}: p50 ${a[a.length >> 1].toFixed(1)} ms, max ${a[a.length - 1].toFixed(1)} ms (${a.length})`); };
+            const table = (rnd: () => number) => { const { cue, balls } = randomLayout(rnd, 7), mk = (b: { x: number; y: number }) => ({ x: b.x / 1000, y: b.y / 1000, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }); return { B: [cue, ...balls].map(mk), ids: [0, ...balls.map(b => b.id)] }; };
+            for (const power of [0.08, 0.2, 0.5, 0.9]) { const rnd = rng(3), a: number[] = [];
+              for (let i = 0; i < 40; i++) { const { B } = table(rnd), shot = { ang: rnd() * 6.283, speed: power * S.maxSpeed, a: 0, b: 0 }, t = performance.now(); await runOnRuntimeAsync(rt, aimGuide, B, shot, 5, 3200, S, false, 1, ''); a.push(performance.now() - t); }
+              row(`guide at power ${power}`, a); }
+            for (const level of [0, 2, 4, 5, 7]) { const rnd = rng(1), a: number[] = [];
+              for (let i = 0; i < 8; i++) { const { B, ids } = table(rnd), s = { ...newGame(8, 0, true), phase: 'play' as const, hand: false as const }, t = performance.now(); await runOnRuntimeAsync(rt, think, B, ids, s, level, i, 0, undefined, Infinity); a.push(performance.now() - t); }
+              row(`AI level ${level} think`, a); }
+            console.error('SPEED done');
+          } catch (e) { console.error('SPEED failed ' + e); } }, 3000);
+          JS
           # the error screen would hide a throw from the check below: here it closes the app
           sed -i '' 's/getDerivedStateFromError() { return { broke: true }; }/getDerivedStateFromError(e: unknown): never { throw e; }/' src/ui/Oops.tsx
           grep -q 'never { throw e; }' src/ui/Oops.tsx
@@ -89,6 +111,13 @@ jobs:
               if kill -0 "$pid" 2>/dev/null; then echo "OK $kind launch $i"; else echo "::error::$kind launch $i: gone after the background"; bad=1; fi
               xcrun simctl terminate "$u" $id 2>/dev/null || true
             done
+            if [ $kind = iPhone ]; then # the numbers are a Mac's: compare runs, not phones
+              t0=$(date '+%Y-%m-%d %H:%M:%S'); xcrun simctl launch "$u" $id -speed 1
+              for i in $(seq 30); do sleep 10; xcrun simctl spawn "$u" log show --start "$t0" --style compact --predicate 'eventMessage CONTAINS "SPEED"' > out/speed.txt 2>&1 || true; grep -q 'SPEED done\|SPEED failed' out/speed.txt && break; done
+              grep -o 'SPEED .*' out/speed.txt || true
+              grep -q 'SPEED done' out/speed.txt || { echo "::error::the AI or the aim guide does not run on its worklet runtime"; bad=1; }
+              xcrun simctl terminate "$u" $id 2>/dev/null || true
+            fi
             xcrun simctl shutdown "$u"
           done
           sleep 8; cp ~/Library/Logs/DiagnosticReports/Runout* out/ 2>/dev/null || true

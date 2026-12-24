@@ -97,8 +97,8 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
           <View style={{ gap: 9 }}>
             <Line label="Game" inline={il}><Keys<Opts['game']> label="Game" value={o.game} pick={game => pick({ game })} options={[['8-ball', 8], ['9-ball', 9]]} /></Line>
             {o.game === 8 && <>
-              <Line label="Call" inline={il}><Keys label="Call" value={o.callAll} pick={callAll => pick({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
-              <Line label="Banks" inline={il}><Keys<Settings['bank']> label="Bank shots" value={o.bank} pick={bank => pick({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
+              <Line label="Call shots" inline={il}><Keys label="Call shots" value={o.callAll} pick={callAll => pick({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
+              <Line label="Bank shots" inline={il}><Keys<Settings['bank']> label="Bank shots" value={o.bank} pick={bank => pick({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
             </>}
           </View>
         </View>

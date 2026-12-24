@@ -60,3 +60,6 @@ export function tableFit(free: number, n: number, min: number, mid: number, w: n
   const grow = n ? Math.max(0, Math.min(mid - min, free / n)) : 0, table = Math.min(w, cap + Math.max(0, free - n * grow) / 0.56);
   return { sp: min + grow + (n ? Math.max(0, Math.min(40 - mid, (free - n * grow - (table - cap) * 0.56) / n)) : 0), table };
 }
+
+// A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.
+export const levelAt = (x: number, bar: number, grip: number) => Math.max(0, Math.min(10, Math.round((x - grip / 2) / (bar - grip) * 10)));
