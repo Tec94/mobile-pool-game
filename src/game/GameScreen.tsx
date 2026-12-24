@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
   dim: { backgroundColor: C.menu + 'B3' },
   pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
   left: { textAlign: 'left' },
-  ask: { color: C.gold, fontFamily: FONT.bold, paddingVertical: 12, marginVertical: -12 }, // the feedback nudge: a link with a 44 pt touch, laid out as one line
+  ask: { textDecorationLine: 'underline', fontFamily: FONT.bold, paddingVertical: 12, marginVertical: -12 }, // the feedback nudge: a link with a 44 pt touch, laid out as one line
   goals: { marginTop: 8 }, // a stage's three goals on the results slab
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }, // wraps: three results on a narrow phone
   flip: { flexDirection: 'row-reverse' }, // landscape results: right-aligned, the first (cream) at the far right
