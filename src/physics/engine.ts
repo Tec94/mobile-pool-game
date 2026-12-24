@@ -324,6 +324,13 @@ export function step(B:Ball[],ev?:Ev[]):boolean{
 // predict, simulate and the AI's rollouts (src/ai/aim.ts) run thousands of steps in which no ball comes near anything.
 // quiet() finds how many such steps are next, and coast() runs them with the friction alone: the same numbers as step(),
 // bit for bit (ahead.test.mjs), without looking for contacts that cannot be there. The game itself plays step().
+// How far a ball among the jaws can go, whatever its direction, before it can touch a cushion or a pocket point, or drop.
+function room(b:Ball):number{
+  const {x,y}=b,Rc=P.R*Math.sqrt(1-P.nose*P.nose);let d=Math.min(x,P.L-x,y,P.W-y)+0.012;
+  for(let i=0;i<HOLES.length;i++){const H=HOLES[i],hx=x-H[0],hy=y-H[1],e=Math.sqrt(hx*hx+hy*hy)-H[2];if(e<d)d=e;}
+  for(let i=0;i<SEGS.length;i++){const s=SEGS[i],ex=s[2]-s[0],ey=s[3]-s[1],qx=x-s[0],qy=y-s[1],t=(qx*ex+qy*ey)*s[6],u=t<0?0:t>1?1:t,dx=qx-ex*u,dy=qy-ey*u,e=Math.sqrt(dx*dx+dy*dy)-Rc;if(e<d)d=e;}
+  return d-1e-9;
+}
 // Friction only draws a ball's velocity v and its rolling velocity r = (R wy, -R wx) together, so in any direction n the ball
 // never goes faster than the larger of v.n and r.n. No contact, then, for as long as that cannot close the gap to a cushion
 // or to another ball, along the line between them now. 0 = the next step needs step().
@@ -333,11 +340,12 @@ export function quiet(B:Ball[]):number{
     if(b.z||b.vz)return 0;
     const {x,y,vx,vy}=b,rx=R*b.wy,ry=-R*b.wx;if(!(vx||vy||rx||ry))continue;
     const x1=vx>rx?vx:rx,x0=vx<rx?vx:rx,y1=vy>ry?vy:ry,y0=vy<ry?vy:ry; // its fastest to each side
-    // Inside the nose lines by Rc nothing of a rail or a pocket is in reach (a corner hole ends 22 mm in). -1 here and below: step() sweeps back over the step it has just made.
-    if(x<Rc||L-x<Rc||y<Rc||W-y<Rc)return 0;
+    // Inside the nose lines by Rc nothing of a pocket is in reach (a corner hole ends 22 mm in), only the noses. -1 here and below: step() sweeps back over the step it has just made.
     let c=1e9,t=0;
+    if(x<Rc||L-x<Rc||y<Rc||W-y<Rc)c=room(b)/(Math.sqrt(Math.max(vx*vx+vy*vy,rx*rx+ry*ry))*h)-1;
+    else{
     if(x1>0&&(t=(L-x-Rc)/(x1*h)-1)<c)c=t;if(x0<0&&(t=(Rc-x)/(x0*h)-1)<c)c=t;
-    if(y1>0&&(t=(W-y-Rc)/(y1*h)-1)<c)c=t;if(y0<0&&(t=(Rc-y)/(y0*h)-1)<c)c=t;
+    if(y1>0&&(t=(W-y-Rc)/(y1*h)-1)<c)c=t;if(y0<0&&(t=(Rc-y)/(y0*h)-1)<c)c=t;}
     if(c<k){if(c<1)return 0;k=c;}
     for(let j=0;j<n;j++){const o=B[j];if(j===i||!o.on)continue;
       const dx=o.x-x,dy=o.y-y,ox=R*o.wy,oy=-R*o.wx,a1=dx*vx+dy*vy,a2=dx*rx+dy*ry,still=!(o.vx||o.vy||ox||oy);let a=a1>a2?a1:a2;if(a<0)a=0; // times the distance
