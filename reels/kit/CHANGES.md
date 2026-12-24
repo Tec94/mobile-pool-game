@@ -111,3 +111,8 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **`aimRules` (tool change).** `capture.mjs` can lay rules over the table for the pre-roll aim only (`{"solids": -1}`), with no HUD repaint, so the guide does not mark a trap in red before a quiz shows its answer. The real rules are back before the pull.
 - **Story hook captions and card rows.** With `open`, line 0's captions are dropped (the hook card is that line), so none flashes between the card leaving and line 1. A card that needs three rows moves one word down when its last row would be a single word ("doubles with / your ex?"). Both show only when a reel is rendered again.
 - **Hook complete on frame 0 (story, opt-in).** `"open": {"full": true}` draws the hook card at full size and opacity from frame 0 (default: it pops in). `open.cx` sets the card's centre x, to keep it off the balls and the aim line. Story template only; game hooks are already full on frame 0. With `open.full` the dark caption band also waits for the first caption. `cover.dim` (default 0.8) sets how far a story cover's picture is darkened. `card_dim` (top level, default 0.55) sets how far the picture is darkened behind the question and close cards.
+
+## kit 1, batch 4
+
+- **`freeze` on a shot.** `[{"at": "<take event>", "frames": n}]` holds a take frame for n frames (any number of holds), then the take plays on in real time: the stop in a "does it drop" reel, and the rest hold before an app banner. It takes the place of `hit_stop` on that shot and has no length limit; QA 16 still fails 15 frames with no change, so text or chalk must move over it.
+- **Template `ask`.** A yes/no or a rule question over one stroke. No parameter block: the spec is the full spec. Length 12 to 26 s.

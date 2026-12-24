@@ -13,10 +13,12 @@ class Shot:
     def __init__(self, d, take, tl):
         self.d, self.id, self.take, self.tl = d, d['id'], take, tl
         self.rate = d.get('rate', 1.0)
-        hs = d.get('hit_stop'); self.h, self.hold = (self.ev_f(hs['at']), hs.get('frames', 2)) if hs else (None, 0)
+        if d.get('hit_stop') and d.get('freeze'): raise ValueError(f'{self.id}: hit_stop or freeze, not both')
+        hs = [d['hit_stop']] if d.get('hit_stop') else d.get('freeze', [])   # freeze: a list of holds of any length, under text that keeps moving (QA 16)
+        self.holds = sorted((self.ev_f(h['at']), h.get('frames', 2)) for h in hs)
         rp = d.get('ramp'); self.r, self.rr = (self.ev_f(rp['from']), rp.get('rate', RAMP_RATE)) if rp else (None, 1)
-        if self.hold > HIT_STOP_MAX: raise ValueError(f'{self.id}: hit-stop {self.hold} f (max {HIT_STOP_MAX})')
-        if self.h is not None and self.r is not None and self.r <= self.h: raise ValueError(f'{self.id}: ramp must start after the hit-stop')
+        if d.get('hit_stop') and self.holds[0][1] > HIT_STOP_MAX: raise ValueError(f'{self.id}: hit-stop {self.holds[0][1]} f (max {HIT_STOP_MAX})')
+        if self.holds and self.r is not None and self.r <= self.holds[-1][0]: raise ValueError(f'{self.id}: ramp must start after the hit-stop')
         ev, at = d['sync']
         self.off = 0.0; self.off = tl.frame(at) - self.g(self.ev_f(ev))
 
@@ -33,7 +35,7 @@ class Shot:
     def g(self, tf):
         """take frame -> reel frame offset from self.off: rate, hit-stop hold, tail ramp"""
         y = tf / self.rate
-        if self.h is not None and tf > self.h: y += self.hold
+        y += sum(n for h, n in self.holds if tf > h)
         if self.r is not None and tf > self.r: y = self.g(self.r) + (tf - self.r) / (self.rate * self.rr)
         return y
 
@@ -47,16 +49,15 @@ class Shot:
         """reel frame -> take frame (inverse of reel; the held frames return the contact frame)"""
         y = f - self.off
         if self.r is not None and y > self.g(self.r): return self.r + (y - self.g(self.r)) * self.rate * self.rr
-        if self.h is not None:
-            y0 = self.h / self.rate
-            if y0 < y <= y0 + self.hold: return self.h
-            if y > y0 + self.hold: y -= self.hold
+        for h, n in self.holds:                             # y loses each hold it is past, so the next one compares on the take's own clock
+            y0 = h / self.rate
+            if y0 < y <= y0 + n: return h
+            if y > y0 + n: y -= n
         return y * self.rate
 
     def held(self):
         """reel frames that repeat the contact frame (hit-stop)"""
-        if self.h is None: return []
-        f0 = self.reel(self.h); return [round(f0 + j) for j in range(1, self.hold + 1)]
+        return [round(self.reel(h) + j) for h, n in self.holds for j in range(1, n + 1)]
 
 
 def _off(off):

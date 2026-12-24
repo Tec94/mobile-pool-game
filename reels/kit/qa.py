@@ -587,7 +587,7 @@ def timeline_rules(c):
         if hs and not re.match(r'(bb|strike)\b', hs['at']): bad.append(f'{s.id}: hit-stop on {hs["at"]} (only a strike or a ball-ball contact)')
         a, b = s.tf(s.start), s.tf(s.cut - 1)
         if a < -1e-6 or b > s.take.n - 1 + 1e-6: bad.append(f'{s.id}: shows take frames {a:.0f}-{b:.0f}, the take has 0-{s.take.n - 1}')
-    n = sum(1 for s in tl.shots if s.held())
+    n = sum(1 for s in tl.shots if s.d.get('hit_stop'))
     if n > 2: bad.append(f'{n} hit-stops in the reel (max 2)')
     starts = [(f'slab {e["in"]}', e['at']) for e in S_.get('slab', [])] + [(f'mark {m["type"]}', m.get('t0', 'f0')) for m in S_.get('marks', [])]
     starts += [(f'caption {cap[2]}', cap[0]) for cap in S_.get('caps', [])]

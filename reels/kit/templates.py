@@ -137,9 +137,10 @@ def params_of(template):
 
 
 def expand(spec):
-    """the full spec of a template spec: template(params) with every explicit top-level key on top (shots merged by id)"""
+    """the full spec of a template spec: template(params) with every explicit top-level key on top (shots merged by id).
+    "ask" (a yes/no or a rule question over one stroke) has no parameter block: its spec is the full spec"""
     t = spec.get('template')
-    if t is not None and t not in TEMPLATES: raise ValueError(f'unknown template {t!r}: one of {sorted(TEMPLATES)}')
+    if t is not None and t not in TEMPLATES and not (t == 'ask' and 'params' not in spec): raise ValueError(f'unknown template {t!r}: one of {sorted(TEMPLATES)}')
     if t is None or 'params' not in spec: return spec
     p = params_of(t); p.update(spec['params']); out = dict(kit=1, stem=spec['stem'], template=t, **TEMPLATES[t](p, spec['stem']))
     for k, v in spec.items():

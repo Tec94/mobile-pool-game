@@ -13,7 +13,7 @@ from .tokens import W, H, FPS, GROUND, BLUE, CHALK, ZONES, DIVE_DISC, DIVE_LERP,
 REPO = os.path.dirname(os.path.dirname(KIT))
 SPEC_KEYS = {'kit', 'stem', 'template', 'series', 'episode', 'app_commit', 'takes', 'music', 'hook', 'shots', 'slab', 'marks',
              'caps', 'vo', 'sfx', 'end', 'close', 'clean', 'cover', 'vo_stub', 'vo_level', 'params', 'notes', 'sfx_word_db', 'room_db'}
-SHOT_KEYS = {'id', 'take', 'sync', 'frame', 'cut', 'ramp', 'hit_stop', 'follow', 'pull_out', 'creep', 'trail', 'rate', 'answer', 'ring_in'}
+SHOT_KEYS = {'id', 'take', 'sync', 'frame', 'cut', 'ramp', 'hit_stop', 'freeze', 'follow', 'pull_out', 'creep', 'trail', 'rate', 'answer', 'ring_in'}
 FELT_MID = ((FELT[0] + FELT[2]) / 2, (FELT[1] + FELT[3]) / 2)
 LAYERS = ('plate', 'chalk', 'dive', 'hook', 'caps', 'slab', 'fade')   # 2.0 order, bottom up; 'end' is the end card
 
