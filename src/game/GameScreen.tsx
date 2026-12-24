@@ -529,8 +529,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
-  const wideSaid = view.land && !!said?.drops?.length; // a clear with drops in landscape: low, its three keys in one row, clear of the strip above the table
-  // The pay's chips under the card's title, or beside it with a drops row in landscape: a 320 pt tall window has no room for a line more.
+  const wideSaid = view.land && !!said && (!!said.drops?.length || (!!S && said.ok)); // a cleared scenario, or any drops, in landscape: low, its three keys in one row, clear of the strip above the table
+  // The pay's chips under the card's title, or beside it on the wide card: a 320 pt tall window has no room for a line more.
   const chips = !!said?.pay?.length && <Rewards drops={said.pay} />;
   const card = !!(L && said) || !!sr?.over || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
@@ -594,8 +594,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
             </View>
             <View style={styles.cardSay}>{!wideSaid && chips}<Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{said.say}</Text></View>
             {!!said.drops?.length && <View style={styles.tiles}><DropsRow drops={said.drops} size={68} /></View>}
-            {/* with a drops row, or a miss's long line, the buttons share rows in landscape: one each does not fit a 393 pt phone */}
-            <View style={[styles.cardActs, view.land && (!!said.drops?.length || (!!S && !said.ok)) && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={exit} onPress={onQuit} /></>
+            {/* on the wide card, or with a miss's long line, the buttons share rows in landscape: one each does not fit a 393 pt phone */}
+            <View style={[styles.cardActs, (wideSaid || (view.land && !!S && !said.ok)) && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={exit} onPress={onQuit} /></>
               : <><Act paint={CREAM} label="Retry" onPress={() => reset('solo')} /><Act label={exit} onPress={onQuit} /></>
               : stage === 'watch' ? <><Act paint={CREAM} label="Try it" onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
               : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label={exit} onPress={onQuit} /></>
