@@ -114,5 +114,8 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 
 ## kit 1, batch 4
 
-- **`freeze` on a shot.** `[{"at": "<take event>", "frames": n}]` holds a take frame for n frames (any number of holds), then the take plays on in real time: the stop in a "does it drop" reel, and the rest hold before an app banner. It takes the place of `hit_stop` on that shot and has no length limit; QA 16 still fails 15 frames with no change, so text or chalk must move over it.
+- **`freeze` on a shot.** `[{"at": "<take event>", "frames": n}]` holds a take frame for n frames (any number of holds), then the take plays on in real time: the stop in a "does it drop" reel, and the rest hold before an app banner. It has no length limit; QA 16 still fails 15 frames with no change, so text or chalk must move over it.
 - **Template `ask`.** A yes/no or a rule question over one stroke. No parameter block: the spec is the full spec. Length 12 to 26 s.
+- **A ring that follows a ball.** A mark at `{"ball": id, "follow": true}` moves with the ball of its shot.
+- **`render --jobs N`.** N processes draw the picture; the parts join without a second encode.
+- **`hideCall` (capture).** Takes the called pocket's red ring off as the balls start to roll. A scratched cue ball no longer fails the engine check: the app has it back on the table at rest.

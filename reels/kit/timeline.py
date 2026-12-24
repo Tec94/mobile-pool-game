@@ -13,11 +13,10 @@ class Shot:
     def __init__(self, d, take, tl):
         self.d, self.id, self.take, self.tl = d, d['id'], take, tl
         self.rate = d.get('rate', 1.0)
-        if d.get('hit_stop') and d.get('freeze'): raise ValueError(f'{self.id}: hit_stop or freeze, not both')
-        hs = [d['hit_stop']] if d.get('hit_stop') else d.get('freeze', [])   # freeze: a list of holds of any length, under text that keeps moving (QA 16)
+        hs = ([d['hit_stop']] if d.get('hit_stop') else []) + d.get('freeze', [])   # freeze: a list of holds of any length, under text that keeps moving (QA 16)
         self.holds = sorted((self.ev_f(h['at']), h.get('frames', 2)) for h in hs)
         rp = d.get('ramp'); self.r, self.rr = (self.ev_f(rp['from']), rp.get('rate', RAMP_RATE)) if rp else (None, 1)
-        if d.get('hit_stop') and self.holds[0][1] > HIT_STOP_MAX: raise ValueError(f'{self.id}: hit-stop {self.holds[0][1]} f (max {HIT_STOP_MAX})')
+        if d.get('hit_stop', {}).get('frames', 2) > HIT_STOP_MAX: raise ValueError(f'{self.id}: hit-stop {d["hit_stop"]["frames"]} f (max {HIT_STOP_MAX})')
         if self.holds and self.r is not None and self.r <= self.holds[-1][0]: raise ValueError(f'{self.id}: ramp must start after the hit-stop')
         ev, at = d['sync']
         self.off = 0.0; self.off = tl.frame(at) - self.g(self.ev_f(ev))

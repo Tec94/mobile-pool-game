@@ -603,7 +603,9 @@ def aim_holds(c):
     (hold < 0) fails; 0 to 11 f warns (the launch reel holds 4-11 f, CHANGES.md)"""
     tl, bad, warn = c.tl, [], []
     for k, s in enumerate(tl.shots[1:], 1):
-        st = tl.frame('strike', k); mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[3] != 'match' and m[0] < st]   # a match cut's move is hidden by the cut
+        st = tl.frame('strike', k)
+        if st < s.start: continue                           # a replay that joins the take after its strike has no aim
+        mv = [m[0] + CAM_SETTLE for m in c.cam.moves if m[2] == 'spring' and m[3] != 'match' and m[0] < st]   # a match cut's move is hidden by the cut
         hold = st - max([s.start] + mv)
         if hold < 0: bad.append(f'{s.id}: strike {-hold:.0f} f before the camera settles')
         elif hold < AIM_HOLD: warn.append(f'{s.id}: aim hold {hold:.0f} f before the strike (min {AIM_HOLD})')
@@ -658,12 +660,12 @@ def c22(c):
     dive = cam.dive[0] if cam.dive else r.END
     for P, k, e in tl.pots():
         s = tl.shots[k]; st = tl.frame('strike', k); tk = s.take
-        bb = [x for x in tk.events if x['t'] == 'bb' and int(e['a']) in (x.get('a'), x.get('b'))]
+        bb = [x for x in tk.events if x['t'] == 'bb' and int(e['a']) in (x.get('a'), x.get('b')) and s.reel(x['f']) >= s.start][:1]   # only a contact the shot shows
         fo = tl.frame(follows(s.d)[0].get('at', 'strike+3f'), k) + CAM_SETTLE if follows(s.d) else None
         for f in range(max(s.start, math.floor(st - 12)), min(s.cut, math.ceil(P + 9) + 1, dive)):
             if any(a <= f < b for a, b in moving): continue
             cc = cam.base(f); q = tk.ball_at(str(e['a']), s.tf(f))
-            if fo is not None and f < fo: pts = [('cue ball', tk.ball_at('0', s.tf(f)))]    # P4: the aim framing, the follow brings the rest
+            if fo is not None and f < fo: pts = [('cue ball', tk.ball_at('0', s.tf(f)))] if st >= s.start else []    # P4: the aim framing, the follow brings the rest
             else:
                 pts = [('pocket', tk.hole(e['pocket']))] + ([('contact', tk.m2w(bb[0]['x'], bb[0]['y']))] if bb else [])
                 if f < P and q: pts.append((f'ball {e["a"]}', q))

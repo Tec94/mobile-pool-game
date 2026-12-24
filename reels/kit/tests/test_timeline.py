@@ -46,7 +46,6 @@ def test_freeze_holds_take_frames(take_dir):
     s = tl_of(take_dir, [shot('s1', 't1', ['bb:0', 'f20'], end, freeze=fz)]).shots[0]; h = s.take.ev('bb', 0)['f']
     assert s.reel(h) == pytest.approx(20) and s.tf(26) == s.tf(65) == h + 5 and s.tf(66) == pytest.approx(h + 6)   # held, then on in real time
     assert s.tf(70) == s.tf(89) == h + 9 and s.tf(90) == pytest.approx(h + 10) and len(s.held()) == 60
-    with pytest.raises(ValueError, match='not both'): tl_of(take_dir, [shot('s1', 't1', ['bb:0', 'f20'], end, freeze=fz, hit_stop={'at': 'bb:0'})])
 
 
 def test_hit_stop_holds_the_contact(take_dir):

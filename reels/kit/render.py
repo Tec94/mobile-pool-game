@@ -1,5 +1,6 @@
 """A reel from its spec: frame(f) in the 2.0 layer order, encode, stills, contact sheet, timeline and manifest."""
 import json, math, os, subprocess
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import cv2
 from PIL import Image, ImageDraw
@@ -69,7 +70,9 @@ class Reel:
         elif ty == 'letter' and 'pocket' in m and 'at' not in m:
             p = tl.takes[tl.shots[k].d['take']].hole(m['pocket']); v = (FELT_MID[0] - p[0], FELT_MID[1] - p[1]); l = math.hypot(*v)
             m['xy'] = (p[0] + v[0] / l * 130, p[1] + v[1] / l * 130)
-        elif ty in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'): m['xy'] = tl.pt(m['at'], k)
+        elif ty in ('letter', 'text', 'ring', 'zone', 'spot', 'spin'):
+            m['xy'] = tl.pt(m['at'], k)
+            if isinstance(m['at'], dict) and m['at'].get('follow'): m['track'] = (k, m['at']['ball'])   # {"ball": id, "follow": true}: the mark moves with the ball
         elif ty != 'strike': raise ValueError(f'mark type {ty}')
         for key in ('answer_at', 'dim_at', 'trap_at'):
             if key in m: m[key] = round(tl.frame(m[key]))
@@ -110,6 +113,8 @@ class Reel:
             balls = self.balls(f); k = self.tl.shot_at(f)
             tr = self.tl.shots[k].d.get('trail')
             if tr: D.trail(out, self.tl.shots[k].take, self.tl, k, tr, f, c, balls)
+            for m in self.marks.m:
+                if 'track' in m and m['t0'] <= f < m['t1']: s = self.tl.shots[m['track'][0]]; m['xy'] = s.take.ball_at(m['track'][1], s.tf(f))
             self.marks.draw(out, f, c, balls)
             for P, kk, e in self.tl.pots():
                 D.pocket_ring(out, c, self.tl.shots[kk].take.hole(e['pocket']), f, round(P), BLUE if self.tl.shots[kk].d.get('answer') else CHALK,
@@ -199,6 +204,22 @@ def encode(reel, path, frames=None):
         raise
     enc.stdin.close(); enc.wait(); reel.close()
     if enc.returncode: raise RuntimeError('ffmpeg encode failed')
+
+
+def encode_part(spec, work, path, lo, hi):
+    s, base = load_spec(spec); encode(Reel(s, base, work), path, range(lo, hi))
+
+
+def encode_jobs(spec, work, n, path, jobs):
+    """encode() in `jobs` processes, one run of frames each, joined without a second encode"""
+    cut = [n * k // jobs for k in range(jobs + 1)]; parts = [f'{path}.{k}.mp4' for k in range(jobs)]; lst = path + '.txt'
+    try:
+        with ProcessPoolExecutor(jobs) as ex: [f.result() for f in [ex.submit(encode_part, spec, work, p, cut[k], cut[k + 1]) for k, p in enumerate(parts)]]
+        with open(lst, 'w') as f: f.writelines(f"file '{os.path.basename(p)}'\n" for p in parts)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-i', lst, '-c', 'copy', '-movflags', '+faststart', path], check=True)
+    finally:
+        for p in parts + [lst]:
+            if os.path.exists(p): os.remove(p)
 
 
 def stills(reel, frames, out, with_zones=False):
