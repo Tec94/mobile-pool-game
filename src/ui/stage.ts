@@ -25,6 +25,7 @@ export function panelWidth(land: boolean, side: number, width: number, height: n
 export const miniH = (w: number) => w / 2 + Math.max(4, w * 0.06);
 
 const NAME = 110; // a player's name of 14 ordinary letters at 13.5 pt ("Bartholomew Jr" is 101, "Montgomery Lee" 110)
+// shortcut: a wider name scrolls in its field (fourteen "W" are 205 pt); measure the names typed when players ask for it
 // The sizes of the match setup (screens/Setup.tsx) from the window alone, so nothing there moves on a tap. top, bottom = the safe area; panelW = its panel.
 // room = the body under the strip (42 pt, portrait 40) and over the foot; left = the choices' width; inner = the panel's.
 export const KEY = 37; // a key and its lip
@@ -53,7 +54,7 @@ export function setupSizes({ land, width, height, side, top, bottom, fs, panelW,
   const least = 13 + 33 * fs, wish = tight ? 6 : land ? 8 : 10, gap = freeAt(wish, rows) < least ? 4 : wish, pg = pgAt(gap), panelH = panelAt(gap), free = freeAt(gap, rows), detail = about(gap);
   // The table takes what the panel (portrait: a hand of full cards) leaves, as miniH the other way round; under 60 pt wide its rack would run over the rail, so it is not drawn (0), and in portrait its gap goes to the hand too.
   const tableH = land ? room - panelH : free - Math.max(quick ? 110 : 150, 0.45 * free), wide = Math.min(inner, 2 * (tableH - 4), tableH / 0.56), table = wide < 60 ? 0 : wide, hand = land ? free : table ? free - miniH(table) : free + pg;
-  const pays = hand >= least, small = hand < 76 + 47 * (fs - 1) + 26, cardW = small ? Math.max(78, 64 * fs) : 90; // small = no room under the name: the ball, the name and the pay (a lock in its place); no pays = no room for the pay too (320 x 568 with a status bar, text 1.3 and chalk): the name alone
+  const pays = hand >= least, small = hand < 76 + 47 * (fs - 1) + 26, cardW = small ? Math.max(78, 64 * fs) : 90; // small = no room under the name: the ball, the name and the pay (a lock in its place); no pays = no room for the pay too (a phone 320 pt wide with larger text): the name alone
   const spare = Math.min(small ? 28 : 44, small ? hand - 21 - 33 * fs : hand - 29 - 47 * fs), ball = spare < 14 ? 0 : spare; // under 14 pt a card has no ball (0)
   const rackBall = Math.max(0, Math.floor(Math.min(28, ((left - 8) / 2 - 24) / 5, (hand - 33 - 20 * fs) / 4.5)));
   return { inner, left, foot, above, room, gap, cta, row, together, bare, close, tip, text, you, foe, balls, vs, trim, nameSize, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, hand, pays, small, cardW, ball, rackBall };
@@ -65,7 +66,7 @@ export function setupSizes({ land, width, height, side, top, bottom, fs, panelW,
 export function tourSizes({ land, width, height, side, top, bottom, fs, panelW }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number }) {
   const inner = panelW - 24, left = width - 2 * side - (land ? panelW + 16 : 0), lines = (w: number, mins: number[]) => 1 + mins.filter(m => w < m * fs).length; // mins = the width that holds a text on 1, 2, 3 lines, at text 1
   const foot = Math.max(bottom, 16), above = land ? 12 : 8, room = height - top - (land ? 42 : 40) - above - foot, tight = room < (land ? 270 : 640), cta = height >= 430 ? 64 : 58;
-  // The choices: over = "Players" and "Best of" stand over their keys; text = the line under the cards, a closed cup's the longest; show = what the Rules key beside the game keys has room for.
+  // The choices: over = "Players" and "Best of" stand over their keys; text = the line under the cards, a closed cup's or the longer alert that a pay was not saved (397 pt on one line); show = what the Rules key beside the game keys has room for.
   const over = left < 222 + 104 * fs, row = rulesH(fs), text = 16 * Math.max(2, lines(left, [396, 216, 140])) * fs, keyW = left - 44 - 71 * fs, show = keyW >= 36 + 136 * fs ? undefined : keyW >= 28 + 98 * fs ? 'rules' as const : 'name' as const;
   const cardW = (left - 24) / 4, nameSize = Math.min(15, (cardW - 8) / (4.2 * fs)), level = cardW >= 24 + 43 * fs; // nameSize = "Legends" on one line; level = room for "Level 30" by the lock
   // The panel's parts. title = the cup's name beside the minutes: clock = 2 with their mark, 1 without, 0 none (the line under the cards says them).
