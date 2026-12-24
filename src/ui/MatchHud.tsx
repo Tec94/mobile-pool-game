@@ -1,6 +1,6 @@
 // The match HUD (screens spec: player plates, the 9-ball strip, the banner) and the results card. What they show comes
 // from src/ui/hud.ts; this file only draws it.
-import { Children, type ReactNode, type RefObject, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Children, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
@@ -75,7 +75,7 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
       ))}
     </View>
   );
-  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} land={view.land} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
+  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
     <>
       {/* Landscape: the rail starts under the HUD, so the row spans the window. The plates are as wide as their text and
@@ -174,12 +174,11 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 // does not stand (GameScreen.tsx puts it under the controls).
 // The standing rule is no live region: the rack's first note said it once.
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
-// On a narrow banner (portrait, 667x375) the hint waits for the note to go: a long note and the hint cut each other there.
+// The hint waits for the note to go: side by side, the hint slid to the middle as the note went, and on a narrow banner they cut each other.
 const LONG = 60; // a note of more characters (a stage's rule line, a long foul with "Your turn.") is drawn smaller, or on more lines in portrait
-const NARROW = 300; // a banner narrower than this holds a long note or a hint in two lines, not both (852x393's holds both)
-function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, land, fill, style }: { rules: State; land: boolean; push: boolean; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
-  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true);
-  useEffect(() => { // a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
+function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fill, style }: { rules: State; push: boolean; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
+  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true), kept = useRef({ n: -1, say: '', turn: '' });
+  useLayoutEffect(() => { // before the frame is drawn, or the hint shows alone for one frame; a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
     const first = born.current; born.current = false;
     if (!fresh(last.current, key, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
     last.current = { note: key, balls: rules.balls };
@@ -190,13 +189,15 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, la
     const t = setTimeout(() => setShown(s => ({ ...s, old: true })), shown.ms);
     return () => clearTimeout(t);
   }, [held, shown]);
-  const say = shown.old ? '' : note, words = say && turn ? `${say} ${turn}` : say, tip = say && (!land || fill < NARROW) ? '' : hint, stand = !say && !tip && !!fill && !!rule, long = say === rule || words.length > LONG, small = !!fill && !tip && (stand || long);
+  const say = shown.old ? '' : note, was = kept.current, gone = !!say && !turn && was.n === shown.n && was.say === say && !!was.turn, said = gone ? was.turn : (say && turn) || ''; // gone = the player struck: "Your turn." goes, its room stays, so the note does not slide
+  kept.current = { n: shown.n, say, turn: said };
+  const words = said ? `${say} ${said}` : say, tip = say ? '' : hint, stand = !say && !tip && !!fill && !!rule, long = say === rule || words.length > LONG, small = !!fill && !tip && (stand || long);
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
       {!!(say || tip || stand) && <Animated.View key={shown.n} role={stand ? undefined : 'status'} accessibilityLiveRegion={stand ? 'none' : 'polite'} aria-hidden={stand} style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
           <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid and a long note may take a third or a fourth line */}
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{words.slice(say.length)}{say && tip ? ' ' : ''}{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
+            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}<Text style={gone && { color: 'transparent' }}>{words.slice(say.length)}</Text>{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
