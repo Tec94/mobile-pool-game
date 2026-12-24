@@ -269,9 +269,10 @@ async function saves(req, env, ctx) {
     if ((await run(DB.prepare(`UPDATE saves SET rev = rev + 1, data = ${MERGE}, updated_at = ? WHERE id = ? AND rev = ?`).bind(...FILES.map(k => data[k] ?? null), at, id, rev))).meta.changes) return say({ rev: rev + 1 });
     let row = await stored(id);
     if (!row) {
+      // The first rev is the time (ms), not 1: past every rev a deleted save of this id had, so a phone that still holds one of those gets the 409.
       if (!(await env.CREATE.limit(ip)).success) return say({ error: 'slow' }, 429);
       if (await deleted(DB, id, body.again)) return say(DELETED, 410);
-      if ((await run(DB.prepare(`INSERT INTO saves (id, rev, data, updated_at) SELECT ?, 1, ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(id, JSON.stringify(all(data)), at, id))).meta.changes) return say({ rev: 1 });
+      if ((await run(DB.prepare(`INSERT INTO saves (id, rev, data, updated_at) SELECT ?, ?, ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(id, now, JSON.stringify(all(data)), at, id))).meta.changes) return say({ rev: now });
       row = await stored(id); // another device made the row between the two statements (none: deleted meanwhile, a 503)
     }
     return row ? say(row, 409) : say({ error: 'db' }, 503);

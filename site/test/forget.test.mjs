@@ -77,16 +77,18 @@ test('forget deletes every row of the account in every table, and none of anothe
 });
 
 const DATA = { profile: '{"xp":5}', scenarios: null, daily: null, learn: null, tournament: null };
-test('another device of a deleted account makes nothing again (410 deleted) until the player taps for it (again)', async () => {
+test('another device of a deleted account makes nothing again (410 deleted) until the player taps for it (again)', async t => {
   const { db, env } = setup(); await player(env, X, 'Xena');
-  await call(env, '/api/save', { id: X, rev: 0, data: DATA });
+  const [, { rev: first }] = await call(env, '/api/save', { id: X, rev: 0, data: DATA });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 1000 }); // a second later
   await call(env, '/api/forget', { id: X });
   const stale = [['/api/save', { id: X, rev: 1, data: DATA }], ['/api/profile', { id: X, terms: TERMS, band: 'adult' }],
     ['/api/push', { id: X, token: 'ExponentPushToken[x]', platform: 'ios' }]];
   for (const [path, body] of stale) assert.deepEqual(await call(env, path, body), [410, { error: 'deleted' }], path);
   assert.deepEqual(holding(db, X), Object.fromEntries(Object.keys(BY).map(t => [t, 0])), 'nothing made');
   assert.equal((await call(env, '/api/profile', { id: X, terms: TERMS, band: 'adult', again: true }))[0], 200, 'Online agreed to again');
-  assert.deepEqual(await call(env, '/api/save', { id: X, rev: 0, data: DATA }), [200, { rev: 1 }], 'back: no again needed');
+  const [status, { rev }] = await call(env, '/api/save', { id: X, rev: 0, data: DATA });
+  assert.deepEqual([status, rev > first], [200, true], 'back: no again needed, and past every rev the deleted save had');
   assert.deepEqual(await call(env, '/api/push', stale[2][1]), [200, { ok: true }]);
   assert.deepEqual(db.prepare('SELECT COUNT(*) AS n FROM deleted').get().n, 0);
 });
