@@ -527,6 +527,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
+  const wideSaid = view.land && !!said?.drops?.length; // a clear with drops in landscape: low, its three keys in one row, clear of the strip above the table
   const card = !!(L && said) || !!sr?.over || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
   // The live chat card goes over the results (a "Good game" after the match), not over a pause or a choice: those close
@@ -578,8 +579,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
           the banner do (src/ui/motion.ts). */}
       {L && said && !paused && (
-        <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
-          <Animated.View style={[styles.card, !!said.drops?.length && styles.wideCard, calm ? FADE : POP]} accessibilityViewIsModal>
+        <View style={[styles.sheet, cardAt, wideSaid && styles.low]} pointerEvents="box-none">
+          <Animated.View style={[styles.card, !!said.drops?.length && styles.wideCard, wideSaid && styles.rowCard, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
             <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, said.say.startsWith('+') && styles.pay]}>{said.say}</Text>
             {!!said.drops?.length && <View style={styles.tiles}><DropsRow drops={said.drops} size={68} /></View>}
@@ -762,6 +763,8 @@ const styles = StyleSheet.create({
   cardTitle: { color: C.chalk, fontFamily: FONT.display, fontSize: 24, lineHeight: 28, textAlign: 'center' },
   cardNote: { color: C.chalk, fontFamily: FONT.semi, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   wideCard: { width: 328 }, // a card with a drops row: four 68 pt tiles on one line
+  rowCard: { width: 420 },
+  low: { justifyContent: 'flex-end' },
   pickCard: { width: 360, padding: 12, gap: 8 }, // Vesper's pick: two cues side by side
   picks: { flexDirection: 'row', gap: 8 },
   pick: { padding: 8, gap: 2 },
