@@ -63,8 +63,9 @@ export const sub = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y });
 const len = (a: Pt) => Math.sqrt(a.x * a.x + a.y * a.y); // not Math.hypot: enumerate() runs this hot, and hypot is several times slower
 export const norm = (a: Pt): Pt => { const l = len(a); return { x: a.x / l, y: a.y / l }; };
 const dot = (a: Pt, b: Pt) => a.x * b.x + a.y * b.y;
-export const dist = (a: Pt, b: Pt) => len(sub(a, b));
-const mirror = <T extends Pt>(p: T, rail: Rail): T => ({ ...p, [rail.k]: 2 * rail.v - p[rail.k] });
+// dist, mirror, slack, clear, railHit and roll run thousands of times a turn on an engine with no JIT: plain loops, nothing allocated on the way.
+export const dist = (a: Pt, b: Pt) => { const x = a.x - b.x, y = a.y - b.y; return Math.sqrt(x * x + y * y); };
+const mirror = (p: Pt, rail: Rail): Pt => (rail.k === 'x' ? { x: 2 * rail.v - p.x, y: p.y } : { x: p.x, y: 2 * rail.v - p.y });
 function erf(x: number) { // Abramowitz-Stegun 7.1.26, |error| < 1.5e-7
   const t = 1 / (1 + 0.3275911 * Math.abs(x));
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
@@ -83,17 +84,17 @@ export function tierProb(tier: Tier, s: Cand) {
 
 // Half-width of the window a ball arriving along `dir` must pass through, or 0 if it cannot drop.
 export function slack(pk: Pocket, dir: Pt) {
-  const ax = norm({ x: pk.ax[0], y: pk.ax[1] });
-  return Math.max(0, (pk.m * -dot(dir, ax) - pk.c) / 2);
+  const x = pk.ax[0], y = pk.ax[1], l = Math.sqrt(x * x + y * y);
+  return Math.max(0, (pk.m * -(dir.x * (x / l) + dir.y * (y / l)) - pk.c) / 2);
 }
 // True when no ball (other than `ignore` ids) sits in the lane from a to b.
 function clear(a: Pt, b: Pt, balls: Obj[], ignore: number[]) {
-  const d = sub(b, a), l2 = dot(d, d);
-  return balls.every((o) => {
-    if (ignore.includes(o.id)) return true;
-    const t = Math.max(0, Math.min(1, dot(sub(o, a), d) / l2));
-    return dist(o, { x: a.x + d.x * t, y: a.y + d.y * t }) >= 2 * R - 0.01;
-  });
+  const ax = a.x, ay = a.y, dx = b.x - ax, dy = b.y - ay, l2 = dx * dx + dy * dy, gap = 2 * R - 0.01;
+  for (let i = 0; i < balls.length; i++) {
+    const o = balls[i], q = ((o.x - ax) * dx + (o.y - ay) * dy) / l2, t = q < 0 ? 0 : q > 1 ? 1 : q, x = o.x - (ax + dx * t), y = o.y - (ay + dy * t);
+    if (!(Math.sqrt(x * x + y * y) >= gap) && !ignore.includes(o.id)) return false;
+  }
+  return true;
 }
 // Where the straight line from a to the mirrored point m crosses the cushion, if it is a real cushion hit.
 function railHit(a: Pt, m: Pt, rail: Rail): Pt | null {
@@ -101,7 +102,8 @@ function railHit(a: Pt, m: Pt, rail: Rail): Pt | null {
   if (!(t > 0 && t < 1)) return null;
   const X = { x: a.x + (m.x - a.x) * t, y: a.y + (m.y - a.y) * t };
   if (X.x < R - 1 || X.x > W - R + 1 || X.y < R - 1 || X.y > H - R + 1) return null;
-  return POCKETS.some((p) => dist(p, X) < 110) ? null : X;
+  for (let i = 0; i < 6; i++) if (dist(POCKETS[i], X) < 110) return null;
+  return X;
 }
 // Every order of n cushions (indices into RAILS) with no cushion twice in a row, n = 0 to 4.
 const SEQS: number[][][] = [[[]]];
@@ -151,10 +153,12 @@ const bend = (c: number, f: number) => Math.atan2(Math.sin(c) * Math.cos(c), Mat
 // corrects both on the engine. Fitted there (SLIDE): Legend's noise-free caroms the picker rates p >= 0.8 drop 87 of 103
 // (13 of 96 when taken as rolling). Model speed if a tier with no engine time ever plays kisses.
 function kiss(from: Pt, X: Pt, T: Pt, slide: number) {
-  const d = dist(X, T), e = dist(from, X), a = Math.atan2(T.y - X.y, T.x - X.x);
-  // fast way out (enumerate() runs this often): T must be about ahead, as far as the spot can be off X seen from both ends
-  const ahead = Math.acos(Math.max(-1, Math.min(1, dot(sub(X, from), sub(T, X)) / (d * e))));
-  if (d <= 2 * R || ahead > 0.583 + Math.asin(Math.min(1, 2 * R / e)) + Math.asin(2 * R / d)) return [];
+  const d = dist(X, T), e = dist(from, X), c = ((X.x - from.x) * (T.x - X.x) + (X.y - from.y) * (T.y - X.y)) / (d * e);
+  // fast ways out (enumerate() runs this often): T must be about ahead, as far as the spot can be off X seen from both ends;
+  // that is never behind (c < 0) with X over 4.5 R from both (0.583 + 2 asin 0.45 < 90 degrees)
+  if (d <= 2 * R || (c < 0 && d > 4.5 * R && e > 4.5 * R)) return [];
+  const a = Math.atan2(T.y - X.y, T.x - X.x), ahead = Math.acos(Math.max(-1, Math.min(1, c)));
+  if (ahead > 0.583 + Math.asin(Math.min(1, 2 * R / e)) + Math.asin(2 * R / d)) return [];
   const miss = (b: number) => {
     const { G, n } = spot(X, b), v = norm(sub(G, from)), side = Math.sign(v.x * n.y - v.y * n.x);
     const off = Math.atan2(T.y - G.y, T.x - G.x) - Math.atan2(v.y, v.x) + side * bend(Math.acos(Math.max(-1, Math.min(1, dot(v, n)))), Math.min(1, dist(G, from) / slide));
@@ -288,21 +292,26 @@ const SPINS = [-1, 0, 1]; // draw, stun, follow
 const POWERS = [300, 700, 1300, 2200]; // roll distance scale, mm
 // Roll a ball from p along unit d for distance L: mirror off cushions, stop at the first ball, drop in pockets.
 function roll(p: Pt, d: Pt, L: number, balls: Obj[], ignore: number[]) {
-  let { x, y } = p, dx = d.x, dy = d.y, travelled = 0;
+  let { x, y } = p, dx = d.x, dy = d.y, travelled = 0, free = 0; // free = the steps before anything can be in reach
   const path: Pt[] = [{ x, y }], STEP = 10;
   for (; travelled < L; travelled += STEP) {
     let nx = x + dx * STEP, ny = y + dy * STEP;
     if (nx < R || nx > W - R) { dx = -dx; nx = x + dx * STEP; path.push({ x, y }); }
     if (ny < R || ny > H - R) { dy = -dy; ny = y + dy * STEP; path.push({ x, y }); }
-    if (POCKETS.some((pk) => Math.hypot(pk.x - nx, pk.y - ny) < pk.m / 2)) { path.push({ x: nx, y: ny }); return { x: nx, y: ny, path, travelled, scratch: true }; }
-    if (balls.some((b) => !ignore.includes(b.id) && Math.hypot(b.x - nx, b.y - ny) < 2 * R)) break;
+    if (--free < 0) {
+      const at = { x: nx, y: ny }; let near = Infinity, ball = false;
+      for (let i = 0; i < 6; i++) { const e = dist(POCKETS[i], at) - POCKETS[i].m / 2; if (e < 0) { path.push(at); return { x: nx, y: ny, path, travelled, scratch: true }; } if (e < near) near = e; }
+      for (let i = 0; i < balls.length && !ball; i++) { const e = dist(balls[i], at) - 2 * R; if (e < near && !ignore.includes(balls[i].id)) { near = e; ball = e < 0; } }
+      if (ball) break;
+      free = Math.floor(near / STEP - 1e-6);
+    }
     x = nx; y = ny;
   }
   path.push({ x, y });
   return { x, y, path, travelled, scratch: false };
 }
 // Where the cue ball can be left after contact at G: one option per spin and power.
-function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers = POWERS): Leave[] {
+function leaves(G: Pt, v: Pt, u: Pt, balls: Obj[], ignore: number[], powers: number[]): Leave[] {
   const c = dot(v, u), t = { x: v.x - c * u.x, y: v.y - c * u.y }, out: Leave[] = [];
   for (const spin of SPINS) for (const power of powers) {
     const d = { x: t.x + spin * 0.5 * c * v.x, y: t.y + spin * 0.5 * c * v.y }, m = len(d);
@@ -505,7 +514,7 @@ export function safety(cue: Pt, balls: Obj[], group: number[], oppGroup: number[
       const G = { x: B.x - 2 * R * u.x, y: B.y - 2 * R * u.y };
       if (!clear(cue, G, balls, [B.id])) continue;
       const v = norm(sub(G, cue)), c = dot(v, u);
-      for (const lv of leaves(G, v, u, balls, [B.id])) {
+      for (const lv of leaves(G, v, u, balls, [B.id], POWERS)) {
         const obj = roll(B, u, lv.power * c, balls, [B.id]);
         if (lv.scratch || obj.scratch || dist(lv, obj) < 2 * R) continue;
         if (lv.path.length < 3 && obj.path.length < 3) continue; // legal hit: a ball must reach a cushion after contact
@@ -577,7 +586,7 @@ export function decide(cue: Pt, balls: Obj[], group: number[], oppGroup: number[
   while ((r -= w[i]) > 0) i++;
   const pick = ranked[i];
   if (!pick.leave) { // unplanned: the cue ball goes wherever the hit sends it
-    const all = leaves(pick.G, pick.v, pick.u, balls, [pick.first, pick.ball]), ok = all.filter((l) => !l.scratch);
+    const all = leaves(pick.G, pick.v, pick.u, balls, [pick.first, pick.ball], POWERS), ok = all.filter((l) => !l.scratch);
     const pool = tier.ctrl && ok.length ? ok : all;
     pick.leave = pool[Math.floor(rnd() * pool.length)];
   }

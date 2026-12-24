@@ -1,4 +1,4 @@
-// The AI thinks off the JS thread: the Masters takes about 3 s of engine work with no JIT (a 7 s hard stop), which
+// The AI thinks off the JS thread: a turn is up to half a second of engine work with no JIT (a 2.5 s hard stop, Masters 7 s), which
 // would freeze the screen. think() and all it calls (turn.ts, aim.ts, shot-ai.ts, rules.ts, engine.ts) are worklets by
 // a file-level 'worklet' directive, so they run on a worklet runtime of their own. Only plain data crosses: balls, ids,
 // the State, numbers; the runtime gets copies of what the functions capture. Web has no worklet runtimes: there think()
