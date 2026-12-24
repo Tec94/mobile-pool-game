@@ -91,8 +91,9 @@ def specs(stem):
     low = ans['pocket'] in (0, 2)                                 # an answer at the foot of the table: frame the lower half, the ball comes down into it
     fol = dict(smin=1, smax=1, shift=[20 if ans['pocket'] == 4 else -40, -75 if low else q.get('dy', 0)], pts=[{'pocket': k} for k in (0, 2, 4, 5)] if low else TABLE + [{'ball': ball}])
     sA = {'id': 'A', 'follow': {'at': 'strike+3f', **fol}, 'trail': {'ball': '0', 'from': 'bb:0', 'to': 'rest', 'fade': 'hold'}}
-    if not slow: sA['ramp'] = {'from': f'pocket:{ball}+5f', 'rate': round(((q['rest'] - q['pot']) * 30 - 5) / ((cut - pot) * BEAT * 30 - 5 - 3), 2)}
-    else: sA['creep'] = None; sA['freeze'] = [{'at': 'ui#1-2f', 'frames': 100}]        # before the app calls the next pocket
+    if q['rest'] - q['pot'] > (cut - pot) * BEAT - 0.3: sA['ramp'] = {'from': f'pocket:{ball}+5f', 'rate': round(((q['rest'] - q['pot']) * 30 - 5) / ((cut - pot) * BEAT * 30 - 5 - 3), 2)}
+    if slow: sA['creep'] = None
+    if slow and 'ramp' not in sA: sA['freeze'] = [{'at': 'ui#1-2f', 'frames': 100}]        # before the app calls the next pocket
     sT = {'id': 'T', 'cut': {'type': 'end', 'at': B(end)}}
     if q['event'] == 'pocket:0':                                  # both balls drop: the second one on the beat, then the question over the held table
         sT['sync'] = [f'pocket:{ball}', B(tr + 3)]

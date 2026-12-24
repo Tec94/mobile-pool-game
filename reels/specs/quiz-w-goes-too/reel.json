@@ -489,13 +489,11 @@
     "to": "rest",
     "fade": "hold"
    },
-   "creep": null,
-   "freeze": [
-    {
-     "at": "ui#1-2f",
-     "frames": 100
-    }
-   ]
+   "ramp": {
+    "from": "pocket:3+5f",
+    "rate": 2.19
+   },
+   "creep": null
   },
   {
    "id": "T",
