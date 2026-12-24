@@ -68,7 +68,7 @@ const withLevelCues = (p: Profile, level: number) => LEVEL_CUES.reduce((q, [id, 
 export function gain(p: Profile, pay: Pay) {
   const from = levelOf(p.xp).level, to = levelOf(p.xp + pay.xp).level;
   let bonus = 0; for (let l = from + 1; l <= to; l++) bonus += 50 + 10 * l;
-  return { profile: withLevelCues({ ...p, xp: p.xp + pay.xp, coins: p.coins + pay.coins + bonus }, to), from, to, bonus };
+  return { profile: withLevelCues({ ...p, xp: Math.min(1e9, p.xp + pay.xp), coins: Math.min(1e9, p.coins + pay.coins + bonus) }, to), from, to, bonus };
 }
 
 // The level line of the scenario card, one line so a level-up makes the card no taller: the level and the XP into it.
@@ -108,7 +108,7 @@ export function feat(p: Profile, id: FeatId, n = 1, scen = false): Profile {
   const next = { ...p, feats: { ...p.feats, [id]: scen ? { ...f, scen: f.scen + n } : { ...f, play: f.play + n } } };
   if (featCount(next, id) < F.count) return next;
   if (F.cue) return unlock(next, F.cue); // unlock is once, and puts back a cue a damaged save lost
-  return featCount(p, id) >= F.count ? next : { ...next, coins: next.coins + (F.coins ?? 0) };
+  return featCount(p, id) >= F.count ? next : { ...next, coins: Math.min(1e9, next.coins + (F.coins ?? 0)) };
 }
 
 // A match against Hustler or harder is over: its feats (pay.ts matchFeats) and the Unbeaten streak. won: true adds to

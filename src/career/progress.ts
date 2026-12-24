@@ -47,6 +47,15 @@ export function next(k: Career): { c: number; n: number } | null {
   for (const c of CAREER.chapters.keys()) { const n = ids(c).findIndex(id => !passed(k, id)); if (n >= 0) return chapterOpen(k, c) ? { c, n } : null; }
   return null;
 }
+// The stage that Next on the result of stage id starts: the one after it in order, open, unlocked, and with no spot to pick
+// first (Getting Weight). null = none: the result goes to the map.
+export function followUp(k: Career, id: string, full: boolean, stageOf: (id: string) => Stage | undefined) {
+  const at = place(id); if (!at) return null;
+  const [c, n] = CAREER.chapters[at.c].stages[at.n + 1] ? [at.c, at.n + 1] : [at.c + 1, 0];
+  if (!CAREER.chapters[c] || !stageOpen(k, c, n) || locked({ chapter: c }, full)) return null;
+  const to = idOf(c, n), play = stageOf(to)?.play;
+  return play && !(play.kind === 'match' && play.spots) ? to : null;
+}
 // A try can be paid: not while the stash waits for its first pull on a linked device (progress.ts boot). give() pays
 // nothing then, and that pull keeps the server's Career (stash.ts settled), so a match played before it would be lost:
 // no stage starts until the stash has met the server's (Career.tsx, App.tsx playStage).
@@ -113,6 +122,9 @@ export function tried(k: Career, id: string, bits: number, pay: Pay) {
     pay: { xp: Math.round(pay.xp * share), coins: Math.round(pay.coins * share) }, drops, reward, stars, first, replay,
   };
 }
+
+// Why a try's drops were paid, in two words for the results: the first clear, or a star the stage did not have.
+export const paidFor = (p: { first: boolean; stars: number }) => (p.first ? ['First clear'] : p.stars ? [p.stars > 1 ? 'New stars' : 'New star'] : []);
 
 // A drop in words, for the results' rows and the reward chips' labels: a count
 // and what it counts, or a cue by its name. sign = what goes before the count ('+' on the results).

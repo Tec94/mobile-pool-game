@@ -57,10 +57,16 @@ export const BANK = 0.6, JAW = 0.15;
 const BEND = 20 * DEG;
 const offJaws = (x: number, y: number) => { const { cc, sc } = POCKET, end = Math.min(x, P.L - x) < Math.min(y, P.W - y);
   return end ? y > cc + JAW && y < P.W - cc - JAW : Math.abs(x - P.L / 2) > sc + JAW && x > cc + JAW && x < P.L - cc - JAW; };
-// The angle from the cue ball to the nearest object ball, or `keep` when the table has none.
-export function nearest(B: Ball[], keep = 0) {
-  let best = Infinity, ang = keep;
-  B.forEach((b, i) => { const d = Math.hypot(b.x - B[0].x, b.y - B[0].y); if (i && b.on && d < best) { best = d; ang = Math.atan2(b.y - B[0].y, b.x - B[0].x); } });
+// The angle from the cue ball to the nearest object ball, or `keep` when the table has none. legal = whether the shot may
+// hit ball i first: only those count, and one that another ball stands in front of comes after every one in the open.
+export function nearest(B: Ball[], keep = 0, legal: (i: number) => boolean = () => true) {
+  const c = B[0]; let best = Infinity, ang = keep;
+  B.forEach((b, i) => {
+    if (!i || !b.on || !legal(i)) return;
+    const x = b.x - c.x, y = b.y - c.y, d = Math.hypot(x, y);
+    const hid = B.some((o, k) => { if (!k || k === i || !o.on) return false; const u = ((o.x - c.x) * x + (o.y - c.y) * y) / d; return u > 0 && u < d && Math.abs((o.x - c.x) * y - (o.y - c.y) * x) / d < 2 * P.R; });
+    const far = d + (hid ? 2 * P.L : 0); if (far < best) { best = far; ang = Math.atan2(y, x); }
+  });
   return ang;
 }
 // What drawAim needs for a shot: the cue ball's path, the object ball's path, the ghost ball at the first contact,

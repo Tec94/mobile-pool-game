@@ -105,12 +105,15 @@ test('conflict: more total XP wins the whole bundle, ties to the server, the los
   eq(await push(t.io), true); eq([JSON.parse(t.disk.profile).coins, t.disk['profile.lost']], [1, prof(50)], 'tie: the server wins');
   // A 409 where this phone has more XP: the server's files go to .lost, this bundle stays dirty at the server's rev for the next push.
   const w = phone({ profile: prof(500) }, { dirty: true }, [{ status: 409, body: { rev: 8, data: bundle({ profile: prof(90), daily: '{"stars":{}}' }) } }]);
-  eq(await push(w.io), false);
-  eq([w.disk.profile, w.disk['profile.lost'], w.disk['daily.lost'], w.disk.daily], [prof(500), prof(90), '{"stars":{}}', undefined]);
+  eq(await push(w.io), true);
+  eq([w.disk.profile, w.disk['profile.lost'], w.disk['daily.lost'], w.disk.daily], [prof(500), prof(90), '{"stars":{}}', '{"stars":{}}'], 'the Daily this phone never had comes too, as the server keeps it');
   eq([w.s.a.rev, w.s.a.dirty], [8, true]);
   // Not dirty: no conflict, no .lost.
-  const n = phone({ profile: prof(500) }, {}, [{ status: 200, body: { rev: 8, data: bundle({ profile: prof(90) }) } }]);
-  await pull(n.io); eq([n.disk.profile, 'profile.lost' in n.disk], [prof(90), false], 'not dirty: the server copy is simply newer');
+  const n = phone({ profile: prof(500) }, {}, [{ status: 200, body: { rev: 8, data: bundle({ profile: prof(900) }) } }]);
+  await pull(n.io); eq([n.disk.profile, 'profile.lost' in n.disk], [prof(900), false], 'not dirty: the server copy is simply newer');
+  // Not marked dirty, and more XP here: the mark of a save was lost (the account not saved, the app killed), so it is a change like any other.
+  const m = phone({ profile: prof(500) }, {}, [{ status: 200, body: { rev: 8, data: bundle({ profile: prof(90) }) } }]);
+  await pull(m.io); eq([m.disk.profile, m.s.a.rev, m.s.a.dirty], [prof(500), 8, true], 'the lost mark: this phone wins, and pushes');
 });
 
 test('link: sync on, the save pushed first, a code back; nothing to link from damaged files', async () => {
@@ -200,8 +203,9 @@ test('finding 4: a 409 that holds this phone\'s own last push takes the rev and 
   const p = phone({ profile: prof(10) }, { dirty: true }, [null]); // the 200 was lost
   await push(p.io); eq([p.s.a.rev, p.s.a.dirty], [3, true]);
   p.io.api = async () => ({ status: 409, body: { rev: 4, data: bundle({ profile: prof(10), daily: '{"stars":{}}' }) } });
-  eq(await push(p.io), false);
+  eq(await push(p.io), true);
   eq([p.s.a.rev, p.s.a.dirty, 'profile.lost' in p.disk], [4, true, false], 'not lost to its own older push');
+  eq(p.disk.daily, '{"stars":{}}', 'the Daily another phone made came too');
 });
 
 test('round 2 A: same rev, a damaged file, Start again: the push goes at rev 0 and the server copy comes back', async () => {

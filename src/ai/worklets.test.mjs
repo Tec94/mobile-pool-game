@@ -5,6 +5,7 @@
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import vm from 'node:vm';
 const require = createRequire(import.meta.url), root = path.resolve(import.meta.dirname, '../..');
 const babel = require('@babel/core'), preset = require.resolve('babel-preset-expo', { paths: [require.resolve('expo')] });
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -38,6 +39,16 @@ assert.deepStrictEqual(bad, [], 'every function think() reaches is a worklet wit
 assert(seen.size > 50, `${seen.size} worklets`);
 ok(`the worklets plugin compiles think() and ${seen.size - 1} more worklets, none of them broken`);
 
+// On a phone the worklet runtime gets each worklet as its code string and makes it a function in an empty global scope, so
+// a captured name exists only inside the body. A default parameter that uses one (cue = CUE) throws there and only there:
+// think() then failed at once and ran on the JS thread instead, freezing the screen.
+const heads = [...seen].flatMap(f => { const { code } = f.__initData, names = code.match(/const\s*\[([^\]]*)\]\s*=\s*this\.__closure/)?.[1].split(',') ?? [], head = code.slice(0, code.search(/\)\s*\{/));
+  return names.filter(k => new RegExp(`=[^,]*(?<![\\w$.])${k.trim().replace(/\$/g, '\\$')}(?![\\w$])`).test(head)).map(k => `${f.name}: ${k}`); });
+assert.deepStrictEqual(heads, [], 'no default parameter uses a captured name');
+const bare = vm.createContext({ performance }), made = new Map();
+const conv = v => typeof v === 'function' && v.__workletHash ? asPhone(v) : v && typeof v === 'object' ? made.get(v) ?? (o => { made.set(v, o); for (const k in v) o[k] = conv(v[k]); return o; })(Array.isArray(v) ? [] : {}) : v;
+const asPhone = f => made.get(f) ?? (o => { const g = vm.runInContext(f.__initData.code, bare).bind(o); made.set(f, o._recur = g); o.__closure = (f.__closure ?? []).map(conv); return g; })({});
+
 // A rack on the compiled code, which is also what the JS thread runs: think() for both seats, to the end, at a rating
 // between tiers (the Rival's aiParams) and at the Chinese Masters' (its tricks; its first shots only).
 const E = load('physics/engine'), Ru = load('rules/rules');
@@ -57,4 +68,11 @@ for (const rating of [2.5, 7]) {
   }
   assert(rating < 7 ? s.phase !== 'play' && shots < cap : shots === cap || s.phase === 'over', `the rack ends at rating ${rating} (${shots} shots, ${s.note})`);
   ok(`compiled code plays an 8-ball rack at rating ${rating}: ${shots} shots, ${s.note || s.phase}, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+}
+
+{ // the same first shots, thought out by the code strings alone, are the shots the module's functions choose
+  const [x, y] = [E.P.L / 4, E.P.W / 3], B = [mk(x, y), mk(1.5, 0.4), mk(1.1, 0.8), mk(0.6, 0.3), mk(1.9, 0.9)], ids = [0, 1, 2, 9, 8], s = { ...Ru.newGame(8, 0, true), phase: 'play', hand: false };
+  for (const rating of [0, 2.5, 5]) { const run = f => f(B.map(b => ({ ...b })), ids, s, rating, 3, 0, undefined, Infinity).shot;
+    assert.deepStrictEqual({ ...run(asPhone(turn.think)) }, { ...run(turn.think) }, `rating ${rating}`); }
+  ok('think() runs from its code strings alone, as on a phone, and picks the same shots');
 }
