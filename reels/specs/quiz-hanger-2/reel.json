@@ -12,8 +12,8 @@
   ],
   "countdown": true,
   "answer_beat": 20,
-  "answer_cut": 22,
-  "tease_at": "b25.5",
+  "answer_cut": 24,
+  "tease_at": "b24",
   "task": "Call it.",
   "options": [
    {
@@ -27,7 +27,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "b24"
    },
    {
     "type": "letter",
@@ -40,7 +40,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "A.strike+12f"
    },
    {
     "type": "letter",
@@ -53,7 +53,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "A.strike+12f"
    }
   ],
   "answer": {
@@ -66,7 +66,7 @@
   "trap": {
    "take": "T",
    "event": "pocket:10",
-   "beat": 31,
+   "beat": 29,
    "option": 1,
    "h": "You sank his 10.",
    "tease": "Picked B?",
@@ -250,7 +250,7 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b3.5",
     "t1": "b5",
     "shot": "A"
@@ -262,7 +262,7 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b5",
     "t1": "b7",
     "shot": "A"
@@ -274,7 +274,7 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b7",
     "t1": "b9",
     "shot": "A"
@@ -286,9 +286,46 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b9",
     "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 3
+    },
+    "r": 52,
+    "color": "blue",
+    "t0": "A.pocket:3+28f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "Did you",
+    "at": [
+     444,
+     560
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+41f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "call it?",
+    "at": [
+     444,
+     655
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+54f",
+    "t1": "b24",
     "shot": "A"
    },
    {
@@ -301,7 +338,7 @@
       "pocket": 5
      }
     ],
-    "t0": "b25.5+3f",
+    "t0": "b24+3f",
     "t1": "T.pocket:10",
     "shot": "T"
    },
@@ -315,8 +352,8 @@
       -110
      ]
     },
-    "t0": "b25.5+7f",
-    "t1": "b38",
+    "t0": "b24+7f",
+    "t1": "b36",
     "shot": "T"
    },
    {
@@ -327,7 +364,7 @@
     "r": 52,
     "color": "red",
     "t0": "T.pocket:10+2f",
-    "t1": "b38",
+    "t1": "b36",
     "shot": "T"
    }
   ],
@@ -360,7 +397,7 @@
    },
    {
     "n": 3,
-    "start": "b22+4f",
+    "start": "A.pocket:3+16f",
     "text": "A! All the way up."
    },
    {
@@ -417,7 +454,7 @@
    "freeze": [
     {
      "at": "ui#1-2f",
-     "frames": 60
+     "frames": 100
     }
    ]
   },
@@ -425,7 +462,7 @@
    "id": "T",
    "cut": {
     "type": "end",
-    "at": "b38"
+    "at": "b36"
    },
    "trail": {
     "ball": "0",
@@ -468,7 +505,7 @@
    }
   },
   {
-   "at": "b25.5",
+   "at": "b24",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -488,12 +525,12 @@
    }
   },
   {
-   "at": "b34",
+   "at": "b32",
    "in": "swap",
    "face": {
     "kind": "trap",
     "h": "You sank his 10.",
-    "sub": "Pro bot: 491 of 500"
+    "sub": "Pro bot sank it 491/500"
    }
   }
  ],

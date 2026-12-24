@@ -78,7 +78,7 @@ if (still) {
 }
 
 // event taps (build-web.sh): strike, engine events with ball numbers, all on the app clock
-await p.evaluate(() => {
+await p.evaluate((frameMs) => {
   const L = (globalThis.__log = []), g = globalThis.__g, H = [[-0.03, -0.03], [2.2652, -0.03], [-0.03, 1.1476], [2.2652, 1.1476], [1.1176, -0.065], [1.1176, 1.1826]];
   globalThis.__strike = (sh, who) => L.push({ t: 'strike', at: performance.now(), v: sh.speed, who, shot: sh });
   globalThis.__ev = (es, B) => { for (const e of Array.isArray(es) ? es : [es]) { const ids = g.table.current.ids, sp = (k) => (B[k] ? Math.hypot(B[k].vx, B[k].vy) : 0);
@@ -87,9 +87,11 @@ await p.evaluate(() => {
     if (e.t === 'pocket') o.pocket = H.reduce((m, h, q) => (Math.hypot(h[0] - e.x, h[1] - e.y) < Math.hypot(H[m][0] - e.x, H[m][1] - e.y) ? q : m), 0);
     L.push(o); } };
   // sound taps (build-web.sh): every sound the app plays, with its take and gain; returns the hits unchanged
-  globalThis.__frameMs = 16; // build-web.sh: the app's frame pacer uses the fake clock's 16 ms refresh (no judder)
+  globalThis.__frameMs = frameMs; // build-web.sh: the app's frame pacer uses the fake clock's 16 ms refresh (no judder)
+  // spec.frameMs under 16, with the same dt: true slow motion. The app draws a frame every frameMs of its own time, and each becomes one output frame
+  if (frameMs < 16) globalThis.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), frameMs - (Math.round(performance.now()) % frameMs));
   globalThis.__snd = (h) => { for (const x of Array.isArray(h) ? h : [h]) if (x) L.push({ t: 'snd', at: performance.now(), k: x.k, take: x.take, gain: x.gain }); return h; };
-});
+}, spec.frameMs ?? 16);
 const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-vf', VF, '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] });
 const times = [], ui = [], poss = [], movs = []; let lastText = '', lastRules = '';
 let clk = 0, ran = 0; // app ms: frame k ends at floor(k * DT), so a 1000/30 step runs 33, 33, 34 (the fake clock takes whole ms)

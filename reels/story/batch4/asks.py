@@ -33,7 +33,7 @@ def drop_rattle():
     slab = [{'at': 'D.rail:8#3+4f', 'in': 'slam', 'face': {'kind': 'trap', 'tag': 'DOES IT DROP?', 'h': 'No.', 'sub': 'Off both jaws.'}},
             {'at': 'b15', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'ONE MORE TIME', 'h': 'Watch the jaws.', 'badge': '8'}},
             {'at': 'b19', 'in': 'flip', 'face': {'kind': 'trap', 'tag': 'DOES IT DROP?', 'h': 'No.', 'sub': 'Did you call it?'}}]
-    marks = [text('YES', [235, 580], 'b3.5', 'b15', 'D', id='yes'), text('NO', [410, 580], 'b4', 'b15', 'D', trap_at='D.rail:8#3+4f'), dict(type='strike', word='yes', t0='D.rail:8#3+58f', t1='b15', shot='D'), ring({'pocket': 3}, 'b5.5', 'D.rail:8#1', 'D'), ring({'pocket': 3}, 'D.rail:8#3+47f', 'b15', 'D', 'red'),
+    marks = [text('YES', [235, 580], 'b3.2', 'b15', 'D', id='yes'), text('NO', [410, 580], 'b4', 'b15', 'D', trap_at='D.rail:8#3+4f'), dict(type='strike', word='yes', t0='D.rail:8#3+58f', t1='b15', shot='D'), ring({'pocket': 3}, 'b5.5', 'D.rail:8#1', 'D'), ring({'pocket': 3}, 'D.rail:8#3+47f', 'b15', 'D', 'red'),
              ring({'pocket': 3}, 'b19.5', 'b23', 'R', 'red'), text('Be honest:', [255, 370], 'b20', 'b23', 'R', 80), text('you said', [255, 455], 'b21', 'b23', 'R', 80), text('yes.', [255, 540], 'b22', 'b23', 'R', 80)]
     return base('drop-rattle', ['Does it', 'drop?'], [545, 560], 'b2.5', 'b5', shots, slab, marks, count([540, 1180], 6, 7, 8),
                 vo(('f0', 'Does it drop?', 8), ('b3+3f', 'Yes, or no?'), ('D.rail:8#3+16f', 'No! It rattles out.'), ('b19.5+2f', 'Be honest. Did you call it?')),

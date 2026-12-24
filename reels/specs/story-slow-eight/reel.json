@@ -20,8 +20,8 @@
   {
    "id": "s01",
    "at": "l0",
-   "src": "takes/roll4.mp4",
-   "in": 1.05,
+   "src": "takes/slow4.mp4",
+   "in": 3.583,
    "zoom": 1,
    "focus": [
     0,
@@ -34,8 +34,8 @@
   {
    "id": "s02",
    "at": "l1",
-   "src": "takes/roll4.mp4",
-   "in": 3.23,
+   "src": "takes/slow4.mp4",
+   "in": 5.753,
    "zoom": 1,
    "focus": [
     0,
@@ -50,8 +50,8 @@
   {
    "id": "s03",
    "at": "l2",
-   "src": "takes/roll3.mp4",
-   "in": 0.142,
+   "src": "takes/slow11h.mp4",
+   "in": 4.106,
    "zoom": 1,
    "focus": [
     0,
@@ -65,8 +65,8 @@
   {
    "id": "s04",
    "at": "l3",
-   "src": "takes/roll3.mp4",
-   "in": 2.74,
+   "src": "takes/slow11h.mp4",
+   "in": 6.706,
    "zoom": 1.25,
    "focus": [
     0.4,
@@ -80,8 +80,8 @@
   {
    "id": "s05",
    "at": "l4",
-   "src": "takes/roll3.mp4",
-   "in": 4.92,
+   "src": "takes/slow11h.mp4",
+   "in": 8.906,
    "zoom": 1,
    "focus": [
     0,
@@ -95,8 +95,8 @@
   {
    "id": "s06",
    "at": "l5",
-   "src": "takes/roll3.mp4",
-   "in": 7.62,
+   "src": "takes/slow11h.mp4",
+   "in": 11.606,
    "zoom": 1.5,
    "focus": [
     0.45,
@@ -110,8 +110,8 @@
   {
    "id": "s07",
    "at": "l6",
-   "src": "takes/roll3.mp4",
-   "in": 11.68,
+   "src": "takes/slow11h.mp4",
+   "in": 15.646,
    "zoom": 1.25,
    "focus": [
     0.3,
@@ -125,8 +125,8 @@
   {
    "id": "s08",
    "at": "l7",
-   "src": "takes/roll3.mp4",
-   "in": 14.46,
+   "src": "takes/slow11h.mp4",
+   "in": 18.446,
    "zoom": 1.6,
    "focus": [
     0.5,
@@ -140,8 +140,8 @@
   {
    "id": "s08b",
    "at": "l8",
-   "src": "takes/roll3.mp4",
-   "in": 18.3,
+   "src": "takes/slow11h.mp4",
+   "in": 22.276,
    "zoom": 1.25,
    "focus": [
     0.3,
@@ -155,8 +155,8 @@
   {
    "id": "s09",
    "at": "l9",
-   "src": "takes/roll3.mp4",
-   "in": 20.1,
+   "src": "takes/slow11h.mp4",
+   "in": 24.076,
    "zoom": 1,
    "focus": [
     0,
@@ -233,5 +233,5 @@
   "at": "l0+0.5",
   "text": "STILL / ROLLING"
  },
- "notes": "Batch 4 T3, live table only. One real slow stroke that stops on the lip (lip.mjs), then the same stroke a hair harder, whose 8 falls from the same spot. Slow motion: takes filmed at 16 ms a frame, then motion-interpolated 2x (roll2) and 4x (roll4)."
+ "notes": "Batch 4 T3, live table only. One real slow stroke that stops on the lip (lip.mjs), then the same stroke a hair harder, whose 8 falls from the same spot. True slow motion: the app draws a frame every 4 ms (slow4) or 11 ms (slow11) of its own time."
 }

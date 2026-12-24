@@ -13,8 +13,8 @@
   ],
   "countdown": true,
   "answer_beat": 20,
-  "answer_cut": 22,
-  "tease_at": "b25.5",
+  "answer_cut": 24,
+  "tease_at": "b24",
   "task": "Call it.",
   "options": [
    {
@@ -28,7 +28,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "A.strike+12f"
    },
    {
     "type": "letter",
@@ -41,7 +41,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "A.strike+12f"
    },
    {
     "type": "letter",
@@ -54,7 +54,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "b24"
    }
   ],
   "answer": {
@@ -62,12 +62,12 @@
    "ball": 3,
    "option": 2,
    "h": "C. Top left.",
-   "sub": "Nothing in it."
+   "sub": "No foul."
   },
   "trap": {
    "take": "T",
    "event": "bb:11",
-   "beat": 30,
+   "beat": 29,
    "option": 0,
    "h": "White hits the 11.",
    "tease": "Picked A?",
@@ -251,7 +251,7 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b3.5",
     "t1": "b5",
     "shot": "A"
@@ -263,7 +263,7 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b5",
     "t1": "b7",
     "shot": "A"
@@ -275,7 +275,7 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b7",
     "t1": "b9",
     "shot": "A"
@@ -287,9 +287,46 @@
      444,
      560
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b9",
     "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 3
+    },
+    "r": 52,
+    "color": "blue",
+    "t0": "A.pocket:3+28f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "Did you",
+    "at": [
+     444,
+     560
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+41f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "call it?",
+    "at": [
+     444,
+     655
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+54f",
+    "t1": "b24",
     "shot": "A"
    },
    {
@@ -302,7 +339,7 @@
       "pocket": 5
      }
     ],
-    "t0": "b25.5+3f",
+    "t0": "b24+3f",
     "t1": "T.bb:11",
     "shot": "T"
    },
@@ -316,8 +353,8 @@
       -110
      ]
     },
-    "t0": "b25.5+7f",
-    "t1": "b37",
+    "t0": "b24+7f",
+    "t1": "b25.5",
     "shot": "T"
    },
    {
@@ -362,7 +399,7 @@
    },
    {
     "n": 3,
-    "start": "b22+4f",
+    "start": "A.pocket:3+16f",
     "text": "C! Top left."
    },
    {
@@ -419,7 +456,7 @@
    "freeze": [
     {
      "at": "ui#1-2f",
-     "frames": 60
+     "frames": 100
     }
    ]
   },
@@ -427,14 +464,14 @@
    "id": "T",
    "cut": {
     "type": "end",
-    "at": "b37"
+    "at": "b36"
    },
    "hit_stop": {
     "at": "bb:11",
     "frames": 3
    },
    "follow": {
-    "at": "b27",
+    "at": "b25.5",
     "smin": 1.45,
     "smax": 1.45,
     "pts": [
@@ -480,12 +517,12 @@
    "face": {
     "kind": "answer",
     "h": "C. Top left.",
-    "sub": "Nothing in it.",
+    "sub": "No foul.",
     "badge": "C"
    }
   },
   {
-   "at": "b25.5",
+   "at": "b24",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -505,12 +542,12 @@
    }
   },
   {
-   "at": "b34",
+   "at": "b33",
    "in": "swap",
    "face": {
     "kind": "trap",
     "h": "White hits the 11.",
-    "sub": "Pro bot: 500 of 500"
+    "sub": "Pro bot fouled 500/500"
    }
   }
  ],

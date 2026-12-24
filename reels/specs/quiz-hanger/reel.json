@@ -12,8 +12,8 @@
   ],
   "countdown": true,
   "answer_beat": 20,
-  "answer_cut": 22,
-  "tease_at": "b25.5",
+  "answer_cut": 24,
+  "tease_at": "b24",
   "task": "Call it.",
   "options": [
    {
@@ -23,11 +23,11 @@
      "pocket": 5,
      "off": [
       90,
-      105
+      85
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "A.strike+12f"
    },
    {
     "type": "letter",
@@ -40,7 +40,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "b24"
    },
    {
     "type": "letter",
@@ -53,7 +53,7 @@
      ]
     },
     "t0": "b11",
-    "t1": "b22"
+    "t1": "A.strike+12f"
    }
   ],
   "answer": {
@@ -66,7 +66,7 @@
   "trap": {
    "take": "T",
    "event": "pocket:10",
-   "beat": 31,
+   "beat": 29,
    "option": 0,
    "h": "You sank his 10.",
    "tease": "Picked A?",
@@ -90,7 +90,7 @@
      "pocket": 5,
      "off": [
       90,
-      105
+      85
      ]
     },
     "size": 129,
@@ -106,7 +106,7 @@
      "pocket": 5,
      "off": [
       90,
-      105
+      85
      ]
     },
     "size": 165,
@@ -122,7 +122,7 @@
      "pocket": 5,
      "off": [
       90,
-      105
+      85
      ]
     },
     "size": 129,
@@ -248,9 +248,9 @@
     "text": "The 3.",
     "at": [
      444,
-     1175
+     1190
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b3.5",
     "t1": "b5",
     "shot": "A"
@@ -260,9 +260,9 @@
     "text": "A, the side",
     "at": [
      444,
-     1175
+     1190
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b5",
     "t1": "b7",
     "shot": "A"
@@ -272,9 +272,9 @@
     "text": "B, bottom left",
     "at": [
      444,
-     1175
+     1190
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b7",
     "t1": "b9",
     "shot": "A"
@@ -284,11 +284,48 @@
     "text": "C, bottom right",
     "at": [
      444,
-     1175
+     1190
     ],
-    "size": 96,
+    "size": 84,
     "t0": "b9",
     "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 2
+    },
+    "r": 52,
+    "color": "blue",
+    "t0": "A.pocket:3+28f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "Did you",
+    "at": [
+     444,
+     1190
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+41f",
+    "t1": "b24",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "call it?",
+    "at": [
+     444,
+     1285
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "A.pocket:3+54f",
+    "t1": "b24",
     "shot": "A"
    },
    {
@@ -301,7 +338,7 @@
       "pocket": 5
      }
     ],
-    "t0": "b25.5+3f",
+    "t0": "b24+3f",
     "t1": "T.pocket:10",
     "shot": "T"
    },
@@ -311,12 +348,12 @@
     "at": {
      "pocket": 5,
      "off": [
-      90,
-      105
+      62,
+      -212
      ]
     },
-    "t0": "b25.5+7f",
-    "t1": "b38",
+    "t0": "b24+7f",
+    "t1": "b36",
     "shot": "T"
    },
    {
@@ -327,7 +364,7 @@
     "r": 52,
     "color": "red",
     "t0": "T.pocket:10+2f",
-    "t1": "b38",
+    "t1": "b36",
     "shot": "T"
    }
   ],
@@ -360,7 +397,7 @@
    },
    {
     "n": 3,
-    "start": "b22+4f",
+    "start": "A.pocket:3+16f",
     "text": "B! The long way."
    },
    {
@@ -414,7 +451,7 @@
    "freeze": [
     {
      "at": "ui#1-2f",
-     "frames": 60
+     "frames": 100
     }
    ]
   },
@@ -422,7 +459,32 @@
    "id": "T",
    "cut": {
     "type": "end",
-    "at": "b38"
+    "at": "b36"
+   },
+   "frame": {
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 3
+     }
+    ],
+    "shift": [
+     -40,
+     0
+    ]
    },
    "trail": {
     "ball": "0",
@@ -441,7 +503,7 @@
   ],
   "at": [
    444,
-   1175
+   1190
   ],
   "open": "wide",
   "exit": "b3.25"
@@ -465,7 +527,7 @@
    }
   },
   {
-   "at": "b25.5",
+   "at": "b24",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -485,12 +547,12 @@
    }
   },
   {
-   "at": "b34",
+   "at": "b32",
    "in": "swap",
    "face": {
     "kind": "trap",
     "h": "You sank his 10.",
-    "sub": "Pro bot: 500 of 500"
+    "sub": "Pro bot sank it 500/500"
    }
   }
  ],
@@ -507,7 +569,7 @@
    {
     "at": [
      444,
-     1290
+     1300
     ],
     "size": 50
    }
@@ -525,7 +587,7 @@
     "tick": true,
     "at": [
      444,
-     1175
+     1190
     ],
     "size": 150
    }
@@ -543,7 +605,7 @@
     "tick": true,
     "at": [
      444,
-     1175
+     1190
     ],
     "size": 150
    }
@@ -561,7 +623,7 @@
     "tick": true,
     "at": [
      444,
-     1175
+     1190
     ],
     "size": 150
    }
