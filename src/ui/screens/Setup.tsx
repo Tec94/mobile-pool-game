@@ -13,7 +13,7 @@ import { CUT, rankCut } from '../../progress/rank';
 import { between, MOODS, shown, tenth } from '../../progress/rival';
 import { NAME_MAX, RACES, RIVAL, type Settings } from '../../settings/settings';
 import { C, CREAM, DARK, FONT, SEAL } from '../../theme';
-import { Card, Rack, Sheet } from '../Cards';
+import { Card, Rack, RuleRows, RulesKey, Sheet, TERM } from '../Cards';
 import { Glyph } from '../Glyph';
 import { Mark } from '../loot/icons';
 import type { DailyProps, Props, UnlockProps } from '../Menus';
@@ -119,11 +119,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   );
   const rulesKey = (
     <View testID="setup-rules" style={land && { flex: 1 }}>
-      <Slab paint={DARK} lip={3} radius={3} onPress={() => setOpen('rules')} disabled={game === 9} hitSlop={{ top: 4, bottom: 4 }} accessibilityLabel={`Rules: ${game === 9 ? 'None in 9-ball' : rules}`} face={[styles.wideKey, { height: row }]}>
-        <Txt style={styles.cap}>Rules</Txt>
-        <Txt numberOfLines={2} style={[styles.value, { flex: 1 }]}>{!bare && (game === 9 ? 'None in 9-ball' : rules)}</Txt>
-        <Txt style={styles.dim}>›</Txt>
-      </Slab>
+      <RulesKey game={game} rules={rules} height={row} show={bare ? 'name' : undefined} onPress={() => setOpen('rules')} />
     </View>
   );
   const chalkKey = chalk && (
@@ -149,8 +145,8 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           </View>
           {land ? <View style={[styles.line, { gap: 8 }]}>{rulesKey}{chalkKey}</View> : <>{rulesKey}{chalkKey}</>}
           <View testID="setup-hand" style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}>
-            {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} starts={!over ? undefined : all - left + 26 - first.x > 6 ? 'more' : 'end'} style={{ flex: 1, maxHeight: 190 }}>
-              <View style={styles.hand} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
+            {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} starts={!over ? undefined : all - left + 26 - first.x > 6 ? 'more' : 'end'} style={{ flex: 1, maxHeight: 198, margin: -4 }}>{/* 4 pt more on every side: a picked card's outline, which the scroll view would cut */}
+              <View style={[styles.hand, { padding: 4 }]} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
                 {OPPS.map(t => {
                   const seal = t === TOP, sub = C.chalk + (seal ? 'E6' : 'B3');
                   return <Card key={t} id={`setup-card-${nameOf(t).toLowerCase()}`} name={said(t)} on={set.tier === t} paint={seal ? SEAL : DARK} width={cardW} onPress={() => wall({ tier: t }, () => change({ tier: t }))}>
@@ -183,8 +179,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
         {land ? panel : play}
       </View>
       {open === 'rules' && <Sheet title="Rules" w={left} close={() => setOpen(null)}>
-        <Line label="Call shots" wide={!quick}><Keys label="Call shots" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} /></Line>
-        <Line label="Bank shots" wide={!quick}><Keys<Settings['bank']> label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} /></Line>
+        <RuleRows value={set} pick={change} wide={!quick} />
       </Sheet>}
       {open === 'opp' && <Sheet title="Opponent" w={left} close={() => setOpen(null)}>
         <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
@@ -201,15 +196,12 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   );
 }
 
-const cap = { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, textTransform: 'uppercase', color: C.chalk, opacity: 0.6 } as const;
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
-  cap,
-  label: { ...cap, width: LABEL },
+  ...TERM,
+  label: { ...TERM.cap, width: LABEL },
   keys: { flexDirection: 'row', alignItems: 'center', columnGap: 4 },
   race: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  wideKey: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10 },
-  value: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 14.5, color: C.chalk, fontVariant: ['tabular-nums'] },
   tip: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 13, color: C.chalk + 'B3' },
   track: { width: 34, height: 20, borderRadius: 10, borderWidth: 2, borderColor: C.chalk + '73' },
   knob: { position: 'absolute', left: 1, top: 1, width: 14, height: 14, borderRadius: 7, backgroundColor: C.chalk },
@@ -225,7 +217,6 @@ const styles = StyleSheet.create({
   panel: { paddingHorizontal: 12, paddingVertical: 10 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
-  dim: { fontFamily: FONT.semi, fontSize: 12, lineHeight: 15, color: C.chalk + 'B3', fontVariant: ['tabular-nums'] },
   table: { alignItems: 'center', justifyContent: 'center' },
   pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pay2: { justifyContent: 'center' },
