@@ -184,7 +184,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
 
   const score = useRef<[number, number]>(net ? [...net.now().official!.score] : tour?.live ? [...tour.live.score] : [0, 0]), [paused, setPaused] = useState(false), held = useRef(false); // score = frames won; held = paused, for the frame loop
   const gained = useRef<ReturnType<typeof award> | null>(null), xp0 = useRef(0); // the award of the match, for the results card; the XP before it
-  const drops = useRef<Drop[]>([]); // what the match's other pays saved (progress.ts featsDone, dayCase, dayWin), for the drops row with the award's
+  const drops = useRef<Drop[]>([]), why = useRef<string[]>([]); // what the match's other pays saved (progress.ts featsDone, dayCase, dayWin), for the drops row with the award's; why = what they were for, in two words each
   // Quick match: the pay so far (src/progress/pay.ts), the pots on the table at the strike (for pRef), and the pay lines
   // of the finished match.
   // shortcut: a quick match left from the pause card pays nothing, not even its shots (a tournament forfeit pays them); no safety pay (needs the AI's reply).
@@ -343,7 +343,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       rankLine.current = rankNote({ cut: x, foe: names[1], pay: r.total, from: rank0, to: stash().rank, top }); // after the save: a rank not saved did not move
       gained.current = g?.saved ? g : null; if (!g?.saved && r.chalk) unchalk?.(); // a pay not saved shows no level-up, and gives the charge back
       const c = vs ? dayCase(dayKey(new Date()), m.early) : []; // a finished match against the AI, won or lost
-      drops.current = [...c, ...(vs && m.won ? dayWin(dayKey(new Date())) : []), ...(fd?.drops ?? [])];
+      const w = vs && m.won ? dayWin(dayKey(new Date())) : [];
+      drops.current = [...c, ...w, ...(fd?.drops ?? [])]; why.current = [...(w.length ? ['First win'] : []), ...(c.length ? ['Daily case'] : [])];
       // The loser's own balls left (8-ball; 7 on an open table) say how close the match was.
       if (rival) { const r2 = rivalDone(game, m.won, theirsLeft(s.solids, s.balls, 1 - s.winner), set.mood); moved.current = r2.saved ? `Rival ${shown(r2.from)} to ${shown(r2.to)}` : ''; }
       if (vs) onMatch?.(m.won);
@@ -664,7 +665,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           score={long || (stg && done) ? score.current : undefined} names={names} foot={done ? [...(cut ? [`${names[1 - cut.winner]} ${cut.why === 'concede' ? 'conceded' : net?.net.async ? 'ran out of time' : 'left the match'}.`] : [moved.current, rankLine.current]), view.land && row.rest].filter(Boolean).join('\n') : ''}
           pay={paid ? stg?.lines(paid) ?? { rows: [{ label: !vs && !net ? 'Pass and play' : win === (net ? seat : 0) ? 'Match win' : 'Match', xp: (paid.chalk ? 2 : 1) * paid.match.xp, coins: (paid.chalk ? 2 : 1) * paid.match.coins, twice: !!paid.chalk },
             ...(vs || net ? [{ label: 'Shots', ...paid.shots }] : []), ...(paid.cue ? [{ label: 'Cue level', ...paid.cue }] : []), ...(prize.current ? [{ label: 'Prize', ...prize.current }] : [])], total: { xp: paid.total.xp + (prize.current?.xp ?? 0), coins: paid.total.coins + (prize.current?.coins ?? 0) } } : undefined}
-          level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined} drops={done ? row.tiles : undefined}
+          level={done && paid && gained.current ? { from: xp0.current, to: gained.current.profile.xp } : undefined} drops={done ? row.tiles : undefined} why={why.current}
           onSlab={stg && done && <View style={styles.goals}><StarLines goals={stg.goals} bits={stg.bits} color={win === 0 ? C.ink : C.chalk} /></View>}>{/* the three goals, ticked by this try */}
           {!!more && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{more}</Text>}
           {!done && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{does(nextBreak && after ? after.name : names[nextBreak], 'break')}</Text>}

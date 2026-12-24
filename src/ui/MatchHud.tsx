@@ -205,13 +205,13 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, fill, style }:
 // its note (a Career stage's three goals: beside the pay they do not fit a 393 pt landscape phone).
 // pay = the rows as shown (Fresh Chalk's ×2 already in) and their total; level = the player's whole XP before and after
 // the pay; drops = what the match dropped, real drops only: with them, a level-up adds its own level tile, last (4 tiles
-// at most). The Drops row is 88 pt: beside it a landscape phone has room for one line of notes before the sheet scrolls.
+// at most); why = what they were paid for (the first win of a day), under the row's name. The Drops row is 88 pt: beside it a landscape phone has room for one line of notes before the sheet scrolls.
 // A gold sheet with pay plays the win (src/ui/loot/timeline.ts results): the slab lands, the pay deals in, coins fly to the
 // total and start the one count, which the totals and the XP bar ride; a tap skips to its end. Anything else is the quiet
 // sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
-export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, names, foot, pay, level, drops, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; onSlab?: ReactNode; children: ReactNode }) {
+export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
   const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
@@ -309,7 +309,7 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
                 </View>
               </Deal>}
               {tiles.length > 0 && <View style={[styles.drops, { paddingHorizontal: side, gap: narrow ? 4 : 6 }]}>
-                <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt></Deal>
+                <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt>{why?.map(x => <Txt key={x} maxFontSizeMultiplier={1} style={styles.why}>{x}</Txt>)}</Deal>
                 {tiles.map((d, i) => w?.lv && i === tiles.length - 1 ? <LevelTile key={i} t={t} lv={w.lv} drop={d} /> : <Deal key={i} t={t} at={w ? w.starts[i] : -1} d={w?.tileD ?? 0} y><DropTile drop={d} size={68} /></Deal>)}
               </View>}
               <View style={[styles.kids, land && styles.acts]} pointerEvents={live ? 'auto' : 'none'}>{children}</View>
@@ -380,6 +380,7 @@ const styles = StyleSheet.create({
   bannerText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, textAlign: 'center' },
   rule: { color: C.chalk + 'B3' }, // the standing rule reads under a fresh ruling
   small: { fontSize: 11, lineHeight: 14 },
+  why: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 14, color: C.chalk },
   sheet: { backgroundColor: C.menu }, // opaque: a screen of its own, not a card over the table
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   mosaic: { gap: 16 },
