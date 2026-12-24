@@ -1,5 +1,6 @@
 // Run: npm test. Ranked (#256): Glicko-2, the visible tier and its points, and the seasons.
 import assert from 'node:assert/strict';
+import { forAll } from '../forall.mjs';
 import test from 'node:test';
 import { follow, glicko, inTier, ratedLine, seasonOf, shownPts, START, tierOf } from './rating.ts';
 
@@ -52,4 +53,25 @@ test('a ranked result reads as the tier and the change through it, a promotion o
   assert.equal(ratedLine(1500, null, 0), 'Rating the match…');
   assert.equal(ratedLine(1500, false, 0, 9), 'Not rated: you two had a rated 9-ball match today.', 'the pair cap is a game\'s');
   assert.equal(ratedLine(1500, [1499.5, 0], 0), 'Silver · 66% (−0%)', 'a loss under 1% keeps its sign');
+});
+
+test('any ratings (bounded: seeds): a win lifts and a loss lowers, an upset moves more, the deviation narrows, and a season of games stays finite', () => forAll(2000, d => {
+  const one = () => ({ r: d.real(100, 3200), rd: d.real(25, 350), vol: d.real(0.03, 0.12) }), me = one(), foe = one(), won = glicko(me, [[foe, 1]]), lost = glicko(me, [[foe, 0]]);
+  assert(won.r > me.r - 1e-9 && lost.r < me.r + 1e-9 && [won, lost].every(x => x.rd > 0 && x.rd < Math.hypot(me.rd, 173.7178 * x.vol) + 1e-9 && x.vol > 0 && x.vol < 1), JSON.stringify({ me, foe, won, lost }));
+  assert(glicko(me, [[{ ...foe, r: foe.r + 200 }, 1]]).r >= won.r - 1e-9, 'a win over a stronger player moves less');
+  let a = { ...START }, b = { ...START }, pa = d.real(1000, 2300), pb = 1500; const p = d.of([0, 0.2, 0.5, 1]); // two players, a season of games: a wins p of them
+  for (let i = 0; i < 60; i++) {
+    const w = d.bool(p) ? 1 : 0, was = a.r, x = glicko(a, [[b, w]]), y = glicko(b, [[a, 1 - w]]), to = follow(pa, was, x.r); pb = follow(pb, b.r, y.r);
+    assert(w ? to >= pa : to <= pa, 'the points move against the result'); assert(Math.abs(x.r - to) <= Math.abs(was - pa) + 1e-6, 'the points drift from the rating');
+    const line = ratedLine(pa, [to, pb], 0, 8), up = tierOf(to) !== tierOf(pa); assert(up ? line.startsWith(w ? 'Promoted' : 'Down') : w || to === pa ? !line.includes('−') : !line.includes('+'), `${pa} to ${to}: ${line}`);
+    a = x; b = y; pa = to;
+  }
+  assert([a.r, a.rd, a.vol, pa].every(Number.isFinite) && Math.abs(a.r) < 6000, JSON.stringify(a));
+}));
+test('every tenth of a point from 0 to 3000: the tier never falls as the points rise, and its share is a whole 0 to 99', () => {
+  const names = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master']; let was = -1, share = 0;
+  for (let i = 0; i <= 30000; i++) { const t = names.indexOf(tierOf(i / 10)), s = inTier(i / 10); assert(t >= was && (t > was || s === null || s >= share), `${i / 10}`); if (s === null) assert.equal(t, 5); else assert(Number.isInteger(s) && s >= 0 && s <= 99, `${i / 10}: ${s}%`); was = t; share = s ?? 0; }
+});
+test('every hour from 2025 to 2040 is in a season, 1 or later, and seasons come one after the other', () => {
+  let was = 1; for (let t = Date.UTC(2025, 0, 1); t < Date.UTC(2040, 0, 1); t += 3600_000) { const s = seasonOf(t); assert(s === was || s === was + 1, `${new Date(t).toISOString()}: ${s} after ${was}`); was = s; }
 });
