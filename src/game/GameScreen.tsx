@@ -161,7 +161,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // opponent plays its style's bump on top of the rating it is shown at.
   const level = useRef(tour ? tour.level : rival ? profile().rival[game].rating : ai + 1), moved = useRef('');
   // Shot pay (in the frame loop, which reads level.current so a rematch pays at the new rating): the Rival pays 0.7 + 0.1 x rating, as a boss does.
-  const names = net ? net.now().names : wk ? ['You', 'Weekly table'] : tour ? ['You', tour.name] : vs ? [set.names[0], rival ? `Rival ${shown(level.current)}` : unrated ? `${TIERS[ai].name} AI` : TIERS[ai].name] : set.names;
+  const names = net ? net.now().names : wk ? ['You', 'Weekly table'] : tour ? ['You', tour.name] : vs ? ['You', rival ? `Rival ${shown(level.current)}` : unrated ? `${TIERS[ai].name} AI` : TIERS[ai].name] : set.names;
   const { width, height } = useWindowDimensions();
   const pad = useSafeAreaInsets(), calm = useReducedMotion();
   const L: Lesson | undefined = S ?? LESSONS[n];
@@ -619,7 +619,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {rules.choice && !paused && !(vs && rules.turn === 1) && !(net && bot()) && !wk && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
-            <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{`${names[rules.turn]}, your call`}</Text>
+            <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{names[rules.turn] === 'You' ? 'Your call' : `${names[rules.turn]}, your call`}</Text>
             {!!rules.note && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{rules.note}</Text>}
             {rules.choice.map((o, i) => <Act key={o.label} label={o.label} onPress={() => {
               if (net) { stepping.current = net.now().steps.length; net.feed({ t: 'mine', step: { t: 'pick', turn: 0, i } }); }
