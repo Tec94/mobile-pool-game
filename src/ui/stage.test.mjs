@@ -50,8 +50,10 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(panelWidth(true, 16, 700, 600), 0.36 * 668, 'but never under its own width');
   ok('the panel');
 }
+// how many lines words take in a box w wide: mins = the narrowest box, at text 1, that holds them on 1, 2, 3 or 4 lines (the game's fonts in a browser, as every width of words below)
+const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0 ? 9 : n + 1; };
 { // the match setup: the parts fill the room and no more, at every window, text size and state
-  const bad = [], nameOnly = [];
+  const bad = [], nameOnly = [], wide = [];
   for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [812, 375, 0, 50, 21], [667, 375], [640, 360], [640, 360, 0, 24, 0], [568, 320], [568, 320, 0, 59, 21], [568, 320, 24, 48, 0], [640, 360, 24, 48, 0], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 20], [320, 568, 24, 0, 48]])
     for (const fs of [1, 1.15, 1.3]) for (const quick of [true, false]) for (const chalk of quick ? [true, false] : [false]) {
       const land = width > height, side = Math.max(16, sides + 12), at = `${width}x${height} ${top}/${bottom} text ${fs} ${quick ? 'quick' : 'pass'}${chalk ? ' chalk' : ''}`;
@@ -66,23 +68,35 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
       is(s.table >= 0 && s.table <= s.inner, `a table ${s.table} wide`);
       if (!s.pays) nameOnly.push(at);
       is(s.hand >= (s.pays ? 13 + 33 * fs : 9 + 18 * fs) - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name${s.pays ? ', pay' : ''} and edges`);
-      if (quick) is(s.detail === s.text + Math.min(6, s.gap) + KEY && s.text >= 16 * s.aboutLines * fs, 'the detail does not hold its lines');
+      is(s.table === 0 || land || !quick || (s.pays && s.ball > 0), 'the table leaves no room for a card with its ball and pay');
+      if (quick) {
+        const about = lines((s.left - 28 - 31.6 * fs) / fs, [403, 224, 153, 117]); // the Rival's sentence beside "All 8 ›"
+        if (about > s.aboutLines) wide.push(`${at}: sentence`);
+        is(s.text >= 16 * s.aboutLines * fs && s.detail >= s.text + KEY, 'the detail does not hold its lines');
+        const keys = s.together ? (s.close ? 78 : 106) + (42.5 + (s.bare ? 0 : 92) + (s.tip ? 146 : 93.5)) * fs : chalk ? 62 + 147 * fs : 0; // "Rules", the rules on two lines and "›"; the switch and its words
+        is(keys <= s.left, `the Rules and Chalk keys need ${keys.toFixed(1)} of ${s.left.toFixed(1)}`);
+        for (const [row, need] of [['Mood', 116 + 113.9 * fs], ['race', 177 + 70.6 * fs]]) if (need > s.left) wide.push(`${at}: ${row}`); // the three moods and Reset; the game keys, one with a lock, and the race's, without their captions
+        const who = (89.9 + (s.vs ? 12.2 : 0)) * fs + (s.vs ? 16 : 8) + 32 * (s.you + s.foe); // "You", "vs", "Rival 6.5" and the balls
+        is(who <= s.inner && s.headH >= Math.max(18 * fs, s.you || s.foe ? 26 : 0), `the head needs ${who.toFixed(1)} of ${s.inner.toFixed(1)}, and is ${s.headH} tall`);
+        const card = 9 + (s.ball && s.ball + 4) + 18 * fs + (s.small ? 0 : 4 + 14 * fs) + (s.pays ? 4 + 15 * fs : 0); // edges and lip, ball, name, strength, pay
+        is(57.6 * fs <= s.cardW - 8 && s.ball <= s.cardW - 8 && card <= Math.min(190, s.hand) + 0.01, `"Regular" and a ball of ${s.ball.toFixed(1)} in a card ${s.cardW} x ${s.hand.toFixed(1)}`);
+      }
       if (!quick) { // "Montgomery Lee" is 110 pt at 13.5 pt: whole in its field, between the balls, the "vs" and their gaps
         const g = s.trim ? 4 : 8, field = (s.inner - (s.balls ? 2 * (26 + g) : 0) - (s.vs ? 12.2 * fs + g : 0) - g) / 2 - (s.trim ? 8 : 16) - 1, pt = s.nameSize * fs;
         is(field >= 110 * pt / 13.5 - 0.01, `a name of 14 letters needs ${(110 * pt / 13.5).toFixed(1)}, not ${field.toFixed(1)}`);
         is(pt >= (!sides ? 12 : width === 568 ? 9 : 11.8), `a name in letters of ${pt.toFixed(1)} pt`);
       }
       is(s.termsH >= 15 * [272, 174, 96].findIndex(w => (s.inner + 8) / fs >= w) * fs + 15 * fs - 0.01, 'the terms need more lines');
-      is(s.ball >= 0 && s.rackBall >= 0, `a ball of ${s.ball.toFixed(1)}`);
+      if (!quick) is(s.rackBall >= 12 && 5 * s.rackBall + 10 <= (s.left - 8) / 2 && 4.47 * s.rackBall + 17 + 18 * fs <= Math.min(340, s.hand), `a rack of ${s.rackBall} pt balls`);
     }
   eq(bad, []);
+  eq(wide, ['1.15 quick chalk: race', '1.15 quick: race', ...['quick chalk', 'quick'].flatMap(q => ['sentence', 'Mood', 'race'].map(row => `1.3 ${q}: ${row}`))].map(x => `568x320 0/21 text ${x}`), 'what does not fit the choices: only in a window no phone has');
   eq(nameOnly, ['568x320 0/21 text 1.3 quick chalk', '568x320 0/21 text 1.3 quick', '568x320 24/0 text 1.15 quick chalk', '568x320 24/0 text 1.15 quick', '568x320 24/0 text 1.3 quick chalk', '568x320 24/0 text 1.3 quick',
     '320x568 20/0 text 1.3 quick chalk', '320x568 24/48 text 1.3 quick chalk', '320x568 24/48 text 1.3 quick'], 'where a card has no room for its pay');
   ok('the match setup');
 }
 { // the Tournament setup: no part over another at any window and text size. No size may depend on the players or the game, so the function does not take them.
-  // measured = the narrowest box, at text 1, that holds the words on 1, 2, 3 or 4 lines (the game's fonts in a browser)
-  const WORDS = [214, 118, 87, 59], NOTE = [270, 135, 97, 74], DETAIL = [394, 214, 138, 113], lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0 ? 9 : n + 1; }, bad = [], gone = {};
+  const WORDS = [214, 118, 87, 59], NOTE = [270, 135, 97, 74], DETAIL = [394, 214, 138, 113], bad = [], gone = {};
   for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [812, 375, 0, 50, 21], [667, 375], [640, 360], [640, 360, 0, 24, 0], [568, 320], [568, 320, 0, 59, 21], [568, 320, 24, 48, 0], [640, 360, 24, 48, 0], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 24, 0, 48]])
     for (const fs of [1, 1.15, 1.3]) {
       const land = width > height, side = Math.max(16, sides + 12), at = `${width}x${height}${sides ? ` in ${sides}` : ''} ${top}/${bottom} text ${fs}`;
@@ -103,6 +117,10 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
       is(Math.abs((land ? choices : col(s.gap, [panel, choices, s.cta])) - s.room) < 0.01, `the choices take ${choices.toFixed(1)}, not the room`);
       is(s.hand >= 13 + 32 * fs - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name and strength`);
       is(s.nameSize * 4.13 * fs <= s.cardW - 8, 'a cup\'s name past its card');
+      const rules = 64 + (s.show === 'rules' ? 0 : 8) + (74.9 + (s.show === 'rules' ? 0 : 38.2) + (s.show === 'name' ? 0 : 92)) * fs; // the game keys beside "Rules", the rules on two lines and "›"
+      is(rules <= s.left, `the game and Rules keys need ${rules.toFixed(1)} of ${s.left.toFixed(1)}`);
+      is(!s.level || 23 + 42.6 * fs <= s.cardW, `"Level 30" by the lock in a card ${s.cardW.toFixed(1)} wide`);
+      is(s.cup <= s.cardW - 8 && 13 + (s.cup && s.cup + 4) + 32 * fs <= Math.min(260, s.hand) + 0.01, `a trophy of ${s.cup.toFixed(1)} in a card ${s.hand.toFixed(1)} tall`);
       is(s.tree ? s.treeH >= 22 + 15 * fs : s.treeH === 0, `a bracket ${s.treeH} tall`); // whole or not at all
       is((!s.tree || s.words) && (!s.words || s.note), 'the parts go out of order');
       const out = [!s.tree && 'bracket', !s.words && 'words', !s.note && 'note'].filter(Boolean).join(); if (out) gone[at] = out;
