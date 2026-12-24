@@ -12,7 +12,7 @@ function departure(cue: Ball, obj: Ball, shot: Shot) {
   strike(S[0], shot);
   for (let i = 0; i < 6000; i++) {
     const k = Math.min(quiet(S), 6000 - i);
-    if (k > 1) { const m = coast(S, k, 0, 0, w); if (m < 0) return null; i += m - 1; continue; }
+    if (k) { const m = coast(S, k, 0, 0, w); if (m < 0) return null; i += m - 1; continue; }
     ev.length = 0;
     if (!step(S, ev)) return null;
     if (ev.some((e) => e.t === 'bb')) return Math.atan2(S[1].vy, S[1].vx);
@@ -84,12 +84,12 @@ function rollout(B: Ball[], shot: Shot, k: number, first: number, pk: Pt | null,
     const v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), dx = p.x - q.x, dy = p.y - q.y;
     if (v) passed(dx * dx + dy * dy, (q.vx * dy - q.vy * dx) / v);
   };
-  const w: Watch = { on: false, x: 0, y: 0, d2: 0, miss: 0, went: 0 }; let wait = 0;
+  const w: Watch = { on: false, x: 0, y: 0, d2: 0, miss: 0, went: 0 };
   strike(c, shot, stick);
   for (let n = 0; n < 12000; n++) {
-    if (--wait < 0 && (!rec || rec.first >= 0)) { // a bank's record follows the cue ball step by step up to its first hit
+    if (!rec || rec.first >= 0) { // a bank's record follows the cue ball step by step up to its first hit
       const free = Math.min(quiet(S), 12000 - n);
-      if (free > 3) {
+      if (free) {
         const to = hit < 0 ? G : hit === first && o.on ? pk : null, both = hit >= 0 && !(pk && pot); // the ball watched, and the stop below
         w.on = !!to; if (to) { w.x = to.x; w.y = to.y; }
         const m = coast(S, free, hit < 0 ? 0 : k, 0, w, both);
@@ -98,7 +98,6 @@ function rollout(B: Ball[], shot: Shot, k: number, first: number, pk: Pt | null,
         if (m < 0) break;
         continue;
       }
-      wait = 4;
     }
     const v = Math.sqrt(o.vx * o.vx + o.vy * o.vy);
     ev.length = 0;

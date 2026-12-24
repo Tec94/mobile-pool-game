@@ -405,10 +405,10 @@ export function predict(B:Ball[],shot:Shot,len:number,stick?:Cue,maxSteps=25000,
   let split=-1,hit:Ev|null=null,o:Ball|null=null,cl=0,ol=0,scratch=false,apex=0,rails=0,at=-1,ov=[0,0];const lands:number[][]=[],met:number[][]=[];
   const add=(arr:number[][],b:Ball,count:boolean)=>{const q=arr[arr.length-1],d=q?hyp(b.x-q[0],b.y-q[1]):0;arr.push([b.x,b.y,b.z||0]);return count?d:0;};
   const idle=(b:Ball)=>!b.on||!(b.vx||b.vy||b.wx||b.wy||b.vz);
-  const w:Watch={on:false,x:0,y:0,d2:0,miss:0,went:0};let free=0,wait=0; // free = the quiet steps ahead; wait = steps before the next look for some
+  const w:Watch={on:false,x:0,y:0,d2:0,miss:0,went:0};let free=0; // the quiet steps ahead
   for(let i=1;i<=maxSteps;i++){
     ev.length=0;let mv=true,ce=false,oe=false,ne:Ev|null=null;
-    if(free<=0&&--wait<0&&(free=quiet(S))<4){free=0;wait=4;}
+    if(free<=0)free=quiet(S);
     const m=Math.min(free,4-(i-1)%4,maxSteps-i+1),far=m>0&&budget>4*S.length; // to the next point of the path, and the budget cannot run out inside
     if(far){const io=o?S.indexOf(o):0,k=coast(S,m,o&&!follow?io:0,io,w,true);mv=k>0;free-=Math.abs(k);i+=Math.abs(k)-1;
     }else{free--;mv=step(S,ev);}
@@ -443,9 +443,9 @@ export function predict(B:Ball[],shot:Shot,len:number,stick?:Cue,maxSteps=25000,
 export function simulate(B:Ball[],shot:Shot,stick?:Cue,maxSteps=12000){
   const S=B.map(b=>({...b})),ev:Ev[]=[],potted:number[]=[],off:number[]=[];let first=-1,n=0,mv=true;
   strike(S[0],shot,stick);
-  const w:Watch={on:false,x:0,y:0,d2:0,miss:0,went:0};let wait=0;
+  const w:Watch={on:false,x:0,y:0,d2:0,miss:0,went:0};
   while(mv&&n++<maxSteps){
-    if(--wait<0){const k=Math.min(quiet(S),maxSteps-n+1);if(k>3){const m=coast(S,k,0,0,w);n+=Math.abs(m)-1;mv=m>0;continue;}wait=4;}
+    const k=Math.min(quiet(S),maxSteps-n+1);if(k){const m=coast(S,k,0,0,w);n+=Math.abs(m)-1;mv=m>0;continue;}
     ev.length=0;mv=step(S,ev);
     for(const e of ev){if(e.t==='pocket')potted.push(e.a);else if(e.t==='off')off.push(e.a);else if(e.t==='bb'&&e.a===0&&first<0)first=e.b!;}}
   return {balls:S,potted,off,scratch:potted.includes(0)||off.includes(0),first,settled:!mv,steps:n};
