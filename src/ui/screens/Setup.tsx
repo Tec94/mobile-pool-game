@@ -57,10 +57,10 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   // (progress/rival.ts rate), and what a Masters win pays. Nothing scrolls: beside the Opponent label on a phone, else at the panel's foot, the table
   // giving up the height in landscape (strip, gutters, panel padding, head on two lines, the line and gaps: 179 pt at text size 1, and the button).
   // Only a win that ran out every rack it took pays that; else it pays as a Legend win (the results card says why).
-  const like = between(profile().rival[set.aiGame].rating, TIERS.slice(0, TOP).map(t => t.name)); // "plays like Rookie"; on a phone it has one line (two and the Mood row would scroll at 390x844)
+  const like = between(profile().rival[set.aiGame].rating, TIERS.slice(0, TOP).map(t => t.name)); // "plays like Rookie"; on a phone the tip has one line (two would scroll at 390x844)
   const slim = land && inner < 230; // the panel of a short phone, 667 pt wide: "Rival 3.5: between Hustler and Shark." would fill both lines. At 568 the Master's pay needs its line too
   const tip = quick && (rival || set.tier === TOP) && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.note, { textAlign: narrow ? 'right' : 'center' }, narrow && { flex: 1 }]}>{rival ? (narrow || slim ? `${like[0].toUpperCase()}${like.slice(1)}.${narrow ? ' ' : '\n'}Adapts to you.` : `Rival ${rating}: ${like}.\nA win raises it, a loss lowers it.`)
-    : <>{inner >= 200 && 'Above Legend. '}Clean win pays up to{'\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></>}</Txt>;
+    : <>{inner >= 200 && 'Above Legend. '}{narrow ? 'Up to ' : 'Clean win pays up to\n'}<Txt style={{ color: C.gold }}>{`${num(WIN.xp)} XP · ${num(WIN.coins)} coins`}</Txt></>}</Txt>;
   const chalkTip = 'One a day. Only a win uses it.', beside = !narrow || il; // the tip stands in the row, beside the keys, on as many lines as the room asks (three at 360 pt: no taller than a key), or whole under them where the room is less; else beside the label
   // Portrait: the body (the stage under the strip and over the foot gap: 52 pt) less the rows at their least, the gap to the panel and the
   // panel round a table of the least width (padding, head, gaps and lip: 71 pt, the pay line, the button) is spare: ../stage tableFit shares it out.
