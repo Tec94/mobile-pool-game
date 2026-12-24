@@ -109,8 +109,11 @@ test('conflict: more total XP wins the whole bundle, ties to the server, the los
   eq([w.disk.profile, w.disk['profile.lost'], w.disk['daily.lost'], w.disk.daily], [prof(500), prof(90), '{"stars":{}}', undefined]);
   eq([w.s.a.rev, w.s.a.dirty], [8, true]);
   // Not dirty: no conflict, no .lost.
-  const n = phone({ profile: prof(500) }, {}, [{ status: 200, body: { rev: 8, data: bundle({ profile: prof(90) }) } }]);
-  await pull(n.io); eq([n.disk.profile, 'profile.lost' in n.disk], [prof(90), false], 'not dirty: the server copy is simply newer');
+  const n = phone({ profile: prof(500) }, {}, [{ status: 200, body: { rev: 8, data: bundle({ profile: prof(900) }) } }]);
+  await pull(n.io); eq([n.disk.profile, 'profile.lost' in n.disk], [prof(900), false], 'not dirty: the server copy is simply newer');
+  // Not marked dirty, and more XP here: the mark of a save was lost (the account not saved, the app killed), so it is a change like any other.
+  const m = phone({ profile: prof(500) }, {}, [{ status: 200, body: { rev: 8, data: bundle({ profile: prof(90) }) } }]);
+  await pull(m.io); eq([m.disk.profile, m.s.a.rev, m.s.a.dirty], [prof(500), 8, true], 'the lost mark: this phone wins, and pushes');
 });
 
 test('link: sync on, the save pushed first, a code back; nothing to link from damaged files', async () => {

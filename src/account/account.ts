@@ -104,7 +104,9 @@ function settle(s: { rev: number; data: Bundle }, io: Io) {
   const { data: local, damaged } = readBundle(io.load), rev = damaged ? 0 : s.rev;
   // A waiting stash (progress.ts boot) takes the server's with its own gains on top (stash.ts settled), same rev too: the
   // account dirty first, so the merged stash is pushed even if a write after it fails; then read as the server's here.
-  const was = io.acc().dirty, met = !damaged && waits(local.stash) ? JSON.stringify(settled(s.data.stash === null ? null : readStash(s.data.stash), readStash(local.stash))) : null;
+  // More XP here than on the server is a change here too, marked or not: a mark that could not be saved is gone after a kill
+  // (sync.ts hold). Not at rev 0: that is an adopt whose files are still to come (adopt).
+  const was = io.acc().dirty || (io.acc().rev > 0 && xpOf(local.profile) > xpOf(s.data.profile)), met = !damaged && waits(local.stash) ? JSON.stringify(settled(s.data.stash === null ? null : readStash(s.data.stash), readStash(local.stash))) : null;
   if (met && !(io.keep({ ...io.acc(), dirty: true }) && io.write('stash', met))) return false;
   if (met) { local.stash = met; s = { ...s, data: { ...s.data, stash: met } }; }
   const a = { ...io.acc(), dirty: was }; // the rules below as before; the merged stash keeps it dirty at the end
