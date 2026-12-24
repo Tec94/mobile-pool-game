@@ -9,7 +9,7 @@ import { P } from '../physics/engine';
 import type { State } from '../rules/rules';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint, SECOND } from '../theme';
-import { banner, clockText, fresh, noteKey, type Plate, plates, strip } from './hud';
+import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, strip } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
@@ -271,7 +271,7 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
                 <Txt style={[TYPE.small, { color: ink }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
                 <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
-                {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{rules.note}</Txt>}
+                {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{lostNote(rules, names)}</Txt>}
                 {onSlab}
                 <View style={styles.spacer} />
                 {score && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>

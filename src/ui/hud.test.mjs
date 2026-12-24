@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, cause, clockText, does, FIRST_SHOT, fresh, noteKey, plates, strip, warns } from './hud.ts';
+import { banner, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -86,6 +86,19 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 { // the reason alone, where no turn passes to anyone (the weekly table's visit)
   eq(['No pot: the turn passes.', 'Foul: scratch.', ''].map(cause), ['No pot.', 'Foul: scratch.', ''], 'the passing words go, a foul keeps its own');
   ok('the reason alone');
+}
+{ // the result card names the side that lost the rack: the shooter, whoever reads it
+  const you = ['You', 'Rookie'], eight = (turn, r, more) => judge(play8({ solids: 0, balls: [8], call: 0, turn, ...(turn && { solids: 1 }), ...more }), r), in8 = (pocket, ...pots) => rec(8, [[8, pocket], ...pots]);
+  const early = turn => judge(play8({ solids: 0, turn }), rec(turn ? 9 : 1, [[8, 0]])), off = r => ({ ...r, off: [8] });
+  eq([early(0), early(1)].map(s => lostNote(s, you)), ['You lost the rack: the 8 went down early.', 'Rookie lost the rack: the 8 went down early.'], 'the 8 early, by the player and by the computer');
+  eq(lostNote(early(1), ['Ann', 'Bo $&']), 'Bo $& lost the rack: the 8 went down early.', 'pass and play and online: by name, as it is written');
+  for (const [r, more, why] of [[off(rec(8)), {}, 'the 8 left the table'], [in8(0, [0, 1]), {}, 'the 8 went down on a foul'], [in8(3), {}, 'the 8 went in a pocket that was not called'], [in8(0), { lit: [2, 3], bank: 1 }, 'the 8 went in without a bank']])
+    eq([0, 1].map(p => lostNote(eight(p, r, more), you)), [`You lost the rack: ${why}.`, `Rookie lost the rack: ${why}.`], why);
+  const over = (winner, note) => ({ ...play8(), phase: 'over', winner, note });
+  eq([over(1, 'Lost the rack: the 8 went in another pocket than the last ball\'s.'), over(0, 'Three fouls in a row.'), over(1, 'Three fouls in a row: the rack is lost.')].map(s => lostNote(s, you)),
+    ['You lost the rack: the 8 went in another pocket than the last ball\'s.', 'Rookie fouled three times in a row.', 'You fouled three times in a row: the rack is lost.'], 'a Career sheet\'s last pocket, and three fouls');
+  eq([over(0, 'The 8 is down.'), over(1, 'The 9 is down.'), over(1, 'You shot well.')].map(s => lostNote(s, you)), ['The 8 is down.', 'The 9 is down.', 'You shot well.'], 'any other note as it is');
+  ok('who lost the rack');
 }
 { // when the banner pops a note
   const balls = [1, 2], last = { note: 'Push out.', balls };

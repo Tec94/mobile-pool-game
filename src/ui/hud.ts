@@ -44,6 +44,9 @@ export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
 // Why the turn passed, without the words that it did (rules.ts rule).
 export const cause = (note: string) => note.replace(': the turn passes.', '.');
 
+// The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
+export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`);
+
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
