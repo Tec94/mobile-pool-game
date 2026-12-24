@@ -4,6 +4,7 @@ import { C, CLOTHS, CREAM, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
+import { levelAt } from '../stage';
 import { Chip, Keys, Slab, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 import { CLIP } from '../../clip';
@@ -31,7 +32,7 @@ const FOOT = 6; // pt the body starts lower where its last row is a line of text
 const NAME = 125, SMALL = 111; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Button sounds"
 function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void; bar?: number }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
-  const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round((e.nativeEvent.locationX / scale - GRIP / 2) / (bar - GRIP) * 10))); // the handle's centre goes to the finger; past the bar's end is 10; the web's locationX is in window px, not stage points
+  const { scale } = useFrame(), at = (e: GestureResponderEvent) => levelAt(e.nativeEvent.locationX / scale, bar, GRIP); // the web's locationX is in window px, not stage points
   const done = (to: number) => { setV(to); pick(to); hear(to); }, step = (d: number) => done(Math.max(0, Math.min(10, v + d)));
   return (
     <View style={[styles.level, { width: bar + READ }]}
