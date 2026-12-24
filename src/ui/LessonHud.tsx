@@ -7,7 +7,8 @@ import type { EdgeInsets } from 'react-native-safe-area-context';
 import { type Lesson, SOLO_RUN, type Stage } from '../learn/lessons';
 import { BAR } from '../render/table';
 import { spinLabel, zoneLabel } from '../render/tip';
-import { C, FONT } from '../theme';
+import { C, DARK, FONT } from '../theme';
+import { Slab } from './slab';
 
 export const LESSON_HUD = 92; // screen units above the table: the step, the goal on up to two lines, one line of help
 
@@ -20,11 +21,12 @@ export function LessonHud({ lesson, n, stage, run, land, pad, head, line: said, 
   return (
     <View style={[styles.hud, { top: pad.top + 4, left: Math.max(pad.left, 8), right: Math.max(pad.right, 8) + (land ? BAR : 0) }]}>
       <View style={styles.key}>{pause}</View>
-      <View style={styles.text} accessible accessibilityLiveRegion="polite">
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.eyebrow}>{head ?? `Lesson ${n + 1} · ${STEP[stage]}`}</Text>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={2} style={styles.say}>{lesson.say}</Text>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.line}>{line}</Text>
-      </View>
+      {/* a slab, as a stage's banner: the cue lies under the strip when it points down the table */}
+      <View style={styles.slab} accessible accessibilityLiveRegion="polite"><Slab paint={DARK} lip={3} radius={3} style={{ flex: 1 }} face={styles.text}>
+        <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.eyebrow}>{head ?? `Lesson ${n + 1} · ${STEP[stage]}`}</Text>
+        <Text maxFontSizeMultiplier={1.1} numberOfLines={2} style={styles.say}>{lesson.say}</Text>
+        <Text maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.line}>{line}</Text>
+      </Slab></View>
       {!!children && <View style={styles.key}>{children}</View>}
     </View>
   );
@@ -36,7 +38,8 @@ const styles = StyleSheet.create({
   // is. The box has a height of its own: on a phone a slab laid straight in the strip grows to the height of the strip
   // (Yoga's legacy stretch).
   key: { height: 44, flexDirection: 'row', alignSelf: 'flex-start' },
-  text: { flex: 1, gap: 2 },
+  slab: { flex: 1, height: LESSON_HUD - 8 },
+  text: { gap: 2, justifyContent: 'center', paddingHorizontal: 12 }, // three rows and two lines of goal are 80 of the face's 81 pt at the largest text: no padding above and below
   eyebrow: { color: C.chalk + 'B3', fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.9, textTransform: 'uppercase' },
   say: { color: C.chalk, fontFamily: FONT.display, fontSize: 16, lineHeight: 19 },
   line: { color: C.chalk, fontFamily: FONT.semi, fontSize: 13, lineHeight: 17 },
