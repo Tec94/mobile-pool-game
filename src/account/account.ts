@@ -113,10 +113,16 @@ function settle(s: { rev: number; data: Bundle }, io: Io) {
   // Same rev: nothing new, but a damaged file still lets go of the rev, so the push after Start again gets a 409.
   if (s.rev === a.rev) { if (damaged && a.rev) io.keep({ ...a, rev: 0, dirty: true }); return !!met; }
   // This phone's own push, its answer lost: the server holds what was sent (a null file keeps what it had, so at least one
-  // file must be the same). Take the rev and push again.
+  // file must be the same). Take the rev and push again. More XP here: still dirty too, so the next push wins.
+  // Either way a file this phone never had stays the server's there (a null keeps it), so it comes here too: else the first
+  // one made here would wipe it.
   const sent = io.last; io.last = null;
-  if (a.dirty && sent && FILES.some(k => sent[k] !== null && sent[k] === s.data[k]) && FILES.every(k => sent[k] === null || sent[k] === s.data[k])) { io.keep({ ...a, rev }); return !!met; }
-  if (a.dirty && xpOf(local.profile) > xpOf(s.data.profile)) { if (lose(s.data, io)) io.keep({ ...a, rev }); return !!met; } // still dirty: the next push wins
+  const mine = a.dirty && sent && FILES.some(k => sent[k] !== null && sent[k] === s.data[k]) && FILES.every(k => sent[k] === null || sent[k] === s.data[k]);
+  if (mine || (a.dirty && xpOf(local.profile) > xpOf(s.data.profile))) {
+    const none = FILES.filter(k => s.data[k] !== null && io.load(k) === null);
+    if ((mine || lose(s.data, io)) && replace(s.data, io, none)) io.keep({ ...a, rev });
+    return none.length > 0 || !!met;
+  }
   const ks = changes(s.data, io);
   if (ks.length && ((a.dirty && !lose(local, io)) || !replace(s.data, io, ks))) return true;
   io.keep({ ...a, rev, dirty: damaged || !!met });
