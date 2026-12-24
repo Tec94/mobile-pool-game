@@ -494,6 +494,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const mw = winnerOf(matchSheet, score.current), done = !!cut || (over && mw >= 0); // the match is over
   const win = cut ? cut.winner : done ? mw : rules.winner === -1 ? 0 : rules.winner; // the match's winner once it is over (2-1 with the last rack lost is the player's), else the rack's
   const paid = done ? end.current : null;
+  const onward = stg && done && stg.cleared ? stg.next() : null;
   const exit = career ? 'Career' : tour || stakes ? 'Bracket' : S ? back : L ? 'Learn' : wk ? 'Leaderboards' : net || unrated ? 'Online' : 'Home'; // a game over is left by the name of the place onQuit opens; one in play by "Leave ..."
   // What the match's pays saved beside the pay rows, on the drops row (a level-up takes a tile of its own, and its coins
   // join the coins'); the kinds past its tiles in words: on the slab's foot in landscape, where the slab has room beside
@@ -676,8 +677,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           {done && !gained.current && !!paid?.total.xp && <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{stg ? stg.unsaved : tour ? 'Not saved yet: this pay comes at the next launch.' : 'This pay could not be saved.'}</Text>}
           {done && nudge.current && <Text maxFontSizeMultiplier={1.3} accessibilityRole="link" onPress={() => setFb(true)} style={[styles.cardNote, styles.left, styles.ask]}>How's Runout playing? Tell us ›</Text>}{/* the last note: the least of them */}
           <View style={[styles.acts, view.land && styles.flip]}>
-            {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
-              {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? undefined : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act label="Home" onPress={stg.home} />
+            {stg && done ? (stg.saved ? <>{/* Next = the stage after this one, a boss's reward first; with none to start, back to Career's map */}
+              {stg.cleared && <Act paint={CREAM} label={stg.reward || onward ? 'Next' : exit} onPress={stg.reward ? () => setClaim(true) : onward ?? onQuit} />}<Act paint={stg.cleared ? undefined : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act label="Home" onPress={stg.home} />
             </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label={exit} onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
               {done && net && <Act paint={CREAM} label={net.net.offers[seat as 0 | 1] ? 'Rematch sent' : ranked || again ? 'Rematch · unrated' : 'Rematch'} onPress={() => net.feed({ t: 'rematch' })} />}{/* both asked: Live goes to the new match */}
@@ -691,7 +692,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       )}
       {fb && <FeedbackPage at="results" mode={`${game}-ball ${names[1]} ${rules.winner === 0 ? 'won' : 'lost'}`} back={sent => { if (sent) nudge.current = false; setFb(false); }} />}
       {claim && stg?.reward && <ChapterReward c={stg.c} drops={stg.reward} rules={rules} done={onQuit} />}{/* a boss beaten for the first time: his chapter's reward, after the results */}
-      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={onQuit} again={() => { tr.k.owed = false; const t = sr.again(); if (t) relay(t); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
+      {sr?.over && !paused && <StageResult st={sr.st} unit={sr.hud.unit} rules={rules} over={sr.over} next={career!.next()} exit={onQuit} again={() => { tr.k.owed = false; const t = sr.again(); if (t) relay(t); }} home={career!.home} />}{/* a new try owes no no-guide shot: a loaned Ram's debt is the try's alone */}
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
           week is over the table is closed: the Boards get the new week. */}
       {wk && visited(rules) && !paused && (

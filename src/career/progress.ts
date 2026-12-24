@@ -47,6 +47,15 @@ export function next(k: Career): { c: number; n: number } | null {
   for (const c of CAREER.chapters.keys()) { const n = ids(c).findIndex(id => !passed(k, id)); if (n >= 0) return chapterOpen(k, c) ? { c, n } : null; }
   return null;
 }
+// The stage that Next on the result of stage id starts: the one after it in order, open, unlocked, and with no spot to pick
+// first (Getting Weight). null = none: the result goes to the map.
+export function followUp(k: Career, id: string, full: boolean, stageOf: (id: string) => Stage | undefined) {
+  const at = place(id); if (!at) return null;
+  const [c, n] = CAREER.chapters[at.c].stages[at.n + 1] ? [at.c, at.n + 1] : [at.c + 1, 0];
+  if (!CAREER.chapters[c] || !stageOpen(k, c, n) || locked({ chapter: c }, full)) return null;
+  const to = idOf(c, n), play = stageOf(to)?.play;
+  return play && !(play.kind === 'match' && play.spots) ? to : null;
+}
 // A try can be paid: not while the stash waits for its first pull on a linked device (progress.ts boot). give() pays
 // nothing then, and that pull keeps the server's Career (stash.ts settled), so a match played before it would be lost:
 // no stage starts until the stash has met the server's (Career.tsx, App.tsx playStage).

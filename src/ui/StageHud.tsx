@@ -75,7 +75,7 @@ export function StageHud({ name, hud: { flag, run: worth, bonus, sub, unit, live
 // The result of a try: the score, the stage, its stars and its goals ticked on the slab; the pay (the stage's try pay, or a replay's
 // share) with the XP bar, and what else it paid on the drops row (the stars' diamonds, the first clear, a level's coins and all; the kinds
 // past its tiles in words); then Next (once the stage is cleared), Again and Home. A try not saved: Home only, as a match stage's.
-export function StageResult({ st, unit, rules, over, next, again, home }: { st: Stage; unit: Hud['unit']; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: () => void; again: () => void; home: () => void }) {
+export function StageResult({ st, unit, rules, over, next, exit, again, home }: { st: Stage; unit: Hud['unit']; rules: State; over: { run: Run; bits: number; paid: ReturnType<typeof careerDone>; xp0: number }; next: (() => void) | null; exit: () => void; again: () => void; home: () => void }) {
   const { land } = useFrame(), { run, bits, paid: p } = over, pass = run.done === 'pass', cleared = pass || p.replay, ink = pass ? C.ink : C.chalk, row = resultsRow(p.drops, p.saved ? p : null);
   return (
     <Results rules={{ ...rules, note: '' }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`} title={st.name} gold={pass} names={[]}
@@ -89,7 +89,7 @@ export function StageResult({ st, unit, rules, over, next, again, home }: { st: 
       {!!row.rest && <Txt style={[TYPE.body, styles.note]}>{row.rest}</Txt>}
       {!p.saved && <Txt style={[TYPE.body, styles.note]}>This try could not be saved.</Txt>}
       <View style={[styles.acts, land && styles.flip]}>
-        {p.saved ? <>{cleared && <Act paint={CREAM} label="Next" onPress={next} />}<Act paint={cleared ? undefined : CREAM} label="Again" onPress={again} /><Act label="Home" onPress={home} /></>
+        {p.saved ? <>{cleared && <Act paint={CREAM} label={next ? 'Next' : 'Career'} onPress={next ?? exit} />}<Act paint={cleared ? undefined : CREAM} label="Again" onPress={again} /><Act label="Home" onPress={home} /></>
           : <Act paint={CREAM} label="Home" onPress={home} />}
       </View>
     </Results>
