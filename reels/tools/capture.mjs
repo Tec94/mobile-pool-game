@@ -109,14 +109,15 @@ const aimAt = (t) => { const k = spec.aims; if (!k?.length) return null; if (t <
 // spec.aimRules = rules laid over the table's during the pre-roll only, without a repaint of the HUD: a quiz that aims at a trap sets {solids: -1}, or the guide marks the foul in red before the answer
 const aimRules = (r) => p.evaluate((r) => { const g = globalThis.__g, t = g.table.current, was = t.rules; t.rules = { ...was, ...r }; g.dirty(); return was; }, r), was = spec.aimRules && await aimRules(spec.aimRules);
 for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null && d !== false) await p.evaluate((a) => { globalThis.__g.shot.set({ aim: a }); globalThis.__g.dirty(); }, d * Math.PI / 180); else if (!ai && spec.aims) await pose(0); await frame(); }
-if (was && !spec.hideCall) await aimRules(was);
+const late = spec.hideCall && spec.callLate === undefined; // the real rules come back at the pull, or only at the stroke
+if (was && !late) await aimRules(was);
 if (!ai) { // the pull on the rail, then the strike with the spec's exact engine shot
   // spec.pull_s: the pull's length (default 0.5 s). The app's guide drops out for ~2 frames as the pull starts: a longer pull puts that before a reel's in-point
   const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round((spec.pull_s ?? 0.5) * FPS);
   // spec.callLate = pocket: the 8's pocket is called only now, as the pull starts. Until then the app asks ("Call a pocket.") and rings no pocket red: a quiz must not show the answer
   if (spec.callLate !== undefined) await p.evaluate((k) => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, call: k }; g.paint(); g.redraw(); g.dirty(); }, spec.callLate);
   for (let i = 1; i <= n; i++) { await pose(pull * i / n); await frame(); }
-  if (was && spec.hideCall) await aimRules(spec.callLate === undefined ? was : { ...was, call: spec.callLate }); // the 8's call only for the stroke itself: no pocket ring in the pull
+  if (was && late) await aimRules(was); // the 8's call only for the stroke itself: no pocket ring in the pull
   await p.evaluate((sh) => { globalThis.__forceShot = sh; globalThis.__g.fire(0.5); globalThis.__forceShot = undefined; }, sh);
   // spec.hideCall: the 8's red pocket ring goes as the balls start to roll (a "does it drop" reel must not point at the pocket)
   if (spec.hideCall) await p.evaluate(() => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, call: NaN }; g.dirty(); }); // NaN: neither a call (no ring) nor a missing one (no "Call a pocket.")
