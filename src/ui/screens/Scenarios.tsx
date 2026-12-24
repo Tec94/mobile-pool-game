@@ -4,13 +4,13 @@ import { profile } from '../../progress';
 import { levelOf, PACKS } from '../../progress/profile';
 import { isOpen, SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
+import { Star, Stars } from '../CareerMarks';
 import type { Props, ScenarioProps } from '../Menus';
 import { MiniTable, miniH, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
 import { fitGrid, spread, stretch } from '../stage';
 
-const starLine = (k: number) => `${'★'.repeat(k)}${'☆'.repeat(3 - k)}`;
 const Lock = ({ color }: { color: string }) => (
   <View style={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <View style={[styles.shackle, { borderColor: color }]} /><View style={[styles.lockBody, { backgroundColor: color }]} />
@@ -45,7 +45,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   const tabName = (n: string): [string, number] => { const s = n.split(' and ')[0]; return fits(n, 13) ? [n, 13] : fits(s, 13) ? [s, 13] : [s, 11]; };
   return (
     // under 430 pt wide the strip has no room for the total beside "Scenarios" and a coins chip of five characters: each tab has its own "n/36"
-    <Shell title="Scenarios" back={() => go('home')} extra={<Txt numberOfLines={1} accessibilityLabel={`${total} of ${3 * SCENARIOS.length} stars`} style={styles.total}>{width < 430 ? `★ ${total}` : `★ ${total} / ${3 * SCENARIOS.length}`}</Txt>}>
+    <Shell title="Scenarios" back={() => go('home')} extra={<View style={styles.count} accessible accessibilityRole="text" accessibilityLabel={`${total} of ${3 * SCENARIOS.length} stars`}><Star size={11} /><Txt numberOfLines={1} style={styles.total}>{width < 430 ? total : `${total} / ${3 * SCENARIOS.length}`}</Txt></View>}>
       <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} onLayout={e => setBox(e.nativeEvent.layout.height)}>
         {/* every pack in view: one row of nine in landscape, rows of three in portrait */}
         <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs" onLayout={e => setTabsH(e.nativeEvent.layout.height)}>
@@ -57,7 +57,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
                 accessibilityRole="radio" accessibilityLabel={ok ? `${name}, ${got(p)} of ${3 * size(p)} stars` : `${name}, opens at level ${lv}`} accessibilityState={{ checked: on }} aria-checked={on}
                 style={{ width: tabW, marginBottom: on ? 0 : 3 }} face={styles.tab}>
                 <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, pt < 13 && { fontSize: pt }, ink, dim]}>{label}</Txt>
-                <View style={styles.tabFoot}>{ok ? <Txt style={[styles.tabSmall, ink]}>{`★ ${got(p)}/${3 * size(p)}`}</Txt> : <><Lock color={C.chalk + '60'} /><Txt style={[styles.tabSmall, ink, dim]}>{`Lv ${lv}`}</Txt></>}</View>
+                <View style={styles.tabFoot}>{ok ? <><Star size={10} color={ink.color + 'BF'} /><Txt style={[styles.tabSmall, ink]}>{`${got(p)}/${3 * size(p)}`}</Txt></> : <><Lock color={C.chalk + '60'} /><Txt style={[styles.tabSmall, ink, dim]}>{`Lv ${lv}`}</Txt></>}</View>
               </Slab>
             );
           })}
@@ -69,9 +69,9 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
               <Tile key={x.id} paint={paint} name={`${x.title}, ${k} of 3 stars${ok ? '' : ', locked'}`} onPress={ok ? () => play(i) : undefined}
                 style={[{ width: tw, height: rows ? rows.th : undefined }, !ok && { opacity: 0.45 }]} face={styles.tile}>
                 <View style={styles.pic}><MiniTable width={tw - 14} {...tableOf(x)} /></View>
-                <View style={styles.foot}>
+                <View aria-hidden style={styles.foot}>{/* the tile's name says it */}
                   <Txt style={[styles.num, ink]}>{j + 1}</Txt>
-                  {ok ? <Txt style={[styles.stars, { color: i === next ? C.ink : C.gold }]}>{starLine(k)}</Txt>
+                  {ok ? <Stars n={k} size={12} color={ink.color} />
                     : packOpen ? <Lock color={C.chalk} /> : <Txt style={[styles.tabSmall, ink]}>{`Lv ${PACKS[pack][1]}`}</Txt>}
                 </View>
               </Tile>
@@ -84,7 +84,8 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
 }
 
 const styles = StyleSheet.create({
-  total: { fontFamily: FONT.bold, fontSize: 13, color: C.gold, ...TYPE.num },
+  count: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  total: { fontFamily: FONT.bold, fontSize: 13, color: C.chalk, flexShrink: 1, ...TYPE.num },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   tab: { height: 40, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', gap: 1 },
   tabFoot: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -95,7 +96,6 @@ const styles = StyleSheet.create({
   pic: { flexGrow: 1, justifyContent: 'center' }, // a stretched tile: the table centred in its room, the foot at the bottom
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
   num: { fontFamily: FONT.display, fontSize: 17, lineHeight: 20, ...TYPE.num },
-  stars: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16 },
   shackle: { width: 7, height: 5, borderWidth: 1.5, borderBottomWidth: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   lockBody: { width: 10, height: 7, borderRadius: 1.5 },
 });
