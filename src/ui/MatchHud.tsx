@@ -1,6 +1,6 @@
 // The match HUD (screens spec: player plates, the 9-ball strip, the banner) and the results card. What they show comes
 // from src/ui/hud.ts; this file only draws it.
-import { type ReactNode, type RefObject, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Children, type ReactNode, type RefObject, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
@@ -53,19 +53,27 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: in
   // its band under the table (band: cue.ts shotLayout), or with none over the foot rail, between the corner pockets.
   // 9-ball: both players share the balls, so the strip sits under the seam of the two plates. Landscape: that is the
-  // middle of the table. Portrait: the seam, measured, as the pause button and the rail shift it off the table's middle.
-  const [seam, setSeam] = useState(0), left = Math.max(pad.left, 8), right = Math.max(pad.right, 8), wide = 9 * STRIP_PIP + 8 * 4;
+  // middle of the table. Portrait: it hangs on the seam itself, as the pause button and the rail shift that off the table's middle.
+  const left = Math.max(pad.left, 8), right = Math.max(pad.right, 8), wide = 9 * STRIP_PIP + 8 * 4;
   // Landscape: the banner lies at the middle of the row and may be as wide as the free part of the row lets it be on its
   // narrower side (the row's own gaps stay clear): it never meets a plate, a chip or the push out button. The free part
   // keeps 160 pt: on a narrow phone the plates give way first (down to their 112), then the banner.
   const row = useWindowDimensions().width - left - right, [room, setRoom] = useState(160);
   const fit = (e: LayoutChangeEvent) => { const { x, width } = e.nativeEvent.layout; setRoom(2 * Math.min(row / 2 - x, x + width - row / 2)); };
-  const mid = !view.land && seam ? left + seam - (score ? 3 * 8 + 2 * FRAME : 8) / 2 : view.ox + (view.land ? P.L : P.W) * view.s / 2; // the middle of the gaps (8) and frame chips between the plates
   const frames = (i: number) => score && (
     <Slab paint={i ? DARK : CREAM} lip={LIP} radius={3} face={styles.frames}>
       <Txt accessibilityLiveRegion="polite" accessibilityLabel={races ? `${names[i]}: ${score[i]} of ${races[i]} ${races[i] === 1 ? 'rack' : 'racks'}` : `${names[i]}: ${score[i]} ${score[i] === 1 ? 'frame' : 'frames'}`} style={[styles.framesText, !i && { color: C.ink }]}>{score[i]}</Txt>
       {races && <Txt aria-hidden style={[styles.raceText, !i && { color: C.ink }]}>{`of ${races[i]}`}</Txt>}
     </Slab>
+  );
+  const balls = nine.length > 0 && (
+    <View style={[styles.nine, view.land ? { top: pad.top + TOP + PLATE + 7, left: view.ox + P.L * view.s / 2 - wide / 2, width: wide } : { top: PLATE + 7, left: -wide / 2, width: wide }]} accessible accessibilityLabel={`${next ? `Ball ${next.id} to hit. ` : ''}Potted: ${nine.filter(q => q.gone).map(q => q.id).join(', ') || 'none'}`}>
+      {nine.map(q => (
+        <Pip key={q.id} id={q.id} gone={q.gone} size={STRIP_PIP} style={q.next ? styles.next : undefined}>
+          <Text maxFontSizeMultiplier={1} style={[styles.num, { color: q.gone ? C.chalk + '80' : q.id === 8 ? C.white : C.ink }]}>{q.id}</Text>
+        </Pip>
+      ))}
+    </View>
   );
   const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} land={view.land} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
@@ -75,19 +83,11 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
           the size of the pause button keeps the two sides alike when no push out button is there. */}
       <View style={[styles.hud, { top: pad.top + TOP, left, right }]}>
         <View style={styles.row}>
-          {pause}{clock}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{frames(1)}<PlateView p={b} land={view.land} onX={setSeam} style={style} trick={token} />{children || (view.land && <View style={styles.even} />)}
+          {pause}{clock}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{!view.land && balls && <View style={styles.seam}>{balls}</View>}{frames(1)}<PlateView p={b} land={view.land} style={style} trick={token} />{(view.land || rules.game === 9 || Children.toArray(children).length > 0) && <View style={styles.end}>{children}</View>}
         </View>
         {view.land && say}
       </View>
-      {nine.length > 0 && (
-        <View style={[styles.nine, { top: pad.top + TOP + PLATE + 7, left: mid - wide / 2, width: wide }]} accessible accessibilityLabel={`${next ? `Ball ${next.id} to hit. ` : ''}Potted: ${nine.filter(q => q.gone).map(q => q.id).join(', ') || 'none'}`}>
-          {nine.map(q => (
-            <Pip key={q.id} id={q.id} gone={q.gone} size={STRIP_PIP} style={q.next ? styles.next : undefined}>
-              <Text maxFontSizeMultiplier={1} style={[styles.num, { color: q.gone ? C.chalk + '80' : q.id === 8 ? C.white : C.ink }]}>{q.id}</Text>
-            </Pip>
-          ))}
-        </View>
-      )}
+      {view.land && balls}
       {!view.land && say}
     </>
   );
@@ -138,10 +138,10 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
 
 // Line 1 the name; line 2 the group's pips (hollow once potted), or Open table / To break / On the 8, or the 9-ball foul warning.
 // The player to shoot is a cream slab with ink text, the other a dark one.
-function PlateView({ p, land, onX, style, trick }: { p: Plate; land: boolean; onX?: (x: number) => void; style?: StyleId; trick?: Trick | null }) {
+function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?: StyleId; trick?: Trick | null }) {
   const ink = p.on ? C.ink : C.chalk, edge = p.on ? C.ink + '66' : LINE;
   return (
-    <View onLayout={onX && (e => onX(e.nativeEvent.layout.x))} accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
       <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={styles.plateFace}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
         {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={styles.foul}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
@@ -364,7 +364,8 @@ export function Act({ label, paint = SECOND, disabled, onPress }: { label: strin
 
 const styles = StyleSheet.create({
   hud: { position: 'absolute' },
-  even: { width: KEY },
+  end: { flexDirection: 'row', gap: 8, minWidth: KEY }, // the keys at the end of the row, their room kept while there is none: the plates stay where they are as one comes and goes
+  seam: { width: 0, marginHorizontal: -4 }, // no width in the row: half the gap (8) goes back on each side
   gap: { flex: 1, minWidth: 160 },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: 8, height: PLATE },
   over: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }, // the banner in landscape: over the middle of the row
