@@ -142,12 +142,12 @@ function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?:
   const ink = p.on ? C.ink : C.chalk, edge = p.on ? C.ink + '66' : LINE;
   return (
     <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
-      <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={styles.plateFace}>
+      <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={[styles.plateFace, !p.pips.length && (!p.text || p.warn) && { paddingBottom: 5 }]}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
         {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={styles.foul}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
-        {(p.pips.length > 0 || !!p.text) && <View style={styles.l2}>{/* 9-ball has no line 2 until the foul warning: the name sits at the centre */}
+        {(p.pips.length > 0 || !!p.text) && <View style={[styles.l2, p.warn && styles.warn]}>{/* 9-ball has no line 2: the name sits near the centre, and the foul warning goes under it, out of the flow, so the name does not rise */}
           {p.pips.map(q => <Pip key={q.id} id={q.id} gone={q.gone} size={10} edge={edge} />)}
-          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && { color: RED }]}>{p.text}</Text>}
+          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && styles.warnText]}>{p.text}</Text>}
         </View>}
       </Slab>
     </View>
@@ -375,6 +375,8 @@ const styles = StyleSheet.create({
   name: { fontFamily: FONT.display, fontSize: 14, lineHeight: 17 },
   l1: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   l2: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 14 }, // fixed height: the plate never grows
+  warn: { position: 'absolute', left: 12, right: 12, bottom: 1, height: 12 },
+  warnText: { color: RED, fontSize: 10, lineHeight: 12 },
   l2Text: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, fontVariant: ['tabular-nums'] },
   fouls: { position: 'absolute', top: 0, bottom: 0, right: 1, width: 11, alignItems: 'center', justifyContent: 'center' }, // inside the face's 12 pt padding: no line's text reaches it
   foul: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: RED },
