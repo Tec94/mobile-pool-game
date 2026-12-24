@@ -16,10 +16,11 @@ from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_P
 
 YELLOW = hexrgb(BALL_COLOUR[1])
 KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close', 'card_dim'}   # card_dim: the darkening behind the question and close cards
-SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y'}   # hud: false hides the counter (true keeps it on a game scene); cap_y moves the caption
+SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y', 'clean'}   # clean: true covers the app's bar, slider and dial on a game scene; hud: false hides the counter (true keeps it on a game scene); cap_y moves the caption
 ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'cx', 'size', 'maxw', 'full'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
             'close': ({'text', 'dur', 'cy', 'size', 'maxw'}, {'text', 'dur'}),
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
+APP_TABLE, APP_GROUND = (0, 160, 876, 1690), (16, 31, 28)            # the table with its rails in a 1080x1920 capture; the app's ground around it
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
 SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip, 'truck': S.truck}
 CLOSE_LINE = 'Runout: free on iPhone. Link in bio.'                # a with-line caption's last line, after the question: checks 9 and 11 let it through
@@ -279,6 +280,8 @@ class Story:
         d = self.scene_at(f)
         if not d.get('src'): return self.placeholder(d)
         img = self.clip_frame(d, f) if d['src'].lower().endswith(('.mp4', '.mov', '.webm')) else self.image(d['src'])
+        if d.get('clean'):                                # the app's bar, power slider and spin dial, in the app's own ground colour
+            img = img.copy(); img[:APP_TABLE[1]] = img[APP_TABLE[3]:] = img[:, APP_TABLE[2]:] = APP_GROUND
         A, b = self.warp(d, f, *img.shape[1::-1])
         out = cv2.warpAffine(img, np.float32([[A, 0, b[0]], [0, A, b[1]]]), (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         if d.get('grade') == 'mono': out = out * 0.15 + out.mean(2, keepdims=True) * np.float32([0.88, 0.86, 0.82])   # a flashback

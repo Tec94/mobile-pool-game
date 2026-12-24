@@ -51,3 +51,28 @@ def row(sid, xs, look, k=0, t=None):
 
 
 SIDES = [(130, 'extra_tall', 790), (250, 'extra_wide', 835), (850, 'extra_avg', 805), (965, 'extra_tall', 765)]
+
+
+def held(u, x, floor, tilt=0.0):
+    """a cue stood on its butt beside a figure of unit u"""
+    r = ball_r(u=u); L = 38.5 * r; return cue((x, floor), (x + tilt * L, floor - L), r=r)
+
+
+def shoulder(sid, name, t, roll=0.0, give=0.0, front_=None, carry=''):
+    """a named character over the hero's shoulder; give: an open hand held out to you; carry: what they hold, drawn over them"""
+    u, x = 200.0, 690; p = dict(head=2, roll=-6 + roll + sway(t, 1.2, 0.4), armL=(-0.05, 2.4), armR=(-0.05, 2.4))
+    if give: p.update(up=True, armR=('at', *lerp((x - 0.9 * u, 1330), (x - 1.3 * u, 1010), give)), flat={'R': (0.6, 0.3)})
+    p.update(front_ or {}); body, J, y = person_mid(sid, name, p, x=x, top=640, u=u)
+    uh = 330.0; hp = dict(facing='back', head=-6, shoulders=0.3, roll=6, armL=(-0.02, 2.5), armR=(-0.02, 2.5)); h = BUILDS['avg']['heads'] * uh
+    J0 = rig(CAST['hero'], 150, 0, h, hp); fy = 780 + 0.52 * uh - J0['head'][1]; hero, HJ = who('hero', 150, fy, h, hp, shade=((150, -900), (150, 900), 0.6)); JOINTS[sid] = HJ
+    return doc(body + carry + low_shade(0.45, 1050, 1066) + hero + under_ui())
+
+
+def handover(giver, taker, t=None):
+    """the cue between two hands: the giver's cuff lets go, the taker's is closed on it"""
+    base, dark = plate('felt', pool=(540, 760, 500, 350)); s = 250; r = ball_r(hand=s); a = math.radians(-14); v = (math.cos(a), math.sin(a)); c0 = (540, 800)
+    k = ease(t, 0.5, 1.0); L = 38.5 * r; c = cue(add(c0, v, -0.3 * L), add(c0, v, 0.7 * L), r=r)
+    def at(d, rot, sl, dy=0.0):
+        wv = sub(add(add(c0, v, d), (0, dy)), to_world(0, 0, s, rot, False, (1.05, 0.0))); return lambda layer: hand('grip', *wv, s, rot=rot, sleeve=sl, cuff=3.6, layer=layer)
+    b = at(230, 112, taker); g_ = at(-240 - 170 * k, -62, giver, 130 * k)
+    return doc(base + g_('back') + b('back') + c + g_('front') + b('front') + dark + near_rail(1310, 200))

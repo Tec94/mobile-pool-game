@@ -58,5 +58,6 @@
    -26.2207
   ]
  ],
- "callLate": 1
+ "callLate": 1,
+ "hideCall": true
 }

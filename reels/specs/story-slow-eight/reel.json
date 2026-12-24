@@ -43,7 +43,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Closer on the 8."
+   "game": "Closer on the 8.",
+   "cap_y": 800
   },
   {
    "id": "s03",
@@ -189,7 +190,7 @@
  "question": "Does that count?",
  "open": {
   "full": true,
-  "cy": 1240,
+  "cy": 760,
   "size": 100
  },
  "hl": [

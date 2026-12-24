@@ -3,19 +3,12 @@
 door), three inserts (his cups, the cue changing hands, her bridge). Every shot of the game is the game's own table."""
 from reels.story.art.core import *
 from reels.story.art.figure import rig, CAST, BUILDS, LEGS
-from reels.story.art.props import cue, ball_r
-from reels.story.art.insert import hand, plate, to_world
 from reels.story.art.parts_the_line import trophy
-from reels.story.art.parts_b3 import who, head_box, mid_shade, near_rail, low_shade, under_ui, back_view, GREEN, MAROON
-from reels.story.art.parts_b4 import ease, sway, person_mid, bridge, wide, JOINTS, CROWDS, KEEP
+from reels.story.art.parts_b3 import who, head_box, mid_shade, low_shade, under_ui, back_view, GREEN, MAROON
+from reels.story.art.parts_b4 import ease, sway, person_mid, bridge, wide, held, shoulder, handover, JOINTS, CROWDS, KEEP
 
 CAST.update({'b4_dad': dict(build='wide', top=MAROON, legs=LEGS, hair=mix(GREY, CREAM, 0.2), head='short', mustache=True, collar=True, sig={'top'}),
              'b4_her': dict(build='slim', top=GREEN, legs=LEGS, hair=mix(WOOD, INK, 0.5), head='short', add='bob', sig={'top'})})
-
-
-def held(u, x, floor, tilt=0.0):
-    """a cue stood on its butt beside a figure of unit u"""
-    r = ball_r(u=u); L = 38.5 * r; return cue((x, floor), (x + tilt * L, floor - L), r=r)
 
 
 def front(name, x, y, u, pose, op=0.3):
@@ -70,16 +63,6 @@ def d04(t=None):
     return three('d04', t, dict(roll=sway(t, 1.2, 0.5)), dict(roll=8 * k), dict(roll=-8 * k))
 
 
-def shoulder(sid, name, t, roll=0.0, give=0.0, front_=None):
-    """a named character over the hero's shoulder; give: an open hand held out to you"""
-    u, x = 200.0, 690; p = dict(head=2, roll=-6 + roll + sway(t, 1.2, 0.4), armL=(-0.05, 2.4), armR=(-0.05, 2.4))
-    if give: p.update(up=True, armR=('at', *lerp((x - 0.9 * u, 1330), (x - 1.3 * u, 1010), give)), flat={'R': (0.6, 0.3)})
-    p.update(front_ or {}); body, J, y = person_mid(sid, name, p, x=x, top=640, u=u)
-    uh = 330.0; hp = dict(facing='back', head=-6, shoulders=0.3, roll=6, armL=(-0.02, 2.5), armR=(-0.02, 2.5)); h = BUILDS['avg']['heads'] * uh
-    J0 = rig(CAST['hero'], 150, 0, h, hp); fy = 780 + 0.52 * uh - J0['head'][1]; hero, HJ = who('hero', 150, fy, h, hp, shade=((150, -900), (150, 900), 0.6)); JOINTS[sid] = HJ
-    return doc(body + low_shade(0.45, 1050, 1066) + hero + under_ui())
-
-
 def d05(t=None):
     """she looks at you: "give me the cue". Moving: her open hand comes out"""
     return shoulder('d05', 'b4_her', t, give=ease(t, 1.7, 2.1))
@@ -87,12 +70,7 @@ def d05(t=None):
 
 def d06(t=None):
     """you hand it over: the cue between two hands, your grey cuff letting go, her green one closed on it"""
-    base, dark = plate('felt', pool=(540, 760, 500, 350)); s = 250; r = ball_r(hand=s); a = math.radians(-14); v = (math.cos(a), math.sin(a)); c0 = (540, 800)
-    k = ease(t, 0.5, 1.0); L = 38.5 * r; c = cue(add(c0, v, -0.3 * L), add(c0, v, 0.7 * L), r=r)
-    def at(d, rot, flip, sl, dy=0.0):
-        wv = sub(add(add(c0, v, d), (0, dy)), to_world(0, 0, s, rot, flip, (1.05, 0.0))); return lambda layer: hand('grip', *wv, s, rot=rot, flip=flip, sleeve=sl, cuff=3.6, layer=layer)
-    her = at(230, 112, False, GREEN); you = at(-240 - 170 * k, -62, False, GREY, 130 * k)
-    return doc(base + you('back') + her('back') + c + you('front') + her('front') + dark + near_rail(1310, 200))
+    return handover(GREY, GREEN, t)
 
 
 def d07(t=None):

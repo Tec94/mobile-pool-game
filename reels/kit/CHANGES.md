@@ -123,3 +123,4 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **Break sounds.** In a break, a sound of one kind plays at most every 0.15 s, and rails in the 12 f after a pot are left out: more is noise, and none of them can be heard as one hit.
 - **QA 18.** The cue ball is tracked only until it drops: after that the picture shows the app's drop animation, not the engine path.
 - **`truck` (story sfx).** A synth rumble, 3.4 s, that swells and fades.
+- **`clean` on a story scene.** Covers the app's top bar, power slider and dial around the table with the app's own ground colour. The opening scene keeps them.

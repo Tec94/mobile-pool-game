@@ -21,7 +21,7 @@ Q = {
  'quiz-hanger': dict(hook=['Which pocket?', 'A, B or C'], hy=1175, ny=1175, cy=1175, side_y=1290, off={'A': [90, 105]}, pot=2.89, rest=3.6, sub='The long way.', event='pocket:10', dt=0.25, end=7,
     tease=['Picked A?', "It's right there…"], trap=['You sank his 10.', 'Pro bot: {n} of 500', 'Yours stays up.'],
     vo3='B! The long way.', vo4='You just made his ball.'),
- 'quiz-eight-game': dict(hook=['8 for the game.', 'Which pocket?'], hy=470, ny=480, cy=600, pot=0.72, rest=8.02, sub='You win.', event='pocket:0', dt=0.79, end=7, eight=True, ask=[470, 790],
+ 'quiz-eight-game': dict(hook=['8 for the game.', 'Which pocket?'], hy=505, ny=505, cy=600, pot=0.72, rest=8.02, sub='You win.', event='pocket:0', dt=0.79, end=7, eight=True, ask=[470, 790],
     tease=['Picked A?', 'The 8 goes in…'], trap=['The white drops too.', 'Pro bot: {n} of 500', 'Scratch. You lose.'],
     vo3='C! The side.', vo4='You lose.'),
  'quiz-hanger-2': dict(hook=['Which pocket?', 'A, B or C'], pot=3.13, rest=3.7, dy=10, sub='The long way.', event='pocket:10', dt=0.73, end=7,
@@ -62,7 +62,7 @@ def specs(stem):
     T['aims'] = [[0, z - sd * 7], [round(T['pre'] * 0.45, 3), z + sd * 5], [round(T['pre'] * 0.75, 3), z - sd * 3], [T['pre'], z]]
     if q['event'] in ('pocket:0', 'bb:11'): T['post'] = 0.1 if q['event'] == 'bb:11' else 0.5       # after a foul the app moves the cue ball soon after rest
     if q.get('eight'):
-        for X, k in ((A, ans['pocket']), (T, trap['pocket'])): X['callLate'] = k; X['rules'] = {'solids': 0, 'call': -1}
+        for X, k in ((A, ans['pocket']), (T, trap['pocket'])): X['callLate'] = k; X['hideCall'] = True; X['rules'] = {'solids': 0, 'call': -1}   # the app's red call ring goes at the strike: red marks the scratch only
     oi = 'ABC'.index(next(k for k in 'ABC' if L[k] == ans['pocket'])); ti = 'ABC'.index(next(k for k in 'ABC' if L[k] == trap['pocket']))
     at = {k: {'pocket': L[k], 'off': q.get('off', {}).get(k, OFF[L[k]])} for k in 'ABC'}; ny = q.get('ny', 560); B = lambda v: f'b{v:g}'
     aids = [{'type': 'ring', 'at': {'ball': ball}, 'r': 40, 't0': 'b3.5', 't1': 'b5', 'shot': 'A'}]

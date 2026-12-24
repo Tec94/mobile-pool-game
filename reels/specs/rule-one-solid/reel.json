@@ -1,0 +1,307 @@
+{
+ "kit": 1,
+ "stem": "rule-one-solid",
+ "template": "ask",
+ "notes": "A real break that drops only the 1; the open table is where that break stopped.",
+ "series": "call",
+ "takes": {
+  "B": "takes/B",
+  "K": "takes/K"
+ },
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "bpm": 100.029,
+  "in": 4.804,
+  "beat_locked": true,
+  "duck_db": -34
+ },
+ "hook": {
+  "lines": [
+   "You make a solid",
+   "on the break.",
+   "Are you solids?"
+  ],
+  "at": [
+   444,
+   900
+  ],
+  "open": "wide",
+  "exit": "B.strike-1f"
+ },
+ "shots": [
+  {
+   "id": "B",
+   "take": "B",
+   "sync": [
+    "pocket:1",
+    "b9"
+   ],
+   "frame": "wide",
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 60
+    }
+   ],
+   "follow": {
+    "at": "pocket:1+4f",
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     -40,
+     0
+    ]
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b15"
+   }
+  },
+  {
+   "id": "R",
+   "take": "B",
+   "mute": true,
+   "sync": [
+    "pocket:1",
+    "b17.5"
+   ],
+   "frame": {
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "m": [
+       1.1,
+       0.3
+      ]
+     }
+    ],
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "freeze": [
+    {
+     "at": "pocket:1+7f",
+     "frames": 60
+    }
+   ],
+   "cut": {
+    "type": "beat",
+    "at": "b19"
+   }
+  },
+  {
+   "id": "K",
+   "take": "K",
+   "sync": [
+    "strike",
+    "b33"
+   ],
+   "frame": {
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     -40,
+     0
+    ]
+   },
+   "cut": {
+    "type": "end",
+    "at": "b31"
+   }
+  }
+ ],
+ "slab": [
+  {
+   "at": "B.pocket:1+4f",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "tag": "One solid on the break",
+    "h": "Are you solids?",
+    "badge": "1"
+   }
+  },
+  {
+   "at": "b15",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "SOME LEAGUES",
+    "h": "You're solids.",
+    "badge": "✓"
+   }
+  },
+  {
+   "at": "b19",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "tag": "WORLD RULES",
+    "h": "Still open.",
+    "sub": "Take the easy ones."
+   }
+  },
+  {
+   "at": "b26.5",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "tag": "YOUR BAR",
+    "h": "Which do you play?",
+    "badge": "?"
+   }
+  }
+ ],
+ "marks": [
+  {
+   "type": "ring",
+   "at": {
+    "ball": 1,
+    "follow": true
+   },
+   "t0": "B.bb:0",
+   "t1": "B.pocket:1",
+   "shot": "B",
+   "color": "chalk",
+   "r": 34
+  },
+  {
+   "type": "ring",
+   "at": {
+    "ball": 1,
+    "follow": true
+   },
+   "t0": "b15",
+   "t1": "R.pocket:1",
+   "shot": "R",
+   "color": "chalk",
+   "r": 46
+  }
+ ],
+ "caps": [
+  [
+   "b11.5",
+   "b12.5-4f",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1130
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b12.5",
+   "b13.5-4f",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1130
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b13.5",
+   "b14.5-4f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1130
+    ],
+    "size": 150
+   }
+  ]
+ ],
+ "vo": [
+  {
+   "n": 1,
+   "start": "f0",
+   "text": "One solid drops on the break.",
+   "gain_db": 8
+  },
+  {
+   "n": 2,
+   "start": "b15+4f",
+   "text": "In some leagues, yes. That's your group."
+  },
+  {
+   "n": 3,
+   "start": "b19+4f",
+   "text": "World rules say no. The table's still open. Take the easy ones."
+  },
+  {
+   "n": 4,
+   "start": "b26.5+4f",
+   "text": "Which does your bar play?"
+  },
+  {
+   "n": 5,
+   "start": "B.pocket:1+16f",
+   "text": "So you're solids, right?",
+   "gain_db": 8
+  }
+ ],
+ "sfx": [],
+ "end": null,
+ "clean": "B.pocket:1+4f",
+ "cover": {
+  "shot": "B",
+  "at": "pocket:1-6f",
+  "hook": "One solid\non the break?",
+  "hook_top": 610,
+  "tag": "House rules"
+ }
+}

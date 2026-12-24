@@ -1,0 +1,360 @@
+{
+ "kit": 1,
+ "stem": "drop-count",
+ "template": "ask",
+ "notes": "The real stroke of shots.json: the 3 top left, the 5 bottom right.",
+ "series": "call",
+ "takes": {
+  "D": "takes/D"
+ },
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "bpm": 100.029,
+  "in": 4.804,
+  "beat_locked": true,
+  "duck_db": -34
+ },
+ "hook": {
+  "lines": [
+   "How many",
+   "drop?"
+  ],
+  "at": [
+   444,
+   1000
+  ],
+  "open": "wide",
+  "exit": "b3.2"
+ },
+ "shots": [
+  {
+   "id": "D",
+   "take": "D",
+   "sync": [
+    "pocket:3",
+    "b2"
+   ],
+   "frame": "wide",
+   "freeze": [
+    {
+     "at": "pocket:3+5f",
+     "frames": 123
+    },
+    {
+     "at": "ui#1-1f",
+     "frames": 90
+    }
+   ],
+   "follow": {
+    "at": "b9",
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 0
+     },
+     {
+      "pocket": 2
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     0,
+     -75
+    ]
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b18"
+   }
+  },
+  {
+   "id": "R",
+   "take": "D",
+   "sync": [
+    "pocket:5",
+    "b21"
+   ],
+   "frame": {
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "m": [
+       0.35,
+       0.3
+      ]
+     }
+    ],
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 120
+    }
+   ],
+   "cut": {
+    "type": "end",
+    "at": "b26"
+   }
+  }
+ ],
+ "slab": [
+  {
+   "at": "D.pocket:5+4f",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "tag": "HOW MANY DROP?",
+    "h": "Two.",
+    "sub": "The 5 sneaks in.",
+    "badge": "2"
+   }
+  },
+  {
+   "at": "b18",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "tag": "ONE MORE TIME",
+    "h": "Watch the 5.",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "b22",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "HOW MANY DROP?",
+    "h": "Two.",
+    "sub": "Did you see it?",
+    "badge": "2"
+   }
+  }
+ ],
+ "marks": [
+  {
+   "type": "text",
+   "text": "ONE",
+   "at": [
+    200,
+    1010
+   ],
+   "t0": "b3.5",
+   "t1": "b18",
+   "shot": "D",
+   "size": 96,
+   "pop": true,
+   "dim_at": "D.pocket:5",
+   "id": "one"
+  },
+  {
+   "type": "text",
+   "text": "TWO",
+   "at": [
+    430,
+    1010
+   ],
+   "t0": "b4",
+   "t1": "b18",
+   "shot": "D",
+   "size": 96,
+   "pop": true,
+   "answer_at": "D.pocket:5"
+  },
+  {
+   "type": "text",
+   "text": "THREE",
+   "at": [
+    680,
+    1010
+   ],
+   "t0": "b4.5",
+   "t1": "b18",
+   "shot": "D",
+   "size": 96,
+   "pop": true,
+   "dim_at": "D.pocket:5",
+   "id": "three"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "ball": 5,
+    "follow": true
+   },
+   "t0": "b9",
+   "t1": "D.pocket:5",
+   "shot": "D",
+   "color": "chalk",
+   "r": 40
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 0
+   },
+   "t0": "D.pocket:5+26f",
+   "t1": "b18",
+   "shot": "D",
+   "color": "blue",
+   "r": 52
+  },
+  {
+   "type": "strike",
+   "word": "one",
+   "t0": "D.pocket:5+48f",
+   "t1": "b18",
+   "shot": "D"
+  },
+  {
+   "type": "text",
+   "text": "Be honest:",
+   "at": [
+    470,
+    1180
+   ],
+   "t0": "b22.5",
+   "t1": "b26",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "you said",
+   "at": [
+    470,
+    1270
+   ],
+   "t0": "b23.3",
+   "t1": "b26",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "one.",
+   "at": [
+    470,
+    1360
+   ],
+   "t0": "b24.1",
+   "t1": "b26",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 0
+   },
+   "t0": "b25",
+   "t1": "b26",
+   "shot": "R",
+   "color": "blue",
+   "r": 52
+  }
+ ],
+ "caps": [
+  [
+   "b6",
+   "b7-4f",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1230
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b7",
+   "b8-4f",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1230
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b8",
+   "b9-4f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1230
+    ],
+    "size": 150
+   }
+  ]
+ ],
+ "vo": [
+  {
+   "n": 1,
+   "start": "f0",
+   "text": "How many drop?",
+   "gain_db": 8
+  },
+  {
+   "n": 2,
+   "start": "b3.5+3f",
+   "text": "One, two, or three?"
+  },
+  {
+   "n": 3,
+   "start": "D.pocket:5+14f",
+   "text": "Two! The five sneaks in."
+  },
+  {
+   "n": 4,
+   "start": "b22.5+2f",
+   "text": "Be honest. Did you see the second one?"
+  }
+ ],
+ "sfx": [],
+ "end": null,
+ "clean": "b9",
+ "cover": {
+  "shot": "D",
+  "at": "b1",
+  "hook": "How many\ndrop?",
+  "hook_top": 610,
+  "tag": "One, two or three?"
+ }
+}
