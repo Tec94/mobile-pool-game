@@ -216,10 +216,8 @@ function since(qx:number,qy:number,qz:number,vx:number,vy:number,vz:number,r:num
   return qv<0?Math.min(win,t):t<=win?t:-1; // still going in: a contact however long ago it crossed. On its way out: only if it crossed in this step
 }
 // One ball pair: if the balls met during the step, record the contact (normal and time since contact).
-// far2 = square of the furthest apart two balls can be at the end of a step in which they touched.
-function touch(B:Ball[],i:number,j:number,C:Contact[]|null,far2:number):Contact[]|null{
-  const a=B[i],b=B[j],R=P.R;if(!b.on)return C;
-  const dx=b.x-a.x,dy=b.y-a.y,dz=(b.z||0)-(a.z||0);if(dx*dx+dy*dy+dz*dz>=far2)return C; // 3D, so a high ball passes over
+function touch(B:Ball[],i:number,j:number,C:Contact[]|null):Contact[]|null{
+  const a=B[i],b=B[j],R=P.R,dx=b.x-a.x,dy=b.y-a.y,dz=(b.z||0)-(a.z||0);
   const wx=b.vx-a.vx,wy=b.vy-a.vy,wv=(b.vz||0)-(a.vz||0),tb=since(dx,dy,dz,wx,wy,wv,2*R,P.h);if(tb<0)return C;
   const px=dx-wx*tb,py=dy-wy*tb,pz=dz-wv*tb,d=hyp(px,py,pz);
   (C||(C=[])).push({i,j,nx:px/d,ny:py/d,nz:pz/d,tb,cut:0,jn:0,goal:0,f:null});return C;
@@ -227,8 +225,8 @@ function touch(B:Ball[],i:number,j:number,C:Contact[]|null,far2:number):Contact[
 
 // Advance every ball by one timestep. Returns true while anything is still travelling.
 export function step(B:Ball[],ev?:Ev[]):boolean{
-  const {R,L,W,h,g}=P;let moving=false;
-  for(const b of B){
+  const {R,L,W,h,g}=P,n=B.length;let moving=false;
+  for(let i=0;i<n;i++){const b=B[i];
     if(!b.on||!(b.vx||b.vy||b.wx||b.wy||b.wz||b.vz))continue;
     if((b.z??0)>0||(b.vz??0)>0){ // in the air: gravity only, spin is kept until the ball lands
       b.x+=b.vx*h;b.y+=b.vy*h;b.vz=(b.vz??0)-g*h;b.z=(b.z||0)+b.vz*h;moving=true;
@@ -237,15 +235,15 @@ export function step(B:Ball[],ev?:Ev[]):boolean{
         b.vz+=g*t;bounce(b,P.et,P.mus);
         b.x+=(b.vx-ox)*t;b.y+=(b.vy-oy)*t;
         if(b.vz>g*t){b.vz-=g*t;b.z=b.vz*t;}else b.vz=0; // a hop that is over before the step ends stays down
-        if(ev)ev.push({t:'land',a:B.indexOf(b),x:b.x-b.vx*t,y:b.y-b.vy*t});}
+        if(ev)ev.push({t:'land',a:i,x:b.x-b.vx*t,y:b.y-b.vy*t});}
       continue;
     }
-    const ux=b.vx-R*b.wy,uy=b.vy+R*b.wx,us=hyp(ux,uy),ox=b.vx,oy=b.vy;
+    const ox=b.vx,oy=b.vy,ux=ox-R*b.wy,uy=oy+R*b.wx,us=Math.sqrt(ux*ux+uy*uy);
     if(us>1e-9){ // sliding: friction opposes the slip of the contact point
       const k=Math.min(P.mus*(b.glide||1)*g*h,us/3.5),cx=ux/us*k,cy=uy/us*k;
       b.vx-=cx;b.vy-=cy;b.wx-=2.5/R*cy;b.wy+=2.5/R*cx;moving=true;
     }else{ // rolling
-      const sp=hyp(b.vx,b.vy),dec=P.mur*g*h;
+      const sp=Math.sqrt(ox*ox+oy*oy),dec=P.mur*g*h;
       if(sp<=dec)b.vx=b.vy=0;else{const f=(sp-dec)/sp;b.vx*=f;b.vy*=f;moving=true;}
       b.wx=-b.vy/R;b.wy=b.vx/R;
     }
@@ -255,11 +253,12 @@ export function step(B:Ball[],ev?:Ev[]):boolean{
   // Ball-ball. Every contact in the step is found first, at the instant of contact so the normal (and the cut
   // angle) is exact. Only pairs with a moving ball are scanned.
   let C:Contact[]|null=null,vm=0;const mv:number[]=[];
-  for(let i=0;i<B.length;i++){const b=B[i];if(b.on&&(b.vx||b.vy||b.vz)){mv.push(i);const q=b.vx*b.vx+b.vy*b.vy+(b.vz||0)*(b.vz||0);if(q>vm)vm=q;}}
-  const far=2*R+2*Math.sqrt(vm)*h,far2=far*far;
-  if(mv.length)for(let i=0;i<B.length;i++){const a=B[i];if(!a.on)continue;
-    if(a.vx||a.vy||a.vz){for(let j=i+1;j<B.length;j++)C=touch(B,i,j,C,far2);}
-    else for(let q=0;q<mv.length;q++)if(mv[q]>i)C=touch(B,i,mv[q],C,far2);}
+  for(let i=0;i<n;i++){const b=B[i];if(b.on&&(b.vx||b.vy||b.vz)){mv.push(i);const q=b.vx*b.vx+b.vy*b.vy+(b.vz||0)*(b.vz||0);if(q>vm)vm=q;}}
+  const far=2*R+2*Math.sqrt(vm)*h,far2=far*far; // the furthest apart two balls can be at the end of a step in which they touched
+  if(mv.length)for(let i=0;i<n;i++){const a=B[i];if(!a.on)continue;
+    const x=a.x,y=a.y,z=a.z||0,all=!!(a.vx||a.vy||a.vz);
+    for(let q=all?i+1:0,m=all?n:mv.length;q<m;q++){const j=all?q:mv[q];if(j<=i)continue;
+      const b=B[j],dx=b.x-x,dy=b.y-y,dz=(b.z||0)-z;if(dx*dx+dy*dy+dz*dz<far2&&b.on)C=touch(B,i,j,C);}} // 3D, so a high ball passes over
   let T:number[]|null=null; // T[k] = how long ago ball k hit another ball in this step: its velocity now holds only that far back
   if(C){
     const hit=T=[] as number[];
@@ -284,26 +283,27 @@ export function step(B:Ball[],ev?:Ev[]):boolean{
   }
   // Rails, pocket points and pockets. The path of the ball over the step is swept, and what it met first is handled
   // first, at the instant it met it, so a clip of a pocket point does not depend on where the steps fall.
-  for(let i=0;i<B.length;i++){const b=B[i];if(!b.on||!(b.vx||b.vy))continue;
+  const Rc=R*Math.sqrt(1-P.nose*P.nose); // the nose touches the ball above its centre, so the centre comes closer to the nose line than one radius: 0.963 R
+  for(let i=0;i<n;i++){const b=B[i];if(!b.on||!(b.vx||b.vy))continue;
     const m=R+(Math.abs(b.vx)+Math.abs(b.vy))*h;if(b.x>m&&b.x<L-m&&b.y>m&&b.y<W-m)continue;
-    // The nose touches the ball above its centre, so the centre comes closer to the nose line than one radius: Rc = 0.963 R.
-    const Rc=R*Math.sqrt(1-P.nose*P.nose);
     if((b.z??0)>P.railH){ // above the cushion: no rail or pocket can stop it, and once past the nose line it has left the table
       if(b.x<0||b.x>L||b.y<0||b.y>W){b.on=false;b.vx=b.vy=b.wx=b.wy=b.wz=b.z=b.vz=0;if(ev)ev.push({t:'off',a:i,x:b.x,y:b.y});}
       continue;}
     let pot=b.x<-0.012||b.x>L+0.012||b.y<-0.012||b.y>W+0.012;
     for(let win=T?T[i]??h:h,pass=0;!pot&&pass<4;pass++){ // a pass for each cushion the ball can meet in one step (the two jaws of a pocket)
       let tb=-1,nx=0,ny=0;
-      for(const H of HOLES){const hx=b.x-H[0],hy=b.y-H[1];let t=since(hx,hy,0,b.vx,b.vy,0,H[2],win);
+      for(let q=0;q<HOLES.length;q++){const H=HOLES[q],hx=b.x-H[0],hy=b.y-H[1],in2=H[2]+m;if(hx*hx+hy*hy>=in2*in2)continue; // out of reach
+        let t=since(hx,hy,0,b.vx,b.vy,0,H[2],win);
         if(t<0&&hx*hx+hy*hy<H[2]*H[2])t=win; // over the hole and on its way out after a hit in this step: it still drops
         if(t>tb){tb=t;pot=true;}}
-      for(const s of SEGS){
+      for(let q=0;q<SEGS.length;q++){const s=SEGS[q];
         const qx=b.x-s[0],qy=b.y-s[1],sd=qx*s[4]+qy*s[5],sg=sd<0?-1:1,a=sg*sd;if(a>=m)continue; // too far from its line to have met it
         const vn=sg*(b.vx*s[4]+b.vy*s[5]);
         if(a<Rc&&vn<0){ // the face: the ball is into it and still going in. It counts if the ball came in between the two ends
           const t=Math.min(win,(Rc-a)/-vn),u=((qx-b.vx*t)*(s[2]-s[0])+(qy-b.vy*t)*(s[3]-s[1]))*s[6];
           if(t>tb&&u>=-1e-9&&u<=1+1e-9){tb=t;nx=sg*s[4];ny=sg*s[5];pot=false;}}
         // the point at the start of the segment: every pocket point starts a jaw, and the far end of a jaw is inside the hole
+        if(qx*qx+qy*qy>=4*m*m)continue; // out of reach
         const t=since(qx,qy,0,b.vx,b.vy,0,Rc,win);
         if(t>tb){const px=qx-b.vx*t,py=qy-b.vy*t,d=hyp(px,py);if(d>0){tb=t;nx=px/d;ny=py/d;pot=false;}}
       }
