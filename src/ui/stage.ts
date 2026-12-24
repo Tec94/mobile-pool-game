@@ -15,7 +15,7 @@ export const snap = (len: number, k: number) => Math.max(1, Math.round(len * k))
 export const room = (height: number, top: number, bottom: number) => height - top - Math.max(bottom, 16) + 16;
 
 // The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
-// Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 520 pt (Setup's Opponent keys keep their padding).
+// Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 520 pt.
 export function panelWidth(land: boolean, side: number, width: number, height: number, wide?: boolean) {
   const body = width - 2 * side, w = Math.min(wide ? 360 : 268, (wide ? 0.46 : 0.36) * body);
   return !land ? body : wide || height <= 400 ? w : Math.max(w, Math.min(w + (height - 400) * 1.2, 360, body - 16 - 520));

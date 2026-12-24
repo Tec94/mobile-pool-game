@@ -146,11 +146,11 @@ export function Gap({ gap }: { gap: number }) { return <View style={{ height: us
 // The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only with PIC pt of room, unless always),
 // what else it holds (scrolls when tall), and the screen's one button at its foot. A landscape panel with a picture takes
 // its content's height, a Gap above the picture and one under what follows it, centred in its column; one without fills it.
-// foot = what must always show above the button (it never scrolls away); wide = it stands in a wide Split. cta = the button, or keys side by side (the first narrower: Use beside Level up).
+// foot = what must always show above the button (it never scrolls away). cta = the button, or keys side by side (the first narrower: Use beside Level up).
 // midRef = the middle's box (the room it has), for a screen that fits its middle in it.
 export const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
-export function Panel({ head, picture, always, wide, children, foot, cta, midRef }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; wide?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action | Action[]; midRef?: Ref<HostInstance> }) {
-  const { land, height, pad } = useFrame(), w = usePanel(wide) - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
+export function Panel({ head, picture, always, children, foot, cta, midRef }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action | Action[]; midRef?: Ref<HostInstance> }) {
+  const { land, height, pad } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
   return (
     <Slab paint={DARK} style={land && !pic ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>
