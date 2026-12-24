@@ -738,7 +738,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
                 <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? `Concede: ${names[1 - seat]} wins. Tap again` : 'Concede match'} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
               </>
                 : CLIP ? <Act label="Get the full game" onPress={fullGame} />
-                : <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={done || sr?.over || (wk && visited(rules)) ? exit : sr ? 'Leave stage' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : sure ? 'Leave: the match ends with no pay. Tap again' : 'Leave match'} onPress={() => { if (!done && !career && !tour && !L && !wk && !sure) return setSure(true); if (vs && !tour) matchLeft(); onQuit(); }} />}
+                : <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={done || sr?.over || (wk && visited(rules)) ? exit : sr ? 'Leave stage' : S ? (back === 'Scenarios' ? 'Leave scenario' : 'Leave table') : L ? 'Leave lesson' : wk ? 'Leave table' : sure ? 'Leave: the match ends with no pay. Tap again' : 'Leave match'} onPress={() => { if (!done && !career && !tour && !L && !wk && !sure) return setSure(true); if (vs && !tour) matchLeft(); onQuit(); }} />}
             </View>
           </Animated.View>
         </View>
@@ -749,7 +749,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
 
 // A switch on the pause card: its name, and On and Off keys as in Settings.
 function Toggle({ label, on, pick }: { label: string; on: boolean; pick: (on: boolean) => void }) {
-  return <View style={styles.toggle}><Txt style={styles.toggleText}>{label}</Txt><Keys label={label} value={on} pick={pick} options={[['On', true], ['Off', false]]} /></View>;
+  return <View style={styles.toggle}><Txt style={styles.toggleText}>{label}</Txt><View style={styles.toggleKeys}><Keys fill label={label} value={on} pick={pick} options={[['On', true], ['Off', false]]} /></View></View>;
 }
 
 const styles = StyleSheet.create({
@@ -770,6 +770,7 @@ const styles = StyleSheet.create({
   pickLine: { color: C.ink, fontFamily: FONT.semi, fontSize: 12, lineHeight: 16 },
   tiles: { alignItems: 'center' },
   toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  toggleKeys: { width: 124 }, // each key 60 wide: a thumb's width
   toggleText: { color: C.chalk, fontFamily: FONT.bold, fontSize: 15 },
   cardActs: { gap: 12 },
   sideCard: { width: 560, flexDirection: 'row', alignItems: 'center', gap: 16 }, // the pause card in landscape: words | keys
