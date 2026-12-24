@@ -565,7 +565,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <Picture picture={felt} />
       </Canvas>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Group clip={lay.note && Skia.XYWHRect(0, 0, width, lay.note.top)}><Picture picture={guide} /></Group>{/* low: the cue goes under the note band and does not come out again over the dial */}
+        <Group clip={lay.note && Skia.XYWHRect(0, 0, width, lay.dial.top)}><Picture picture={guide} /></Group>{/* low: the cue goes under the note, up to the dial, and does not come out again below it */}
         <Picture picture={marks} />
         <Circle cx={ringX} cy={ringY} r={ringR} color={C.accent} style="stroke" strokeWidth={ringW} opacity={ringO} />
         <Picture picture={picture} />
