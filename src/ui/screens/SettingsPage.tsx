@@ -53,9 +53,9 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const two = land && body >= 2 * (name + LEVEL) * fs;
   // a bar with its readout ends on the body's right edge, as the strip does (one list: no longer than on an 852 pt stage)
   const bar = above ? body - READ : two ? body / 2 - name - READ : Math.min(244, body - name - READ);
-  // Two columns with the room: the keys of a group share its column, the left one to 24 pt before the right column's names, the right one to the
-  // body's edge, so no key group ends short. shortcut: the room is three keys of 82 pt ("8-ball only", measured on the web, and 3 pt); measure the keys if a label changes
-  const wide = two && (body / 2 - name - 24 - 8) / 3 >= 82 * fs, fill = above || wide, lw = wide ? body / 2 - name - 24 : undefined, rw = wide ? body / 2 - name : undefined;
+  // Two columns with the room: the keys of a group share its column, the left one to 14 pt before the right column's names, the right one to the
+  // body's edge, so no key group ends short. shortcut: the room is three keys of 82 pt ("8-ball only", measured on the web, and 3 pt); measure the keys if a label changes. A 932 pt phone with 59 pt safe areas and a 956 pt one with 62 have just that room
+  const wide = two && (body / 2 - name - 14 - 8) / 3 >= 82 * fs, fill = above || wide, lw = wide ? body / 2 - name - 14 : undefined, rw = wide ? body / 2 - name : undefined;
   const call = <Line key="call" label="Call shots" w={lw}>
     <Keys fill={fill} label="Call shots" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
   </Line>;
