@@ -37,7 +37,7 @@ def drop_rattle():
              ring({'pocket': 3}, 'b19.5', 'b23', 'R', 'red'), text('Be honest:', [255, 370], 'b20', 'b23', 'R', 80), text('you said', [255, 455], 'b21', 'b23', 'R', 80), text('yes.', [255, 540], 'b22', 'b23', 'R', 80)]
     return base('drop-rattle', ['Does it', 'drop?'], [545, 560], 'b2.5', 'b5', shots, slab, marks, count([540, 1180], 6, 7, 8),
                 vo(('f0', 'Does it drop?', 8), ('b3+3f', 'Yes, or no?'), ('D.rail:8#3+16f', 'No! It rattles out.'), ('b19.5+2f', 'Be honest. Did you call it?')),
-                {'shot': 'D', 'at': 'bb:0+30f', 'hook': 'Does it\ndrop?', 'hook_top': 610, 'tag': 'Yes or no?'}, 'The real stroke of shots.json: it rattles both jaws and stays up.', 'D'), {'D': take('drop-rattle', post=0.1, rules={'solids': 0, 'call': 3}, hideCall=True)}
+                {'shot': 'D', 'at': 'bb:0+30f', 'hook': 'Does it\ndrop?', 'hook_top': 610, 'tag': 'Yes or no?', 'badge': '8'}, 'The real stroke of shots.json: it rattles both jaws and stays up.', 'D'), {'D': take('drop-rattle', post=0.1, rules={'solids': 0, 'call': 3}, hideCall=True)}
 
 
 def drop_long_way():
@@ -52,7 +52,7 @@ def drop_long_way():
              text('Be honest:', [525, 1180], 'b22.5', 'b26', 'R', 80), text('you said', [525, 1270], 'b23.3', 'b26', 'R', 80), text('no.', [525, 1360], 'b24.1', 'b26', 'R', 80), ring({'pocket': 0}, 'b25', 'b26', 'R', 'blue')]
     return base('drop-long-way', ['Does it', 'drop?'], [396, 1000], 'b2.5', 'b5', shots, slab, marks, count([410, 1230], 6, 7, 8),
                 vo(('f0', 'Does it drop?', 8), ('b3+3f', 'Yes, or no?'), ('D.pocket:8+16f', 'Yes! The whole table.'), ('b22.5+2f', 'Be honest. Did you call it?')),
-                {'shot': 'D', 'at': 'bb:0+30f', 'hook': 'Does it\ndrop?', 'hook_top': 610, 'tag': 'Yes or no?'}, 'The real stroke of shots.json: top rail, the whole table, right rail, bottom right corner.', 'D'), {'D': take('drop-long-way', post=0.35, rules={'solids': 0, 'call': 0}, hideCall=True)}
+                {'shot': 'D', 'at': 'bb:0+30f', 'hook': 'Does it\ndrop?', 'hook_top': 610, 'tag': 'Yes or no?', 'badge': '8'}, 'The real stroke of shots.json: top rail, the whole table, right rail, bottom right corner.', 'D'), {'D': take('drop-long-way', post=0.35, rules={'solids': 0, 'call': 0}, hideCall=True)}
 
 BREAK = dict(TAKE, rules={'phase': 'break', 'solids': -1, 'hand': False})
 
@@ -116,7 +116,7 @@ def drop_count():
              text('Be honest:', [525, 1180], 'b22.5', 'b26', 'R', 80), text('you said', [525, 1270], 'b23.3', 'b26', 'R', 80), text('one.', [525, 1360], 'b24.1', 'b26', 'R', 80), ring({'pocket': 0}, 'b25', 'b26', 'R', 'blue')]
     return base('drop-count', ['How many', 'drop?'], [444, 1000], 'b3.2', 'b9', shots, slab, marks, count([444, 1230], 6, 7, 8),
                 vo(('f0', 'How many drop?', 8), ('b3.5+3f', 'One, two, or three?'), ('D.pocket:5+14f', 'Two! The five sneaks in.'), ('b22.5+2f', 'Be honest. Did you see the second one?')),
-                {'shot': 'D', 'at': 'b1', 'hook': 'How many\ndrop?', 'hook_top': 610, 'tag': 'One, two or three?'}, 'The real stroke of shots.json: the 3 top left, the 5 bottom right.', 'D'), {'D': take('drop-count', post=0.35)}
+                {'shot': 'D', 'at': 'b1', 'hook': 'How many\ndrop?', 'hook_top': 610, 'tag': 'One, two or three?', 'badge': '?'}, 'The real stroke of shots.json: the 3 top left, the 5 bottom right.', 'D'), {'D': take('drop-count', post=0.35)}
 
 
 def rule_one_solid():

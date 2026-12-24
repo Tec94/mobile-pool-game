@@ -332,6 +332,7 @@
   "at": "bb:0+30f",
   "hook": "Does it\ndrop?",
   "hook_top": 610,
-  "tag": "Yes or no?"
+  "tag": "Yes or no?",
+  "badge": "8"
  }
 }

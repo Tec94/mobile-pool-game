@@ -109,7 +109,7 @@ def specs(stem):
       'aids': aids, 'vo': vo, 'music': {'file': 'C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3', 'bpm': 100.029, 'in': 4.804, 'beat_locked': True, 'duck_db': -34}},
      'shots': [sA, sT], 'end': None, 'clean': 'A.strike+3f',
      'hook': {'lines': q['hook'], 'at': [444, q.get('hy', 540)], 'open': 'wide', 'exit': 'b3.25'},
-     'cover': {'at': 'f116', 'hook': 'Which\npocket?', 'hook_top': 610, 'tag': f'Your {ball}. Call it.' if ball == 3 else '8 for the game.'},
+     'cover': {'at': B(lock + 0.3), 'badge': '?', 'hook': 'Which\npocket?', 'hook_top': 610, 'tag': f'Your {ball}. Call it.' if ball == 3 else '8 for the game.'},
      'slab': [{'at': f'A.pocket:{ball}' + ('+3f' if slow else ''), 'in': 'slam', 'face': {'kind': 'answer', 'h': h, 'sub': q['sub'], 'badge': O}},
               {'at': B(tease), 'in': 'flip', 'face': {'kind': 'series', 'h': q['tease'][0], 'sub': q['tease'][1], 'tag': 'LEAGUE NIGHT', 'badge': '?'}},
               {'at': f"T.{q['event']}", 'in': 'flip', 'face': mk(q['trap'][2])}, {'at': B(tr + q.get('swap', 3)), 'in': 'swap', 'face': mk(q['trap'][1].format(n=n500))}],

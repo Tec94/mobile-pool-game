@@ -501,7 +501,8 @@
   "exit": "b3.25"
  },
  "cover": {
-  "at": "f116",
+  "at": "b12.8",
+  "badge": "?",
   "hook": "Which\npocket?",
   "hook_top": 610,
   "tag": "8 for the game."
