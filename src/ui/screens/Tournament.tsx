@@ -15,7 +15,7 @@ import type { Props } from '../Menus';
 import { rulesLine } from '../setupText';
 import { Cta, Gap, Shell, Split, useFrame, usePanel } from '../shell';
 import { Rewards } from '../StageParts';
-import { spread } from '../stage';
+import { spread, tourSizes } from '../stage';
 import { BallArt, Chip, CHOSEN, feel, Keys, Slab, Txt, TYPE } from '../slab';
 
 export interface TourProps { run: Run | null; damaged?: boolean; startRun: (o: Opts) => boolean; abandon: () => void; playTour: () => void }
@@ -58,45 +58,42 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
   const needs = (i: number) => `level ${CUPS[i].level}, or with a gold in the ${cupName(i - 1)}`;
   const tap = (i: number) => { if (open(i)) return pick({ cup: i }); setShut(i); AccessibilityInfo.announceForAccessibility(`${cupName(i)}. Opens at ${needs(i)}.`); };
 
-  // The sizes. room = the body under the strip and over the foot; left = the choices' width; inner = the panel's.
-  const { land, side, width, height, pad, fs } = useFrame(), panelW = usePanel(), inner = panelW - 24, left = width - 2 * side - (land ? panelW + 16 : 0);
-  const above = land ? 12 : 8, foot = Math.max(pad.bottom, 16), room = height - pad.top - (land ? 42 : 40) - above - foot, tight = room < (land ? 270 : 640), gap = tight ? 6 : land ? 8 : 10, pg = tight ? 4 : 8, cta = height >= 430 ? 64 : 58;
-  const over = left < 218 + 108 * fs, row = Math.max(34, 29 * fs), text = 32 * fs; // over = no room for "Players" and "Best of" beside their keys: above them; text = two lines under the cards
-  const beside = inner >= 300 * fs, noteH = (beside || inner >= 150 * fs ? 30 : 45) * fs, prizeH = beside ? noteH : noteH + 26; // the prize's note beside its chips, or over them
-  const wonH = Math.max(20, 15 * fs), need = 25 + 24 * fs + wonH + prizeH + (land ? cta + 3 * pg : 2 * pg), legendH = (inner >= 226 * fs ? 15 : 30) * fs + 2, said = !land || room >= need + legendH; // need = the panel without its bracket and the medals' words; said = there is room for the words (none at 568x320 in large text: the trophies' label says them)
-  const base = need + (said ? legendH : 0) + pg, choices = 37 + (over ? 14 * fs + 4 : 0) + gap + row + 3 + gap + gap + text; // base = the panel less its bracket
-  const free = room - choices - (land ? 0 : base + cta + 2 * gap), pic = Math.max(0, land ? room - base : Math.min(0.5 * inner, free - Math.max(120, 0.45 * free))), hand = Math.max(0, land ? free : free - pic);
-  const beam = pic < 40, treeH = beam ? pic + wonH : pic, tree = treeH >= 22 + 15 * fs; // beam = a low panel: the bracket stands beside "Medals won", not over it; tree = there is room for it (none at 568x320 in large text)
-  const cardW = (left - 24) / 4, cup = Math.max(0, Math.min(60, cardW - 16, hand - 21 - 34 * fs)), small = cardW < 70 * fs; // small = no room for "Level 20" beside its lock
+  const { land, side, width, height, pad, fs } = useFrame(), panelW = usePanel();
+  const { left, foot, above, gap, pg, over, row, text, show, headH, title, clock, medal, wonText, wonH, words, wordsH, note, beside, noteH, prizeH, tree, treeH, nameSize, level: says, cup } = tourSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW });
 
   const alert = held ? "The last cup's pay could not be saved, so a new cup cannot start yet." : damaged && !run ? 'Your last tournament could not be read.' : '';
   const medals = me.trophies[o.cup], four = o.size === 4;
   const startKey = <View testID="tour-start"><Cta label="Start" name={`Start the ${cupName(o.cup)}`} onPress={() => { setShut(null); start(o); }} /></View>;
-  const note = <Txt style={[TERM.dim, beside && { flex: 1 }]}>{`The title prize, on top of match pay ×${STAKES[0]}\u00a0to\u00a0×${STAKES[rounds(o.size) - 1]}`}</Txt>;
+  const pays = `The title prize, on top of match pay ×${STAKES[0]}\u00a0to\u00a0×${STAKES[rounds(o.size) - 1]}`;
   const gives = `Title gold, final silver${four ? '' : ', semifinal bronze'}`;
-  const words = said && <Txt style={[TERM.dim, { height: legendH - 2 }]} accessibilityLabel={gives}>Title gold, final silver<Txt style={four && { color: C.chalk + '4D' }}>, semifinal bronze</Txt></Txt>;
-  const picture = tree && <View testID="tour-bracket" style={beam || land ? { flex: 1 } : { height: pic }}><Tree size={o.size} small={beam} /></View>, aside = beam && tree;
+  const aside = tree === 'beside', picture = tree && <View testID="tour-bracket" style={aside ? { flex: 1 } : { height: treeH }}><Tree size={o.size} small={aside} /></View>;
+  // what has no room on the panel is still said
   const wins = (
-    <View style={aside ? { gap: 2, justifyContent: 'center' } : [styles.row, { height: wonH }]} accessible accessibilityLabel={`Medals won in the ${cupName(o.cup)}: ${['none', 'bronze', 'silver', 'gold'][medals]}${said ? '' : `. ${gives}`}`}>
-      <Txt style={[TERM.dim, !aside && { flex: 1 }]}>Medals won</Txt>
-      <View style={styles.row}>{[1, 2, 3].map(k => <View key={k} style={{ opacity: four && k === 1 && !medals ? 0.4 : 1 }}><Trophy medal={medals >= k ? k : 0} size={20} /></View>)}</View>
+    <View style={aside ? { gap: 2, justifyContent: 'center' } : [styles.row, { height: wonH }]} accessible accessibilityLabel={[`Medals won in the ${cupName(o.cup)}: ${['none', 'bronze', 'silver', 'gold'][medals]}`, !words && gives, !note && pays].filter(Boolean).join('. ')}>
+      {wonText && <Txt style={[TERM.dim, !aside && { flex: 1 }]}>Medals won</Txt>}
+      <View style={styles.row}>{[1, 2, 3].map(k => <View key={k} style={{ opacity: four && k === 1 && !medals ? 0.4 : 1 }}><Trophy medal={medals >= k ? k : 0} size={medal} /></View>)}</View>
     </View>
   );
   const panel = (
     <View testID="tour-panel" style={land && { width: panelW }}>
-      <Slab paint={DARK} style={land && { flex: 1 }} face={[styles.panel, { gap: pg }, land && !tree && { justifyContent: 'space-between' }]}>
-        <View testID="tour-head" style={[styles.row, { height: 24 * fs }]}>
-          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.cup, inner < 190 * fs && { fontSize: inner < 160 * fs ? 12.5 : 15 }]}>{cupName(o.cup)}</Txt><View style={{ flex: 1 }} />
-          <View accessible accessibilityLabel={`About ${minutes(o)} minutes`} style={styles.clock}>{inner >= 160 * fs && <Glyph id="clock" size={14} color={C.chalk} />}<Txt style={styles.clockText}>{`${minutes(o)} min`}</Txt></View>
+      <Slab paint={DARK} style={land && { flex: 1 }} face={[styles.panel, { gap: pg }, land && { justifyContent: 'space-between' }]}>
+        <View testID="tour-head" style={[styles.row, { height: headH }]}>
+          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.cup, { fontSize: title }]}>{cupName(o.cup)}</Txt><View style={{ flex: 1 }} />
+          {clock > 0 && <View accessible accessibilityLabel={`About ${minutes(o)} minutes`} style={styles.clock}>{clock > 1 && <Glyph id="clock" size={14} color={C.chalk} />}<Txt style={styles.clockText}>{`${minutes(o)} min`}</Txt></View>}
         </View>
         {aside ? <View style={{ height: treeH, flexDirection: 'row', gap: 10 }}>{picture}{wins}</View> : picture}
-        <View testID="tour-medals" style={{ gap: 2 }}>{words}{!aside && wins}</View>
-        <View testID="tour-prize" style={[{ height: prizeH }, beside ? styles.beside : { gap: 4 }]}>{beside ? note : <View style={{ height: noteH }}>{note}</View>}<Rewards drops={payDrops(prize(o, rounds(o.size)))} num={36 * fs} /></View>
+        {(words || !aside) && <View testID="tour-medals" style={{ gap: 2 }}>
+          {words && <Txt style={[TERM.dim, { height: wordsH }]} accessibilityLabel={gives}>Title gold, final silver<Txt style={four && { color: C.chalk + '4D' }}>, semifinal bronze</Txt></Txt>}
+          {!aside && wins}
+        </View>}
+        <View testID="tour-prize" style={[{ height: prizeH }, beside ? styles.beside : { gap: 4 }]}>
+          {note && <View style={beside ? { flex: 1 } : { height: noteH }}><Txt style={TERM.dim}>{pays}</Txt></View>}
+          <Rewards drops={payDrops(prize(o, rounds(o.size)))} num={34 * fs} />
+        </View>
         {land && startKey}
       </Slab>
     </View>
   );
-  const rules = rulesLine(o).replaceAll(' ', '\u00a0').replace('·\u00a0', '· '); // on a narrow key it breaks after the dot only
   const group = (id: string, label: string, keys: ReactNode) => <View testID={id} style={over ? { gap: 4 } : styles.group}><Txt style={[TERM.cap, !over && { marginBottom: 3 }]}>{label}</Txt>{keys}</View>;
   return (
     <Shell title="Tournament" back={() => go('home')}>
@@ -109,17 +106,17 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
           </View>
           <View style={[styles.row, { gap: 8 }]}>
             <View testID="tour-game"><Keys<Opts['game']> label="Game" value={o.game} pick={game => pick({ game })} options={[['8-ball', 8], ['9-ball', 9]]} /></View>
-            <View testID="tour-rules" style={{ flex: 1 }}><RulesKey game={o.game} rules={rules} height={row} show={left < 300 * fs ? 'rules' : undefined} onPress={() => setSheet(true)} /></View>
+            <View testID="tour-rules" style={{ flex: 1 }}><RulesKey game={o.game} rules={rulesLine(o)} show={show} height={row} onPress={() => setSheet(true)} /></View>
           </View>
           <View style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}>
             <View testID="tour-hand" style={styles.hand} accessibilityRole="radiogroup" accessibilityLabel="Cup">
               {CUPS.map((c, i) => {
                 const ok = open(i), faint = !ok && { opacity: C.lockText };
                 return (
-                  <CupCard key={c.name} id={`tour-card-${c.name.toLowerCase()}`} name={ok ? cupName(i) : `${cupName(i)}, opens at ${needs(i)}`} on={o.cup === i} paint={ok ? DARK : [C.keyLock, 'transparent']} onPress={() => tap(i)}>
-                    <Trophy medal={ok ? 3 : 0} size={cup} />
-                    <Txt numberOfLines={1} style={[styles.cardName, small && { fontSize: 12 }, faint]}>{c.name}</Txt>
-                    <View style={[styles.row, { height: 14 * fs, gap: 3 }]}>{ok ? <Bars rating={c.hi} color={C.chalk} /> : <><Glyph id="lock" size={12} color={C.chalk + '99'} />{!small && <Txt style={[styles.lockText, faint]}>{`Level ${c.level}`}</Txt>}</>}</View>
+                  <CupCard key={c.name} id={`tour-card-${c.name.toLowerCase()}`} name={ok ? cupName(i) : `${cupName(i)}, opens at ${needs(i)}`} on={o.cup === i} closed={!ok} paint={ok ? DARK : [C.keyLock, 'transparent']} onPress={() => tap(i)}>
+                    {cup > 0 && <Trophy medal={ok ? 3 : 0} size={cup} />}
+                    <Txt numberOfLines={1} style={[styles.cardName, { fontSize: nameSize }, faint]}>{c.name}</Txt>
+                    <View style={[styles.row, { height: 14 * fs, gap: 3 }]}>{ok ? <Bars rating={c.hi} color={C.chalk} /> : <><Glyph id="lock" size={12} color={C.chalk + '99'} />{says && <Txt style={[styles.lockText, faint]}>{`Level ${c.level}`}</Txt>}</>}</View>
                   </CupCard>
                 );
               })}

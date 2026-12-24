@@ -8,11 +8,11 @@ import { C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { useFrame, usePanel } from './shell';
 import { BallArt, feel, Keys, Slab, SLOP, Txt } from './slab';
 
-// One card of a hand (a radio): as tall as its row. Picked = CHOSEN round it, so a pick moves nothing in it.
-export function Card({ id, name, on, paint = DARK, width, onPress, children }: { id: string; name: string; on: boolean; paint?: Paint; width?: number; onPress: () => void; children: ReactNode }) {
+// One card of a hand (a radio): as tall as its row. Picked = CHOSEN round it, so a pick moves nothing in it. closed = a tap picks nothing: no haptic.
+export function Card({ id, name, on, closed, paint = DARK, width, onPress, children }: { id: string; name: string; on: boolean; closed?: boolean; paint?: Paint; width?: number; onPress: () => void; children: ReactNode }) {
   return (
     <View testID={id} style={width ? { width } : { flex: 1 }}>
-      <Slab paint={paint} onPress={() => { if (!on) feel(Haptics.selectionAsync); onPress(); }} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
+      <Slab paint={paint} onPress={() => { if (!on && !closed) feel(Haptics.selectionAsync); onPress(); }} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
         chosen={on} style={{ flex: 1 }} face={styles.face}>{children}</Slab>
     </View>
   );
