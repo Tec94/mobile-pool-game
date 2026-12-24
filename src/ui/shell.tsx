@@ -121,10 +121,12 @@ export function Split({ children, panel, at, wide, onRoom, tall }: { children: R
 // near edge fades too. The strip stays while the content overflows, so the view never jumps. It is hidden from screen
 // readers, which scroll on their own. Menus fit their screen; this is for what cannot. onRoom = told the whole view's
 // length (the strip's too, so the strip showing cannot change it), for content that sizes itself to fit.
-export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; onRoom?: (len: number) => void }) {
-  const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: 0, box: 0, size: 0, at: 0 }), [more, setMore] = useState(false), [over, setOver] = useState(false), [top, setTop] = useState(false), [fade, setFade] = useState(18);
+// starts = the caller knows the content is longer, and if it opens with more past the far edge ('more') or at its end: the
+// strip stands from the first draw. Else it comes a few frames late, once measured, and narrows the view.
+export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, starts, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; starts?: 'more' | 'end'; onRoom?: (len: number) => void }) {
+  const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: -1, box: -1, size: -1, at: (horizontal ? rest.contentOffset?.x : rest.contentOffset?.y) ?? 0 }), [more, setMore] = useState(starts === 'more'), [over, setOver] = useState(!!starts), [top, setTop] = useState(false), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
-  const check = () => { const { outer, box, size, at } = m.current; setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
+  const check = () => { const { outer, box, size, at } = m.current; if (Math.min(outer, box, size) < 0) return; /* not all measured yet */ setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
   const page = () => { const { box, at } = m.current, to = more ? at + box * 0.8 : 0; ref.current?.scrollTo(horizontal ? { x: to } : { y: to }); };
   return (
     <View ref={boxRef} style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); onRoom?.(m.current.outer); }}>
