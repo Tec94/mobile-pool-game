@@ -23,7 +23,7 @@ import type { Props, UnlockProps } from '../Menus';
 import { Cta, Shell, useFrame } from '../shell';
 import { room } from '../stage';
 import { BossCard, DONE, Drops, dropsSaid, FoeRow, FromTable, firstOf, LoanSlot, RunChips, RunTable, racks, SitKey, SYNC, styles as parts, thenLine } from '../StageParts';
-import { Chip, CHOSEN, feel, Slab, Txt, TYPE } from '../slab';
+import { Chip, feel, Slab, Txt, TYPE } from '../slab';
 
 const SHUT = ['#142622', '#0A1513'] as const; // a node not open yet
 const SPOTS = ['Full spot', 'Half spot', 'Even']; // a Getting Weight stage's spots: spot i gives i + 1 stars
@@ -57,7 +57,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         const on = i === c, ok = chapterOpen(k, i) && !locked({ chapter: i }, full), got = chapterStars(k, i);
         return (
           <Slab key={x.id} paint={on ? DONE : DARK} lip={4} radius={4} onPress={() => pick(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
-            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : 'locked'}`} style={[{ flex: 1 }, on && CHOSEN]} face={[styles.chapter, !land && styles.chapterTall, land && listW < 110 && styles.chapterNarrow]}>
+            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : 'locked'}`} chosen={on} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, land && listW < 110 && styles.chapterNarrow]}>
             <Txt style={[styles.num, !ok && !on && { opacity: 0.6 }]}>{i + 1}</Txt>
             <View style={land ? { flex: 1 } : { alignItems: 'center' }}>
               {land && <Txt numberOfLines={2} style={[styles.chapterName, listW < 124 && styles.chapterNameSmall, listW < 110 && styles.chapterNameNarrow, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}

@@ -9,7 +9,7 @@ import { DAYS, monthName, THEMES } from '../days';
 import type { DailyProps, Props } from '../Menus';
 import { MiniTable, tableOf } from '../MiniTable';
 import { Panel, Shell, Split, Tile, useFrame, usePanel, useToast } from '../shell';
-import { CHOSEN, Slab, Txt, TYPE } from '../slab';
+import { Slab, Txt, TYPE } from '../slab';
 import { stretch } from '../stage';
 
 // Every daily table from the first one opened to today, a week a row ending on today: blue = has stars, dark = none,
@@ -47,7 +47,7 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
           {days.map((d, i) => {
             const got = starCount(daily.stars[d]), paint = got ? MODE.daily : DARK, ink = { color: inkOn(paint) }, first = i === 0 || d.endsWith('-01');
             return (
-              <Tile key={d} paint={paint} name={`${name(d)}, ${got} of 3 stars${d === today ? ', today' : ''}`} onPress={() => setK(d)} style={[{ width: cw, height: ch }, d === k && CHOSEN]} face={[styles.cell, small && { paddingHorizontal: 4 }]}>
+              <Tile key={d} paint={paint} name={`${name(d)}, ${got} of 3 stars${d === today ? ', today' : ''}`} onPress={() => setK(d)} chosen={d === k} style={{ width: cw, height: ch }} face={[styles.cell, small && { paddingHorizontal: 4 }]}>
                 <Txt style={[styles.wd, ink]}>{DAYS[weekday(d)][0]}{first && <Txt style={{ opacity: 0.6 }}>{` ${monthName(d).slice(0, 3)}`}</Txt>}</Txt>
                 <Txt style={[styles.date, ink, small && { fontSize: 18, lineHeight: 21 }]}>{+d.slice(8, 10)}</Txt>
                 <View aria-hidden style={styles.stars}><Stars n={got} size={star} color={ink.color} /></View>{/* the tile's name says them */}

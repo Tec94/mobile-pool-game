@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Rarity } from '../../progress/loot';
 import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
-import { CHOSEN, Slab, Txt, TYPE } from '../slab';
+import { Slab, Txt, TYPE } from '../slab';
 import { Piece, UpMark } from './icons';
 
 // The cue art's box in a slot width pt wide: 86 x 96 at the default width. The art scales; the name and the foot don't.
@@ -29,7 +29,7 @@ export function RaritySlot({ rarity, owned, selected, chosen, name, level = 1, h
     <View style={{ width, height: h + 18, transform: selected ? [{ translateY: -6 }] : undefined }}>
       {[3, 2, 1].filter(i => i <= rarity).map(i => // a step for each tier above Common, each 5 pt narrower a side
         <View key={i} style={[styles.step, { left: i * 5, right: i * 5, top: h + (i - 1) * 6 - 4, backgroundColor: R.lip }]}><View style={[styles.tread, { backgroundColor: R.face }]} /></View>)}
-      <Slab paint={[owned ? CREAM[0] : DARK[0], R.lip]} onPress={onPress} style={[{ width, height: h }, chosen && CHOSEN]} accessible accessibilityLabel={label} accessibilityState={{ selected: !!selected }}>
+      <Slab paint={[owned ? CREAM[0] : DARK[0], R.lip]} onPress={onPress} chosen={chosen} style={{ width, height: h }} accessible accessibilityLabel={label} accessibilityState={{ selected: !!selected }}>
         <View style={{ position: 'absolute', left: 0, top: 0, width, height: art }}>{children}</View>
         <Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.name, { top: art + 4, color: owned ? C.ink : C.chalk }, name.length > 10 && styles.long]}>{name}</Txt>
         <View style={[styles.band, { backgroundColor: R.face }]}>{foot}</View>

@@ -22,7 +22,7 @@ import { CASE } from '../loot/marks';
 import type { Props } from '../Menus';
 import { FADE, POP } from '../motion';
 import { Scroll, Shell, useFrame, usePanel } from '../shell';
-import { BallArt, Chip, CHOSEN, feel, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
+import { BallArt, Chip, feel, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
 import { Cover } from '../TabNav';
 
 const CARDS: Card[] = ['daily', 'soft', 'hard', 'tour'];
@@ -70,7 +70,7 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
     const said = [nameOf(c), c === 'daily' ? daySaid : `${pr.n} ${pr.unit}`, c !== 'daily' && n > 0 && `${n} held`, c === 'tour' && `a sure Legendary within ${pityLeft(s)}`].filter(Boolean).join(', ');
     return (
       <Slab key={c} paint={on ? ['#24433D', DARK[1]] : DARK} onPress={() => pick(c)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} accessibilityLabel={said}
-        style={[styles.card, on && CHOSEN]} face={styles.cardFace}>
+        chosen={on} style={styles.card} face={styles.cardFace}>
         <Fit>{(w, h) => { const size = art(Math.min(h, w / ART, 150) * 0.9); return <View style={{ width: size * ART, height: size, alignItems: 'center', justifyContent: 'center' }}><View style={{ transform: [{ rotate: '-90deg' }] }}><CaseArt id={id} size={size} /></View></View>; }}</Fit>
         <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.cardName}>{nameOf(c).replace(' ', '\n')}</Txt>
         {/* a line every card keeps, so the names stand level: the Tour Case's pity count */}

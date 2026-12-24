@@ -122,7 +122,8 @@ function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { ru
         accessibilityRole={you || next < 0 ? 'text' : 'button'} accessibilityState={you || next < 0 ? undefined : { selected: peek === i }}
         accessibilityLabel={`${e.name}${e.style ? `, ${NICK[e.style]}` : ''}${you ? '' : `, rating ${e.rating.toFixed(1)}`}${res ? `, ${walk ? (res.w === s ? 'won by forfeit' : 'forfeited') : res.score[s]}` : ''}${foe ? ', your next opponent' : ''}`}
         accessibilityHint={you || next < 0 ? undefined : 'Shows how they play'}
-        style={({ pressed }) => [styles.slot, { height: row, backgroundColor: paint, opacity: (lost ? 0.6 : 1) * (pressed && !you && next >= 0 ? 0.8 : 1) }, next >= 0 && peek === i && styles.peek]}>
+        style={({ pressed }) => [styles.slot, { height: row, backgroundColor: paint, opacity: (lost ? 0.6 : 1) * (pressed && !you && next >= 0 ? 0.8 : 1) }]}>
+        {next >= 0 && peek === i && <View style={[StyleSheet.absoluteFill, styles.peek]} />}
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.row}><Txt numberOfLines={1} style={[styles.slotName, { color: ink }]}>{e.name}</Txt>{e.style && <Glyph id={e.style} size={11} color={ink} />}</View>
           {!you && <Bars rating={e.rating} color={ink} w={8} />}

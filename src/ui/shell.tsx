@@ -189,9 +189,9 @@ export function Cta({ label, name, onPress, off, quiet, slim, sub, coin, small }
 
 // A mode or a choice as one pressable slab: its title, then what it shows (children). lock = the unlock opens it: a lock
 // in the top right corner (a tap opens the paywall).
-export function Tile({ paint, name, title, lock, onPress, style, face, children }: { paint: Paint; name: string; title?: string; lock?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; face?: StyleProp<ViewStyle>; children?: ReactNode }) {
+export function Tile({ paint, name, title, lock, chosen, onPress, style, face, children }: { paint: Paint; name: string; title?: string; lock?: boolean; chosen?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; face?: StyleProp<ViewStyle>; children?: ReactNode }) {
   return (
-    <Slab paint={paint} onPress={onPress} accessibilityRole="button" accessibilityLabel={lock ? `${name}, locked` : name} style={style} face={[styles.tile, face]}>
+    <Slab paint={paint} onPress={onPress} accessibilityRole="button" accessibilityLabel={lock ? `${name}, locked` : name} chosen={chosen} style={style} face={[styles.tile, face]}>
       {title && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tileTitle, { color: inkOn(paint) }]}>{title}</Txt>}
       {/* in the corner, in the face's padding, so the title keeps its width */}
       {lock && <View style={styles.lock}><Glyph id="lock" size={14} color={inkOn(paint)} /></View>}
