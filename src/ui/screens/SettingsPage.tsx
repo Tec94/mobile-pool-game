@@ -1,10 +1,11 @@
 import { Fragment, type ReactNode, useEffect, useState } from 'react';
 import { type GestureResponderEvent, Linking, Platform, StyleSheet, View } from 'react-native';
-import { C, CLOTHS, FONT } from '../../theme';
+import { C, CLOTHS, CREAM, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
-import { Blocks, Chip, Keys, Txt, TYPE } from '../slab';
+import { levelAt } from '../stage';
+import { Chip, Keys, Slab, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 import { CLIP } from '../../clip';
 import { rate, STORE } from '../../account/review';
@@ -23,15 +24,15 @@ function Line({ label, w, children }: { label: string; w?: number; children: Rea
   return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{w ? <View style={{ width: w }}>{children}</View> : children}</View>;
 }
 
-// A volume, 0 to 10, as ten blocks: tap or drag along them; a screen reader steps it, and so do the arrow keys once
-// it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
+// A volume, 0 to 10, as a slider: a cream handle on a track, tap or drag along it (never the gold blocks: those are a cue's stats, read only);
+// a screen reader steps it, and so do the arrow keys once it has the focus (the web's Tab). Let go and it plays at that volume. The aria-value props reach the web too.
 const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -10, End: 10 }; // Home: Off, End: 100%
-const BAR = 160, READ = 52, LEVEL = BAR + READ; // the bar, its readout with the gap, and both: the widest control
+const BAR = 154, GRIP = 16, READ = 52, LEVEL = BAR + READ; // the track, its handle's width, its readout with the gap, and track and readout: the widest control
 const FOOT = 6; // pt the body starts lower where its last row is a line of text in a 44 pt row
-const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
+const NAME = 125, SMALL = 111; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Button sounds"
 function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void; bar?: number }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
-  const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round(e.nativeEvent.locationX / scale / bar * 10))); // past the bar's end is 10; the web's locationX is in window px, not stage points
+  const { scale } = useFrame(), at = (e: GestureResponderEvent) => levelAt(e.nativeEvent.locationX / scale, bar, GRIP); // the web's locationX is in window px, not stage points
   const done = (to: number) => { setV(to); pick(to); hear(to); }, step = (d: number) => done(Math.max(0, Math.min(10, v + d)));
   return (
     <View style={[styles.level, { width: bar + READ }]}
@@ -40,7 +41,7 @@ function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: 
       accessible focusable accessibilityRole="adjustable" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={10} aria-valuenow={v} aria-valuetext={v ? `${v * 10}%` : 'Off'}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
       onKeyDown={e => { const d = KEYS[e.nativeEvent.key]; if (d) { e.preventDefault(); step(d); } }}>
-      <View pointerEvents="none" style={styles.levelRow}><Blocks value={v} width={bar} /><Txt style={[TYPE.small, TYPE.num, styles.levelNum, bar !== BAR && { textAlign: 'right' }]}>{v ? `${v * 10}%` : 'Off'}</Txt></View>
+      <View pointerEvents="none" style={styles.levelRow}><View style={[styles.rail, { width: bar }]}><View style={[styles.loud, { width: GRIP / 2 + v / 10 * (bar - GRIP) }]} /><Slab paint={CREAM} lip={3} radius={3} style={[styles.grip, { left: v / 10 * (bar - GRIP) }]} /></View><Txt style={[TYPE.small, TYPE.num, styles.levelNum, bar !== BAR && { textAlign: 'right' }]}>{v ? `${v * 10}%` : 'Off'}</Txt></View>
     </View>
   );
 }
@@ -52,11 +53,11 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const two = land && body >= 2 * (name + LEVEL) * fs;
   // a bar with its readout ends on the body's right edge, as the strip does (one list: no longer than on an 852 pt stage)
   const bar = above ? body - READ : two ? body / 2 - name - READ : Math.min(244, body - name - READ);
-  // Two columns with the room: the keys of a group share its column, the left one to 24 pt before the right column's names, the right one to the
-  // body's edge, so no key group ends short. shortcut: the room is three keys of 82 pt ("8-ball only", measured on the web, and 3 pt); measure the keys if a label changes
-  const wide = two && (body / 2 - name - 24 - 8) / 3 >= 82 * fs, fill = above || wide, lw = wide ? body / 2 - name - 24 : undefined, rw = wide ? body / 2 - name : undefined;
-  const call = <Line key="call" label="Calling" w={lw}>
-    <Keys fill={fill} label="Calling" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
+  // Two columns with the room: the keys of a group share its column, the left one to 14 pt before the right column's names, the right one to the
+  // body's edge, so no key group ends short. shortcut: the room is three keys of 82 pt ("8-ball only", measured on the web, and 3 pt); measure the keys if a label changes. A 932 pt phone with 59 pt safe areas and a 956 pt one with 62 have just that room
+  const wide = two && (body / 2 - name - 14 - 8) / 3 >= 82 * fs, fill = above || wide, lw = wide ? body / 2 - name - 14 : undefined, rw = wide ? body / 2 - name : undefined;
+  const call = <Line key="call" label="Call shots" w={lw}>
+    <Keys fill={fill} label="Call shots" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
   </Line>;
   const bank = <Line key="bank" label="Bank shots" w={lw}>
     <Keys<Settings['bank']> fill={fill} label="Bank shots" value={set.bank} pick={bank => change({ bank })} options={[['Off', 0], ['8-ball only', 1], ['Every ball', 2]]} />
@@ -65,7 +66,7 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const menus = <Line key="menus" label="Menus" w={rw}>
     <Keys<Settings['menus']> fill={fill} label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
   </Line>;
-  const match = <Line key="match" label="Match" w={rw}>
+  const match = <Line key="match" label="Match screen" w={rw}>
     <Keys<Settings['orient']> fill={fill} label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
   </Line>;
   const zones = <Line key="zones" label="Angle zones" w={lw}>
@@ -75,20 +76,20 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const table = <Line key="table" label="Table sounds">
     <Level bar={bar} label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
   </Line>;
-  const taps = <Line key="taps" label="Taps">
-    <Level bar={bar} label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
+  const taps = <Line key="taps" label="Button sounds">
+    <Level bar={bar} label="Button sounds" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
   </Line>;
   // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
-  // One list: the mail is "Email ›", so four links fit one line on a 375 pt phone (the address is in the mail it opens).
+  // One list: the mail is "Email", so four links fit one line on a 375 pt phone (the address is in the mail it opens).
   // Web: no Rate link, and often no mail app for mailto, so the address itself shows where Feedback, it and Terms fit (311 pt).
   const web = Platform.OS === 'web' && (above ? body : body - name) >= 311;
-  const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email ›'}</Txt>;
-  const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>;
+  const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email'}</Txt>;
+  const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms</Txt>;
   // Feedback: its page (FeedbackPage.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
   // rating sheet, which a tap must not call, and no reward: review.ts rate). The apps only, not the App Clip.
-  const feedback = <Txt accessibilityRole="link" onPress={() => go('feedback')} style={styles.link}>Feedback ›</Txt>;
+  const feedback = <Txt accessibilityRole="link" onPress={() => go('feedback')} style={styles.link}>Feedback</Txt>;
   const store = !CLIP && STORE[Platform.OS];
-  const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate ›</Txt>;
+  const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate</Txt>;
   // names above: the last line of text ends the body, its touch reaches into the foot gap
   const links = (...a: ReactNode[]) => <View style={[styles.links, above && { marginBottom: -12 }]}>{a.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</View>;
   const support = <Line key="support" label="Support">{links(feedback, mail, rating, terms)}</Line>;
@@ -125,7 +126,10 @@ const styles = StyleSheet.create({
   col: { gap: 6 },
   level: { paddingVertical: 12, marginTop: -2, marginBottom: 1 }, // a 38 pt touch on a 14 pt row, laid out 37 pt tall like a key on its lip, the bar on the key faces' line: rows keep one pitch
   levelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  rail: { height: 8, borderRadius: 2, backgroundColor: C.keyOff },
+  loud: { height: 8, borderRadius: 2, backgroundColor: CREAM[1] },
+  grip: { position: 'absolute', top: -8, width: GRIP, height: 26 }, // its face, not its lip, centred on the track
   levelNum: { width: 40, marginTop: 1.5 }, // 0.75 pt down: the ink on the bar's centre line
   links: { flexDirection: 'row', gap: 16, marginTop: -4, marginBottom: -2 }, // laid out 38 pt tall, the ink on the key faces' line; the touch overhangs
-  link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.gold }, // a 44 pt touch
+  link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.chalk, textDecorationLine: 'underline' }, // a 44 pt touch; underlined, never gold: gold is XP and coins
 });
