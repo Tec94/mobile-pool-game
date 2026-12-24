@@ -62,6 +62,9 @@ export function banner(s: State, push: boolean, wait?: string, free = false, tag
   return { note, foul: s.foul, hint, ...turn };
 }
 
+// What the banner compares: the note, and whether the turn came with it, so a push out passed back pops its note again.
+export const noteKey = (note: string, came = false) => (note && came ? `${note} ` : note);
+
 // Should the banner pop this note? Only a new ruling or a new shot (judge makes a new balls array): the same note coming
 // back after a decision card closes was already read.
 export const fresh = (last: { note: string; balls: number[] } | null, note: string, balls: number[]) => !!note && (!last || last.note !== note || last.balls !== balls);

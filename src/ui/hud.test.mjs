@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, cause, clockText, does, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
+import { banner, cause, clockText, does, FIRST_SHOT, fresh, noteKey, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -90,6 +90,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
 { // when the banner pops a note
   const balls = [1, 2], last = { note: 'Push out.', balls };
   eq([fresh(null, 'Push out.', balls), fresh(null, '', balls)], [true, false], 'a first note pops, no note does not');
+  eq([fresh(last, noteKey('Push out.', true), balls), noteKey('', true)], [true, ''], 'the turn comes back with the same note and balls (a push out passed back): it pops, but no note never does');
   eq(fresh(last, 'Push out.', balls), false, 'the same note back after a decision card closes does not pop again');
   eq([fresh(last, 'Solids.', balls), fresh(last, 'Push out.', [1, 2])], [true, true], 'a new ruling or a new shot pops');
   ok('banner pop');
