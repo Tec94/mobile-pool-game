@@ -99,7 +99,7 @@ def specs(stem):
         sT['sync'] = [f'pocket:{ball}', B(tr + 3)]
         aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + 3.7 + 0.75 * i), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
         sT['freeze'] = [{'at': 'ui#1-1f', 'frames': 150}]
-    if low and not q.get('zoom'): sT['frame'] = {'smin': 1, 'smax': 1, 'pts': TABLE + [{'ball': ball}], 'shift': [-40, 0]}   # the trap is at the side: the whole table under the slab, not the answer's low frame
+    if low and not q.get('zoom'): sT['frame'] = {'smin': 0.88, 'smax': 0.88, 'pts': [{'pocket': 5}, {'pocket': 4}, {'ball': 0}], 'shift': [-40, -120]}   # the trap is at the side: the balls and both long rails in frame under the slab
     if q['event'] == 'bb:11': sT['hit_stop'] = {'at': 'bb:11', 'frames': 3}
     if q.get('zoom'): sT['follow'] = {'at': B(tease + 1.5), 'smin': q['zoom'], 'smax': q['zoom'], 'pts': [{'ball': 0}, {'ball': ball}, {'ball': 11}]}
     else: sT['trail'] = {'ball': '0', 'from': 'strike', 'to': q['event'] if q['event'] == 'pocket:0' else 'rest', 'fade': 'hold'}

@@ -186,7 +186,7 @@
   {
    "type": "strike",
    "word": "no",
-   "t0": "D.pocket:8+48f",
+   "t0": "D.pocket:8+53f",
    "t1": "b18",
    "shot": "D"
   },
@@ -333,7 +333,7 @@
   },
   {
    "n": 3,
-   "start": "D.pocket:8+16f",
+   "start": "D.pocket:8+19f",
    "text": "Yes! The whole table."
   },
   {

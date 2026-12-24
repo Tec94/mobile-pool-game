@@ -33,9 +33,9 @@ def drop_rattle():
     slab = [{'at': 'D.rail:8#3+4f', 'in': 'slam', 'face': {'kind': 'trap', 'tag': 'DOES IT DROP?', 'h': 'No.', 'sub': 'Off both jaws.'}},
             {'at': 'b15', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'ONE MORE TIME', 'h': 'Watch the jaws.', 'badge': '8'}},
             {'at': 'b19', 'in': 'flip', 'face': {'kind': 'trap', 'tag': 'DOES IT DROP?', 'h': 'No.', 'sub': 'Did you call it?'}}]
-    marks = [text('YES', [235, 580], 'b3.2', 'b15', 'D', id='yes'), text('NO', [410, 580], 'b4', 'b15', 'D', trap_at='D.rail:8#3+4f'), dict(type='strike', word='yes', t0='D.rail:8#3+58f', t1='b15', shot='D'), ring({'pocket': 3}, 'b5.5', 'D.rail:8#1', 'D'), ring({'pocket': 3}, 'D.rail:8#3+47f', 'b15', 'D', 'red'),
-             ring({'pocket': 3}, 'b19.5', 'b23', 'R', 'red'), text('Be honest:', [255, 370], 'b20', 'b23', 'R', 80), text('you said', [255, 455], 'b21', 'b23', 'R', 80), text('yes.', [255, 540], 'b22', 'b23', 'R', 80)]
-    return base('drop-rattle', ['Does it', 'drop?'], [545, 560], 'b2.5', 'b5', shots, slab, marks, count([540, 1180], 6, 7, 8),
+    marks = [text('YES', [225, 600], 'b3.2', 'b15', 'D', id='yes'), text('NO', [455, 600], 'b4', 'b15', 'D', trap_at='D.rail:8#3+4f'), dict(type='strike', word='yes', t0='D.rail:8#3+58f', t1='b15', shot='D'), ring({'pocket': 3}, 'b5.5', 'D.rail:8#1', 'D'), ring({'pocket': 3}, 'D.rail:8#3+47f', 'b15', 'D', 'red'),
+             ring({'pocket': 3}, 'b19.5', 'b23', 'R', 'red'), text('Be honest:', [290, 396], 'b20', 'b23', 'R', 66), text('you said', [290, 464], 'b21', 'b23', 'R', 66), text('yes.', [290, 532], 'b22', 'b23', 'R', 66)]
+    return base('drop-rattle', ['Does it', 'drop?'], [545, 560], 'b2.5', 'b5', shots, slab, marks, count([600, 1330], 6, 7, 8),
                 vo(('f0', 'Does it drop?', 8), ('b3+3f', 'Yes, or no?'), ('D.rail:8#3+16f', 'No! It rattles out.'), ('b19.5+2f', 'Be honest. Did you call it?')),
                 {'shot': 'D', 'at': 'bb:0+30f', 'hook': 'Does it\ndrop?', 'hook_top': 610, 'tag': 'Yes or no?', 'badge': '8'}, 'The real stroke of shots.json: it rattles both jaws and stays up.', 'D'), {'D': take('drop-rattle', post=0.1, rules={'solids': 0, 'call': 3}, hideCall=True)}
 
@@ -48,10 +48,10 @@ def drop_long_way():
             {'at': 'b16', 'in': 'swap', 'face': {'kind': 'answer', 'tag': 'DOES IT DROP?', 'h': 'Yes.', 'sub': 'Two rails, in.', 'badge': '8'}},
             {'at': 'b18', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'ONE MORE TIME', 'h': 'One last rail.', 'badge': '8'}},
             {'at': 'b22', 'in': 'flip', 'face': {'kind': 'answer', 'tag': 'DOES IT DROP?', 'h': 'Yes.', 'sub': 'Did you call it?', 'badge': '8'}}]
-    marks = [text('YES', [290, 1010], 'b3.5', 'b18', 'D', answer_at='D.pocket:8'), text('NO', [530, 1010], 'b4', 'b18', 'D', dim_at='D.pocket:8', id='no'), dict(type='strike', word='no', t0='D.pocket:8+48f', t1='b18', shot='D'), ring({'pocket': 0}, 'b6', 'D.pocket:8', 'D'), ring({'pocket': 0}, 'D.pocket:8+26f', 'b18', 'D', 'blue'),
+    marks = [text('YES', [290, 1010], 'b3.5', 'b18', 'D', answer_at='D.pocket:8'), text('NO', [530, 1010], 'b4', 'b18', 'D', dim_at='D.pocket:8', id='no'), dict(type='strike', word='no', t0='D.pocket:8+53f', t1='b18', shot='D'), ring({'pocket': 0}, 'b6', 'D.pocket:8', 'D'), ring({'pocket': 0}, 'D.pocket:8+26f', 'b18', 'D', 'blue'),
              text('Be honest:', [525, 1180], 'b22.5', 'b26', 'R', 80), text('you said', [525, 1270], 'b23.3', 'b26', 'R', 80), text('no.', [525, 1360], 'b24.1', 'b26', 'R', 80), ring({'pocket': 0}, 'b25', 'b26', 'R', 'blue')]
     return base('drop-long-way', ['Does it', 'drop?'], [396, 1000], 'b2.5', 'b5', shots, slab, marks, count([410, 1230], 6, 7, 8),
-                vo(('f0', 'Does it drop?', 8), ('b3+3f', 'Yes, or no?'), ('D.pocket:8+16f', 'Yes! The whole table.'), ('b22.5+2f', 'Be honest. Did you call it?')),
+                vo(('f0', 'Does it drop?', 8), ('b3+3f', 'Yes, or no?'), ('D.pocket:8+19f', 'Yes! The whole table.'), ('b22.5+2f', 'Be honest. Did you call it?')),
                 {'shot': 'D', 'at': 'bb:0+30f', 'hook': 'Does it\ndrop?', 'hook_top': 610, 'tag': 'Yes or no?', 'badge': '8'}, 'The real stroke of shots.json: top rail, the whole table, right rail, bottom right corner.', 'D'), {'D': take('drop-long-way', post=0.35, rules={'solids': 0, 'call': 0}, hideCall=True)}
 
 BREAK = dict(TAKE, rules={'phase': 'break', 'solids': -1, 'hand': False})
@@ -90,7 +90,7 @@ def rule_scratch_on_8():
              'W': dict(TAKE, balls=w['balls'], aim=w['aim'], power=w['power'], tip=w['tip'], rules={'solids': 0, 'call': w['pocket']}, aimRules={'solids': -1}, hideCall=True, pre=5.2, pull_s=0.4, post=0.5, max=14, aims=[[0, w['aim'] - 9], [1.4, w['aim'] + 6], [2.6, w['aim'] - 3], [3.6, w['aim'] + 1], [4.4, w['aim'] - 0.5], [5.2, w['aim']]])}
     shots = [{'id': 'S', 'take': 'S', 'sync': ['strike+4f', 'f0'], 'frame': 'wide', 'freeze': [{'at': UI, 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b11'}},
              {'id': 'R', 'take': 'S', 'mute': True, 'sync': ['pocket:0', 'b14'], 'frame': close(4, [[1.1, 0.25]]), 'freeze': [{'at': 'pocket:0+7f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b16'}},
-             {'id': 'W', 'take': 'W', 'sync': ['pocket:8', 'b25'], 'frame': {'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (0, 2, 4, 5)], 'shift': [-40, -75]}, 'freeze': [{'at': 'pocket:8+46f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b29'}},
+             {'id': 'W', 'take': 'W', 'sync': ['pocket:8', 'b25'], 'frame': {'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (0, 2, 4, 5)], 'shift': [-40, -75]}, 'freeze': [{'at': 'pocket:8+66f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b29'}},
              {'id': 'Q', 'take': 'S', 'mute': True, 'sync': ['pocket:0', 'b34.5'], 'frame': close(4, [[1.1, 0.5]], s=1.2), 'freeze': [{'at': 'pocket:0+7f', 'frames': 60}], 'cut': {'type': 'end', 'at': 'b36'}}]
     slab = [{'at': 'S.pocket:0+4f', 'in': 'slam', 'face': {'kind': 'answer', 'tag': 'You missed the 8', 'h': 'Is it over?', 'badge': '8'}},
             {'at': 'b11', 'in': 'flip', 'face': {'kind': 'trap', 'tag': 'A LOT OF BAR LEAGUES', 'h': 'You lose.', 'sub': 'Right there.'}},

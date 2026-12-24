@@ -462,28 +462,22 @@
     "at": "b36"
    },
    "frame": {
-    "smin": 1,
-    "smax": 1,
+    "smin": 0.88,
+    "smax": 0.88,
     "pts": [
      {
-      "pocket": 3
-     },
-     {
-      "pocket": 1
+      "pocket": 5
      },
      {
       "pocket": 4
      },
      {
-      "pocket": 5
-     },
-     {
-      "ball": 3
+      "ball": 0
      }
     ],
     "shift": [
      -40,
-     0
+     -120
     ]
    },
    "trail": {
