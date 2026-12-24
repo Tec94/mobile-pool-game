@@ -23,17 +23,23 @@ export function jsonFiles(file: (name: string) => FileLike, warn = (_: string, _
     // (mark false) are the cloud copy already.
     saveJson(base: string, o: object, mark = base !== 'account' && base !== 'settings') {
       if (mark) stale();
-      try {
-        file(`${base}.new.json`).writeSync(JSON.stringify(o));
+      const place = () => {
         const main = file(`${base}.json`);
         if (good(`${base}.json`, Array.isArray(o))) main.moveSync(file(`${base}.bak.json`), { overwrite: true });
         // A damaged main file (Start again, or any save once the backup loaded) is kept for recovery by hand or by support;
         // loadJson never reads it.
         else if (main.exists) main.moveSync(file(`${base}.damaged.json`), { overwrite: true });
         file(`${base}.new.json`).moveSync(file(`${base}.json`), { overwrite: true });
+      };
+      let wrote = false;
+      try {
+        if (good(`${base}.new.json`, Array.isArray(o))) place(); // the app died in the save before this one: that save loaded, so a failure below must not lose it
+        wrote = true;
+        file(`${base}.new.json`).writeSync(JSON.stringify(o));
+        place();
         return true;
       } catch (e) {
-        try { file(`${base}.new.json`).delete(); } catch {} // a save that failed must not load as the newest at the next launch: it was not paid
+        try { if (wrote) file(`${base}.new.json`).delete(); } catch {} // a save that failed must not load as the newest at the next launch: it was not paid
         warn(`${base} not saved`, e); return false;
       }
     },

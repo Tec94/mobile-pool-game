@@ -6,7 +6,7 @@
 // 3.8 push shot, 3.9 balls still moving (the screen does not let a shot start), 3.12, 3.14, 3.15, stalemate.
 // shortcut: no called safety (1.7), no three-ball break rule (5.3c is a tournament regulation), a ball frozen to a
 // rail counts as driven to it (2.7), and on an open table the 8 may not be hit first even when a whole group is
-// already down (4.4, last sentence); a call names a pocket only, so any legal ball in the called pocket counts (1.7
+// already down (4.4, last sentence), so with the 8 alone there every shot is a foul; a call names a pocket only, so any legal ball in the called pocket counts (1.7
 // asks for ball and pocket), and no shot is obvious enough to need no call; no spotting of the nearest ball when every legal ball is above the head string (1.6).
 // Add them when a real game shows the need.
 import { asin, atan2, type Ball, cos, type Cue, type Ev, type Game, HOLES, hyp, P, POCKET, RAISED, type Shot, sin, step, strike } from '../physics/engine.ts';
