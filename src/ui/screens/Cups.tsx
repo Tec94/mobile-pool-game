@@ -77,7 +77,7 @@ function All({ list, me, busy, say, back, pick, make, act }: { list: CupView[] |
     return c.state === 'open' ? `${c.entrants.filter(e => e.in).length} of ${c.entrants.length} in${mine?.in ? '' : ' · you are invited'}` : c.play ? 'Your match is ready' : p?.said || (c.state === 'over' ? 'Over' : 'On');
   };
   return (
-    <Shell title="Cups" back={back}>
+    <Shell title="Friend cups" back={back}>
       <View style={[styles.body, { flexDirection: land ? 'row' : 'column', paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
         <Scroll style={{ flex: 1 }}>
           {list === null ? <Txt style={styles.line}>{say || 'Loading…'}</Txt> : !list.length ? <Txt style={styles.line}>No cups yet. Start one with 3 to 7 friends.</Txt>

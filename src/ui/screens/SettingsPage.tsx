@@ -28,7 +28,7 @@ function Line({ label, w, children }: { label: string; w?: number; children: Rea
 const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -10, End: 10 }; // Home: Off, End: 100%
 const BAR = 154, GRIP = 16, READ = 52, LEVEL = BAR + READ; // the track, its handle's width, its readout with the gap, and track and readout: the widest control
 const FOOT = 6; // pt the body starts lower where its last row is a line of text in a 44 pt row
-const NAME = 114, SMALL = 101; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Table sounds"
+const NAME = 125, SMALL = 111; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Button sounds"
 function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void; bar?: number }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
   const { scale } = useFrame(), at = (e: GestureResponderEvent) => Math.max(0, Math.min(10, Math.round((e.nativeEvent.locationX / scale - GRIP / 2) / (bar - GRIP) * 10))); // the handle's centre goes to the finger; past the bar's end is 10; the web's locationX is in window px, not stage points
@@ -65,7 +65,7 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const menus = <Line key="menus" label="Menus" w={rw}>
     <Keys<Settings['menus']> fill={fill} label="Menu orientation" value={set.menus} pick={menus => change({ menus })} options={[['Landscape', 0], ['Portrait', 1]]} />
   </Line>;
-  const match = <Line key="match" label="Match" w={rw}>
+  const match = <Line key="match" label="Match screen" w={rw}>
     <Keys<Settings['orient']> fill={fill} label="Match orientation" value={set.orient} pick={orient => change({ orient })} options={[['Auto', 0], ['Landscape', 2], ['Portrait', 1]]} />
   </Line>;
   const zones = <Line key="zones" label="Angle zones" w={lw}>
@@ -75,8 +75,8 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   const table = <Line key="table" label="Table sounds">
     <Level bar={bar} label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
   </Line>;
-  const taps = <Line key="taps" label="Taps">
-    <Level bar={bar} label="Taps" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
+  const taps = <Line key="taps" label="Button sounds">
+    <Level bar={bar} label="Button sounds" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
   </Line>;
   // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
   // One list: the mail is "Email ›", so four links fit one line on a 375 pt phone (the address is in the mail it opens).
