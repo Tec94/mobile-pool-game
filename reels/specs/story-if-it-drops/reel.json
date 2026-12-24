@@ -1,0 +1,244 @@
+{
+ "kit": 1,
+ "stem": "story-if-it-drops",
+ "template": "story",
+ "lines": [
+  "If this drops, she stays.",
+  "Your best friend got a job in Denver.",
+  "She can't decide. So she sets up the eight.",
+  "\"If it drops, I stay.\" She hands you the cue.",
+  "You've made this shot a thousand times.",
+  "It drops.",
+  "She looks at it. She sets it up again.",
+  "\"Best of three.\"",
+  "It drops.",
+  "\"Best of five.\"",
+  "And that's when you get it. She isn't asking you.",
+  "You put the cue down. \"When do you leave?\"",
+  "Would you have missed the first one?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/E1.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table, full screen: the 8 in front of the corner, the white straight behind it, the aim line settling."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "takes/E1.mp4",
+   "in": 2.9,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0
+   ],
+   "move": "push",
+   "hud": false,
+   "game": "Closer on the 8 and the corner."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "takes/E1.mp4",
+   "in": 5.0,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "push",
+   "hud": false,
+   "game": "The table: only the 8 is on it."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "takes/E1.mp4",
+   "in": 8.2,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0.12
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The aim line, almost still."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "takes/E1.mp4",
+   "in": 13.5,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0
+   ],
+   "move": "still",
+   "hud": true,
+   "game": "The stroke: the 8 drops on \"drops\"."
+  },
+  {
+   "id": "s05b",
+   "at": "l6",
+   "src": "takes/E1.mp4",
+   "in": 17.27,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "push",
+   "hud": true,
+   "game": "The white rolls on, the 8 is gone."
+  },
+  {
+   "id": "s06",
+   "at": "l6.w5",
+   "src": "takes/E2.mp4",
+   "in": 3.95,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0
+   ],
+   "move": "still",
+   "hud": true,
+   "game": "The same set-up again, the 8 back in front of the corner."
+  },
+  {
+   "id": "s07",
+   "at": "l9",
+   "src": "takes/E3.mp4",
+   "in": 0,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0
+   ],
+   "move": "still",
+   "hud": true,
+   "game": "The same set-up, a third time."
+  },
+  {
+   "id": "s08",
+   "at": "l10",
+   "src": "takes/E3.mp4",
+   "in": 1.35,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "push",
+   "hud": true,
+   "game": "Nobody shoots."
+  },
+  {
+   "id": "s09",
+   "at": "l11",
+   "src": "takes/E3.mp4",
+   "in": 4.85,
+   "zoom": 1.25,
+   "focus": [
+    0.2,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The aim line leaves the 8."
+  },
+  {
+   "id": "s10",
+   "at": "l12",
+   "src": "takes/E3.mp4",
+   "in": 7.6,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8 is still there."
+  }
+ ],
+ "open": {
+  "full": true,
+  "cy": 1240,
+  "size": 100
+ },
+ "hud": {
+  "label": "IT DROPS",
+  "steps": [
+   [
+    "l5.w1",
+    "1-0"
+   ],
+   [
+    "l8.w1",
+    "2-0"
+   ]
+  ]
+ },
+ "hl": [
+  "stays",
+  "denver.",
+  "drops",
+  "asking"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0
+ },
+ "tail": 1.6,
+ "sfx": [
+  [
+   13.567,
+   "cue-2",
+   -9
+  ],
+  [
+   13.833,
+   "clack-4",
+   -10
+  ],
+  [
+   14.333,
+   "pocket-3",
+   -5
+  ],
+  [
+   18.417,
+   "cue-2",
+   -9
+  ],
+  [
+   18.683,
+   "clack-4",
+   -10
+  ],
+  [
+   19.183,
+   "pocket-3",
+   -5
+  ]
+ ],
+ "ig_caption": "Your best friend got a job in Denver.\nShe let the eight decide. #pool #billiards #8ball #poolleague\nWould you have missed the first one?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "IF THIS DROPS, / SHE STAYS"
+ },
+ "notes": "Batch 4 T2, live table only. One real stroke, played twice from the same set-up; the third time nobody shoots.",
+ "question": "Would you have missed the first one?"
+}

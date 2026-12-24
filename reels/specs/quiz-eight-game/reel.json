@@ -1,0 +1,623 @@
+{
+ "kit": 1,
+ "stem": "quiz-eight-game",
+ "template": "quiz",
+ "notes": "Written by reels/story/batch4/quizzes.py. Engine checks: CHECKS.md.",
+ "params": {
+  "series": "call",
+  "tag": "LEAGUE NIGHT",
+  "question": [
+   "8 for the game.",
+   "Which pocket?"
+  ],
+  "countdown": true,
+  "answer_beat": 19,
+  "answer_cut": 24,
+  "tease_at": "b24",
+  "task": "Call it.",
+  "options": [
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "t0": "b12.5",
+    "t1": "b24"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "t0": "b12.5",
+    "t1": "b24"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      -110
+     ]
+    },
+    "t0": "b12.5",
+    "t1": "b24"
+   }
+  ],
+  "answer": {
+   "take": "A",
+   "ball": 8,
+   "option": 2,
+   "h": "C. The side.",
+   "sub": "You win."
+  },
+  "trap": {
+   "take": "T",
+   "event": "pocket:0",
+   "beat": 28,
+   "option": 0,
+   "h": "The white drops too.",
+   "tease": "Picked A?",
+   "tease_sub": "The 8 goes in…"
+  },
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "ball": 8
+    },
+    "r": 40,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b7.5",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b7.5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      -110
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      -110
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -90,
+      -110
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "The 8.",
+    "at": [
+     444,
+     480
+    ],
+    "size": 96,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "A, top right",
+    "at": [
+     444,
+     480
+    ],
+    "size": 96,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "B, top left",
+    "at": [
+     444,
+     480
+    ],
+    "size": 96,
+    "t0": "b7.5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "C, the side",
+    "at": [
+     444,
+     480
+    ],
+    "size": 96,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 8
+     },
+     {
+      "pocket": 1
+     }
+    ],
+    "t0": "b24+3f",
+    "t1": "T.pocket:0",
+    "shot": "T"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "t0": "b24+7f",
+    "t1": "b34",
+    "shot": "T"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 4
+    },
+    "r": 52,
+    "color": "red",
+    "t0": "T.pocket:0+2f",
+    "t1": "b34",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "How would",
+    "at": [
+     470,
+     790
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b31.7",
+    "t1": "b34",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "you play",
+    "at": [
+     470,
+     885
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b32.45",
+    "t1": "b34",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "it?",
+    "at": [
+     470,
+     980
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b33.2",
+    "t1": "b34",
+    "shot": "T"
+   }
+  ],
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "8 for the game. Which pocket?",
+    "gain_db": 8.0
+   },
+   {
+    "n": 5,
+    "start": "b3.5",
+    "text": "The 8."
+   },
+   {
+    "n": 6,
+    "start": "b5+2f",
+    "text": "A, top right."
+   },
+   {
+    "n": 7,
+    "start": "b7.5+2f",
+    "text": "B, top left."
+   },
+   {
+    "n": 8,
+    "start": "b10+2f",
+    "text": "C, the side."
+   },
+   {
+    "n": 9,
+    "start": "b12.5+2f",
+    "text": "Lock it in."
+   },
+   {
+    "n": 3,
+    "start": "A.pocket:8+22f",
+    "text": "C! The side. You win."
+   },
+   {
+    "n": 4,
+    "start": "T.pocket:0+22f",
+    "text": "Scratch on the 8. You lose.",
+    "gain_db": 6.0
+   }
+  ],
+  "music": {
+   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+   "bpm": 100.029,
+   "in": 4.804,
+   "beat_locked": true,
+   "duck_db": -34
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "follow": {
+    "at": "strike+3f",
+    "smin": 1,
+    "smax": 1,
+    "shift": [
+     20,
+     0
+    ],
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 8
+     }
+    ]
+   },
+   "trail": {
+    "ball": "0",
+    "from": "bb:0",
+    "to": "rest",
+    "fade": "hold"
+   },
+   "ramp": {
+    "from": "pocket:8+5f",
+    "rate": 2.61
+   }
+  },
+  {
+   "id": "T",
+   "cut": {
+    "type": "end",
+    "at": "b34"
+   },
+   "sync": [
+    "pocket:8",
+    "b31"
+   ],
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 150
+    }
+   ],
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "pocket:0",
+    "fade": "hold"
+   }
+  }
+ ],
+ "end": null,
+ "clean": "A.strike+3f",
+ "hook": {
+  "lines": [
+   "8 for the game.",
+   "Which pocket?"
+  ],
+  "at": [
+   444,
+   470
+  ],
+  "open": "wide",
+  "exit": "b3.25"
+ },
+ "cover": {
+  "at": "f116",
+  "hook": "Which\npocket?",
+  "hook_top": 610,
+  "tag": "8 for the game."
+ },
+ "slab": [
+  {
+   "at": "A.pocket:8",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "h": "C. The side.",
+    "sub": "You win.",
+    "badge": "C"
+   }
+  },
+  {
+   "at": "b24",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "h": "Picked A?",
+    "sub": "The 8 goes in…",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T.pocket:0",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "h": "The white drops too.",
+    "sub": "Scratch. You lose."
+   }
+  },
+  {
+   "at": "b31",
+   "in": "swap",
+   "face": {
+    "kind": "trap",
+    "h": "The white drops too.",
+    "sub": "Pro bot: 500 of 500"
+   }
+  }
+ ],
+ "caps": [
+  [
+   "b5",
+   "b12.5",
+   [
+    [
+     "No side spin",
+     "w"
+    ]
+   ],
+   {
+    "at": [
+     444,
+     1440
+    ],
+    "size": 50
+   }
+  ],
+  [
+   "b14",
+   "b15",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     600
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b15",
+   "b16",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     600
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b16",
+   "b17-6f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     600
+    ],
+    "size": 150
+   }
+  ]
+ ]
+}

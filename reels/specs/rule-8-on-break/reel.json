@@ -1,0 +1,414 @@
+{
+ "kit": 1,
+ "stem": "rule-8-on-break",
+ "template": "ask",
+ "notes": "Real breaks: break8.mjs (the 8 alone, left side) and scratch8.mjs (the 8, then the white).",
+ "series": "call",
+ "takes": {
+  "B": "takes/B",
+  "K": "takes/K",
+  "X": "takes/X"
+ },
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "bpm": 100.029,
+  "in": 4.804,
+  "beat_locked": true,
+  "duck_db": -34
+ },
+ "hook": {
+  "lines": [
+   "8 on the break.",
+   "Did you win?"
+  ],
+  "at": [
+   444,
+   1000
+  ],
+  "open": "wide",
+  "exit": "b2.5"
+ },
+ "shots": [
+  {
+   "id": "B",
+   "take": "B",
+   "sync": [
+    "pocket:8",
+    "b9"
+   ],
+   "frame": "wide",
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 60
+    }
+   ],
+   "follow": {
+    "at": "pocket:8+4f",
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     -40,
+     0
+    ]
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b15"
+   }
+  },
+  {
+   "id": "R",
+   "take": "B",
+   "sync": [
+    "pocket:8",
+    "b17.5"
+   ],
+   "frame": {
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "m": [
+       1.1,
+       0.85
+      ]
+     }
+    ],
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "freeze": [
+    {
+     "at": "pocket:8+7f",
+     "frames": 60
+    }
+   ],
+   "cut": {
+    "type": "beat",
+    "at": "b19"
+   }
+  },
+  {
+   "id": "K",
+   "take": "K",
+   "sync": [
+    "strike",
+    "b30.5"
+   ],
+   "frame": {
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     -40,
+     0
+    ]
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b27"
+   }
+  },
+  {
+   "id": "X",
+   "take": "X",
+   "sync": [
+    "pocket:0",
+    "b30"
+   ],
+   "frame": {
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 0
+     },
+     {
+      "pocket": 2
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     20,
+     -75
+    ]
+   },
+   "freeze": [
+    {
+     "at": "pocket:0+7f",
+     "frames": 90
+    }
+   ],
+   "cut": {
+    "type": "end",
+    "at": "b35"
+   }
+  }
+ ],
+ "slab": [
+  {
+   "at": "B.pocket:8",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "tag": "8 on the break",
+    "h": "Did you win?",
+    "sub": "Win, or re-rack?",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b15",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "MOST BAR LEAGUES",
+    "h": "You win.",
+    "badge": "✓"
+   }
+  },
+  {
+   "at": "b19",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "tag": "WORLD RULES",
+    "h": "Not yet.",
+    "sub": "The 8 comes back up."
+   }
+  },
+  {
+   "at": "b23.5",
+   "in": "swap",
+   "face": {
+    "kind": "trap",
+    "tag": "WORLD RULES",
+    "h": "Not yet.",
+    "sub": "Or you break again."
+   }
+  },
+  {
+   "at": "b27",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "tag": "MOST BAR LEAGUES",
+    "h": "Scratch? You lose.",
+    "reserve_sub": true
+   }
+  },
+  {
+   "at": "b32",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "tag": "YOUR BAR",
+    "h": "Which do you play?",
+    "badge": "?"
+   }
+  }
+ ],
+ "marks": [
+  {
+   "type": "ring",
+   "at": {
+    "ball": 8,
+    "follow": true
+   },
+   "t0": "B.bb:0",
+   "t1": "B.pocket:8",
+   "shot": "B",
+   "color": "chalk",
+   "r": 34
+  },
+  {
+   "type": "text",
+   "text": "WIN",
+   "at": [
+    290,
+    1010
+   ],
+   "t0": "b10",
+   "t1": "b15",
+   "shot": "B",
+   "size": 100,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "RE-RACK",
+   "at": [
+    560,
+    1010
+   ],
+   "t0": "b10.5",
+   "t1": "b15",
+   "shot": "B",
+   "size": 100,
+   "pop": true
+  },
+  {
+   "type": "ring",
+   "at": {
+    "ball": 8,
+    "follow": true
+   },
+   "t0": "b15",
+   "t1": "R.pocket:8",
+   "shot": "R",
+   "color": "chalk",
+   "r": 46
+  },
+  {
+   "type": "ring",
+   "at": {
+    "ball": 8,
+    "follow": true
+   },
+   "t0": "b27",
+   "t1": "X.pocket:8",
+   "shot": "X",
+   "color": "chalk",
+   "r": 34
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 4
+   },
+   "t0": "X.pocket:0+3f",
+   "t1": "b32",
+   "shot": "X",
+   "color": "red",
+   "r": 46
+  }
+ ],
+ "caps": [
+  [
+   "b11.5",
+   "b12.5-4f",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1230
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b12.5",
+   "b13.5-4f",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1230
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b13.5",
+   "b14.5-4f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1230
+    ],
+    "size": 150
+   }
+  ]
+ ],
+ "vo": [
+  {
+   "n": 1,
+   "start": "f0",
+   "text": "You break. The 8 drops. Did you win?",
+   "gain_db": 8
+  },
+  {
+   "n": 2,
+   "start": "b15+4f",
+   "text": "In most bar leagues, that's the game."
+  },
+  {
+   "n": 3,
+   "start": "b19+4f",
+   "text": "Under world rules, it isn't. The 8 comes back up, or you break again."
+  },
+  {
+   "n": 4,
+   "start": "b27+4f",
+   "text": "Scratch on it, and bar rules say you lost."
+  },
+  {
+   "n": 5,
+   "start": "b32+4f",
+   "text": "Which does your bar play?"
+  }
+ ],
+ "sfx": [],
+ "end": null,
+ "cover": {
+  "shot": "B",
+  "at": "pocket:8-6f",
+  "hook": "8 on the break.\nDid you win?",
+  "hook_top": 610,
+  "tag": "House rules"
+ }
+}

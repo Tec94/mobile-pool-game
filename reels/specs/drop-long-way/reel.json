@@ -1,0 +1,332 @@
+{
+ "kit": 1,
+ "stem": "drop-long-way",
+ "template": "ask",
+ "notes": "The real stroke of shots.json: top rail, the whole table, right rail, bottom right corner.",
+ "series": "call",
+ "takes": {
+  "D": "takes/D"
+ },
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "bpm": 100.029,
+  "in": 4.804,
+  "beat_locked": true,
+  "duck_db": -34
+ },
+ "hook": {
+  "lines": [
+   "Does it",
+   "drop?"
+  ],
+  "at": [
+   340,
+   1000
+  ],
+  "open": "wide",
+  "exit": "b2.5"
+ },
+ "shots": [
+  {
+   "id": "D",
+   "take": "D",
+   "sync": [
+    "pocket:8",
+    "b14"
+   ],
+   "frame": "wide",
+   "freeze": [
+    {
+     "at": "bb:0+45f",
+     "frames": 130
+    },
+    {
+     "at": "ui#1-1f",
+     "frames": 90
+    }
+   ],
+   "follow": {
+    "at": "b5",
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 0
+     },
+     {
+      "pocket": 2
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     0,
+     -75
+    ]
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b18"
+   }
+  },
+  {
+   "id": "R",
+   "take": "D",
+   "sync": [
+    "pocket:8",
+    "b20.5"
+   ],
+   "frame": {
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "m": [
+       0.35,
+       0.3
+      ]
+     }
+    ],
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 120
+    }
+   ],
+   "cut": {
+    "type": "end",
+    "at": "b25"
+   }
+  }
+ ],
+ "slab": [
+  {
+   "at": "D.pocket:8",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "tag": "DOES IT DROP?",
+    "h": "Yes.",
+    "sub": "The whole table.",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b18",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "tag": "ONE MORE TIME",
+    "h": "One last rail.",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b21.5",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "DOES IT DROP?",
+    "h": "Yes.",
+    "sub": "Did you call it?",
+    "badge": "8"
+   }
+  }
+ ],
+ "marks": [
+  {
+   "type": "text",
+   "text": "YES",
+   "at": [
+    290,
+    1010
+   ],
+   "t0": "b3.5",
+   "t1": "b18",
+   "shot": "D",
+   "size": 110,
+   "pop": true,
+   "answer_at": "D.pocket:8"
+  },
+  {
+   "type": "text",
+   "text": "NO",
+   "at": [
+    530,
+    1010
+   ],
+   "t0": "b4",
+   "t1": "b18",
+   "shot": "D",
+   "size": 110,
+   "pop": true,
+   "dim_at": "D.pocket:8",
+   "id": "no"
+  },
+  {
+   "type": "strike",
+   "word": "no",
+   "t0": "D.pocket:8+30f",
+   "t1": "b18",
+   "shot": "D"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 0
+   },
+   "t0": "b5.5",
+   "t1": "D.pocket:8",
+   "shot": "D",
+   "color": "chalk",
+   "r": 52
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 0
+   },
+   "t0": "D.pocket:8+17f",
+   "t1": "b18",
+   "shot": "D",
+   "color": "blue",
+   "r": 52
+  },
+  {
+   "type": "text",
+   "text": "Be honest:",
+   "at": [
+    470,
+    1180
+   ],
+   "t0": "b22",
+   "t1": "b25",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "you said",
+   "at": [
+    470,
+    1270
+   ],
+   "t0": "b23",
+   "t1": "b25",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "no.",
+   "at": [
+    470,
+    1360
+   ],
+   "t0": "b24",
+   "t1": "b25",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  }
+ ],
+ "caps": [
+  [
+   "b6",
+   "b7-4f",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     410,
+     1230
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b7",
+   "b8-4f",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     410,
+     1230
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b8",
+   "b9-4f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     410,
+     1230
+    ],
+    "size": 150
+   }
+  ]
+ ],
+ "vo": [
+  {
+   "n": 1,
+   "start": "f0",
+   "text": "Does it drop?",
+   "gain_db": 8
+  },
+  {
+   "n": 2,
+   "start": "b3+3f",
+   "text": "Yes, or no?"
+  },
+  {
+   "n": 3,
+   "start": "D.pocket:8+16f",
+   "text": "Yes! The whole table."
+  },
+  {
+   "n": 4,
+   "start": "b22+2f",
+   "text": "Be honest. Did you call it?"
+  }
+ ],
+ "sfx": [],
+ "end": null,
+ "cover": {
+  "shot": "D",
+  "at": "bb:0+30f",
+  "hook": "Does it\ndrop?",
+  "hook_top": 610,
+  "tag": "Yes or no?"
+ }
+}

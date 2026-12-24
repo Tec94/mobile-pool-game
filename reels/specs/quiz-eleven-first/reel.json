@@ -1,0 +1,588 @@
+{
+ "kit": 1,
+ "stem": "quiz-eleven-first",
+ "template": "quiz",
+ "notes": "Written by reels/story/batch4/quizzes.py. Engine checks: CHECKS.md.",
+ "params": {
+  "series": "call",
+  "tag": "LEAGUE NIGHT",
+  "question": [
+   "One of these",
+   "is a foul.",
+   "Which pocket?"
+  ],
+  "countdown": true,
+  "answer_beat": 20,
+  "answer_cut": 22,
+  "tease_at": "b25.5",
+  "task": "Call it.",
+  "options": [
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      -110
+     ]
+    },
+    "t0": "b11",
+    "t1": "b22"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "t0": "b11",
+    "t1": "b22"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "t0": "b11",
+    "t1": "b22"
+   }
+  ],
+  "answer": {
+   "take": "A",
+   "ball": 3,
+   "option": 2,
+   "h": "C. Top left.",
+   "sub": "Nothing in it."
+  },
+  "trap": {
+   "take": "T",
+   "event": "bb:11",
+   "beat": 30,
+   "option": 0,
+   "h": "White hits the 11.",
+   "tease": "Picked A?",
+   "tease_sub": "The side looks open…"
+  },
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "ball": 3
+    },
+    "r": 40,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      -110
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      -110
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b5",
+    "t1": "b7",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      -110
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b7",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b7",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b7",
+    "t1": "b9",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 1,
+     "off": [
+      -150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b9",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b9",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 3,
+     "off": [
+      150,
+      140
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b9",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "The 3.",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "A, the side",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b5",
+    "t1": "b7",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "B, top right",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b7",
+    "t1": "b9",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "C, top left",
+    "at": [
+     444,
+     560
+    ],
+    "size": 96,
+    "t0": "b9",
+    "t1": "b11",
+    "shot": "A"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 3
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "t0": "b25.5+3f",
+    "t1": "T.bb:11",
+    "shot": "T"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 5,
+     "off": [
+      90,
+      -110
+     ]
+    },
+    "t0": "b25.5+7f",
+    "t1": "b37",
+    "shot": "T"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "ball": 11
+    },
+    "r": 46,
+    "color": "red",
+    "t0": "T.bb:11+4f",
+    "t1": "T.bb:11+36f",
+    "shot": "T"
+   }
+  ],
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "One of these is a foul. Which pocket?",
+    "gain_db": 8.0
+   },
+   {
+    "n": 5,
+    "start": "b3.5",
+    "text": "The 3."
+   },
+   {
+    "n": 6,
+    "start": "b5+2f",
+    "text": "A, the side."
+   },
+   {
+    "n": 7,
+    "start": "b7+2f",
+    "text": "B, top right."
+   },
+   {
+    "n": 8,
+    "start": "b9+2f",
+    "text": "C, top left."
+   },
+   {
+    "n": 3,
+    "start": "b22+4f",
+    "text": "C! Top left, all day."
+   },
+   {
+    "n": 4,
+    "start": "T.bb:11+14f",
+    "text": "The 11's first. Ball in hand.",
+    "gain_db": 6.0
+   }
+  ],
+  "music": {
+   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+   "bpm": 100.029,
+   "in": 4.804,
+   "beat_locked": true,
+   "duck_db": -34
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "follow": {
+    "at": "strike+3f",
+    "smin": 1,
+    "smax": 1,
+    "shift": [
+     -40,
+     10
+    ],
+    "pts": [
+     {
+      "pocket": 3
+     },
+     {
+      "pocket": 1
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     },
+     {
+      "ball": 3
+     }
+    ]
+   },
+   "trail": {
+    "ball": "0",
+    "from": "bb:0",
+    "to": "rest",
+    "fade": "hold"
+   },
+   "creep": null,
+   "freeze": [
+    {
+     "at": "ui#1-2f",
+     "frames": 60
+    }
+   ]
+  },
+  {
+   "id": "T",
+   "cut": {
+    "type": "end",
+    "at": "b37"
+   },
+   "hit_stop": {
+    "at": "bb:11",
+    "frames": 3
+   },
+   "follow": {
+    "at": "b27",
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "ball": 0
+     },
+     {
+      "ball": 3
+     },
+     {
+      "ball": 11
+     }
+    ]
+   }
+  }
+ ],
+ "end": null,
+ "clean": "A.strike+3f",
+ "hook": {
+  "lines": [
+   "One of these",
+   "is a foul.",
+   "Which pocket?"
+  ],
+  "at": [
+   444,
+   540
+  ],
+  "open": "wide",
+  "exit": "b3.25"
+ },
+ "cover": {
+  "at": "f116",
+  "hook": "Which\npocket?",
+  "hook_top": 610,
+  "tag": "Your 3. Call it."
+ },
+ "slab": [
+  {
+   "at": "A.pocket:3",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "h": "C. Top left.",
+    "sub": "Nothing in it.",
+    "badge": "C"
+   }
+  },
+  {
+   "at": "b25.5",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "h": "Picked A?",
+    "sub": "The side looks open…",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T.bb:11",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "h": "White hits the 11.",
+    "sub": "Foul. Ball in hand."
+   }
+  },
+  {
+   "at": "b33",
+   "in": "swap",
+   "face": {
+    "kind": "trap",
+    "h": "White hits the 11.",
+    "sub": "Pro bot: 500 of 500"
+   }
+  }
+ ],
+ "caps": [
+  [
+   "b5",
+   "b11",
+   [
+    [
+     "No side spin",
+     "w"
+    ]
+   ],
+   {
+    "at": [
+     444,
+     1440
+    ],
+    "size": 50
+   }
+  ],
+  [
+   "b11",
+   "b12",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     760
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b12",
+   "b13",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     760
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b13",
+   "b14-6f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     760
+    ],
+    "size": 150
+   }
+  ]
+ ]
+}

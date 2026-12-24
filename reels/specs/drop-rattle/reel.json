@@ -1,0 +1,336 @@
+{
+ "kit": 1,
+ "stem": "drop-rattle",
+ "template": "ask",
+ "notes": "The real stroke of shots.json: it rattles both jaws and stays up.",
+ "series": "call",
+ "takes": {
+  "D": "takes/D"
+ },
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "bpm": 100.029,
+  "in": 4.804,
+  "beat_locked": true,
+  "duck_db": -34
+ },
+ "hook": {
+  "lines": [
+   "Does it",
+   "drop?"
+  ],
+  "at": [
+   545,
+   560
+  ],
+  "open": "wide",
+  "exit": "b2.5"
+ },
+ "shots": [
+  {
+   "id": "D",
+   "take": "D",
+   "sync": [
+    "bb:0",
+    "f0"
+   ],
+   "frame": "wide",
+   "freeze": [
+    {
+     "at": "bb:0+41f",
+     "frames": 130
+    },
+    {
+     "at": "ui#1-1f",
+     "frames": 60
+    }
+   ],
+   "follow": {
+    "at": "b5",
+    "smin": 1.2,
+    "smax": 1.2,
+    "pts": [
+     {
+      "m": [
+       2.2,
+       0.95
+      ]
+     },
+     {
+      "m": [
+       1.5,
+       0.75
+      ]
+     }
+    ]
+   },
+   "cut": {
+    "type": "beat",
+    "at": "b15"
+   }
+  },
+  {
+   "id": "R",
+   "take": "D",
+   "sync": [
+    "rail:8#1",
+    "b16.5"
+   ],
+   "frame": {
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "m": [
+       2.2,
+       1.0
+      ]
+     }
+    ],
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 120
+    }
+   ],
+   "cut": {
+    "type": "end",
+    "at": "b23"
+   }
+  }
+ ],
+ "slab": [
+  {
+   "at": "D.rail:8#3+4f",
+   "in": "slam",
+   "face": {
+    "kind": "trap",
+    "tag": "DOES IT DROP?",
+    "h": "No.",
+    "sub": "Off both jaws."
+   }
+  },
+  {
+   "at": "b15",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "tag": "ONE MORE TIME",
+    "h": "Watch the jaws.",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b19",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "tag": "DOES IT DROP?",
+    "h": "No.",
+    "sub": "Did you call it?"
+   }
+  }
+ ],
+ "marks": [
+  {
+   "type": "text",
+   "text": "YES",
+   "at": [
+    235,
+    580
+   ],
+   "t0": "b3.5",
+   "t1": "b15",
+   "shot": "D",
+   "size": 110,
+   "pop": true,
+   "id": "yes"
+  },
+  {
+   "type": "text",
+   "text": "NO",
+   "at": [
+    410,
+    580
+   ],
+   "t0": "b4",
+   "t1": "b15",
+   "shot": "D",
+   "size": 110,
+   "pop": true,
+   "trap_at": "D.rail:8#3+4f"
+  },
+  {
+   "type": "strike",
+   "word": "yes",
+   "t0": "D.rest+19f",
+   "t1": "b15",
+   "shot": "D"
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 3
+   },
+   "t0": "b5.5",
+   "t1": "D.rail:8#1",
+   "shot": "D",
+   "color": "chalk",
+   "r": 52
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 3
+   },
+   "t0": "D.rest+6f",
+   "t1": "b15",
+   "shot": "D",
+   "color": "red",
+   "r": 52
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 3
+   },
+   "t0": "b19.5",
+   "t1": "b23",
+   "shot": "R",
+   "color": "red",
+   "r": 52
+  },
+  {
+   "type": "text",
+   "text": "Be honest:",
+   "at": [
+    255,
+    370
+   ],
+   "t0": "b20",
+   "t1": "b23",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "you said",
+   "at": [
+    255,
+    455
+   ],
+   "t0": "b21",
+   "t1": "b23",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "yes.",
+   "at": [
+    255,
+    540
+   ],
+   "t0": "b22",
+   "t1": "b23",
+   "shot": "R",
+   "size": 80,
+   "pop": true
+  }
+ ],
+ "caps": [
+  [
+   "b6",
+   "b7-4f",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     540,
+     1180
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b7",
+   "b8-4f",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     540,
+     1180
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b8",
+   "b9-4f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     540,
+     1180
+    ],
+    "size": 150
+   }
+  ]
+ ],
+ "vo": [
+  {
+   "n": 1,
+   "start": "f0",
+   "text": "Does it drop?",
+   "gain_db": 8
+  },
+  {
+   "n": 2,
+   "start": "b3+3f",
+   "text": "Yes, or no?"
+  },
+  {
+   "n": 3,
+   "start": "D.rail:8#3+16f",
+   "text": "No! It rattles out."
+  },
+  {
+   "n": 4,
+   "start": "b19.5+2f",
+   "text": "Be honest. Did you call it?"
+  }
+ ],
+ "sfx": [],
+ "end": null,
+ "cover": {
+  "shot": "D",
+  "at": "bb:0+30f",
+  "hook": "Does it\ndrop?",
+  "hook_top": 610,
+  "tag": "Yes or no?"
+ }
+}

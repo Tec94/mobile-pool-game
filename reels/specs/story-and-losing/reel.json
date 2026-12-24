@@ -1,0 +1,345 @@
+{
+ "kit": 1,
+ "stem": "story-and-losing",
+ "template": "story",
+ "lines": [
+  "One ball left. And you're losing.",
+  "You ran seven in a row. The whole bar watched.",
+  "He hasn't made a ball all night.",
+  "But look where you left it.",
+  "His stripes are a wall. You're stuck behind it.",
+  "You kick. You miss. Ball in hand.",
+  "Now there's nothing of yours on the table to stop him.",
+  "One. Two. Three.",
+  "He runs them all. Then the eight.",
+  "He wasn't losing. He was waiting.",
+  "Do you run out, or leave one up?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/kick.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table, full screen: only the 8 is yours, seven stripes up, the aim line swings across the wall of stripes from frame 0."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "takes/s6.mp4",
+   "in": 1.05,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Your 6 drops."
+  },
+  {
+   "id": "s03",
+   "at": "l1.w5",
+   "src": "takes/s5.mp4",
+   "in": 1.3,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Your 5 drops."
+  },
+  {
+   "id": "s04",
+   "at": "l2",
+   "src": "takes/kick.mp4",
+   "in": 3.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.5
+   ],
+   "move": "push",
+   "hud": false,
+   "game": "The seven stripes, all still up."
+  },
+  {
+   "id": "s05",
+   "at": "l3",
+   "src": "takes/last.mp4",
+   "in": 2.1,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Your last solid is down; the white rolls in behind the wall."
+  },
+  {
+   "id": "s06",
+   "at": "l4",
+   "src": "takes/kick.mp4",
+   "in": 6.4,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.62
+   ],
+   "move": "push",
+   "hud": false,
+   "game": "The aim line swings along the wall: no way to the 8."
+  },
+  {
+   "id": "s07",
+   "at": "l5",
+   "src": "takes/kick.mp4",
+   "in": 13.6,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The kick: three rails, past the 8, touches nothing."
+  },
+  {
+   "id": "s08",
+   "at": "l5.w5",
+   "src": "takes/r1.mp4",
+   "in": 1.92,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.4
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "His cue ball in hand."
+  },
+  {
+   "id": "s09",
+   "at": "l7-0.95",
+   "src": "takes/r1.mp4",
+   "in": 4.95,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "14 in the top right."
+  },
+  {
+   "id": "s10",
+   "at": "l7.w1-0.6",
+   "src": "takes/r2.mp4",
+   "in": 3.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "11 in the bottom left."
+  },
+  {
+   "id": "s11",
+   "at": "l7.w2-0.8",
+   "src": "takes/r3.mp4",
+   "in": 1.56,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "13 in the left side."
+  },
+  {
+   "id": "s12",
+   "at": "l8",
+   "src": "takes/r4.mp4",
+   "in": 1.6,
+   "zoom": 1.25,
+   "focus": [
+    1,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "9 in the right side."
+  },
+  {
+   "id": "s13",
+   "at": "l8+0.6",
+   "src": "takes/r6.mp4",
+   "in": 1.9,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "12 in the left side."
+  },
+  {
+   "id": "s14",
+   "at": "l8+1.2",
+   "src": "takes/r7.mp4",
+   "in": 3.45,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "15 in the bottom left."
+  },
+  {
+   "id": "s15",
+   "at": "l8.w5-0.05",
+   "src": "takes/r8.mp4",
+   "in": 1.7,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8, top right. The table is empty."
+  },
+  {
+   "id": "s16",
+   "at": "l10",
+   "src": "takes/kick.mp4",
+   "in": 8.6,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.45
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The wall again, under the question."
+  }
+ ],
+ "open": {
+  "full": true,
+  "cy": 1150,
+  "size": 88,
+  "cx": 480
+ },
+ "hl": [
+  "losing",
+  "seven",
+  "wall",
+  "waiting."
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_2.mp3",
+  "in": 0
+ },
+ "tail": 1.5,
+ "sfx": [
+  [
+   3.15,
+   "clack-3",
+   -10
+  ],
+  [
+   3.55,
+   "pocket-3",
+   -5
+  ],
+  [
+   4.267,
+   "clack-3",
+   -10
+  ],
+  [
+   5.4,
+   "pocket-2",
+   -5
+  ],
+  [
+   12.333,
+   "cue-2",
+   -9
+  ],
+  [
+   17.117,
+   "cue-2",
+   -9
+  ],
+  [
+   17.217,
+   "clack-3",
+   -10
+  ],
+  [
+   17.883,
+   "pocket-4",
+   -5
+  ],
+  [
+   18.6,
+   "pocket-3",
+   -5
+  ],
+  [
+   19.507,
+   "pocket-2",
+   -5
+  ],
+  [
+   20.4,
+   "clack-3",
+   -10
+  ],
+  [
+   20.633,
+   "pocket-3",
+   -5
+  ],
+  [
+   21.267,
+   "pocket-3",
+   -5
+  ],
+  [
+   21.917,
+   "pocket-3",
+   -5
+  ],
+  [
+   22.767,
+   "pocket-4",
+   -5
+  ]
+ ],
+ "ig_caption": "You ran seven. He hasn't made one.\nTuesday league, last game of the night. #pool #billiards #8ball #poolleague\nDo you run out, or leave one up?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "ONE BALL / LEFT"
+ },
+ "notes": "Batch 4 T1, live table only. Your one ball left is the 8: seven solids are run, so the script's own solid would be an eighth. Every pot is a real stroke (runout.mjs, one real eight-ball run-out from ball in hand; jump cuts). The kick touches nothing (snooker.mjs).",
+ "question": "Do you run out, or leave one up?"
+}

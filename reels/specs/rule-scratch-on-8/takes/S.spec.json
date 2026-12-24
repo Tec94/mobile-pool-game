@@ -1,0 +1,33 @@
+{
+ "game": 8,
+ "shooter": "you",
+ "tier": "Pro",
+ "hires": true,
+ "url": "http://127.0.0.1:8766/",
+ "guide": false,
+ "tip": [
+  0,
+  0
+ ],
+ "balls": {
+  "0": [
+   1.4544,
+   0.8262
+  ],
+  "8": [
+   0.4116,
+   0.6218
+  ]
+ },
+ "aim": -172.4634,
+ "power": 0.5111,
+ "rules": {
+  "solids": 0,
+  "call": 5
+ },
+ "hideCall": true,
+ "pre": 0.5,
+ "pull_s": 0.3,
+ "post": 1.0,
+ "max": 14
+}

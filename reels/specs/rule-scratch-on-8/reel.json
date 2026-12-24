@@ -1,0 +1,320 @@
+{
+ "kit": 1,
+ "stem": "rule-scratch-on-8",
+ "template": "ask",
+ "notes": "One real stroke; the ball in hand shot is a second one from its end (runout.mjs).",
+ "series": "call",
+ "takes": {
+  "S": "takes/S",
+  "W": "takes/W"
+ },
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "bpm": 100.029,
+  "in": 4.804,
+  "beat_locked": true,
+  "duck_db": -34
+ },
+ "hook": {
+  "lines": [
+   "You miss the 8",
+   "and scratch.",
+   "Is it over?"
+  ],
+  "at": [
+   444,
+   620
+  ],
+  "open": "wide",
+  "exit": "b6"
+ },
+ "shots": [
+  {
+   "id": "S",
+   "take": "S",
+   "sync": [
+    "strike",
+    "f3"
+   ],
+   "frame": "wide",
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 60
+    }
+   ],
+   "cut": {
+    "type": "beat",
+    "at": "b11"
+   }
+  },
+  {
+   "id": "R",
+   "take": "S",
+   "sync": [
+    "pocket:0",
+    "b14"
+   ],
+   "frame": {
+    "smin": 1.45,
+    "smax": 1.45,
+    "pts": [
+     {
+      "m": [
+       1.1,
+       0.25
+      ]
+     }
+    ],
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "freeze": [
+    {
+     "at": "pocket:0+7f",
+     "frames": 60
+    }
+   ],
+   "cut": {
+    "type": "beat",
+    "at": "b16"
+   }
+  },
+  {
+   "id": "W",
+   "take": "W",
+   "sync": [
+    "pocket:8",
+    "b25"
+   ],
+   "frame": "auto",
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 60
+    }
+   ],
+   "cut": {
+    "type": "beat",
+    "at": "b27"
+   }
+  },
+  {
+   "id": "Q",
+   "take": "S",
+   "sync": [
+    "pocket:0",
+    "b32.5"
+   ],
+   "frame": {
+    "smin": 1.2,
+    "smax": 1.2,
+    "pts": [
+     {
+      "m": [
+       1.1,
+       0.5
+      ]
+     }
+    ],
+    "shift": [
+     0,
+     0
+    ]
+   },
+   "freeze": [
+    {
+     "at": "pocket:0+7f",
+     "frames": 60
+    }
+   ],
+   "cut": {
+    "type": "end",
+    "at": "b34"
+   }
+  }
+ ],
+ "slab": [
+  {
+   "at": "S.pocket:0+4f",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "tag": "You missed the 8",
+    "h": "Is it over?",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b11",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "tag": "A LOT OF BAR LEAGUES",
+    "h": "You lose.",
+    "sub": "Right there."
+   }
+  },
+  {
+   "at": "b16",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "WORLD RULES",
+    "h": "The 8's still up.",
+    "sub": "He gets ball in hand.",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b27",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "tag": "YOUR BAR",
+    "h": "Which do you play?",
+    "badge": "?"
+   }
+  }
+ ],
+ "marks": [
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 4
+   },
+   "t0": "S.pocket:0+3f",
+   "t1": "b11",
+   "shot": "S",
+   "color": "red",
+   "r": 46
+  },
+  {
+   "type": "text",
+   "text": "GAME OVER",
+   "at": [
+    444,
+    700
+   ],
+   "t0": "b7",
+   "t1": "b11",
+   "shot": "S",
+   "size": 100,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "BALL IN HAND",
+   "at": [
+    444,
+    840
+   ],
+   "t0": "b7.5",
+   "t1": "b11",
+   "shot": "S",
+   "size": 92,
+   "pop": true
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 4
+   },
+   "t0": "R.pocket:0+3f",
+   "t1": "b16",
+   "shot": "R",
+   "color": "red",
+   "r": 60
+  }
+ ],
+ "caps": [
+  [
+   "b8",
+   "b9-4f",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1080
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b9",
+   "b10-4f",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1080
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b10",
+   "b11-4f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1080
+    ],
+    "size": 150
+   }
+  ]
+ ],
+ "vo": [
+  {
+   "n": 1,
+   "start": "f0",
+   "text": "You miss the 8. And the white goes in. Is it over?",
+   "gain_db": 8
+  },
+  {
+   "n": 2,
+   "start": "b11+4f",
+   "text": "In a lot of bar leagues, yes. You lose, right there."
+  },
+  {
+   "n": 3,
+   "start": "b16+4f",
+   "text": "World rules? The 8's still up. So he gets ball in hand."
+  },
+  {
+   "n": 4,
+   "start": "b27+4f",
+   "text": "Which does your bar play?"
+  }
+ ],
+ "sfx": [],
+ "end": null,
+ "cover": {
+  "shot": "S",
+  "at": "pocket:0-6f",
+  "hook": "Miss the 8\nand scratch?",
+  "hook_top": 610,
+  "tag": "House rules"
+ }
+}
