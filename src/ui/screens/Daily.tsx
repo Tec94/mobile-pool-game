@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { addDays, dailyPick, daysBetween, streak, weekday } from '../../daily/daily';
 import { SCENARIOS, starCount } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT, inkOn, MODE } from '../../theme';
+import { tap } from '../../sound/play';
 import { Stars } from '../CareerMarks';
 import { DAYS, monthName, THEMES } from '../days';
 import type { DailyProps, Props } from '../Menus';
 import { MiniTable, tableOf } from '../MiniTable';
-import { Panel, Shell, Split, Tile, useFrame, usePanel } from '../shell';
+import { Panel, Shell, Split, Tile, useFrame, usePanel, useToast } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
 import { stretch } from '../stage';
 
@@ -19,7 +20,7 @@ import { stretch } from '../stage';
 export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> & Omit<DailyProps, 'arm'>) {
   const days = Array.from({ length: daysBetween(daily.firstDay, today) + 1 }, (_, i) => addDays(daily.firstDay, i));
   const [k, setK] = useState(days.includes(day) ? day : today), run = streak(daily.stars, today).current, n = starCount(daily.stars[k]), [room, setRoom] = useState(0); // room = portrait: the grid's height, measured
-  const { land, side, width, height, pad } = useFrame(), panel = usePanel(), left = land ? width - 2 * side - panel - 16 : width - 2 * side, cw = (left - 36) / 7;
+  const { land, side, width, height, pad } = useFrame(), panel = usePanel(), left = land ? width - 2 * side - panel - 16 : width - 2 * side, cw = (left - 36) / 7, [toast, say] = useToast();
   const weeks = Math.ceil(days.length / 7), rows = land || !room ? weeks : Math.max(weeks, Math.min(4, Math.floor((room + 13) / (76 + 13)))), lead = rows * 7 - days.length;
   const fit = !land && room >= rows * 76 + (rows - 1) * 13 ? stretch(room, rows, 76, 13) : null, ch = land ? 96 : fit ? fit.th : 76;
   const small = !land || cw < 44, star = Math.min(small ? 10 : 12, Math.floor((cw - (small ? 8 : 14) - 2) / 3)); // small: a size down, so the date (568x320) and three stars fit the tile's width
@@ -34,14 +35,14 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
           picture={w => <MiniTable width={land ? w : Math.min(w, (0.6 * (height - pad.top - 52 - Math.max(pad.bottom, 16)) - 136 - (narrow && chip ? 12 : 0)) / 0.56)} {...tableOf(SCENARIOS[dailyPick(k, SCENARIOS)])} />}
           cta={{ label: 'Play', name: `Play ${name(k)}, ${THEMES[weekday(k)]}`, onPress: () => playDay(k) }} />}>
         <View style={[styles.grid, !land && { alignContent: 'flex-end' }, fit && { rowGap: fit.gap }]}>
-          {/* the days before the first one first, faint and silent, so each row is a full week that ends on today's weekday */}
+          {/* the days before the first one first, faint, so each row is a full week that ends on today's weekday: a tap says when the tables start, a screen reader skips them */}
           {Array.from({ length: lead }, (_, i) => addDays(daily.firstDay, i - lead)).map(d => (
-            <View key={d} aria-hidden style={{ width: cw, height: ch, opacity: 0.35 }}>
-              <Slab paint={DARK} style={{ flex: 1 }} face={[styles.cell, small && { paddingHorizontal: 4 }]}>
+            <Pressable key={d} onPress={() => { tap(); say(`Your daily tables start on ${name(daily.firstDay)}.`); }} aria-hidden tabIndex={-1} style={{ width: cw, height: ch, opacity: 0.35 }}>{({ pressed }) => (
+              <Slab paint={DARK} down={pressed} style={{ flex: 1 }} face={[styles.cell, small && { paddingHorizontal: 4 }]}>
                 <Txt style={[styles.wd, { color: C.chalk }]}>{DAYS[weekday(d)][0]}</Txt>
                 <Txt style={[styles.date, { color: C.chalk }, small && { fontSize: 18, lineHeight: 21 }]}>{+d.slice(8, 10)}</Txt>
               </Slab>
-            </View>
+            )}</Pressable>
           ))}
           {days.map((d, i) => {
             const got = starCount(daily.stars[d]), paint = d === k ? CREAM : got ? MODE.daily : DARK, ink = { color: inkOn(paint) }, first = i === 0 || d.endsWith('-01');
@@ -55,6 +56,7 @@ export function Calendar({ go, daily, today, day, playDay }: Pick<Props, 'go'> &
           })}
         </View>
       </Split>
+      {toast}
     </Shell>
   );
 }

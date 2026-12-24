@@ -2,26 +2,22 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { profile } from '../../progress';
 import { levelOf, PACKS } from '../../progress/profile';
-import { isOpen, SCENARIOS, starCount, totalStars } from '../../scenarios/scenarios';
+import { isOpen, SCENARIOS, shutWhy, starCount, totalStars } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { Star, Stars } from '../CareerMarks';
+import { Glyph } from '../Glyph';
 import type { Props, ScenarioProps } from '../Menus';
 import { MiniTable, miniH, tableOf } from '../MiniTable';
-import { Scroll, Shell, Tile, useFrame } from '../shell';
+import { Scroll, Shell, Tile, useFrame, useToast } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
 import { fitGrid, spread, stretch } from '../stage';
 
-const Lock = ({ color }: { color: string }) => (
-  <View style={{ alignItems: 'center' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <View style={[styles.shackle, { borderColor: color }]} /><View style={[styles.lockBody, { backgroundColor: color }]} />
-  </View>
-);
 let kept: number | undefined; // the chosen pack outlives the screen, so a table returns to it
 
-// The packs as tabs and the chosen pack's tables as a grid of drawn layouts: a tap on an open table plays it.
+// The packs as tabs and the chosen pack's tables as a grid of drawn layouts: a tap on an open table plays it, on a locked one says why.
 // In a pack a clear opens the next two tables; a pack opens at a level.
 export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps) {
-  const { land, side, pad, width, fs } = useFrame(), { xp } = profile(), { level } = levelOf(xp), open = (i: number) => isOpen(i, stars, xp);
+  const { land, side, pad, width, fs } = useFrame(), { xp } = profile(), { level } = levelOf(xp), open = (i: number) => isOpen(i, stars, xp), [toast, say] = useToast();
   // The first open table not yet cleared, else the first open one short of three stars.
   const at = SCENARIOS.map((_, i) => i).filter(open);
   const next = at.find(i => !((stars[SCENARIOS[i].id] ?? 0) & 1)) ?? at.find(i => starCount(stars[SCENARIOS[i].id]) < 3);
@@ -57,28 +53,29 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
                 accessibilityRole="radio" accessibilityLabel={ok ? `${name}, ${got(p)} of ${3 * size(p)} stars` : `${name}, opens at level ${lv}`} accessibilityState={{ checked: on }} aria-checked={on}
                 style={{ width: tabW, marginBottom: on ? 0 : 3 }} face={styles.tab}>
                 <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.tabName, pt < 13 && { fontSize: pt }, ink, dim]}>{label}</Txt>
-                <View style={styles.tabFoot}>{ok ? <><Star size={10} color={ink.color + 'BF'} /><Txt style={[styles.tabSmall, ink]}>{`${got(p)}/${3 * size(p)}`}</Txt></> : <><Lock color={C.chalk + '60'} /><Txt style={[styles.tabSmall, ink, dim]}>{`Lv ${lv}`}</Txt></>}</View>
+                <View style={styles.tabFoot}>{ok ? <><Star size={10} color={ink.color + 'BF'} /><Txt style={[styles.tabSmall, ink]}>{`${got(p)}/${3 * size(p)}`}</Txt></> : <><Glyph id="lock" size={12} color={C.chalk + '60'} /><Txt style={[styles.tabSmall, ink, dim]}>{`Lv ${lv}`}</Txt></>}</View>
               </Slab>
             );
           })}
         </View>
         <View style={[styles.grid, g ? { alignContent: 'flex-start', rowGap: rows ? rows.gap : 13, paddingTop: rows ? rows.top : 0, paddingHorizontal: side + (body - cols * tw - (cols - 1) * 8) / 2 } : { paddingHorizontal: side }]}>
           {tables.map((i, j) => {
-            const x = SCENARIOS[i], ok = packOpen && open(i), k = starCount(stars[x.id]), paint = i === next ? CREAM : DARK, ink = { color: i === next ? C.ink : C.chalk };
+            const x = SCENARIOS[i], why = shutWhy(i, stars, xp), ok = !why, k = starCount(stars[x.id]), paint = i === next ? CREAM : DARK, ink = { color: i === next ? C.ink : C.chalk };
             return (
-              <Tile key={x.id} paint={paint} name={`${x.title}, ${k} of 3 stars${ok ? '' : ', locked'}`} onPress={ok ? () => play(i) : undefined}
+              <Tile key={x.id} paint={paint} name={`${x.title}, ${k} of 3 stars${ok ? '' : `, locked. ${why}`}`} onPress={() => (ok ? play(i) : say(why))}
                 style={[{ width: tw, height: rows ? rows.th : undefined }, !ok && { opacity: 0.45 }]} face={styles.tile}>
                 <View style={styles.pic}><MiniTable width={tw - 14} {...tableOf(x)} /></View>
                 <View aria-hidden style={styles.foot}>{/* the tile's name says it */}
                   <Txt style={[styles.num, ink]}>{j + 1}</Txt>
                   {ok ? <Stars n={k} size={12} color={ink.color} />
-                    : packOpen ? <Lock color={C.chalk} /> : <Txt style={[styles.tabSmall, ink]}>{`Lv ${PACKS[pack][1]}`}</Txt>}
+                    : packOpen ? <Glyph id="lock" size={14} color={C.chalk} /> : <Txt style={[styles.tabSmall, ink]}>{`Lv ${PACKS[pack][1]}`}</Txt>}
                 </View>
               </Tile>
             );
           })}
         </View>
       </Scroll>
+      {toast}
     </Shell>
   );
 }
@@ -96,6 +93,4 @@ const styles = StyleSheet.create({
   pic: { flexGrow: 1, justifyContent: 'center' }, // a stretched tile: the table centred in its room, the foot at the bottom
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
   num: { fontFamily: FONT.display, fontSize: 17, lineHeight: 20, ...TYPE.num },
-  shackle: { width: 7, height: 5, borderWidth: 1.5, borderBottomWidth: 0, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  lockBody: { width: 10, height: 7, borderRadius: 1.5 },
 });
