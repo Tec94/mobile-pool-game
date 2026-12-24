@@ -4,6 +4,7 @@
 // second row. The result is the match results sheet (MatchHud.tsx Results) with the run's score and goals on its slab.
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { paidFor } from '../career/progress';
 import type { Run } from '../career/run';
 import type { Stage } from '../career/stages';
 import type { careerDone } from '../progress';
@@ -80,7 +81,7 @@ export function StageResult({ st, unit, rules, over, next, exit, again, home }: 
   return (
     <Results rules={{ ...rules, note: '' }} bare kind={`${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`} title={st.name} gold={pass} names={[]}
       pay={p.saved ? { rows: [{ label: p.replay ? 'Replay pay' : pass ? 'Stage pass' : 'Try', ...p.paid }], total: p.paid } : undefined}
-      level={p.saved ? { from: over.xp0, to: p.profile.xp } : undefined} drops={row.tiles}
+      level={p.saved ? { from: over.xp0, to: p.profile.xp } : undefined} drops={row.tiles} why={paidFor(p)}
       onSlab={<View style={styles.goals}>
         <Txt style={[styles.points, { color: ink }]}>{run.score}<Txt style={[styles.pointsWord, { color: ink }]}>{` ${word(run.score, unit)}`}</Txt></Txt>
         <Stars n={starCount(bits)} size={28} color={ink} />

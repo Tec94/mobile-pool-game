@@ -5,7 +5,7 @@
 // A Career match is never a quick match: Game's ai stays -1 and the match is its `tour`, so the quick-match rank rule
 // (#316, rank.quick) does not count it, and it is no part of the Unbeaten streak's open match (progress.ts matchOpen).
 import { useRef } from 'react';
-import { earner, payLines, sheetOf, stageResult } from '../career/progress';
+import { earner, paidFor, payLines, sheetOf, stageResult } from '../career/progress';
 import { foesOf, noPicks, offer, type Picks, rackAt } from '../career/racks';
 import { bankOf, breakOf, type Memo } from '../career/sheet';
 import type { Wits } from '../career/boss';
@@ -67,6 +67,6 @@ export function useCareerMatch(c: CareerMatch | undefined, cup: TourMatch | unde
     // on record; unsaved = what to say when it is not: its match in play is still in the stash when its last strike was saved;
     // reward = a boss's first clear was paid: Next opens the chapter's reward screen (ChapterReward.tsx) on chapter c's reward as paid.
     stage: { name: st.name, kind: `${CAREER.chapters[st.c].name} · Stage ${st.n + 1}`, goals: st.goals, bits: e?.bits ?? 0, cleared: won || !!p?.replay, saved: !!p?.saved, reward: p?.reward.length ? p.reward : null, c: st.c,
-      unsaved: kept.current ? 'Not saved. Resume this stage from Career to be paid.' : 'This try could not be saved.', lines, home: c.home, next: c.next },
+      unsaved: kept.current ? 'Not saved. Resume this stage from Career to be paid.' : 'This try could not be saved.', lines, why: p ? paidFor(p) : [], home: c.home, next: c.next },
   };
 }

@@ -123,6 +123,9 @@ export function tried(k: Career, id: string, bits: number, pay: Pay) {
   };
 }
 
+// Why a try's drops were paid, in two words for the results: the first clear, or a star the stage did not have.
+export const paidFor = (p: { first: boolean; stars: number }) => (p.first ? ['First clear'] : p.stars ? [p.stars > 1 ? 'New stars' : 'New star'] : []);
+
 // A drop of a first clear or a chapter reward in words, for the results' rows and the Career screen's labels: a count
 // and what it counts, or a cue by its name. sign = what goes before the count ('+' on the results).
 export function dropWords(d: Drop, sign = '') {

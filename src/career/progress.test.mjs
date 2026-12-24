@@ -4,7 +4,7 @@ import test from 'node:test';
 import { CAREER } from '../progress/economy.ts';
 import { locked } from '../account/unlock.ts';
 import { readStash } from '../progress/stash.ts';
-import { canSitOut, followUp, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
+import { canSitOut, followUp, heroOf, satOut, chapterOpen, chapterStars, dropWords, earner, gateStars, idOf, leftRun, leftTry, loanOf, sheetOf, matchStars, NINE_MARGIN, next, paidFor, payable, payLines, picked, place, resumeFirst, runLeft, stageOpen, stageResult, theirsLeft, tried, wallOf } from './progress.ts';
 import { loanAt } from './run.ts';
 import { stage } from './stages.ts';
 
@@ -26,6 +26,7 @@ test('star bits are OR-ed across tries, and each new star pays its diamonds once
   const b = tried(a.career, 'garage-3', 1 | 4, PAY);
   assert.deepStrictEqual([b.career.stars, b.stars, b.drops], [{ 'garage-3': 5 }, 1, [{ kind: 'diamonds', n: CAREER.star }]], 'a replay with the margin: the third star is new, the first is not paid again');
   const c = tried(b.career, 'garage-3', 1 | 2, PAY);
+  assert.deepStrictEqual([a, b, tried(b.career, 'garage-3', 1, PAY), tried(NONE, 'garage-3', 0, PAY)].map(paidFor), [['First clear'], ['New star'], [], []], 'why the drops were paid: none on a replay with no new star, or a fail');
   assert.deepStrictEqual([c.career.stars, c.stars], [{ 'garage-3': 7 }, 1], 'the bits add up to all three');
   const d = tried(c.career, 'garage-3', 7, PAY);
   assert.deepStrictEqual([d.career.stars, d.stars, d.drops], [{ 'garage-3': 7 }, 0, []], 'three stars held: a perfect replay earns none and drops nothing');
