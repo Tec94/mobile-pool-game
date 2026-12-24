@@ -149,7 +149,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           </View>
           {land ? <View style={[styles.line, { gap: 8 }]}>{rulesKey}{chalkKey}</View> : <>{rulesKey}{chalkKey}</>}
           <View testID="setup-hand" style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}>
-            {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} style={{ flex: 1, maxHeight: 190 }}>
+            {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} starts={!over ? undefined : all - left + 26 - first.x > 6 ? 'more' : 'end'} style={{ flex: 1, maxHeight: 190 }}>
               <View style={styles.hand} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
                 {OPPS.map(t => {
                   const seal = t === TOP, sub = C.chalk + (seal ? 'E6' : 'B3');
