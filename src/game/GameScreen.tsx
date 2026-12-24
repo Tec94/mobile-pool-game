@@ -7,7 +7,7 @@
 // (src/online/week.ts) is pass and play's table solo: the week's rack, one visit from the break, then its score.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { BackHandler, PanResponder, PixelRatio, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Canvas, Circle, Picture, Skia } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, Picture, Skia } from '@shopify/react-native-skia';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
@@ -561,7 +561,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <Picture picture={felt} />
       </Canvas>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Picture picture={guide} />
+        <Group clip={lay.note && Skia.XYWHRect(0, 0, width, lay.note.top)}><Picture picture={guide} /></Group>{/* low: the cue goes under the note band and does not come out again over the dial */}
         <Picture picture={marks} />
         <Circle cx={ringX} cy={ringY} r={ringR} color={C.accent} style="stroke" strokeWidth={ringW} opacity={ringO} />
         <Picture picture={picture} />
