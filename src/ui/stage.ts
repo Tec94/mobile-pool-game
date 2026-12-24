@@ -52,14 +52,5 @@ export function spread(h: number, rows: number, t0: number, gap: number, max: nu
   return { th, gap: gap + top, top };
 }
 
-// A portrait setup's spare height (its room less the rows at their least and the panel with a table cap pt wide): first to
-// the n spaces between the groups of rows, each from min up to mid pt (twice the gap between two rows of a group, so the
-// groups read as groups), then to the table (0.56 pt tall a point wide), up to w pt wide, then to the spaces again, up to
-// 40 pt; what is left stays above and under the rows.
-export function tableFit(free: number, n: number, min: number, mid: number, w: number, cap: number) {
-  const grow = n ? Math.max(0, Math.min(mid - min, free / n)) : 0, table = Math.min(w, cap + Math.max(0, free - n * grow) / 0.56);
-  return { sp: min + grow + (n ? Math.max(0, Math.min(40 - mid, (free - n * grow - (table - cap) * 0.56) / n)) : 0), table };
-}
-
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.
 export const levelAt = (x: number, bar: number, grip: number) => Math.max(0, Math.min(10, Math.round((x - grip / 2) / (bar - grip) * 10)));
