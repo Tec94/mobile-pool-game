@@ -34,16 +34,16 @@ import { shown, tenth } from '../progress/rival';
 import { clear, par, type Scenario, starCount } from '../scenarios/scenarios';
 import { dayKey } from '../daily/daily';
 import { levelNote } from '../progress/profile';
-import { resultsRow, ROW } from '../progress/income';
+import { payDrops, resultsRow, ROW } from '../progress/income';
 import type { Drop } from '../progress/loot';
 import { CUES, lowTip, plain, sketch, stick, times, up } from '../progress/cues';
 import { cueStats } from '../progress/levels';
 import { brakeAt, mog, mogLead, pasts, spendBrake } from '../progress/tricks';
 import { RIVAL, type Settings } from '../settings/settings';
-import { BALLS, C, CLOTHS, CREAM, DARK, FONT } from '../theme';
+import { C, CLOTHS, CREAM, DARK, FONT } from '../theme';
 import { Btn } from '../ui/Btn';
-import { Stars } from '../ui/CareerMarks';
-import { StarLines } from '../ui/CareerMarks';
+import { StarLines, Stars } from '../ui/CareerMarks';
+import { Rewards } from '../ui/StageParts';
 import { earner, loanOf, theirsLeft } from '../career/progress';
 import { breakOf, capPull, capped, guideCap, lastMarks, matchEnd, memoOf, plain as plainSheet, ruled, won as winnerOf } from '../career/sheet';
 import { hers, noPicks, pick as pickCue, picksOf, plumbed, rackNote, rackWon } from '../career/racks';
@@ -104,8 +104,8 @@ const newLesson = (l: Lesson) => {
 };
 
 export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award> };
-// A lesson's or a scenario's card: its verdict, and the drops row of a pay (cardDrops).
-type Said = { title: string; say: string; ok: boolean; stars?: number; drops?: TileDrop[] };
+// A lesson's or a scenario's card: its verdict, a clear's stars, a pay's XP and coins (chips), and its drops row (cardDrops).
+type Said = { title: string; say: string; ok: boolean; stars?: number; pay?: Drop[]; drops?: TileDrop[] };
 // A pay's drops on that card, as Results lays its drops row: the tiles (income.ts resultsRow), a level-up's own tile last,
 // and the rest in words for the card's text. None for a pay not saved.
 function cardDrops(g?: { drops: Drop[]; from: number; to: number; bonus: number }) {
@@ -464,21 +464,22 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     const v = verdict(at.current!, r, table.current.B[0]), { stage: st, run: k } = les.current;
     if (st !== 'watch') feel(() => Haptics.notificationAsync(v.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning));
     let out: Said = { title: v.ok ? 'Nice' : 'Not this time', say: v.say, ok: v.ok };
-    if (S) { // a miss is one more try; a clear says its stars, its pay and the star still to get
-      // (the drops past the tiles ride the pay's line: a line of their own is more than a 393 pt phone's card holds)
+    if (S) { // a miss is one more try; a clear says its stars, its pay, the level and the star still to get
+      // (the drops past the tiles ride the level's line: a line of their own is more than a 393 pt phone's card holds)
       if (!v.ok) setTries(les.current.tries + 1);
       else {
         const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the guide off.' : '';
-        const got = cardDrops(c.saved ? c.gained : undefined), pay = !c.n ? 'No new stars.' : c.saved ? [c.pay.xp && `+${c.pay.xp} XP`, c.pay.coins && `+${c.pay.coins} coins`, c.gained && levelNote(c.gained)].filter(Boolean).join(' · ') + (!c.pay.xp && !c.pay.coins ? 'Saved. These stars paid before you started again.' : '') : 'The stars could not be saved, so they pay nothing yet.';
-        out = { title: 'Cleared', stars: k, say: [[pay, got.rest].filter(Boolean).join(' · '), left].filter(Boolean).join('\n'), ok: true, drops: got.drops };
+        const got = cardDrops(c.saved ? c.gained : undefined), pay = c.saved ? payDrops(c.pay).filter(d => d.n) : [];
+        const note = !c.n ? 'No new stars.' : !c.saved ? 'The stars could not be saved, so they pay nothing yet.' : c.gained ? levelNote(c.gained) : 'Saved. These stars paid before you started again.';
+        out = { title: 'Cleared', stars: k, pay, say: [[note, got.rest].filter(Boolean).join(' · '), left].filter(Boolean).join('\n'), ok: true, drops: got.drops };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
     }
     if (st === 'watch') out = { title: 'That is the shot', say: L!.how, ok: true };
     else if (st === 'solo') {
       const now = v.ok ? k + 1 : 0; setRun(now);
-      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id), got = cardDrops(paid?.gained); out = { title: 'Lesson passed', say: paid ? (paid.xp ? [`+${paid.xp} XP, first time.`, got.rest].filter(Boolean).join('\n') : 'Saved. It paid before you started again.') : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true, drops: got.drops }; }
+      if (now >= SOLO_RUN) { const paid = onPass?.(L!.id), got = cardDrops(paid?.gained); out = { title: 'Lesson passed', say: paid ? (paid.xp ? ['Paid for the first pass.', got.rest].filter(Boolean).join('\n') : 'Saved. It paid before you started again.') : fresh ? 'The pass could not be saved, so it pays nothing yet.' : 'Replays are free practice.', ok: true, pay: paid ? payDrops(paid).filter(d => d.n) : [], drops: got.drops }; }
       else if (v.ok) out.title = `${now} of ${SOLO_RUN} in a row`;
       else if (k) out.say += ' The run starts again.';
     }
@@ -519,6 +520,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   useEffect(() => { if (!gone) return; const id = setInterval(redraw, 1000); return () => clearInterval(id); }, [gone]);
   const graceS = gone ? Math.max(0, Math.ceil((net!.net.clock!.away[1 - seat] - (Date.now() - since)) / 10_000) * 10) : 0;
   const cardAt = !view.land && { right: width - lay.rail.left, padding: 8 }; // portrait: a card over the table sits at the middle of the table, clear of the rail
+  // The pay's chips under the card's title, or beside it with a drops row in landscape: a 320 pt tall window has no room for a line more.
+  const chips = !!said?.pay?.length && <Rewards drops={said.pay} />, beside = view.land && !!said?.drops?.length;
   const card = !!(L && said) || !!sr?.over || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
   // The live chat card goes over the results (a "Good game" after the match), not over a pause or a choice: those close
@@ -572,11 +575,14 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {L && said && !paused && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, !!said.drops?.length && styles.wideCard, calm ? FADE : POP]} accessibilityViewIsModal>
-            {said.stars === undefined ? <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
-              : <View accessible accessibilityRole="header" accessibilityLabel={`${said.title}, ${said.stars} of 3 stars`}>
-                <View aria-hidden style={styles.cardHead}><Stars n={said.stars} size={22} /><Text maxFontSizeMultiplier={1.3} style={styles.cardTitle}>{said.title}</Text></View>
-              </View>}
-            <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, said.say.startsWith('+') && styles.pay]}>{said.say}</Text>
+            <View style={styles.cardHead}>
+              {said.stars === undefined ? <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{said.title}</Text>
+                : <View accessible accessibilityRole="header" accessibilityLabel={`${said.title}, ${said.stars} of 3 stars`}>
+                  <View aria-hidden style={styles.cardHead}><Stars n={said.stars} size={22} /><Text maxFontSizeMultiplier={1.3} style={styles.cardTitle}>{said.title}</Text></View>
+                </View>}
+              {beside && chips}
+            </View>
+            <View style={styles.cardSay}>{!beside && chips}<Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{said.say}</Text></View>
             {!!said.drops?.length && <View style={styles.tiles}><DropsRow drops={said.drops} size={68} /></View>}
             {/* with a drops row the buttons share rows in landscape: one each does not fit a 393 pt phone */}
             <View style={[styles.cardActs, view.land && !!said.drops?.length && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={`Back to ${back}`} onPress={onQuit} /></>
@@ -750,7 +756,8 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: 300, maxWidth: '100%', alignSelf: 'center', padding: 16, gap: 12, borderRadius: 5, backgroundColor: DARK[0], borderBottomWidth: 5, borderColor: DARK[1] },
   cardTitle: { color: C.chalk, fontFamily: FONT.display, fontSize: 24, lineHeight: 28, textAlign: 'center' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, rowGap: 6 },
+  cardSay: { alignItems: 'center', gap: 6 },
   cardNote: { color: C.chalk, fontFamily: FONT.semi, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   wideCard: { width: 328 }, // a card with a drops row: four 68 pt tiles on one line
   pickCard: { width: 360, padding: 12, gap: 8 }, // Vesper's pick: two cues side by side
@@ -766,7 +773,6 @@ const styles = StyleSheet.create({
   ruleNote: { color: C.chalk + 'B3', fontFamily: FONT.bold, fontSize: 13, lineHeight: 16 }, // as the standing rule (styles.rule)
   cardRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   dim: { backgroundColor: C.menu + 'B3' },
-  pay: { color: BALLS[0], fontFamily: FONT.bold }, // one-ball yellow is for coins and XP
   left: { textAlign: 'left' },
   ask: { color: C.gold, fontFamily: FONT.bold, paddingVertical: 12, marginVertical: -12 }, // the feedback nudge: a link with a 44 pt touch, laid out as one line
   goals: { marginTop: 8 }, // a stage's three goals on the results slab

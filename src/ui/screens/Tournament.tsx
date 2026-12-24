@@ -6,13 +6,14 @@ import { Fragment, type ReactNode, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { profile } from '../../progress';
 import { levelOf } from '../../progress/profile';
+import { payDrops } from '../../progress/income';
 import type { Settings } from '../../settings/settings';
 import { CUPS, cupOpen, medalOf, NICK, TELL, nextMatch, type Opts, prize, raceOf, roundName, rounds, type Run, sides, STAKES, stakes } from '../../tournament/bracket';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
 import { Glyph, Trophy } from '../Glyph';
-import { Mark } from '../loot/icons';
 import type { Props } from '../Menus';
 import { Cta, Gap, Panel, Shell, Split, useFrame, usePanel } from '../shell';
+import { Rewards } from '../StageParts';
 import { spread } from '../stage';
 import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
 import { LABEL, Line } from './Setup';
@@ -29,19 +30,7 @@ export function Tournament(p: Props & TourProps) {
 const RACKS = { 1: 1, 3: 2.5, 5: 4 }; // racks a match, on average; 6 minutes a rack
 const minutes = (o: Opts) => Math.round((rounds(o.size) * RACKS[o.best] * 6) / 5) * 5;
 const cupName = (cup: number) => `${CUPS[cup].name} Cup`;
-const n = (x: number) => x.toLocaleString('en-US');
 
-// The coins and XP chips of a prize.
-function Pay({ xp, coins }: { xp: number; coins: number }) {
-  return (
-    <View style={styles.pay}>
-      <Chip name={`${n(coins)} coins`}><Mark id="coin" size={14} /><Txt style={styles.payText}>{n(coins)}</Txt></Chip>
-      <Slab paint={[C.gold, '#B8901A']} lip={3} radius={3} accessible accessibilityRole="text" accessibilityLabel={`${n(xp)} XP`} face={styles.xp}>
-        <Txt style={[styles.payText, { color: C.ink }]}>{`${n(xp)} XP`}</Txt>
-      </Slab>
-    </View>
-  );
-}
 // Six bars for a rating on the 1 to 6 tier scale; a part bar for a part of a tier.
 function Bars({ rating, color, w = 5 }: { rating: number; color: string; w?: number }) {
   return <View style={styles.bars}>{Array.from({ length: 6 }, (_, k) => <View key={k} style={{ width: w, height: Math.max(3, w * 0.6), backgroundColor: color, opacity: rating >= k + 1 ? 1 : rating > k ? 0.6 : 0.35 }} />)}</View>;
@@ -69,7 +58,7 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
           </View>
           </View>
         </View>; }} cta={{ label: 'Start', name: `Start the ${cupName(o.cup)}`, onPress: () => start(o) }}>
-          <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}><Txt style={styles.prizeNote}>{`The title prize, on top of match pay ×${STAKES[0]}\u00a0to\u00a0×${STAKES[rounds(o.size) - 1]}`}</Txt><Pay {...won} /></View>
+          <View style={{ alignItems: 'center', paddingVertical: 6, gap: 6 }}><Txt style={styles.prizeNote}>{`The title prize, on top of match pay ×${STAKES[0]}\u00a0to\u00a0×${STAKES[rounds(o.size) - 1]}`}</Txt><Rewards drops={payDrops(won)} /></View>
         </Panel>}>
         <View style={{ flexGrow: 1, justifyContent: 'center' }}>
           <View style={{ gap: 9 }}>
@@ -188,13 +177,14 @@ function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next:
   const [sure, setSure] = useState(false), { land, height } = useFrame(), panelW = usePanel(); // read before the early return: a hook runs on every render
   if (next < 0) {
     const champ = run.state === 'champion', lostAt = run.res.findIndex((r, m) => r && sides(run, m).some((i, s) => i !== null && run.field[i].human && r.w !== s));
+    const cup = land ? Math.min(110, height - 300) : 80; // gives way on a short window (none at 320 pt), so the pay's chips stay clear of the key; the strip has the trophy too
     return (
       <Slab paint={DARK} style={land && { flex: 1 }} face={[styles.card, land && { flex: 1 }]}>
         <View style={styles.center}>
-          <Trophy medal={medalOf(run)} size={land ? 110 : 80} />
+          {cup > 40 && <Trophy medal={medalOf(run)} size={cup} />}
           <Txt accessibilityRole="header" accessibilityLabel={`${champ ? 'Champion' : `Out in the ${roundName(run, lostAt).toLowerCase()}`}${medalOf(run) ? `, ${['', 'bronze', 'silver', 'gold'][medalOf(run)]} medal` : ''}`} style={styles.end}>{champ ? 'Champion' : `Out in the ${roundName(run, lostAt).toLowerCase()}`}</Txt>
           <Txt style={styles.prizeNote}>Earned this run</Txt>
-          <Pay {...run.earned} />
+          <Rewards drops={payDrops(run.earned)} />
         </View>
         <Cta label="New cup" onPress={again} />
       </Slab>
@@ -241,8 +231,6 @@ const styles = StyleSheet.create({
   clock: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   clockText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.8, ...TYPE.num },
   pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  payText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, ...TYPE.num },
-  xp: { minHeight: 26, paddingHorizontal: 9, justifyContent: 'center' },
   bars: { flexDirection: 'row', gap: 2 },
   cups: { flexDirection: 'row', gap: 4, maxWidth: 416 },
   cupKey: { height: 44, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 2 },

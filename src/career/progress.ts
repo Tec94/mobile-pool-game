@@ -114,12 +114,12 @@ export function tried(k: Career, id: string, bits: number, pay: Pay) {
   };
 }
 
-// A drop of a first clear or a chapter reward in words, for the results' rows and the Career screen's labels: a count
+// A drop in words, for the results' rows and the reward chips' labels: a count
 // and what it counts, or a cue by its name. sign = what goes before the count ('+' on the results).
 export function dropWords(d: Drop, sign = '') {
   const some = (one: string) => `${sign}${num(d.n)} ${one}${d.n === 1 ? '' : 's'}`;
   return d.kind === 'piece' ? some(`${CUES[d.id!].name} piece`) : d.kind === 'wild' ? some(`wild ${RARITY[d.rarity!].name} piece`)
-    : d.kind === 'case' ? some(CASES[d.case!].name) : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : some(d.kind.replace(/s$/, ''));
+    : d.kind === 'case' ? some(CASES[d.case!].name) : d.kind === 'cue' ? `the ${CUES[d.id!].name}` : d.kind === 'xp' ? `${sign}${num(d.n)} XP` : some(d.kind.replace(/s$/, ''));
 }
 
 // The results card of a try (useCareerMatch.ts), from what progress.ts careerDone paid. Its pay rows: a replay's share
