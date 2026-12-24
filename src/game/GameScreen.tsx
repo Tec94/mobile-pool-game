@@ -162,7 +162,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const level = useRef(tour ? tour.level : rival ? profile().rival[game].rating : ai + 1), moved = useRef('');
   // Shot pay (in the frame loop, which reads level.current so a rematch pays at the new rating): the Rival pays 0.7 + 0.1 x rating, as a boss does.
   const names = net ? net.now().names : wk ? ['You', 'Weekly table'] : tour ? ['You', tour.name] : vs ? ['You', rival ? `Rival ${shown(level.current)}` : unrated ? `${TIERS[ai].name} AI` : TIERS[ai].name] : set.names;
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const pad = useSafeAreaInsets(), calm = useReducedMotion();
   const L: Lesson | undefined = S ?? LESSONS[n];
   const at = useRef(L); // the table up: in a lesson's solo step, a new one every shot
@@ -176,7 +176,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [tries, setTries] = useState(1), [guideOff, setGuideOff] = useState(false), peeked = useRef(false);
   const les = useRef({ stage, run, said, tries, guideOff }); les.current = { stage, run, said, tries, guideOff };
   const pure = useRef(!saved0); // Purist: no shot of this match was played with the guide on (a match picked up again does not count)
-  const lay = shotLayout(width, height, { ...pad, top: pad.top + HUD }), view = { ...lay.view, dpr: PixelRatio.get(), calm }, where = [view.land, view.s, view.ox, view.oy];
+  const lay = shotLayout(width, height, { ...pad, top: pad.top + HUD }, fontScale), view = { ...lay.view, dpr: PixelRatio.get(), calm }, where = [view.land, view.s, view.ox, view.oy];
   const { cloth } = set;
   const map = useRef(view); map.current = view; // the pan responder is created once, so it reads the latest mapping
   // The table never changes during play: one picture, drawn again only when the window does.
