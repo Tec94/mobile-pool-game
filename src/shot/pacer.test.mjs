@@ -1,5 +1,6 @@
 // Run: npm test   (checks when the aim guide is worked out off the JS thread: src/shot/pacer.ts)
 import assert from 'node:assert';
+import { dice } from '../forall.mjs';
 import { FAST, guidePacer } from './pacer.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const flush = () => new Promise(r => setTimeout(r, 0));
@@ -56,4 +57,20 @@ const rig = (ms, far = true) => {
   try { for (let i = 0; i < 3; i++) { r.p.ask(i + 1, true); await fail(i); } } finally { globalThis.__DEV__ = dev; }
   assert.deepStrictEqual(r.shown.map(s => s[0]), ['g1', 'g2', 'g3'], 'the third failed guide is worked out on the JS thread');
   ok('a far thread that fails for good never leaves the pacer stuck');
+}
+{ // Bounded search, seeds: any order of asks, answers, failures and changes of the table. The guide on screen is never older than
+  // the one before it nor from before the last change, one is away at a time, and the last ask is always shown in the end.
+  for (let seed = 1; seed <= 400; seed++) {
+    const d = dice(seed), r = rig(d.of([1, 20])), log = []; let last = 0, floor = 0, shown = 0, open = 0; const dev = globalThis.__DEV__; globalThis.__DEV__ = false;
+    const settle = async bad => { const w = r.wait[open++]; if (bad) w.no(new Error('x')); else w.ok(); await flush(); };
+    const check = () => { for (; shown < r.shown.length; shown++) { const g = +r.shown[shown][0].slice(1); assert(g > floor, `seed ${seed}: guide ${g} after ${floor}: ${log.join(' ')}`); floor = g; } assert(r.wait.length - open <= 1, `seed ${seed}: two away: ${log.join(' ')}`); };
+    for (let i = 0; i < 25; i++) {
+      const op = d.of(['ask', 'ask', 'ask', 'drop', 'ok', 'ok', 'fail', 'ms']); log.push(op);
+      if (op === 'ask') r.p.ask(++last, d.bool(0.3)); if (op === 'drop') { r.p.drop(); floor = Math.max(floor, last); } if (op === 'ms') r.ms = d.of([1, 20]);
+      if ((op === 'ok' || op === 'fail') && open < r.wait.length) await settle(op === 'fail'); check();
+    }
+    while (open < r.wait.length) { await settle(d.bool(0.3)); check(); }
+    assert.equal(floor, last, `seed ${seed}: the last ask is not on screen: ${log.join(' ')}`); globalThis.__DEV__ = dev;
+  }
+  ok('whatever comes back in whatever order, the newest guide is the one on screen');
 }
