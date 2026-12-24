@@ -72,8 +72,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id));
   const learn = (
     <Slab paint={MODE.learn} onPress={() => go('learn')} accessibilityLabel={`Learn, ${done.length} of ${LESSONS.length} passed${nextLesson >= 0 ? `, next ${LESSONS[nextLesson].title}` : ''}`} style={land ? { height: learnH } : { flex: 1 }} face={[styles.learn, !land && styles.learnTall]}>
-      <Txt numberOfLines={1} style={styles.learnTitle}>Learn</Txt>
-      <SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} />
+      <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.learnTitle}>Learn</Txt>
+      <View style={styles.learnCount}><Txt numberOfLines={1} style={styles.countText}>{`${done.length} / ${LESSONS.length}`}</Txt><SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} /></View>
     </Slab>
   );
   // The tournament: a run in play by its round, else the trophy of the strongest cup open.
@@ -173,7 +173,8 @@ const styles = StyleSheet.create({
   passFace: { backgroundColor: CREAM[0], borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6 },
   learn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   learnTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
-  learnTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
+  learnCount: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  learnTitle: { flexShrink: 1, fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
   frame: { padding: FRAME_PAD, borderRadius: 6, borderWidth: 1.5, borderColor: '#EEF2EA40' },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, margin: -FRAME_PAD, marginBottom: -3, padding: FRAME_PAD, paddingLeft: FRAME_PAD + 3, paddingBottom: 3 }, // over the frame's padding, so its touch is taller than its key
   groupTitle: { flex: 1, fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk },
