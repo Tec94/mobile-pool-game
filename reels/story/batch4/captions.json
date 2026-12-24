@@ -1,0 +1,87 @@
+{
+ "quiz-w-goes-too": {
+  "slot": "2027-01-05T01:00:00Z",
+  "caption": "Which pocket would you call? A, B or C?\nNo side spin. Soft to medium. How would you play it?\nOne of these takes the white with it.\n#pool #billiards #8ball #poolquiz #poolleague",
+  "first_comment": "Which pocket did you call: A, B or C?"
+ },
+ "story-and-losing": {
+  "slot": "2027-01-07T01:00:00Z",
+  "caption": "You ran seven. He hasn't made one.\nTuesday league, last game of the night. #pool #billiards #8ball #poolleague\nDo you run out, or leave one up?",
+  "first_comment": "Do you run out, or leave one up?"
+ },
+ "quiz-eleven-first": {
+  "slot": "2027-01-08T01:00:00Z",
+  "caption": "One of these is a foul. Which pocket would you call?\nNo side spin. Soft to medium. How would you play it?\nLook at what the white hits first.\n#pool #billiards #8ball #poolquiz #poolleague",
+  "first_comment": "Which pocket did you call: A, B or C?"
+ },
+ "rule-8-on-break": {
+  "slot": "2027-01-09T01:00:00Z",
+  "caption": "You break and the 8 drops. Bar rules and world rules say two different things.\n#pool #billiards #8ball #barpool #poolleague\nWhich does your bar play?",
+  "first_comment": "Which does your bar play?"
+ },
+ "drop-rattle": {
+  "slot": "2027-01-10T01:00:00Z",
+  "caption": "The 8 is heading for the corner. Call it before it gets there.\n#pool #billiards #8ball #barpool #poolleague\nDid you call it?",
+  "first_comment": "Be honest: did you say yes?"
+ },
+ "story-back-in-five": {
+  "slot": "2027-01-11T01:00:00Z",
+  "caption": "Sal said \"back in five.\" That was March.\nThe back table at your local. #pool #billiards #8ball #poolhall\nWould you have let him break it?",
+  "first_comment": "Would you have let him break it?"
+ },
+ "quiz-hanger": {
+  "slot": "2027-01-12T01:00:00Z",
+  "caption": "His ball is hanging in the side. Which pocket would you call? A, B or C?\nNo side spin. Soft to medium. How would you play it?\n#pool #billiards #8ball #poolquiz #poolleague",
+  "first_comment": "Which pocket did you call: A, B or C?"
+ },
+ "story-if-it-drops": {
+  "slot": "2027-01-13T01:00:00Z",
+  "caption": "Your best friend got a job in Denver.\nShe let the eight decide. #pool #billiards #8ball #poolleague\nWould you have missed the first one?",
+  "first_comment": "Would you have missed the first one?"
+ },
+ "quiz-eight-game": {
+  "slot": "2027-01-15T01:00:00Z",
+  "caption": "8 for the game. Which pocket would you call? A, B or C?\nNo side spin. Soft to medium. How would you play it?\n#pool #billiards #8ball #poolquiz #poolleague",
+  "first_comment": "Which pocket did you call: A, B or C?"
+ },
+ "story-slow-eight": {
+  "slot": "2027-01-16T01:00:00Z",
+  "caption": "League final. The eight is still rolling.\nWorld rules: if it sits still for five seconds and then falls, it does not count. #pool #billiards #8ball #poolleague\nDoes that count?",
+  "first_comment": "Does that count?"
+ },
+ "rule-scratch-on-8": {
+  "slot": "2027-01-17T01:00:00Z",
+  "caption": "You miss the 8 and the white goes in. In some bars you just lost.\n#pool #billiards #8ball #barpool #poolleague\nWhich does your bar play?",
+  "first_comment": "Which does your bar play?"
+ },
+ "story-beat-her-dad": {
+  "slot": "2027-01-18T01:00:00Z",
+  "caption": "One rack for her dad's blessing.\nThen she asks for the cue. #pool #billiards #8ball #poolleague\nWould you have given her the cue?",
+  "first_comment": "Would you have given her the cue?"
+ },
+ "quiz-hanger-2": {
+  "slot": "2027-01-19T01:00:00Z",
+  "caption": "His ball is hanging in the side again. Which pocket would you call? A, B or C?\nNo side spin. Soft to medium. How would you play it?\n#pool #billiards #8ball #poolquiz #poolleague",
+  "first_comment": "Which pocket did you call: A, B or C?"
+ },
+ "story-one-shot-year": {
+  "slot": "2027-01-20T01:00:00Z",
+  "caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice, and never get?",
+  "first_comment": "What shot do you practice, and never get?"
+ },
+ "drop-long-way": {
+  "slot": "2027-01-21T01:00:00Z",
+  "caption": "The 8 has the whole table to go. Call it before it gets there.\n#pool #billiards #8ball #barpool #poolleague\nDid you call it?",
+  "first_comment": "Be honest: did you say no?"
+ },
+ "story-last-ball": {
+  "slot": "2027-01-22T01:00:00Z",
+  "caption": "Your local's last night. One ball left on the table.\nNobody wants to be the one who makes it. #pool #billiards #8ball #barpool\nWould you have made it?",
+  "first_comment": "Would you have made it?"
+ },
+ "quiz-eleven-back": {
+  "slot": "2027-01-23T01:00:00Z",
+  "caption": "One of these is a foul. Which pocket would you call?\nNo side spin. Soft to medium. How would you play it?\nLook at what the white hits first.\n#pool #billiards #8ball #poolquiz #poolleague",
+  "first_comment": "Which pocket did you call: A, B or C?"
+ }
+}

@@ -1,0 +1,380 @@
+{
+ "kit": 1,
+ "stem": "story-last-ball",
+ "template": "story",
+ "lines": [
+  "This is the last ball on this table.",
+  "Tonight your local closes for good.",
+  "Thirty-one years. Tomorrow it's a phone store.",
+  "One last rack. Everybody gets a shot.",
+  "Now there's only the eight. Easy one. Straight in. It's your turn.",
+  "You look at it. You look at the room.",
+  "You play safe.",
+  "Next guy looks at the eight. He plays safe. So does the one after him.",
+  "Two a.m. Nobody's made a ball in an hour.",
+  "Three a.m. The bartender's stopped pouring. She's in line.",
+  "The owner never played. Not once in thirty-one years.",
+  "At five, he picks up a cue. Nobody breathes.",
+  "He plays safe.",
+  "The sun comes up on that eight.",
+  "It's still on the table when the movers come.",
+  "Would you have made it?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/k1.mp4",
+   "in": 0.3,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table, full screen: only the 8 and the white, the aim line straight at the corner."
+  },
+  {
+   "id": "b01",
+   "at": "l1",
+   "src": "stills/b01.png",
+   "move": "push",
+   "hud": false,
+   "prompt": "The front at night, moving boxes by the open door."
+  },
+  {
+   "id": "b02",
+   "at": "l2",
+   "src": "clips/b02.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "A phone poster going up on the window."
+  },
+  {
+   "id": "b03",
+   "at": "l3",
+   "src": "clips/b03.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The regulars in line on both sides."
+  },
+  {
+   "id": "s04",
+   "at": "l4",
+   "src": "takes/k1.mp4",
+   "in": 2.6,
+   "zoom": 1.25,
+   "focus": [
+    0.3,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Only the 8. The aim line dead on it."
+  },
+  {
+   "id": "s04b",
+   "at": "l4.w7",
+   "src": "takes/k1.mp4",
+   "in": 4.8,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Straight in."
+  },
+  {
+   "id": "s05",
+   "at": "l5",
+   "src": "takes/k1.mp4",
+   "in": 7.2,
+   "zoom": 1.25,
+   "focus": [
+    0.4,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8."
+  },
+  {
+   "id": "b04",
+   "at": "l5.w4",
+   "src": "clips/b04.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The room looking at you."
+  },
+  {
+   "id": "s06",
+   "at": "l6",
+   "src": "takes/k1.mp4",
+   "in": 10.017,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "You only touch it."
+  },
+  {
+   "id": "b05",
+   "at": "l7",
+   "src": "clips/b05.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The next guy, his head going down to the 8."
+  },
+  {
+   "id": "s07",
+   "at": "l7.w6",
+   "src": "takes/k2.mp4",
+   "in": 1.417,
+   "zoom": 1.25,
+   "focus": [
+    0.4,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "He only touches it."
+  },
+  {
+   "id": "s07b",
+   "at": "l7.w9",
+   "src": "takes/k3.mp4",
+   "in": 1.417,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "So does the next one."
+  },
+  {
+   "id": "b06",
+   "at": "l8",
+   "src": "clips/b06.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The wide room, the window black."
+  },
+  {
+   "id": "b07",
+   "at": "l9",
+   "src": "clips/b07.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The bartender, apron on, a cue beside her."
+  },
+  {
+   "id": "b08",
+   "at": "l10",
+   "src": "clips/b08.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The owner, suspenders, no cue."
+  },
+  {
+   "id": "b09",
+   "at": "l11",
+   "src": "clips/b09.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "His fist closing on a cue."
+  },
+  {
+   "id": "b10",
+   "at": "l11.w7",
+   "src": "clips/b10.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The owner at the head of the table, every back to us."
+  },
+  {
+   "id": "s12",
+   "at": "l12-0.45",
+   "src": "takes/k4.mp4",
+   "in": 1.467,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "He only touches it."
+  },
+  {
+   "id": "b11",
+   "at": "l13",
+   "src": "clips/b11.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The empty room, the window going to dawn."
+  },
+  {
+   "id": "b12",
+   "at": "l14",
+   "src": "clips/b12.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Two movers at the ends of the table, the 8 where it was."
+  },
+  {
+   "id": "b13",
+   "at": "l15",
+   "src": "clips/b13.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The 8 on the felt in the morning light."
+  }
+ ],
+ "open": {
+  "full": true,
+  "cy": 1240,
+  "size": 88
+ },
+ "question": "Would you have made it?",
+ "hl": [
+  "last",
+  "good.",
+  "eight.",
+  "safe.",
+  "safe",
+  "movers"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0
+ },
+ "tail": 1.6,
+ "sfx": [
+  [
+   19.45,
+   "cue-1",
+   -9
+  ],
+  [
+   20.016,
+   "clack-2",
+   -10
+  ],
+  [
+   22.35,
+   "cue-1",
+   -9
+  ],
+  [
+   22.516,
+   "clack-3",
+   -10
+  ],
+  [
+   23.45,
+   "cue-1",
+   -9
+  ],
+  [
+   24.416,
+   "clack-3",
+   -10
+  ],
+  [
+   39.233,
+   "cue-1",
+   -9
+  ],
+  [
+   39.566,
+   "clack-3",
+   -10
+  ]
+ ],
+ "ig_caption": "Your local's last night. One ball left on the table.\nNobody wants to be the one who makes it. #pool #billiards #8ball #barpool\nWould you have made it?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "THE LAST BALL"
+ },
+ "notes": "Batch 4 S3. Four real safeties played one after the other (safe.mjs). Drawings: reels/story/art/scenes/last-ball.py; the window goes from black to dawn."
+}

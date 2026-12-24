@@ -119,3 +119,7 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **A ring that follows a ball.** A mark at `{"ball": id, "follow": true}` moves with the ball of its shot.
 - **`render --jobs N`.** N processes draw the picture; the parts join without a second encode.
 - **`hideCall` (capture).** Takes the called pocket's red ring off as the balls start to roll. A scratched cue ball no longer fails the engine check: the app has it back on the table at rest.
+- **Rail before a pot.** A rail sound that starts up to 5 f before a pot ends 1 f before it, or its tail hides the pot's onset (QA 4).
+- **Break sounds.** In a break, a sound of one kind plays at most every 0.15 s, and rails in the 12 f after a pot are left out: more is noise, and none of them can be heard as one hit.
+- **QA 18.** The cue ball is tracked only until it drops: after that the picture shows the app's drop animation, not the engine path.
+- **`truck` (story sfx).** A synth rumble, 3.4 s, that swells and fades.
