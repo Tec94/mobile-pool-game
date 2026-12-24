@@ -218,8 +218,9 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, la
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
 export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
-  const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
+  const { land, width, height } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
+  const brief = !land && height < 740 && !!pay && !onSlab; // a match's end on a short portrait window (375x667): the scoreboard's 97 pt with a full drops row, a rank line and notes would scroll, so the score joins the first line
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
   const real = drops ?? [], lvTile = up && real.length > 0; // alone, a level-up adds no row: the level row says it, and the sheet with its notes must fit a 393 pt landscape phone
   const tiles: TileDrop[] = lvTile ? [...real.slice(0, 3), { kind: 'level' as const, n: b.level }] : real.slice(0, 4);
@@ -271,12 +272,17 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
           <View style={land ? [styles.wide, { width: band }] : [styles.mosaic, { width: Math.min(361, width - 32) }]}>
             <Animated.View style={[land && { width: band >= 700 ? 280 : 240 }, slab]}>
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
-                <Txt style={[TYPE.small, { color: ink }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
+                <View style={styles.top}>
+                  <Txt style={[TYPE.small, { color: ink }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
+                  {score && brief && <View style={styles.brief} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
+                    {[names[0], `${score[0]} – ${score[1]}`, names[1]].map((x, i) => <Txt key={i} numberOfLines={1} style={[TYPE.body, styles.briefText, { color: ink }, i !== 1 && { flexShrink: 1 }]}>{x}</Txt>)}
+                  </View>}
+                </View>
                 <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
                 {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{lostNote(rules, names)}</Txt>}
                 {onSlab}
-                <View style={styles.spacer} />
-                {score && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
+                {!brief && <View style={styles.spacer} />}
+                {score && !brief && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
                   {[0, 1].map(i => <View key={i} style={[styles.scoreCol, { opacity: score[i] >= score[1 - i] ? 1 : 0.68 }]}>
                     <Txt numberOfLines={1} style={[TYPE.body, { color: ink }]}>{names[i]}</Txt>
                     <Txt maxFontSizeMultiplier={1} style={[styles.score, { color: ink }]}>{score[i]}</Txt>
@@ -396,6 +402,9 @@ const styles = StyleSheet.create({
   spacer: { flexGrow: 1, minHeight: 12 },
   flex: { flex: 1 },
   board: { flexDirection: 'row' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  brief: { flexDirection: 'row', gap: 6, flexShrink: 1 },
+  briefText: { lineHeight: 14, fontVariant: ['tabular-nums'] }, // the first line's own height: the score costs none
   scoreCol: { flex: 1 },
   score: { fontFamily: FONT.display, fontSize: 84, lineHeight: 80, letterSpacing: -2, fontVariant: ['tabular-nums'] },
   foot: { paddingTop: 6 },
