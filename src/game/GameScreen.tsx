@@ -494,6 +494,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const mw = winnerOf(matchSheet, score.current), done = !!cut || (over && mw >= 0); // the match is over
   const win = cut ? cut.winner : done ? mw : rules.winner === -1 ? 0 : rules.winner; // the match's winner once it is over (2-1 with the last rack lost is the player's), else the rack's
   const paid = done ? end.current : null;
+  const exit = career ? 'Career' : tour || stakes ? 'Bracket' : S ? back : L ? 'Learn' : wk ? 'Leaderboards' : net || unrated ? 'Online' : 'Home'; // a game over is left by the name of the place onQuit opens; one in play by "Leave ..."
   // What the match's pays saved beside the pay rows, on the drops row (a level-up takes a tile of its own, and its coins
   // join the coins'); the kinds past its tiles in words: on the slab's foot in landscape, where the slab has room beside
   // the pay (a line under the drops pushes a cup final's buttons off a 393 pt phone), else in a wrapped block under the
@@ -579,10 +580,10 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
             <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, said.say.startsWith('+') && styles.pay]}>{said.say}</Text>
             {!!said.drops?.length && <View style={styles.tiles}><DropsRow drops={said.drops} size={68} /></View>}
             {/* with a drops row the buttons share rows in landscape: one each does not fit a 393 pt phone */}
-            <View style={[styles.cardActs, view.land && !!said.drops?.length && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={`Back to ${back}`} onPress={onQuit} /></>
+            <View style={[styles.cardActs, view.land && !!said.drops?.length && styles.cardRow]}>{S ? said.ok ? <>{onNext && <Act paint={CREAM} label="Next scenario" onPress={onNext} />}<Act paint={onNext ? undefined : CREAM} label="Play again" onPress={() => { setTries(1); les.current.tries = 1; reset('solo'); }} /><Act label={exit} onPress={onQuit} /></>
               : <Act paint={CREAM} label="Retry" onPress={() => reset('solo')} />
               : stage === 'watch' ? <><Act paint={CREAM} label="Try it" onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
-              : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label="Back to Learn" onPress={onQuit} /></>
+              : run >= SOLO_RUN ? <>{onNext && n + 1 < LESSONS.length && <Act paint={CREAM} label="Next lesson" onPress={onNext} />}<Act label={exit} onPress={onQuit} /></>
               : stage === 'guided' ? <>{said.ok && <Act paint={CREAM} label="Next: solo" onPress={() => { setRun(0); reset('solo'); }} />}<Act paint={said.ok ? undefined : CREAM} label={said.ok ? 'Again' : 'Retry'} onPress={() => reset('guided')} /><Act label="Watch again" onPress={() => reset('watch')} /></>
               : <Act paint={CREAM} label={said.ok ? 'Next shot' : 'Retry'} onPress={() => reset('solo')} />}</View>
           </Animated.View>
@@ -677,11 +678,11 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           <View style={[styles.acts, view.land && styles.flip]}>
             {stg && done ? (stg.saved ? <>{/* Next = back to Career, which opens on the next stage */}
               {stg.cleared && <Act paint={CREAM} label="Next" onPress={stg.reward ? () => setClaim(true) : onQuit} />}<Act paint={stg.cleared ? undefined : CREAM} label="Again" onPress={() => rerack(tour!.breaker)} /><Act label="Home" onPress={stg.home} />
-            </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label="Bracket" onPress={onQuit} /> : <>
+            </> : <Act paint={CREAM} label="Home" onPress={stg.home} />) /* a try not saved: no Again, a new rack would overwrite the match in play that Career can still pick up */ : (tour || stakes) && done ? <Act paint={CREAM} label={exit} onPress={onQuit} /> : <>
               {!(done && net) && <Act paint={CREAM} label={done ? 'Rematch' : 'Next rack'} onPress={() => rerack()} />}
               {done && net && <Act paint={CREAM} label={net.net.offers[seat as 0 | 1] ? 'Rematch sent' : ranked || again ? 'Rematch · unrated' : 'Rematch'} onPress={() => net.feed({ t: 'rematch' })} />}{/* both asked: Live goes to the new match */}
               {done && (CLIP ? <Act label="Get the full game" onPress={fullGame} /> : <>
-                {onMore && <Act label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act label="Menu" onPress={onQuit} />
+                {onMore && <Act label="Full game" onPress={onMore} />}{/* short: three fit one row on a 667 pt landscape phone */}<Act label={exit} onPress={onQuit} />
               </>)}
               {net && <Act label="Chat" onPress={() => setTalk(true)} />}
             </>}
@@ -698,7 +699,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
           <View style={[styles.acts, view.land && styles.flip]}>
             {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}
-            <Act label="Boards" onPress={onQuit} />
+            <Act label={exit} onPress={onQuit} />
           </View>
         </Results>
       )}
@@ -733,7 +734,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
                 <Act paint={sure === true ? [C.warn, '#A33A30'] : undefined} label={sure === true ? `Concede: ${names[1 - seat]} wins. Tap again` : 'Concede match'} disabled={!net.net.up} onPress={() => { if (sure !== true) return setSure(true); net.feed({ t: 'concede' }); setPaused(false); }} />{/* off while reconnecting: it would be lost */}
               </>
                 : CLIP ? <Act label="Get the full game" onPress={fullGame} />
-                : <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={stg || sr ? 'Career' : tour ? 'Bracket' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : sure ? 'Leave: the match ends with no pay. Tap again' : 'Leave match'} onPress={() => { if (!done && !career && !tour && !L && !wk && !sure) return setSure(true); if (vs && !tour) matchLeft(); onQuit(); }} />}
+                : <Act paint={sure ? [C.warn, '#A33A30'] : undefined} label={done || sr?.over || (wk && visited(rules)) ? exit : sr ? 'Leave stage' : S ? 'Leave scenario' : L ? 'Leave lesson' : wk ? 'Leave table' : sure ? 'Leave: the match ends with no pay. Tap again' : 'Leave match'} onPress={() => { if (!done && !career && !tour && !L && !wk && !sure) return setSure(true); if (vs && !tour) matchLeft(); onQuit(); }} />}
             </View>
           </Animated.View>
         </View>
