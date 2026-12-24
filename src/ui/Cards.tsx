@@ -30,7 +30,7 @@ export function Rack({ game, d }: { game: 8 | 9; d: number }) {
 }
 
 // A sheet over the choices: landscape, the left side (w pt wide), so the match panel stays in view; portrait, it stands on the foot.
-// On the web the caller makes what it covers inert: no focus and no press gets there. Done, Android back, Escape on the web and, in portrait, a tap beside it close it.
+// Done, Android back, Escape on the web and, in portrait, a tap beside it close it.
 export function Sheet({ title, w, close, children }: { title: string; w: number; close: () => void; children: ReactNode }) {
   const { land, side, pad } = useFrame();
   useEffect(() => { // added after the Shell's back, so it runs first
@@ -39,6 +39,7 @@ export function Sheet({ title, w, close, children }: { title: string; w: number;
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [close]);
+  // shortcut: on the web the caller makes the whole body inert, so in landscape the match panel is dead there and live on a phone, and Tab still reaches Back in the strip; hold the focus in the sheet when the web game has keyboard players
   // shortcut: with TalkBack on Android the strip stays reachable under a sheet (accessibilityViewIsModal is iOS only); hide it when a sheet is a screen of its own
   return (
     <View style={[StyleSheet.absoluteFill, land && { right: undefined, width: side + w + 8 }]} accessibilityViewIsModal>
