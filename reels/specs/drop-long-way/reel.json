@@ -20,7 +20,7 @@
    "drop?"
   ],
   "at": [
-   340,
+   346,
    1000
   ],
   "open": "wide",
@@ -78,7 +78,7 @@
    "take": "D",
    "sync": [
     "pocket:8",
-    "b20.5"
+    "b21"
    ],
    "frame": {
     "smin": 1.45,
@@ -104,7 +104,7 @@
    ],
    "cut": {
     "type": "end",
-    "at": "b25"
+    "at": "b26"
    }
   }
  ],
@@ -131,7 +131,7 @@
    }
   },
   {
-   "at": "b21.5",
+   "at": "b22",
    "in": "flip",
    "face": {
     "kind": "answer",
@@ -184,7 +184,7 @@
    "at": {
     "pocket": 0
    },
-   "t0": "b5.5",
+   "t0": "b6",
    "t1": "D.pocket:8",
    "shot": "D",
    "color": "chalk",
@@ -208,8 +208,8 @@
     470,
     1180
    ],
-   "t0": "b22",
-   "t1": "b25",
+   "t0": "b22.5",
+   "t1": "b26",
    "shot": "R",
    "size": 80,
    "pop": true
@@ -221,8 +221,8 @@
     470,
     1270
    ],
-   "t0": "b23",
-   "t1": "b25",
+   "t0": "b23.3",
+   "t1": "b26",
    "shot": "R",
    "size": 80,
    "pop": true
@@ -234,11 +234,22 @@
     470,
     1360
    ],
-   "t0": "b24",
-   "t1": "b25",
+   "t0": "b24.1",
+   "t1": "b26",
    "shot": "R",
    "size": 80,
    "pop": true
+  },
+  {
+   "type": "ring",
+   "at": {
+    "pocket": 0
+   },
+   "t0": "b25",
+   "t1": "b26",
+   "shot": "R",
+   "color": "blue",
+   "r": 52
   }
  ],
  "caps": [
@@ -316,12 +327,13 @@
   },
   {
    "n": 4,
-   "start": "b22+2f",
+   "start": "b22.5+2f",
    "text": "Be honest. Did you call it?"
   }
  ],
  "sfx": [],
  "end": null,
+ "clean": "b5",
  "cover": {
   "shot": "D",
   "at": "bb:0+30f",

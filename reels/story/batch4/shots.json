@@ -564,21 +564,21 @@
  "rule-scratch-hand": {
   "balls": {
    "0": [
-    1.7778,
-    0.4231
+    1.34,
+    0.9
    ],
    "8": [
     1.0017,
     1.0164
    ]
   },
-  "aim": 140.8308,
-  "power": 0.55,
+  "aim": 158.113,
+  "power": 0.6,
   "tip": [
    0,
    0
   ],
   "pocket": 2,
-  "outcome": "ball in hand from the end of rule-scratch-on-8: the 8 drops bottom left, 1.9 s"
+  "outcome": "ball in hand from the end of rule-scratch-on-8: the 8 drops bottom left, 0.9 s"
  }
 }

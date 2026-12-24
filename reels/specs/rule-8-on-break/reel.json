@@ -26,7 +26,7 @@
    1000
   ],
   "open": "wide",
-  "exit": "b2.5"
+  "exit": "B.strike-1f"
  },
  "shots": [
   {
@@ -34,7 +34,7 @@
    "take": "B",
    "sync": [
     "pocket:8",
-    "b9"
+    "b10"
    ],
    "frame": "wide",
    "freeze": [
@@ -68,15 +68,16 @@
    },
    "cut": {
     "type": "beat",
-    "at": "b15"
+    "at": "b16"
    }
   },
   {
    "id": "R",
    "take": "B",
+   "mute": true,
    "sync": [
     "pocket:8",
-    "b17.5"
+    "b18.5"
    ],
    "frame": {
     "smin": 1.45,
@@ -102,7 +103,7 @@
    ],
    "cut": {
     "type": "beat",
-    "at": "b19"
+    "at": "b20"
    }
   },
   {
@@ -110,7 +111,7 @@
    "take": "K",
    "sync": [
     "strike",
-    "b30.5"
+    "b31.5"
    ],
    "frame": {
     "smin": 1,
@@ -136,15 +137,16 @@
    },
    "cut": {
     "type": "beat",
-    "at": "b27"
+    "at": "b28"
    }
   },
   {
    "id": "X",
    "take": "X",
+   "mute": true,
    "sync": [
     "pocket:0",
-    "b30"
+    "b31"
    ],
    "frame": {
     "smin": 1,
@@ -176,7 +178,7 @@
    ],
    "cut": {
     "type": "end",
-    "at": "b35"
+    "at": "b36"
    }
   }
  ],
@@ -187,13 +189,12 @@
    "face": {
     "kind": "answer",
     "tag": "8 on the break",
-    "h": "Did you win?",
-    "sub": "Win, or re-rack?",
+    "h": "Win, or re-rack?",
     "badge": "8"
    }
   },
   {
-   "at": "b15",
+   "at": "b16",
    "in": "flip",
    "face": {
     "kind": "answer",
@@ -203,7 +204,7 @@
    }
   },
   {
-   "at": "b19",
+   "at": "b20",
    "in": "flip",
    "face": {
     "kind": "trap",
@@ -213,7 +214,7 @@
    }
   },
   {
-   "at": "b23.5",
+   "at": "b24.5",
    "in": "swap",
    "face": {
     "kind": "trap",
@@ -223,7 +224,7 @@
    }
   },
   {
-   "at": "b27",
+   "at": "b28",
    "in": "flip",
    "face": {
     "kind": "trap",
@@ -233,7 +234,7 @@
    }
   },
   {
-   "at": "b32",
+   "at": "b33",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -257,38 +258,12 @@
    "r": 34
   },
   {
-   "type": "text",
-   "text": "WIN",
-   "at": [
-    290,
-    1010
-   ],
-   "t0": "b10",
-   "t1": "b15",
-   "shot": "B",
-   "size": 100,
-   "pop": true
-  },
-  {
-   "type": "text",
-   "text": "RE-RACK",
-   "at": [
-    560,
-    1010
-   ],
-   "t0": "b10.5",
-   "t1": "b15",
-   "shot": "B",
-   "size": 100,
-   "pop": true
-  },
-  {
    "type": "ring",
    "at": {
     "ball": 8,
     "follow": true
    },
-   "t0": "b15",
+   "t0": "b16",
    "t1": "R.pocket:8",
    "shot": "R",
    "color": "chalk",
@@ -300,7 +275,7 @@
     "ball": 8,
     "follow": true
    },
-   "t0": "b27",
+   "t0": "b28",
    "t1": "X.pocket:8",
    "shot": "X",
    "color": "chalk",
@@ -312,7 +287,7 @@
     "pocket": 4
    },
    "t0": "X.pocket:0+3f",
-   "t1": "b32",
+   "t1": "b33",
    "shot": "X",
    "color": "red",
    "r": 46
@@ -320,8 +295,8 @@
  ],
  "caps": [
   [
-   "b11.5",
-   "b12.5-4f",
+   "b12.5",
+   "b13.5-4f",
    [
     [
      "3",
@@ -332,14 +307,14 @@
     "tick": true,
     "at": [
      444,
-     1230
+     1130
     ],
     "size": 150
    }
   ],
   [
-   "b12.5",
-   "b13.5-4f",
+   "b13.5",
+   "b14.5-4f",
    [
     [
      "2",
@@ -350,14 +325,14 @@
     "tick": true,
     "at": [
      444,
-     1230
+     1130
     ],
     "size": 150
    }
   ],
   [
-   "b13.5",
-   "b14.5-4f",
+   "b14.5",
+   "b15.5-4f",
    [
     [
      "1",
@@ -368,7 +343,7 @@
     "tick": true,
     "at": [
      444,
-     1230
+     1130
     ],
     "size": 150
    }
@@ -383,27 +358,28 @@
   },
   {
    "n": 2,
-   "start": "b15+4f",
+   "start": "b16+4f",
    "text": "In most bar leagues, that's the game."
   },
   {
    "n": 3,
-   "start": "b19+4f",
+   "start": "b20+4f",
    "text": "Under world rules, it isn't. The 8 comes back up, or you break again."
   },
   {
    "n": 4,
-   "start": "b27+4f",
+   "start": "b28+4f",
    "text": "Scratch on it, and bar rules say you lost."
   },
   {
    "n": 5,
-   "start": "b32+4f",
+   "start": "b33+4f",
    "text": "Which does your bar play?"
   }
  ],
  "sfx": [],
  "end": null,
+ "clean": "B.pocket:8+4f",
  "cover": {
   "shot": "B",
   "at": "pocket:8-6f",

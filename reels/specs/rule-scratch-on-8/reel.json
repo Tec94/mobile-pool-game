@@ -23,7 +23,7 @@
   ],
   "at": [
    444,
-   620
+   430
   ],
   "open": "wide",
   "exit": "b6"
@@ -51,6 +51,7 @@
   {
    "id": "R",
    "take": "S",
+   "mute": true,
    "sync": [
     "pocket:0",
     "b14"
@@ -89,24 +90,46 @@
     "pocket:8",
     "b25"
    ],
-   "frame": "auto",
+   "frame": {
+    "smin": 1,
+    "smax": 1,
+    "pts": [
+     {
+      "pocket": 0
+     },
+     {
+      "pocket": 2
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ],
+    "shift": [
+     -40,
+     -75
+    ]
+   },
    "freeze": [
     {
-     "at": "ui#1-1f",
+     "at": "pocket:8+46f",
      "frames": 60
     }
    ],
    "cut": {
     "type": "beat",
-    "at": "b27"
+    "at": "b28"
    }
   },
   {
    "id": "Q",
    "take": "S",
+   "mute": true,
    "sync": [
     "pocket:0",
-    "b32.5"
+    "b33.5"
    ],
    "frame": {
     "smin": 1.2,
@@ -132,7 +155,7 @@
    ],
    "cut": {
     "type": "end",
-    "at": "b34"
+    "at": "b35"
    }
   }
  ],
@@ -169,7 +192,17 @@
    }
   },
   {
-   "at": "b27",
+   "at": "W.pocket:8",
+   "in": "flip",
+   "face": {
+    "kind": "answer",
+    "tag": "WORLD RULES",
+    "h": "Now he wins.",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b28",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -198,7 +231,7 @@
     444,
     700
    ],
-   "t0": "b7",
+   "t0": "b7.5",
    "t1": "b11",
    "shot": "S",
    "size": 100,
@@ -211,7 +244,7 @@
     444,
     840
    ],
-   "t0": "b7.5",
+   "t0": "b8",
    "t1": "b11",
    "shot": "S",
    "size": 92,
@@ -231,8 +264,8 @@
  ],
  "caps": [
   [
-   "b8",
-   "b9-4f",
+   "b8.4",
+   "b9.4-4f",
    [
     [
      "3",
@@ -249,8 +282,8 @@
    }
   ],
   [
-   "b9",
-   "b10-4f",
+   "b9.2",
+   "b10.2-4f",
    [
     [
      "2",
@@ -304,12 +337,13 @@
   },
   {
    "n": 4,
-   "start": "b27+4f",
+   "start": "b28+4f",
    "text": "Which does your bar play?"
   }
  ],
  "sfx": [],
  "end": null,
+ "clean": "b11",
  "cover": {
   "shot": "S",
   "at": "pocket:0-6f",

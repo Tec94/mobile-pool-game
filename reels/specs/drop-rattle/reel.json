@@ -168,7 +168,7 @@
   {
    "type": "strike",
    "word": "yes",
-   "t0": "D.rest+19f",
+   "t0": "D.rail:8#3+64f",
    "t1": "b15",
    "shot": "D"
   },
@@ -188,7 +188,7 @@
    "at": {
     "pocket": 3
    },
-   "t0": "D.rest+6f",
+   "t0": "D.rail:8#3+47f",
    "t1": "b15",
    "shot": "D",
    "color": "red",
@@ -326,6 +326,7 @@
  ],
  "sfx": [],
  "end": null,
+ "clean": "b5",
  "cover": {
   "shot": "D",
   "at": "bb:0+30f",

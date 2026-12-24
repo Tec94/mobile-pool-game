@@ -409,8 +409,8 @@
    },
    {
     "n": 4,
-    "start": "T.pocket:0+22f",
-    "text": "There goes the white. Ball in hand.",
+    "start": "T.pocket:3+21f",
+    "text": "Ball in hand.",
     "gain_db": 6.0
    }
   ],

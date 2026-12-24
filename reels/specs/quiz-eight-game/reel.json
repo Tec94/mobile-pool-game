@@ -405,12 +405,12 @@
    {
     "n": 3,
     "start": "A.pocket:8+22f",
-    "text": "C! The side. You win."
+    "text": "C! The side."
    },
    {
     "n": 4,
-    "start": "T.pocket:0+22f",
-    "text": "Scratch on the 8. You lose.",
+    "start": "T.pocket:8+21f",
+    "text": "You lose.",
     "gain_db": 6.0
    }
   ],

@@ -14,7 +14,7 @@ TABLE = [{'pocket': 3}, {'pocket': 1}, {'pocket': 4}, {'pocket': 5}]
 Q = {
  'quiz-w-goes-too': dict(hook=['Which pocket?', 'A, B or C'], pot=0.63, rest=6.63, sub='White stays up.', event='pocket:0', dt=0.85, end=7, ask=[500, 690],
     tease=['Picked B?', 'The 3 goes in…'], trap=['The white drops too.', 'Pro bot: {n} of 500', 'Scratch. Ball in hand.'],
-    vo3='A! The white stays up.', vo4='There goes the white. Ball in hand.'),
+    vo3='A! The white stays up.', vo4='Ball in hand.'),
  'quiz-eleven-first': dict(hook=['One of these', 'is a foul.', 'Which pocket?'], pot=3.22, rest=3.65, dy=10, sub='Nothing in it.', event='bb:11', dt=0.16, end=7, zoom=1.45,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', 'Pro bot: {n} of 500', 'Foul. Ball in hand.'],
     vo3='C! Top left, all day.', vo4="The 11's first. Ball in hand."),
@@ -23,7 +23,7 @@ Q = {
     vo3='B! The long way.', vo4='You just made his ball.'),
  'quiz-eight-game': dict(hook=['8 for the game.', 'Which pocket?'], hy=470, ny=480, cy=600, pot=0.72, rest=8.02, sub='You win.', event='pocket:0', dt=0.79, end=7, eight=True, ask=[470, 790],
     tease=['Picked A?', 'The 8 goes in…'], trap=['The white drops too.', 'Pro bot: {n} of 500', 'Scratch. You lose.'],
-    vo3='C! The side. You win.', vo4='Scratch on the 8. You lose.'),
+    vo3='C! The side.', vo4='You lose.'),
  'quiz-hanger-2': dict(hook=['Which pocket?', 'A, B or C'], pot=3.13, rest=3.7, dy=10, sub='The long way.', event='pocket:11', dt=0.73, end=7,
     tease=['Picked B?', "It's right there…"], trap=['You sank his 11.', 'Pro bot: {n} of 500', 'Yours stays up.'],
     vo3='A! All the way up.', vo4='You just made his ball.'),
@@ -84,7 +84,7 @@ def specs(stem):
     vo = [{'n': 1, 'start': 'f0', 'text': ' '.join(q['hook']), 'gain_db': 8.0}, {'n': 5, 'start': 'b3.5', 'text': f'The {ball}.'}]
     vo += [{'n': 6 + i, 'start': f'{B(slot[k][0])}+2f', 'text': f'{k}, {NAME[L[k]]}.'} for i, k in enumerate('ABC')]
     if not slow: vo.append({'n': 9, 'start': 'b12.5+2f', 'text': 'Lock it in.'})
-    vo += [{'n': 3, 'start': f'A.pocket:{ball}+16f', 'text': q['vo3']}, {'n': 4, 'start': f"T.{q['event']}+{22 if q['event'].startswith('pocket') else 14}f", 'text': q['vo4'], 'gain_db': 6.0}]
+    vo += [{'n': 3, 'start': f'A.pocket:{ball}+16f', 'text': q['vo3']}, {'n': 4, 'start': f'T.pocket:{ball}+21f' if q['event'] == 'pocket:0' else f"T.{q['event']}+{22 if q['event'] == 'pocket:11' else 14}f", 'text': q['vo4'], 'gain_db': 6.0}]
     vo[-2]['start'] = f'{B(cut)}+4f' if slow else f'A.pocket:{ball}+22f'   # after the pot's sound, and never over the cut
     O = 'ABC'[oi]; h = f'{O}. {NAME[ans["pocket"]].capitalize()}.'
     low = ans['pocket'] in (0, 2)                                 # an answer at the foot of the table: frame the lower half, the ball comes down into it
