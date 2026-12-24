@@ -55,7 +55,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
     : <View style={styles.bars}>{LADDER.map((_, k) => <View key={k} style={[styles.bar, { backgroundColor: color, opacity: k <= t ? 1 : 0.25 }]} />)}</View>;
 
   const { land, height, width, side, pad, fs } = useFrame(), panelW = usePanel(!quick);
-  const { inner, left, foot, above, gap, row, text, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
+  const { inner, left, foot, above, gap, row, together, bare, close, tip, text, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
   const all = OPPS.length * (cardW + GAP) - GAP, over = all > left, scroll = useRef<ScrollViewInstance>(null);
@@ -64,7 +64,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   useLayoutEffect(() => { scroll.current?.scrollTo({ ...first, animated: false }); }, [first]);
   const fromSheet = (t: number) => { setOpen(null); wall({ tier: t }, () => { change({ tier: t }); scroll.current?.scrollTo({ x: at(t), animated: false }); }); };
 
-  const rules = rulesLine(set), bare = chalk && land && left < 108 + 280 * fs; // bare = beside the Chalk key the rules do not fit whole on two lines: the Rules key has its name only, and the panel's terms say the rules
+  const rules = rulesLine(set), raceCap = !quick || left >= 195 + 118 * fs;
   const terms = `${game}-ball · Race to ${race}${game === 8 ? ` · ${rules}` : ''}`, sum = pay(set.tier), best = masterLine(sum.xp, sum.coins);
   const play = <View testID="setup-play"><Cta label="Play" name={quick ? 'Play quick match' : 'Play pass and play'} onPress={start} /></View>;
   const vs = (quick || versus) && <View testID="setup-vs"><Txt style={styles.dim}>vs</Txt></View>;
@@ -92,18 +92,18 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
       </Slab>
     </View>
   );
-  const close = land && left < 265 * fs && { gap: 4, paddingHorizontal: 6 }; // a 568 pt wide phone with 1.3 text: "Rules ›" fits beside the Chalk key
+  const near = close && { gap: 4, paddingHorizontal: 6 };
   const rulesKey = (
-    <View testID="setup-rules" style={land && { flex: 1 }}>
-      <RulesKey game={game} rules={rules} height={row} show={bare ? 'name' : undefined} face={close} onPress={() => setOpen('rules')} />
+    <View testID="setup-rules" style={(land || together) && { flex: 1 }}>
+      <RulesKey game={game} rules={rules} height={row} show={bare ? 'name' : undefined} face={near} onPress={() => setOpen('rules')} />
     </View>
   );
   const chalkKey = chalk && (
-    <View testID="setup-chalk" style={!land && { alignSelf: 'flex-start' }}>
+    <View testID="setup-chalk" style={!together && { alignSelf: 'flex-start' }}>
       <Slab paint={DARK} lip={3} radius={3} onPress={() => { feel(Haptics.selectionAsync); arm(!armed); }} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="switch" accessibilityState={{ checked: armed }} aria-checked={armed}
-        accessibilityLabel={`Chalk: a win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left`} accessibilityHint={CHALK_TIP} face={[styles.wideKey, close, { height: row }]}>
+        accessibilityLabel={`Chalk: a win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left. ${CHALK_TIP}`} face={[styles.wideKey, near, { height: row }]}>
         <View style={[styles.track, armed && { backgroundColor: CREAM[0], borderColor: CREAM[0] }]}><View style={[styles.knob, armed && { left: 15, backgroundColor: C.ink }]} /></View>
-        <View><Txt numberOfLines={1} style={styles.value}>{`Chalk · ${left < 420 * fs && land ? '' : 'win pays '}×2 · ${charges} left`}</Txt><Txt numberOfLines={1} style={styles.tip}>{CHALK_TIP}</Txt></View>
+        <View><Txt numberOfLines={1} style={styles.value}>{`Chalk · ${left < 420 * fs && together ? '' : 'win pays '}×2 · ${charges} left`}</Txt>{tip && <Txt numberOfLines={1} style={styles.tip}>{CHALK_TIP}</Txt>}</View>
       </Slab>
     </View>
   );
@@ -113,13 +113,13 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
         {!land && panel}
         <View style={{ flex: 1, minWidth: 0, minHeight: 0, gap }}>
           <View style={styles.line}>
-            {quick && <View testID="setup-game" style={[styles.keys, { marginRight: 10 }]} accessibilityRole="radiogroup" accessibilityLabel="Game">
+            {quick && <View testID="setup-game" style={[styles.keys, { marginRight: raceCap ? 10 : 6 }]} accessibilityRole="radiogroup" accessibilityLabel="Game">
               {GAMES.map(([t, g]) => <Key key={t} label={t} name={locked({ game: g }, full) ? `${t}, locked` : t} on={game === g} icon={locked({ game: g }, full) && <Glyph id="lock" size={13} color={C.chalk} />}
                 onPress={() => wall({ game: g }, () => change({ aiGame: g }))} />)}
             </View>}
-            <View testID="setup-race" style={styles.race}>{(!quick || left >= 195 + 118 * fs) && <Txt style={[styles.cap, { marginBottom: 3 }]}>Race to</Txt>}<Keys label="Race to" value={race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></View>
+            <View testID="setup-race" style={styles.race}>{raceCap && <Txt style={[styles.cap, { marginBottom: 3 }]}>Race to</Txt>}<Keys label="Race to" value={race} pick={r => change(quick ? { aiRace: r } : { race: r })} options={RACE_KEYS} /></View>
           </View>
-          {land ? <View style={[styles.line, { gap: 8 }]}>{rulesKey}{chalkKey}</View> : <>{rulesKey}{chalkKey}</>}
+          {land || together ? <View style={[styles.line, { gap: 8 }]}>{rulesKey}{chalkKey}</View> : <>{rulesKey}{chalkKey}</>}
           <View testID="setup-hand" style={{ flex: 1, minHeight: 0, justifyContent: 'center' }}>
             {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} starts={!over ? undefined : end - first.x > 6 ? 'more' : 'end'} style={{ flex: 1, maxHeight: 198, margin: -4 }}>{/* 4 pt more on every side: a picked card's outline, which the scroll view would cut */}
               <View style={[styles.hand, { padding: 4 }]} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
@@ -146,7 +146,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             <View testID="setup-mood" style={[styles.line, { height: KEY }]}>{rival && <>
               {left >= 80 + 202 * fs && <Txt style={[styles.cap, { marginBottom: 3, marginRight: 8 }]}>Mood</Txt>}
               <Keys label="Rival mood" value={set.mood} pick={mood => change({ mood })} options={MOODS.map(m => [m[0].toUpperCase() + m.slice(1), m])} />
-              <Slab paint={DARK} lip={3} radius={3} onPress={reset} hitSlop={{ top: 5, bottom: 5, left: 4, right: 4 }} accessibilityLabel={sure ? `Tap again to reset the ${set.aiGame}-ball Rival` : 'Reset Rival rating'} style={{ marginLeft: 8 }} face={[styles.small, { width: 52 * fs, paddingHorizontal: 0 }]}>
+              <Slab paint={DARK} lip={3} radius={3} onPress={reset} hitSlop={{ top: 5, bottom: 5, left: 4, right: 4 }} accessibilityLabel={sure ? `Tap again to reset the ${set.aiGame}-ball Rival` : 'Reset Rival rating'} style={{ marginLeft: 8 }} face={[styles.small, { width: 52, paddingHorizontal: 0 }]}>
                 <Txt style={styles.smallText}>{sure ? 'Sure?' : 'Reset'}</Txt>
               </Slab>
             </>}</View>

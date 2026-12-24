@@ -94,7 +94,7 @@ function TourSetup({ set, change, go, start, run, damaged, held }: Props & TourP
       </Slab>
     </View>
   );
-  const group = (id: string, label: string, keys: ReactNode) => <View testID={id} style={over ? { gap: 4 } : styles.group}><Txt style={[TERM.cap, !over && { marginBottom: 3 }]}>{label}</Txt>{keys}</View>;
+  const group = (id: string, label: string, keys: ReactNode) => <View testID={id} style={over ? { gap: 2 } : styles.group}><Txt style={[TERM.cap, !over && { marginBottom: 3 }]}>{label}</Txt>{keys}</View>;
   return (
     <Shell title="Tournament" back={() => go('home')}>
       <View aria-hidden={sheet} {...{ inert: sheet }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: land ? 16 : gap, paddingHorizontal: side, paddingTop: above, paddingBottom: foot }}>
