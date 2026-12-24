@@ -323,7 +323,8 @@
    {
     "type": "ring",
     "at": {
-     "ball": 11
+     "ball": 11,
+     "follow": true
     },
     "r": 46,
     "color": "red",
@@ -460,7 +461,7 @@
   ],
   "at": [
    444,
-   540
+   600
   ],
   "open": "wide",
   "exit": "b3.25"

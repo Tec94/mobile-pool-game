@@ -15,10 +15,10 @@ Q = {
  'quiz-w-goes-too': dict(hook=['Which pocket?', 'A, B or C'], pot=0.63, rest=6.63, sub='White stays up.', event='pocket:0', dt=0.85, end=7, ask=[500, 690],
     tease=['Picked B?', 'The 3 goes in…'], trap=['The white drops too.', 'Pro bot: {n} of 500', 'Scratch. Ball in hand.'],
     vo3='A! The white stays up.', vo4='Ball in hand.'),
- 'quiz-eleven-first': dict(hook=['One of these', 'is a foul.', 'Which pocket?'], pot=3.22, rest=3.65, dy=10, sub='Nothing in it.', event='bb:11', dt=0.16, end=7, zoom=1.45, swap=4,
+ 'quiz-eleven-first': dict(hook=['One of these', 'is a foul.', 'Which pocket?'], hy=600, pot=3.22, rest=3.65, dy=10, sub='Nothing in it.', event='bb:11', dt=0.16, end=7, zoom=1.45, swap=4,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', 'Pro bot: {n} of 500', 'Foul. Ball in hand.'],
     vo3='C! Top left.', vo4="The 11's first. Ball in hand."),
- 'quiz-hanger': dict(hook=['Which pocket?', 'A, B or C'], hy=1080, ny=1080, cy=1080, side_y=1250, pot=2.89, rest=3.6, sub='The long way.', event='pocket:10', dt=0.25, end=7,
+ 'quiz-hanger': dict(hook=['Which pocket?', 'A, B or C'], hy=1175, ny=1175, cy=1175, side_y=1290, off={'A': [90, 105]}, pot=2.89, rest=3.6, sub='The long way.', event='pocket:10', dt=0.25, end=7,
     tease=['Picked A?', "It's right there…"], trap=['You sank his 10.', 'Pro bot: {n} of 500', 'Yours stays up.'],
     vo3='B! The long way.', vo4='You just made his ball.'),
  'quiz-eight-game': dict(hook=['8 for the game.', 'Which pocket?'], hy=470, ny=480, cy=600, pot=0.72, rest=8.02, sub='You win.', event='pocket:0', dt=0.79, end=7, eight=True, ask=[470, 790],
@@ -27,7 +27,7 @@ Q = {
  'quiz-hanger-2': dict(hook=['Which pocket?', 'A, B or C'], pot=3.13, rest=3.7, dy=10, sub='The long way.', event='pocket:10', dt=0.73, end=7,
     tease=['Picked B?', "It's right there…"], trap=['You sank his 10.', 'Pro bot: {n} of 500', 'Yours stays up.'],
     vo3='A! All the way up.', vo4='You just made his ball.'),
- 'quiz-eleven-back': dict(hook=['One of these', 'is a foul.', 'Which pocket?'], hy=1030, ny=1030, cy=1030, side_y=1420, pot=2.81, rest=3.21, sub='Nothing in it.', event='bb:11', dt=0.12, end=7, zoom=1.45,
+ 'quiz-eleven-back': dict(hook=['One of these', 'is a foul.', 'Which pocket?'], hy=1030, ny=1030, cy=1030, side_y=1230, off={'A': [-90, -195]}, pot=2.81, rest=3.21, sub='Nothing in it.', event='bb:11', dt=0.12, end=7, zoom=1.45,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', 'Pro bot: {n} of 500', 'Foul. Ball in hand.'],
     vo3='B! Bottom right.', vo4="The 11's first. Ball in hand."),
 }
@@ -64,7 +64,7 @@ def specs(stem):
     if q.get('eight'):
         for X, k in ((A, ans['pocket']), (T, trap['pocket'])): X['callLate'] = k; X['rules'] = {'solids': 0, 'call': -1}
     oi = 'ABC'.index(next(k for k in 'ABC' if L[k] == ans['pocket'])); ti = 'ABC'.index(next(k for k in 'ABC' if L[k] == trap['pocket']))
-    at = {k: {'pocket': L[k], 'off': OFF[L[k]]} for k in 'ABC'}; ny = q.get('ny', 560); B = lambda v: f'b{v:g}'
+    at = {k: {'pocket': L[k], 'off': q.get('off', {}).get(k, OFF[L[k]])} for k in 'ABC'}; ny = q.get('ny', 560); B = lambda v: f'b{v:g}'
     aids = [{'type': 'ring', 'at': {'ball': ball}, 'r': 40, 't0': 'b3.5', 't1': 'b5', 'shot': 'A'}]
     for k in 'ABC':
         m = lambda t0, t1, op, size=129: {'type': 'letter', 'text': k, 'at': at[k], 'size': size, 'op': op, 't0': t0, 't1': t1, 'shot': 'A'}
@@ -79,7 +79,7 @@ def specs(stem):
     if q['event'] != 'bb:11':
         gone = 5 if q['event'] == 'pocket:10' or stem == 'quiz-w-goes-too' else 4
         aids += [{'type': 'ring', 'at': {'pocket': gone}, 'r': 52, 'color': 'red', 't0': f"T.{q['event']}+2f", 't1': B(end), 'shot': 'T'}]
-    else: aids += [{'type': 'ring', 'at': {'ball': 11}, 'r': 46, 'color': 'red', 't0': 'T.bb:11+4f', 't1': 'T.bb:11+36f', 'shot': 'T'}]
+    else: aids += [{'type': 'ring', 'at': {'ball': 11, 'follow': True}, 'r': 46, 'color': 'red', 't0': 'T.bb:11+4f', 't1': 'T.bb:11+36f', 'shot': 'T'}]
     n500 = json.load(open(os.path.join(HERE, 'counts.json')))[stem]
     vo = [{'n': 1, 'start': 'f0', 'text': ' '.join(q['hook']), 'gain_db': 8.0}, {'n': 5, 'start': 'b3.5', 'text': f'The {ball}.'}]
     vo += [{'n': 6 + i, 'start': f'{B(slot[k][0])}+2f', 'text': f'{k}, {NAME[L[k]]}.'} for i, k in enumerate('ABC')]

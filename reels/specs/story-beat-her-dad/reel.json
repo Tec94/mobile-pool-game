@@ -1,0 +1,543 @@
+{
+ "kit": 1,
+ "stem": "story-beat-her-dad",
+ "template": "story",
+ "lines": [
+  "Want to marry her? Beat her dad first.",
+  "You asked him on a Sunday. He reached for his cue.",
+  "One rack. Eleven years league champion.",
+  "You break. You run four. You're shaking.",
+  "He doesn't say a word. He runs six. Then he leaves you one.",
+  "You're on the eight. Long, thin, down the rail.",
+  "Door opens. It's her.",
+  "\"What are you two playing for?\" Nobody answers.",
+  "She looks at the table. She looks at you. \"Give me the cue.\"",
+  "It's your shot. Your whole life's on it.",
+  "You hand it over.",
+  "She doesn't even chalk.",
+  "It drops.",
+  "Her dad starts laughing.",
+  "\"I just wanted to see if you'd hand it to her.\"",
+  "Would you have given her the cue?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/f.mp4",
+   "in": 0.3,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table, full screen: the last shot, thin and long down the right rail, the aim line on it."
+  },
+  {
+   "id": "d01",
+   "at": "l1",
+   "src": "clips/d01.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Her dad beside the table, his hand closing on his cue."
+  },
+  {
+   "id": "d02",
+   "at": "l2",
+   "src": "clips/d02.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Eleven cups on two shelves."
+  },
+  {
+   "id": "s03",
+   "at": "l3",
+   "src": "takes/brk.mp4",
+   "in": 0.617,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "You break."
+  },
+  {
+   "id": "s03a",
+   "at": "l3.w2",
+   "src": "takes/y1.mp4",
+   "in": 1.45,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "One."
+  },
+  {
+   "id": "s03b",
+   "at": "l3.w2+0.55",
+   "src": "takes/y2.mp4",
+   "in": 5.05,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.9
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Two."
+  },
+  {
+   "id": "s03c",
+   "at": "l3.w2+1.1",
+   "src": "takes/y3.mp4",
+   "in": 1.38,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Three."
+  },
+  {
+   "id": "s03d",
+   "at": "l3.w2+1.65",
+   "src": "takes/y4.mp4",
+   "in": 3.05,
+   "zoom": 1.25,
+   "focus": [
+    0.5,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Four."
+  },
+  {
+   "id": "s04a",
+   "at": "l4",
+   "src": "takes/d1.mp4",
+   "in": 3.73,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "His 1."
+  },
+  {
+   "id": "s04b",
+   "at": "l4+0.42",
+   "src": "takes/d2.mp4",
+   "in": 0.86,
+   "zoom": 1.25,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "His 2."
+  },
+  {
+   "id": "s04c",
+   "at": "l4+0.84",
+   "src": "takes/d3.mp4",
+   "in": 0.93,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "His 3."
+  },
+  {
+   "id": "s04d",
+   "at": "l4+1.26",
+   "src": "takes/d4.mp4",
+   "in": 2.23,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "His 4."
+  },
+  {
+   "id": "s04e",
+   "at": "l4+1.68",
+   "src": "takes/d5.mp4",
+   "in": 3.83,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "His 5."
+  },
+  {
+   "id": "s04f",
+   "at": "l4+2.10",
+   "src": "takes/d6.mp4",
+   "in": 3.79,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.9
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "His 6."
+  },
+  {
+   "id": "s04g",
+   "at": "l4.w8",
+   "src": "takes/z1.mp4",
+   "in": 0.25,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "What he leaves: three solids and the 8 against one stripe."
+  },
+  {
+   "id": "s04h",
+   "at": "l4.end+0.1",
+   "src": "takes/z1.mp4",
+   "in": 3.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "You clear one."
+  },
+  {
+   "id": "s04i",
+   "at": "l4.end+0.65",
+   "src": "takes/z2.mp4",
+   "in": 1.57,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Two."
+  },
+  {
+   "id": "s04j",
+   "at": "l4.end+1.2",
+   "src": "takes/z3.mp4",
+   "in": 1.67,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.9
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Three."
+  },
+  {
+   "id": "s05",
+   "at": "l5",
+   "src": "takes/f.mp4",
+   "in": 0.8,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Only the 8 and his stripe: long, thin, down the rail."
+  },
+  {
+   "id": "d03",
+   "at": "l6",
+   "src": "clips/d03.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The door, open; her in it."
+  },
+  {
+   "id": "d04",
+   "at": "l7",
+   "src": "clips/d04.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The two of you from behind, her across the table."
+  },
+  {
+   "id": "s08",
+   "at": "l8",
+   "src": "takes/f.mp4",
+   "in": 4.0,
+   "zoom": 1.25,
+   "focus": [
+    0.5,
+    0.2
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The table she looks at."
+  },
+  {
+   "id": "d05",
+   "at": "l8.w5",
+   "src": "clips/d05.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Her over your shoulder, one open hand."
+  },
+  {
+   "id": "s09",
+   "at": "l9",
+   "src": "takes/f.mp4",
+   "in": 5.8,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Your shot."
+  },
+  {
+   "id": "d06",
+   "at": "l10",
+   "src": "clips/d06.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "The cue changing hands."
+  },
+  {
+   "id": "d07",
+   "at": "l11",
+   "src": "clips/d07.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Her bridge hand, the chalk left on the rail."
+  },
+  {
+   "id": "s12",
+   "at": "l12-3.05",
+   "src": "takes/f.mp4",
+   "in": 9.583,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The stroke, the 8 down the rail; it drops."
+  },
+  {
+   "id": "d08",
+   "at": "l13",
+   "src": "clips/d08.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Her dad laughing."
+  },
+  {
+   "id": "d09",
+   "at": "l14",
+   "src": "clips/d09.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Her dad over your shoulder, one open hand."
+  },
+  {
+   "id": "d10",
+   "at": "l15",
+   "src": "clips/d10.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "prompt": "Her across the table, the two of you on this side."
+  }
+ ],
+ "open": {
+  "full": true,
+  "cy": 1240,
+  "size": 100
+ },
+ "question": "Would you have given her the cue?",
+ "hl": [
+  "marry",
+  "champion.",
+  "four.",
+  "six.",
+  "life's",
+  "drops.",
+  "laughing."
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0
+ },
+ "tail": 1.6,
+ "sfx": [
+  [
+   9.45,
+   "clack-3",
+   -10
+  ],
+  [
+   9.45,
+   "clack-3",
+   -10
+  ],
+  [
+   9.45,
+   "clack-4",
+   -10
+  ],
+  [
+   9.45,
+   "cue-2",
+   -9
+  ],
+  [
+   9.483,
+   "clack-4",
+   -8
+  ],
+  [
+   9.916,
+   "clack-4",
+   -10
+  ],
+  [
+   10.183,
+   "clack-1",
+   -10
+  ],
+  [
+   11.587,
+   "pocket-2",
+   -5
+  ],
+  [
+   17.133,
+   "pocket-2",
+   -5
+  ],
+  [
+   17.663,
+   "pocket-3",
+   -5
+  ],
+  [
+   18.23,
+   "pocket-3",
+   -5
+  ],
+  [
+   35.65,
+   "cue-2",
+   -9
+  ],
+  [
+   36.584,
+   "clack-3",
+   -10
+  ],
+  [
+   38.584,
+   "pocket-2",
+   -5
+  ]
+ ],
+ "ig_caption": "One rack for her dad's blessing.\nThen she asks for the cue. #pool #billiards #8ball #poolleague\nWould you have given her the cue?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "BEAT HER DAD / FIRST"
+ },
+ "notes": "Batch 4 S2. Fourteen real strokes from one layout (runout.mjs, groups): your four, his six, your three, the 8. Drawings: reels/story/art/scenes/beat-her-dad.py."
+}
