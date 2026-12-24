@@ -62,7 +62,7 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
     </View>
   );
   return (
-    <Shell title="Boards" back={back}>
+    <Shell title="Leaderboards" back={back}>
       <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 12, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
         <View style={[{ gap: 8 }, land && { width: 280 }]}>
           <Row gap={6}>{BOARDS.map(([id, label]) => <Btn key={id} label={label} on={b === id} onPress={() => setB(id)} />)}</Row>

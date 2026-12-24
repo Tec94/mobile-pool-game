@@ -2,7 +2,7 @@
 `kit new <template> <stem>` writes reel.json with the template's parameter block; the kit expands it when it loads the
 spec. Any top-level key the spec sets beside "params" replaces the template's value (shots by id: only the keys given).
 Music is a parameter: any audio file (a path, or a name under RUNOUT_MUSIC) with bpm and in from `kit beats`."""
-import copy
+import copy, math
 from .tokens import CREEP_PLAYED, CREEP_QUIZ, HOOK_AT, RAMP_AT, RAMP_RATE, STAGGER_WORDS
 
 MUSIC = {'file': None, 'bpm': None, 'in': 0.0, 'beat_locked': True}
@@ -24,9 +24,9 @@ DEFAULTS = {
     'runout': {'shots': [{'take': f't{k}', 'ball': k, 'type': 'stop', 'name': 'Stop shot.'} for k in range(1, 4)],
                'pots': [2.5, 6.5, 11], 'deal': False, 'hook': None, 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'quiz': {'series': 'call', 'episode': 1, 'question': ['Which', 'pocket?'], 'task': 'Call the pocket.', 'options': [],
-             'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 10, 'answer_cut': 12,
-             'trap': {'take': 'T', 'event': 'rail:0', 'beat': 20, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
-             'count': None, 'countdown': True, 'countdown_at': [516, 1056], 'countdown_size': 63, 'badge': '?', 'tease_at': 'b16', 'tag': None, 'aids': [], 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
+             'answer': {'take': 'A', 'ball': 1, 'option': 0, 'h': 'B. The side.', 'sub': ''}, 'answer_beat': 19, 'answer_cut': 21,
+             'trap': {'take': 'T', 'event': 'rail:0', 'beat': 29, 'h': 'Too thin.', 'tease': 'Picked A?', 'tease_sub': 'It goes in…'},
+             'count': None, 'countdown': True, 'countdown_at': [516, 1056], 'countdown_size': 63, 'badge': '?', 'tease_at': 'b25', 'tag': None, 'aids': [], 'vo': 'vo.json', 'music': MUSIC, 'end_lines': END_LINES, 'cover_hook': None},
     'tip': {'series': 'how', 'episode': 1, 'title': 'Stop the cue ball.', 'hook': ['Why does', 'the white', 'follow it in?'],
             'slam_beat': 4, 'mistake': {'take': 'B', 'sync': 'strike', 'beat': 5, 'event': 'rail:0', 'h': 'Too much follow.'},
             'reset_beat': 12, 'fix': {'take': 'A', 'ball': 1, 'beat': 20, 'face': 'Hit it low.', 'h': 'Stop shot.', 'sub': ''},
@@ -72,7 +72,7 @@ def runout(p, stem):
 
 
 def quiz(p, stem):
-    a, t = p['answer'], p['trap']; END = 24
+    a, t = p['answer'], p['trap']; e = math.ceil(p['answer_beat']) - 10; END = 24 + e     # e: beats of lock-in before the countdown, over the first version's
     shots = [{'id': 'A', 'take': a['take'], 'sync': [f'pocket:{a["ball"]}', f'b{p["answer_beat"]:g}'], 'frame': 'wide',
               'follow': {'at': 'b4'}, 'creep': CREEP_QUIZ, 'hit_stop': {'at': 'bb:0', 'frames': 2}, 'answer': True, 'cut': {'type': 'beat', 'at': f'b{p["answer_cut"]:g}'}},
              {'id': 'T', 'take': t['take'], 'sync': [t['event'], f'b{t["beat"]:g}'], 'frame': {'same': 'A'}, 'cut': {'type': 'end', 'at': f'b{END}'}}]
@@ -84,20 +84,20 @@ def quiz(p, stem):
             {'at': f'A.pocket:{a["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': a['h'], 'sub': a.get('sub', ''), **({'badge': ab} if ab else {})}},
             {'at': p['tease_at'], 'in': 'flip', 'face': {'kind': 'series', 'h': t['tease'], 'sub': t['tease_sub'], **bd}},
             {'at': f'T.{t["event"]}', 'in': 'flip', 'face': {'kind': 'trap', 'h': t['h'], 'reserve_sub': True}}]
-    if p['count']: slab.append({'at': 'b21', 'in': 'swap', 'face': {'kind': 'trap', 'h': t['h'], 'sub': p['count'], 'sub_style': 'count'}})
+    if p['count']: slab.append({'at': f'b{21 + e}', 'in': 'swap', 'face': {'kind': 'trap', 'h': t['h'], 'sub': p['count'], 'sub_style': 'count'}})
     pa = f'A.pocket:{a["ball"]}'     # Q5: the blue answer line, the answer ball's path into its pocket, from Pa + 5 to the cut
     marks = [{'type': 'answer', 'pts': [{'ball': a['ball']}, {'ev': f'pocket:{a["ball"]}'}], 't0': f'{pa}+5f', 't1': f'b{p["answer_cut"]:g}', 'shot': 'A'}]
     marks += list(p['aids'])
     for j, m in enumerate(p['options']):
         trap = j == t.get('option')                              # the trap's letter stays up to END and turns red on its trouble
-        m = dict(m, t0=m.get('t0', 'f0'), t1=m.get('t1', f'b{END}' if trap else 'b16'))
+        m = dict(m, t0=m.get('t0', 'f0'), t1=m.get('t1', f'b{END}' if trap else f'b{16 + e}'))
         if j == a['option']: m['answer_at'] = f'A.pocket:{a["ball"]}'
         else: m['dim_at'] = f'A.pocket:{a["ball"]}'
         if trap: m['trap_at'] = f'T.{t["event"]}'
         marks.append(m)
     cd = {'tick': True, 'at': p['countdown_at'], 'size': p['countdown_size']}   # place it in clear felt, away from numbered balls
     # the "1" leaves 6 f before the strike beat: on screen at the strike it can read as a hint at the 1-ball
-    caps = [[f'b{5 + j}', f'b{6 + j}' if j < 2 else 'b8-6f', [[str(3 - j), 'w']], cd] for j in range(3)] if p['countdown'] else []
+    caps = [[f'b{5 + e + j}', f'b{6 + e + j}' if j < 2 else f'b{8 + e}-6f', [[str(3 - j), 'w']], cd] for j in range(3)] if p['countdown'] else []
     return dict(series=p['series'], episode=p['episode'], takes={a['take']: f'takes/{a["take"]}', t['take']: f'takes/{t["take"]}'},
                 music=p['music'], hook={'lines': p['question'], 'at': list(HOOK_AT), 'open': 'wide'}, shots=shots, slab=slab, marks=marks,
                 caps=caps, vo=p['vo'], sfx=[], end={'lines': p['end_lines']},
@@ -114,7 +114,7 @@ def tip(p, stem):
             {'at': f'B.{m["event"]}', 'in': 'flip', 'face': {'kind': 'trap', 'h': m['h']}},
             {'at': f'b{p["reset_beat"]:g}', 'in': 'flip', 'face': {'kind': 'series', 'h': x['face'], **tg}},
             {'at': f'A.pocket:{x["ball"]}', 'in': 'flip', 'face': {'kind': 'answer', 'h': x['h'], 'sub': x.get('sub', ''), 'reserve_sub': bool(p['count'])}}]
-    if p['count']: slab.append({'at': f'A.pocket:{x["ball"]}+48f', 'in': 'swap', 'face': {'kind': 'answer', 'h': x['h'], 'sub': p['count'], 'sub_style': 'count'}})
+    if p['count']: slab.append({'at': f'A.pocket:{x["ball"]}+48f', 'in': 'swap', 'face': {'kind': 'answer', 'h': x['h'], 'sub': p['count'], 'sub_style': 'count_ink'}})
     return dict(series=p['series'], episode=p['episode'], takes={m['take']: f'takes/{m["take"]}', x['take']: f'takes/{x["take"]}'},
                 music=p['music'], hook={'lines': p['hook'], 'at': list(HOOK_AT), 'open': 'wide'}, shots=shots, slab=slab, marks=list(p['aids']),
                 caps=[], vo=p['vo'], sfx=[], end={'lines': p['end_lines']},

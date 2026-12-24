@@ -15,9 +15,9 @@ from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_P
                      LUFS, LUFS_TOL, TP_MAX, VO_OVER_MUSIC, VO_CREST_DB)
 
 YELLOW = hexrgb(BALL_COLOUR[1])
-KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close'}
-SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y'}   # hud: false hides the counter; cap_y moves the caption
-ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'size', 'maxw'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
+KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close', 'card_dim'}   # card_dim: the darkening behind the question and close cards
+SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y'}   # hud: false hides the counter (true keeps it on a game scene); cap_y moves the caption
+ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'cx', 'size', 'maxw', 'full'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
             'close': ({'text', 'dur', 'cy', 'size', 'maxw'}, {'text', 'dur'}),
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
@@ -34,7 +34,7 @@ SCRIM = dict(y0=1000, y1=1360, peak=0.45)                                       
 Q = dict(cy=860, size=86, maxw=920, dim=0.55)
 QUIZ = dict(gap=6.0, count_at=1.0, count_xy=(540, 1380), count_size=129, cy=420)   # the mid-story stop: s into the stop the 3-2-1 starts; the reveal is 3 s later
 DILEMMA = dict(cy=640, box_y=(790, 970), box_w=400, gap=40, cx=500, size=72, send_y=1090, send_size=54, send_maxw=760)   # cx 500: clear of the action column
-OPEN = dict(hold=0.3, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
+OPEN = dict(hold=0.3, full=False, cx=W / 2, cy=800, size=104, maxw=880, words=12)      # the cold-open hook card, held this long after line 0 is spoken; cy 800 clears a two-row HUD box with up to 3 rows
 BED_UNDER_VO_DB, BED_GAP_LIFT_DB, GAP_S, FADE_S = -14.0, 5.0, 0.6, 0.12
 
 
@@ -127,7 +127,7 @@ def chunks(words, stop_line=None):
 
 def q_rows(words, fits):
     """question card rows: one if it fits, else two broken by sense (after a comma, before "or") when the short row is
-    at least 40% of the long one, else the most even two; greedy rows only if no two-row split fits"""
+    at least 40% of the long one, else the most even two; greedy rows only if no two-row split fits, the last one never a word alone"""
     if fits(' '.join(words)): return [words]
     two = [(words[:i], words[i:]) for i in range(1, len(words)) if fits(' '.join(words[:i])) and fits(' '.join(words[i:]))]
     if not two:
@@ -135,6 +135,7 @@ def q_rows(words, fits):
         for w in words:
             if cur and not fits(' '.join(cur + [w])): rows.append(cur); cur = []
             cur.append(w)
+        if len(cur) == 1 and rows and len(rows[-1]) > 2 and fits(' '.join(rows[-1][-1:] + cur)): cur.insert(0, rows[-1].pop())   # no word alone on the last row
         return rows + [cur]
     even = lambda ab: min(len(' '.join(ab[0])), len(' '.join(ab[1]))) / max(len(' '.join(ab[0])), len(' '.join(ab[1])))
     sense = [ab for ab in two if (re.search(r'[,;:]$', ab[0][-1]) or ab[1][0].lower() == 'or') and even(ab) >= 0.4]
@@ -175,7 +176,7 @@ class Story:
             if d.get('move', 'still') not in MOVES: raise ValueError(f'scene {d.get("id")}: move {d["move"]!r} not one of {MOVES}')
         for k, (ok, need) in ARM_KEYS.items():
             if k in spec and (set(spec[k]) - ok or need - set(spec[k])): raise ValueError(f'{k}: unknown keys {sorted(set(spec[k]) - ok)}, missing {sorted(need - set(spec[k]))}')
-        self.S, self.base = spec, base
+        self.S, self.base, self.dim = spec, base, float(spec.get('card_dim', Q['dim']))
         self.work = work or os.path.join(REPO, 'reels', 'work', spec['stem'])
         self.lines = spec['lines']; self.vo = self.path(spec.get('vo', 'vo.mp3')); wj = self.path(spec.get('words', 'words.json'))
         self.est = not (os.path.exists(self.vo) and os.path.exists(wj))
@@ -198,6 +199,7 @@ class Story:
         o = spec.get('open')
         self.open = None if o is None else {**OPEN, 'text': self.lines[0], **o}
         if self.open: self.open['exit'] = round((voiced_end(self, *self.words[0][-1][1:]) + self.open['hold']) * FPS)
+        if self.open: self.caps = [c for c in self.caps if c[0] >= self.words[0][-1][2] - 1e-6]     # line 0 is the hook card: its captions never flash after the card leaves
         self.hl = {norm(w) for w in spec.get('hl', [])}
         sc = [{**d, 't0': self.t(d['at'])} for d in spec['scenes']]
         if self.stop:
@@ -243,7 +245,7 @@ class Story:
         """1 on a drawn scene; on a game scene, 1 only for HUD_GAME['hold'] s after a counter ticks, so the HUD never covers the shot"""
         d = self.scene_at(f)
         if d.get('hud') is False: return 0.0
-        if not d.get('game'): return 1.0
+        if not d.get('game') or d.get('hud') is True: return 1.0     # hud: true keeps it on a game scene whose plate clears every ball
         t = f / FPS; ticks = [a for _, st, _, _ in self.hud for a, _ in st if a <= t]
         return clamp01((HUD_GAME['hold'] + HUD_GAME['fade'] - (t - max(ticks))) / HUD_GAME['fade']) if ticks else 0.0
 
@@ -315,17 +317,19 @@ class Story:
     def overlay(self, f):
         """the text layer at f: RGBA (straight alpha), and the boxes it drew [(kind, x0, y0, x1, y1)]"""
         if self.cl and f >= self.cl['f']: return self.closing(f)
-        cy = self.scene_at(f).get('cap_y'); im = scrim(cy).copy(); t = f / FPS; boxes = []; cy = cy or CAP['cy']
+        cy = self.scene_at(f).get('cap_y'); t = f / FPS; bare = self.open and self.open['full'] and t < self.words[0][-1][2]      # no caption yet: no band across the table
+        im = Image.new('RGBA', (W, H), (0, 0, 0, 0)) if bare else scrim(cy).copy(); boxes = []; cy = cy or CAP['cy']
         qd = self.q_t is not None and t >= self.q_t
         if qd:
-            k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * k))))
+            k = clamp01((t - self.q_t) / 0.25); im = Image.alpha_composite(im, Image.new('RGBA', (W, H), (0, 0, 0, round(255 * self.dim * k))))
         ha = self.hud_alpha(f); top = im
         if ha < 1: im = Image.new('RGBA', (W, H), (0, 0, 0, 0))   # the HUD draws on its own layer, faded in below
         dr = ImageDraw.Draw(im)
         rows = [i for i, (_, st, _, _) in enumerate(self.hud) if st[0][0] <= t]   # the plate grows as rows go live
         if ha > 0 and rows:
-            w = max(font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud)
-            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, max(620, HUD['x'] + w + 28), HUD['y'] + rows[-1] * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
+            fn = font('display', HUD['num'])   # the plate fits its widest label or value, so it does not grow as the counts change
+            w = max([font('body', HUD['label']).getlength(l.upper()) for l, *_ in self.hud] + [fn.getlength(f'{v:,}' if isinstance(v, int) else str(v)) + 16 for _, st, _, _ in self.hud for _, v in st])
+            dr.rounded_rectangle((HUD['x'] - 16, HUD['y'] - 16, HUD['x'] + w + 28, HUD['y'] + rows[-1] * HUD['gap'] + 170), 24, fill=(0, 0, 0, round(255 * HUD['box'])))
         for i, (label, steps, col, frz) in enumerate(self.hud):
             live = [(a, v) for a, v in steps if a <= t and (frz is None or a <= frz)]
             if not live or ha == 0: continue
@@ -345,7 +349,7 @@ class Story:
             self.card(dr, q['question'], spring(t - self.stop[0], *S_POP), boxes, 'quiz', q['cy'])
         hk = self.open and hook_alpha(f, self.open['exit'])
         if hk and hk[0] > 0.004:
-            o = self.open; self.card(dr, o['text'], spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1])
+            o = self.open; self.card(dr, o['text'], 1.0 if o['full'] else spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1], cx=o['cx'])   # full: at rest from frame 0
         c = None if qd or (hk and hk[0] > 0) else self.caption_at(f)
         if c:
             t0, ws = c; dt = t - t0; sc = 0.9 + 0.1 * spring(dt, *S_POP); al = clamp01((f - round(t0 * FPS) + 1) / CAP_IN)
@@ -365,8 +369,8 @@ class Story:
         level, then the text S-pops in (no text on text)"""
         c = self.cl; self.plate(f); o, b = self._held[1]; k = (f - c['f']) / FPS; a = clamp01(k / 0.25)
         o = o.copy(); o[..., 3] *= 1 - a; boxes = list(b) if a < 1 else []
-        im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * Q['dim'] * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
-        self.card(ImageDraw.Draw(im), c['text'], spring(k, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])
+        im = Image.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, round(255 * self.dim * a))), Image.fromarray(o.astype(np.uint8), 'RGBA'))
+        if a >= 1: self.card(ImageDraw.Draw(im), c['text'], spring(k - 0.25, *S_POP), boxes, 'close', c['cy'], c['size'], c['maxw'])   # once the old text is gone
         return np.asarray(im, np.float32), boxes
 
     def chalk(self, out, f):
@@ -499,7 +503,7 @@ class Story:
             p = self.image(c['src']); s0 = max(W / p.shape[1], H / p.shape[0]); p = cv2.resize(p, (round(p.shape[1] * s0), round(p.shape[0] * s0)), interpolation=cv2.INTER_AREA)
             y0, x0 = (p.shape[0] - H) // 2, (p.shape[1] - W) // 2; p = p[y0:y0 + H, x0:x0 + W]
         else: p = self.plate(f)
-        self.close(); im = Image.fromarray(to8(p * 0.8)).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
+        self.close(); im = Image.fromarray(to8(p * float(c.get('dim', 0.8)))).convert('RGBA'); dr = ImageDraw.Draw(im); txt = c.get('text', '').upper(); size = 132
         rows = txt.split(' / ') if txt else []; fits = lambda rs, sz: font('display', sz).getlength(max(rs, key=len)) <= 700   # centred, clear of the IG action column (x 940)
         if len(rows) == 1 and ' ' in txt and not fits(rows, 96):   # one long line: two balanced rows, not one small line
             ws = txt.split(); k = min(range(1, len(ws)), key=lambda i: abs(len(' '.join(ws[:i])) - len(' '.join(ws[i:])))); rows = [' '.join(ws[:k]), ' '.join(ws[k:])]
@@ -559,7 +563,8 @@ def qa(st, od=None):
     short = [' '.join(w) for a, b, w in st.caps if b - a < 0.25]
     add(7, 'captions', not bad and not short, (f'too long: {bad} ' if bad else '') + (f'under 0.25 s: {short}' if short else f'{len(st.caps)} chunks'), warn=not bad)
     hit = set()
-    for f in sorted({0, st.N - 1} | {round(a * FPS) for a, _, _ in st.caps} | {round(st.q_t * FPS) + 20 if st.q_t else 0} | {round(a * FPS) + 3 for _, sp, _, _ in st.hud for a, _ in sp}):
+    end = st.cl['f'] - 1 if st.cl else st.N - 1                 # the last frame before a close card's hold
+    for f in sorted({0, end, st.N - 1} | {round(a * FPS) for a, _, _ in st.caps} | {round(st.q_t * FPS) + 20 if st.q_t else 0} | {round(a * FPS) + 3 for _, sp, _, _ in st.hud for a, _ in sp}):
         for kind, x0, y0, x1, y1 in st.overlay(min(f, st.N - 1))[1]:
             for zx0, zy0, zx1, zy1 in ZONES:
                 if x0 < zx1 and x1 > zx0 and y0 < zy1 and y1 > zy0: hit.add(f'{kind} f{f}')
@@ -597,8 +602,8 @@ def qa(st, od=None):
         ops = st.dl.get('options', []); long = [o for o in ops if len(o.split()) > 3]
         add(23, 'dilemma: two options <= 3 words', len(ops) == 2 and not long, f'{ops}')
         add(24, 'dilemma: send line', bool((st.dl.get('send') or '').strip()), st.dl.get('send') or '(none)')
-        b = st.overlay(st.N - 1)[1]; out = [x[0] for x in b if in_zones(x)]; ks = {x[0] for x in b}
-        add(25, 'dilemma: in safe zones', not out and {'dilemma', 'option 1', 'option 2'} <= ks, f'in a zone: {out}' if out else f'{len(b)} boxes clear at the last frame')
+        b = st.overlay(end)[1]; out = [x[0] for x in b if in_zones(x)]; ks = {x[0] for x in b}
+        add(25, 'dilemma: in safe zones', not out and {'dilemma', 'option 1', 'option 2'} <= ks, f'in a zone: {out}' if out else f'{len(b)} boxes clear at the end card')
     if od:
         mp4 = os.path.join(od, s['stem'] + '.mp4'); snd = os.path.join(od, s['stem'] + '.sound.json')
         if not os.path.exists(mp4): add(12, 'render', False, f'{mp4} missing'); return res

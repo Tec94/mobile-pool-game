@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type HostInstance, Pressable, StyleSheet, View } from 'react-native';
 import { PENCIL_AT } from '../../learn/lessons';
 import { cueStash, keep, levelUpCue, noticeSeen, profile, stash, unlockByPieces } from '../../progress';
-import { cueCard, CUES, type CueId, type CueInfo, FAMILIES, cueRack, levelText, specs, type Stat, STATS } from '../../progress/cues';
+import { CUE_IDS, cueCard, CUES, type CueId, type CueInfo, FAMILIES, levelText, specs, type Stat, STATS } from '../../progress/cues';
 import { CUE_LEVELS, MIGRATION } from '../../progress/economy';
 import { cueKey, cueLevel, cueStats, tricksOf } from '../../progress/levels';
 import { buy, FEATS, featCount, type FeatId, featName, type Profile, select } from '../../progress/profile';
@@ -29,7 +29,7 @@ const n = (v: number) => v.toLocaleString('en-US');
 // trick text for its fine print; upgrading never hides behind it.
 // shortcut: pass and play stays on House Cue stats, so the pick only counts once a mode with own cues lands.
 export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
-  const [p, setP] = useState(profile), [s, setS] = useState(cueStash), [up, setUp] = useState(() => cueRack(p.owned).indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
+  const [p, setP] = useState(profile), [s, setS] = useState(cueStash), [up, setUp] = useState(() => CUE_IDS.indexOf(p.cue)), [adv, setAdv] = useState(false), [unsaved, setUnsaved] = useState(false);
   const [said] = useState(() => stash().notice); // the move's notice (a stat came out lower), said on this visit only
   useEffect(() => { if (said) noticeSeen(); }, [said]);
   const { land, side, width, height, pad, fs } = useFrame(), panel = usePanel(true), left = land ? width - 2 * side - panel - 16 : width - 2 * side;
@@ -37,7 +37,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   // A change not saved is not made: the coins, the cue, the levels and the pieces stay as on disk, and the panel says so.
   const put = (next: Profile) => { if (next === p) return false; const ok = keep(next); setUnsaved(!ok); if (ok) setP(next); return ok; };
   const both = (ok: boolean) => { setUnsaved(!ok); setP(profile()); setS(cueStash()); if (ok) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); };
-  const rack = cueRack(p.owned), id = rack[up], owned = p.owned.includes(id), lv = owned ? cueLevel(s, id) : 1, c: CueInfo = cueCard(id, lv), use = p.cue === id;
+  const id = CUE_IDS[up], owned = p.owned.includes(id), lv = owned ? cueLevel(s, id) : 1, c: CueInfo = cueCard(id, lv), use = p.cue === id;
   // What gets a cue not yet owned besides its pieces: named in gold over the stats.
   const f = c.feat as FeatId | undefined, rest = owned ? [] : [
     f && `${featName(f)} ${featCount(p, f, s)}/${FEATS[f].count}`, c.level && `Reach level ${c.level}`, c.get && (id === 'surveyor' ? `${done.length}/${PENCIL_AT} lessons` : c.get),
@@ -45,7 +45,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   // The keys, in order of need: Use (owned, not in use) beside Level up; Unlock once it has the pieces; Buy; else the
   // unlock, off, with what is missing. An off key's sub line names it. A waiting stash (progress.ts boot) holds level-ups
   // and unlocks off until the cloud save meets it.
-  const k = cueKey(p, s, id), why = k.wait ? 'Syncing your cues' : k.short.pieces ? `${n(k.short.pieces)} more piece${k.short.pieces > 1 ? 's' : ''}` : `${n(k.short.coins)} more coin${k.short.coins > 1 ? 's' : ''}`;
+  const k = cueKey(p, s, id), why = k.wait ? 'Syncing your cues' : id === 'heirloom' && !owned ? 'Boss prize' /* no case or pot gives its pieces */ : k.short.pieces ? `${n(k.short.pieces)} more piece${k.short.pieces > 1 ? 's' : ''}` : `${n(k.short.coins)} more coin${k.short.coins > 1 ? 's' : ''}`;
   const wild = k.wild ? `, using ${k.wild} wild piece${k.wild > 1 ? 's' : ''}` : '', wilds = k.wild ? ` · ${k.wild} wild` : '';
   const off = (label: string): Action => ({ label, sub: why, name: `${label} ${c.name}: ${why}`, off: true, onPress: () => {} }); // a forced tap takes nothing
   const level: Action = k.up ? { label: 'Level up', sub: `${n(k.coins)}${wilds}`, coin: true, name: `Level up ${c.name} for ${k.need} pieces and ${k.coins} coins${wild}`, quiet: true, onPress: () => both(levelUpCue(id)) } : off('Level up');
@@ -75,7 +75,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
   useLayoutEffect(() => { const more = cut < gives.length && hi(text) > hi(mid) + 1; if (more || fit.sig !== sig) setFit({ sig, cut: cut + (more ? 1 : 0) }); });
   const gone = (g: string) => { const i = gives.indexOf(g); return i >= 0 && i < cut; }, on = (g: string) => gives.includes(g) && !gone(g), tight = gone('tight');
   return (
-    <Shell settings={() => go('settings')}>{/* a tab (TabNav.tsx): the strip every tab has */}
+    <Shell settings={() => go('settings')} shop={() => go('shop')}>{/* a tab (TabNav.tsx): the strip every tab has */}
       <Split wide tall={gone('tall')} at={Math.floor(up / cols) * rowH} panel={
         <Panel key={id} head={<View style={{ flex: 1, gap: 2 }}>
           <View style={styles.line}>
@@ -125,7 +125,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
           </View>
         </Panel>}>
         <View style={styles.grid}>
-          {rack.map((id, i) => {
+          {CUE_IDS.map((id, i) => {
             const own = p.owned.includes(id), q = cueKey(p, s, id), a = slotArt(cw);
             return (
               <View key={id} style={[styles.slot, i === up && styles.chosen]}>

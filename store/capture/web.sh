@@ -2,6 +2,7 @@
 # Build the web copy for the store captures: scripts/qa-web.sh, plus changes to the COPY only (never the repo):
 # - src/game/GameScreen.tsx exposes the match (table, aim, tip, paint) on globalThis.__g so a script can lay out balls and aim.
 # - The header loses the web build's '‹ Site'.
+# - The header is one row in portrait too, as on an iPhone (the web build wraps the level under the wallet).
 # - react-native-safe-area-context reads the safe area from ?ins=top,right,bottom,left (an iPhone's 62/34 pt).
 # Usage: store/capture/web.sh <scratch-dir>; serve <scratch-dir>/app/dist on port ${PORT:-8765}.
 set -euo pipefail
@@ -19,7 +20,9 @@ s = s[:a.end()] + "  (globalThis as any).__g = { table, shot, tip, view, lay, re
 open(f, 'w').write(s)
 f = 'src/ui/shell.tsx'; s = open(f).read(); a = "{Platform.OS === 'web' && <Chip onPress={() => location.assign('/')}"
 assert a in s, f + " changed: find the web build's way back to the site"
-open(f, 'w').write(s.replace(a, a.replace("Platform.OS === 'web'", 'false')))
+b = "const one = land || Platform.OS !== 'web'"
+assert b in s, f + ' changed: find the header row rule (one row on native)'
+open(f, 'w').write(s.replace(a, a.replace("Platform.OS === 'web'", 'false')).replace(b, 'const one = true'))
 m = open('metro.config.js').read()
 m = m.replace("c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file-system'",
   "c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'react-native-safe-area-context' && !ctx.originModulePath.endsWith('sa-shim.js') ? { type: 'sourceFile', filePath: __dirname + '/sa-shim.js' } : p === 'web' && name === 'expo-file-system'")

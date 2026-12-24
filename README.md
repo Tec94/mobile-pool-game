@@ -14,8 +14,8 @@ From Home:
 - **Learn**: 13 lessons, each watched, guided, then played solo (`src/learn`).
 - **Scenarios**: 9 packs of 12 set-piece tables, 3 stars each, opened by player level (`src/scenarios`).
 - **Daily Table**: one scenario a day, the same for every player, with a streak (`src/daily`).
-- **Cues**: 25 cues (the Heirloom waits for the Penthouse boss), each with its own trick, bought with coins or won by
-  feats, levels and lessons; XP, coins and cue levels are in `src/progress`.
+- **Cues**: 26 cues, all but two with their own trick, bought with coins or won by feats, levels, lessons and
+  Career bosses; XP, coins and cue levels are in `src/progress`.
 
 The **App Clip** (`targets/RunoutClip`, `src/clip.ts`) runs the same bundle as one 8-ball quick match. `npm run demo`
 builds the whole game for the web into `site/public/play`, with the free slice locked until the web unlock; `site/` is the
@@ -76,6 +76,8 @@ Do not use usbipd to pass the phone into WSL: xtool hangs at `[Connecting] 100%`
 
 1. Build: GitHub > Actions > **iOS build** > Run workflow > Release (about 15 to 25 min). Or from a terminal:
    `gh workflow run ios.yml -f configuration=Release`
+   Its `launch` job opens a Release build on an iPhone and an iPad simulator, plays taps and fails on a crash. A pull
+   request that changes `app.json`, the package files or the App Clip runs that job alone.
 2. Plug the iPhone in by USB, unlock it, and tap **Trust** if asked.
 3. WSL terminal 1, in the repo, leave it running (connects xtool to the phone through Apple Devices):
    ```

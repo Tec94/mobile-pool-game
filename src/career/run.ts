@@ -23,18 +23,19 @@ export type Mark =
 // place in the rack), 'six' = Six for Six (a count; a pocket closes with its ball), 'gold' = Golden Ball (its gold ball
 // mark), 'runup' = Run It Up (shots = its shot budget; bonus()), 'fuse' = Fuse Balls (its ball marks' fuses, in shots),
 // 'high' = High Run (each shot called: Shot call; the score is the longest run of called pots, its lives the misses),
-// 'gate' = Gates, 'drill' = a drill, 'oneshot' = One Shot (each set shot retried free until made) (SPEC "Stage types
+// 'gate' = Gates, 'drill' = a drill (and Jailbreak, a solo of set shots), 'oneshot' = One Shot (each set shot retried free until made) (SPEC "Stage types
 // and their engines"): a set shot's make is its verdict (sets.ts setVerdict, a gate's through its gate and off a rail
 // first, One Shot's its count potted); marks = the stage's own (closed pockets); targets = the scores of the three
 // stars (career.stars.meaning.arcade, .solo for a count, .drill for a drill); lives = none for a stage without them;
-// cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus). The rule says
-// which table: a rack, or set shots.
-export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; marks: Mark[]; targets: [number, number, number] }
+// cue = the cue on loan the try plays (SPEC E1, open call 16: level 1, no play pieces, no pay bonus); cues = a cue on
+// loan for each set shot in its place (Wall of Cues: loanAt). The rule says which table: a rack, or set shots.
+export type RunPlay = { kind: 'run'; lives?: number; cue?: CueId; cues?: CueId[]; marks: Mark[]; targets: [number, number, number] }
   & ({ rule: 'lit' | 'count' | 'ghost' | 'felt' | 'bank' | 'hazard' | 'high' | 'six' | 'gold' | 'runup' | 'fuse'; table: { rack: number; racked?: true; racks?: number; safety?: true; shots?: number } } | { rule: 'gate' | 'drill' | 'oneshot'; table: { layouts: string[] } });
 // rng = the generator's state: the light moves by it, so the same seed and shots give the same run. The Ghost: rack = the
 // racks over, brk = the next shot breaks a new rack. Hot Felt: double = the next shot that pots scores double. Run It Up:
-// low = the lowest-numbered ball on the table (none: the 1, as a try starts).
-export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean; low?: number }
+// low = the lowest-numbered ball on the table (none: the 1, as a try starts). back = a drill's set shot up was missed on
+// the Hindsight and taken back (step): it is played again with the guide off, the Hindsight's price.
+export interface Run { score: number; lives: number; shots: number; streak: number; marks: Mark[]; done: null | 'pass' | 'fail'; rng: number; rack?: number; brk?: boolean; double?: boolean; low?: number; back?: true }
 // made = a set shot's verdict (sets.ts setVerdict, by the host: run.ts plays no engine); touch = every ball the cue ball
 // hit, in order (the frame loop's, useGameLoop.ts: the record keeps only the first).
 // call = the pocket called before it (High Run: the table's call, rules.ts setCall; -1 none).
@@ -77,7 +78,10 @@ export function step(play: RunPlay, run: Run, rec: Shot, balls: { on: boolean; x
   const streak = pots.length ? run.streak + pots.length : 0; // the pots in a row: a shot with no pot (a foul too) ends it
   const judge = (score: number): Run['done'] => (score >= play.targets[0] ? 'pass' : 'fail'); // a run over: a pass at the first target
   if (play.rule === 'gate' || play.rule === 'drill' || play.rule === 'oneshot') { // the makes over the set shots, one try of each, or One Shot's free retries till each is made
-    const score = run.score + (rec.made ? 1 : 0), shots = run.shots + 1, r = { ...run, score, shots };
+    // The Hindsight's Take back in a drill (Second Look, Wall of Cues): a miss on it is taken back, once a set shot: no
+    // shot is counted and the same set shot is laid again. Taken at once: letting a miss stand never scores more.
+    if (play.rule === 'drill' && !rec.made && !run.back && loanAt(play, run.shots) === 'hindsight') return { ...run, back: true };
+    const { back: _, ...was } = run, score = run.score + (rec.made ? 1 : 0), shots = run.shots + 1, r = { ...was, score, shots };
     return { ...r, done: layoutAt(play, r) < play.table.layouts.length ? null : judge(score) };
   }
   if (play.rule === 'ghost') { // the break's pots count, a scratch or not, and it is never a miss; after it a miss (a foul too) ends the rack
@@ -161,10 +165,16 @@ export const onRing = (marks: Mark[], cue: { on: boolean; x: number; y: number }
 export const end = (play: RunPlay, run: Run): Run => { const r = play.rule === 'bank' ? bank(run) : run; return !r.done && !fewer(play) && r.score >= play.targets[0] ? { ...r, done: 'pass' } : run; };
 // A count (Three-Ball, Six for Six): the score is the shots, fewer better.
 export const fewer = (play: RunPlay) => play.rule === 'count' || play.rule === 'six';
+// The next shot breaks a tight rack, so it is struck at the cue's break speed: The Ghost's each rack, Three-Ball's first.
+export const breaks = (play: RunPlay, run: Run) => 'racked' in play.table && !!play.table.racked && (run.brk ?? !run.shots);
 // Bank the Run's Bank key (between shots: the host's): the run moves into the score, where no miss can take it. A run of
 // k pots is worth 1 + 2 + ... + k (worth), so the longer the run the more each pot adds, and the more a miss loses.
 export const bank = (run: Run): Run => (run.done || !run.streak ? run : { ...run, score: run.score + worth(run.streak), streak: 0 });
 export const worth = (k: number) => k * (k + 1) / 2;
+// The cue on loan that set shot k plays: its own (Wall of Cues), else the stage's; none for a stage with no loan.
+export const loanAt = (play: RunPlay, k: number) => play.cues?.[k] ?? play.cue;
+// The shots struck in a try, for its save: one taken back (back) too, so a try left on its retry is a try left (progress.ts runLeft).
+export const struck = (run: Run) => run.shots + (run.back ? 1 : 0);
 // The set shot up (its index in layouts): the next after each shot, or for One Shot the next once one is made, so a miss
 // is retried on the same layout.
 export const layoutAt = (play: RunPlay, run: Run) => (play.rule === 'oneshot' ? run.score : run.shots);

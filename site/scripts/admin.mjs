@@ -6,11 +6,14 @@
 //   npm run unban -- <pid>        the ban lifted
 //   npm run costs                 the cost guard's daily projections of the month's bill
 //   npm run feedback              the last 200 in-game feedback notes, newest first
+//   npm run predeploy             fails when the live DB misses a table or column of schema.sql (npm run deploy runs it first)
 // A pid is the public player id (12 characters, Crockford base32, as the app shows it): checked before it goes in any
 // SQL, and only [0-9A-Z] can pass, so it is safe in the statement. wrangler is run without a shell: its own script, by node,
 // as Windows can't start the wrangler.cmd shim without one.
 // "Device" in a ban is the install's account (the secret id): no other device identifier is collected (PRIVACY.md).
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { START } from '../../src/online/rating.ts';
 import { shown } from '../../src/online/names.ts';
@@ -20,7 +23,15 @@ const pidOf = v => { const p = typeof v === 'string' ? v.trim().toUpperCase() : 
 // The id and the logins of the player with public id p, as rows (kind, key) of bans.
 const keys = p => `SELECT 'id', id FROM players WHERE pid = '${p}' UNION ALL SELECT provider, subject FROM logins WHERE id = (SELECT id FROM players WHERE pid = '${p}')`;
 
-// The SQL of a command for player arg (flags and costs take none); now = ms since 1970, the ban's time. wipe, ban and
+// Names every column of every table in schema.sql and reads no row: a missing one is an error, so the deploy stops there.
+function every() {
+  const db = new DatabaseSync(':memory:');
+  db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+  return db.prepare("SELECT m.name AS t, group_concat(c.name, ', ') AS cols FROM sqlite_master m, pragma_table_info(m.name) c WHERE m.type = 'table' GROUP BY m.name").all()
+    .map(({ t, cols }) => `SELECT ${cols} FROM ${t} LIMIT 0`).join('; ');
+}
+
+// The SQL of a command for player arg (flags, costs and tables take none); now = ms since 1970, the ban's time. wipe, ban and
 // unban first count the players with that id (done reads it).
 export function sql(cmd, arg, now = Date.now()) {
   if (['wipe', 'ban', 'unban'].includes(cmd)) return `SELECT COUNT(*) AS n FROM players WHERE pid = '${pidOf(arg)}'; ${change(cmd, pidOf(arg), now)}`;
@@ -29,6 +40,7 @@ export function sql(cmd, arg, now = Date.now()) {
     WHERE a.flagged IS NOT NULL ORDER BY a.flagged DESC`;
   if (cmd === 'costs') return 'SELECT day, round(usd, 2) AS usd, alerted FROM costs ORDER BY day DESC LIMIT 62';
   if (cmd === 'feedback') return 'SELECT substr(ts, 1, 16) AS ts, mood, note, at, mode, v, os, level, country FROM feedback ORDER BY ts DESC LIMIT 200';
+  if (cmd === 'tables') return every();
   throw Error(`unknown command: ${cmd}`);
 }
 
@@ -51,7 +63,9 @@ export const report = rows => rows.map(r => ({ pid: r.pid, name: shown(r), flagg
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [cmd, arg] = process.argv.slice(2);
-  const out = execFileSync(process.execPath, [fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'd1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+  let out;
+  try { out = execFileSync(process.execPath, [fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url)), 'd1', 'execute', 'runout-waitlist', '--remote', '--json', '--command', sql(cmd, arg)], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] }); }
+  catch (e) { console.error(e.stdout || e.message); process.exit(1); } // with --json wrangler says what is wrong on stdout
   const res = JSON.parse(out), rows = res.at(-1)?.results ?? [];
-  if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else if (cmd === 'feedback') console.table(rows.map(r => ({ ...r, mood: ['not great', 'ok', 'love it'][r.mood] ?? '' }))); else console.log(done(cmd, arg, res));
+  if (cmd === 'flags') console.table(report(rows)); else if (cmd === 'costs') console.table(rows); else if (cmd === 'tables') console.log(`live DB: all ${res.length} tables are there`); else if (cmd === 'feedback') console.table(rows.map(r => ({ ...r, mood: ['not great', 'ok', 'love it'][r.mood] ?? '' }))); else console.log(done(cmd, arg, res));
 }

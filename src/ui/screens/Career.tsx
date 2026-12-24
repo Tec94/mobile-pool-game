@@ -8,9 +8,9 @@ import { locked } from '../../account/unlock';
 import { fromOf } from '../../career/from';
 import { calm, meter } from '../../career/mood';
 import { foesOf } from '../../career/racks';
-import { canSitOut, chapterOpen, chapterStars, gateStars, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
+import { canSitOut, chapterOpen, chapterStars, gateStars, heroOf, idOf, loanOf, next, payable, picked, place, resumeFirst, sheetOf, stageOpen } from '../../career/progress';
 import type { Sheet } from '../../career/sheet';
-import { END, stage, STAGES } from '../../career/stages';
+import { stage, STAGES } from '../../career/stages';
 import { TELLS, tellLine } from '../../career/tells';
 import { careerOut, stash } from '../../progress';
 import { CAREER } from '../../progress/economy';
@@ -34,11 +34,12 @@ const spotWords = ({ sides: [a, b], breaks }: Sheet, foe: string) =>
 
 export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void }) {
   const { land, side, pad, width, height, fs } = useFrame(), bag = stash(), k = bag.career;
-  // Opens on the match in play, else on the next stage to play.
-  const [at, setAt] = useState(() => { const lv = k.live && place(k.live.id), nx = next(k); return lv && lv.c < END ? lv : nx && nx.c < END ? nx : { c: 0, n: 0 }; }), [spot, setSpot] = useState(0);
+  // Opens on the match in play, else on the next stage to play; the Career finished (every stage passed, a replay in play or not), on its last boss.
+  const done = heroOf({ ...k, live: undefined }, full, stage).kind === 'done', last = CAREER.chapters.length - 1;
+  const [at, setAt] = useState(() => (k.live && place(k.live.id)) || next(k) || (done ? { c: last, n: CAREER.chapters[last].stages.length - 1 } : { c: 0, n: 0 })), [spot, setSpot] = useState(0);
   const { c, n } = at, ch = CAREER.chapters[c], id = idOf(c, n), st = ch.stages[n], def = stage(id), bits = k.stars[id] ?? 0;
-  const before = gateStars(k, c), soon = c >= END; // soon = a chapter past the Career's end: no gate, no stars, no unlock
-  const paid = !soon && locked({ chapter: c }, full), open = !soon && chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
+  const before = gateStars(k, c);
+  const paid = locked({ chapter: c }, full), open = chapterOpen(k, c) && !paid, can = open && stageOpen(k, c, n);
   // A chapter opens on its furthest open stage.
   const pick = (to: number) => { if (to !== c) feel(Haptics.selectionAsync); setAt({ c: to, n: Math.max(0, CAREER.chapters[to].stages.findLastIndex((_, i) => stageOpen(k, to, i))) }); };
   // Sizes from the panel's room: the height less the safe area (room: a notch phone in landscape keeps its bottom inset).
@@ -53,10 +54,10 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const chapters = (
     <View style={land ? { width: listW, gap: 6 } : { flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Chapter">
       {CAREER.chapters.map((x, i) => {
-        const on = i === c, ok = i < END && chapterOpen(k, i) && !locked({ chapter: i }, full), got = chapterStars(k, i);
+        const on = i === c, ok = chapterOpen(k, i) && !locked({ chapter: i }, full), got = chapterStars(k, i);
         return (
           <Slab key={x.id} paint={on ? DONE : DARK} lip={4} radius={4} onPress={() => pick(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
-            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : i < END ? 'locked' : 'coming soon'}`} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, land && listW < 110 && styles.chapterNarrow, on && styles.chosen]}>
+            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : 'locked'}`} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, land && listW < 110 && styles.chapterNarrow, on && styles.chosen]}>
             <Txt style={[styles.num, !ok && !on && { opacity: 0.6 }]}>{i + 1}</Txt>
             <View style={land ? { flex: 1 } : { alignItems: 'center' }}>
               {land && <Txt numberOfLines={2} style={[styles.chapterName, listW < 124 && styles.chapterNameSmall, listW < 110 && styles.chapterNameNarrow, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}
@@ -94,20 +95,20 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   );
   const map = (
     <Slab paint={DARK} style={land ? { flex: 1 } : undefined} face={[styles.pane, { gap: tight ? 8 : 14 }]}>
-      <View style={styles.head}>
+      <View style={[styles.head, short && styles.headOver]}>{/* short: the reward under the title, or the Penthouse's chips stack three high onto the map */}
         <View style={{ flexShrink: 0 }}>{/* the title first: a long reward (a cue filled part way adds a coins chip) wraps, never cuts it (667x375) */}
-          <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{ch.name}</Txt>
-          {soon ? <Txt style={styles.small}>Coming soon</Txt> : <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>}
+          <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={[parts.title, tight && !land && styles.titleTight]}>{ch.name}</Txt>
+          <View style={styles.count}><Star size={10} /><Txt style={styles.small}>{`${chapterStars(k, c)} / ${3 * ch.stages.length}`}</Txt></View>
         </View>
-        {!soon && <View style={{ alignItems: 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>{/* a chapter not in the game promises no reward */}
+        <View style={{ alignItems: short ? 'flex-start' : 'flex-end', gap: 3, flexShrink: 1, minWidth: 0 }}>
           <Txt style={parts.label}>Chapter reward</Txt>
-          <Drops drops={ch.reward} end />
-        </View>}
+          <Drops drops={ch.reward} end={!short} />
+        </View>
       </View>
       <View style={[{ gap: tight ? 10 : 18 }, land && { flex: 1, justifyContent: 'center' }]}>
         {row(0)}{row(5)}
         {/* a chapter not open yet: its gate over the map, the stars that count so far of the stars it opens at */}
-        {!open && !soon && <View pointerEvents="none" style={styles.gateAt}>
+        {!open && <View pointerEvents="none" style={styles.gateAt}>
           <Slab paint={DONE} lip={4} radius={4} face={styles.gate} accessible accessibilityRole="text" accessibilityLabel={`Locked: ${before} of ${ch.gate} stars${paid ? ', and the full game' : ''}`}>
             <Star size={13} /><Txt style={styles.gateText}>{`${before} / ${ch.gate}`}</Txt><Glyph id="lock" size={14} color={C.chalk} />
           </Slab>
@@ -122,7 +123,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // A Getting Weight stage: the spot picker is its star picker, full spot first. A match in play holds its own spot.
   const spots = mp?.spots, chosen = live ? k.live!.spot ?? 0 : spot, races = def && mp ? sheetOf(def, chosen).sides.map(x => x.race) : [def?.race, def?.race]; // the sheet's, as the Play hero's: Winner Stays and Vesper race further than they pay
   // Another stage's match in play goes on first (career/progress.ts resumeFirst); a run left after a shot does not hold the key.
-  const was = k.live && k.live.id !== id ? stage(k.live.id) : undefined, first = resumeFirst(k.live, was && was.c < END ? was : undefined); // a match past the end (dev list) holds no key
+  const first = resumeFirst(k.live, k.live && k.live.id !== id ? stage(k.live.id) : undefined);
   const from = fromOf(mp?.sheet); // a match's set start (Closing Time): a picture of its table beside the line
   const say = foe && (foes!.length > 1 ? thenLine(foes!) : foe.say); // the card's last line; Winner Stays: who comes after the first
   const goal = low ? 14 : tight ? 16 : 18, loan = def && loanOf(def), slotW = (land ? panelW : width - 2 * side) - 24; // goal = a star line's height; a cue on loan's slot, across the panel
@@ -132,9 +133,8 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   // shortcut: a save that fails does nothing and says nothing, as Play's; show a line if players report a dead key.
   const sit = !paid && can && !!def && payable(bag) && !first && !live && canSitOut(k, id);
   // The one key. A waiting stash (progress.ts boot) holds Play off until the cloud save meets it: no try could be paid before.
-  const cta = soon ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
-    : paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
-    : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true }
+  const cta = paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
+    : !open ? { label: `${need} more ${need === 1 ? 'star' : 'stars'}`, sub: `Opens at ${ch.gate}`, onPress: () => {}, off: true, small: low || slotW < 230 } // under 230 (667x375) a size down: a two-digit count is cut
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !can ? { label: 'Locked', sub: `Clear stage ${ch.stages.findIndex((_, i) => !stageOpen(k, c, i + 1)) + 1} first`, onPress: () => {}, off: true }
     : !payable(bag) ? { label, name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
@@ -144,10 +144,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
   const sitOut = () => { if (careerOut(id)) setAt(next(stash().career) ?? at); };
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { flex: 1 }} face={[styles.pane, { gap: tight && land ? 2 : tight || land ? 6 : 8 }, low && { padding: 8 }]}>{/* landscape: the smaller gaps, so a two-line stage line and the scouting card's two lines leave the key whole at 852x393; tighter on a short phone, so Dez's card does at 667x375 (#414) */}
-      {soon ? <>
-        <Txt accessibilityRole="header" style={parts.title}>Coming soon</Txt>
-        <Txt style={TYPE.body}>{`The ${ch.name} is not in the game yet. More chapters are coming soon.`}</Txt>
-      </> : !open ? <>
+      {!open ? <>
         <Txt accessibilityRole="header" style={parts.title}>Locked</Txt>
         <Txt style={TYPE.body}>{paid ? `The ${ch.name} is in the full game. It opens at ${ch.gate} stars.` : `The ${ch.name} opens at ${ch.gate} stars. You have ${before}: replay a stage for the stars you missed.`}</Txt>
       </> : <>
@@ -163,7 +160,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           {/* a run: the rule line beside a small table with its marks, its lives and balls as chips, then the three goals; a drill: the line and its cue on loan (shot 27) */}
           {loan ? <>
             <Txt numberOfLines={2} style={TYPE.body}>{def.line}</Txt>
-            <LoanSlot id={loan} w={slotW} row={land} />
+            <LoanSlot id={loan} ids={rp.cues} w={slotW} />
           </> : <>
             <View style={parts.who}>
               <Txt numberOfLines={short ? 3 : 4} style={[TYPE.body, { flex: 1 }]}>{def.line}</Txt>
@@ -184,13 +181,13 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
           {/* the scouting card: the name, the rating, the style's or mood's tag and a mood's meter, then the tell and what to do about it (Getting Weight: the name and rating only, as the picker takes the room) */}
           <View style={parts.card}>
             <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={gauge || undefined} short={short} />
-            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
-            {!spots && !((loan || from) && land) && <>
+            {/* shortcut: Getting Weight leaves out the say line too, as it puts the key 18 pt over the panel at 852x393, and a cue on loan (in portrait on a short phone too) or a set start (Closing Time) in landscape both lines for its slot; show them when the panel gets room */}
+            {!spots && !(land ? loan || from : loan && tight) && <>
               {!short && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{tellLine(foe.tell, foe.mood)}</Txt>}
               <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell} accessibilityLabel={short ? `${tellLine(foe.tell, foe.mood)} ${say}` : undefined}>{say}</Txt>{/* Short: the tell's line goes (the tag names the style), screen readers still say it */}
             </>}
           </View>
-          {loan && <LoanSlot id={loan} w={slotW} row={land} />}
+          {loan && <LoanSlot id={loan} w={slotW} row={land || tight} />}
           {spots ? <View style={{ gap: 4 }}>
             {!short && <Txt style={parts.label}>Pick your spot</Txt>}
             <View style={styles.spots} accessibilityRole="radiogroup" accessibilityLabel="Spot">
@@ -218,14 +215,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
       {!tight && <View style={{ flex: 1 }} />}
       <View style={[styles.keys, tight && { marginTop: 'auto' }]}>{/* one row, so the panel is no taller at 852x393 */}
         {sit && <SitKey onPress={sitOut} small={low} />}
-        <View style={{ flex: 1.25 }}><Cta {...cta} small={low} /></View>
+        <View style={{ flex: 1.25 }}><Cta small={low} {...cta} /></View>
       </View>
     </Slab>
   );
   // Dev builds only: every defined stage, played at once, whatever is open.
   const dev = __DEV__ ? <View style={styles.dev}>{STAGES.map(s => <Chip key={s.id} name={`Dev: play ${s.name}`} onPress={() => playStage(s.id)}>{s.id}</Chip>)}</View> : undefined;
   return (
-    <Shell title="Career" back={() => go('home')} extra={dev}>
+    <Shell title={!done ? 'Career' : land ? 'Career · finished' : 'Career · done'} back={() => go('home')} extra={dev}>
       <View style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap, paddingHorizontal: side, paddingTop: tight ? 8 : 12, paddingBottom: Math.max(pad.bottom, tight ? 10 : 16) }}>
         {chapters}{map}{panel}
       </View>
@@ -250,6 +247,8 @@ const styles = StyleSheet.create({
   small: { fontFamily: FONT.bold, fontSize: 10.5, lineHeight: 13, color: C.chalk, ...TYPE.num },
   pane: { flex: 1, padding: 12 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  headOver: { flexDirection: 'column', alignItems: 'stretch', gap: 3 },
+  titleTight: { fontSize: 20 }, // 375x667: the Penthouse's three reward chips stay on one row beside it, or the panel's key hangs over its foot
   nodes: { flexDirection: 'row', alignItems: 'flex-start' },
   link: { flex: 1, height: 3, backgroundColor: C.chalk },
   ring: { padding: 2, borderWidth: 2 },

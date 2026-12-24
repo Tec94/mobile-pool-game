@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # QA only: build the app for the web in a scratch copy (never in the repo) and print the dist path. Serve it with
-# `python3 -m http.server -d <dist>` and drive it with scripts/qa-daily.mjs. Usage: scripts/qa-web.sh <scratch-dir>
+# `python3 -m http.server -d <dist>` and drive it with Playwright. Usage: scripts/qa-web.sh <scratch-dir>
 # The copy swaps expo-file-system (a no-op on web) for localStorage keys 'qa-fs:<name>', so saves can be seeded and read.
 # EXPO_PUBLIC_QA=1 lets ?unlock=locked|full fake the store (src/account/device.ts), so the locks and the paywall can be shot.
 set -euo pipefail

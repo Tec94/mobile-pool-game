@@ -30,7 +30,7 @@ const ROSTER = {
   surveyor: { name: 'Surveyor', family: 'craft', power: 3, spin: 4, aim: 5, lock: ['aim'], trick: 'Sketch', does: 'The guide shows where the cue ball goes after the hit.', get: 'Pass 10 lessons' },
   banker: { name: 'Banker', family: 'craft', power: 6, spin: 4, aim: 3, lock: ['aim'], trick: 'Bank sight', does: 'On a bank, the object ball\'s line runs to the cushion and 60 cm off it.', cost: 'On any other shot, the line is 21 cm: 3 Aim, locked.', note: 'The 60 cm starts at the cushion. The line still stops at the first ball it meets and at a second cushion. A cushion touched within 15 cm of a pocket doesn\'t light the long line.', feat: 'bank' },
   plumb: { name: 'Plumb', family: 'craft', power: 7, spin: 5, aim: 6, lock: ['spin'], trick: 'Dead stop', does: 'On a straight shot the cue ball stops dead where it hits, whatever spin is on it.', cost: 'It always does. No follow and no draw on a straight shot. 5 Spin, locked.', note: 'Straight means within 3 degrees of dead straight on the first ball hit. The ghost ball on the guide fills in when it will stop. Not on the break.', price: 6000 },
-  heirloom: { name: 'Heirloom', family: 'craft', power: 9, spin: 9, aim: 9, lock: ['power', 'spin', 'aim'], tune: false, does: 'No trick. 9 in everything.', cost: 'Its levels raise its pay, not its stats.', note: 'Coming with the Penthouse.', get: 'Beat the Penthouse boss' },
+  heirloom: { name: 'Heirloom', family: 'craft', power: 9, spin: 9, aim: 9, lock: ['power', 'spin', 'aim'], tune: false, does: 'No trick. 9 in everything.', cost: 'Its levels raise its pay, not its stats.', get: 'Beat the Penthouse boss' },
   ratchet: { name: 'Ratchet', family: 'machine', power: 5, spin: 3, aim: 6, trick: 'Click stops', does: 'Power clicks in 10 exact steps. Each of the first five rolls the cue ball about twice as far as the one before. Notches on the power rail mark your last 3 pulls.', cost: 'No power in between the steps, on any shot. That includes the break and jumps.', note: 'The steps are at 8, 12, 17, 24, 33, 45, 58, 72, 86 and 100% of the pull. On bare cloth a Power 5 cue rolls about 0.4, 0.8, 1.6, 3.2 and 6 m at the first five.', level: 8 },
   ram: { name: 'Ram', family: 'machine', power: 10, spin: 5, aim: 5, trick: 'Overdrive', cost: 'Your next shot has the guide off.', note: 'It draws the cue ball back from further away than any other cue can. Not on the break. A jump tops out at 100%. A break does not use up the no-guide shot: it waits for your next shot that is not a break. Past 100% the guide hides while you pull.', price: 6000 },
   gyro: { name: 'Gyro', family: 'machine', power: 5, spin: 8, aim: 3, lock: ['aim'], trick: 'Flywheel', cost: 'The wheel costs you sight: 3 Aim, locked.', note: 'Only with the tip at or below centre. A cushion ends it. Follow and side spin are unchanged.', level: 28 },
@@ -52,10 +52,6 @@ const ROSTER = {
 } satisfies Record<string, Omit<CueInfo, 'rarity' | 'does' | 'cost'> & Partial<Pick<CueInfo, 'does' | 'cost'>>>;
 export type CueId = keyof typeof ROSTER;
 export const CUE_IDS = Object.keys(ROSTER) as CueId[];
-// The cues the rack and its count show: not a cue whose way to get it has not shipped (the Heirloom waits for the
-// Penthouse boss), unless the save owns it (profile.ts OLD gives the Heirloom for the old Golden Cue).
-const SOON: readonly CueId[] = ['heirloom'];
-export const cueRack = (owned: readonly CueId[]) => CUE_IDS.filter(id => !SOON.includes(id) || owned.includes(id));
 
 // Each joke cue has two copies, and both ship: "meme" (the joke as written) and "plain" (the same cue with the
 // joke's words taken out). Which one shows is this setting, per cue: a word that turns sour in the news is changed
@@ -142,5 +138,3 @@ export function specs(id: CueId, stats: Pick<CueInfo, 'power' | 'spin' | 'aim'> 
   const s = stick(id, false, stats);
   return { shot: s.maxSpeed, brk: s.breakSpeed, tipMm: s.tipLimit * P.R * 1000, guideCm: Math.round(guideLen(stats.aim) * guideScale(id, lv) * 100) };
 }
-export const specLine = ({ shot, brk, tipMm, guideCm }: ReturnType<typeof specs>) =>
-  `Power: ${shot.toFixed(2)} m/s top shot, ${brk.toFixed(1)} m/s break\nSpin: tip up to ${tipMm.toFixed(1)} mm off centre\nAim: guide ${guideCm} cm past contact`;

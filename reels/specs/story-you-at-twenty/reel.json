@@ -1,0 +1,487 @@
+{
+ "kit": 1,
+ "stem": "story-you-at-twenty",
+ "template": "story",
+ "lines": [
+  "What if you played yourself at twenty?",
+  "Same table.",
+  "He walks in with the cue you sold years ago.",
+  "He breaks hard and shoots fast. He never looks twice.",
+  "The whole bar is on his side.",
+  "You play safe. You hide the cue ball and make him wait.",
+  "\"Boring,\" he says. You used to say that.",
+  "Then he's on the eight.",
+  "It's up by the far rail. The smart shot is a safety.",
+  "He's looking at the bank. The whole table, off one rail.",
+  "\"Don't,\" you say.",
+  "He grins. He shoots.",
+  "It drops.",
+  "You lose to yourself.",
+  "You haven't tried that bank in fifteen years.",
+  "Next rack, you're on the eight. Same rail.",
+  "You shoot the bank.",
+  "It drops. He taps his cue on the floor.",
+  "He's twenty. He doesn't know what a miss costs.",
+  "Tonight, neither do you.",
+  "Who wins: you now, or you at twenty?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/H4-bank-young.mp4",
+   "in": 0.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "Cold open, new footage: the 8 half a diamond under the top rail, a stripe by each top corner, the bottom-right corner called (red ring). The aim line runs from the cue ball through the 8 into the top rail and slides along it from frame 0."
+  },
+  {
+   "id": "s02",
+   "at": "l2",
+   "src": "stills/s02.png",
+   "move": "pull"
+  },
+  {
+   "id": "s03",
+   "at": "l3",
+   "src": "../story-game/G1B-00-break.mp4",
+   "in": 1.2,
+   "rate": 1.6,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "A hard break (1.6x)."
+  },
+  {
+   "id": "s03b",
+   "at": "l3.w3",
+   "src": "../story-game/G1B-01-shot01.mp4",
+   "in": 1.5,
+   "rate": 2.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "Quick pot 1 of 3 at 2x."
+  },
+  {
+   "id": "s03c",
+   "at": "l3.w3+0.92",
+   "src": "../story-game/G1B-02-shot02.mp4",
+   "in": 2.6,
+   "rate": 2.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "Quick pot 2 of 3 at 2x."
+  },
+  {
+   "id": "s03d",
+   "at": "l3.w3+1.84",
+   "src": "../story-game/G1B-03-shot03.mp4",
+   "in": 0.9,
+   "rate": 2.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "Quick pot 3 of 3 at 2x."
+  },
+  {
+   "id": "s04",
+   "at": "l4",
+   "src": "stills/s04.png",
+   "move": "push"
+  },
+  {
+   "id": "s05",
+   "at": "l5",
+   "src": "../story-game/H4-safety.mp4",
+   "in": 1.1,
+   "rate": 1.6,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "Safety, he has only the 3 left: you clip your own 10 and send the cue ball down to the bottom-right corner (1.6x)."
+  },
+  {
+   "id": "s06",
+   "at": "l5.w4",
+   "src": "../story-game/H4-safety.mp4",
+   "in": 3.29,
+   "rate": 1.3,
+   "zoom": 1.4,
+   "focus": [
+    0.41,
+    1
+   ],
+   "move": "still",
+   "game": "The leave: the cue ball comes to rest in the corner with your 12 dead in line with the 3. No direct path to his ball."
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "stills/s07.png",
+   "move": "still"
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "../story-game/H4-last-solid.mp4",
+   "in": 1.05,
+   "rate": 3.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "His last solid drops in the left side pocket; the cue ball rolls up to the cold-open leave (the same spot to the millimetre: the bank take starts from this take's end)."
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "../story-game/H4-bank-young.mp4",
+   "in": 4.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "The leave, wide: the 8 under the top rail, a stripe by each top corner."
+  },
+  {
+   "id": "s10",
+   "at": "l8.w6",
+   "src": "../story-game/H4-bank-young.mp4",
+   "in": 5.7,
+   "zoom": 2.0,
+   "focus": [
+    0.25,
+    0.1
+   ],
+   "move": "still",
+   "game": "Punch in on the 8 and the rail."
+  },
+  {
+   "id": "s11",
+   "at": "l9",
+   "src": "stills/s11.png",
+   "move": "push"
+  },
+  {
+   "id": "s12",
+   "at": "l9.w8",
+   "src": "../story-game/H4-bank-young.mp4",
+   "in": 7.8,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "The aim line on, running into the top rail."
+  },
+  {
+   "id": "s13",
+   "at": "l10",
+   "src": "stills/s13.png",
+   "move": "still"
+  },
+  {
+   "id": "s14",
+   "at": "l11.w2",
+   "src": "../story-game/H4-bank-young.mp4",
+   "in": 10.72,
+   "rate": 2.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "The bank at 2x: strike, the 8 into the top rail and back down the table."
+  },
+  {
+   "id": "s14b",
+   "at": "l12",
+   "src": "../story-game/H4-bank-young.mp4",
+   "in": 12.72,
+   "zoom": 2.0,
+   "focus": [
+    0.62,
+    0.9
+   ],
+   "move": "still",
+   "game": "The bottom-right corner, punched in: the 8 runs in and drops on \"It drops\"."
+  },
+  {
+   "id": "s15",
+   "at": "l13",
+   "src": "stills/s15.png",
+   "move": "pull"
+  },
+  {
+   "id": "s16",
+   "at": "l14",
+   "src": "stills/s16.png",
+   "move": "push"
+  },
+  {
+   "id": "s17",
+   "at": "l15",
+   "src": "../story-game/H4-bank-hero.mp4",
+   "in": 0.1,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "New rack, the mirrored leave: the 8 under the top rail on the other side, the bottom-left corner called."
+  },
+  {
+   "id": "s18",
+   "at": "l16",
+   "src": "../story-game/H4-bank-hero.mp4",
+   "in": 3.4,
+   "rate": 1.5,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "Your bank at 1.5x: strike, top rail, down the table."
+  },
+  {
+   "id": "s18b",
+   "at": "l17",
+   "src": "../story-game/H4-bank-hero.mp4",
+   "in": 4.9,
+   "rate": 1.5,
+   "zoom": 2.0,
+   "focus": [
+    0,
+    0.9
+   ],
+   "move": "still",
+   "game": "The bottom-left corner, punched in: the 8 drops on \"It drops\"."
+  },
+  {
+   "id": "s19",
+   "at": "l17.w2",
+   "src": "stills/s19.png",
+   "move": "still"
+  },
+  {
+   "id": "s20",
+   "at": "l18",
+   "src": "stills/s20.png",
+   "move": "pull"
+  },
+  {
+   "id": "s21",
+   "at": "l19",
+   "src": "../story-game/H4-bank-hero.mp4",
+   "in": 6.3,
+   "rate": 0.8,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.15
+   ],
+   "move": "still",
+   "game": "After the pot: the cue ball rolling back down the table (0.8x)."
+  },
+  {
+   "id": "s22",
+   "at": "l20",
+   "src": "stills/s20.png",
+   "move": "still"
+  }
+ ],
+ "open": {
+  "cy": 1150,
+  "maxw": 780
+ },
+ "hud": {
+  "label": "YOU AT 20",
+  "steps": [
+   [
+    "l2",
+    0
+   ],
+   [
+    "l12+0.55",
+    1
+   ]
+  ],
+  "second": {
+   "label": "YOU NOW",
+   "color": "yellow",
+   "steps": [
+    [
+     "l2",
+     0
+    ],
+    [
+     "l17+0.7",
+     1
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "twenty",
+  "bank",
+  "eight"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_3.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l10-0.1",
+    "l11"
+   ],
+   [
+    "l13-0.1",
+    "l13+1.3"
+   ]
+  ]
+ },
+ "sfx": [
+  [
+   "l3+0.10",
+   "cue-2",
+   -8
+  ],
+  [
+   "l3+0.14",
+   "cluster-2",
+   -8
+  ],
+  [
+   "l3.w3+0.77",
+   "pocket-2",
+   -10
+  ],
+  [
+   "l3.w3+1.69",
+   "pocket-2",
+   -10
+  ],
+  [
+   "l3.w3+2.61",
+   "pocket-2",
+   -10
+  ],
+  [
+   "l5+0.10",
+   "cue-2",
+   -11
+  ],
+  [
+   "l5+0.50",
+   "clack-2",
+   -12
+  ],
+  [
+   "l7+0.04",
+   "cue-2",
+   -10
+  ],
+  [
+   "l7+0.24",
+   "clack-2",
+   -10
+  ],
+  [
+   "l7+0.48",
+   "pocket-2",
+   -9
+  ],
+  [
+   "l11.w2+0.13",
+   "cue-2",
+   -7
+  ],
+  [
+   "l11.w2+0.19",
+   "clack-2",
+   -8
+  ],
+  [
+   "l11.w2+0.22",
+   "rail",
+   -9
+  ],
+  [
+   "l12+0.38",
+   "pocket-2",
+   -6
+  ],
+  [
+   "l16+0.18",
+   "cue-2",
+   -7
+  ],
+  [
+   "l16+0.27",
+   "clack-2",
+   -8
+  ],
+  [
+   "l16+0.30",
+   "rail",
+   -9
+  ],
+  [
+   "l17+0.60",
+   "pocket-2",
+   -6
+  ],
+  [
+   "l17.w3+0.05",
+   "knock",
+   -10
+  ],
+  [
+   "l17.w3+0.35",
+   "knock",
+   -10
+  ]
+ ],
+ "question": "Who wins: you now, or you at twenty?",
+ "tail": 1.5,
+ "ig_caption": "You, against you at twenty.\nHe has your old cue and none of your fear. #pool #billiards #8ball #poolhall\nWho wins: you now, or you at twenty?",
+ "cover": {
+  "at": "l0",
+  "src": "stills/s20.png",
+  "text": "YOU, AT TWENTY"
+ },
+ "notes": "Hybrid test, arm A (reels/story/hybrid/BRIEF.md): cold open on the real table, hook card by 0.5 s, drawn scenes from 3.4 s; nothing else changed against batch 1. Script: hybrid/scripts.md 4. Changes from it, each for pool truth or the engine: (1) each bank is two scenes, wide then a 2.0 punch-in on the pocket, so the drop sits at y 1500, clear of the IG caption area (the bottom corners are at y 1614 in a full-table frame); (2) both banks are played with follow at power 0.9: the app shows its win card when every ball is at rest, and with a stop shot that came 0.4 s after the drop; (3) s21 is the cue ball rolling back down the table, and the question card sits on the two backs of s20 again (s22), not on a held game frame (a hold is a freeze, and one scene past 5 s fails pace); (4) s03 break and three quick pots are the G1B takes, never used in batch 1, and start at 6.2 s; (5) the safety (s05, s06) is a new take with the 3 as his only solid: you clip your 10, the cue ball stops in the bottom-right corner and your 12 covers the 3 (0.1 mm off the line; holds at aim +-0.25 deg and speed +-7%; legal: a rail after contact, no foul in the app); s08 runs at 3x so the cue ball is at rest on the cut to s09; (6) the cold-open cue ball sits where the last-solid take leaves it, (1.526, 0.868) m, so s08 runs into s09 with no jump; (7) the YOU NOW row is up from l2 (0), so the counter reads 0-0, 1-0, 1-1; (8) s13 is the cue level in both hands, s19 the cue lifted for the tap. Engine (sweep.mjs, the capture engine): young bank aim -16.68 deg, pots at -16.73 to -16.63 only; your bank 16.75, pots at 16.70 to 16.80: a real low-percentage shot. Prop scale rev 5: every cue drawn with r (mid r 27: tip 12 px, 1036 px long, ends at his lower chest; OTS r 62; insert r 76 with a 76 px chalk on the near rail; wide r 11.4). Music: bed loops, two short dropouts.",
+ "close": {
+  "text": "Free on iPhone. Link in bio.",
+  "dur": 1.5
+ }
+}

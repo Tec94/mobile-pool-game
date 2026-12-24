@@ -1,8 +1,8 @@
 """Cover (profile grid) per the brand kit: 1080x1440 = reel y 240-1680 of one reel frame (footage + chalk + rings, no
 hook, captions or slab), brightness 0.85, saturation 0.90, the app controls under y 1540 faded to Ground; band = the slab
 at cover y 50-300 with a 156 px disc, the series name 75 px (<= 2 lines) and #N 150 px (runout: RUNOUT and "Play free");
-hook = Shantell 700 108 px, chalk, 6 px Ground shadow at 80%, one line <= 900 px, top at cover y 426.
-Spec: "cover": {"shot": "s5", "at": "pocket:8-1f", "hook": "5 balls. 1 turn.", "hook_top": 426}"""
+hook = Shantell 700 108 px, chalk, 6 px Ground shadow at 80%, one line <= 900 px (a newline in it starts a second row, 119 px down), top at cover y 426.
+Spec: "cover": {"shot": "s5", "at": "pocket:8-1f", "hook": "5 balls. 1 turn.", "hook_top": 426} (optional "tag": the band text, else params.tag)"""
 import json, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance
@@ -12,8 +12,9 @@ from .tokens import H, SERIES, hexrgb, CUE, INK, CHALK, GROUND
 CY0, CW, CH = 240, 1080, 1440
 
 
-def band(series, ep, badge=None):
-    """RGBA band (984 x 255) and its fill colour; badge: text on a cue disc in place of the series ball"""
+def band(series, ep, badge=None, tag=None):
+    """RGBA band (984 x 255) and its fill colour; badge: text on a cue disc in place of the series ball; tag: text in place
+    of the series name and #N"""
     n, name, fill, style = SERIES[series]; fill = hexrgb(fill); txt = ink_on(fill)
     w, h = 984, 250; big = Image.new('RGBA', (w * SS, (h + 5) * SS), (0, 0, 0, 0)); d = ImageDraw.Draw(big)
     d.rounded_rectangle([0, 4.5 * SS, w * SS - 1, (h + 4.5) * SS - 1], 18 * SS, fill=lip_of(fill) + (255,))
@@ -34,10 +35,12 @@ def band(series, ep, badge=None):
         fn = font('display', 75); bl = line_box_baseline((h - 75 * 0.98) / 2, 75 * 0.98, fn)
         spaced(dr, (x0, bl), 'RUNOUT', fn, -0.75); pw = spaced_len('Play free', fn, -0.75); spaced(dr, (w - 36 - pw, bl), 'Play free', fn, -0.75)
     else:
-        fe = font('display', 150); epw = spaced_len(f'#{ep}', fe, -0.03 * 150); x_ep = w - 36 - epw
-        spaced(dr, (x_ep, line_box_baseline((h - 150) / 2, 150, fe)), f'#{ep}', fe, -0.03 * 150)
+        if tag: x_ep = w - 6
+        else:
+            fe = font('display', 150); epw = spaced_len(f'#{ep}', fe, -0.03 * 150); x_ep = w - 36 - epw
+            spaced(dr, (x_ep, line_box_baseline((h - 150) / 2, 150, fe)), f'#{ep}', fe, -0.03 * 150)
         fn = font('display', 75); maxw = x_ep - 30 - x0; lines = ['']
-        for wd in name.upper().split():
+        for wd in (tag or name).upper().split():
             t = (lines[-1] + ' ' + wd).strip()
             if spaced_len(t, fn, -0.75) <= maxw or not lines[-1]: lines[-1] = t
             else: lines.append(wd)
@@ -56,11 +59,12 @@ def render(reel, od):
     g = np.clip((np.arange(H) - 1540) / 40.0, 0, 1)[:, None, None]; full = full * (1 - g) + np.array(GROUND, np.float32) * g
     bg = full[CY0:CY0 + CH].copy(); Image.fromarray(bg.clip(0, 255).astype(np.uint8)).save(os.path.join(od, 'cover-bg.png'))
     s0 = (reel.S.get('slab') or [{}])[0].get('face', {})
-    b, fill = band(reel.S.get('series', 'runout'), reel.S.get('episode', 0), c.get('badge', s0.get('badge'))); al = b[..., 3:] / 255
+    b, fill = band(reel.S.get('series', 'runout'), reel.S.get('episode', 0), c.get('badge', s0.get('badge')), c.get('tag', (reel.S.get('params') or {}).get('tag'))); al = b[..., 3:] / 255   # cover tag: a template-less spec has no params
     reg = bg[50:50 + b.shape[0], 48:48 + b.shape[1]]; reg += (b[..., :3] - reg) * al
-    hk = c['hook']; fh = font('hand', 108); tw = fh.getlength(hk)
+    hk = c['hook']; fh = font('hand', 108); rows = hk.split('\n'); tw = max(fh.getlength(r) for r in rows)   # a newline: one row a line
     if tw > 900: raise ValueError(f'cover hook {hk!r} is {tw:.0f} px (max 900)')
-    m = Image.new('L', (CW, CH), 0); ImageDraw.Draw(m).text(((CW - tw) / 2, c.get('hook_top', 426)), hk, font=fh, fill=255, anchor='la')
+    m = Image.new('L', (CW, CH), 0); dm = ImageDraw.Draw(m)
+    for i, r in enumerate(rows): dm.text(((CW - fh.getlength(r)) / 2, c.get('hook_top', 426) + i * 119), r, font=fh, fill=255, anchor='la')
     sh = Image.new('L', (CW, CH), 0); sh.paste(m, (6, 6))
     for lay, col, op in ((sh, GROUND, 0.8), (m, CHALK, 1.0)):
         a = np.asarray(lay, np.float32)[..., None] / 255 * op; bg = bg * (1 - a) + np.array(col, np.float32) * a

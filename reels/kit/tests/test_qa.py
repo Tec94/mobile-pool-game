@@ -292,12 +292,30 @@ def test_23_swap_sub_lines_read_from_their_own_frames(tmp_path):
     assert "sub 'It hits the 8 first.' up 18 f < 46" in fails(Q.c23, Q.Ctx(Reel(x, sp, w)))
 
 
-def test_31_quiz_answer_pot_by_6_5_s(tmp_path):
-    """3.4 CALL IT row: the answer pot by 6.5 s (Pilot 1 draft 1 potted on b12, 7.2 s, and passed 30/30)"""
+def test_15_quiz_answer_strike_window(tmp_path):
+    """the posted quizzes at 26% skip or less show the answer after 8 s; the old limit (<= 5.0 s) rushed ours. The answer
+    strike is 8.5 to 11.5 s: both ends fail"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    reel = lambda **k: Reel(expand(dict(spec, **k)), sp, w); tl = reel().tl; lead = tl.pots()[0][0] - tl.frame('strike', 0)
+    strike = lambda s: Q.c15(Q.Ctx(reel(shots=[{'id': 'A', 'sync': ['pocket:1', f'f{s * 30 + lead:.3f}']}])))
+    for s in (8.5, 10.0, 11.5): st, note = strike(s); assert st == 'PASS', (s, note)
+    for s in (4.8, 8.4, 11.6): st, note = strike(s); assert st == 'FAIL' and 'answer strike' in note and '8.5-11.5 s' in note, (s, note)
+
+
+def test_2_quiz_length(tmp_path):
+    """a quiz is 20 to 26 s long: both ends fail"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    def length(b): return Q.c2(Q.Ctx(Reel(expand(dict(spec, shots=[{'id': 'T', 'cut': {'type': 'end', 'at': f'b{b}'}}])), sp, w)))   # the end card adds 2.07 s
+    for b in (30, 39): st, note = length(b); assert st == 'PASS', (b, note)
+    for b in (29, 40): st, note = length(b); assert st == 'FAIL' and '20-26 s' in note, (b, note)
+
+
+def test_31_quiz_answer_pot_by_13_s(tmp_path):
+    """3.4 CALL IT row: the answer pot by 13.0 s, the latest strike (11.5 s) plus the 1.5 s the old pair (5.0, 6.5 s) allowed"""
     d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
     reel = lambda **k: Reel(expand(dict(spec, params=dict(spec['params'], **k))), sp, w)
-    st, note = Q.c31(Q.Ctx(reel())); assert st == 'PASS' and 'answer pot 6.00 s' in note, note          # b10 at 100 BPM
-    assert 'answer pot 7.20 s > 6.5 s' in fails(Q.c31, Q.Ctx(reel(answer_beat=12, answer_cut=14)))
+    st, note = Q.c31(Q.Ctx(reel())); assert st == 'PASS' and 'answer pot 11.40 s' in note, note          # b19 at 100 BPM
+    assert 'answer pot 13.20 s > 13.0 s' in fails(Q.c31, Q.Ctx(reel(answer_beat=22, answer_cut=24)))
 
 
 def test_18_judder(tmp_path):
@@ -312,7 +330,7 @@ def test_18_judder_skips_the_contact_frame(tmp_path, monkeypatch):
     p = make_take(str(tmp_path), 'j', n=110, strike=40, pot_t=0.9, rest_t=1.3); make_mp4(p, 110); tk = Take(p)
     hit = round(next(e for e in tk.events if e['t'] == 'bb')['f']); real = T.track_white
     def nudged(k):
-        def tw(take, ks): out = real(take, ks); out[k] = (out[k][0] + 4, out[k][1]) if k in out else out.get(k); return out
+        def tw(take, ks): out = real(take, ks); out[k] = (out[k][0] + 5, out[k][1]) if k in out else out.get(k); return out
         return tw
     monkeypatch.setattr(T, 'track_white', nudged(hit)); bad, n = T.judder(tk); assert n and hit not in [b[0] for b in bad], bad
     monkeypatch.setattr(T, 'track_white', nudged(hit - 3)); bad, _ = T.judder(tk); assert hit - 3 in [b[0] for b in bad], bad
@@ -484,3 +502,21 @@ def test_33_limiter(base, synth):
     assert '5.0 dB' in note
     assert Q.c33(ctx(base, synth, sound=dict(snd, master=dict(snd['master'], main=dict(main, gr_db=3.5)))))[0] == 'WARN'
     fails(Q.c33, ctx(base, synth, sound=dict(snd, master=dict(snd['master'], main={k: v for k, v in main.items() if k != 'gr_db'}))))
+
+
+def test_24_masks_follow_the_take():
+    """gate-shot review: QA 24 looked for slivers under the match-layout masks only, so a career capture's "Made" bar
+    (world y 162-262, above the mask's reach at 167) was never tested; masked() takes the take's own masks"""
+    from test_camera import CAREER
+    from reels.kit.camera import to_screen
+    c = np.array([1.12, 444.0, 990.0]); y = int(to_screen(c, (0, 200))[1]); yy, xx = np.mgrid[y:y + 1, 500:501]
+    assert Q.masked(c, yy, xx, CAREER).all() and not Q.masked(c, yy, xx).any()
+
+
+def test_25_app_controls_under_the_slab(tmp_path):
+    """quiz-pocket-1: the scoreboard and the power bar showed beside the slab at s 1.0, where the masks are off, and
+    checks 15, 24 and 25 all passed"""
+    d = str(tmp_path); sp = make_quiz(d); w = os.path.join(d, 'work'); spec = json.load(open(os.path.join(sp, 'reel.json')))
+    spec['shots'] = [{'id': 'A', 'follow': {'at': 'b4', 'smin': 1, 'smax': 1}}]            # the fault: a framing that never zooms
+    assert 'app controls show' in fails(Q.c25, Q.Ctx(Reel(expand(spec), sp, w)))
+    assert 'app controls show' not in Q.c25(Q.Ctx(Reel(expand(dict(spec, clean=True)), sp, w)))[1]

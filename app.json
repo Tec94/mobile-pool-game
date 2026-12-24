@@ -2,7 +2,7 @@
   "expo": {
     "name": "Runout",
     "slug": "pool",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -144,7 +144,14 @@
       ],
       "@bacons/apple-targets",
       "expo-apple-authentication",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "@sentry/react-native/expo",
+        {
+          "useNativeInit": true,
+          "disableAutoUpload": true
+        }
+      ]
     ],
     "extra": {
       "eas": {
