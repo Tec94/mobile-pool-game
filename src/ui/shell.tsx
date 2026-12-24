@@ -3,7 +3,7 @@
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
 import { createContext, type ReactNode, type Ref, type RefObject, useContext, useEffect, useRef, useState } from 'react';
-import { BackHandler, type HostInstance, Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, BackHandler, type HostInstance, Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
 import { levelOf } from '../progress/profile';
@@ -45,6 +45,19 @@ export function Shell({ title, back, settings, shop, extra, children }: { title?
     </View>
   );
   return Platform.OS !== 'web' ? menu : <View style={styles.shell}><View style={{ width, height, transform: [{ scale }], transformOrigin: 'top left' }}>{menu}</View></View>;
+}
+
+// A line said for 2.5 s over the strip (in portrait, under its first row), where it moves nothing and takes no tap: the part to draw last in a Shell, and
+// what says a line. A new line, or the same one again, starts the time again. first = a line to say as the screen opens.
+export function useToast(first?: () => string): [ReactNode, (text: string) => void] {
+  const { land, pad } = useFrame(), [said, setSaid] = useState(() => ({ text: first?.() ?? '', at: 0 }));
+  useEffect(() => {
+    if (!said.text) return;
+    AccessibilityInfo.announceForAccessibility(said.text); // iOS does not read an alert role by itself; on the web this does nothing, and the role reads it
+    const t = setTimeout(() => setSaid({ text: '', at: 0 }), 2500); return () => clearTimeout(t);
+  }, [said]);
+  return [!!said.text && <View key={said.at} pointerEvents="none" style={[styles.toast, { top: pad.top + (land ? 8 : 40) }]}><Txt accessibilityRole="alert" style={styles.toastText}>{said.text}</Txt></View>,
+    text => setSaid({ text, at: Date.now() })];
 }
 
 // The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
@@ -176,9 +189,9 @@ export function Cta({ label, name, onPress, off, quiet, slim, sub, coin, small }
 
 // A mode or a choice as one pressable slab: its title, then what it shows (children). lock = the unlock opens it: a lock
 // in the top right corner (a tap opens the paywall).
-export function Tile({ paint, name, title, lock, onPress, style, face, children }: { paint: Paint; name: string; title?: string; lock?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; face?: StyleProp<ViewStyle>; children?: ReactNode }) {
+export function Tile({ paint, name, title, lock, chosen, onPress, style, face, children }: { paint: Paint; name: string; title?: string; lock?: boolean; chosen?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>; face?: StyleProp<ViewStyle>; children?: ReactNode }) {
   return (
-    <Slab paint={paint} onPress={onPress} accessibilityRole="button" accessibilityLabel={lock ? `${name}, locked` : name} style={style} face={[styles.tile, face]}>
+    <Slab paint={paint} onPress={onPress} accessibilityRole="button" accessibilityLabel={lock ? `${name}, locked` : name} chosen={chosen} style={style} face={[styles.tile, face]}>
       {title && <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tileTitle, { color: inkOn(paint) }]}>{title}</Txt>}
       {/* in the corner, in the face's padding, so the title keeps its width */}
       {lock && <View style={styles.lock}><Glyph id="lock" size={14} color={inkOn(paint)} /></View>}
@@ -211,6 +224,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap', rowGap: 8 },
   lip: { marginTop: 3 },
+  toast: { position: 'absolute', alignSelf: 'center', maxWidth: '92%', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 4, backgroundColor: CREAM[0], borderBottomWidth: 3, borderBottomColor: CREAM[1] },
+  toastText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, textAlign: 'center', color: C.ink },
   level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginTop: 0.7, color: C.chalk }, // the title's cap band centred 0.5 to 1 pt under the back chip's face centre (the web snaps it to +0.4)
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },

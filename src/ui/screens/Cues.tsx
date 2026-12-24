@@ -56,7 +56,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
       onPress: () => { if (put(buy(p, id))) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); } }
     : off('Unlock');
   const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id, true), R = c.rarity;
-  // A grid row: RaritySlot's art + 54 + 18 for its steps, and the grid's rowGap. The grid's 8 pt paddingTop stays over the row opened to, as over the first.
+  // A grid row: RaritySlot's art + 54 + 18 for its steps, and the grid's rowGap. The grid's 10 pt paddingTop stays over the row opened to, as over the first.
+  const roomy = panel - 24 >= 300 * fs; // a panel under 300 pt inside (667x375, 568x320): a shorter label and bare counts, or the wild pieces run past its edge
   const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16)), rowH = slotArt(cw).h + 54 + 18 + 13;
   // The play meter: the cue XP toward its next piece (levels.ts playPieces). The next level's gain, worded from its step.
   const per = MIGRATION.xpPerPiece[R], xp = s.meter[id] ?? 0, step = owned && !k.top ? CUE_LEVELS[id].levels[lv - 1] : undefined;
@@ -92,7 +93,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             <Txt numberOfLines={1} style={[TYPE.small, styles.family, { marginLeft: -3 }]}>{`· ${family}`}</Txt>
             <View style={{ flex: 1 }} />
             <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
-              {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{`×${n(w)}`}</Txt></View>)}
+              <Txt style={[TYPE.small, { opacity: 0.6 }]}>{roomy ? 'Wild pieces' : 'Wild'}</Txt>
+              {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{roomy ? `×${n(w)}` : n(w)}</Txt></View>)}
             </View>
           </View>}
         </View>} cta={cta} midRef={mid}
@@ -128,10 +130,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
           {CUE_IDS.map((id, i) => {
             const own = p.owned.includes(id), q = cueKey(p, s, id), a = slotArt(cw);
             return (
-              <View key={id} style={[styles.slot, i === up && styles.chosen]}>
-                <RaritySlot rarity={CUES[id].rarity} owned={own} selected={p.cue === id} name={CUES[id].name} level={cueLevel(s, id)} have={q.have} need={q.need} up={q.up} max={q.top}
-                  onPress={() => setUp(i)} width={cw}><CueArt id={id} w={a.w} h={a.h} /></RaritySlot>
-              </View>
+              <RaritySlot key={id} rarity={CUES[id].rarity} owned={own} selected={p.cue === id} chosen={i === up} name={CUES[id].name} level={cueLevel(s, id)} have={q.have} need={q.need} up={q.up} max={q.top}
+                onPress={() => setUp(i)} width={cw}><CueArt id={id} w={a.w} h={a.h} /></RaritySlot>
             );
           })}
         </View>
@@ -193,9 +193,7 @@ function Level({ owned, level, have, need }: { owned: boolean; level: number; ha
 
 const styles = StyleSheet.create({
   bold: { fontFamily: FONT.bold },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 13, paddingTop: 8, paddingLeft: 4 }, // 8 on top: the slot in use stands 6 pt up
-  slot: { borderRadius: 5 },
-  chosen: { outlineColor: C.chalk, outlineWidth: 3, outlineOffset: 2, outlineStyle: 'solid' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 13, paddingTop: 10, paddingLeft: 4 }, // 10 on top: the slot in use stands 6 pt up, its outline 4 more
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   wild: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   meter: { flex: 1, height: 6, borderRadius: 1, overflow: 'hidden', backgroundColor: C.chalk + '26' },

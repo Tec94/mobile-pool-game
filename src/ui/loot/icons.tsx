@@ -21,7 +21,7 @@ export const Piece = ({ size, rarity, ring }: { size: number; rarity?: Rarity; r
   const r = rarity === undefined ? undefined : RARITY[rarity], parts = r ? piece([r.face, r.lip], true) : piece();
   return <Pic uri={uriOf(`piece ${rarity ?? ''} ${ring || ''}`, size, ring ? ringed('piece', parts, typeof ring === 'string' ? ring : r?.lip, r ? 6.4 : undefined) : parts)} w={size} />;
 };
-// The tier as four cue points, size pt wide (a 26 x 12 box): chalk on a dark plate, the tier's ink on its band.
+// The tier as four cue points, size pt wide (a 26 x 12 box): the tier's ink on the band of a drop's tile.
 export const Points = ({ rarity, color, size = 26 }: { rarity: Rarity; color: string; size?: number }) =>
   <Pic uri={uriOf(`points ${rarity}`, size, points(rarity, color), 26, 12, color)} w={size} h={size * 12 / 26} />;
 export const UpMark = ({ color }: { color: string }) => <Pic uri={uriOf('up', 10, UP, 12, 8, color)} w={10} h={10 * 8 / 12} />;

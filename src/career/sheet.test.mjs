@@ -1,5 +1,6 @@
 // Run: npm test   (the per-side rule sheet, src/career/sheet.ts: SPEC "E1: the per-side rule sheet")
 import assert from 'node:assert';
+import { forAll } from '../forall.mjs';
 import { register } from 'node:module';
 import test from 'node:test';
 import { judge, newGame, newRec } from '../rules/rules.ts';
@@ -240,3 +241,12 @@ test('limit.guide: the Vernier\'s kick line, which runs off two cushions to the 
   assert.ok(Math.abs(len(c.path) - len(v.path.slice(0, v.base)) - 0.1) < 1e-9, `cut: to the cushion and 10 cm on (${len(c.path).toFixed(3)} m)`);
   assert.deepStrictEqual([c.ghost, c.first, c.ob, c.stub], [undefined, -1, [], []], 'no ghost, ball or line beyond the cut');
 });
+
+test('limit.guide, any table, Aim, cue trick and limit (bounded: seeds): nothing past the first contact is longer than the limit, and a kick out of reach names no ball', () => forAll(400, d => {
+  const B = [mk(d.real(0.1, 2.1), d.real(0.1, 1))]; while (B.length < 6) { const b = mk(d.real(0.05, 2.18), d.real(0.05, 1.06)); if (B.every(o => Math.hypot(o.x - b.x, o.y - b.y) > 0.06)) B.push(b); }
+  const trick = d.of(['', '', 'vernier', 'banker', 'daybreak']), g = aimGuide(B, { ang: d.real(-3.1, 3.1), speed: d.real(0.5, 4.5), a: d.real(-0.4, 0.4), b: d.real(-0.4, 0.4) }, d.int(1, 10), 6000, CUE, !trick && d.bool(0.3), 1, trick), L = d.real(0.02, 0.6), c = cutGuide(g, L);
+  const at = g.path[g.base - 1], run = p => len(p.slice(g.base - 1)), kick = g.ghost && Math.hypot(g.ghost[0] - at[0], g.ghost[1] - at[1]) > 1e-6, near = kick ? run(g.path) : 0;
+  assert.deepStrictEqual(c.path.slice(0, g.base), g.path.slice(0, g.base), 'the line to the first contact stays'); assert.ok(Math.abs(run(c.path) - Math.min(L, run(g.path))) < 1e-9, `the cue ball's line: ${run(c.path)} of ${L}`);
+  if (near > L) return assert.deepStrictEqual([c.ghost, c.first, c.ob, c.stub], [undefined, -1, [], []], 'a kick out of reach names its ball');
+  for (const p of ['ob', 'stub']) assert.ok(near + len(c[p]) <= L + 1e-9 && len(c[p]) <= len(g[p]) + 1e-9, `${p}: ${near + len(c[p])} of ${L}`); assert.deepStrictEqual([c.ghost, c.first], [g.ghost, g.first]);
+}));
