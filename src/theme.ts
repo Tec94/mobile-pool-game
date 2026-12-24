@@ -8,7 +8,7 @@ export const C = { ground: '#101F1C', frame: '#D9A866', sight: '#16302B', pocket
   menu: '#0E1B19', gold: '#F2C230', blue: '#4B98EE', keyOff: '#EEF2EA1C',
   keyLock: '#EEF2EA0D', lockText: 0.6 }; // a locked key: a fainter face, and its text (what opens it) at 60% chalk, 5.7 : 1 on that face
 // Loot rarity, 0 to 3: [face, lip] and the text on the face (the loot kit's kit.mjs). Colour is never
-// the only sign: a slot also shows the tier as four cue points, tier + 1 filled. Legendary is red-orange, clear of the gold of coins and XP.
+// the only sign: a slot also names the tier, and a drop's tile shows it as four cue points, tier + 1 filled. Legendary is red-orange, clear of the gold of coins and XP.
 export const RARITY = [
   { name: 'Common', face: '#8FA39D', lip: '#5E726C', ink: C.ink }, { name: 'Rare', face: '#3FBF7F', lip: '#2A8C5A', ink: C.ink },
   { name: 'Epic', face: '#8448C8', lip: '#5A2B93', ink: C.chalk }, { name: 'Legendary', face: '#E8552B', lip: '#A83A16', ink: C.ink },

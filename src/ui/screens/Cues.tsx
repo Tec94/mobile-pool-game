@@ -57,6 +57,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
     : off('Unlock');
   const family = FAMILIES.find(x => x[0] === c.family)![1], st = cueStats(p, s, id, true), R = c.rarity;
   // A grid row: RaritySlot's art + 54 + 18 for its steps, and the grid's rowGap. The grid's 10 pt paddingTop stays over the row opened to, as over the first.
+  const roomy = panel - 24 >= 300 * fs; // a panel under 300 pt inside (667x375, 568x320): a shorter label and bare counts, or the wild pieces run past its edge
   const barW = Math.max(60, Math.min(170, panel - 24 - 44 - 23 - 16)), rowH = slotArt(cw).h + 54 + 18 + 13;
   // The play meter: the cue XP toward its next piece (levels.ts playPieces). The next level's gain, worded from its step.
   const per = MIGRATION.xpPerPiece[R], xp = s.meter[id] ?? 0, step = owned && !k.top ? CUE_LEVELS[id].levels[lv - 1] : undefined;
@@ -92,7 +93,8 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             <Txt numberOfLines={1} style={[TYPE.small, styles.family, { marginLeft: -3 }]}>{`· ${family}`}</Txt>
             <View style={{ flex: 1 }} />
             <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
-              {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{`×${n(w)}`}</Txt></View>)}
+              <Txt style={[TYPE.small, { opacity: 0.6 }]}>{roomy ? 'Wild pieces' : 'Wild'}</Txt>
+              {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{roomy ? `×${n(w)}` : n(w)}</Txt></View>)}
             </View>
           </View>}
         </View>} cta={cta} midRef={mid}

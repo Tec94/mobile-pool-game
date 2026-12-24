@@ -3,13 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import type { Rarity } from '../../progress/loot';
 import { C, CREAM, DARK, FONT, RARITY } from '../../theme';
 import { CHOSEN, Slab, Txt, TYPE } from '../slab';
-import { Piece, Points, UpMark } from './icons';
+import { Piece, UpMark } from './icons';
 
 // The cue art's box in a slot width pt wide: 86 x 96 at the default width. The art scales; the name and the foot don't.
 export const slotArt = (width = 86) => ({ w: width, h: Math.round(96 * width / 86) });
 
-// A cue's slot (the design page's cueCard). Only the gallery uses it today. The art never changes: the slot does. Face cream when owned, dark when not;
-// lip and foot band in the tier's colours; the tier's points on an ink plate; the tier stands on rarity steps (0 to 3),
+// A cue's slot (the design page's cueCard). The Cues tab's grid. The art never changes: the slot does. Face cream when owned, dark when not;
+// lip and foot band in the tier's colours; the tier's name on an ink plate; the tier stands on rarity steps (0 to 3),
 // so colour is never the only sign. The foot says where the cue stands: its level and the way to the next (owned), the
 // pieces to unlock it (not owned), or a cream key when there are enough pieces (up). selected = the cue in use: lifted,
 // with a tag. chosen = the cue the screen shows: outlined. max = the last level. The slot is (art + 54) x width, and 18 pt more below for the steps.
@@ -33,7 +33,7 @@ export function RaritySlot({ rarity, owned, selected, chosen, name, level = 1, h
         <View style={{ position: 'absolute', left: 0, top: 0, width, height: art }}>{children}</View>
         <Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.name, { top: art + 4, color: owned ? C.ink : C.chalk }, name.length > 10 && styles.long]}>{name}</Txt>
         <View style={[styles.band, { backgroundColor: R.face }]}>{foot}</View>
-        <View style={[styles.plate, styles.pts]}><Points rarity={rarity} color={C.chalk} /></View>
+        <View style={[styles.plate, styles.tier]}><Txt maxFontSizeMultiplier={1} style={[styles.foot, { color: C.chalk }]}>{R.name}</Txt></View>
         {selected && <View style={[styles.plate, styles.use, { top: art - 20 }]}><Txt maxFontSizeMultiplier={1} style={[styles.foot, { color: C.chalk }]}>In use</Txt></View>}
       </Slab>
     </View>
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   bar: { width: 30, height: 4, borderRadius: 1, overflow: 'hidden' },
   key: { position: 'absolute', top: 2, bottom: 2, left: 3, right: 3, borderRadius: 3, backgroundColor: CREAM[0], flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   plate: { position: 'absolute', height: 18, borderRadius: 3, backgroundColor: C.ink + 'E6', flexDirection: 'row', alignItems: 'center' },
-  pts: { top: 5, right: 5, paddingHorizontal: 2 },
+  tier: { top: 5, right: 5, paddingHorizontal: 5 },
   use: { left: 5, paddingHorizontal: 5 },
   step: { position: 'absolute', height: 10, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 },
   tread: { height: 7, borderBottomLeftRadius: 5, borderBottomRightRadius: 5 },
