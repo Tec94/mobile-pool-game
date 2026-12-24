@@ -14,7 +14,7 @@ import { CAREER } from '../../progress/economy';
 import type { Career } from '../../progress/stash';
 import { starCount } from '../../scenarios/scenarios';
 import { C, CREAM, DARK, FONT } from '../../theme';
-import { Star, StarLines, Stars, TypeMark } from '../CareerMarks';
+import { Star, StarLines, Stars } from '../CareerMarks';
 import { Glyph } from '../Glyph';
 import { CaseArt } from '../loot/icons';
 import type { Props, UnlockProps } from '../Menus';
@@ -36,21 +36,20 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   // shortcut: low and flat are heights alone, and larger system text at them is not measured; fold fs in if players with larger text report cuts.
   const r = roomOf(height, pad.top, pad.bottom), low = r < 375, flat = r < 350;
   const measure = (e: LayoutChangeEvent) => { const { width: w, height: hh } = e.nativeEvent.layout; if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh }); };
-  const map = <Chip onPress={() => go('career')} name="Map: the Career screen">Map ›</Chip>;
   const head = (eye: string, title: string) => (
     <View style={styles.head}>
       <View style={{ flexShrink: 1 }}>
         <Txt numberOfLines={1} style={parts.label}>{eye}</Txt>
         <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{title}</Txt>
       </View>
-      {map}
+      <Chip onPress={() => go('career')} name="Career: all stages">Career ›</Chip>
     </View>
   );
 
   // The stage: its def (undefined = not in this build yet) and the parts its type draws.
   const id = h.kind === 'stage' ? h.id : '', def = stage(id), st = h.kind === 'stage' ? ch.stages[h.n] : undefined, bits = k.stars[id] ?? 0;
   const mp = def?.play.kind === 'match' ? def.play : undefined, rp = def?.play.kind === 'run' ? def.play : undefined, foes = mp ? foesOf(mp) : [], foe = foes[0], tell = foe && TELLS[foe.tell]; // Winner Stays: its first opponent
-  const loan = def && loanOf(def), spot = h.kind === 'stage' && h.live ? k.live!.spot ?? 0 : 0; // the hero plays the full spot; the Map picks another
+  const loan = def && loanOf(def), spot = h.kind === 'stage' && h.live ? k.live!.spot ?? 0 : 0; // the hero plays the full spot; the Career screen picks another
   const races = def && mp ? sheetOf(def, spot).sides.map(x => x.race) : [], bare = flat && !!mp?.boss; // bare: a boss at 568x320, no track
   // The middle's room, measured: a run's table beside its line (0.56 of its width tall); with room to spare (a tall
   // phone, a big window) the three star lines under it, and over a match's card a table racked for it.
@@ -88,24 +87,24 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
         <FoeRow foe={foe} rating={def.rating} tag={tell.tag} gauge={foe.mood && meter(foe.mood, calm(foe.mood))} />
         <Txt numberOfLines={ruleN} style={styles.body}>{def.line}</Txt>
         {/* the scouting card's tell, or the spot the hero plays; a cue on loan its slot, as the Career panel shows them */}
-        {!tellOn ? null : mp?.spots ? <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{`Full spot: ${racks(races[0])} to ${foe.name}'s ${races[1]}. More on the Map.`}</Txt>
+        {!tellOn ? null : mp?.spots ? <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{`Full spot: ${racks(races[0])} to ${foe.name}'s ${races[1]}. More in Career.`}</Txt>
           : loan ? <LoanSlot id={loan} w={mid.w} row /> : <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={parts.tell}>{foes.length > 1 ? thenLine(foes) : tellLine(foe.tell, foe.mood)}</Txt>}{/* Winner Stays: who comes after the first */}
       </View>
       {stars}
     </> : null;
 
   // The one key: Play (Resume for the match in play), else what the chapter waits for.
-  const cta: Action = h.kind === 'done' ? { label: 'Map', sub: total(k) < ALL ? 'Replay for stars' : 'Replay a stage', onPress: () => go('career') }
+  const cta: Action = h.kind === 'done' ? { label: 'Career', name: 'Career: all stages', sub: total(k) < ALL ? 'Replay for stars' : 'Replay a stage', onPress: () => go('career') }
     : h.kind === 'gate' ? (h.paid ? { label: 'Unlock', sub: 'In the full game', onPress: () => wall({ chapter: c }, () => {}) }
-      : { label: 'Replay', name: `Replay on the Map: ${h.need - h.have} more ${h.need - h.have === 1 ? 'star opens' : 'stars open'} the ${ch.name}`, sub: `${h.need - h.have} more ${h.need - h.have === 1 ? 'star' : 'stars'} to open`, onPress: () => go('career') })
+      : { label: 'Replay', name: `Replay in Career: ${h.need - h.have} more ${h.need - h.have === 1 ? 'star opens' : 'stars open'} the ${ch.name}`, sub: `${h.need - h.have} more ${h.need - h.have === 1 ? 'star' : 'stars'} to open`, onPress: () => go('career') })
     : !def ? { label: 'Coming soon', onPress: () => {}, off: true, slim: true }
     : !payable(bag) ? { label: 'Play', name: SYNC, sub: 'Syncing your save', onPress: () => {}, off: true }
-    : { label: h.live ? 'Resume' : 'Play', name: `${h.live ? 'Resume' : 'Play'} stage ${h.n + 1}, ${def.name}`, sub: mp && `${mp.game}-ball · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}`, onPress: () => playStage(id, spot) };
+    : { label: h.live ? 'Resume' : 'Play', name: `${h.live ? 'Resume' : 'Play'} stage ${h.n + 1}, ${def.name}`, sub: `Stage ${h.n + 1}${mp ? ` · Race to ${races[0] === races[1] ? races[0] : races.join(' – ')}` : ''}`, // the stage, so it does not read as Quick match's "8-ball · Race to 1"
+      onPress: () => playStage(id, spot) };
   const key = <View style={{ width: sit ? undefined : '46%', flex: sit ? 1.2 : undefined }}><Cta {...cta} small={low} /></View>;
 
   const body = h.kind === 'stage' ? <>
-    <View style={styles.row}>
-      <View style={styles.type}><TypeMark type={st!.type} size={14} color={C.chalk} /></View>
+    <View style={[styles.row, flat && { minHeight: 22 }]}>{/* flat: a taller middle would grow a run's table and cut the rule beside it */}
       <Txt numberOfLines={1} style={[parts.label, { flex: 1 }]} accessibilityRole={bare ? 'text' : undefined} accessibilityLabel={bare ? `Stage ${h.n + 1} of ${ch.stages.length}, ${st!.type}. ${passed(k, c)}` : undefined}>{`Stage ${h.n + 1} of ${ch.stages.length} · ${st!.type}`}</Txt>{/* bare: the track's words */}
       {/* the failed tries since the last pass: after enough, Sit one out beside Play */}
       {h.fails > 0 && <Txt style={[parts.label, styles.fails]}>{`${h.fails} ${h.fails === 1 ? 'try' : 'tries'} failed`}</Txt>}
@@ -141,7 +140,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
       <Slab paint={DONE} lip={4} radius={4} face={styles.gate} accessible accessibilityRole="text" accessibilityLabel={`${total(k)} of ${ALL} stars`}>
         <Star size={13} /><Txt style={styles.gateText}>{`${total(k)} / ${ALL}`}</Txt>
       </Slab>
-      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>{total(k) < ALL ? 'Every stage is passed. Replay any on the Map for the stars you missed.' : 'Every stage is passed, with every star. Replay any on the Map.'}</Txt>
+      <Txt numberOfLines={3} style={[styles.body, { textAlign: 'center' }]}>{total(k) < ALL ? 'Every stage is passed. Replay any for the stars you missed.' : 'Every stage is passed, with every star. Replay any you like.'}</Txt>
     </Mid>
     <View style={styles.foot}><View style={{ flex: 1 }} />{key}</View>
   </>;
@@ -190,7 +189,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   body: { fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  type: { width: 22, height: 22, borderRadius: 11, backgroundColor: DONE[0], alignItems: 'center', justifyContent: 'center' },
   fails: { opacity: 1, color: CREAM[0] },
   mid: { flex: 1, minHeight: 0, overflow: 'hidden' },
   midIn: { justifyContent: 'center', gap: 8 },

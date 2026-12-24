@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, panelWidth, room, snap, spread, stage, stretch, tableFit } from './stage.ts';
+import { fitGrid, levelAt, panelWidth, room, snap, spread, stage, stretch, tableFit } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -17,6 +17,11 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   }
   eq(stage(2000, 864, true).height, 430, '2000 x 864: a 430 pt stage, not 429.99999999999994');
   ok('the height decides');
+}
+{ // a slider's handle under the finger: its centre on each step gives that step, on a short and a long track
+  for (const bar of [154, 244]) for (let v = 0; v <= 10; v++) eq(levelAt(8 + v / 10 * (bar - 16), bar, 16), v, `${bar}: step ${v}`);
+  eq([levelAt(-40, 154, 16), levelAt(0, 154, 16), levelAt(154, 154, 16), levelAt(206, 154, 16)], [0, 0, 10, 10], 'past an end is that end');
+  ok('a slider');
 }
 { // the width decides, and the edges
   for (let w = 853; w <= 3000; w += 7) {

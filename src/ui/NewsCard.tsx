@@ -1,4 +1,4 @@
-// What's New (src/account/news.ts): a card over Home at a release's first launch. Its news, then two keys: Play (closes it)
+// What's New (src/account/news.ts): a card over Home at a release's first launch. Its news, then two keys: Got it (closes it)
 // and Send feedback (the feedback page, whose back key comes back here). It never asks for a rating: that is the store's own
 // sheet, after a won match (review.ts), which no key may call.
 // Comes in with POP, leaves at once (motion rules); Android's back closes it.
@@ -39,8 +39,8 @@ export function NewsCard({ done, feedback }: { done: () => void; feedback: () =>
       <Animated.View style={[styles.card, { width: land ? 600 : 420 }, enter && (calm ? FADE : POP)]} accessibilityViewIsModal>
         <View style={styles.head}><Txt accessibilityRole="header" style={styles.title}>What's new</Txt><Txt style={styles.tag}>Runout {NEWS.release}</Txt></View>
         <View style={styles.grid}>{rows}</View>
-        <View style={[styles.foot, land && styles.flip]}>{/* landscape: Play at the far right, as the results lay it */}
-          <View style={{ minWidth: 120 }}><Act paint={CREAM} label="Play" onPress={done} /></View>
+        <View style={[styles.foot, land && styles.flip]}>{/* landscape: Got it at the far right, as the results lay it */}
+          <View style={{ minWidth: 120 }}><Act paint={CREAM} label="Got it" onPress={done} /></View>
           <Act label="Send feedback" onPress={feedback} />
         </View>
       </Animated.View>
@@ -76,6 +76,6 @@ const styles = StyleSheet.create({
   well: { width: 40, height: 40, borderRadius: 4, backgroundColor: C.chalk + '12', alignItems: 'center', justifyContent: 'center' },
   name: { color: C.chalk, fontFamily: FONT.bold, fontSize: 15, lineHeight: 19 },
   line: { color: C.chalk + 'CC', fontFamily: FONT.semi, fontSize: 13, lineHeight: 17 },
-  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginTop: 4 }, // big text on a 360 pt phone: the second key goes under Play
+  foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginTop: 4 }, // big text on a 360 pt phone: the second key goes under Got it
   flip: { flexDirection: 'row-reverse', justifyContent: 'space-between' },
 });

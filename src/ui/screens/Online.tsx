@@ -88,7 +88,7 @@ export function Online({ go, link, took, live, playWeek, weekly, cupped, quickAi
 
   if (at === 'terms') return ask('Play online',
     <>{RULES.map(t => <Txt key={t} style={styles.line}>{t}</Txt>)}
-      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={[styles.line, { color: C.gold }]}>Read the terms ›</Txt></>,
+      <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={[styles.line, { textDecorationLine: 'underline' }]}>Read the terms</Txt></>,
     { label: 'I agree', name: 'I agree to the terms', onPress: () => { setAgreed(true); keep({ ...local, terms: TERMS }); } });
 
   if (at === 'age') return ask('Your age group', <Txt style={styles.line}>Asking your phone for your age group…</Txt>, { label: 'Wait…', onPress: () => {}, off: true, slim: true });
