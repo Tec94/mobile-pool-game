@@ -296,52 +296,52 @@
    "type": "text",
    "text": "SCRATCH",
    "at": [
-    444,
-    760
+    510,
+    870
    ],
-   "t0": "X.pocket:0+15f",
+   "t0": "X.pocket:0+17f",
    "t1": "b34.5",
    "shot": "X",
-   "size": 100,
+   "size": 90,
    "pop": true
   },
   {
    "type": "text",
    "text": "You win?",
    "at": [
-    444,
-    700
+    520,
+    870
    ],
    "t0": "b35",
    "t1": "b38",
    "shot": "X",
-   "size": 88,
+   "size": 76,
    "pop": true
   },
   {
    "type": "text",
    "text": "Spot the 8?",
    "at": [
-    444,
-    800
+    520,
+    965
    ],
    "t0": "b35.8",
    "t1": "b38",
    "shot": "X",
-   "size": 88,
+   "size": 76,
    "pop": true
   },
   {
    "type": "text",
    "text": "Break again?",
    "at": [
-    444,
-    900
+    520,
+    1060
    ],
    "t0": "b36.6",
    "t1": "b38",
    "shot": "X",
-   "size": 88,
+   "size": 76,
    "pop": true
   }
  ],
@@ -431,7 +431,7 @@
   },
   {
    "n": 6,
-   "start": "B.pocket:8+16f",
+   "start": "B.pocket:8+20f",
    "text": "Did you win?",
    "gain_db": 8
   }

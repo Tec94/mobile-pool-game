@@ -118,7 +118,8 @@
    "move": "still",
    "hud": false,
    "game": "The 8 slows on the right rail.",
-   "clean": true
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s07",
@@ -133,7 +134,8 @@
    "move": "still",
    "hud": false,
    "game": "The 8 on the right rail.",
-   "clean": true
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s08",
@@ -163,7 +165,8 @@
    "move": "still",
    "hud": false,
    "game": "Closer.",
-   "clean": true
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s10",
@@ -208,7 +211,8 @@
    "move": "still",
    "hud": false,
    "game": "The stroke.",
-   "clean": true
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s12b",

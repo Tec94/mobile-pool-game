@@ -120,7 +120,7 @@
    ],
    "cut": {
     "type": "beat",
-    "at": "b28"
+    "at": "b29"
    }
   },
   {
@@ -129,7 +129,7 @@
    "mute": true,
    "sync": [
     "pocket:0",
-    "b33.5"
+    "b34.5"
    ],
    "frame": {
     "smin": 1.2,
@@ -155,7 +155,7 @@
    ],
    "cut": {
     "type": "end",
-    "at": "b35"
+    "at": "b36"
    }
   }
  ],
@@ -192,7 +192,7 @@
    }
   },
   {
-   "at": "W.pocket:8+6f",
+   "at": "W.pocket:8+9f",
    "in": "flip",
    "face": {
     "kind": "answer",
@@ -202,7 +202,7 @@
    }
   },
   {
-   "at": "b28",
+   "at": "b29",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -265,13 +265,39 @@
    "type": "text",
    "text": "GAME OVER",
    "at": [
-    444,
+    584,
     760
    ],
    "t0": "b14.8",
    "t1": "b16",
    "shot": "R",
-   "size": 100,
+   "size": 76,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "You lose?",
+   "at": [
+    444,
+    1130
+   ],
+   "t0": "b32",
+   "t1": "b36",
+   "shot": "Q",
+   "size": 92,
+   "pop": true
+  },
+  {
+   "type": "text",
+   "text": "Ball in hand?",
+   "at": [
+    444,
+    1235
+   ],
+   "t0": "b34.9",
+   "t1": "b36",
+   "shot": "Q",
+   "size": 92,
    "pop": true
   }
  ],
@@ -336,7 +362,7 @@
    "n": 1,
    "start": "f0",
    "text": "You miss the 8. And the white goes in. Is it over?",
-   "gain_db": 8
+   "gain_db": 6
   },
   {
    "n": 2,
@@ -350,7 +376,7 @@
   },
   {
    "n": 4,
-   "start": "b28+4f",
+   "start": "b29+4f",
    "text": "Which does your bar play?"
   }
  ],

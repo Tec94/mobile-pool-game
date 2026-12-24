@@ -20,7 +20,7 @@
    "drop?"
   ],
   "at": [
-   346,
+   396,
    1000
   ],
   "open": "wide",
@@ -110,13 +110,24 @@
  ],
  "slab": [
   {
-   "at": "D.pocket:8+4f",
+   "at": "D.pocket:8+3f",
    "in": "slam",
    "face": {
     "kind": "answer",
     "tag": "DOES IT DROP?",
     "h": "Yes.",
     "sub": "The whole table.",
+    "badge": "8"
+   }
+  },
+  {
+   "at": "b16",
+   "in": "swap",
+   "face": {
+    "kind": "answer",
+    "tag": "DOES IT DROP?",
+    "h": "Yes.",
+    "sub": "Two rails, in.",
     "badge": "8"
    }
   },
@@ -205,7 +216,7 @@
    "type": "text",
    "text": "Be honest:",
    "at": [
-    470,
+    525,
     1180
    ],
    "t0": "b22.5",
@@ -218,7 +229,7 @@
    "type": "text",
    "text": "you said",
    "at": [
-    470,
+    525,
     1270
    ],
    "t0": "b23.3",
@@ -231,7 +242,7 @@
    "type": "text",
    "text": "no.",
    "at": [
-    470,
+    525,
     1360
    ],
    "t0": "b24.1",
@@ -322,7 +333,7 @@
   },
   {
    "n": 3,
-   "start": "D.pocket:8+14f",
+   "start": "D.pocket:8+16f",
    "text": "Yes! The whole table."
   },
   {
