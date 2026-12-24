@@ -6,7 +6,7 @@
 // 3.8 push shot, 3.9 balls still moving (the screen does not let a shot start), 3.12, 3.14, 3.15, stalemate.
 // shortcut: no called safety (1.7), no three-ball break rule (5.3c is a tournament regulation), a ball frozen to a
 // rail counts as driven to it (2.7), and on an open table the 8 may not be hit first even when a whole group is
-// already down (4.4, last sentence); a call names a pocket only, so any legal ball in the called pocket counts (1.7
+// already down (4.4, last sentence), so with the 8 alone there every shot is a foul; a call names a pocket only, so any legal ball in the called pocket counts (1.7
 // asks for ball and pocket), and no shot is obvious enough to need no call; no spotting of the nearest ball when every legal ball is above the head string (1.6).
 // Add them when a real game shows the need.
 import { asin, atan2, type Ball, cos, type Cue, type Ev, type Game, HOLES, hyp, P, POCKET, RAISED, type Shot, sin, step, strike } from '../physics/engine.ts';
@@ -157,7 +157,7 @@ function rule(s: State, r: Rec, push: boolean): State {
     : pots.length ? '' : brk ? (G === 9 && r.rails.length < 4 ? 'fewer than four balls to a rail' : '') : r.railAfter ? '' : 'no rail after contact';
   const n: State = { ...s, phase: 'play', balls: s.balls.filter(id => !gone(id)), hand: false, call: -1, push: false, choice: null, spot: [], note: foul && `Foul: ${foul}.`, foul: !!foul, early: false, fouls: [s.fouls[0], s.fouls[1]] };
   const spot = (id: number) => { n.balls.push(id); n.spot.push(id); };
-  const pass = (hand: Hand = false) => { n.turn = opp; n.hand = hand; };
+  const pass = (hand: Hand = false) => { n.turn = opp; n.hand = hand; n.note ||= `${pots.length ? 'Not your ball' : 'No pot'}: the turn passes.`; }; // a turn never passes without a reason
   const over = (w: Player, why: string) => { n.phase = 'over'; n.winner = w; n.hand = false; n.note = why; };
 
   if (G === 9) {

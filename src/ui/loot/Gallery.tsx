@@ -5,7 +5,7 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { CUES, type CueId } from '../../progress/cues';
 import type { CaseId, Drop, Rarity } from '../../progress/loot';
-import { C, CREAM, DARK, RARITY } from '../../theme';
+import { C, CREAM, RARITY } from '../../theme';
 import { CueArt } from '../CuePicture';
 import { Act, Results } from '../MatchHud';
 import { newGame } from '../../rules/rules';
@@ -64,7 +64,7 @@ function Play({ scene, again, close }: { scene: Scene; again: () => void; close:
     <Results rules={newGame(8)} kind="Quick match" title={win ? 'You win the match' : 'Regular wins the match'} gold={win} score={win ? [3, 1] : [1, 3]} names={['You', 'Regular']}
       pay={win ? PAY : { rows: [{ label: 'Match', xp: 20, coins: 10 }, { label: 'Shots', xp: 44, coins: 18 }], total: { xp: 64, coins: 28 } }}
       level={{ from: XP7 + into, to: XP7 + into + (win ? 206 : 64) }} drops={dropped ? MATCH : undefined}>
-      <View style={[styles.acts, land && styles.flip]}><Act paint={CREAM} label="Rematch" onPress={again} /><Act paint={DARK} label="Menu" onPress={close} /></View>{/* as GameScreen lays them */}
+      <View style={[styles.acts, land && styles.flip]}><Act paint={CREAM} label="Rematch" onPress={again} /><Act label="Home" onPress={close} /></View>{/* as GameScreen lays them */}
     </Results>
   );
 }

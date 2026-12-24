@@ -54,7 +54,7 @@ export function clean(typed: unknown, len: 8 | 12 | 26) {
 const when = (t: unknown): t is number => Number.isSafeInteger(t) && (t as number) > 0;
 export function readAccount(text: string | null | undefined, make: () => string): Account {
   let o: any = null; try { o = JSON.parse(text ?? 'null'); } catch {}
-  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }), ...(LOGINS.includes(o.login) && { login: o.login }), ...(o.merged === true && { merged: true as const }), ...(o.deleted === true && { deleted: true as const }), ...(when(o.pass) && { pass: o.pass }), ...(when(o.seen) && { seen: o.seen }) };
+  if (o?.id && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }), ...(LOGINS.includes(o.login) && { login: o.login }), ...(o.merged === true && { merged: true as const }), ...(o.deleted === true && { deleted: true as const }), ...(when(o.pass) && { pass: o.pass }), ...(when(o.seen) && { seen: o.seen }) };
   return { v: 1, id: make(), full: false, rev: 0, dirty: true, sync: false }; // dirty: nothing of it is on the server yet
 }
 export const xpOf = (profile: string | null | undefined) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };
@@ -104,17 +104,25 @@ function settle(s: { rev: number; data: Bundle }, io: Io) {
   const { data: local, damaged } = readBundle(io.load), rev = damaged ? 0 : s.rev;
   // A waiting stash (progress.ts boot) takes the server's with its own gains on top (stash.ts settled), same rev too: the
   // account dirty first, so the merged stash is pushed even if a write after it fails; then read as the server's here.
-  const was = io.acc().dirty, met = !damaged && waits(local.stash) ? JSON.stringify(settled(s.data.stash === null ? null : readStash(s.data.stash), readStash(local.stash))) : null;
+  // More XP here than on the server is a change here too, marked or not: a mark that could not be saved is gone after a kill
+  // (sync.ts hold). Not at rev 0: that is an adopt whose files are still to come (adopt).
+  const was = io.acc().dirty || (io.acc().rev > 0 && xpOf(local.profile) > xpOf(s.data.profile)), met = !damaged && waits(local.stash) ? JSON.stringify(settled(s.data.stash === null ? null : readStash(s.data.stash), readStash(local.stash))) : null;
   if (met && !(io.keep({ ...io.acc(), dirty: true }) && io.write('stash', met))) return false;
   if (met) { local.stash = met; s = { ...s, data: { ...s.data, stash: met } }; }
   const a = { ...io.acc(), dirty: was }; // the rules below as before; the merged stash keeps it dirty at the end
   // Same rev: nothing new, but a damaged file still lets go of the rev, so the push after Start again gets a 409.
   if (s.rev === a.rev) { if (damaged && a.rev) io.keep({ ...a, rev: 0, dirty: true }); return !!met; }
   // This phone's own push, its answer lost: the server holds what was sent (a null file keeps what it had, so at least one
-  // file must be the same). Take the rev and push again.
+  // file must be the same). Take the rev and push again. More XP here: still dirty too, so the next push wins.
+  // Either way a file this phone never had stays the server's there (a null keeps it), so it comes here too: else the first
+  // one made here would wipe it.
   const sent = io.last; io.last = null;
-  if (a.dirty && sent && FILES.some(k => sent[k] !== null && sent[k] === s.data[k]) && FILES.every(k => sent[k] === null || sent[k] === s.data[k])) { io.keep({ ...a, rev }); return !!met; }
-  if (a.dirty && xpOf(local.profile) > xpOf(s.data.profile)) { if (lose(s.data, io)) io.keep({ ...a, rev }); return !!met; } // still dirty: the next push wins
+  const mine = a.dirty && sent && FILES.some(k => sent[k] !== null && sent[k] === s.data[k]) && FILES.every(k => sent[k] === null || sent[k] === s.data[k]);
+  if (mine || (a.dirty && xpOf(local.profile) > xpOf(s.data.profile))) {
+    const none = FILES.filter(k => s.data[k] !== null && io.load(k) === null);
+    if ((mine || lose(s.data, io)) && replace(s.data, io, none)) io.keep({ ...a, rev });
+    return none.length > 0 || !!met;
+  }
   const ks = changes(s.data, io);
   if (ks.length && ((a.dirty && !lose(local, io)) || !replace(s.data, io, ks))) return true;
   io.keep({ ...a, rev, dirty: damaged || !!met });

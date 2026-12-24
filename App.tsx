@@ -13,7 +13,7 @@ import { medalOf, newRun, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { tourMatch as tm } from './src/tournament/match';
 import { award, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
-import { leftRun, payable, picked, wallOf } from './src/career/progress';
+import { followUp, leftRun, payable, picked, wallOf } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
 import { dailyPay, lessonsPay, starsPay } from './src/progress/income';
@@ -265,7 +265,7 @@ function Root({ full }: { full: boolean }) {
     // shortcut: the key does nothing then and says nothing, as the save rarely fails; show a line if players report a dead key.
     if (left && !careerDone(left.id, left.bits, left.pay).saved) return;
     const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
-    career.current = { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) }; // beaten: the stages passed (Vesper's pick card offers the bosses among them)
+    career.current = { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), next: () => { const to = followUp(stash().career, id, unlock.full(), careerStage); return to ? () => playStage(to) : null; }, beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) }; // beaten: the stages passed (Vesper's pick card offers the bosses among them)
     setTries(n => n + 1); show('stage');
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));

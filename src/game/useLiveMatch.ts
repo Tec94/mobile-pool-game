@@ -5,7 +5,7 @@ import { type RefObject, useEffect, useRef } from 'react';
 import { type Shot, strike } from '../physics/engine';
 import { newLook } from '../render/balls';
 import { LEVEL } from '../render/tip';
-import { choose, newGame, newRec, type Rec, setCall, type State, timeUp } from '../rules/rules';
+import { choose, legalFirst, newGame, newRec, type Rec, setCall, type State, timeUp } from '../rules/rules';
 import { nearest, wrap } from '../shot/aim';
 import type { Settled } from '../progress/pay';
 import type { Live } from '../online/device';
@@ -102,7 +102,7 @@ export function useLiveMatch({ net, live, seat, game, callAll, table, score, end
     resets.current = net.net.reset; stepping.current = -1; moving.current = false; unline();
     const o = net.now().official!, was = score.current; table.current = laid(o); score.current = [...o.score];
     if (endsAt(live!, was, o) && !end.current) payLive(o.s); // the last step came in the sync
-    paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); pull(); follow();
+    paint(); redraw(); shot.set({ aim: nearest(o.B, shot.get().aim, i => legalFirst(o.s, o.ids[i])), power: 0, fine: false, locked: shut() }); pull(); follow();
   }, [net?.net.reset, net?.net.steps.length, net?.net.shown]); // shown: a step that came in while this table moved plays once it rests
   return { follow, aimMoved };
 }
