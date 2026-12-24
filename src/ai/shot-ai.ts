@@ -153,10 +153,12 @@ const bend = (c: number, f: number) => Math.atan2(Math.sin(c) * Math.cos(c), Mat
 // corrects both on the engine. Fitted there (SLIDE): Legend's noise-free caroms the picker rates p >= 0.8 drop 87 of 103
 // (13 of 96 when taken as rolling). Model speed if a tier with no engine time ever plays kisses.
 function kiss(from: Pt, X: Pt, T: Pt, slide: number) {
-  const d = dist(X, T), e = dist(from, X), a = Math.atan2(T.y - X.y, T.x - X.x);
-  // fast way out (enumerate() runs this often): T must be about ahead, as far as the spot can be off X seen from both ends
-  const ahead = Math.acos(Math.max(-1, Math.min(1, dot(sub(X, from), sub(T, X)) / (d * e))));
-  if (d <= 2 * R || ahead > 0.583 + Math.asin(Math.min(1, 2 * R / e)) + Math.asin(2 * R / d)) return [];
+  const d = dist(X, T), e = dist(from, X), c = ((X.x - from.x) * (T.x - X.x) + (X.y - from.y) * (T.y - X.y)) / (d * e);
+  // fast ways out (enumerate() runs this often): T must be about ahead, as far as the spot can be off X seen from both ends;
+  // that is never behind (c < 0) with X over 4.5 R from both (0.583 + 2 asin 0.45 < 90 degrees)
+  if (d <= 2 * R || (c < 0 && d > 4.5 * R && e > 4.5 * R)) return [];
+  const a = Math.atan2(T.y - X.y, T.x - X.x), ahead = Math.acos(Math.max(-1, Math.min(1, c)));
+  if (ahead > 0.583 + Math.asin(Math.min(1, 2 * R / e)) + Math.asin(2 * R / d)) return [];
   const miss = (b: number) => {
     const { G, n } = spot(X, b), v = norm(sub(G, from)), side = Math.sign(v.x * n.y - v.y * n.x);
     const off = Math.atan2(T.y - G.y, T.x - G.x) - Math.atan2(v.y, v.x) + side * bend(Math.acos(Math.max(-1, Math.min(1, dot(v, n)))), Math.min(1, dist(G, from) / slide));
