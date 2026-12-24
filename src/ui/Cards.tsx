@@ -1,16 +1,17 @@
 // The pieces of a setup in the Cards layout: a card of the hand, the rack a game card shows, and the sheet over the choices.
+import * as Haptics from 'expo-haptics';
 import { type ReactNode, useEffect } from 'react';
 import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { P, rack } from '../physics/engine';
 import { C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { useFrame } from './shell';
-import { BallArt, Slab, SLOP, Txt } from './slab';
+import { BallArt, feel, Slab, SLOP, Txt } from './slab';
 
 // One card of a hand (a radio): as tall as its row. Picked = a 2 pt chalk outline; every card has that border, so a pick moves nothing in it.
 export function Card({ id, name, on, paint = DARK, width, onPress, children }: { id: string; name: string; on: boolean; paint?: Paint; width?: number; onPress: () => void; children: ReactNode }) {
   return (
     <View testID={id} style={width ? { width } : { flex: 1 }}>
-      <Slab paint={paint} onPress={onPress} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
+      <Slab paint={paint} onPress={() => { if (!on) feel(Haptics.selectionAsync); onPress(); }} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: on }} aria-checked={on}
         style={{ flex: 1 }} face={[styles.face, { borderColor: on ? C.chalk : paint[0] }]}>{children}</Slab>
     </View>
   );
@@ -36,6 +37,7 @@ export function Sheet({ title, w, close, children }: { title: string; w: number;
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [close]);
+  // shortcut: with TalkBack on Android the strip stays reachable under a sheet (accessibilityViewIsModal is iOS only); hide it when a sheet is a screen of its own
   // shortcut: on the web the focus leaves the covered key but Tab still reaches it (as the Shop's sheet); hold it in the sheet when the web game has keyboard players
   useEffect(() => { if (Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur(); }, []);
   return (
