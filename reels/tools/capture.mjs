@@ -109,14 +109,17 @@ const aimAt = (t) => { const k = spec.aims; if (!k?.length) return null; if (t <
 // spec.aimRules = rules laid over the table's during the pre-roll only, without a repaint of the HUD: a quiz that aims at a trap sets {solids: -1}, or the guide marks the foul in red before the answer
 const aimRules = (r) => p.evaluate((r) => { const g = globalThis.__g, t = g.table.current, was = t.rules; t.rules = { ...was, ...r }; g.dirty(); return was; }, r), was = spec.aimRules && await aimRules(spec.aimRules);
 for (let i = 0; i < pre; i++) { const d = !ai && aimAt(i / FPS); if (d !== null && d !== false) await p.evaluate((a) => { globalThis.__g.shot.set({ aim: a }); globalThis.__g.dirty(); }, d * Math.PI / 180); else if (!ai && spec.aims) await pose(0); await frame(); }
-if (was) await aimRules(was);
+if (was && !spec.hideCall) await aimRules(was);
 if (!ai) { // the pull on the rail, then the strike with the spec's exact engine shot
   // spec.pull_s: the pull's length (default 0.5 s). The app's guide drops out for ~2 frames as the pull starts: a longer pull puts that before a reel's in-point
   const pull = Math.min(1, spec.pull ?? spec.power ?? 0.5), n = Math.round((spec.pull_s ?? 0.5) * FPS);
   // spec.callLate = pocket: the 8's pocket is called only now, as the pull starts. Until then the app asks ("Call a pocket.") and rings no pocket red: a quiz must not show the answer
   if (spec.callLate !== undefined) await p.evaluate((k) => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, call: k }; g.paint(); g.redraw(); g.dirty(); }, spec.callLate);
   for (let i = 1; i <= n; i++) { await pose(pull * i / n); await frame(); }
+  if (was && spec.hideCall) await aimRules(was); // the 8's call only for the stroke itself: no pocket ring in the pull
   await p.evaluate((sh) => { globalThis.__forceShot = sh; globalThis.__g.fire(0.5); globalThis.__forceShot = undefined; }, sh);
+  // spec.hideCall: the 8's red pocket ring goes as the balls start to roll (a "does it drop" reel must not point at the pocket)
+  if (spec.hideCall) await p.evaluate(() => { const g = globalThis.__g, t = g.table.current; t.rules = { ...t.rules, call: NaN }; g.dirty(); }); // NaN: neither a call (no ring) nor a missing one (no "Call a pocket.")
 }
 let still0 = 0, struck = false, i = 0;
 for (; i < cap; i++) { const st = await frame(); struck ||= (await p.evaluate(() => globalThis.__log.some((e) => e.t === 'strike'))); still0 = struck && !st.moving ? still0 + 1 : 0; if (still0 >= post) break; }
@@ -128,8 +131,8 @@ const r3 = (v) => Math.round(v * 1000) / 1000, fr = (at) => { const k = times.fi
 const ev = [...log, ...ui].sort((a, b) => a.at - b.at).map((e) => ({ ...e, frame: fr(e.at), s: r3(fr(e.at) / FPS) }));
 const side = { spec, fps: FPS, dt: DT, times, ev, final: Object.fromEntries(Object.entries(fin).filter(([id]) => spec.balls[id] !== undefined).map(([id, q]) => [id, q && q.map(r3)])), pockets: POCKET_NAMES, mapping, timedOut: i >= cap };
 writeFileSync(`${out}.json`, JSON.stringify(side, null, 1));
-if (!ai) { // the engine run of the same shot (sweep.mjs) must land where the app's did
-  const { B, ids: si } = table(spec), r = run(B, si, sh), d = Math.max(0, ...si.map((id, k) => (r.balls[k].on && side.final[id] ? Math.hypot(r.balls[k].x - side.final[id][0], r.balls[k].y - side.final[id][1]) : (!r.balls[k].on === !side.final[id] ? 0 : 9))));
+if (!ai) { // the engine run of the same shot (sweep.mjs) must land where the app's did (a potted ball can be back on the table by then: the white after a scratch, the 8 after a break)
+  const { B, ids: si } = table(spec), r = run(B, si, sh), back = (id) => r.pots.some((p) => p.ball === id) && ev.some((e) => e.t === 'pocket' && e.a === id), d = Math.max(0, ...si.map((id, k) => (back(id) ? 0 : r.balls[k].on && side.final[id] ? Math.hypot(r.balls[k].x - side.final[id][0], r.balls[k].y - side.final[id][1]) : (!r.balls[k].on === !side.final[id] ? 0 : 9))));
   side.engineCheck = { maxDiffM: r3(d), ok: d < 0.005 }; console.log(`engine check: app vs sweep final positions, max diff ${(d * 1000).toFixed(1)} mm${d < 0.005 ? '' : '  MISMATCH (out of play balls or a different build?)'}`);
   writeFileSync(`${out}.json`, JSON.stringify(side, null, 1));
 }
