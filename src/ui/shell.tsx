@@ -224,8 +224,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap', rowGap: 8 },
   lip: { marginTop: 3 },
-  toast: { position: 'absolute', alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 4, backgroundColor: CREAM[0], borderBottomWidth: 3, borderBottomColor: CREAM[1] },
-  toastText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.ink },
+  toast: { position: 'absolute', alignSelf: 'center', maxWidth: '92%', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 4, backgroundColor: CREAM[0], borderBottomWidth: 3, borderBottomColor: CREAM[1] },
+  toastText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, textAlign: 'center', color: C.ink },
   level: { fontFamily: FONT.display, fontSize: 20, lineHeight: 24, marginTop: 0.7, color: C.chalk }, // the title's cap band centred 0.5 to 1 pt under the back chip's face centre (the web snaps it to +0.4)
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
