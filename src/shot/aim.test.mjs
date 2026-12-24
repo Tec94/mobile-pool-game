@@ -1,7 +1,7 @@
 // Run: npm test   (checks the shot controls: what a touch does to the aim and the power, and what the guide shows)
 import assert from 'node:assert';
 import { CUE, P, predict, step, strike } from '../physics/engine.ts';
-import { DIAL, shotLayout } from '../render/cue.ts';
+import { DIAL, LOW, shotLayout } from '../render/cue.ts';
 import { RAIL } from '../render/table.ts';
 import { aimGuide, dialTurn, guideLen, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim } from './aim.ts';
 const mk = (x, y, on = true) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on });
@@ -139,6 +139,39 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
     assert(v.land === land && ui.rail.left > v.ox + (tw - RAIL) * v.s, 'the rail is right of the table');
   }
   ok('the controls and the table fit the window without overlap');
+}
+{ // The low portrait controls: the table and the rail as before, the note's band under the table, the dial as wide as the
+  // table, the tools button over the spin button under the rail. Under 112 pt below the table, or switched off: the row.
+  assert.strictEqual(LOW, true, 'on');
+  const box = (left, top, width, height) => ({ left, top, width, height }), ends = b => [b.left, b.top, b.left + b.width, b.top + b.height];
+  const row = (w, h, [t, r, b, l], v) => { const foot = v.oy + (P.L + RAIL) * v.s, y = Math.min(h - b - 64, foot + 6); return { rail: box(w - r - 56, t, 56, foot - t), tools: box(l, y + 10, 56, 44), dial: box(l + 68, y + 14, w - r - l - 128, 36), spin: box(w - r - 48, y + 8, 48, 48) }; }; // the layout before
+  let lows = 0, rows = 0;
+  for (let w = 320; w <= 480; w += 7) for (let h = 480; h <= 1000; h += 9) for (const [top, bottom] of [[0, 0], [24, 0], [59, 34], [62, 34], [24, 48]]) for (const hud of [56, 80, 92]) {
+    if (w >= h) continue;
+    const pad = { top: top + hud, right: 0, bottom, left: 0 }, e = [pad.top, 8, Math.max(bottom, 8), 8], at = `${w}x${h} ${top} ${bottom} ${hud}`;
+    const { view: v, ...ui } = shotLayout(w, h, pad), off = shotLayout(w, h, pad, false), { view: ov, ...was } = off, foot = v.oy + (P.L + RAIL) * v.s, room = h - e[2] - foot;
+    assert.deepStrictEqual([ov, was], [v, row(w, h, e, v)], `off: the row, to the number, at ${at}`);
+    if (room < 112) { rows++; assert.deepStrictEqual(ui, was, `no room (${room}): the row at ${at}`); continue; }
+    lows++;
+    assert.deepStrictEqual(ui.rail, was.rail, `the rail stays at ${at}`);
+    const table = box(v.ox - RAIL * v.s, v.oy - RAIL * v.s, (P.W + 2 * RAIL) * v.s, (P.L + 2 * RAIL) * v.s), touch = box(ui.dial.left, ui.dial.top - 4, ui.dial.width, 44);
+    assert(ui.dial.left === table.left && Math.abs(ui.dial.width - table.width) < 1e-9 && ui.dial.height === DIAL, `the dial spans the table at ${at}`);
+    assert(ui.note.left === table.left && Math.abs(ui.note.width - table.width) < 1e-9 && ui.note.height === 44, `the band spans the table at ${at}`);
+    assert(ui.tools.top + 44 <= ui.spin.top && Math.abs(ui.spin.left + 24 - ui.rail.left - 28) < 1e-9 && ui.tools.left === ui.rail.left, `the tools over the spin button, under the rail at ${at}`);
+    assert(Math.abs(ui.spin.top + 48 + 8 - (h - e[2])) < 1e-9, `at the foot of the window at ${at}`);
+    const all = Object.entries({ ...ui, dial: touch, table });
+    for (const [n, a] of all) {
+      const [x0, y0, x1, y1] = ends(a); assert(x0 >= e[3] - 1e-9 && x1 <= w - e[1] + 1e-9 && y0 >= pad.top - 1e-9 && y1 <= h - e[2] + 1e-9, `${n} inside the safe area at ${at}`);
+      for (const [m, b] of all) { const [u0, t0, u1, t1] = ends(b); assert(n === m || x1 <= u0 + 1e-9 || u1 <= x0 + 1e-9 || y1 <= t0 + 1e-9 || t1 <= y0 + 1e-9, `${n} and ${m} overlap at ${at}`); }
+    }
+  }
+  assert(lows > 500 && rows > 500, `both layouts are checked: ${lows}, ${rows}`);
+  for (const [w, h, top, bottom, low] of [[390, 844, 47, 34, true], [393, 852, 59, 34, true], [440, 956, 62, 34, true], [375, 812, 50, 34, true], [360, 800, 0, 0, true], [375, 667, 20, 0, false], [320, 568, 20, 0, false]])
+    for (const hud of [56, 80]) assert.strictEqual(!!shotLayout(w, h, { top: top + hud, right: 0, bottom, left: 0 }).note, low, `${w}x${h}, 8-ball and 9-ball (${hud})`);
+  for (const pad of [{ top: 56, right: 59, bottom: 21, left: 59 }, { top: 80, right: 0, bottom: 0, left: 24 }]) assert.deepStrictEqual(shotLayout(852, 393, pad), shotLayout(852, 393, pad, false), 'landscape is the same on and off');
+  const r1 = n => Math.round(n * 10) / 10, { view: lv, ...land } = shotLayout(852, 393, { top: 56, right: 59, bottom: 21, left: 59 });
+  assert.deepStrictEqual([lv.s, lv.ox, lv.oy, ...Object.values(land).flatMap(b => [b.left, b.top, b.width, b.height])].map(r1), [226.1, 173.3, 87.7, 721.8, 56, 56, 316, 78.2, 56, 48, 48, 84.2, 116, 36, 200, 74.2, 328, 56, 44], 'landscape, to the tenth: the view, then the rail, the spin button, the dial and the tools');
+  ok('the low portrait controls');
 }
 { // the Coil's guide with the cue raised: the first 20 cm of the path
   assert.deepStrictEqual(shorten([[0, 0], [0.1, 0], [0.1, 0.3], [0.5, 0.3]], 0.2), [[0, 0], [0.1, 0], [0.1, 0.1, 0]], 'cut inside the second piece');
