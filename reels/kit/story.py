@@ -21,7 +21,7 @@ ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'cx', 'size', 'maxw', 'full'}, set()
             'close': ({'text', 'dur', 'cy', 'size', 'maxw'}, {'text', 'dur'}),
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
-SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip}
+SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip, 'truck': S.truck}
 CLOSE_LINE = 'Runout: free on iPhone. Link in bio.'                # a with-line caption's last line, after the question: checks 9 and 11 let it through
 PLAY_LINE = re.compile(r'runout\.win/play\b')                       # arm C's caption carries the play link (hybrid brief); every other reel keeps check 9
 CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|' + '|'.join(map(re.escape, BANNED))

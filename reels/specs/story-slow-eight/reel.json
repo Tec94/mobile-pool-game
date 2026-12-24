@@ -1,0 +1,225 @@
+{
+ "kit": 1,
+ "stem": "story-slow-eight",
+ "template": "story",
+ "lines": [
+  "This eight is still rolling.",
+  "Last game. League final. It left your cue one second ago.",
+  "If it drops, your team goes to Vegas.",
+  "First time in nineteen years.",
+  "Carl's already got his hands up. Denise can't look.",
+  "It's slowing down. You hit it soft. You always hit it soft.",
+  "Your captain told you every week. \"Get it there.\"",
+  "It's on the lip. It stops.",
+  "Nobody moves.",
+  "Then a truck goes by outside.",
+  "It drops.",
+  "Does that count?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/roll4.mp4",
+   "in": 1.05,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table, full screen, slow motion: the 8 already rolling up the right side."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "takes/roll4.mp4",
+   "in": 3.23,
+   "zoom": 1.25,
+   "focus": [
+    0.4,
+    0.5
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closer on the 8."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "takes/roll3.mp4",
+   "in": 0.142,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table: the 8 and a long way to go."
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "takes/roll3.mp4",
+   "in": 2.74,
+   "zoom": 1.25,
+   "focus": [
+    0.4,
+    0.2
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closer, the corner in frame."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "takes/roll3.mp4",
+   "in": 4.92,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table."
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "takes/roll3.mp4",
+   "in": 7.62,
+   "zoom": 1.5,
+   "focus": [
+    0.45,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Close: slower and slower."
+  },
+  {
+   "id": "s07",
+   "at": "l6",
+   "src": "takes/roll3.mp4",
+   "in": 11.68,
+   "zoom": 1.25,
+   "focus": [
+    0.3,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8 against the corner."
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "takes/roll3.mp4",
+   "in": 14.46,
+   "zoom": 1.6,
+   "focus": [
+    0.5,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closest: it stops on the lip."
+  },
+  {
+   "id": "s08b",
+   "at": "l8",
+   "src": "takes/roll3.mp4",
+   "in": 18.3,
+   "zoom": 1.25,
+   "focus": [
+    0.3,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Nobody moves; the 8 on the lip."
+  },
+  {
+   "id": "s09",
+   "at": "l9",
+   "src": "takes/roll3.mp4",
+   "in": 20.1,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table, nothing moves."
+  },
+  {
+   "id": "s10",
+   "at": "l9.end",
+   "src": "takes/fall2.mp4",
+   "in": 12.92,
+   "zoom": 1.6,
+   "focus": [
+    0.5,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closest: the 8 falls."
+  },
+  {
+   "id": "s11",
+   "at": "l11",
+   "src": "takes/fall2.mp4",
+   "in": 15.0,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The table without the 8."
+  }
+ ],
+ "question": "Does that count?",
+ "open": {
+  "full": true,
+  "cy": 1240,
+  "size": 100
+ },
+ "hl": [
+  "rolling",
+  "vegas.",
+  "soft",
+  "stops.",
+  "drops."
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0
+ },
+ "tail": 1.8,
+ "sfx": [
+  [
+   26.2,
+   "truck",
+   -8
+  ],
+  [
+   29.07,
+   "pocket-3",
+   -5
+  ]
+ ],
+ "ig_caption": "League final. The eight is still rolling.\nWorld rules: if it sits still for five seconds and then falls, it does not count. #pool #billiards #8ball #poolleague\nDoes that count?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "STILL / ROLLING"
+ },
+ "notes": "Batch 4 T3, live table only. One real slow stroke that stops on the lip (lip.mjs), then the same stroke a hair harder, whose 8 falls from the same spot. Slow motion: takes filmed at 16 ms a frame, then motion-interpolated 2x (roll2) and 4x (roll4)."
+}

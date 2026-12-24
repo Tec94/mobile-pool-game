@@ -29,6 +29,10 @@ def env(n, a=0.002, d=0.1): x = np.arange(n) / SR; return np.minimum(1, x / a) *
 def bp(x, lo, hi):
     X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); X[(f < lo) | (f > hi)] = 0; return np.fft.irfft(X, len(x))
 def noise(n): return rng.standard_normal(n)
+def truck(d=3.4, g=0.5):
+    """a truck going by outside: a low rumble that swells and fades, its engine note falling as it passes"""
+    x = t_(d); a = np.sin(np.pi * x / d) ** 2; f = 74 - 14 / (1 + np.exp(-(x - d / 2) * 4)); ph = 2 * np.pi * np.cumsum(f) / SR
+    y = bp(np.random.default_rng(5).standard_normal(len(x)), 50, 420) * 0.9 + 0.5 * np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph); return g * a * y / np.abs(y * a).max()
 def box(x, w):
     """centred moving average over w samples, O(N)"""
     w = max(1, int(w)); c = np.concatenate([[0.0], np.cumsum(x)]); n = len(x); h = w // 2

@@ -1,0 +1,305 @@
+{
+ "kit": 1,
+ "stem": "story-one-shot-year",
+ "template": "story",
+ "lines": [
+  "You practiced one shot for a whole year.",
+  "Long rail, thin cut, eight in the corner.",
+  "Every night. Two hundred times.",
+  "Your team calls it the shot nobody needs.",
+  "League final. Last game. He misses.",
+  "The eight rolls, and stops. Long rail. Thin cut. Corner.",
+  "Your whole team stands up.",
+  "You get down. You know this one.",
+  "Then you see it. It's the other side.",
+  "You've never hit it from the other side.",
+  "What shot do you practice, and never get?"
+ ],
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "takes/P.mp4",
+   "in": 1.0,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Live table: the 8 on the left rail, the aim line settling on a thin cut; the stroke."
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "takes/P.mp4",
+   "in": 3.87,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8 runs up the rail."
+  },
+  {
+   "id": "s03",
+   "at": "l2+0.6",
+   "src": "takes/P.mp4",
+   "in": 4.2,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Again."
+  },
+  {
+   "id": "s04",
+   "at": "l2+1.4",
+   "src": "takes/P.mp4",
+   "in": 6.2,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Again: it drops."
+  },
+  {
+   "id": "s05",
+   "at": "l3",
+   "src": "takes/P.mp4",
+   "in": 0.2,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The same shot, set up again."
+  },
+  {
+   "id": "s06",
+   "at": "l4",
+   "src": "takes/M.mp4",
+   "in": 1.45,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "He misses: the 8 comes off the rails."
+  },
+  {
+   "id": "s06b",
+   "at": "l5",
+   "src": "takes/M.mp4",
+   "in": 4.47,
+   "zoom": 1.25,
+   "focus": [
+    0.5,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8 slows on the right rail."
+  },
+  {
+   "id": "s07",
+   "at": "l5.w5",
+   "src": "takes/F2.mp4",
+   "in": 1.74,
+   "zoom": 1.25,
+   "focus": [
+    0.5,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8 on the right rail."
+  },
+  {
+   "id": "s08",
+   "at": "l6",
+   "src": "takes/F2.mp4",
+   "in": 4.23,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table, your aim line."
+  },
+  {
+   "id": "s09",
+   "at": "l7",
+   "src": "takes/F2.mp4",
+   "in": 5.97,
+   "zoom": 1.25,
+   "focus": [
+    0.5,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "Closer."
+  },
+  {
+   "id": "s10",
+   "at": "l8",
+   "src": "takes/P.mp4",
+   "in": 1.2,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The practice shot: the left rail."
+  },
+  {
+   "id": "s11",
+   "at": "l8.w4",
+   "src": "takes/F2.mp4",
+   "in": 9.93,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The real one: the right rail, its mirror."
+  },
+  {
+   "id": "s12",
+   "at": "l9",
+   "src": "takes/F2.mp4",
+   "in": 11.18,
+   "zoom": 1.25,
+   "focus": [
+    0.5,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The stroke."
+  },
+  {
+   "id": "s12b",
+   "at": "l9.end+1.0",
+   "src": "takes/F2.mp4",
+   "in": 14.72,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The 8 runs to the corner and drops."
+  },
+  {
+   "id": "s13",
+   "at": "l10",
+   "src": "takes/F2.mp4",
+   "in": 16.99,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The table without the 8."
+  }
+ ],
+ "question": "What shot do you practice, and never get?",
+ "open": {
+  "full": true,
+  "cy": 1240,
+  "size": 100
+ },
+ "hl": [
+  "year",
+  "corner.",
+  "nobody",
+  "other"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
+  "in": 0
+ },
+ "tail": 1.6,
+ "sfx": [
+  [
+   2.767,
+   "cue-2",
+   -9
+  ],
+  [
+   3.363,
+   "clack-3",
+   -10
+  ],
+  [
+   5.83,
+   "pocket-1",
+   -5
+  ],
+  [
+   6.267,
+   "clack-3",
+   -10
+  ],
+  [
+   7.533,
+   "pocket-1",
+   -5
+  ],
+  [
+   10.483,
+   "cue-2",
+   -9
+  ],
+  [
+   10.65,
+   "clack-4",
+   -10
+  ],
+  [
+   27.553,
+   "cue-2",
+   -9
+  ],
+  [
+   28.153,
+   "clack-3",
+   -10
+  ],
+  [
+   30.613,
+   "pocket-1",
+   -5
+  ]
+ ],
+ "ig_caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice, and never get?",
+ "cover": {
+  "at": "l0+0.5",
+  "text": "ONE SHOT. / A WHOLE YEAR."
+ },
+ "notes": "Batch 4 T4, live table only. The practice shot (left rail) and the final (right rail) are exact mirrors (mirror.mjs); his miss leaves the final layout."
+}
