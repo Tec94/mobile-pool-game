@@ -39,8 +39,8 @@ export function setupSizes({ land, width, height, side, top, bottom, fs, panelW,
   const freeAt = (g: number) => room - KEY - rows * (row + 3) - about(g) - (land ? 0 : panelAt(g) + cta) - g * (rows + (quick ? 2 : 1) + (land ? 0 : 2));
   // least = a card's name and pay in its edges: every gap closes to 4 pt before the hand is under it.
   const least = 13 + 33 * fs, wish = tight ? 6 : land ? 8 : 10, gap = freeAt(wish) < least ? 4 : wish, pg = pgAt(gap), panelH = panelAt(gap), free = freeAt(gap), detail = about(gap);
-  // The table takes what the panel (portrait: a hand of full cards) leaves, as miniH the other way round; under 40 pt wide it is not drawn (0), and in portrait its gap goes to the hand too.
-  const tableH = land ? room - panelH : free - Math.max(quick ? 110 : 150, 0.45 * free), wide = Math.min(inner, 2 * (tableH - 4), tableH / 0.56), table = wide < 40 ? 0 : wide, hand = land ? free : table ? free - miniH(table) : free + pg;
+  // The table takes what the panel (portrait: a hand of full cards) leaves, as miniH the other way round; under 60 pt wide its rack would run over the rail, so it is not drawn (0), and in portrait its gap goes to the hand too.
+  const tableH = land ? room - panelH : free - Math.max(quick ? 110 : 150, 0.45 * free), wide = Math.min(inner, 2 * (tableH - 4), tableH / 0.56), table = wide < 60 ? 0 : wide, hand = land ? free : table ? free - miniH(table) : free + pg;
   const pays = hand >= least, small = hand < 76 + 47 * (fs - 1) + 26, cardW = small ? Math.max(78, 64 * fs) : 90; // small = no room under the name: the ball, the name and the pay (a lock in its place); no pays = no room for the pay too (320 x 568 with a status bar, text 1.3 and chalk): the name alone
   const spare = Math.min(small ? 28 : 44, small ? hand - 21 - 33 * fs : hand - 29 - 47 * fs), ball = spare < 14 ? 0 : spare; // under 14 pt a card has no ball (0)
   const rackBall = Math.max(0, Math.floor(Math.min(28, ((left - 8) / 2 - 24) / 5, (hand - 33 - 20 * fs) / 4.5)));
