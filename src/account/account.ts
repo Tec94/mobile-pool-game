@@ -54,7 +54,7 @@ export function clean(typed: unknown, len: 8 | 12 | 26) {
 const when = (t: unknown): t is number => Number.isSafeInteger(t) && (t as number) > 0;
 export function readAccount(text: string | null | undefined, make: () => string): Account {
   let o: any = null; try { o = JSON.parse(text ?? 'null'); } catch {}
-  if (o && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }), ...(LOGINS.includes(o.login) && { login: o.login }), ...(o.merged === true && { merged: true as const }), ...(o.deleted === true && { deleted: true as const }), ...(when(o.pass) && { pass: o.pass }), ...(when(o.seen) && { seen: o.seen }) };
+  if (o?.id && clean(o.id, 26) === o.id && Number.isSafeInteger(o.rev) && o.rev >= 0) return { v: 1, id: o.id, full: o.full === true, rev: o.rev, dirty: o.dirty !== false, sync: o.sync === true, ...(o.synced === true && { synced: true as const }), ...(typeof o.old === 'boolean' && { old: o.old }), ...(LOGINS.includes(o.login) && { login: o.login }), ...(o.merged === true && { merged: true as const }), ...(o.deleted === true && { deleted: true as const }), ...(when(o.pass) && { pass: o.pass }), ...(when(o.seen) && { seen: o.seen }) };
   return { v: 1, id: make(), full: false, rev: 0, dirty: true, sync: false }; // dirty: nothing of it is on the server yet
 }
 export const xpOf = (profile: string | null | undefined) => { try { const x = JSON.parse(profile ?? 'null')?.xp; return Number.isFinite(x) && x > 0 ? x : 0; } catch { return 0; } };
