@@ -244,7 +244,7 @@ export const STAGES: StageDef[] = [
   { id: 'penthouse-6', type: 'drill', name: 'Wall of Cues', line: 'One shot with each boss\'s cue. Make three of five.', goals: ['3 of 5', '4 of 5', '5 of 5'],
     play: { kind: 'run', table: { layouts: ['rail-2', 'send-2', 'block-2', 'plumb-1', 'look-3'] }, rule: 'drill', cues: ['banker', 'ram', 'coil', 'plumb', 'hindsight'], marks: [], targets: [3, 4, 5] } },
   { id: 'penthouse-7', type: 'weight', name: 'Getting Weight', line: 'Marek is on tour. He needs two. You need one, and you break.', goals: WEIGHT,
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Marek', tell: 'plain', say: 'Nothing to exploit. Play your best rack.' }, spots: SPOTS } },
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Marek', tell: 'plain', say: 'No weak spot. Play your best rack.' }, spots: SPOTS } },
   // Bank the Run (hall-4) with two misses: one run of eight banked (36) passes.
   { id: 'penthouse-8', type: 'arcade', name: 'Bank the Run', line: 'Each pot adds to your run. Bank it or risk it. Two misses.', goals: ['Reach 36', '36 and a miss left', '60, no miss'],
     play: { kind: 'run', table: { rack: 15 }, rule: 'bank', lives: 2, marks: [], targets: [36, 36, 60] } },

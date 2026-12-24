@@ -36,14 +36,13 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   // shortcut: low and flat are heights alone, and larger system text at them is not measured; fold fs in if players with larger text report cuts.
   const r = roomOf(height, pad.top, pad.bottom), low = r < 375, flat = r < 350;
   const measure = (e: LayoutChangeEvent) => { const { width: w, height: hh } = e.nativeEvent.layout; if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh }); };
-  const map = <Chip onPress={() => go('career')} name="Career: all stages">Career ›</Chip>;
   const head = (eye: string, title: string) => (
     <View style={styles.head}>
       <View style={{ flexShrink: 1 }}>
         <Txt numberOfLines={1} style={parts.label}>{eye}</Txt>
         <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={parts.title}>{title}</Txt>
       </View>
-      {map}
+      <Chip onPress={() => go('career')} name="Career: all stages">Career ›</Chip>
     </View>
   );
 
@@ -105,7 +104,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   const key = <View style={{ width: sit ? undefined : '46%', flex: sit ? 1.2 : undefined }}><Cta {...cta} small={low} /></View>;
 
   const body = h.kind === 'stage' ? <>
-    <View style={styles.row}>
+    <View style={[styles.row, flat && { minHeight: 22 }]}>{/* flat: a taller middle would grow a run's table and cut the rule beside it */}
       <Txt numberOfLines={1} style={[parts.label, { flex: 1 }]} accessibilityRole={bare ? 'text' : undefined} accessibilityLabel={bare ? `Stage ${h.n + 1} of ${ch.stages.length}, ${st!.type}. ${passed(k, c)}` : undefined}>{`Stage ${h.n + 1} of ${ch.stages.length} · ${st!.type}`}</Txt>{/* bare: the track's words */}
       {/* the failed tries since the last pass: after enough, Sit one out beside Play */}
       {h.fails > 0 && <Txt style={[parts.label, styles.fails]}>{`${h.fails} ${h.fails === 1 ? 'try' : 'tries'} failed`}</Txt>}
