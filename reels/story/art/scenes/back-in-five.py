@@ -12,12 +12,12 @@ from reels.story.art.parts_never_missed import quarters, triangle
 from reels.story.art.parts_hasnt_played import exterior, case, EXT_NEON
 from reels.story.art.parts_b3 import (who, head_box, mid_shade, near_rail, low_shade, under_ui, floor_spill, house_light, back_view, extra,
                                       mid, wall_shadow, neon_box, MIDF, R_INS)
+from reels.story.art.parts_b4 import ease, sway, person_mid, bridge, wide, row, SIDES, JOINTS, CROWDS, KEEP
 
 BLUE = '#4B98EE'
 BUILDS.setdefault('teen', dict(heads=6.3, torso=2.05, sw=1.72, hw=1.3, sd=0.98, hd=0.95, arm=0.93))
 CAST.update({'b4_sal': dict(build='thin', top=ORANGE, legs=LEGS, hair=mix(GREY, CREAM, 0.35), hat=mix(WOOD, AMBER, 0.2), head='flatcap', collar=True, sig={'top', 'hat'}),
              'b4_kid': dict(build='teen', top=BLUE, legs=LEGS, hair=mix(WOOD, INK, 0.35), head='short', hood=True, sig={'top', 'hood'})})
-JOINTS, CROWDS, KEEP = {}, {}, {}   # read by the art checks
 OLD = mix(SKIN, GREY, 0.22)
 
 
@@ -30,22 +30,6 @@ def sals(butt, tip, r, fore=1.0):
 
 def splanted(u, x, floor, tilt=0.0):
     r = ball_r(u=u); L = 38.5 * r; tip = (x + tilt * L, floor - L); return sals((x, floor), tip, r), tip
-
-
-def ease(t, a, b):
-    if t is None: return 1.0
-    k = max(0.0, min(1.0, (t - a) / (b - a))); return k * k * (3 - 2 * k)
-
-
-def sway(t, amp, hz, ph=0.0): return 0.0 if t is None else amp * math.sin(2 * math.pi * hz * t + ph)
-
-
-def person_mid(sid, name, pose, x=620, top=640, u=220.0, front='', behind='', op=0.35):
-    """a named character, mid, in front of the table"""
-    p = dict(facing='front', head=-4, shoulders=0.12, feet=(-0.34, 0.36), elbowL='down', elbowR='down'); p.update(pose)
-    h = BUILDS[CAST[name]['build']]['heads'] * u; J0 = rig(CAST[name], x, 0, h, dict(p, head=-4)); y = top + 0.52 * u - J0['head'][1]
-    J0 = rig(CAST[name], x, y, h, p); fig, J = who(name, x, y, h, p, shade=mid_shade(J0, 1, op=op), over='LR'); KEEP[sid] = [head_box(J)]
-    return mid(behind=unframe(MIDF, wall_shadow(J, 240))) + behind + fig, J, y
 
 
 # ---------------------------------------------------------------- Sal (s03, s04, s04b, s05)
@@ -77,40 +61,13 @@ def s04b():
     return street()
 
 
-def bridge(sid, sleeve, skin, t=None, c_=sals):
-    base, dark = plate('felt', pool=(640, 640, 460, 330)); s = 320; r = ball_r(hand=s); rot = -34
-    v = (math.cos(math.radians(rot)), math.sin(math.radians(rot))); back = 0.0 if t is None else 42 * (1 - math.cos(2 * math.pi * t / 1.3))
-    w = (330, 1000); tip0 = to_world(*w, s, rot, False, (2.05, -0.42)); tip = add(tip0, v, -back); b = add(tip0, v, 2.1 * r)
-    c = c_(add(tip, v, -38.5 * r * 0.6), tip, r, 0.6); h_ = lambda layer: hand('bridge', *w, s, rot=rot, cuff=2.6, sleeve=sleeve, skin=skin, layer=layer)
-    return doc(base + ball(*b, r) + h_('back') + c + h_('front') + dark + near_rail(1310, 200) + chalk(840, 1450, r=R_INS))
-
-
 def s05(t=None):
     """forty years he played that table: Sal's bridge hand (orange cuff) on the felt, slow practice strokes"""
-    return bridge('s05', ORANGE, OLD, t)
+    return bridge('s05', ORANGE, OLD, t, sals)
 
 
 # ---------------------------------------------------------------- the empty table (s06, s07)
-def wide(sid, dark, J=None, lit='', **kw):
-    KEEP[sid] = ([head_box(J, WIDE)] if J else []) + [neon_box()]
-    if J: JOINTS[sid] = J
-    return doc(stage(WIDE, lit=lit, dark=dark, floor=floor_spill() + house_light(), door=False, stools=False, **kw) + low_shade(0.3, 1060, 1070))
-
-
 RACK = triangle(590, 868, 92)
-
-
-def row(sid, xs, look, k=0, t=None):
-    """regulars from behind, heads rolled toward stage x look (one x each)"""
-    figs = []; rows = []
-    for i, ((x, b, top), lk) in enumerate(zip(xs, look)):
-        rows.append((x, b, top)); roll = max(-16, min(16, (lk - x) / 20)) + sway(t, 1.6, 0.35, i * 1.9)
-        figs.append(extra(b, x, top, 98, dict(facing='back', head=-6, shoulders=0.25, roll=roll, armL=(-0.02, 2.55), armR=(-0.02, 2.55))))
-    n_ = len(rows) // 2; CROWDS[sid] = [(rows[:n_], 1 / WIDE[2], 0), (rows[n_:], 1 / WIDE[2], 0)]
-    return crowd(figs)
-
-
-SIDES = [(130, 'extra_tall', 790), (250, 'extra_wide', 835), (850, 'extra_avg', 805), (965, 'extra_tall', 765)]
 
 
 def s06(t=None):
@@ -203,7 +160,7 @@ def s14(t=None):
 
 def s15(t=None):
     """"your break": the kid's bridge hand (blue cuff), Sal's cue through it, the cue ball ahead"""
-    return bridge('s15', BLUE, SKIN, t)
+    return bridge('s15', BLUE, SKIN, t, sals)
 
 
 ANIM = {'s03': 3.0, 's05': 2.6, 's06': 4.0, 's07': 3.0, 's08': 3.2, 's09': 2.4, 's10': 3.8, 's11': 2.8, 's12': 2.8, 's13': 1.6, 's14': 1.8, 's15': 2.4}
