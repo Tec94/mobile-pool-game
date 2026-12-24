@@ -2,7 +2,7 @@
  "kit": 1,
  "stem": "rule-one-solid",
  "template": "ask",
- "notes": "A real break that drops only the 1; the open table is where that break stopped.",
+ "notes": "A real break that drops only the 4; the open table is where that break stopped.",
  "series": "call",
  "takes": {
   "B": "takes/B",
@@ -33,8 +33,8 @@
    "id": "B",
    "take": "B",
    "sync": [
-    "pocket:1",
-    "b9"
+    "pocket:4",
+    "b8"
    ],
    "frame": "wide",
    "freeze": [
@@ -44,7 +44,7 @@
     }
    ],
    "follow": {
-    "at": "pocket:1+4f",
+    "at": "pocket:4+4f",
     "smin": 1,
     "smax": 1,
     "pts": [
@@ -76,7 +76,7 @@
    "take": "B",
    "mute": true,
    "sync": [
-    "pocket:1",
+    "pocket:4",
     "b17.5"
    ],
    "frame": {
@@ -86,7 +86,7 @@
      {
       "m": [
        1.1,
-       0.3
+       0.85
       ]
      }
     ],
@@ -97,7 +97,7 @@
    },
    "freeze": [
     {
-     "at": "pocket:1+7f",
+     "at": "pocket:4+7f",
      "frames": 60
     }
    ],
@@ -143,13 +143,13 @@
  ],
  "slab": [
   {
-   "at": "B.pocket:1+4f",
+   "at": "B.pocket:4+4f",
    "in": "slam",
    "face": {
     "kind": "answer",
     "tag": "One solid on the break",
     "h": "Are you solids?",
-    "badge": "1"
+    "badge": "4"
    }
   },
   {
@@ -187,11 +187,11 @@
   {
    "type": "ring",
    "at": {
-    "ball": 1,
+    "ball": 4,
     "follow": true
    },
    "t0": "B.bb:0",
-   "t1": "B.pocket:1",
+   "t1": "B.pocket:4",
    "shot": "B",
    "color": "chalk",
    "r": 34
@@ -199,11 +199,11 @@
   {
    "type": "ring",
    "at": {
-    "ball": 1,
+    "ball": 4,
     "follow": true
    },
    "t0": "b15",
-   "t1": "R.pocket:1",
+   "t1": "R.pocket:4",
    "shot": "R",
    "color": "chalk",
    "r": 46
@@ -289,17 +289,17 @@
   },
   {
    "n": 5,
-   "start": "B.pocket:1+16f",
+   "start": "B.pocket:4+16f",
    "text": "So you're solids, right?",
    "gain_db": 8
   }
  ],
  "sfx": [],
  "end": null,
- "clean": "B.pocket:1+4f",
+ "clean": "B.pocket:4+4f",
  "cover": {
   "shot": "B",
-  "at": "pocket:1-6f",
+  "at": "pocket:4-6f",
   "hook": "One solid\non the break?",
   "hook_top": 610,
   "tag": "House rules"

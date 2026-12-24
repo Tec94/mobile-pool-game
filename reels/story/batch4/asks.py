@@ -33,7 +33,7 @@ def drop_rattle():
     slab = [{'at': 'D.rail:8#3+4f', 'in': 'slam', 'face': {'kind': 'trap', 'tag': 'DOES IT DROP?', 'h': 'No.', 'sub': 'Off both jaws.'}},
             {'at': 'b15', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'ONE MORE TIME', 'h': 'Watch the jaws.', 'badge': '8'}},
             {'at': 'b19', 'in': 'flip', 'face': {'kind': 'trap', 'tag': 'DOES IT DROP?', 'h': 'No.', 'sub': 'Did you call it?'}}]
-    marks = [text('YES', [235, 580], 'b3.5', 'b15', 'D', id='yes'), text('NO', [410, 580], 'b4', 'b15', 'D', trap_at='D.rail:8#3+4f'), dict(type='strike', word='yes', t0='D.rail:8#3+67f', t1='b15', shot='D'), ring({'pocket': 3}, 'b5.5', 'D.rail:8#1', 'D'), ring({'pocket': 3}, 'D.rail:8#3+47f', 'b15', 'D', 'red'),
+    marks = [text('YES', [235, 580], 'b3.5', 'b15', 'D', id='yes'), text('NO', [410, 580], 'b4', 'b15', 'D', trap_at='D.rail:8#3+4f'), dict(type='strike', word='yes', t0='D.rail:8#3+58f', t1='b15', shot='D'), ring({'pocket': 3}, 'b5.5', 'D.rail:8#1', 'D'), ring({'pocket': 3}, 'D.rail:8#3+47f', 'b15', 'D', 'red'),
              ring({'pocket': 3}, 'b19.5', 'b23', 'R', 'red'), text('Be honest:', [255, 370], 'b20', 'b23', 'R', 80), text('you said', [255, 455], 'b21', 'b23', 'R', 80), text('yes.', [255, 540], 'b22', 'b23', 'R', 80)]
     return base('drop-rattle', ['Does it', 'drop?'], [545, 560], 'b2.5', 'b5', shots, slab, marks, count([540, 1180], 6, 7, 8),
                 vo(('f0', 'Does it drop?', 8), ('b3+3f', 'Yes, or no?'), ('D.rail:8#3+16f', 'No! It rattles out.'), ('b19.5+2f', 'Be honest. Did you call it?')),
@@ -104,36 +104,36 @@ def rule_scratch_on_8():
 
 def drop_count():
     """How many drop: the 3 is down by b2, stop, 1-2-3, then the 5 goes two rails into the other end."""
-    shots = [{'id': 'D', 'take': 'D', 'sync': ['pocket:3', 'b2'], 'frame': 'wide', 'freeze': [{'at': 'pocket:3+5f', 'frames': 123}, {'at': UI, 'frames': 90}], 'follow': {'at': 'b9', 'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (0, 2, 4, 5)], 'shift': [0, -75]}, 'cut': {'type': 'beat', 'at': 'b18'}},
-             {'id': 'R', 'take': 'D', 'sync': ['pocket:5', 'b21'], 'frame': close(0, [[0.35, 0.3]]), 'freeze': [{'at': UI, 'frames': 120}], 'cut': {'type': 'end', 'at': 'b26'}}]
-    slab = [{'at': 'D.pocket:5+4f', 'in': 'slam', 'face': {'kind': 'answer', 'tag': 'HOW MANY DROP?', 'h': 'Two.', 'sub': 'The 5 sneaks in.', 'badge': '2'}},
+    shots = [{'id': 'D', 'take': 'D', 'sync': ['pocket:3', 'b1'], 'frame': 'wide', 'freeze': [{'at': 'pocket:3+5f', 'frames': 141}, {'at': 'rest-2f', 'frames': 90}], 'follow': {'at': 'b9', 'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (0, 2, 4, 5)], 'shift': [0, -75]}, 'cut': {'type': 'beat', 'at': 'b18'}},
+             {'id': 'R', 'take': 'D', 'sync': ['pocket:5', 'b21'], 'frame': close(0, [[0.35, 0.3]]), 'freeze': [{'at': 'rest-2f', 'frames': 120}], 'cut': {'type': 'end', 'at': 'b26'}}]
+    slab = [{'at': 'D.pocket:5+3f', 'in': 'slam', 'face': {'kind': 'answer', 'tag': 'HOW MANY DROP?', 'h': 'Two.', 'sub': 'The 5 sneaks in.', 'badge': '2'}},
             {'at': 'b18', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'ONE MORE TIME', 'h': 'Watch the 5.', 'badge': '?'}},
             {'at': 'b22', 'in': 'flip', 'face': {'kind': 'answer', 'tag': 'HOW MANY DROP?', 'h': 'Two.', 'sub': 'Did you see it?', 'badge': '2'}}]
-    marks = [text('ONE', [200, 1010], 'b3.5', 'b18', 'D', 96, dim_at='D.pocket:5', id='one'), text('TWO', [430, 1010], 'b4', 'b18', 'D', 96, answer_at='D.pocket:5'), text('THREE', [680, 1010], 'b4.5', 'b18', 'D', 96, dim_at='D.pocket:5', id='three'),
+    marks = [text('ONE', [190, 1010], 'b3.5', 'b18', 'D', 74, dim_at='D.pocket:5', id='one'), text('TWO', [410, 1010], 'b4', 'b18', 'D', 74, answer_at='D.pocket:5'), text('THREE', [665, 1010], 'b4.5', 'b18', 'D', 74, dim_at='D.pocket:5', id='three'),
              ring({'ball': 5, 'follow': True}, 'b9', 'D.pocket:5', 'D', r=40), ring({'pocket': 0}, 'D.pocket:5+26f', 'b18', 'D', 'blue'), dict(type='strike', word='one', t0='D.pocket:5+48f', t1='b18', shot='D'),
-             text('Be honest:', [470, 1180], 'b22.5', 'b26', 'R', 80), text('you said', [470, 1270], 'b23.3', 'b26', 'R', 80), text('one.', [470, 1360], 'b24.1', 'b26', 'R', 80), ring({'pocket': 0}, 'b25', 'b26', 'R', 'blue')]
+             text('Be honest:', [500, 1180], 'b22.5', 'b26', 'R', 80), text('you said', [500, 1270], 'b23.3', 'b26', 'R', 80), text('one.', [500, 1360], 'b24.1', 'b26', 'R', 80), ring({'pocket': 0}, 'b25', 'b26', 'R', 'blue')]
     return base('drop-count', ['How many', 'drop?'], [444, 1000], 'b3.2', 'b9', shots, slab, marks, count([444, 1230], 6, 7, 8),
                 vo(('f0', 'How many drop?', 8), ('b3.5+3f', 'One, two, or three?'), ('D.pocket:5+14f', 'Two! The five sneaks in.'), ('b22.5+2f', 'Be honest. Did you see the second one?')),
                 {'shot': 'D', 'at': 'b1', 'hook': 'How many\ndrop?', 'hook_top': 610, 'tag': 'One, two or three?'}, 'The real stroke of shots.json: the 3 top left, the 5 bottom right.', 'D'), {'D': take('drop-count', post=0.35)}
 
 
 def rule_one_solid():
-    """A real break drops only the 1: are you solids? 3-2-1, then the two rules over the open table it leaves."""
+    """A real break drops only the 4: are you solids? 3-2-1, then the two rules over the open table it leaves."""
     b = SHOTS['rule-one-solid']; end = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {run,table,shotOf} from './reels/tools/sweep.mjs';import{readFileSync}from'node:fs';const s=JSON.parse(readFileSync('reels/story/batch4/shots.json'))['rule-one-solid'],sp={tip:[0,0],...s},t=table(sp),r=run(t.B,t.ids,shotOf(sp));console.log(JSON.stringify(Object.fromEntries(t.ids.map((i,k)=>[i,r.balls[k]]).filter(([,q])=>q.on).map(([i,q])=>[i,[+q.x.toFixed(4),+q.y.toFixed(4)]]))))"], capture_output=True, text=True, check=True).stdout)
-    takes = {'B': dict(BREAK, balls=b['balls'], aim=b['aim'], power=b['power'], pre=2.2, pull=0.9, pull_s=0.5, post=0.4, max=14, aims=[[0, b['aim'] - 5], [1.1, b['aim'] + 4], [2.2, b['aim']]]),
+    takes = {'B': dict(BREAK, balls=b['balls'], aim=b['aim'], speed=b['speed'], pre=2.2, pull=0.9, pull_s=0.5, post=1.0, max=14, aims=[[0, b['aim'] - 5], [1.1, b['aim'] + 4], [2.2, b['aim']]]),
              'K': dict(TAKE, balls=end, aim=0, power=0.3, rules={'solids': -1}, pre=5.6, pull_s=0.4, post=0.1, max=10, aims=[[0, -70], [1.4, 60], [2.8, -40], [4.2, 80], [5.6, 0]])}
     top = {'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (3, 1, 4, 5)], 'shift': [-40, 0]}
-    shots = [{'id': 'B', 'take': 'B', 'sync': ['pocket:1', 'b9'], 'frame': 'wide', 'freeze': [{'at': UI, 'frames': 60}], 'follow': {'at': 'pocket:1+4f', **top}, 'cut': {'type': 'beat', 'at': 'b15'}},
-             {'id': 'R', 'take': 'B', 'mute': True, 'sync': ['pocket:1', 'b17.5'], 'frame': close(4, [[1.1, 0.3]]), 'freeze': [{'at': 'pocket:1+7f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b19'}},
+    shots = [{'id': 'B', 'take': 'B', 'sync': ['pocket:4', 'b8'], 'frame': 'wide', 'freeze': [{'at': UI, 'frames': 60}], 'follow': {'at': 'pocket:4+4f', **top}, 'cut': {'type': 'beat', 'at': 'b15'}},
+             {'id': 'R', 'take': 'B', 'mute': True, 'sync': ['pocket:4', 'b17.5'], 'frame': close(5, [[1.1, 0.85]]), 'freeze': [{'at': 'pocket:4+7f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b19'}},
              {'id': 'K', 'take': 'K', 'sync': ['strike', 'b33'], 'frame': top, 'cut': {'type': 'end', 'at': 'b31'}}]
-    slab = [{'at': 'B.pocket:1+4f', 'in': 'slam', 'face': {'kind': 'answer', 'tag': 'One solid on the break', 'h': 'Are you solids?', 'badge': '1'}},
+    slab = [{'at': 'B.pocket:4+4f', 'in': 'slam', 'face': {'kind': 'answer', 'tag': 'One solid on the break', 'h': 'Are you solids?', 'badge': '4'}},
             {'at': 'b15', 'in': 'flip', 'face': {'kind': 'answer', 'tag': 'SOME LEAGUES', 'h': "You're solids.", 'badge': '\u2713'}},
             {'at': 'b19', 'in': 'flip', 'face': {'kind': 'trap', 'tag': 'WORLD RULES', 'h': 'Still open.', 'sub': 'Take the easy ones.'}},
             {'at': 'b26.5', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'YOUR BAR', 'h': 'Which do you play?', 'badge': '?'}}]
-    marks = [ring({'ball': 1, 'follow': True}, 'B.bb:0', 'B.pocket:1', 'B', r=34), ring({'ball': 1, 'follow': True}, 'b15', 'R.pocket:1', 'R', r=46)]
-    return base('rule-one-solid', ['You make a solid', 'on the break.', 'Are you solids?'], [444, 900], 'B.strike-1f', 'B.pocket:1+4f', shots, slab, marks, count([444, 1130], 11.5, 12.5, 13.5),
-                vo(('f0', 'One solid drops on the break.', 8), ('b15+4f', "In some leagues, yes. That's your group."), ('b19+4f', "World rules say no. The table's still open. Take the easy ones."), ('b26.5+4f', 'Which does your bar play?'), ('B.pocket:1+16f', "So you're solids, right?", 8)),
-                {'shot': 'B', 'at': 'pocket:1-6f', 'hook': 'One solid\non the break?', 'hook_top': 610, 'tag': 'House rules'}, 'A real break that drops only the 1; the open table is where that break stopped.', 'BK'), takes
+    marks = [ring({'ball': 4, 'follow': True}, 'B.bb:0', 'B.pocket:4', 'B', r=34), ring({'ball': 4, 'follow': True}, 'b15', 'R.pocket:4', 'R', r=46)]
+    return base('rule-one-solid', ['You make a solid', 'on the break.', 'Are you solids?'], [444, 900], 'B.strike-1f', 'B.pocket:4+4f', shots, slab, marks, count([444, 1130], 11.5, 12.5, 13.5),
+                vo(('f0', 'One solid drops on the break.', 8), ('b15+4f', "In some leagues, yes. That's your group."), ('b19+4f', "World rules say no. The table's still open. Take the easy ones."), ('b26.5+4f', 'Which does your bar play?'), ('B.pocket:4+16f', "So you're solids, right?", 8)),
+                {'shot': 'B', 'at': 'pocket:4-6f', 'hook': 'One solid\non the break?', 'hook_top': 610, 'tag': 'House rules'}, 'A real break that drops only the 4; the open table is where that break stopped.', 'BK'), takes
 
 
 ALL = {'drop-rattle': drop_rattle, 'drop-long-way': drop_long_way, 'rule-8-on-break': rule_8_on_break, 'rule-scratch-on-8': rule_scratch_on_8, 'drop-count': drop_count, 'rule-one-solid': rule_one_solid}

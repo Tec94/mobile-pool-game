@@ -1,4 +1,4 @@
-"""story-if-it-drops (batch 4, T2): scene id -> drawing. Cast: her (your best friend: a ponytail, the 7 ball's maroon), the hero
+"""story-if-it-drops (batch 4, T2): scene id -> drawing. Cast: her (your best friend: a brown bob, the 7 ball's maroon), the hero
 (back views, grey sleeve). The opening and every shot are the game's own table; these stand between them."""
 from reels.story.art.core import *
 from reels.story.art.figure import CAST, LEGS
@@ -7,7 +7,7 @@ from reels.story.art.insert import hand, plate, to_world
 from reels.story.art.parts_b3 import near_rail, low_shade, under_ui, moving_box, MAROON, R_INS
 from reels.story.art.parts_b4 import ease, sway, person_mid, shoulder, handover, JOINTS, CROWDS, KEEP
 
-CAST.update({'b4_friend': dict(build='slim', top=mix(MAROON, RED, 0.25), legs=LEGS, hair=mix(WOOD, INK, 0.55), head='short', add='ponytail', sig={'top'})})
+CAST.update({'b4_friend': dict(build='slim', top=mix(MAROON, RED, 0.25), legs=LEGS, hair=mix(WOOD, AMBER, 0.18), head='short', add='bob', sig={'top'})})
 HERS = CAST['b4_friend']['top']
 
 

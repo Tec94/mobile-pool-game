@@ -83,7 +83,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Only the 8. The aim line dead on it."
+   "game": "Only the 8. The aim line dead on it.",
+   "clean": true
   },
   {
    "id": "s04b",
@@ -97,7 +98,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Straight in."
+   "game": "Straight in.",
+   "clean": true
   },
   {
    "id": "s05",
@@ -111,7 +113,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The 8."
+   "game": "The 8.",
+   "clean": true
   },
   {
    "id": "b04",
@@ -139,7 +142,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "You only touch it."
+   "game": "You only touch it.",
+   "clean": true
   },
   {
    "id": "b05",
@@ -167,7 +171,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "He only touches it."
+   "game": "He only touches it.",
+   "clean": true
   },
   {
    "id": "s07b",
@@ -181,7 +186,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "So does the next one."
+   "game": "So does the next one.",
+   "clean": true
   },
   {
    "id": "b06",
@@ -265,7 +271,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "He only touches it."
+   "game": "He only touches it.",
+   "clean": true
   },
   {
    "id": "b11",

@@ -49,7 +49,8 @@
    ],
    "move": "push",
    "hud": false,
-   "game": "The rack, untouched. Nobody at the table."
+   "game": "The rack, untouched. Nobody at the table.",
+   "clean": true
   },
   {
    "id": "s03",
@@ -121,7 +122,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The rack again."
+   "game": "The rack again.",
+   "clean": true
   },
   {
    "id": "s07",
@@ -219,7 +221,8 @@
    ],
    "move": "push",
    "hud": false,
-   "game": "The rack."
+   "game": "The rack.",
+   "clean": true
   },
   {
    "id": "s13",
@@ -275,7 +278,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The break from the opening, all of it."
+   "game": "The break from the opening, all of it.",
+   "clean": true
   },
   {
    "id": "s17",
@@ -289,7 +293,8 @@
    ],
    "move": "pull",
    "hud": false,
-   "game": "The rack, set again."
+   "game": "The rack, set again.",
+   "clean": true
   },
   {
    "id": "s18",

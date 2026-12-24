@@ -35,14 +35,15 @@
    "at": "l1",
    "src": "takes/s6.mp4",
    "in": 1.05,
-   "zoom": 1.25,
+   "zoom": 1,
    "focus": [
     0,
-    1
+    0.3
    ],
    "move": "still",
    "hud": false,
-   "game": "Your 6 drops."
+   "game": "Your 6 drops.",
+   "clean": true
   },
   {
    "id": "s03",
@@ -56,7 +57,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Your 5 drops."
+   "game": "Your 5 drops.",
+   "clean": true
   },
   {
    "id": "s04",
@@ -70,7 +72,8 @@
    ],
    "move": "push",
    "hud": false,
-   "game": "The seven stripes, all still up."
+   "game": "The seven stripes, all still up.",
+   "clean": true
   },
   {
    "id": "s05",
@@ -84,7 +87,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Your last solid is down; the white rolls in behind the wall."
+   "game": "Your last solid is down; the white rolls in behind the wall.",
+   "clean": true
   },
   {
    "id": "s06",
@@ -98,7 +102,8 @@
    ],
    "move": "push",
    "hud": false,
-   "game": "The aim line swings along the wall: no way to the 8."
+   "game": "The aim line swings along the wall: no way to the 8.",
+   "clean": true
   },
   {
    "id": "s07",
@@ -112,7 +117,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The kick: three rails, past the 8, touches nothing."
+   "game": "The kick: three rails, past the 8, touches nothing.",
+   "clean": true
   },
   {
    "id": "s08",
@@ -126,7 +132,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "His cue ball in hand."
+   "game": "His cue ball in hand.",
+   "clean": true
   },
   {
    "id": "s09",
@@ -140,7 +147,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "14 in the top right."
+   "game": "14 in the top right.",
+   "clean": true
   },
   {
    "id": "s10",
@@ -154,7 +162,9 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "11 in the bottom left."
+   "game": "11 in the bottom left.",
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s11",
@@ -168,7 +178,9 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "13 in the left side."
+   "game": "13 in the left side.",
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s12",
@@ -182,7 +194,9 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "9 in the right side."
+   "game": "9 in the right side.",
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s13",
@@ -196,7 +210,9 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "12 in the left side."
+   "game": "12 in the left side.",
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s14",
@@ -210,7 +226,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "15 in the bottom left."
+   "game": "15 in the bottom left.",
+   "clean": true
   },
   {
    "id": "s15",
@@ -224,21 +241,23 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The 8, top right. The table is empty."
+   "game": "The 8, top right. The table is empty.",
+   "clean": true
   },
   {
    "id": "s16",
    "at": "l10",
    "src": "takes/kick.mp4",
    "in": 8.6,
-   "zoom": 1.25,
+   "zoom": 1.4,
    "focus": [
     0,
-    0.45
+    0
    ],
    "move": "still",
    "hud": false,
-   "game": "The wall again, under the question."
+   "game": "The wall again, under the question.",
+   "clean": true
   }
  ],
  "open": {

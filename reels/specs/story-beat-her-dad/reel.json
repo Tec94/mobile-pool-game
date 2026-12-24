@@ -75,7 +75,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "You break."
+   "game": "You break.",
+   "clean": true
   },
   {
    "id": "s03a",
@@ -89,7 +90,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "One."
+   "game": "One.",
+   "clean": true
   },
   {
    "id": "s03b",
@@ -103,7 +105,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Two."
+   "game": "Two.",
+   "clean": true
   },
   {
    "id": "s03c",
@@ -117,7 +120,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Three."
+   "game": "Three.",
+   "clean": true
   },
   {
    "id": "s03d",
@@ -131,7 +135,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Four."
+   "game": "Four.",
+   "clean": true
   },
   {
    "id": "s04a",
@@ -145,7 +150,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "His 1."
+   "game": "His 1.",
+   "clean": true
   },
   {
    "id": "s04b",
@@ -159,7 +165,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "His 2."
+   "game": "His 2.",
+   "clean": true
   },
   {
    "id": "s04c",
@@ -173,7 +180,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "His 3."
+   "game": "His 3.",
+   "clean": true
   },
   {
    "id": "s04d",
@@ -187,7 +195,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "His 4."
+   "game": "His 4.",
+   "clean": true
   },
   {
    "id": "s04e",
@@ -201,7 +210,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "His 5."
+   "game": "His 5.",
+   "clean": true
   },
   {
    "id": "s04f",
@@ -215,7 +225,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "His 6."
+   "game": "His 6.",
+   "clean": true
   },
   {
    "id": "s04g",
@@ -229,7 +240,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "What he leaves: three solids and the 8 against one stripe."
+   "game": "What he leaves: three solids and the 8 against one stripe.",
+   "clean": true
   },
   {
    "id": "s04h",
@@ -243,7 +255,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "You clear one."
+   "game": "You clear one.",
+   "clean": true
   },
   {
    "id": "s04i",
@@ -257,7 +270,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Two."
+   "game": "Two.",
+   "clean": true
   },
   {
    "id": "s04j",
@@ -271,7 +285,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Three."
+   "game": "Three.",
+   "clean": true
   },
   {
    "id": "s05",
@@ -285,7 +300,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Only the 8 and his stripe: long, thin, down the rail."
+   "game": "Only the 8 and his stripe: long, thin, down the rail.",
+   "clean": true
   },
   {
    "id": "d03",
@@ -327,7 +343,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The table she looks at."
+   "game": "The table she looks at.",
+   "clean": true
   },
   {
    "id": "d05",
@@ -355,7 +372,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Your shot."
+   "game": "Your shot.",
+   "clean": true
   },
   {
    "id": "d06",
@@ -397,7 +415,8 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The stroke, the 8 down the rail; it drops."
+   "game": "The stroke, the 8 down the rail; it drops.",
+   "clean": true
   },
   {
    "id": "d08",

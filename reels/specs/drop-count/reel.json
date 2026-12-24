@@ -32,16 +32,16 @@
    "take": "D",
    "sync": [
     "pocket:3",
-    "b2"
+    "b1"
    ],
    "frame": "wide",
    "freeze": [
     {
      "at": "pocket:3+5f",
-     "frames": 123
+     "frames": 141
     },
     {
-     "at": "ui#1-1f",
+     "at": "rest-2f",
      "frames": 90
     }
    ],
@@ -98,7 +98,7 @@
    },
    "freeze": [
     {
-     "at": "ui#1-1f",
+     "at": "rest-2f",
      "frames": 120
     }
    ],
@@ -110,7 +110,7 @@
  ],
  "slab": [
   {
-   "at": "D.pocket:5+4f",
+   "at": "D.pocket:5+3f",
    "in": "slam",
    "face": {
     "kind": "answer",
@@ -147,13 +147,13 @@
    "type": "text",
    "text": "ONE",
    "at": [
-    200,
+    190,
     1010
    ],
    "t0": "b3.5",
    "t1": "b18",
    "shot": "D",
-   "size": 96,
+   "size": 74,
    "pop": true,
    "dim_at": "D.pocket:5",
    "id": "one"
@@ -162,13 +162,13 @@
    "type": "text",
    "text": "TWO",
    "at": [
-    430,
+    410,
     1010
    ],
    "t0": "b4",
    "t1": "b18",
    "shot": "D",
-   "size": 96,
+   "size": 74,
    "pop": true,
    "answer_at": "D.pocket:5"
   },
@@ -176,13 +176,13 @@
    "type": "text",
    "text": "THREE",
    "at": [
-    680,
+    665,
     1010
    ],
    "t0": "b4.5",
    "t1": "b18",
    "shot": "D",
-   "size": 96,
+   "size": 74,
    "pop": true,
    "dim_at": "D.pocket:5",
    "id": "three"
@@ -221,7 +221,7 @@
    "type": "text",
    "text": "Be honest:",
    "at": [
-    470,
+    500,
     1180
    ],
    "t0": "b22.5",
@@ -234,7 +234,7 @@
    "type": "text",
    "text": "you said",
    "at": [
-    470,
+    500,
     1270
    ],
    "t0": "b23.3",
@@ -247,7 +247,7 @@
    "type": "text",
    "text": "one.",
    "at": [
-    470,
+    500,
     1360
    ],
    "t0": "b24.1",
