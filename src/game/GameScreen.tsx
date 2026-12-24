@@ -56,7 +56,7 @@ import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, AimClock, CLOCK_W, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
 import { DropsRow, type TileDrop } from '../ui/loot/DropTile';
-import { does, FIRST_SHOT } from '../ui/hud';
+import { cause, does, FIRST_SHOT } from '../ui/hud';
 import { AimDial, PowerRail, shotStore } from '../ui/ShotControls';
 import { TipButton, TipSheet, tipStore } from '../ui/TipControl';
 import { FADE, POP } from '../ui/motion';
@@ -242,6 +242,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [demo, setDemo] = useState(0);
   const tip = useRef(tipStore()).current, [sheet, setSheet] = useState(false), [tools, setTools] = useState(false), [talk, setTalk] = useState(false); // talk = the live chat card is open
   const moving = useRef(false), grab = useRef<{ x: number; y: number } | 'call' | null>(null), called = useRef(0); // called = when the player called a pocket: its ring settles from then
+  const yours = useRef(false); // the last ruling gave the player the turn: the banner says so (pass and play has no "you")
   const apply = useRef<(s: State, lay?: Table) => void>(() => {}); // a ruling goes on the table (apply.current, below); lay = a new rack's own table (a set start)
   // On the AI's turn nothing can be touched, nor on the friend's in a live match, nor while the friend's steps are still to
   // play, nor while the socket is down (a step then would be lost), nor once the match is over.
@@ -313,6 +314,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       wits.current = tookBack(wits.current, k.rules); paint(); redraw(); snap(); return;
     }
     setGreen(g => g !== 'out' && g);
+    const me = net ? seat : vs ? 0 : -1; yours.current = s.phase === 'play' && s.turn === me && t.rules.turn !== me;
     const hard = hustler(foe()), came = t.rules.turn === 1 && s.turn === 0, went = t.rules.turn === 0 && s.turn === 1, was = t.rules; // came = the turn passes to the player, went = to the opponent
     if (vs && s.game === 8 && s.solids >= 0) { const down = (p: number) => 7 - s.balls.filter(id => id !== 8 && (id < 8) === (s.solids === p)).length; if (down(1) - down(0) >= 3) won.current.behind = true; } // Nine Lives: the opponent 3 balls or more ahead
     if (s.phase === 'over' && s.winner !== -1 && !wk) { score.current[s.winner]++; // the weekly table pays nothing
@@ -559,7 +561,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
-      {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
+      {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} came={yours.current} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (green && !rules.choice ? (green === true ? FIRST_SHOT : '') : undefined)} tag={opening} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
           : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={table.current.push ? 'Push out: on' : 'Push out'} onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
@@ -589,7 +591,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>Take it back?</Text>
-            <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${stay.current.note || 'No pot: your turn ends.'}\n${up(times(pasts(lv)))} a rack. The shot in its place has the guide off.`}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{`${stay.current.note}\n${up(times(pasts(lv)))} a rack. The shot in its place has the guide off.`}</Text>
             <Act paint={CREAM} label="Take it back" onPress={takeBack} />
             <Act label="Let it stand" onPress={letStand} />
           </Animated.View>
@@ -690,7 +692,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* The weekly table: the visit is over. Its score went to the boards (done); a try again racks the same table. Once the
           week is over the table is closed: the Boards get the new week. */}
       {wk && visited(rules) && !paused && (
-        <Results rules={rules} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
+        <Results rules={{ ...rules, note: cause(rules.note) }} kind="Weekly table" title={rules.winner === 1 ? 'Rack lost' : `${15 - rules.balls.length} down in ${plays.current.length} ${plays.current.length === 1 ? 'shot' : 'shots'}`} gold={rules.winner !== 1} names={names}>
           <Text maxFontSizeMultiplier={1.3} style={[styles.cardNote, styles.left]}>{closed.current ? 'This week\'s table has closed.' : 'Your best visit this week is sent to the weekly board.'}</Text>
           <View style={[styles.acts, view.land && styles.flip]}>
             {!closed.current && <Act paint={CREAM} label="Try again" onPress={() => { plays.current = []; apply.current(newGame(8, 0, true, 0)); }} />}

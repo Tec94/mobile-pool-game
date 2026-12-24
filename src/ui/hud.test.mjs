@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, clockText, does, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
+import { banner, cause, clockText, does, FIRST_SHOT, fresh, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -73,7 +73,16 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(banner({ ...foul, choice: [{ label: 'Shoot' }] }, false).note, '', 'a decision card says it, not the banner');
   const nine = { ...newGame(9), phase: 'play', hand: 'any', turn: 1, note: 'Foul: scratch.' };
   eq(banner({ ...nine, fouls: [0, 2] }, false).note, 'Foul: scratch.', '9-ball on two fouls: the plate warns, the banner keeps to the ruling');
+  const miss = judge(play8({ turn: 1 }), rec(1));
+  eq(banner(miss, false, undefined, false, '', true), { note: 'No pot.', foul: false, hint: '', turn: 'Your turn.' }, 'the turn came to the player: why, and that it is theirs');
+  eq(banner(judge(play8({ turn: 1 }), rec(-1)), false, undefined, false, '', true), { note: 'Foul: no ball hit.', foul: true, hint: 'Ball in hand: drag the cue ball.', turn: 'Your turn.' }, 'after a foul too, with ball in hand');
+  eq(banner(judge(play8(), rec(1)), false, 'Rookie is thinking…'), { note: 'No pot: the turn passes.', foul: false, hint: 'Rookie is thinking…' }, 'the player missed: why the turn passed');
+  eq(banner({ ...miss, choice: [{ label: 'Shoot' }] }, false, undefined, false, '', true), { note: '', foul: false, hint: '' }, 'a decision card says it');
   ok('banner');
+}
+{ // the reason alone, where no turn passes to anyone (the weekly table's visit)
+  eq(['No pot: the turn passes.', 'Foul: scratch.', ''].map(cause), ['No pot.', 'Foul: scratch.', ''], 'the passing words go, a foul keeps its own');
+  ok('the reason alone');
 }
 { // when the banner pops a note
   const balls = [1, 2], last = { note: 'Push out.', balls };
