@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, levelAt, panelWidth, room, snap, spread, stage, stretch } from './stage.ts';
+import { fitGrid, KEY, levelAt, miniH, panelWidth, room, setupSizes, snap, spread, stage, stretch } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -49,6 +49,26 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(panelWidth(true, 16, 852, 600), 852 - 32 - 16 - 520, 'and leaves the choices 520 pt');
   eq(panelWidth(true, 16, 700, 600), 0.36 * 668, 'but never under its own width');
   ok('the panel');
+}
+{ // the match setup: the parts fill the room and no more, at every window, text size and state
+  const bad = [];
+  for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [667, 375], [640, 360], [568, 320], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568]])
+    for (const fs of [1, 1.15, 1.3]) for (const quick of [true, false]) for (const chalk of quick ? [true, false] : [false]) {
+      const land = width > height, side = Math.max(16, sides + 12), at = `${width}x${height} ${top}/${bottom} text ${fs} ${quick ? 'quick' : 'pass'}${chalk ? ' chalk' : ''}`;
+      const s = setupSizes({ land, width, height, side, top, bottom, fs, panelW: panelWidth(land, side, width, height, !quick), quick, chalk });
+      const col = (gap, parts) => parts.reduce((a, b) => a + b, 0) + gap * (parts.length - 1), is = (yes, msg) => yes || bad.push(`${at}: ${msg}`);
+      const tableH = s.table ? miniH(s.table) : 0, small = s.row + 3; // a Rules or Chalk key with its lip
+      const choices = col(s.gap, [KEY, small, ...(chalk && !land ? [small] : []), s.hand, ...(quick ? [s.detail] : [])]);
+      const panel = 25 + col(s.pg, [s.headH, s.termsH, ...(land || s.table ? [tableH] : []), ...(quick ? [s.payH] : []), ...(land ? [s.cta] : [])]); // landscape keeps the table's box when it is empty
+      is(Object.values(s).every(v => typeof v === 'boolean' || Number.isFinite(v)), 'a size is not a number');
+      is(Math.abs((land ? choices : col(s.gap, [panel, choices, s.cta])) - s.room) < 0.01, `the choices take ${choices}, not the room`);
+      if (land) is(panel <= s.room + 0.01, `the table runs ${(panel - s.room).toFixed(1)} pt past its box`);
+      is(s.table >= 0 && s.table <= s.inner, `a table ${s.table} wide`);
+      is(s.hand >= 13 + 33 * fs - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name, pay and edges`);
+      is(s.ball >= 0 && s.rackBall >= 0, `a ball of ${s.ball.toFixed(1)}`);
+    }
+  eq(bad, []);
+  ok('the match setup');
 }
 { // the grid
   const mini = w => w / 2 + Math.max(4, w * 0.06), lesson = t => 16 + mini(t - 16) + 7 + (t < 130 ? 33 : 37) + 5, table = t => 14 + mini(t - 14) + 6 + 20 + 5;

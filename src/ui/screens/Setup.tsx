@@ -17,10 +17,11 @@ import { Card, Rack, Sheet } from '../Cards';
 import { Glyph } from '../Glyph';
 import { Mark } from '../loot/icons';
 import type { DailyProps, Props, UnlockProps } from '../Menus';
-import { MiniTable, miniH, rackOf } from '../MiniTable';
+import { MiniTable, rackOf } from '../MiniTable';
 import { rulesLine, tierLine } from '../setupText';
 import { Cta, Scroll, Shell, useFrame, usePanel } from '../shell';
 import { BallArt, Key, Keys, num, Slab, Txt } from '../slab';
+import { KEY, setupSizes } from '../stage';
 
 const GAMES: [string, 8 | 9][] = [['8-ball', 8], ['9-ball', 9]];
 export const LABEL = 82; // a row label's width beside its keys: "BANK SHOTS" (76.3 pt) on one line
@@ -28,7 +29,6 @@ const NARROW = 430; // up to NARROW pt wide a row's label goes above its keys
 const RACE_KEYS = RACES.map((r): [string, typeof r] => [String(r), r]);
 const TOP = MASTERS - 1, LADDER = TIERS.slice(0, TOP), OPPS = [RIVAL, ...TIERS.map((_, i) => i)]; // TOP = the Masters' index in TIERS, off the ladder
 const GAP = 8; // between two cards
-const KEY = 37; // a key and its lip
 
 // A row: its label, centred on the key face, then its keys. Up to 430 pt wide the label goes above.
 // The keys' box has a set width and stretches its child: on a phone, Yoga sizes a wrapping row that shrinks to its
@@ -70,17 +70,8 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
     : t === RIVAL ? <Txt style={[styles.under, { color }]}>{top ? `Rating ${rating}` : rating}</Txt> : t === TOP ? !!top && <Txt style={[styles.under, { color }]}>{top}</Txt>
     : <View style={styles.bars}>{LADDER.map((_, k) => <View key={k} style={[styles.bar, { backgroundColor: color, opacity: k <= t ? 1 : 0.25 }]} />)}</View>;
 
-  // The sizes. room = the body under the strip (42 pt, portrait 40) and over the foot; left = the choices' width; inner = the panel's.
-  const { land, height, width, side, pad, fs } = useFrame(), panelW = usePanel(!quick), inner = panelW - 24, left = width - 2 * side - (land ? panelW + 16 : 0);
-  const foot = Math.max(pad.bottom, 16), above = land ? 12 : 8, room = height - pad.top - (land ? 42 : 40) - above - foot, tight = room < (land ? 270 : 640), gap = tight ? 6 : land ? 8 : 10, cta = height >= 430 ? 64 : 58;
-  const row = Math.max(34, 29 * fs), text = Math.max(34, 32 * fs), detail = quick ? text + 6 + KEY : 0; // row = the Rules and Chalk faces: two small lines; text = the detail's two lines
-  const slim = inner < 240 * fs, terms2 = inner < 300 * fs, pay2 = inner < 236 * fs; // the head has no centre for "vs"; the longest terms ("8-ball · Race to 5 · Call every shot · Bank every ball") and the Masters' pay with chalk need two lines
-  const headH = quick ? Math.max(26, 18 * fs) : 34, termsH = (terms2 ? 30 : 15) * fs, payH = quick ? (pay2 ? 32 : 16) * fs : 0, pg = tight ? 6 : 8;
-  const panelH = 25 + headH + pg + termsH + pg + (quick ? payH + pg : 0) + (land ? cta : 0); // the panel less its table: padding, lip, head, terms, gaps, pay and, in landscape, Play
-  const lines = KEY + gap + row + 3 + (chalk && !land ? gap + row + 3 : 0), free = room - lines - gap - (quick ? detail + gap : 0) - (land ? 0 : panelH + cta + 2 * gap); // free = the cards', in portrait with the table
-  const table = Math.min(inner, Math.max(40, land ? room - panelH : Math.min(0.56 * inner, free - Math.max(quick ? 110 : 150, 0.45 * free))) / 0.56), hand = land ? free : free - miniH(table);
-  const small = hand < 76 + 47 * (fs - 1) + 26, cardW = small ? 78 : 90; // small = no room under the name: the ball, the name and the pay (a lock in its place)
-  const ball = Math.min(small ? 28 : 44, small ? hand - 21 - 33 * fs : hand - 29 - 47 * fs), rackBall = Math.floor(Math.min(28, ((left - GAP) / 2 - 24) / 5, (hand - 33 - 20 * fs) / 4.5));
+  const { land, height, width, side, pad, fs } = useFrame(), panelW = usePanel(!quick);
+  const { inner, left, foot, above, gap, row, text, detail, slim, terms2, pay2, headH, termsH, payH, pg, table, small, cardW, ball, rackBall } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
   const all = OPPS.length * (cardW + GAP) - GAP, over = all > left, scroll = useRef<ScrollViewInstance>(null);
@@ -107,7 +98,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           </> : <>{inner >= 230 && <BallArt n={1} size={26} />}{field(0)}{vs}{field(1)}{inner >= 230 && <BallArt n={2} size={26} />}</>}
         </View>
         <View testID="setup-terms" style={{ height: termsH, justifyContent: 'center' }}><Txt numberOfLines={terms2 ? 2 : 1} style={[styles.dim, { textAlign: 'center' }]}>{terms}</Txt></View>
-        <View style={[styles.table, land && { flex: 1 }]}><View testID="setup-table"><MiniTable width={table} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} /></View></View>
+        {(land || table > 0) && <View style={[styles.table, land && { flex: 1 }]}>{table > 0 && <View testID="setup-table"><MiniTable width={table} {...rackOf(game)} rings={game === 8 && set.callAll} lit={game === 8 && set.bank ? [0, 1] : undefined} cloth={set.cloth} /></View>}</View>}
         {quick && <View testID="setup-pay" style={[pay2 ? styles.pay2 : styles.pay, { height: payH }]}>
           <Txt numberOfLines={1} style={styles.dim}>{`${set.tier === TOP ? 'Win, up to' : 'Win, no fouls'}${armed ? ' · ×2' : ''}`}</Txt>
           {/* each number in a column as wide as its largest: the Masters' with chalk */}
@@ -154,7 +145,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
                 {OPPS.map(t => {
                   const seal = t === TOP, sub = C.chalk + (seal ? 'E6' : 'B3');
                   return <Card key={t} id={`setup-card-${nameOf(t).toLowerCase()}`} name={said(t)} on={set.tier === t} paint={seal ? SEAL : DARK} width={cardW} onPress={() => wall({ tier: t }, () => change({ tier: t }))}>
-                    <Foe t={t} size={ball} />
+                    {ball > 0 && <Foe t={t} size={ball} />}
                     <Txt numberOfLines={1} style={styles.name}>{nameOf(t)}</Txt>
                     {!small && <View style={{ height: 14 * fs, justifyContent: 'center' }}>{mark(t, sub, 'Up to')}</View>}
                     {small && isLocked(t) ? <View style={{ height: 15 * fs, justifyContent: 'center' }}>{mark(t, sub)}</View> : <Txt numberOfLines={1} style={styles.xp}>{`${pay(t).xp} XP`}</Txt>}
