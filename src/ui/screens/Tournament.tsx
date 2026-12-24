@@ -15,7 +15,7 @@ import type { Props } from '../Menus';
 import { Cta, Gap, Panel, Shell, Split, useFrame, usePanel } from '../shell';
 import { Rewards } from '../StageParts';
 import { spread } from '../stage';
-import { BallArt, Chip, feel, Keys, Slab, Txt, TYPE } from '../slab';
+import { BallArt, Chip, CHOSEN, feel, Keys, Slab, Txt, TYPE } from '../slab';
 import { LABEL, Line } from './Setup';
 
 export interface TourProps { run: Run | null; damaged?: boolean; startRun: (o: Opts) => boolean; abandon: () => void; playTour: () => void }
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   head: { fontFamily: FONT.bold, fontSize: 11, lineHeight: 14, letterSpacing: 0.6, textTransform: 'uppercase', color: C.chalk, opacity: 0.75 },
   prizeNote: { fontFamily: FONT.semi, fontSize: 11.5, lineHeight: 15, color: C.chalk, opacity: 0.75, textAlign: 'center' },
   chev: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 16, opacity: 0.55 },
-  peek: { outlineColor: C.chalk, outlineWidth: 2, outlineOffset: -2, outlineStyle: 'solid' }, // inside the slot: the first column sits on the scroll view's edge
+  peek: { ...CHOSEN, outlineOffset: -2, borderRadius: 3 }, // inside the slot: the first column sits on the scroll view's edge
   slot: { borderRadius: 3, paddingHorizontal: 7, flexDirection: 'row', alignItems: 'center', gap: 4 },
   unknown: { backgroundColor: '#EEF2EA0A', borderWidth: 1, borderStyle: 'dashed', borderColor: '#EEF2EA26' },
   slotName: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 15, flexShrink: 1 },

@@ -47,6 +47,9 @@ export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLo
   );
 }
 
+// The picked card: a chalk outline round its slab (a picked key is cream). 4 pt outside the box: a parent that clips needs that much room.
+export const CHOSEN = { outlineColor: C.chalk, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid', borderRadius: 5 } as const;
+
 // A key of a key group (a radio): 34 pt, off = flat chalk at 11%, on = cream on its lip. name = what a screen reader says.
 // fill = it takes an even share of its row.
 export function Key({ label, name, on, off, onPress, icon, fill }: { label: string; name?: string; on: boolean; off?: boolean; onPress: () => void; icon?: ReactNode; fill?: boolean }) {
