@@ -18,7 +18,7 @@ import { Glyph } from '../Glyph';
 import { Mark } from '../loot/icons';
 import type { DailyProps, Props, UnlockProps } from '../Menus';
 import { MiniTable, rackOf } from '../MiniTable';
-import { rulesLine, tierLine } from '../setupText';
+import { CHALK_TIP, masterLine, rivalLine, rulesLine, tierLine } from '../setupText';
 import { Cta, Scroll, Shell, useFrame, usePanel } from '../shell';
 import { BallArt, Key, Keys, num, Slab, Txt } from '../slab';
 import { KEY, setupSizes } from '../stage';
@@ -81,7 +81,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const fromSheet = (t: number) => { setOpen(null); wall({ tier: t }, () => { change({ tier: t }); scroll.current?.scrollTo({ x: at(t), animated: false }); }); };
 
   const rules = rulesLine(set), bare = chalk && land && left < 108 + 280 * fs; // bare = beside the Chalk key the rules do not fit whole on two lines: the Rules key has its name only, and the panel's terms say the rules
-  const terms = `${game}-ball · Race to ${race}${game === 8 ? ` · ${rules}` : ''}`, sum = pay(set.tier), chalkTip = 'One a day. Only a win uses it.';
+  const terms = `${game}-ball · Race to ${race}${game === 8 ? ` · ${rules}` : ''}`, sum = pay(set.tier), best = masterLine(sum.xp, sum.coins);
   const play = <View testID="setup-play"><Cta label="Play" name={quick ? 'Play quick match' : 'Play pass and play'} onPress={start} /></View>;
   const vs = <View testID="setup-vs"><Txt style={styles.dim}>vs</Txt></View>;
   const field = (i: 0 | 1) => <TextInput value={names[i]} onChangeText={t => setNames(i ? [names[0], t] : [t, names[1]])} maxLength={NAME_MAX} autoCorrect={false} autoCapitalize="words" autoComplete="off" returnKeyType="done" maxFontSizeMultiplier={1.3}
@@ -121,9 +121,9 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   const chalkKey = chalk && (
     <View testID="setup-chalk" style={!land && { alignSelf: 'flex-start' }}>
       <Slab paint={DARK} lip={3} radius={3} onPress={() => arm(!armed)} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="switch" accessibilityState={{ checked: armed }} aria-checked={armed}
-        accessibilityLabel={armed ? `Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left` : 'Chalk off'} accessibilityHint={chalkTip} face={[styles.wideKey, close, { height: row }]}>
+        accessibilityLabel={armed ? `Chalk on: win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left` : 'Chalk off'} accessibilityHint={CHALK_TIP} face={[styles.wideKey, close, { height: row }]}>
         <View style={[styles.track, armed && { backgroundColor: C.blue, borderColor: C.blue }]}><View style={[styles.knob, armed && { left: 15 }]} /></View>
-        <View><Txt numberOfLines={1} style={styles.value}>{`Chalk · ${left < 420 * fs && land ? '' : 'win pays '}×2 · ${charges} left`}</Txt><Txt numberOfLines={1} style={styles.tip}>{chalkTip}</Txt></View>
+        <View><Txt numberOfLines={1} style={styles.value}>{`Chalk · ${left < 420 * fs && land ? '' : 'win pays '}×2 · ${charges} left`}</Txt><Txt numberOfLines={1} style={styles.tip}>{CHALK_TIP}</Txt></View>
       </Slab>
     </View>
   );
@@ -159,8 +159,8 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           </View>
           {quick && <View testID="setup-detail" style={{ height: detail, justifyContent: 'space-between' }}>
             <View style={[styles.line, { height: text, gap: 10 }]}>
-              <Txt numberOfLines={aboutLines} style={styles.about}>{rival ? `Rival ${rating}: ${between(level, LADDER.map(t => t.name))}. A win raises it, a loss lowers it.`
-                : set.tier === TOP ? <>{'Above Legend. Clean win pays up to '}<Txt style={{ color: C.gold }}>{`${sum.xp} XP · ${sum.coins} coins`}</Txt></> : tierLine(LADDER, set.tier)}</Txt>
+              <Txt numberOfLines={aboutLines} style={styles.about}>{rival ? rivalLine(rating, between(level, LADDER.map(t => t.name)))
+                : set.tier === TOP ? <>{best[0]}<Txt style={{ color: C.gold }}>{best[1]}</Txt></> : tierLine(LADDER, set.tier)}</Txt>
               {over && <View testID="setup-all"><Slab paint={DARK} lip={3} radius={3} onPress={() => setOpen('opp')} hitSlop={{ top: 4, bottom: 4, left: 5, right: 5 }} accessibilityLabel={`All ${OPPS.length} opponents`} face={styles.small}><Txt style={styles.smallText}>{`All ${OPPS.length} ›`}</Txt></Slab></View>}
             </View>
             <View testID="setup-mood" style={[styles.line, { height: KEY }]}>{rival && <>
