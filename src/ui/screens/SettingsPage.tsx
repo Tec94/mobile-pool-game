@@ -79,16 +79,16 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
     <Level bar={bar} label="Button sounds" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
   </Line>;
   // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
-  // One list: the mail is "Email ›", so four links fit one line on a 375 pt phone (the address is in the mail it opens).
+  // One list: the mail is "Email", so four links fit one line on a 375 pt phone (the address is in the mail it opens).
   // Web: no Rate link, and often no mail app for mailto, so the address itself shows where Feedback, it and Terms fit (311 pt).
   const web = Platform.OS === 'web' && (above ? body : body - name) >= 311;
-  const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email ›'}</Txt>;
-  const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms ›</Txt>;
+  const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email'}</Txt>;
+  const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms</Txt>;
   // Feedback: its page (FeedbackPage.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
   // rating sheet, which a tap must not call, and no reward: review.ts rate). The apps only, not the App Clip.
-  const feedback = <Txt accessibilityRole="link" onPress={() => go('feedback')} style={styles.link}>Feedback ›</Txt>;
+  const feedback = <Txt accessibilityRole="link" onPress={() => go('feedback')} style={styles.link}>Feedback</Txt>;
   const store = !CLIP && STORE[Platform.OS];
-  const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate ›</Txt>;
+  const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate</Txt>;
   // names above: the last line of text ends the body, its touch reaches into the foot gap
   const links = (...a: ReactNode[]) => <View style={[styles.links, above && { marginBottom: -12 }]}>{a.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</View>;
   const support = <Line key="support" label="Support">{links(feedback, mail, rating, terms)}</Line>;
@@ -130,5 +130,5 @@ const styles = StyleSheet.create({
   grip: { position: 'absolute', top: -8, width: GRIP, height: 26 }, // its face, not its lip, centred on the track
   levelNum: { width: 40, marginTop: 1.5 }, // 0.75 pt down: the ink on the bar's centre line
   links: { flexDirection: 'row', gap: 16, marginTop: -4, marginBottom: -2 }, // laid out 38 pt tall, the ink on the key faces' line; the touch overhangs
-  link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.gold }, // a 44 pt touch
+  link: { fontFamily: FONT.bold, fontSize: 15, lineHeight: 20, paddingVertical: 12, color: C.chalk, textDecorationLine: 'underline' }, // a 44 pt touch; underlined, never gold: gold is XP and coins
 });
