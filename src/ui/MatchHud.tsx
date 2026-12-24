@@ -274,9 +274,9 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
             <Animated.View style={[land && { width: band >= 700 ? 280 : 240 }, slab]}>
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
                 <View style={styles.top}>
-                  <Txt style={[TYPE.small, { color: ink }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
+                  <Txt style={[TYPE.small, { color: ink, flexShrink: score && brief ? 0 : 1 }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
                   {score && brief && <View style={styles.brief} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
-                    {[names[0], `${score[0]} – ${score[1]}`, names[1]].map((x, i) => <Txt key={i} numberOfLines={1} style={[TYPE.body, styles.briefText, { color: ink }, i !== 1 && { flexShrink: 1 }]}>{x}</Txt>)}
+                    {[names[0], `${score[0]} – ${score[1]}`, names[1]].map((x, i) => <Txt key={i} numberOfLines={1} style={[TYPE.body, styles.briefText, { color: ink, flexShrink: i === 1 || x.length < 4 ? 0 : 1 }]}>{x}</Txt>)}{/* the score and a short name ("You") stay whole, a long name is cut */}
                   </View>}
                 </View>
                 <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
