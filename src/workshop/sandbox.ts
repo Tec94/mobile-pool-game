@@ -8,7 +8,7 @@ import { cueBack, GRID, type Rec, type Spot } from '../rules/rules.ts';
 import { advance, type Look, newLook } from '../render/balls.ts';
 import { aim, type Build, buildNote } from './build.ts';
 import { roundShot, type Table } from './format.ts';
-import { copyLevel, houseStroke, judge, lay, type Level, type LevelEv, type Run, runOn, stepX, type Verdict } from './level.ts';
+import { copyLevel, houseStroke, judge, lay, type Level, type LevelEv, type Run, runFor, stepX, type Verdict } from './level.ts';
 
 // One shot: the table before it and the rounded stroke; once at rest, how many ms it ran. x = level.ts steps the table, not
 // the engine alone. m = the turn of the balls' faces at the strike (balls.ts Look), so its replay and Take back show the numbers as they lay.
@@ -51,7 +51,8 @@ export const copyOf = (s: Sandbox): Sandbox => setUp({ ...s, own: true, kept: fa
 // The proof of an opened code, played by itself (level.ts runOn): once it has cleared, its par and its solution show.
 export const proven = (s: Sandbox, r: Run): Sandbox => (!s.own && (r.ok || s.kept) ? { ...s, solution: r.log.slice(0, played(r)).map(q => ({ ...q, x: true })), stale: r.over && !r.ok } : s);
 const played = (r: Run) => r.log.length - (r.rolls ? 1 : 0); // the strokes that have come to rest
-export function upTo(r: Run, k: number) { while (!r.over && played(r) <= k) runOn(r, 1); return r; } // the run, on to the end of stroke k
+// A frame's part of the proof, never more than ms of the caller's clock: a kept table shows each stroke as it comes to rest.
+export function proofFrame(s: Sandbox, r: Run, ms: number, clock: () => number): Sandbox { runFor(r, ms, clock); return r.over || (s.kept && played(r) > s.solution.length) ? proven(s, r) : s; }
 const par = (s: Sandbox) => (s.own || s.kept ? s.t.proof.length : s.solution.length);
 
 // --- Playing
@@ -86,7 +87,7 @@ export const startWatch = (s: Sandbox): Sandbox => (s.state !== 'play' || !last(
 // The solution's stroke k, in the same replay.
 export const showStroke = (s: Sandbox, k: number): Sandbox => (s.solution[k] && !moving(s) ? { ...s, state: 'solve', k } : s);
 export const canSolve = (s: Sandbox) => (s.kept || s.solution.length > 0) && s.state !== 'solve'; // there is a solution to ask for
-export const hasNext = (s: Sandbox) => s.k + 1 < (s.stale ? s.solution : s.t.proof).length;
+export const hasNext = (s: Sandbox) => !!s.solution[s.k + 1]; // and it has been played
 export const filmed = (s: Sandbox): Stroke => (s.state === 'solve' ? s.solution[s.k] : last(s)!);
 // Done: back to the leave; after the solution, to the start of a try.
 export const leaveWatch = (s: Sandbox): Sandbox => (s.state === 'watch' ? { ...s, state: 'play' } : s.state === 'solve' ? startPlay(s) : s);

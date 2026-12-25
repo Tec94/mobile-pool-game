@@ -14,7 +14,7 @@ type Did = keyof typeof WORDS;
 
 // row.pid = its maker, known to a player with a profile. say = what a key of the place answered. left = told that the table
 // left this player's list, with the words for it; none = the menu says them itself.
-export function TableMenu({ title, row, keys, say = '', close, left }: { title: string; row: { id: string; pid?: string; by?: string }; keys: [label: string, press: () => void][]; say?: string; close: () => void; left?: (did: Did, say: string) => void }) {
+export function TableMenu({ title, row, keys, say = '', close, left }: { title: string; row: { id: string; pid?: string; by?: string }; keys: [label: string, press: () => void, off?: boolean][]; say?: string; close: () => void; left?: (did: Did, say: string) => void }) {
   const [sure, setSure] = useState<Did | ''>(''), [said, setSaid] = useState(''), [done, setDone] = useState<Did[]>([]), [busy, setBusy] = useState(false), [ready, setReady] = useState(!row.pid || !!mineOf()); // ready: it is known if this is the player's own
   useEffect(() => { let on = true; if (!ready) askMine().then(() => { if (on) setReady(true); }); return () => { on = false; }; }, []);
   const go = async (did: Did) => {
@@ -30,7 +30,7 @@ export function TableMenu({ title, row, keys, say = '', close, left }: { title: 
   return (
     <Sheet title={title} w={320} close={close}>
       {!!row.by && <Txt style={styles.line}>{`By ${row.by}`}</Txt>}
-      {rows.map(r => <View key={r[0][0]} style={styles.row}>{r.map(([label, press]) => <Small key={label} label={label} press={press} />)}</View>)}
+      {rows.map(r => <View key={r[0][0]} style={styles.row}>{r.map(([label, press, off]) => <Small key={label} label={label} press={press} off={off} />)}</View>)}
       <View style={styles.row}>{mine ? key('off') : key('report')}</View>
       {!mine && ready && !!row.pid && <View style={styles.row}>{key('block')}</View>}
       <Txt accessibilityRole="alert" style={styles.line}>{said || say || ' '}</Txt>

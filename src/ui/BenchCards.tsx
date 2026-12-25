@@ -34,7 +34,7 @@ const IPHONE = Platform.OS === 'web' && typeof navigator !== 'undefined' && /iPh
 // linked one; onExit = to the Workshop; onWall = to the paywall and back.
 export function BenchCards({ sb, open, close, at, land, calm, no, onShare, onAgain, onWatch, onCopy, onMake, onSolve, onExit, onWall }: { sb: Sb; open: Open; close: () => void; at: ViewStyle | false; land: boolean; calm: boolean; no: string; onShare: () => void; onAgain: () => void; onWatch: () => void; onCopy: () => void; onMake: () => void; onSolve: () => void; onExit: () => void; onWall: () => void }) {
   const { now, shelf } = sb;
-  if (open === 'menu') return shelf ? <TableMenu title={sb.title} row={shelf} close={close} say={no} keys={[...canSolve(now) && !moving(now) ? [['Show the solution', onSolve] as [string, () => void]] : [], ['Make your own', onMake], ...IPHONE ? [['Get the app', fullGame] as [string, () => void]] : []]} /> : null;
+  if (open === 'menu') return shelf ? <TableMenu title={sb.title} row={shelf} close={close} say={no} keys={[...canSolve(now) && !moving(now) ? [['Show the solution', onSolve, !now.solution.length] as [string, () => void, boolean]] : [], ['Make your own', onMake], ...IPHONE ? [['Get the app', fullGame] as [string, () => void]] : []]} /> : null;
   if (open) return open === 'goal' ? <GoalSheet sb={sb} close={close} /> : <ShareSheet sb={sb} close={close} onWall={onWall} onExit={onExit} />;
   if (now.state !== 'play' || now.end === 'on') return null;
   return (

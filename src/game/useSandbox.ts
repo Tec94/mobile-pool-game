@@ -8,16 +8,16 @@ import { newLook } from '../render/balls';
 import { newGame, type Rec, type State } from '../rules/rules';
 import { drag, type Grab, pickUp, place, type Tool, tapTool } from '../workshop/build';
 import { codeOf, faults, type Piece, readCode } from '../workshop/format';
-import { newRun, type Run, runFor } from '../workshop/level';
+import { newRun } from '../workshop/level';
 import { type Name, wordsOf } from '../workshop/names';
-import { breaking, build, copyOf, filmed, handOver, jump, leaveWatch, newReplay, open, proven, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, showStroke, startPlay, startWatch, stepOf, type Stepped, struck, takeBack, takeShot, upTo } from '../workshop/sandbox';
+import { breaking, build, copyOf, filmed, handOver, jump, leaveWatch, newReplay, open, proofFrame, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, showStroke, startPlay, startWatch, stepOf, type Stepped, struck, takeBack, takeShot } from '../workshop/sandbox';
 import { isFull, loadTables, type Own, saveTables } from '../workshop/save';
 import type { Table } from './GameScreen';
 
 // A table of the Shelf (src/online/shelf.ts Shown), in play. by, pid = its maker; link = opened by a link, not from the Shelf; solve = it opens on its solution.
 export interface Posted { id: string; code: string; name: Name; by?: string; pid?: string; link?: boolean; solve?: boolean }
 export type Bench = number | string | Posted; // the table to open: the place of an own one, in set up; a code that readCode takes, in play; one of the Shelf
-const SLICE = 4; // ms of a frame an opened code's proof may take
+const SLICE = 4; // ms of a frame an opened table's proof may take
 
 export function useSandbox(bench?: Bench) {
   const mine = useRef<{ list: Own[]; at: number }>({ list: [], at: -1 }); // the saved tables, and which one is up (-1: an opened code)
@@ -33,10 +33,9 @@ export function useSandbox(bench?: Bench) {
     level: undefined as Stepped['level'], go: undefined as Stepped['go'], pieces: [] as Piece[], pick: undefined as Piece | undefined, bad: [] as number[][] });
   const [dead, setDead] = useState(0); // the taps that were refused: each shows the note again
   const at = useSharedValue(0), faces = useRef<number[][]>([]), [, redraw] = useReducer((n: number) => n + 1, 0); // the replay's: its place on the bar, 0 to 1; the faces of the leave it goes back to
-  const proof = useRef<Run | null>(null); // the play of an opened table's proof
-  useEffect(() => { // the proof of an opened code, while its table is already in play
+  useEffect(() => { // the proof of an opened table, a part in each frame, while its table is already in play
     const s = cur.current; if (!s || s.own || !s.t.proof.length) return;
-    const r = proof.current = newRun(s.t), go = () => { runFor(r, SLICE, () => performance.now()); if (!r.over) raf = requestAnimationFrame(go); else { cur.current = proven(cur.current, r); setNow(cur.current); } }; let raf = requestAnimationFrame(go);
+    const r = newRun(s.t), go = () => { const k = proofFrame(cur.current, r, SLICE, () => performance.now()); if (k !== cur.current) { cur.current = k; setNow(k); } if (!r.over) raf = requestAnimationFrame(go); }; let raf = requestAnimationFrame(go);
     return () => cancelAnimationFrame(raf);
   }, []);
   if (!now) return undefined;
@@ -89,7 +88,7 @@ export function useSandbox(bench?: Bench) {
     // m = the turn of the faces now, for Done.
     watch: (cue: Cue, m: number[][]) => { const s = startWatch(cur.current); if (s === cur.current) return; faces.current = m; return reel(s, cue); },
     // The solution's stroke k (sandbox.ts showStroke).
-    solve: (k: number, cue: Cue) => { if (cur.current.kept) cur.current = proven(cur.current, upTo(proof.current!, k)); const s = showStroke(cur.current, k); return s === cur.current ? undefined : reel(s, cue); },
+    solve: (k: number, cue: Cue) => { const s = showStroke(cur.current, k); return s === cur.current ? undefined : reel(s, cue); },
     done: () => show(leaveWatch(cur.current), cur.current.state === 'watch' ? faces.current : undefined),
     at, replay: loop.current.replay,
     // Pause and go on; from the end it plays again from the start.

@@ -319,7 +319,8 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const [bench, setBench] = useState<Open>(null), [no, setNo] = useState(''); // the Workshop's sheet that is up; why no copy or new table was made
   const copy = () => { const t = sb!.copy(newName()); setNo(t ? '' : FULL); if (t) { setPaused(false); relay(t); } };
   const make = () => { const i = benchTable(); if (typeof i === 'number') onBench!(i); else setNo(i); };
-  useEffect(() => { if (sb?.shelf?.solve) solve(0); }, []);
+  const reel = !!sb?.shelf?.solve && sb.now.solution.length > 0; // it opens on its solution, once the first stroke is there (useSandbox.ts plays it a part in each frame)
+  useEffect(() => { if (reel && !sb!.now.n && !paused) solve(0); }, [reel]);
   const backAt = () => { const b = sb!.back(); return b ? [b.speed / (breaking() ? cue.breakSpeed : cue.maxSpeed)] : []; };
   // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.
@@ -586,7 +587,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const benchActs = sb && <>
     {!sb.off() && <Act label="Reset the table" onPress={() => { afresh(); setPaused(false); }} />}
     {!sb.now.own && !sb.shelf?.link && <Act label="Edit a copy" onPress={copy} />}
-    {canSolve(sb.now) && <Act label="Show the solution" disabled={rolling(sb.now)} onPress={() => solve(0)} />}
+    {canSolve(sb.now) && <Act label="Show the solution" disabled={rolling(sb.now) || !sb.now.solution.length} onPress={() => solve(0)} />}
     {(sb.now.failed || !!no) && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{no || 'This table is not saved on this phone.'}</Text>}
   </>;
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;

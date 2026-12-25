@@ -14,8 +14,8 @@ import { benchSizes, ROW } from './stage';
 
 export interface Tabs { all: Tab[]; at: Tab; to: (t: Tab) => void }
 // A key of the panel. warn = its second tap does it.
-export function Small({ label, press, warn = false }: { label: string; press: () => void; warn?: boolean }) {
-  return <Slab paint={warn ? [C.warn, '#A33A30'] : SECOND} lip={4} radius={3} onPress={press} accessibilityLabel={label} style={styles.small} face={styles.mid}><Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.smallText, warn && { color: C.ink }]}>{label}</Txt></Slab>;
+export function Small({ label, press, warn = false, off = false }: { label: string; press: () => void; warn?: boolean; off?: boolean }) {
+  return <Slab paint={warn ? [C.warn, '#A33A30'] : SECOND} lip={4} radius={3} disabled={off} onPress={press} accessibilityLabel={label} style={styles.small} face={styles.mid}><Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.smallText, warn && { color: C.ink }]}>{label}</Txt></Slab>;
 }
 
 // top = the row of keys over the cards; lines = the most lines any panel here has under its name; panel = the picked table's:
