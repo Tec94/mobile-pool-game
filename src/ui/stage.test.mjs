@@ -95,6 +95,16 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     '320x568 20/0 text 1.3 quick chalk', '320x568 24/48 text 1.3 quick chalk', '320x568 24/48 text 1.3 quick'], 'where a card has no room for its pay');
   ok('the match setup');
 }
+{ // what comes only where it fits: there wherever its words, as measured, leave it the room, and gone where they do not, at every width of a phone
+  const bad = [];
+  for (let width = 320; width <= 932; width++) for (const height of [width - 1, width + 1]) for (const fs of [1, 1.15, 1.3]) {
+    const land = width > height, s = setupSizes({ land, width, height, side: 16, top: 0, bottom: 0, fs, panelW: panelWidth(land, 16, width, height), quick: true, chalk: true });
+    const fits = { sheetBall: 196 + 92.4 * fs }; // "Regular" and its bars in half the sheet
+    for (const [part, need] of Object.entries(fits)) if (s[part] ? need > s.left : need < s.left - 4) bad.push(`${width} wide, ${land ? 'landscape' : 'portrait'}, text ${fs}: ${part} needs ${need.toFixed(1)} of ${s.left.toFixed(1)}`);
+  }
+  eq(bad, []);
+  ok('what comes only where it fits');
+}
 { // the Tournament setup: no part over another at any window and text size. No size may depend on the players or the game, so the function does not take them.
   const WORDS = [214, 118, 87, 59], NOTE = [270, 135, 97, 74], DETAIL = [394, 214, 138, 113], bad = [], gone = {};
   for (const [width, height, top = 0, sides = 0, bottom = 0] of [[852, 393], [844, 390, 0, 59, 21], [812, 375, 0, 50, 21], [667, 375], [640, 360], [640, 360, 0, 24, 0], [568, 320], [568, 320, 0, 59, 21], [568, 320, 24, 48, 0], [640, 360, 24, 48, 0], [430, 932], [393, 852, 59, 0, 34], [390, 844], [375, 667], [360, 800], [360, 640, 24, 0, 20], [360, 640, 24, 0, 48], [320, 568], [320, 568, 24, 0, 48]])
