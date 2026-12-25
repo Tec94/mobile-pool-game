@@ -88,8 +88,9 @@ test('the table screen and the AI turn give the phase the facts of this moment',
   once(screen, 'const shut = () => isShut(facts());', 'one lock for every control');
   once(screen, 'const t = table.current, s = t.rules, l = les.current, n = net?.now();', 'the facts come from the refs, not from the last render (#329)');
   once(screen, "return { offer: offerNow().length > 0, moving: moving.current, rec: !!t.rec, stay: !!stay.current, choice: !!s.choice, over: s.phase === 'over', visited: !!wk && visited(s), done: !!sr?.done(),", 'a visit counts on the weekly table only; the Hindsight card and a finished run hold the strike');
-  once(screen, "watch: !!L && l.stage === 'watch', said: !!L && !!l.said, vs, turn: s.turn, net: n && { seat, up: n.up, end: !!n.end, shown: n.shown, steps: n.steps.length } };", "a lesson's stage counts in a lesson only; a friend's step still to show holds the controls (b37d29e)");
+  once(screen, "watch: !!L && l.stage === 'watch', said: !!L && !!l.said, vs, turn: s.turn, net: n && { seat, up: n.up, end: !!n.end, shown: n.shown, steps: n.steps.length } };", "a lesson's stage counts in a lesson only; a friend's step still to show holds the controls");
   once(screen, 'rules, table, moving, facts, aiCall,', 'the AI turn reads the same facts');
   once(ai, 'const t = table.current, may = mayAct(facts());\n    aiCall.current = shownCall(aiCall.current, may, stage, m.call);\n    if (!may) return;', 'a move that stops clears its called pocket first (3714cbd)');
+  once(screen, "net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play\n    shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() });", "a friend's step is reported before the lock is read, or the controls stay locked after it (b37d29e)");
   once(ai, 'asked.current = askOnce(asked.current, s, () => {', 'one think for a table (bc06214)');
 });
