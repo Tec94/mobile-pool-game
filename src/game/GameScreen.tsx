@@ -53,7 +53,7 @@ import { extend, full as fullClock, ruledClock } from '../career/clock';
 import { calm as calmMood, meter, mood as moodAfter, moodOf, seenOf } from '../career/mood';
 import { ChapterReward } from '../ui/ChapterReward';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
-import { hasGoal } from '../workshop/sandbox';
+import { hasGoal, showStroke } from '../workshop/sandbox';
 import { HOUSE } from '../workshop/format';
 import { BenchCards, newName, type Open } from '../ui/BenchCards';
 import { SandboxHud } from '../ui/SandboxHud';
@@ -583,7 +583,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const benchActs = sb && <>
     {!sb.off() && <Act label="Reset the table" onPress={() => { afresh(); setPaused(false); }} />}
     {!sb.now.own && <Act label="Edit a copy" onPress={copy} />}
-    {sb.now.solution.length > 0 && sb.now.state !== 'solve' && <Act label="Show the solution" onPress={() => solve(0)} />}
+    {sb.now.solution.length > 0 && sb.now.state !== 'solve' && <Act label="Show the solution" disabled={showStroke(sb.now, 0) === sb.now} onPress={() => solve(0)} />}
     {(sb.now.failed || full) && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{full ? FULL : 'This table is not saved on this phone.'}</Text>}
   </>;
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;
