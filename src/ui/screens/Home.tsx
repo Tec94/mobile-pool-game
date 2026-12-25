@@ -50,6 +50,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const lostBox = useRef<HostInstance>(null), [lostH, setLostH] = useState(unread ? 54 : 0);
   useLayoutEffect(() => { const b = lostBox.current?.getBoundingClientRect(), n = b ? b.height / scale + 10 : 0; if (n !== lostH) setLostH(n); }); // on the web the stage is scaled
   const { flat, foot, least, h, scrolls } = homeSizes({ land, height, top: pad.top, bottom: pad.bottom, row: Platform.OS === 'web' ? 30 : 15 * fs, lost: lostH });
+  const keyed = useRef(scrolls); if (!sure) keyed.current = scrolls; // Scroll's key below: held between the alert's two taps, so its key is not mounted again and keeps the focus
   const { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(h, land, full, flat);
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
   // Two lines under its name where a wide card has their height, none where they would run under the Change key.
@@ -152,7 +153,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   return (
     <Shell settings={() => go('settings')} shop={() => go('shop')}>
       {/* the key: starts counts at the mount only, and the alert's height can change it before the first draw */}
-      <Scroll key={`${scrolls}`} style={{ flex: 1, marginBottom: Math.max(pad.bottom, foot) }} starts={scrolls ? 'more' : undefined} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
+      <Scroll key={`${keyed.current}`} style={{ flex: 1, marginBottom: Math.max(pad.bottom, foot) }} starts={scrolls ? 'more' : undefined} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
       {toast}
     </Shell>
   );
