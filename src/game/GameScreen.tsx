@@ -118,6 +118,7 @@ function cardDrops(g?: { drops: Drop[]; from: number; to: number; bonus: number 
 // the whole try was played with the guide off. back = the page onQuit returns to, named on the result card. onMore = the
 // match result offers the whole game (a player without the unlock). week = the weekly table: its week and rack seed, and
 // done gets each visit's plays and score (week.ts points) as it ends, while that week is still this week.
+// sandbox = the free table (useSandbox.ts): no rules, no opponent and no pay, on the player's own cue with its tricks off.
 // ai = the AI tier (index into TIERS) in player 1's seat, or RIVAL; -1 = pass and play. tour = a tournament match
 // against a styled AI (src/tournament): its own rules, saved after every strike and ruling so it resumes exactly.
 // net = a live match against a friend (#249), once both are in: the player's seat plays its steps, the friend's come
@@ -135,7 +136,7 @@ export function Game(p: Parameters<typeof Screen>[0]) {
   const career = useMemo(() => p.career && { ...p.career, carry: () => carry.current, recue: (c: Carry) => { carry.current = c; setK(n => n + 1); } }, [p.career]);
   return <Screen key={k} {...p} career={career} />;
 }
-function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void } }) {
+function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk, sandbox }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void }; sandbox?: boolean }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   // A Career stage's match plays through the cup-match seam (tour). It is never a quick match: ai stays -1, so the quick-match
   // rank rule (#316) does not count it. stg = what the stage's results show.
@@ -157,7 +158,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const level = useRef(tour ? tour.level : rival ? profile().rival[set.aiGame].rating : ai + 1), moved = useRef('');
   // Shot pay (in the frame loop, which reads level.current so a rematch pays at the new rating): the Rival pays 0.7 + 0.1 x rating, as a boss does.
   // The kind of play and what it gives the screen (mode.ts), at every render: the names change with the Rival's rating and with a Career rack's opponent.
-  const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk });
+  const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk, sandbox });
   const { game, race, callAll, bank: bankRule, names, me, vs, breaker: fresh0, exit, leave, lose } = setupOf(mode, { set, live: net?.now(), tour, rating: level.current });
   // A Career match's rule sheet (career/sheet.ts, useCareerMatch.ts): each side's race and who breaks. races = the racks
   // each side needs to win the match; long = a match of more than one rack for either side; uneven = the sides race to
