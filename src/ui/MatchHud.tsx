@@ -34,7 +34,7 @@ const TOP = 4, PLATE = 44, STRIP = 24, STRIP_PIP = 18, LIP = 3, FRAME = 30, KEY 
 export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP : 0);
 
 // The plates row sits above the table. The pause button comes in as `pause` at the start of the row (top left); the push
-// out button, when the rules offer one, comes in as a child at the end. wait = what the AI is doing, for the banner.
+// out button, when the rules offer one and it has no other place, comes in as a child at the end (keep = hold its room). wait = what the AI is doing, for the banner.
 // score = frames won in a race, as a chip beside each plate; races = each side's race when the sides race to different
 // counts or by a Career rule sheet (career/sheet.ts), under its score on the chip.
 // Every box of the row is as tall as the row (PLATE), by `alignItems: 'stretch'`, with its text at the centre of its
@@ -48,7 +48,7 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
 // its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, band, came, mine, held, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; band?: Box; children?: ReactNode }) {
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, band, came, mine, held, keep, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; band?: Box; keep?: boolean; children?: ReactNode }) {
   const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
   // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: in
   // its band under the table (band: cue.ts shotLayout), or with none over the foot rail, between the corner pockets.
@@ -83,7 +83,7 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
           the size of the pause button keeps the two sides alike when no push out button is there. */}
       <View style={[styles.hud, { top: pad.top + TOP, left, right }]}>
         <View style={styles.row}>
-          {pause}{clock}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{!view.land && balls && <View style={styles.seam}>{balls}</View>}{frames(1)}<PlateView p={b} land={view.land} style={style} trick={token} />{(view.land || rules.game === 9 || Children.toArray(children).length > 0) && <View style={styles.end}>{children}</View>}
+          {pause}{clock}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{!view.land && balls && <View style={styles.seam}>{balls}</View>}{frames(1)}<PlateView p={b} land={view.land} style={style} trick={token} />{(view.land || keep || Children.toArray(children).length > 0) && <View style={styles.end}>{children}</View>}
         </View>
         {view.land && say}
       </View>

@@ -556,7 +556,10 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // AI's turn (the clock is still then). Portrait: the left end of the banner's band, whose text keeps
   // clear of it on both sides (so it stays on the table's middle); with no band the tools slot, right of a trick key if the cue has one (the dial gives way).
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;
-  const keyed = !view.land && !lay.note && tool && clockKey && (maxxed || seer || hind || air), dial = keyed ? { ...lay.dial, left: lay.dial.left + CLOCK_W, width: lay.dial.width - CLOCK_W } : lay.dial;
+  // Push out. Portrait: the tools slot, as the row has no width for it (it squeezed the plates as it came and went); with a trick key or the clock there, the HUD row, which keeps its room.
+  const pushKey = rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={'Push\nout'} name={table.current.push ? 'Push out: on' : 'Push out'} on={table.current.push || undefined} tight onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />;
+  const trickKey = maxxed || seer || hind || air, pushAt = !view.land && !trickKey && !(clockKey && !lay.note);
+  const keyed = !view.land && !lay.note && tool && clockKey && trickKey, dial = keyed ? { ...lay.dial, left: lay.dial.left + CLOCK_W, width: lay.dial.width - CLOCK_W } : lay.dial;
   const band = lay.note && ruleSheet?.clock ? { ...lay.note, left: lay.note.left + CLOCK_W, width: lay.note.width - 2 * CLOCK_W } : lay.note;
   return (
     <View style={styles.root} {...pan.panHandlers}>
@@ -576,10 +579,10 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
-      {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
+      {!L && !sr && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />
-          : rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={'Push\nout'} name={table.current.push ? 'Push out: on' : 'Push out'} on={table.current.push || undefined} tight onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />}
+          : !pushAt && pushKey}
         {net && <Btn label="Chat" name="Chat, mute, report or block" onPress={() => { if (!noTalk) { setTalk(!talk); setSheet(false); } }} />}
         {view.land && (skipKey || clockKey)}
       </MatchHud>}
@@ -658,9 +661,10 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {hind && tool && !sr && <View style={[styles.at, lay.tools]}><Btn label={'Take\nback'} name="Take back: take your last shot back" off={!tr.k.past.was?.kept || shut()} onPress={takeBack} /></View>}
       {air && tool && <View style={[styles.at, lay.tools]}><Btn label={tr.k.brake.armed ? 'Brake\narmed' : 'Brake'} name={tr.k.brake.armed ? 'Brake: armed. Tap to take it off' : 'Brake: arm it for this shot'} on={tr.k.brake.armed} off={!canBrake()} onPress={() => { if (!canBrake()) return; tr.k.brake.armed = !tr.k.brake.armed; redraw(); dirty(); }} /></View>}
       {ruleAt && <Text maxFontSizeMultiplier={1.3} numberOfLines={2} style={[styles.rule, { top: ruleTop, left: lay.tools.left, right: width - lay.spin.left - lay.spin.width }]}>{ruleLine}</Text>}
+      {pushAt && pushKey && <View style={[styles.at, lay.tools]}>{pushKey}</View>}
       {!tool && <View style={[styles.at, lay.tools]}>{skipKey}</View>}
       {!view.land && (tool || lay.note) && clockKey && <View style={[styles.at, lay.note ? { ...lay.note, width: CLOCK_W - 4 } : lay.tools, keyed && { left: lay.tools.left + lay.tools.width + 4, width: CLOCK_W }]}>{clockKey}</View>}
-      {__DEV__ && !L && !vs && !net && !sr && <View style={[styles.at, lay.tools]}><Btn label="•••" name="Table tools" onPress={() => { setTools(!tools); setSheet(false); }} /></View>}
+      {__DEV__ && !L && !vs && !net && !sr && !(pushAt && pushKey) && <View style={[styles.at, lay.tools]}><Btn label="•••" name="Table tools" onPress={() => { setTools(!tools); setSheet(false); }} /></View>}
       {/* shortcut: the test buttons (Rack, Demo), behind one button, in a dev build only. Not in quick match: a new rack would dodge a loss and a demo pot would pay. */}
       {__DEV__ && tools && (
         <View onStartShouldSetResponder={() => true} style={[styles.tools, view.land ? { left: lay.tools.left + lay.tools.width + 12, bottom: height - lay.tools.top - lay.tools.height } : lay.note ? { right: width - lay.tools.left - lay.tools.width, bottom: height - lay.tools.top + 8 } : { left: lay.tools.left, bottom: height - lay.spin.top + 8 }]}>
