@@ -13,8 +13,8 @@ TAKES = {
     'roll': dict(BASE, balls={0: [0.1778, 0.3524], 8: [0.4721, 0.3234]}, aim=-4.3021, power=0.3011780500411987, rules={'solids': 0, 'call': 1}, hideCall=True, max=16),
     'draw': dict(BASE, balls={0: [1.4828, 0.8191], 1: [1.8295, 0.9647]}, aim=22.7764, power=1, tip=[0, -0.33]),
     'follow': dict(BASE, balls={0: [1.2556, 0.538], 1: [1.6392, 0.7696]}, aim=31.0999, power=0.374, tip=[0, 0.33]),
-    'side': dict(BASE, balls={0: [1.1979, 0.6539], 1: [1.1191, 0.055]}, aim=105.045, power=0.7, tip=[0.33, 0]),
-    'side0': dict(BASE, balls={0: [1.1979, 0.6539], 1: [1.1191, 0.055]}, aim=105.045, power=0.7),   # the same stroke with no side, for its path
+    'side': dict(BASE, balls={0: [0.9589, 0.7744], 1: [1.116, 0.055]}, aim=102.1202, power=0.5, tip=[0.33, 0]),
+    'side0': dict(BASE, balls={0: [0.9589, 0.7744], 1: [1.116, 0.055]}, aim=102.1202, power=0.5),   # the same stroke with no side, for its path
     'swerve': dict(BASE, balls={0: [0.5, 0.45], 1: [1.65, 0.62], 2: [1.075, 0.535]}, aim=-2.5911, power=0.8, tip=[-0.33, 0], elev=44),
     'masse': dict(BASE, balls={0: [0.9689, 0.7857], 1: [2.0007, 0.1555], 2: [1.2733, 0.6329]}, aim=-59.2752, power=0.9886, tip=[-0.33, 0], elev=65),
     'jump': dict(BASE, balls={0: [1.1, 0.3], 1: [1.5448, 0.6235], 2: [1.2779, 0.4294]}, aim=36.0332, power=0.8, elev=40),
@@ -23,7 +23,7 @@ TAKES = {
     'nine': dict(BASE, game=9, balls=NINE, aim=-0.6, speed=9.7, pull=1.0, rules={'phase': 'break'}, pre=0.3, max=12),
     'call': dict(BASE, balls={0: [1.25, 0.42], 8: [1.8, 0.8], 11: [0.5, 0.25], 14: [0.75, 0.9]}, ghost=[8, 3], power=0.35, callLate=3, pre=0.6, pull_s=0.6),
     # the AI ladder: the app's own AI plays, so a new take gives a new game (Math.random)
-    'rookie': dict(BASE, shooter='ai', mode='quick', tier='Rookie', balls={0: [0.95, 0.75], 2: [1.6, 0.42], 5: [0.7, 0.25], 8: [1.9, 0.85], 11: [1.2, 0.2]}, rules={'solids': 1}, post=1.0),
+    'rookie': dict(BASE, shooter='ai', mode='quick', tier='Rookie', balls={0: [1.285, 0.75], 5: [1.535, 0.25], 2: [0.6, 0.42], 8: [0.3, 0.85], 11: [1.035, 0.2]}, rules={'solids': 1}, post=1.0),
     'legend': dict(BASE, shooter='ai', mode='quick', tier='Legend', balls={0: [1.4, 0.6], 1: [1.95, 0.27], 3: [1.85, 0.5], 4: [1.35, 0.2], 8: [1.62, 0.42], 11: [0.7, 0.9]}, rules={'solids': 1}, post=5, max=75),
 }
 if __name__ == '__main__':

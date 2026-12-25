@@ -62,7 +62,7 @@
   "Runout.",
   "iPhone"
  ],
- "tail": 1.9,
+ "tail": 1.55,
  "music": {
   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
   "in": 4.804
@@ -70,7 +70,8 @@
  "brand": [
   [
    "l2+0.1",
-   "l3-0.1"
+   "l3-0.1",
+   930
   ],
   [
    "l24.w2",
@@ -79,18 +80,23 @@
  ],
  "sfx": [
   [
-   0.486,
+   0.306,
    "cue-2",
    -9
   ],
   [
-   0.52,
+   0.34,
    "clack-4",
    -8
   ],
   [
-   2.086,
+   1.906,
    "clack-3",
+   -10
+  ],
+  [
+   1.94,
+   "clack-4",
    -10
   ],
   [
@@ -134,14 +140,14 @@
    -10
   ],
   [
-   7.44,
-   "clack-4",
+   7.519,
+   "clack-3",
    -10
   ],
   [
-   7.807,
-   "pocket-4",
-   -5
+   7.519,
+   "cue-2",
+   -9
   ],
   [
    8.525,
@@ -154,19 +160,9 @@
    -5
   ],
   [
-   9.57,
-   "cue-1",
+   9.489,
+   "cue-2",
    -9
-  ],
-  [
-   10.098,
-   "clack-3",
-   -10
-  ],
-  [
-   10.265,
-   "pocket-2",
-   -5
   ],
   [
    10.512,
@@ -179,59 +175,59 @@
    -10
   ],
   [
-   11.512,
-   "cue-2",
+   11.516,
+   "cue-1",
    -9
   ],
   [
-   12.198,
+   12.183,
    "clack-3",
    -10
   ],
   [
-   12.827,
+   12.727,
    "cue-2",
    -9
   ],
   [
-   12.96,
+   12.86,
    "clack-4",
    -10
   ],
   [
-   14.064,
-   "cue-2",
-   -9
-  ],
-  [
-   14.331,
-   "clack-4",
-   -10
-  ],
-  [
-   15.197,
+   13.293,
    "pocket-3",
    -5
   ],
   [
-   15.797,
+   13.864,
    "cue-2",
    -9
   ],
   [
-   15.897,
+   14.131,
    "clack-4",
    -10
   ],
   [
-   17.23,
+   14.997,
+   "pocket-3",
+   -5
+  ],
+  [
+   15.947,
+   "clack-4",
+   -10
+  ],
+  [
+   15.947,
    "cue-2",
    -9
   ],
   [
-   17.314,
-   "clack-4",
-   -10
+   18.214,
+   "pocket-3",
+   -5
   ],
   [
    18.999,
@@ -264,43 +260,33 @@
    -10
   ],
   [
-   23.337,
+   23.307,
    "clack-3",
    -10
   ],
   [
-   23.337,
+   23.307,
    "clack-3",
    -10
   ],
   [
-   23.337,
+   23.307,
    "clack-4",
    -10
   ],
   [
-   23.337,
+   23.307,
    "cue-2",
    -9
   ],
   [
-   23.37,
+   23.34,
    "clack-4",
    -8
   ],
   [
-   23.637,
+   23.607,
    "clack-4",
-   -10
-  ],
-  [
-   24.303,
-   "clack-3",
-   -10
-  ],
-  [
-   24.47,
-   "clack-3",
    -10
   ],
   [
@@ -314,28 +300,28 @@
    -10
   ],
   [
-   26.648,
-   "clack-4",
+   26.393,
+   "clack-3",
    -10
   ],
   [
-   28.23,
-   "pocket-2",
+   28.19,
+   "pocket-3",
    -5
   ],
   [
-   28.747,
+   28.71,
    "pocket-1",
    -5
   ],
   [
-   29.274,
-   "pocket-2",
+   29.231,
+   "pocket-1",
    -5
   ],
   [
-   29.793,
-   "pocket-3",
+   29.749,
+   "pocket-4",
    -5
   ],
   [
@@ -356,15 +342,16 @@
    "at": "l0",
    "src": "takes/brk.mp4",
    "move": "still",
-   "zoom": 1,
+   "zoom": 1.35,
    "focus": [
-    0,
-    0.3
+    0.2857,
+    0.1786
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "brk",
-   "in": 0.347
+   "clean": true,
+   "in": 0.527
   },
   {
    "id": "brk2",
@@ -403,16 +390,17 @@
    "at": "l4",
    "src": "clips/draw.mp4",
    "move": "still",
-   "zoom": 1.9,
+   "zoom": 1.25,
    "focus": [
-    0.1481,
-    0.1481
+    0.0833,
+    0.3438
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "draw",
    "clean": true,
-   "in": 0.96
+   "rate": 2,
+   "in": 0.763
   },
   {
    "id": "follow",
@@ -436,17 +424,17 @@
    "at": "l6",
    "src": "clips/side.mp4",
    "move": "still",
-   "zoom": 1.9,
+   "zoom": 1.6,
    "focus": [
-    0.1091,
-    0.434
+    0.2037,
+    0.6389
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "side",
    "clean": true,
-   "rate": 1.2,
-   "in": 0.769
+   "rate": 1.9,
+   "in": 0.827
   },
   {
    "id": "swerve",
@@ -470,17 +458,17 @@
    "at": "l8",
    "src": "clips/masse.mp4",
    "move": "still",
-   "zoom": 1.45,
+   "zoom": 1.6,
    "focus": [
-    0,
-    0.1811
+    0.5494,
+    0.2639
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "masse",
    "clean": true,
-   "rate": 1.7,
-   "in": 0.8
+   "rate": 1.4,
+   "in": 0.817
   },
   {
    "id": "jump",
@@ -496,7 +484,7 @@
    "hud": false,
    "game": "jump",
    "clean": true,
-   "in": 0.54
+   "in": 0.64
   },
   {
    "id": "jump2",
@@ -513,40 +501,23 @@
    "game": "jump2",
    "clean": true,
    "rate": 0.5,
-   "in": 0.618
+   "in": 0.718
   },
   {
-   "id": "bankl",
+   "id": "throw",
    "at": "l11",
-   "src": "clips/bankl.mp4",
+   "src": "clips/throw.mp4",
    "move": "still",
-   "zoom": 1.25,
+   "zoom": 1.5,
    "focus": [
-    0.0833,
-    0.1615
+    0.2222,
+    0.3438
    ],
    "cap_y": 1400,
    "hud": false,
-   "game": "bankl",
+   "game": "throw",
    "clean": true,
-   "in": 0.703
-  },
-  {
-   "id": "bankr",
-   "at": "l12",
-   "src": "clips/bankr.mp4",
-   "move": "still",
-   "zoom": 1.25,
-   "focus": [
-    0.0833,
-    0.1615
-   ],
-   "cap_y": 1400,
-   "hud": false,
-   "game": "bankr",
-   "clean": true,
-   "rate": 1.2,
-   "in": 0.737
+   "in": 0.553
   },
   {
    "id": "soft",
@@ -556,7 +527,7 @@
    "zoom": 1.9,
    "focus": [
     0,
-    0
+    0.1481
    ],
    "cap_y": 1400,
    "hud": false,
@@ -573,7 +544,7 @@
    "zoom": 1.9,
    "focus": [
     0,
-    0
+    0.1481
    ],
    "cap_y": 1400,
    "hud": false,
@@ -602,26 +573,41 @@
    "at": "l16",
    "src": "takes/nine.mp4",
    "move": "still",
-   "zoom": 1.25,
+   "zoom": 1.6,
    "focus": [
-    0.1759,
-    0.2917
+    0.2778,
+    0.0556
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "nine",
    "clean": true,
-   "in": 0.53
+   "in": 0.56
+  },
+  {
+   "id": "rules",
+   "at": "l17",
+   "src": "ai/legend1.mp4",
+   "move": "still",
+   "zoom": 1.4,
+   "focus": [
+    0.1759,
+    0
+   ],
+   "cap_y": 1400,
+   "hud": false,
+   "game": "rules",
+   "in": 16.39
   },
   {
    "id": "call",
    "at": "l18",
    "src": "takes/call.mp4",
    "move": "still",
-   "zoom": 1.25,
+   "zoom": 1.8,
    "focus": [
-    0.037,
-    0.1615
+    0.0625,
+    0.125
    ],
    "cap_y": 1400,
    "hud": false,
@@ -633,78 +619,78 @@
   {
    "id": "rookie",
    "at": "l19",
-   "src": "ai/rk2.mp4",
+   "src": "ai/rn4.mp4",
    "move": "still",
-   "zoom": 1,
+   "zoom": 1.5,
    "focus": [
-    0,
-    0.3
+    1,
+    0
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "rookie",
-   "rate": 1.4,
-   "in": 1.766
+   "rate": 1.1,
+   "in": 1.794
   },
   {
    "id": "leg1",
    "at": "l20+0.00",
-   "src": "ai/leg1.mp4",
+   "src": "ai/lm1.mp4",
    "move": "still",
-   "zoom": 1,
+   "zoom": 1.5,
    "focus": [
     0,
-    0.3
+    0.3438
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "leg1",
-   "in": 3.17
+   "in": 2.677
   },
   {
    "id": "leg2",
    "at": "l20+0.52",
-   "src": "ai/leg1.mp4",
+   "src": "ai/lm1.mp4",
    "move": "still",
-   "zoom": 1,
+   "zoom": 1.5,
    "focus": [
-    0,
-    0.3
+    1,
+    0
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "leg2",
-   "in": 8.42
+   "in": 9.057
   },
   {
    "id": "leg3",
    "at": "l20+1.04",
-   "src": "ai/leg1.mp4",
+   "src": "ai/lm1.mp4",
    "move": "still",
-   "zoom": 1,
+   "zoom": 1.5,
    "focus": [
-    0,
-    0.3
+    1,
+    0
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "leg3",
-   "in": 17.193
+   "in": 16.736
   },
   {
    "id": "leg4",
    "at": "l20+1.56",
-   "src": "ai/leg1.mp4",
+   "src": "ai/lm1.mp4",
    "move": "still",
-   "zoom": 1,
+   "zoom": 1.5,
    "focus": [
-    0,
-    0.3
+    1,
+    0.3438
    ],
    "cap_y": 1400,
    "hud": false,
    "game": "leg4",
-   "in": 21.907
+   "in": 21.784
   },
   {
    "id": "career",
@@ -776,7 +762,7 @@
   },
   {
    "id": "end",
-   "at": "l26.end+0.1",
+   "at": "l26.end+0.25",
    "src": "ui/end.png",
    "zoom": 1,
    "focus": [

@@ -2,6 +2,8 @@
 A path grows with its ball from the strike on and stays. colour: a word of COL."""
 import subprocess, sys
 import cv2, numpy as np
+from PIL import Image, ImageDraw
+from reels.kit.draw import font
 from reels.kit.take import Take
 
 COL = {'white': (238, 242, 234), 'blue': (58, 123, 234), 'red': (224, 72, 60), 'yellow': (242, 194, 48)}
@@ -25,15 +27,31 @@ def draw(img, pts, col, k, width=7):
     cv2.polylines(img, [q], False, col, round(width * k), cv2.LINE_AA, 4); return img
 
 
-def burn(base, out, balls, extra=()):
-    """extra: ((take, ball, colour), ...) whole paths of other takes of the same layout, drawn from the first frame"""
+def dashed(img, a, b, col, k):
+    """a dashed line from px a to px b"""
+    a, b = np.array(a, float), np.array(b, float); n = max(1, int(np.hypot(*(b - a)) // 26))
+    for i in range(n): p, q = ((a + (b - a) * (i + x) / n) * k * 16 for x in (0, 0.55)); cv2.line(img, tuple(int(v) for v in p), tuple(int(v) for v in q), col, round(5 * k), cv2.LINE_AA, 4)
+    return img
+
+
+def label(img, text, xy, col, k, size=40):
+    """text in the kit's caption face, centred on px xy, with a dark edge"""
+    im = Image.fromarray(img); ImageDraw.Draw(im).text((xy[0] * k, xy[1] * k), text, font=font('display', round(size * k)), fill=col, stroke_width=round(5 * k), stroke_fill=(16, 28, 25), anchor='mm'); return np.array(im)
+
+
+def burn(base, out, balls, extra=(), lines=(), labels=()):
+    """extra: ((take, ball, colour), ...) whole paths of other takes of the same layout, drawn from the first frame, or up to its n-th rail
+    with a fourth item. lines: ((a, b, colour), ...)
+    dashed, and labels: ((text, xy, colour), ...), both in table metres"""
     t = Take(base); cap = cv2.VideoCapture(base + '.mp4'); w, h = int(cap.get(3)), int(cap.get(4)); k = w / 1080
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{w}x{h}', '-r', '30', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
-    old = [(points(o, b, o.rest), COL[c]) for o, b, c in extra]; f = 0
+    nth = lambda o, b, n: ([e['f'] for e in o.events if e['t'] == 'rail' and str(e.get('a')) == b] + [o.rest] * n)[n - 1] + 3 if n else o.rest
+    old = [(points(o, b, min(o.rest, nth(o, b, *(n or [0])))), COL[c]) for o, b, c, *n in extra]; f = 0
     while True:
         ok, im = cap.read()
         if not ok: break
         im = cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
+        for a, b, c in lines: im = dashed(im, t.m2w(*a), t.m2w(*b), COL[c], k)
         for p, c in old: im = draw(im, p, c, k)
         for b, c in balls: im = draw(im, points(t, b, f), COL[c], k)
         for x, a, c in labels: im = label(im, x, t.m2w(*a), COL[c], k)

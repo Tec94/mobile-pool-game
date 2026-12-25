@@ -30,3 +30,9 @@ TRUTH CHECKS, before voicing
 - "A thousand times a second" is the old 1 ms step.
 
 Don't build Devlog 2 yet: it waits for Jack's verdict on the upright table on his phone. I'll send later episodes one at a time.
+
+## Changes, 2026-12-25 14:48Z (these replace the same parts above)
+- 5 to 7 s: "About [OLD] seconds, turn after turn." 19 to 24 s: "In my tests, [OLD] seconds of thinking became [NEW]." Slab: "[OLD] s", then "[NEW] s", small print "thinking time, Master". [OLD] = the old median to the nearest half second, in words. [NEW] = the new median as a plain fraction.
+- Measure first: the Master (Legend is the fallback). Old = main 6f8d09a, new = dev, the app's time limit ON in both. Wall time of the whole think(), 8-ball, groups set, the same 10 saved mid-rack tables and seeds. Median and longest per level and build. Hermes only (the iOS workflow's SPEED lines or the Hermes harness), never Chromium, Node or web captures. Old median under 1.5 s, or old under 3 times new: stop and tell the coordinator.
+- 0 to 5 s: a tap on Pause that opens only after the shot in the old build, at once in the new one. Don't voice the first line yet: Jack is asked what the freeze looked like on a phone. If it only waited: "My pool game had a problem. The best opponent made you wait while it thought.", and no Pause tap.
+- "Same shots" is confirmed.

@@ -17,7 +17,7 @@ while (Date.now() - t0 < T) { n++;
     const c = pt(U(0.9, 1.7), U(0.55, 0.85)), k = [0, 1, 4][Math.floor(rnd() * 3)], h = HOLES[k], w = U(0, 2 * Math.PI), o = pt(h[0] + 0.12 * Math.cos(w), h[1] + 0.12 * Math.sin(w)); if (o[0] < 0.05 || o[0] > 2.18 || o[1] < 0.05 || o[1] > 0.5) continue;
     for (const a of [-0.33, 0.33]) for (const power of [0.5, 0.7]) for (let i = 0; i < 6; i++) { const sp = { balls: { 0: c, 1: o }, aim: r4(U(70, 110)), power, tip: [a, 0] }, q = play(sp); if (!pot(q) || q.cueRails < 1) continue;
       const turn = (p) => p.findIndex((v, j) => j && p[j + 1] && p[j + 1][2] < v[2]), ang = (p, j) => Math.atan2(p[Math.min(j + 20, p.length - 1)][2] - p[j][2], p[Math.min(j + 20, p.length - 1)][1] - p[j][1]) * D;
-      const p = play(sp, 0.01).paths[0], z = play({ ...sp, tip: [0, 0] }, 0.01); if (z.pots.length) continue; const t = turn(p), z0 = z.paths[0], tz = turn(z0), hit = p.findIndex((v) => dist([v[1], v[2]], o) < 0.062); if (t < 2 || tz < 2 || hit < t) continue;
+      const p = play(sp, 0.01).paths[0], z = play({ ...sp, tip: [0, 0] }, 0.01); if (z.pots.length) continue; const t = turn(p), z0 = z.paths[0], tz = turn(z0), hit = p.findIndex((v) => dist([v[1], v[2]], o) < 0.062); if (t < 2 || tz < 2 || hit < t || [p[t], z0[tz]].some((v) => Math.abs(v[1] - 1.1176) < 0.2 || v[1] < 0.25 || v[1] > 1.98 || v[2] < 1.08)) continue;   // off the cushion itself, not a jaw
       const w2 = Math.abs(ang(p, t) - ang(z0, tz)); keep(Math.min(w2, 360 - w2), { ...sp, pocket: k, rail: p[t][0], hit: p[hit][0] }); }
   } else if (what === 'throw') {
     const o = pt(U(0.6, 1.6), U(0.35, 0.8)), g = U(50, 130), gap = U(0.2, 0.35), c = pt(o[0] - gap * Math.cos(g / D), o[1] - gap * Math.sin(g / D)); if (c[0] < 0.2 || c[1] < 0.12) continue;
