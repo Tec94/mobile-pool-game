@@ -2,7 +2,7 @@
 // the body: a Split (choices left, the Panel with the one cream button right) or a grid of Tiles. Landscape when the
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
-import { createContext, type ReactNode, type Ref, type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, type Ref, type RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, type HostInstance, Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
@@ -63,11 +63,15 @@ export function useToast(first?: () => string): [ReactNode, (text: string) => vo
 // The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
 // the title and an optional fact (progress), then coins and diamonds. Fresh Chalk's charges are on Setup, where they are spent.
 export function Strip({ title, back, settings, shop, extra }: { title?: string; back?: () => void; settings?: () => void; shop?: () => void; extra?: ReactNode }) {
-  const { land, side, width } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
-  const snug = !land && !!back && width < 390; // a narrow phone: less space in and between the chips, so the title stays whole
+  const { land, side, width, fs } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   // the level beside the wallet, or, in web portrait, where the site chip takes its room, on the row under it, so
   // 4-digit coins never cut "Level" (#390)
-  const one = land || Platform.OS !== 'web', lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
+  const one = land || Platform.OS !== 'web';
+  // a narrow phone: less space in and between the chips, so the title stays whole, or the level beside the wallet
+  // shortcut: at 320 pt wide the level is still cut at larger system text, and by 1 pt at text 1 from level 20 with 10,000 to 99,999 of both coins and diamonds, put it on the row under the chips when a player reports it
+  const snug = !land && (back ? width < 390 : one && width < 360 * fs);
+  const least = snug && shop && { minWidth: 34 }; // a one-figure count: with its slop (./slab SLOP) the key still takes a 44 pt touch
+  const lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
   const xp = <>
     {/* landscape: 130 pt, less where the row is short (the web's site chip beside the tabs), so the bar gives way before the level and the XP are cut */}
     <Hatch share={need ? into / need : 1} style={[{ flex: 1 }, land && { maxWidth: 130 }]} />
@@ -89,9 +93,9 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
           {land && xp}
         </>}
         {/* pushed right by its margin, not a spacer, which would cost the title a second 10 pt gap */}
-        <Chip onPress={shop} name={`${p.coins} coins${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, { marginLeft: 'auto' }]}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="coin" size={14} /></View>
+        <Chip onPress={shop} name={`${p.coins} coins${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, least, { marginLeft: 'auto' }]}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="coin" size={14} /></View>
           <Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(p.coins, !land)}</Txt></Chip>
-        <Chip onPress={shop} name={`${diamonds} diamonds${shop ? ', open the Shop' : ''}`} style={shop && styles.lip}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="diamond" size={14} /></View><Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(diamonds, !land)}</Txt></Chip>
+        <Chip onPress={shop} name={`${diamonds} diamonds${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, least]}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="diamond" size={14} /></View><Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
       {!land && !back && <View style={styles.row}>{!one && lv}{xp}</View>}
@@ -100,16 +104,18 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
 }
 
 // The body of a screen with a panel: choices on the left (scrolling), the panel on the right. Portrait: the panel under them.
-// at = the offset to open scrolled to (Infinity = the end); onRoom = told the height the choices have, at each change;
+// at = the offset to open scrolled to (Infinity = the end); starts = as Scroll's, at then the end as computed (without it no contentOffset: iOS does not stop one at the end); onRoom = told the height the choices have, at each change;
 // tall = in portrait the panel may take more than its 60%, the height it needs (the choices scroll in what is left).
-export function Split({ children, panel, at, wide, onRoom, tall }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean; onRoom?: (h: number) => void; tall?: boolean }) {
+export function Split({ children, panel, at = 0, starts, wide, onRoom, tall }: { children: ReactNode; panel: ReactNode; at?: number; starts?: 'end'; wide?: boolean; onRoom?: (h: number) => void; tall?: boolean }) {
   const { land, side, pad } = useFrame(), w = usePanel(wide), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land);
   if (seen.current !== land) { seen.current = land; dragged.current = false; } // a turn of the phone lays the screen out anew
   // again on each size or layout change (the More strip shrinks the box after the first try), until the player touches the screen
-  const open = () => { if (!at || dragged.current) return; if (at === Infinity) scroll.current?.scrollToEnd({ animated: false }); else scroll.current?.scrollTo({ y: at, animated: false }); };
+  const open = () => { if (!at || dragged.current) return; if (at === Infinity || starts === 'end') scroll.current?.scrollToEnd({ animated: false }); else scroll.current?.scrollTo({ y: at, animated: false }); };
+  const first = useRef({ x: 0, y: at === Infinity ? 0 : at });
+  useLayoutEffect(open, [land]); // before the first draw: on the web, which has no contentOffset, too
   return (
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
-      <Scroll scrollRef={scroll} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
+      <Scroll scrollRef={scroll} contentOffset={starts && first.current} starts={starts} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
       <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: tall ? '100%' : '60%' }]}>{panel}</View>
     </View>

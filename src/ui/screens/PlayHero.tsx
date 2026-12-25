@@ -2,8 +2,8 @@
 // (career/progress.ts heroOf), one layout per stage type, and Play, which starts it in one tap the way the Career screen's
 // panel does (App.tsx playStage). A chapter shut shows its gate; every stage passed, the Career finished. Nothing in it
 // animates or scrolls. Every size comes from the caller and useFrame().
-import { type ReactNode, useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { type ReactNode, type Ref, useLayoutEffect, useRef, useState } from 'react';
+import { type HostInstance, StyleSheet, View } from 'react-native';
 import { calm, meter } from '../../career/mood';
 import { chapterStars, heroOf, idOf, loanOf, payable, sheetOf } from '../../career/progress';
 import { foesOf } from '../../career/racks';
@@ -27,7 +27,7 @@ import { Chip, Slab, Txt } from '../slab';
 
 type HeroProps = Pick<Props, 'go'> & Pick<UnlockProps, 'full' | 'wall'> & { playStage: (id: string, spot?: number) => void };
 export function PlayHero({ go, full, wall, playStage }: HeroProps) {
-  const { height, pad, fs } = useFrame(), [mid, setMid] = useState({ w: 0, h: 0 }), [used, setUsed] = useState(0), [, redo] = useState(0); // used = the middle's content, measured
+  const { height, pad, fs, scale } = useFrame(), midBox = useRef<HostInstance>(null), inBox = useRef<HostInstance>(null), [mid, setMid] = useState({ w: 0, h: 0 }), [used, setUsed] = useState(0), [, redo] = useState(0); // used = the middle's content, measured
   const bag = stash(), k = bag.career, h = heroOf(k, full, stage);
   const c = h.kind === 'done' ? CAREER.chapters.length - 1 : h.c, ch = CAREER.chapters[c], short = height < 430; // a short landscape phone: the tighter gaps
   // The Career's height steps (#414), from the room under the safe area. low: under 375 pt (640x360): the key and the
@@ -35,7 +35,12 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
   // 350 pt (568x320): the gaps too, and a boss's track, so his card shows whole (#422).
   // shortcut: low and flat are heights alone, and larger system text at them is not measured; fold fs in if players with larger text report cuts.
   const r = roomOf(height, pad.top, pad.bottom), low = r < 375, flat = r < 350;
-  const measure = (e: LayoutChangeEvent) => { const { width: w, height: hh } = e.nativeEvent.layout; if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh }); };
+  // The middle's room and its content hang on how text and chips wrap, which only the renderer knows: measured before the frame is drawn, so the first one is right.
+  useLayoutEffect(() => {
+    const m = midBox.current?.getBoundingClientRect(), w = (m?.width ?? 0) / scale, hh = (m?.height ?? 0) / scale, u = (inBox.current?.getBoundingClientRect().height ?? 0) / scale; // on the web the stage is scaled
+    if (w !== mid.w || hh !== mid.h) setMid({ w, h: hh });
+    if (u !== used) setUsed(u);
+  });
   const head = (eye: string, title: string) => (
     <View style={styles.head}>
       <View style={{ flexShrink: 1 }}>
@@ -112,7 +117,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     </View>
     {/* the stage's name; a boss's is his own, on his card */}
     {def?.name !== foe?.name && <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[parts.name, { marginTop: -4 }]}>{def?.name ?? `Stage ${h.n + 1}`}</Txt>}
-    <Mid onLayout={measure}><View style={styles.midIn} onLayout={e => { const u = e.nativeEvent.layout.height; if (u !== used) setUsed(u); }}>{middle}</View>{chips && <View style={styles.row}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}</Mid>
+    <Mid box={midBox}><View ref={inBox} style={styles.midIn}>{middle}</View>{chips && <View style={styles.row}><Txt style={parts.label}>{bits & 1 ? 'Cleared' : 'First clear'}</Txt><Drops drops={firstOf(c, h.n)} dim={!!(bits & 1)} /></View>}</Mid>
     {/* shortcut: a boss's track is hidden at 568x320 (its words are on the stage line, for native screen readers); show it if the hero gets room there */}
     {!bare && <Track k={k} c={c} at={h.n} />}
     <View style={styles.foot}>
@@ -154,8 +159,8 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
 
 // The hero's middle: it takes the room the rest leaves and draws in it, so what it holds never makes the hero taller
 // (its content is laid out over it, and what is too tall for it is left out above, by its measured room).
-const Mid = ({ center, onLayout, children }: { center?: boolean; onLayout?: (e: LayoutChangeEvent) => void; children: ReactNode }) => (
-  <View style={styles.mid} onLayout={onLayout}><View style={[StyleSheet.absoluteFill, styles.midIn, center && styles.center]}>{children}</View></View>
+const Mid = ({ center, box, children }: { center?: boolean; box?: Ref<HostInstance>; children: ReactNode }) => (
+  <View ref={box} style={styles.mid}><View style={[StyleSheet.absoluteFill, styles.midIn, center && styles.center]}>{children}</View></View>
 );
 const total = (k: Career) => CAREER.chapters.reduce((a, _, c) => a + chapterStars(k, c), 0), ALL = CAREER.chapters.reduce((a, x) => a + 3 * x.stages.length, 0); // ALL = the stars of every stage
 const passedAt = (k: Career, c: number, i: number) => !!((k.stars[idOf(c, i)] ?? 0) & 1) || k.out.includes(idOf(c, i));
