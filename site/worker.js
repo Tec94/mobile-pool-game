@@ -725,6 +725,7 @@ async function shelf(path, body, env, ip, say, now) {
   if (id && await gone(DB, id)) return say(MERGED, 410);
   if (id && await deleted(DB, id)) return say(DELETED, 410);
   const me = id && await DB.prepare(`SELECT pid, band, terms, ${BANNED('p.id')} AS banned FROM players p WHERE id = ?`).bind(id).first();
+  // shortcut: STAFF is compared as typed (capitals), and a ban or old terms do not end a staff place; read both here when more than Jack is staff.
   const boss = !!me && list(env.STAFF).includes(me.pid), grown = me?.terms === TERMS && TEENS.includes(me.band); // a profile of 13 or more
   const rowOf = r => ({ id: r.id, code: r.code, a: r.a, b: r.b, par: r.par, t: r.t, by: list(env.STAFF).includes(r.pid) ? 'Runout' : shown(r), pid: r.pid });
 
@@ -1990,6 +1991,7 @@ async function guard(env, now) {
 
 // The daily word to the staff of the tables that wait for a look, none when nothing does. A mail that fails is logged: the
 // Waiting tab holds the truth.
+// shortcut: nothing remembers that a day was told, so a second run of the job that day mails again; keep the day when the cron is ever retried.
 async function looks(env) {
   const { wait, told } = await env.DB.prepare(`SELECT COUNT(*) FILTER (WHERE t.state = 0) AS wait, COUNT(*) FILTER (WHERE t.state = 1 AND t.flag = 1) AS told FROM tables t JOIN players p ON p.pid = t.pid WHERE NOT ${BANNED('p.id')}`).first();
   if (wait + told) try { await env.EMAIL.send({ to: env.ALERT_TO || 'support@runout.win', from: { email: 'alerts@runout.win', name: 'Runout' }, subject: 'Runout: tables wait for a look',
