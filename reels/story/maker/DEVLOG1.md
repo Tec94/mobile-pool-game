@@ -1,4 +1,6 @@
 # Devlog 1: build brief (2026-12-25)
+
+> ON HOLD, coordinator 2026-12-25 15:13Z: measured old median 1.39 s (Legend) and 0.45 s (Master), so the "seconds" story does not hold. The devlog thread writes a new version. Do not film or voice.
 New item for the end of your queue: Devlog 1. Jack picked it on cards at 2026-12-25 12:07Z. New order: line swaps, batch 4, M1, Devlog 1, then M2 to M4 (they post Jan 31 or later). Project files don't open on the PC, so the brief for this episode is below. Send me the cut when it exists; the thread "Start a devlog reel series" reviews it.
 
 SLOT: Wed 2027-01-13 20:00Z, as the day's second reel, only if M1 posts Jan 10. If M1 slips or Devlog 1 is not at the bar: Sun Feb 7 20:00Z.

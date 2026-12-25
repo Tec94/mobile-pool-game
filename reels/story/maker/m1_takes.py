@@ -18,6 +18,7 @@ TAKES = {
     'swerve': dict(BASE, balls={0: [0.5, 0.45], 1: [1.65, 0.62], 2: [1.075, 0.535]}, aim=-2.5911, power=0.8, tip=[-0.33, 0], elev=44),
     'masse': dict(BASE, balls={0: [0.9689, 0.7857], 1: [2.0007, 0.1555], 2: [1.2733, 0.6329]}, aim=-59.2752, power=0.9886, tip=[-0.33, 0], elev=65),
     'jump': dict(BASE, balls={0: [1.1, 0.3], 1: [1.5448, 0.6235], 2: [1.2779, 0.4294]}, aim=36.0332, power=0.8, elev=40),
+    'slow': dict(BASE, hires=3, dt=4, frameMs=4, pre=0.2, pull_s=0.3, post=0.1, max=6, balls={0: [1.1, 0.3], 1: [1.5448, 0.6235], 2: [1.2779, 0.4294]}, aim=36.0332, power=0.8, elev=40),   # the jump, 8 times slower
     'throw': {**BASE, **THROW, 'tip': [-0.33, 0]}, 'throw0': {**BASE, **THROW},
     'soft': {**BASE, **RATTLE, 'power': 0.3}, 'hard': {**BASE, **RATTLE, 'power': 0.8},
     'nine': dict(BASE, game=9, balls=NINE, aim=-0.6, speed=9.7, pull=1.0, rules={'phase': 'break'}, pre=0.3, max=12),

@@ -1,0 +1,78 @@
+"""One finished shot of a maker reel: a take, retimed, seen by a moving camera, with ball paths, ghost paths and labels drawn at output size.
+shoot() writes a 1080x1920 clip that a story scene plays from 0 at its own speed."""
+import subprocess
+import cv2, numpy as np
+from PIL import Image, ImageDraw
+from reels.kit.draw import font
+from reels.kit.take import Take, Reader
+from reels.kit.tokens import FPS, GROUND
+from .trail import COL, points
+
+W, H = 1080, 1920
+APP = (0, 150, 862, 1740)                                                 # the table's box in take px (the app's bar, slider and dial lie outside it)
+
+
+def ease(u): u = min(1, max(0, u)); return u * u * (3 - 2 * u)
+
+
+def keyed(keys, t):
+    """the eased value at t of keys [(t, v ...), ...]"""
+    if t <= keys[0][0]: return np.array(keys[0][1:], float)
+    for a, b in zip(keys, keys[1:]):
+        if t < b[0]: return np.array(a[1:], float) + (np.array(b[1:], float) - np.array(a[1:], float)) * ease((t - a[0]) / (b[0] - a[0]))
+    return np.array(keys[-1][1:], float)
+
+
+def nth_rail(t, ball, n):
+    """the take frame just after a ball's n-th rail (0: its rest)"""
+    r = [e['f'] for e in t.events if e['t'] == 'rail' and str(e.get('a')) == ball]; return r[n - 1] + 3 if n and len(r) >= n else t.rest
+
+
+def line(img, pts, col, w, dash=False, a=1.0):
+    if len(pts) < 2: return img
+    out = img.copy(); q = np.round(np.array(pts) * 16).astype(np.int32)
+    if dash:
+        d = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(pts), axis=0).T))]; at = lambda s: [np.interp(s, d, np.array(pts)[:, i]) for i in (0, 1)]
+        segs = [np.round(np.array([at(s), at(min(s + 26, d[-1]))]) * 16).astype(np.int32) for s in np.arange(0, d[-1], 48)]
+    else: segs = [q]
+    for s in segs: cv2.polylines(out, [s.reshape(-1, 1, 2)], False, (12, 22, 20), w + 8, cv2.LINE_AA, 4)
+    out = cv2.addWeighted(out, 0.5, img, 0.5, 0)
+    for s in segs: cv2.polylines(out, [s.reshape(-1, 1, 2)], False, col, w, cv2.LINE_AA, 4)
+    return cv2.addWeighted(out, a, img, 1 - a, 0) if a < 1 else out
+
+
+def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), clean=True, dim=1.0, after=None):
+    """dur: s. T: [(s out, s take), ...], straight between keys; a second entry of the same s out is a jump cut. cam: [(s out, x, y, zoom), ...] in take px, eased, or
+    {'ball', 'z', 'box': (x0, y0, x1, y1) of the middle}: follow a ball. trails: (ball, colour). ghosts: (take base, ball, colour, n-th rail or 0).
+    dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
+    t = Take(base); rd = Reader(t); k = t.sc; N = round(dur * FPS); fol = None
+    enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+    old = [(points(g, b, min(g.rest, nth_rail(g, b, n))), COL[c]) for g, b, c, n in ((Take(p), b, c, n) for p, b, c, n in ghosts)]
+    xs, ys = zip(*T)
+    for i in range(N):
+        s = i / FPS; j = max(0, np.searchsorted(xs, s + 1e-9, 'right') - 1); j = min(j, len(T) - 2); a, b = T[j], T[j + 1]
+        tf = min(t.n - 1, (a[1] + (b[1] - a[1]) * min(1, (s - a[0]) / max(1e-6, b[0] - a[0]))) * FPS); im = rd.get(round(tf)).copy()
+        if clean:
+            x0, y0, x1, y1 = (round(v * k) for v in APP); im[:y0] = im[y1:] = GROUND; im[:, x1:] = GROUND
+        if isinstance(cam, dict):
+            x0, y0, x1, y1 = cam['box']; z = float(keyed(cam['z'], s)[0]) if isinstance(cam['z'], list) else cam['z']; p = np.clip(t.ball_at(cam['ball'], tf), (x0, y0), (x1, y1)); fol = p if fol is None else fol + (p - fol) * cam.get('lag', 0.16); cx, cy = fol
+        else: cx, cy, z = keyed(cam, s)
+        A = np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - cy * z]]); scr = lambda p: (np.array(p, float) - (cx, cy)) * z + (W / 2, H / 2)
+        img = cv2.warpAffine(im, A, (W, H), flags=cv2.INTER_LANCZOS4 if z > k else cv2.INTER_AREA, borderValue=GROUND); clear = img
+        w = round(5 + 1.6 * z)
+        for p, q, c in dashes: img = line(img, [scr(t.m2w(*p)), scr(t.m2w(*q))], COL[c], max(4, w - 3), True)
+        for p, c in old: img = line(img, scr(p), c, w, a=0.85)
+        for b, c in trails: img = line(img, scr(points(t, b, tf)) if len(points(t, b, tf)) else [], COL[c], w)
+        if t.paths and (dashes or old or trails):                          # every ball stays on top of the lines
+            m = np.zeros((H, W), np.uint8)
+            for b, p in t.balls_at(tf).items(): cv2.circle(m, tuple(int(v * 16) for v in scr(p)), int(t.ball_r * z * 1.06 * 16), 255, -1, cv2.LINE_AA, 4)
+            m = m[..., None] / 255.0; img = (clear * m + img * (1 - m)).astype(np.uint8)
+        if dim < 1: img = (img * dim + np.array(GROUND) * (1 - dim)).astype(np.uint8)
+        if labels or after:
+            pi = Image.fromarray(img); d = ImageDraw.Draw(pi)
+            for x, p, c, t0, size, *px in labels:
+                if s >= t0: d.text(tuple(p if px else scr(t.m2w(*p))), x, font=font('display', round(size * (1 + 0.25 * max(0, 1 - (s - t0) / 0.12)))), fill=COL[c], stroke_width=7, stroke_fill=GROUND, anchor='mm')
+            if after: after(pi, s)
+            img = np.array(pi)
+        enc.stdin.write(img.tobytes())
+    enc.stdin.close(); rd.close(); assert enc.wait() == 0, out; return N

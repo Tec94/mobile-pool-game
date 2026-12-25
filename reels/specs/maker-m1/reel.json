@@ -70,222 +70,231 @@
  "brand": [
   [
    "l2+0.1",
-   "l3-0.1",
-   930
+   "l3-0.1"
   ],
   [
    "l24.w2",
-   "l25+0.15"
+   "l25"
   ]
  ],
  "sfx": [
   [
-   0.306,
+   0.333,
    "cue-2",
    -9
   ],
   [
-   0.34,
+   0.367,
    "clack-4",
    -8
   ],
   [
-   1.906,
+   1.933,
    "clack-3",
    -10
   ],
   [
-   1.94,
+   1.967,
    "clack-4",
    -10
   ],
   [
-   2.61,
+   2.467,
    "clack-3",
    -10
   ],
   [
-   2.644,
+   2.5,
    "pocket-2",
    -5
   ],
   [
-   2.677,
+   2.533,
    "clack-2",
    -10
   ],
   [
-   2.677,
+   2.533,
    "clack-3",
    -10
   ],
   [
-   2.677,
+   2.533,
    "clack-3",
    -10
   ],
   [
-   2.71,
+   2.567,
    "clack-3",
    -10
   ],
   [
-   3.977,
-   "clack-2",
-   -10
-  ],
-  [
-   4.544,
-   "clack-2",
-   -10
-  ],
-  [
-   7.519,
+   3.9,
    "clack-3",
    -10
   ],
   [
-   7.519,
-   "cue-2",
-   -9
-  ],
-  [
-   8.525,
-   "clack-3",
-   -10
-  ],
-  [
-   9.374,
-   "pocket-3",
-   -5
-  ],
-  [
-   9.489,
-   "cue-2",
-   -9
-  ],
-  [
-   10.512,
-   "cue-2",
-   -9
-  ],
-  [
-   10.904,
+   3.933,
    "clack-4",
    -10
   ],
   [
-   11.516,
-   "cue-1",
-   -9
-  ],
-  [
-   12.183,
+   4.433,
    "clack-3",
    -10
   ],
   [
-   12.727,
-   "cue-2",
-   -9
-  ],
-  [
-   12.86,
-   "clack-4",
-   -10
-  ],
-  [
-   13.293,
-   "pocket-3",
-   -5
-  ],
-  [
-   13.864,
-   "cue-2",
-   -9
-  ],
-  [
-   14.131,
-   "clack-4",
-   -10
-  ],
-  [
-   14.997,
-   "pocket-3",
-   -5
-  ],
-  [
-   15.947,
-   "clack-4",
-   -10
-  ],
-  [
-   15.947,
-   "cue-2",
-   -9
-  ],
-  [
-   18.214,
-   "pocket-3",
-   -5
-  ],
-  [
-   18.999,
-   "cue-1",
-   -9
-  ],
-  [
-   19.229,
-   "clack-4",
-   -10
-  ],
-  [
-   20.05,
+   4.467,
    "pocket-2",
    -5
   ],
   [
-   21.5,
+   4.5,
+   "clack-2",
+   -10
+  ],
+  [
+   4.5,
+   "clack-3",
+   -10
+  ],
+  [
+   4.5,
+   "clack-3",
+   -10
+  ],
+  [
+   4.533,
+   "clack-3",
+   -10
+  ],
+  [
+   7.472,
+   "clack-3",
+   -10
+  ],
+  [
+   7.472,
    "cue-2",
    -9
   ],
   [
-   21.533,
-   "clack-4",
-   -10
-  ],
-  [
-   22.757,
+   8.451,
    "clack-3",
    -10
   ],
   [
-   23.307,
-   "clack-3",
-   -10
+   9.285,
+   "pocket-3",
+   -5
   ],
   [
-   23.307,
-   "clack-3",
-   -10
-  ],
-  [
-   23.307,
-   "clack-4",
-   -10
-  ],
-  [
-   23.307,
+   9.491,
    "cue-2",
    -9
   ],
   [
-   23.34,
+   10.559,
+   "cue-2",
+   -9
+  ],
+  [
+   11.477,
+   "cue-1",
+   -9
+  ],
+  [
+   12.242,
+   "clack-3",
+   -10
+  ],
+  [
+   12.926,
+   "cue-2",
+   -9
+  ],
+  [
+   13.045,
+   "clack-4",
+   -10
+  ],
+  [
+   15.95,
+   "clack-4",
+   -10
+  ],
+  [
+   15.95,
+   "cue-2",
+   -9
+  ],
+  [
+   18.217,
+   "pocket-3",
+   -5
+  ],
+  [
+   19.139,
+   "cue-1",
+   -9
+  ],
+  [
+   19.374,
+   "clack-4",
+   -10
+  ],
+  [
+   20.209,
+   "pocket-2",
+   -5
+  ],
+  [
+   21.15,
+   "cue-2",
+   -9
+  ],
+  [
+   21.183,
+   "clack-4",
+   -10
+  ],
+  [
+   22.761,
+   "clack-3",
+   -10
+  ],
+  [
+   23.039,
+   "pocket-3",
+   -5
+  ],
+  [
+   23.347,
+   "clack-3",
+   -10
+  ],
+  [
+   23.347,
+   "clack-3",
+   -10
+  ],
+  [
+   23.347,
+   "clack-4",
+   -10
+  ],
+  [
+   23.347,
+   "cue-2",
+   -9
+  ],
+  [
+   23.38,
    "clack-4",
    -8
   ],
   [
-   23.607,
+   23.647,
    "clack-4",
    -10
   ],
@@ -300,32 +309,57 @@
    -10
   ],
   [
-   26.393,
-   "clack-3",
+   27.843,
+   "clack-4",
    -10
   ],
   [
-   28.19,
+   28.175,
    "pocket-3",
    -5
   ],
   [
-   28.71,
+   28.193,
+   "cue-1",
+   -9
+  ],
+  [
+   28.238,
+   "clack-2",
+   -10
+  ],
+  [
+   28.765,
    "pocket-1",
    -5
   ],
   [
-   29.231,
+   29.107,
+   "clack-2",
+   -10
+  ],
+  [
+   29.62,
    "pocket-1",
    -5
   ],
   [
-   29.749,
+   29.646,
+   "clack-3",
+   -10
+  ],
+  [
+   29.646,
+   "cue-2",
+   -9
+  ],
+  [
+   29.932,
    "pocket-4",
    -5
   ],
   [
-   34.3,
+   34.28,
    "pocket-1",
    -5
   ],
@@ -340,438 +374,362 @@
   {
    "id": "brk",
    "at": "l0",
-   "src": "takes/brk.mp4",
-   "move": "still",
-   "zoom": 1.35,
+   "src": "shots/brk.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.2857,
-    0.1786
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "brk",
-   "clean": true,
-   "in": 0.527
+   "game": "brk"
   },
   {
-   "id": "brk2",
-   "at": "l1",
-   "src": "takes/brk.mp4",
-   "move": "still",
-   "zoom": 1.5,
+   "id": "four",
+   "at": "l2",
+   "src": "shots/four.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.3889,
-    0.1875
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "brk2",
-   "clean": true,
-   "in": 2.523
+   "game": "four"
   },
   {
-   "id": "roll",
+   "id": "paths",
    "at": "l3",
-   "src": "clips/roll.mp4",
-   "move": "still",
-   "zoom": 1.8,
+   "src": "shots/paths.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.7083,
-    0.125
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "roll",
-   "clean": true,
-   "in": 5.34
+   "game": "paths"
   },
   {
    "id": "draw",
    "at": "l4",
-   "src": "clips/draw.mp4",
-   "move": "still",
-   "zoom": 1.25,
+   "src": "shots/draw.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.0833,
-    0.3438
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "draw",
-   "clean": true,
-   "rate": 2,
-   "in": 0.763
+   "game": "draw"
   },
   {
    "id": "follow",
    "at": "l5",
-   "src": "clips/follow.mp4",
-   "move": "still",
-   "zoom": 1.8,
+   "src": "shots/follow.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.0833,
-    0.125
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "follow",
-   "clean": true,
-   "rate": 1.1,
-   "in": 1.099
+   "game": "follow"
   },
   {
    "id": "side",
    "at": "l6",
-   "src": "clips/side.mp4",
-   "move": "still",
-   "zoom": 1.6,
+   "src": "shots/side.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.2037,
-    0.6389
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "side",
-   "clean": true,
-   "rate": 1.9,
-   "in": 0.827
+   "game": "side"
   },
   {
    "id": "swerve",
    "at": "l7",
-   "src": "clips/swerve.mp4",
-   "move": "still",
-   "zoom": 1.25,
+   "src": "shots/swerve.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.037,
-    0.3958
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "swerve",
-   "clean": true,
-   "rate": 1.7,
-   "in": 0.8
+   "game": "swerve"
   },
   {
    "id": "masse",
    "at": "l8",
-   "src": "clips/masse.mp4",
-   "move": "still",
-   "zoom": 1.6,
+   "src": "shots/masse.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.5494,
-    0.2639
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "masse",
-   "clean": true,
-   "rate": 1.4,
-   "in": 0.817
+   "game": "masse"
   },
   {
    "id": "jump",
    "at": "l9",
-   "src": "clips/jump.mp4",
-   "move": "still",
-   "zoom": 1.8,
+   "src": "shots/jump.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.2708,
-    0.2656
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "jump",
-   "clean": true,
-   "in": 0.64
+   "game": "jump"
   },
   {
-   "id": "jump2",
+   "id": "slow",
    "at": "l10",
-   "src": "clips/jump.mp4",
-   "move": "still",
-   "zoom": 2.5,
+   "src": "shots/slow.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.4383,
-    0.4132
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "jump2",
-   "clean": true,
-   "rate": 0.5,
-   "in": 0.718
+   "game": "slow"
   },
   {
    "id": "throw",
    "at": "l11",
-   "src": "clips/throw.mp4",
-   "move": "still",
-   "zoom": 1.5,
+   "src": "shots/throw.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.2222,
-    0.3438
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "throw",
-   "clean": true,
-   "in": 0.553
+   "game": "throw"
   },
   {
    "id": "soft",
    "at": "l13",
-   "src": "clips/soft.mp4",
-   "move": "still",
-   "zoom": 1.9,
+   "src": "shots/soft.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0,
-    0.1481
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "soft",
-   "clean": true,
-   "rate": 1.3,
-   "in": 0.675
+   "game": "soft"
   },
   {
    "id": "hard",
    "at": "l14",
-   "src": "clips/hard.mp4",
-   "move": "still",
-   "zoom": 1.9,
+   "src": "shots/hard.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0,
-    0.1481
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "hard",
-   "clean": true,
-   "in": 0
+   "game": "hard"
   },
   {
    "id": "eight",
    "at": "l15",
-   "src": "../quiz-eight-game/takes/A.mp4",
-   "move": "still",
-   "zoom": 1.9,
+   "src": "shots/eight.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.6368,
-    0.588
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "eight",
-   "clean": true,
-   "in": 11.043
+   "game": "eight"
   },
   {
    "id": "nine",
    "at": "l16",
-   "src": "takes/nine.mp4",
-   "move": "still",
-   "zoom": 1.6,
+   "src": "shots/nine.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.2778,
-    0.0556
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "nine",
-   "clean": true,
-   "in": 0.56
+   "game": "nine"
   },
   {
    "id": "rules",
    "at": "l17",
-   "src": "ai/legend1.mp4",
-   "move": "still",
-   "zoom": 1.4,
+   "src": "shots/rules.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.1759,
-    0
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "rules",
-   "in": 16.39
+   "game": "rules"
   },
   {
    "id": "call",
    "at": "l18",
-   "src": "takes/call.mp4",
-   "move": "still",
-   "zoom": 1.8,
+   "src": "shots/call.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0.0625,
-    0.125
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "call",
-   "clean": true,
-   "rate": 1.7,
-   "in": 0.632
+   "game": "call"
   },
   {
    "id": "rookie",
    "at": "l19",
-   "src": "ai/rn4.mp4",
-   "move": "still",
-   "zoom": 1.5,
+   "src": "shots/rookie.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    1,
-    0
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "rookie",
-   "rate": 1.1,
-   "in": 1.794
+   "game": "rookie"
   },
   {
-   "id": "leg1",
-   "at": "l20+0.00",
-   "src": "ai/lm1.mp4",
-   "move": "still",
-   "zoom": 1.5,
+   "id": "legend",
+   "at": "l20",
+   "src": "shots/legend.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
-    0,
-    0.3438
+    0.5,
+    0.5
    ],
+   "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "leg1",
-   "in": 2.677
-  },
-  {
-   "id": "leg2",
-   "at": "l20+0.52",
-   "src": "ai/lm1.mp4",
-   "move": "still",
-   "zoom": 1.5,
-   "focus": [
-    1,
-    0
-   ],
-   "cap_y": 1400,
-   "hud": false,
-   "game": "leg2",
-   "in": 9.057
-  },
-  {
-   "id": "leg3",
-   "at": "l20+1.04",
-   "src": "ai/lm1.mp4",
-   "move": "still",
-   "zoom": 1.5,
-   "focus": [
-    1,
-    0
-   ],
-   "cap_y": 1400,
-   "hud": false,
-   "game": "leg3",
-   "in": 16.736
-  },
-  {
-   "id": "leg4",
-   "at": "l20+1.56",
-   "src": "ai/lm1.mp4",
-   "move": "still",
-   "zoom": 1.5,
-   "focus": [
-    1,
-    0.3438
-   ],
-   "cap_y": 1400,
-   "hud": false,
-   "game": "leg4",
-   "in": 21.784
+   "game": "legend"
   },
   {
    "id": "career",
    "at": "l21",
-   "src": "ui/career.png",
+   "src": "shots/career.mp4",
+   "in": 0,
    "zoom": 1,
    "focus": [
     0.5,
     0.5
    ],
-   "move": "push",
+   "move": "still",
    "cap_y": 1400,
-   "hud": false
+   "hud": false,
+   "game": "career"
   },
   {
    "id": "daily",
    "at": "l22",
-   "src": "ui/daily-card.png",
+   "src": "shots/daily.mp4",
+   "in": 0,
    "zoom": 1,
    "focus": [
     0.5,
     0.5
    ],
-   "move": "push",
+   "move": "still",
    "cap_y": 1400,
-   "hud": false
+   "hud": false,
+   "game": "daily"
   },
   {
    "id": "online",
    "at": "l23",
-   "src": "ui/online.png",
+   "src": "shots/online.mp4",
+   "in": 0,
    "zoom": 1,
    "focus": [
     0.5,
     0.5
    ],
-   "move": "push",
+   "move": "still",
    "cap_y": 1400,
-   "hud": false
+   "hud": false,
+   "game": "online"
   },
   {
    "id": "last",
    "at": "l24",
-   "src": "../story-one-shot-year/takes/F.mp4",
-   "move": "still",
-   "zoom": 2.4,
-   "focus": [
-    0.6587,
-    0
-   ],
-   "cap_y": 1400,
-   "hud": false,
-   "game": "last",
-   "clean": true,
-   "in": 15.8
-  },
-  {
-   "id": "name",
-   "at": "l25",
-   "src": "ui/name.png",
+   "src": "shots/last.mp4",
+   "in": 0,
    "zoom": 1,
    "focus": [
     0.5,
     0.5
    ],
-   "move": "push",
+   "move": "still",
    "cap_y": 1400,
-   "hud": false
+   "hud": false,
+   "game": "last"
   },
   {
    "id": "end",
-   "at": "l26.end+0.25",
-   "src": "ui/end.png",
+   "at": "l25",
+   "src": "shots/end.mp4",
+   "in": 0,
    "zoom": 1,
    "focus": [
     0.5,
     0.5
    ],
-   "move": "push",
-   "cap_y": 1850,
-   "hud": false
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
   }
  ]
 }

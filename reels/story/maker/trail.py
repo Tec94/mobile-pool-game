@@ -5,8 +5,9 @@ import cv2, numpy as np
 from PIL import Image, ImageDraw
 from reels.kit.draw import font
 from reels.kit.take import Take
+from reels.kit.tokens import BALL_COLOUR, hexrgb
 
-COL = {'white': (238, 242, 234), 'blue': (58, 123, 234), 'red': (224, 72, 60), 'yellow': (242, 194, 48)}
+COL = {'white': (238, 242, 234), 'blue': (58, 123, 234), 'red': (224, 72, 60), 'yellow': (242, 194, 48), **{f'b{n}': hexrgb(c) for n, c in BALL_COLOUR.items()}, 'b8': (70, 78, 78)}
 
 
 def points(t, ball, upto):

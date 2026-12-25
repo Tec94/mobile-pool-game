@@ -20,7 +20,7 @@ const ai = spec.shooter === 'ai', game = spec.game || 8, tier = TIERS.findIndex(
 if (tier < 0) throw new Error('tier: ' + TIERS.join(', '));
 
 const b = await chromium.launch();
-const [VW, VH] = spec.viewport ?? [360, 640], SC = spec.hires ? 1.5 : 1, OW = 1080 * SC, OH = 1920 * SC, DSF = 3 * SC; // css px at 3x; not 9:16 -> scaled to cover 1080x1920 and centre-cropped, as ed.Clip does
+const [VW, VH] = spec.viewport ?? [360, 640], SC = spec.hires === true ? 1.5 : spec.hires || 1, OW = 1080 * SC, OH = 1920 * SC, DSF = 3 * SC; // hires: true = 1.5, or a number: the output's scale. css px at 3x; not 9:16 -> scaled to cover 1080x1920 and centre-cropped, as ed.Clip does
 const K = Math.max(OW / (VW * DSF), OH / (VH * DSF)), CX = (VW * DSF * K - OW) / 2, CY = (VH * DSF * K - OH) / 2, VF = `scale=${OW}:${OH}:force_original_aspect_ratio=increase:flags=lanczos,crop=${OW}:${OH}`;
 const p = await b.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: DSF });
 p.on('pageerror', (e) => console.log('pageerror', e.message));
