@@ -40,8 +40,9 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 // link = the friend code a runout.win/f/ link opened the app with ('' = none); took = the Friends screen has it; live = play a live match by its code;
 // playStage = play a Career stage by its id (src/career/stages.ts), at the spot picked on a Getting Weight stage, or pick its match up;
 // playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game;
-// stowChalk = the Shop opened a case: the Fresh Chalk it gave moves to the daily save; tab = the tab last on show (App.tsx), where Settings goes back to
-type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; playStage: (id: string, spot?: number) => void; screen: Screen; tab: Tab };
+// stowChalk = the Shop opened a case: the Fresh Chalk it gave moves to the daily save; tab = the tab last on show (App.tsx), where Settings goes back to;
+// what = the locked thing the paywall names (src/route.ts Paywall)
+type All = Props & LearnProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; playStage: (id: string, spot?: number) => void; screen: Screen; tab: Tab; what?: What };
 export function Menus(p: All) {
   const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
   if (screen === 'tour') return <Tournament {...p} />;
@@ -50,7 +51,7 @@ export function Menus(p: All) {
   if (screen === 'newsFeedback') return <FeedbackPage at="news" back={sent => { if (sent) newsShut(); go('home'); }} />; // not sent: the card is there again
   if (screen === 'account') return <Account go={go} />;
   if (screen === 'signin') return <SignIn back={() => go('account')} />;
-  if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} />;
+  if (screen === 'paywall') return <Paywall go={go} leave={leave} full={full} what={p.what} />;
   if (screen === 'setup' || screen === 'pass') return <Setup mode={screen === 'setup' ? 'quick' : 'pass'} set={set} change={change} go={go} daily={daily} arm={arm} full={full} wall={wall} />;
   if (screen === 'online') return <Online go={go} link={p.link} took={p.took} live={p.live} playWeek={p.playWeek} weekly={p.weekly} cupped={p.cupped} quickAi={p.quickAi} />;
   if (screen === 'career') return <Career go={go} full={full} wall={wall} playStage={p.playStage} />;

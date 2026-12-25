@@ -10,7 +10,7 @@ import { DEFAULTS, RIVAL } from './settings/settings.ts';
 const eq = assert.deepStrictEqual, home = { at: 'home' };
 // One route for each name. MENUS are bare but the paywall.
 const TABLES = {
-  match: { at: 'match' }, ai: { at: 'ai' }, lesson: { at: 'lesson', lesson: 6 }, scenario: { at: 'scenario', scen: 3 }, daily: { at: 'daily', day: '2026-12-24' },
+  match: { at: 'match' }, ai: { at: 'ai' }, lesson: { at: 'lesson', lesson: 6 }, scenario: { at: 'scenario', scen: 3 }, daily: { at: 'daily' },
   tourMatch: { at: 'tourMatch', tour: { name: 'Ann' } }, stage: { at: 'stage', career: { stage: { c: 2 } }, tries: 1 }, week: { at: 'week', week: { week: '2026-52', seed: 7 } },
   live: { at: 'live', code: 'AB12CD34', friend: true }, quickAi: { at: 'quickAi', game: 9 },
 };

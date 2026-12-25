@@ -25,8 +25,6 @@ const TILE: Record<Give, [string, Paint]> = {
   tour: ['Tournaments', MODE.tour], daily: ['Daily Table', MODE.daily], nine: ['9-ball', MODE.cues],
   tiers: ['Every opponent', MODE.learn], pass: ['Pass and play', MODE.pass], learn: ['Scenarios and lessons', MODE.scenarios],
 };
-// What the player tried to open (App.tsx sets it at the gate). None: runout.win's Buy (?checkout) or a result's Full game.
-export const gated: { what?: What } = {};
 // What a Buy that did not unlock says in its row (cancel says nothing).
 const BUY: Partial<Record<Bought, string>> = {
   owned: 'Already bought on this store account: tap Restore.', fail: 'The purchase failed. Try again.',
@@ -41,7 +39,8 @@ const GOLD = MEDALS[3], TALL = 26, SLIM = 16; // TALL, SLIM: the button's label 
 // A label with the store's price; a store that sent none gets no dangling dot.
 const priced = (label: string, price: string, by = ' · ') => (price ? `${label}${by}${price}` : label);
 
-export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'>) {
+// what = what the player tried to open (the route's, src/route.ts). None: runout.win's Buy (?checkout) or a result's Full game.
+export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'> & { what?: What }) {
   const { land, side, pad, width, height } = useFrame(), w = usePanel(width >= 1000), still = useReducedMotion();
   // offer: undefined = asking the store, null = it has none to sell now, offline = no answer (a tap asks again)
   const [offer, setOffer] = useState<Offer | null | 'offline'>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
@@ -95,7 +94,7 @@ export function Paywall({ go, leave, full }: Pick<Props, 'go'> & Pick<UnlockProp
     : { label: offer === null ? 'Not on sale now. Try again later.' : 'Getting the price…', onPress: () => {}, off: true, slim: true };
 
   // The headline names what the player tapped, and its tile leads the grid.
-  const [it] = useState(() => named(gated.what)); useEffect(() => () => { gated.what = undefined; }, []);
+  const [it] = useState(() => named(what));
   const head = keyed || restored ? `The whole game${land ? ' ' : '\n'}is yours`
     : up ? (up.on ? `${up.days} ${up.days === 1 ? 'day' : 'days'} left.\nKeep it for good.` : `Your week is up.\nKeep the whole game.`)
     : headline(it, land && w < 300), gives = order(it?.[1]);

@@ -166,12 +166,24 @@ test('an adopted id: RevenueCat logs in to it; a store buyer whose new id lacks 
 // App.tsx is React Native, so its wiring is read, not run.
 test('App: every locked way in asks the gate, and pay already owed is not gated', () => {
   const app = readFileSync(new URL('../../App.tsx', import.meta.url), 'utf8');
-  for (const f of ['setLesson', 'setScen', 'setDay', "show('tourMatch')"])
-    for (const l of app.split('\n').filter(l => l.includes(f.endsWith(')') ? f : `${f}(`) && !l.includes('useState')))
-      assert.match(l, /open\(/, `${f} outside the gate: ${l.trim()}`);
-  assert.match(app, /const go = \(to[^\n]*open\(/, 'go asks the gate');
-  assert.match(app, /const startRun = [^]*?let ok = false;\s*open\('tour'/, 'a new cup asks the gate, and only opening the paywall starts nothing');
-  assert.match(app, /if \(locked\(screen, full\)\) show\('home'\);/, 'a refund sends a locked menu home');
+  // The route moves only here. A place (a lesson, a scenario, a table, a match) opens inside the gate's own then; the rest
+  // may skip the gate, as each leads to a menu, the paywall or the screen the paywall was opened from.
+  const moves = {
+    'goTo: any route, inside the gate': 'const goTo = (r: Route) => open(whatOf(r, set), () => setRoute(r));',
+    'the daily table, inside the gate': "const playDay = (k: string) => open('daily', () => { setDay(k); setRoute({ at: 'daily' }); });",
+    'a cup match, inside the gate': "playTour={() => open(whatOf({ at: 'tourMatch' }, set), () => { const tour = tourMatch(); if (tour) setRoute({ at: 'tourMatch', tour }); })}",
+    'a stage, inside the gate (its lines are indented in the then)': /if \(st && payable\(stash\(\)\)\) open\(whatOf\(\{ at: 'stage', career: \{ stage: st \} \}, set\), \(\) => \{\n(?: {4}[^\n]*\n)*? {4}setRoute\(\{ at: 'stage', /,
+    'the sale: a table under a store paywall goes home': 'const from = sellFrom(route, native);\n    if (from !== route) { setRoute(from); at.current = from; }',
+    "the sale: the app's own paywall": "if (w !== 'own') leave(w === 'bought'); else setRoute(gate.current.to);",
+    'leave: closing the paywall, and only a buy goes on': 'const leave = (bought: boolean) => { setRoute(gate.current.to.back); if (bought) gate.current.then(); };',
+    'a refund sends a locked menu home': 'const to = refunded(route, full); if (to !== route) setRoute(to);',
+  };
+  let rest = app;
+  for (const [name, code] of Object.entries(moves)) { const cut = rest.replace(code, ''); assert.notEqual(cut, rest, `gone or changed: ${name}`); rest = cut; }
+  eq(rest.split('\n').filter(l => l.includes('setRoute')).map(l => l.replace(/\[route, setRoute\] = useState<Route>/, '')).filter(l => l.includes('setRoute')), [], 'a move outside the gate');
+  assert.match(app, /const open = [^]*?if \(!locked\(what, now\)\) return then\(\);\n[^]*?wallUp\('tap'\);/, 'the gate: a locked place opens the paywall instead');
+  assert.match(app, /const go = \(to[^\n]*return wallUp\('tap'\); \} goTo\(\{ at: to \}\); \};/, 'go asks the gate');
+  assert.match(app, /const startRun = [^]*?let ok = false;\s*open\('tour', \(\) => \{ ok = newCup\([^\n]*\n\s*return ok;/, 'a new cup asks the gate, and only opening the paywall starts nothing');
   assert.match(app, /useEffect\(\(\) => \{ if \(run\) payOut\(run\); \}, \[\]\)/, 'a crashed run is paid at launch, unlocked or not');
 });
 

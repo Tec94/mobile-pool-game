@@ -29,7 +29,7 @@ In a cloud session `npx expo install` fails (api.expo.dev is blocked): use `npm 
 
 ## Navigation
 
-No Expo Router: `Root` in `App.tsx` routes by state (`screen`), and `src/ui/Menus.tsx` picks the menu page. Logic lives in pure modules under `src/` with node tests beside them; `App.tsx` (Root) and `src/game/` (the table screen and its hooks) wire them to React.
+No Expo Router: `Root` in `App.tsx` routes by one state (`route`, its rules in `src/route.ts`), and `src/ui/Menus.tsx` picks the menu page. Logic lives in pure modules under `src/` with node tests beside them; `App.tsx` (Root) and `src/game/` (the table screen and its hooks) wire them to React.
 
 ## Building with EAS
 

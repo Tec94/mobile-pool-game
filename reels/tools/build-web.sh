@@ -22,7 +22,7 @@ sub('src/game/useGameLoop.ts', "sound.table(mixFrame(hits), p.next - ms - t);", 
 # capture pacing: Playwright's fake clock refreshes every 16 ms, which frameOf snaps to 60 Hz (16.67 ms frames), so 1 output
 # frame in 12.5 shows one play frame instead of two (the judder). globalThis.__frameMs (capture.mjs: 16) sets the frame time.
 sub('src/render/pace.ts', "export function frameOf(dt: number) {\n  'worklet';\n", "export function frameOf(dt: number) {\n  'worklet';\n  if ((globalThis as any).__frameMs) return (globalThis as any).__frameMs;\n")
-sub('App.tsx', "scen={SCENARIOS[scen]} onClear", "scen={(globalThis as any).__REEL ?? SCENARIOS[scen]} onClear")
+sub('App.tsx', "scen={SCENARIOS[route.scen]} onClear", "scen={(globalThis as any).__REEL ?? SCENARIOS[route.scen]} onClear")
 m = open('metro.config.js').read()
 a = "c.resolver.resolveRequest = (ctx, name, p) => p === 'web' && name === 'expo-file-system'"
 assert a in m, 'metro anchor gone'
