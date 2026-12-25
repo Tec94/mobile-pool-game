@@ -244,7 +244,7 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
   const press = useAnimatedStyle(() => ({ transform: [{ translateY: w ? pressY(t.get(), w.land) : 0 }] }));
   const tx = pay?.total.xp ?? 0, tc = pay?.total.coins ?? 0; // the columns are sized for the end values
   const slabW = band >= 700 ? 280 : 240, col = land ? band - slabW - 24 : Math.min(361, width - 32); // 24 = styles.wide's gap
-  const { gap, cell: cw, name, size } = paySizes(col - 2 * side, fs, fmt(tx), fmt(tc), Math.max(5, ...rows.map(r => r.label.length)), rows.some(r => r.twice)), cell = { width: cw };
+  const { gap, cell: cw, name, size } = paySizes(col - 2 * side, fs, fmt(tx), fmt(tc), Math.max(...rows.map(r => r.label.length)), rows.some(r => r.twice)), cell = { width: cw };
   const counted = (n: number) => { return (x: number) => { 'worklet'; return fmt(w ? n * eo(seg(x, w.count.at, w.count.d)) : n); }; };
   // the XP bar and its label ride the count. A level-up: the bar fills to its end in the first 160 ms, the ball and the
   // level swap on that frame, and the rest of the XP runs into the new bar in the last 200 ms

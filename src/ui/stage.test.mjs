@@ -204,13 +204,20 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
 { // the pay table at a match's end: every row whole with the largest sums, and unchanged where there is room
   eq(paySizes(342, 1, '72', '48', 9, false), { gap: 6, cell: 74, name: 74, size: 24 }, '390 wide, a small win: the full sizes');
   eq(paySizes(272, 1, '72', '48', 9, false).size, 24, '320 wide, a small win: the full letters');
-  const WORDS = { 'Match win': 60.5, 'Cue level': 53.4 }, CHIP = 42.6, big = { 2: 30.2, 5: 65.5, 6: 80.6 }, small = { 2: 15.6, 5: 34.9, 6: 42.7 }; // measured widths, by the letters of a number
-  for (const w of [256, 272, 312, 327, 342, 345, 364]) for (const fs of [1, 1.15, 1.3]) for (const twice of [false, true]) for (const [xp, coins] of [['72', '48'], ['8,640', '5,760'], ['24,464', '12,320']]) { // 8,640 and 5,760: a Masters win with a chalk; the last: five racks of the best shots on top
-    const s = paySizes(w, fs, xp, coins, 9, twice), n = Math.max(xp.length, coins.length), at = `${w} pt, text ${fs}, ${xp}${twice ? ', chalk' : ''}`, nums = 2 * s.cell + 40 + 5 * s.gap;
-    assert.ok(Math.max(s.name, WORDS['Match win'] * fs) + (twice ? CHIP + s.gap : 0) + nums <= w + 0.01, `${at}: a row runs past its edge`);
+  const WORDS = { 'Match win': 60.5, Match: 37.3 }, CHIP = 42.6, big = { 2: 30.2, 5: 65.5, 6: 80.6 }, small = { 2: 15.6, 5: 34.9, 6: 42.7 }; // measured widths, by the letters of a number
+  for (const w of [256, 272, 312, 327, 342, 345, 364]) for (const fs of [1, 1.15, 1.3]) for (const twice of [false, true]) for (const word in WORDS) for (const [xp, coins] of [['72', '48'], ['8,640', '5,760'], ['24,464', '12,320']]) { // 8,640 and 5,760: a Masters win with a chalk; the last: five racks of the best shots on top
+    const s = paySizes(w, fs, xp, coins, word.length, twice), n = Math.max(xp.length, coins.length), at = `${w} pt, text ${fs}, ${word}, ${xp}${twice ? ', chalk' : ''}`, nums = 2 * s.cell + 40 + 5 * s.gap;
+    assert.ok(Math.max(s.name, WORDS[word] * fs) + (twice ? CHIP + s.gap : 0) + nums <= w + 0.01, `${at}: a row runs past its edge`);
     assert.ok(big[n] * s.size / 24 <= s.cell, `${at}: the total is wider than its column`);
     if (w >= 272 || fs === 1 || n < 6) assert.ok(small[n] <= s.cell, `${at}: a row's number is wider than its column`);
   }
+  const near = (v, want, msg) => assert.ok(Math.abs(v - want) < 0.01, `${msg}: ${v}, not ${want}`), max = (w, xp = '8,640', coins = '5,760') => paySizes(w, 1, xp, coins, 9, true);
+  near(max(272).cell, 54.9, 'a chalk win at 320 wide: the column'); near(max(272).size, 19.24, 'its total'); near(max(272, '24,464', '12,320').size, 15.69, 'five figures at 320 wide');
+  eq(max(364, '24,464', '12,320').size, 24, '852 wide: full letters'); eq(paySizes(364, 1, '24,464', '12,320', 9, false).cell, 93, '852 wide: the full column');
+  eq([max(280).gap, max(290).gap, max(300).gap], [3, 4.5, 6], 'the gap opens from 3 to 6 pt');
+  for (const [xp, coins] of [['72', '48'], ['8,640', '5,760'], ['24,464', '12,320']]) for (const fs of [1, 1.3]) for (const twice of [false, true]) for (let w = 257; w <= 400; w++)
+    assert.ok(paySizes(w, fs, xp, coins, 9, twice).size >= paySizes(w - 1, fs, xp, coins, 9, twice).size, `${w} pt, ${xp}: a wider row never has a smaller total`);
+  for (let w = 0; w <= 1000; w++) { const s = paySizes(w, 1.3, '24,464', '12,320', 9, true); assert.ok(s.size >= 1 && s.cell >= 1 && s.name >= 0, `${w} pt: every size is positive (Android throws on a font size under 1)`); }
   ok('the pay table');
 }
 { // the strip's title beside two chips of five characters

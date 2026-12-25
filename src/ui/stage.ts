@@ -96,9 +96,10 @@ export function tourSizes({ land, width, height, side, top, bottom, fs, panelW }
 // letters; twice = a row has the "x2" chip. Every row and the total share the two number columns, cell wide each. Where w is short the names lose
 // their spare width first (name), then the columns, then the total's letters (size), so the last coin stays in its row.
 export function paySizes(w: number, fs: number, xp: string, coins: string, label: number, twice: boolean) {
-  const n = Math.max(xp.length, coins.length), gap = w < 300 ? 3 : 6, chip = twice ? 43 + gap : 0, rest = w - chip - 40 - 5 * gap; // 40 = the two marks
-  const cell = Math.min(Math.max(74, 15.5 * n), (rest - 6.8 * label * fs) / 2), figures = 15.5 * n - (n > 4 ? 9 : 0); // at 24 pt; a comma is 9 pt less than a figure
-  return { gap, cell, name: Math.min(74, rest - 2 * cell), size: Math.min(24, 24 * cell / figures) }; // shortcut: under 13 pt the total is no larger than its rows (a 568 pt wide landscape phone, text 1.3, five figures and a chalk); stack the rows if that is ever seen
+  const n = Math.max(xp.length, coins.length), gap = Math.max(3, Math.min(6, 0.15 * (w - 260))), chip = twice ? 43 + gap : 0, rest = w - chip - 40 - 5 * gap; // 40 = the two marks
+  const cell = Math.max(1, Math.min(Math.max(74, 15.5 * n), (rest - 6.8 * Math.max(5.5, label) * fs) / 2)), figures = 15.5 * n - (n > 4 ? 9 : 0); // at 24 pt; a comma is 9 pt less than a figure. 5.5 = "Match", wide for its five letters. At least 1: Android throws on a font size under 1
+  // shortcut: on a 568 pt wide landscape phone with a chalk and larger text, a five-figure total is under 13 pt (text 1.3) and one row of 10,000 or more is up to 5 pt wider than its column (from text 1.14), stack the rows when a player reports it
+  return { gap, cell, name: Math.max(0, Math.min(74, rest - 2 * cell)), size: Math.max(1, Math.min(24, 24 * cell / figures)) };
 }
 
 // The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,
