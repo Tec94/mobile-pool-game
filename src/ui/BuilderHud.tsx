@@ -81,6 +81,7 @@ function Sign({ k }: { k: Tool }) {
 
 // Touches on the table: a tap on a ball or a piece picks it, a drag moves it, or its end; a tap on free cloth adds one of
 // the card in hand. What is held keeps its distance from the finger.
+// shortcut: a screen reader user cannot drag a piece, so the builder needs touch or a mouse; add move keys to the picked thing's keys when such a player asks.
 const REACH = 24; // px: a touch this near a ball or a piece is on it
 function Cloth({ sb, view, show, drag }: { sb: Sb; view: ReturnType<typeof shotLayout>['view']; show: Put; drag: Put }) {
   const now = useRef({ sb, view, show, drag }); now.current = { sb, view, show, drag }; // the pan responder is created once
