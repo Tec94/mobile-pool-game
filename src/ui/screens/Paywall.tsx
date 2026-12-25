@@ -161,9 +161,9 @@ export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<Unlo
         <KeyRow id={cloud.account().id} />
       </>}
       {/* its room is kept from the start, so the price's arrival moves nothing; two lines under 285 pt
-          shortcut: only iOS has an upgrade on sale (the web never has), so only there the room is kept, for Android too once Play sells one
+          the web never has an upgrade on sale, so there the room is kept only once a price is there
           shortcut: the room is for prices as long as "$2.99": a longer price that wraps once more moves the tiles by one line, measure it when a store sends one */}
-      {!keyed && !restored && !wait && !!up && (Platform.OS === 'ios' || !!was) && <View style={{ minHeight: 17 * fs * ((land ? w : width - 2 * side) < 285 * fs ? 2 : 1) - 2 }}>
+      {!keyed && !restored && !wait && !!up && (Platform.OS !== 'web' || !!was) && <View style={{ minHeight: 17 * fs * ((land ? w : width - 2 * side) < 285 * fs ? 2 : 1) - 2 }}>
         {!!was && offer && offer !== 'offline' && <Txt style={styles.once}>{`Your week pass counts: ${offer.price} instead of ${was}.`}</Txt>}
       </View>}
       {button}
