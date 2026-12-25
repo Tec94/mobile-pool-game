@@ -87,8 +87,7 @@ export function Gallery() {
         <Row name="layers">{(['inside', 'base', 'lid', 'latch0', 'latch1'] as const).map(l => { const p = caseLayer(id, l, 66);
           return p && <Image key={l} source={{ uri: p.uri }} style={[styles.layer, { width: p.width, height: p.height }]} />; })}</Row>
       </View>)}
-      <Row name="points">{RARITY.map((r, t) => <View key={t} style={[styles.plate, { backgroundColor: r.face }]}><Points rarity={t as Rarity} color={r.ink} /></View>)}
-        {RARITY.map((r, t) => <View key={t} style={styles.plate}><Points rarity={t as Rarity} color={C.chalk} /></View>)}</Row>
+      <Row name="points">{RARITY.map((r, t) => <View key={t} style={[styles.plate, { backgroundColor: r.face }]}><Points rarity={t as Rarity} color={r.ink} /></View>)}</Row>
       <View style={styles.slots}>{STATES.map(([n, p]) => <View key={n} style={styles.slot}><Card {...p} /><Txt style={TYPE.small}>{n}</Txt></View>)}</View>
       {TIERS.map((ids, t) => <Row key={t} name={RARITY[t].name}>{ids.map((id, i) =>
         <Card key={id} id={id} rarity={t as Rarity} owned={i !== 2} level={1 + i} have={3 + i} need={10} />)}</Row>)}
@@ -104,7 +103,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   name: { width: 110 },
   swatch: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 6, borderRadius: 4 },
-  plate: { height: 18, paddingHorizontal: 2, borderRadius: 3, backgroundColor: C.ink + 'E6', justifyContent: 'center' },
+  plate: { height: 18, paddingHorizontal: 2, borderRadius: 3, justifyContent: 'center' },
   slots: { flexDirection: 'row', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start', paddingTop: 6 },
   slot: { alignItems: 'center', gap: 8 },
   layer: { backgroundColor: '#EEF2EA14' }, // a faint box shows each layer's extent

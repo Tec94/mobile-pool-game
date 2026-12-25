@@ -15,10 +15,77 @@ export const snap = (len: number, k: number) => Math.max(1, Math.round(len * k))
 export const room = (height: number, top: number, bottom: number) => height - top - Math.max(bottom, 16) + 16;
 
 // The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
-// Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 520 pt (Setup's Opponent keys keep their padding).
+// Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 520 pt.
 export function panelWidth(land: boolean, side: number, width: number, height: number, wide?: boolean) {
   const body = width - 2 * side, w = Math.min(wide ? 360 : 268, (wide ? 0.46 : 0.36) * body);
   return !land ? body : wide || height <= 400 ? w : Math.max(w, Math.min(w + (height - 400) * 1.2, 360, body - 16 - 520));
+}
+
+// A MiniTable's height at width w: the cloth and its frame.
+export const miniH = (w: number) => w / 2 + Math.max(4, w * 0.06);
+
+const NAME = 110; // a player's name of 14 ordinary letters at 13.5 pt ("Bartholomew Jr" is 101, "Montgomery Lee" 110)
+// shortcut: a wider name scrolls in its field (fourteen "W" are 205 pt); measure the names typed when players ask for it
+// The sizes of the match setup (screens/Setup.tsx) from the window alone, so nothing there moves on a tap. top, bottom = the safe area; panelW = its panel.
+// room = the body under the strip (42 pt, portrait 40) and over the foot; left = the choices' width; inner = the panel's.
+export const KEY = 37; // a key and its lip
+const rulesH = (fs: number) => Math.max(34, 27.5 * fs); // the Rules key's face, and the Chalk key's: two small lines (at text 1.3 a line box is 1 pt past it, its letters are not)
+export function setupSizes({ land, width, height, side, top, bottom, fs, panelW, quick, chalk }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; quick: boolean; chalk: boolean }) {
+  const inner = panelW - 24, left = width - 2 * side - (land ? panelW + 16 : 0);
+  const foot = Math.max(bottom, 16), above = land ? 12 : 8, room = height - top - (land ? 42 : 40) - above - foot, tight = room < (land ? 270 : 640), cta = height >= 430 ? 64 : 58;
+  const aboutLines = left < 28 + 257 * fs ? 3 : 2, row = rulesH(fs), text = Math.max(34, 16 * aboutLines * fs); // aboutLines = the Rival's sentence (402 pt long) beside the "All 8" key; row = the Rules and Chalk faces; text = the detail's
+  const slim = inner < 240 * fs, termLines = inner + 8 < 176 * fs ? 3 : inner < 300 * fs ? 2 : 1, pay2 = inner < 236 * fs; // the head has no centre for "vs"; the longest terms ("8-ball · Race to 5 · Call every shot · Bank every ball") and the Masters' pay with chalk need two lines, the terms, which stand 4 pt out on each side and break after a dot only, on a 568 pt wide phone with larger text three
+  // What comes only where it fits: raceCap = "Race to" before the race's keys; moodCap = "Mood" before the moods; sheetBall = a ball before "Regular" and its bars in the sheet of the opponents.
+  const raceCap = !quick || left >= 195 + 118 * fs, moodCap = left >= 124 + 154 * fs, sheetBall = left >= 196 + 93 * fs;
+  const xpW = 56 * fs, coinW = 36 * fs, payGap = Math.max(0, Math.min(4, (inner - xpW - coinW - 13) / 2)); // the pay's two columns, as wide as the Masters' with chalk and 5% for a phone that sets it wider, and the space before the second and the coin
+  const headH = quick ? Math.max(26, 18 * fs) : 34, termsH = 15 * termLines * fs, payH = quick ? (pay2 ? 32 : 16) * fs : 0;
+  // Quick match's head: a ball beside a name only where the widest name, "Rival 6.5", stays whole, and "vs" the same.
+  const foe = inner >= 48 + 103 * fs, you = inner >= Math.max(200, 80 + 103 * fs);
+  // The two name fields: the first of these that shows NAME whole: the balls, "vs" and the full space; less space; no balls; both; no "vs" too. Where none does, the letters are as large as it takes.
+  const fieldW = ([balls, vs, trim]: boolean[]) => { const g = trim ? 4 : 8; return (inner - (balls ? 52 + 2 * g : 0) - (vs ? 13 * fs + g : 0) - g) / 2 - (trim ? 8 : 16) - 1; };
+  const head = [[true, true, false], [true, true, true], [false, true, false], [false, true, true], [false, false, true]], [balls, both, trim] = head.find(h => fieldW(h) >= NAME * fs) ?? head[4];
+  const nameSize = 13.5 / fs * Math.min(fs, fieldW([balls, both, trim]) / NAME); // before the system text size
+  const vs = quick ? inner >= 16 + 103 * fs : both;
+  // At a gap g and with n rows for the Rules and Chalk keys: pg = the panel's own; panelH = the panel less its table (padding, lip, head, terms, pay, gaps and, in landscape, Play); about = the detail; freeAt = the cards', in portrait with the table.
+  const pgAt = (g: number) => Math.min(8, g), about = (g: number) => (quick ? text + Math.min(6, g) + KEY : 0);
+  const panelAt = (g: number) => 25 + headH + termsH + payH + (land ? cta : 0) + pgAt(g) * (2 + (quick ? 1 : 0) + (land ? 1 : 0));
+  const freeAt = (g: number, n: number) => room - KEY - n * (row + 3) - about(g) - (land ? 0 : panelAt(g) + cta) - g * (n + (quick ? 2 : 1) + (land ? 0 : 2));
+  // together = the Chalk key stands beside the Rules key: in landscape, and in portrait where a row of its own would leave a card less than its name (320 x 568 over a 48 pt navigation bar with larger text).
+  // Beside it: bare = the rules do not fit whole on two lines, so the Rules key has its name only and the panel's terms say the rules; close = less space in the two keys; tip = room for the Chalk key's second line, and for "win pays" in its first, which is as wide.
+  const together = chalk && (land || freeAt(4, 2) + pgAt(4) < 9 + 18 * fs), rows = chalk && !together ? 2 : 1, bare = together && left < 108 + 280 * fs, close = together && left < 106 + 191 * fs, tip = !together || left >= 78 + 191 * fs;
+  // least = a card's name and pay in its edges: every gap closes to 4 pt before the hand is under it.
+  const least = 13 + 33 * fs, wish = tight ? 6 : land ? 8 : 10, gap = freeAt(wish, rows) < least ? 4 : wish, pg = pgAt(gap), panelH = panelAt(gap), free = freeAt(gap, rows), detail = about(gap);
+  // The table takes what the panel (portrait: a hand of full cards) leaves, as miniH the other way round; under 60 pt wide its rack would run over the rail, so it is not drawn (0), and in portrait its gap goes to the hand too.
+  const tableH = land ? room - panelH : free - Math.max(quick ? 110 : 150, 0.45 * free), wide = Math.min(inner, 2 * (tableH - 4), tableH / 0.56), table = wide < 60 ? 0 : wide, hand = land ? free : table ? free - miniH(table) : free + pg;
+  const pays = hand >= least, small = hand < 76 + 47 * (fs - 1) + 26, cardW = small ? Math.max(78, 64 * fs) : 90; // small = no room under the name: the ball, the name and the pay (a lock in its place); no pays = no room for the pay too (a phone 320 pt wide with larger text): the name alone
+  const spare = Math.min(small ? 28 : 44, small ? hand - 21 - 33 * fs : hand - 29 - 47 * fs), ball = spare < 14 ? 0 : spare; // under 14 pt a card has no ball (0)
+  const rackBall = Math.max(0, Math.floor(Math.min(28, ((left - 8) / 2 - 24) / 5, (hand - 33 - 20 * fs) / 4.5)));
+  return { inner, left, foot, above, room, gap, cta, row, together, bare, close, tip, raceCap, moodCap, sheetBall, xpW, coinW, payGap, text, you, foe, balls, vs, trim, nameSize, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, hand, pays, small, cardW, ball, rackBall };
+}
+
+// The sizes of the Tournament setup (screens/Tournament.tsx), as setupSizes: from the window alone, whatever the cup, the players or the game.
+// A low panel gives way in this order until its parts fit: every gap closes to 4 pt, the bracket goes beside "Medals won", the bracket goes,
+// what the medals are for (words) goes, the prize's note goes. A part goes whole; a screen reader still gets its words.
+export function tourSizes({ land, width, height, side, top, bottom, fs, panelW }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number }) {
+  const inner = panelW - 24, left = width - 2 * side - (land ? panelW + 16 : 0), lines = (w: number, mins: number[]) => 1 + mins.filter(m => w < m * fs).length; // mins = the width that holds a text on 1, 2, 3 lines, at text 1
+  const foot = Math.max(bottom, 16), above = land ? 12 : 8, room = height - top - (land ? 42 : 40) - above - foot, tight = room < (land ? 270 : 640), cta = height >= 430 ? 64 : 58;
+  // The choices: over = "Players" and "Best of" stand over their keys; text = the line under the cards, a closed cup's or the longer alert that a pay was not saved (397 pt on one line); show = what the Rules key beside the game keys has room for.
+  const over = left < 222 + 104 * fs, row = rulesH(fs), text = 16 * Math.max(2, lines(left, [396, 216, 140])) * fs, keyW = left - 44 - 71 * fs, show = keyW >= 36 + 136 * fs ? undefined : keyW >= 28 + 98 * fs ? 'rules' as const : 'name' as const;
+  const cardW = (left - 24) / 4, nameSize = Math.min(15, (cardW - 8) / (4.2 * fs)), level = cardW >= 24 + 43 * fs; // nameSize = "Legends" on one line; level = room for "Level 30" by the lock
+  // The panel's parts. title = the cup's name beside the minutes: clock = 2 with their mark, 1 without, 0 none (the line under the cards says them).
+  const by = inner - 10 - 43 * fs, clock = by - 19 >= 14 * 6.7 * fs ? 2 : by >= 11 * 6.7 * fs ? 1 : 0, title = Math.min(20, (clock ? by - 19 * (clock - 1) : inner) / (6.7 * fs)), headH = 24 * fs;
+  const trophy = Math.min(20, (inner - 15 - 68 * fs) / 3), wonText = trophy >= 12, medal = wonText ? trophy : 20, wonH = Math.max(20, 15 * fs), wordsH = 15 * lines(inner, [216, 120, 89]) * fs;
+  const chips = 2 * (30 + 34 * fs) + 4, chipsH = chips <= inner ? 22 : 48, beside = inner - 8 - chips >= 137 * fs, noteH = 15 * lines(beside ? inner - 8 - chips : inner, [272, 137, 99]) * fs, prizeAt = (note: boolean) => (!note ? chipsH : beside ? Math.max(noteH, chipsH) : noteH + 4 + chipsH);
+  const pgAt = (g: number) => Math.min(tight ? 4 : 8, g), rest = (words: boolean, note: boolean, g: number) => 25 + headH + wonH + (words ? wordsH + 2 : 0) + prizeAt(note) + (land ? cta : 0) + pgAt(g) * (land ? 3 : 2); // the panel without its bracket
+  const fixed = (g: number) => KEY + (over ? 2 + 14 * fs : 0) + row + 3 + text + 3 * g, least = 13 + 32 * fs; // the choices without the cards; least = a card's name and strength in its edges
+  const spare = (words: boolean, note: boolean, g: number) => room - rest(words, note, g) - (land ? 0 : fixed(g) + cta + 2 * g + least), wish = tight ? 6 : land ? 8 : 10;
+  const gap = spare(true, true, wish) < 0 || (land && room - fixed(wish) < least) ? 4 : wish, pg = pgAt(gap), words = spare(true, true, gap) >= 0, note = words || spare(false, true, gap) >= 0;
+  // The bracket takes what is left, in portrait after a hand of full cards; beside = the medals' column (70 pt, or its words) and 75 pt for itself.
+  const free = room - rest(words, note, gap) - (land ? 0 : fixed(gap) + cta + 2 * gap), pic = Math.max(0, (land ? free : Math.min(0.5 * inner, free - Math.max(100, 0.45 * free))) - pg), low = 22 + 15 * fs;
+  const besideH = pic + wonH + 2, tree = !words ? undefined : pic >= Math.max(40, low) ? 'over' as const : wonText && besideH >= low && inner >= 85 + Math.max(70, 68 * fs) ? 'beside' as const : undefined, treeH = tree === 'over' ? pic : tree ? besideH : 0;
+  const panelH = rest(words, note, gap) + (tree ? pic + pg : 0), hand = room - fixed(gap) - (land ? 0 : panelH + cta + 2 * gap);
+  const cup = Math.min(60, cardW - 16, hand - 21 - 34 * fs);
+  return { inner, left, foot, above, room, gap, pg, cta, over, row, text, show, headH, title, clock, medal, wonText, wonH, words, wordsH, note, beside, noteH, prizeH: prizeAt(note), tree, treeH, hand, cardW, nameSize, level, cup: cup < 14 ? 0 : cup };
 }
 
 // The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,
@@ -50,15 +117,6 @@ export function stretch(h: number, rows: number, t0: number, gap: number, max = 
 export function spread(h: number, rows: number, t0: number, gap: number, max: number) {
   const th = Math.max(t0, Math.min(max, (h - (rows - 1) * gap) / rows)), top = Math.max(0, Math.min(40 - gap, (h - rows * th - (rows - 1) * gap) / (rows + 1)));
   return { th, gap: gap + top, top };
-}
-
-// A portrait setup's spare height (its room less the rows at their least and the panel with a table cap pt wide): first to
-// the n spaces between the groups of rows, each from min up to mid pt (twice the gap between two rows of a group, so the
-// groups read as groups), then to the table (0.56 pt tall a point wide), up to w pt wide, then to the spaces again, up to
-// 40 pt; what is left stays above and under the rows.
-export function tableFit(free: number, n: number, min: number, mid: number, w: number, cap: number) {
-  const grow = n ? Math.max(0, Math.min(mid - min, free / n)) : 0, table = Math.min(w, cap + Math.max(0, free - n * grow) / 0.56);
-  return { sp: min + grow + (n ? Math.max(0, Math.min(40 - mid, (free - n * grow - (table - cap) * 0.56) / n)) : 0), table };
 }
 
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.

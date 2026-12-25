@@ -24,15 +24,17 @@ type A11y = Pick<React.ComponentProps<typeof Pressable>, 'accessible' | 'accessi
 export interface SlabProps extends A11y {
   paint: Paint; lip?: number; radius?: number;
   onPress?: () => void; onLongPress?: () => void; disabled?: boolean; down?: boolean; // down = a static slab drawn pressed (a parent takes the press)
+  chosen?: boolean;                 // the picked card: CHOSEN round it
   style?: StyleProp<ViewStyle>;     // the outer box: size, margins, position
   face?: StyleProp<ViewStyle>;      // the face: padding, layout of the children
   move?: StyleProp<AnimatedStyle<ViewStyle>>; // an animated style on the face: a landing presses it onto the lip
   children?: ReactNode;
 }
 // A face on a lip. Static without onPress. Disabled = 40% opacity. A press taps (src/sound/play.ts).
-export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, down, style, face: faceStyle, move, children, ...a11y }: SlabProps) {
+export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, down, chosen, style, face: faceStyle, move, children, ...a11y }: SlabProps) {
   const body = (down: boolean) => { const f = [{ flexGrow: 1, marginBottom: h, backgroundColor: face, borderRadius: radius, overflow: 'hidden' } as const, faceStyle, down && { transform: [{ translateY: PRESS }] }];
     return <>
+      {chosen && <View style={[StyleSheet.absoluteFill, CHOSEN]} />}{/* its own box: on the pressable it would take the place of the web's focus ring */}
       <View style={[StyleSheet.absoluteFill, { top: h, backgroundColor: lip, borderRadius: radius }]} />
       {move ? <Animated.View style={[f, move]}>{children}</Animated.View> : <View style={f}>{children}</View>}
     </>; };
@@ -41,11 +43,14 @@ export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLo
   return (
     <Pressable onPress={() => { tap(); onPress(); }} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" pressRetentionOffset={16} {...a11y}
       accessibilityState={{ disabled: !!disabled, ...a11y.accessibilityState }} style={box}
-      onKeyDown={Platform.OS === 'web' && a11y.accessibilityRole === 'radio' ? e => { if (e.nativeEvent.key === ' ' && !disabled && !e.nativeEvent.repeat) { e.preventDefault(); tap(); onPress(); } } : undefined}>{/* the web presses a radio on Enter only */}
+      onKeyDown={Platform.OS === 'web' && (a11y.accessibilityRole === 'radio' || a11y.accessibilityRole === 'switch') ? e => { if (e.nativeEvent.key === ' ' && !disabled && !e.nativeEvent.repeat) { e.preventDefault(); tap(); onPress(); } } : undefined}>{/* the web presses a radio or a switch on Enter only */}
       {({ pressed }) => body(pressed)}
     </Pressable>
   );
 }
+
+// The picked card: a chalk outline round its slab (a picked key is cream). 4 pt outside the box: a parent that clips needs that much room.
+export const CHOSEN = { outlineColor: C.chalk, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid', borderRadius: 5 } as const;
 
 // A key of a key group (a radio): 34 pt, off = flat chalk at 11%, on = cream on its lip. name = what a screen reader says.
 // fill = it takes an even share of its row.

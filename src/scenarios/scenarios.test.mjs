@@ -11,7 +11,7 @@ import { aimGuide } from '../shot/aim.ts';
 import { crossed, loanAt } from '../career/run.ts';
 import { STAGES } from '../career/stages.ts';
 import { statsAt } from '../progress/levels.ts';
-import { clear, clearFeats, isOpen, par, pRef, readStars, SCENARIOS, starsFor, totalStars } from './scenarios.ts';
+import { clear, clearFeats, isOpen, par, pRef, readStars, SCENARIOS, shutWhy, starsFor, totalStars } from './scenarios.ts';
 import { backSay, SET_SHOTS, setVerdict } from './sets.ts';
 
 const kinds = []; // [scenario, what its pot was by what happened], for every shot played below that pots its ball
@@ -92,6 +92,15 @@ console.log('scenarios: every reference shot clears');
   assert(!isOpen(pots(2), {}, 0), 'the second waits for a clear');
   assert(isOpen(pots(2), { 'pots-1': 1 }, 0) && isOpen(pots(3), { 'pots-1': 1 }, 0) && !isOpen(pots(4), { 'pots-1': 1 }, 0), 'a clear opens the next two');
   assert(!isOpen(banks1, {}, xpAt(4)) && isOpen(banks1, {}, xpAt(5)), 'Banks opens at level 5');
+  // a locked table says why: its pack's level, else the tables that open it by the number on their tile
+  assert.deepStrictEqual([shutWhy(banks1, {}, xpAt(4)), shutWhy(pots(2), {}, 0), shutWhy(pots(3), {}, 0), shutWhy(pots(5), { 'pots-1': 1 }, 0), shutWhy(pots(1), {}, 0)],
+    ['Opens at level 5.', 'Clear table 1 first.', 'Clear table 1 or 2 first.', 'Clear table 3 or 4 first.', '']);
+  SCENARIOS.forEach((s, i) => { // it agrees with isOpen, and doing what it says opens the table
+    const pack = SCENARIOS.filter(x => x.pack === s.pack), top = xpAt(PACKS.at(-1)[1]), why = shutWhy(i, {}, top);
+    assert.strictEqual(shutWhy(i, {}, 0) === '', isOpen(i, {}, 0), `${s.id}: at level 1`);
+    assert.strictEqual(why === '', isOpen(i, {}, top), `${s.id}: at every pack's level`);
+    for (const n of why.match(/\d+/g) ?? []) { const st = { [pack[n - 1].id]: 1 }; assert(isOpen(i, st, top) && shutWhy(i, st, top) === '', `${s.id}: a clear of table ${n} opens it`); }
+  });
 }
 { // feats from a first clear count as scenario progress, at most half the count
   const bank = SCENARIOS.find(s => s.type === 'bank');
