@@ -9,7 +9,7 @@
   "question": [
    "One of these",
    "is a foul.",
-   "Which pocket?"
+   "Which goes?"
   ],
   "countdown": true,
   "answer_beat": 20,
@@ -62,7 +62,7 @@
    "ball": 3,
    "option": 2,
    "h": "C. Top left.",
-   "sub": "No foul."
+   "sub": "Clean. It goes."
   },
   "trap": {
    "take": "T",
@@ -354,7 +354,7 @@
      ]
     },
     "t0": "b24+7f",
-    "t1": "b25.5",
+    "t1": "b36",
     "shot": "T"
    },
    {
@@ -374,7 +374,7 @@
    {
     "n": 1,
     "start": "f0",
-    "text": "One of these is a foul. Which pocket?",
+    "text": "One of these is a foul. Which goes?",
     "gain_db": 8.0
    },
    {
@@ -466,25 +466,34 @@
     "type": "end",
     "at": "b36"
    },
+   "frame": {
+    "smin": 0.88,
+    "smax": 0.88,
+    "pts": [
+     {
+      "pocket": 5
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "ball": 0
+     }
+    ],
+    "shift": [
+     -40,
+     -120
+    ]
+   },
    "hit_stop": {
     "at": "bb:11",
     "frames": 3
    },
-   "follow": {
-    "at": "b25.5",
-    "smin": 1.45,
-    "smax": 1.45,
-    "pts": [
-     {
-      "ball": 0
-     },
-     {
-      "ball": 3
-     },
-     {
-      "ball": 11
-     }
-    ]
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "rest",
+    "fade": "hold"
    }
   }
  ],
@@ -494,7 +503,7 @@
   "lines": [
    "One of these",
    "is a foul.",
-   "Which pocket?"
+   "Which goes?"
   ],
   "at": [
    444,
@@ -517,7 +526,7 @@
    "face": {
     "kind": "answer",
     "h": "C. Top left.",
-    "sub": "No foul.",
+    "sub": "Clean. It goes.",
     "badge": "C"
    }
   },
@@ -563,7 +572,7 @@
    ],
    {
     "at": [
-     444,
+     612,
      1440
     ],
     "size": 50

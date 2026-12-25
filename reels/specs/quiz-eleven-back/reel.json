@@ -9,7 +9,7 @@
   "question": [
    "One of these",
    "is a foul.",
-   "Which pocket?"
+   "Which goes?"
   ],
   "countdown": true,
   "answer_beat": 20,
@@ -23,8 +23,8 @@
     "at": {
      "pocket": 4,
      "off": [
-      -90,
-      -195
+      -85,
+      -232
      ]
     },
     "t0": "b11",
@@ -49,8 +49,8 @@
     "at": {
      "pocket": 2,
      "off": [
-      150,
-      -215
+      102,
+      -222
      ]
     },
     "t0": "b11",
@@ -62,7 +62,7 @@
    "ball": 3,
    "option": 1,
    "h": "B. Bottom right.",
-   "sub": "No foul."
+   "sub": "Clean. It goes."
   },
   "trap": {
    "take": "T",
@@ -90,8 +90,8 @@
     "at": {
      "pocket": 4,
      "off": [
-      -90,
-      -195
+      -85,
+      -232
      ]
     },
     "size": 129,
@@ -106,8 +106,8 @@
     "at": {
      "pocket": 4,
      "off": [
-      -90,
-      -195
+      -85,
+      -232
      ]
     },
     "size": 165,
@@ -122,8 +122,8 @@
     "at": {
      "pocket": 4,
      "off": [
-      -90,
-      -195
+      -85,
+      -232
      ]
     },
     "size": 129,
@@ -202,8 +202,8 @@
     "at": {
      "pocket": 2,
      "off": [
-      150,
-      -215
+      102,
+      -222
      ]
     },
     "size": 129,
@@ -218,8 +218,8 @@
     "at": {
      "pocket": 2,
      "off": [
-      150,
-      -215
+      102,
+      -222
      ]
     },
     "size": 129,
@@ -234,8 +234,8 @@
     "at": {
      "pocket": 2,
      "off": [
-      150,
-      -215
+      102,
+      -222
      ]
     },
     "size": 165,
@@ -349,8 +349,8 @@
     "at": {
      "pocket": 4,
      "off": [
-      -90,
-      -195
+      -85,
+      -232
      ]
     },
     "t0": "b24+7f",
@@ -374,7 +374,7 @@
    {
     "n": 1,
     "start": "f0",
-    "text": "One of these is a foul. Which pocket?",
+    "text": "One of these is a foul. Which goes?",
     "gain_db": 8.0
    },
    {
@@ -463,25 +463,34 @@
     "type": "end",
     "at": "b36"
    },
+   "frame": {
+    "smin": 0.88,
+    "smax": 0.88,
+    "pts": [
+     {
+      "pocket": 5
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "ball": 0
+     }
+    ],
+    "shift": [
+     -40,
+     -120
+    ]
+   },
    "hit_stop": {
     "at": "bb:11",
     "frames": 3
    },
-   "follow": {
-    "at": "b25.5",
-    "smin": 1.45,
-    "smax": 1.45,
-    "pts": [
-     {
-      "ball": 0
-     },
-     {
-      "ball": 3
-     },
-     {
-      "ball": 11
-     }
-    ]
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "rest",
+    "fade": "hold"
    }
   }
  ],
@@ -491,7 +500,7 @@
   "lines": [
    "One of these",
    "is a foul.",
-   "Which pocket?"
+   "Which goes?"
   ],
   "at": [
    444,
@@ -514,7 +523,7 @@
    "face": {
     "kind": "answer",
     "h": "B. Bottom right.",
-    "sub": "No foul.",
+    "sub": "Clean. It goes.",
     "badge": "B"
    }
   },
