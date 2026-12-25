@@ -25,7 +25,7 @@ def name(im, s, ask=None):
     """the app's icon and name over the dimmed table, with the reel's question under them"""
     d = ImageDraw.Draw(im); ic = Image.open(os.path.join(ASSETS, 'icon-8.png')).convert('RGBA').resize((330, 330), Image.LANCZOS); m = Image.new('L', ic.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 329, 329), 74, fill=255)
     im.paste(ic.convert('RGB'), (375, 420), m); d.text((540, 870), 'RUNOUT', font=font('display', 168), fill=CHALK, anchor='mm')
-    if ask: d.text((540, 1090), '\n'.join(textwrap.wrap(ask, 18)), font=font('display', 84), fill=YELLOW, anchor='mm', align='center', spacing=14)
+    if ask: rows = textwrap.wrap(ask, 18); d.text((540, 990 + 50 * len(rows)), '\n'.join(rows), font=font('display', 84), fill=YELLOW, anchor='mm', align='center', spacing=14)
 
 
 def screen(R, out, dur, src, rows, cam, tap=None):
