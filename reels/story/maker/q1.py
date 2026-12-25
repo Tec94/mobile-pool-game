@@ -28,7 +28,7 @@ live = lambda i, **k: (f'l{i}', 'ask', go(i), FULL, dict(clean=False, after=part
 S = {'which': live(0, title='Which\npocket?'), 'a': live(1, on='A'), 'b': live(2, on='B'), 'c': live(3, on='C'), 'lock': live(4, big=[('3', 0.9, 1.5), ('2', 1.5, 2.1), ('1', 2.1, 2.6)]), 'answer': live(5, on='C', big=[('WHITE\nIS SAFE', 0.1, 9)]),
      'why': ('l6', 'trap', [(0, 0.55), (0.9, 1.37), (1.64, 2.1)], FULL, dict(clean=False, after=partial(chips, on='B'))),
      'watch': ('l7', 'trap', [(0, 2.1), (0.6, 2.8), (1.1, 3.78)], FULL, dict(clean=False, trails=[('0', 'white'), ('3', 'b3')], after=partial(chips, on='B'))),
-     'replay': ('l8', 'slow', [(0, 0.95), (2.85, 3.62), (3.75, 5.65)], [(0, 300, 760, 2.1), (2.5, 300, 790, 2.1), (3.1, 435, 985, 1.2)], dict(trails=[('0', 'white'), ('3', 'b3')], labels=[('WHITE FIRST', (745, 930), 'red', 2.85, 80, 1)])),
+     'replay': ('l8', 'slow', [(0, 0.95), (2.85, 3.62), (3.75, 5.65)], [(0, 300, 760, 2.1), (2.5, 300, 790, 2.1), (3.1, 435, 985, 1.2)], dict(trails=[('0', 'white'), ('3', 'b3')], labels=[('WHITE FIRST', (660, 1040), 'red', 2.85, 80, 1)])),
      'pick': ('l10', 'ask', [(0, 3.75), (3.1, 5.5)], FULL, dict(clean=False, after=partial(chips, on='B', big=[('A, B or C?', 1.7, 9)]))),
      'end': ('l12', '../maker-m1/takes/brk', [(0, 1.0), (3.6, 4.6)], [(0, 480, 800, 1.5), (3.6, 480, 800, 1.6)], dict(trails=BALLS, dim=0.22, after=partial(name, ask='Which did you pick: A, B or C?')))}
 for k in ('lock', 'answer'): S[k][4]['trails'] = [('0', 'white'), ('3', 'b3')]
