@@ -1,5 +1,6 @@
 // Run: npm test. The phase of a shot (phase.ts) against the expressions of the table screen it was written from.
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { askOnce, mayAct, phaseOf, shownCall, shut, theirs } from './phase.ts';
 
@@ -77,4 +78,19 @@ test('bc06214: the same table asks for one think, another rules object for a new
   assert.strictEqual(askOnce(first, a, ask(a)), first);
   assert.strictEqual(n, 1);
   assert.deepStrictEqual(askOnce(first, b, ask(b)), { rules: b, n: 2 });
+});
+
+// GameScreen.tsx and useAiTurn.ts are React Native, so their wiring is read, not run: the phase guards a fix only where it is given the right facts.
+test('the table screen and the AI turn give the phase the facts of this moment', () => {
+  const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), screen = read('./GameScreen.tsx'), ai = read('./useAiTurn.ts');
+  const once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
+  once(screen, 'const bot = () => theirs(facts());', 'theirs, not shut: the marks of the opponent\'s turn stay while balls move');
+  once(screen, 'const shut = () => isShut(facts());', 'one lock for every control');
+  once(screen, 'const t = table.current, s = t.rules, l = les.current, n = net?.now();', 'the facts come from the refs, not from the last render (#329)');
+  once(screen, "return { offer: offerNow().length > 0, moving: moving.current, rec: !!t.rec, stay: !!stay.current, choice: !!s.choice, over: s.phase === 'over', visited: !!wk && visited(s), done: !!sr?.done(),", 'a visit counts on the weekly table only; the Hindsight card and a finished run hold the strike');
+  once(screen, "watch: !!L && l.stage === 'watch', said: !!L && !!l.said, vs, turn: s.turn, net: n && { seat, up: n.up, end: !!n.end, shown: n.shown, steps: n.steps.length } };", "a lesson's stage counts in a lesson only; a friend's step still to show holds the controls");
+  once(screen, 'rules, table, moving, facts, aiCall,', 'the AI turn reads the same facts');
+  once(ai, 'const t = table.current, may = mayAct(facts());\n    aiCall.current = shownCall(aiCall.current, may, stage, m.call);\n    if (!may) return;', 'a move that stops clears its called pocket first (3714cbd)');
+  once(screen, "net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play\n    shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() });", "a friend's step is reported before the lock is read, or the controls stay locked after it (b37d29e)");
+  once(ai, 'asked.current = askOnce(asked.current, s, () => {', 'one think for a table (bc06214)');
 });
