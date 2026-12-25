@@ -120,7 +120,7 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   const one = { long: false, tour: false, net: false }, P = [375, 667];
   for (const [name, m, window, brief] of [
     ['Quick match, Pass and play', {}, P, true], ['at 320x568', {}, [320, 568], true], ['at 360x767', {}, [360, 767], true],
-    ['at 360x768', {}, [360, 768], false], ['at 360x800, text 1.15', {}, [360, 800, 1.15], false], ['at 360x800, text 1.3', {}, [360, 800, 1.3], true], ['at 390x844, text 2, drawn at 1.3', {}, [390, 844, 2], false], ['at 390x844', {}, [390, 844], false], ['landscape', {}, [667, 375], false],
+    ['at 360x768', {}, [360, 768], false], ['at 360x800, text 1.15', {}, [360, 800, 1.15], false], ['at 360x800, text 1.3', {}, [360, 800, 1.3], true], ['at 360x830, text 1.3', {}, [360, 830, 1.3], true], ['at 360x831, text 1.3', {}, [360, 831, 1.3], false], ['at 390x844, text 2, drawn at 1.3', {}, [390, 844, 2], false], ['at 390x844', {}, [390, 844], false], ['landscape', {}, [667, 375], false],
     ['a race', { long: true }, P, false], ['a tournament, a Career stage (useCareerMatch gives it a tour)', { tour: true }, P, false], ['an online match, a friend cup', { net: true }, P, false],
   ]) eq(briefScore({ ...one, ...m }, ...window), brief, name);
   ok('the short score');
