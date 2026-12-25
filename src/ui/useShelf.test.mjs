@@ -54,3 +54,4 @@ test('App: a link is read on the platform the app runs on, opens in place of a f
   once(app, "useEffect(() => { if (shelfLink && !linked) { shelfLink = ''; history.replaceState(history.state, '', dropLink(location.href)); } }, [linked]);", 'left');
 });
 test('Waiting: after the last table here is judged, the server is asked for more', () => { once(read('./screens/Shelf.tsx'), 'drop(x => x.id === r.id); if (rows.length === 1) again();', 'the staff see "No tables yet." only when none wait'); });
+test('a second tap on "Post to the Shelf" in the same frame posts nothing', () => { once(read('./ShelfPost.tsx'), 'const go = () => { if (sent.current) return; sent.current = true; run().finally(() => { sent.current = false; }); };', 'a state would still be the old one'); });

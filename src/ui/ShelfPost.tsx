@@ -17,9 +17,9 @@ import { askAgain, askMine, landing, post } from './useShelf';
 // wall = to the paywall, which leads back here; home = to the Workshop. on = the table can be posted; line = what the Share sheet shows, say = the words
 // for it, over = what stands in place of the sheet.
 export function usePost(sb: Sb, wall: () => void, home: () => void): { on: boolean; line: ReactNode; say: string; over: ReactNode; busy: boolean } {
-  const [at, setAt] = useState<'steps' | 'rules' | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState(''), latest = useRef(0); // latest = the server's number of the Shelf rules, when it is not this app's
+  const [at, setAt] = useState<'steps' | 'rules' | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState(''), latest = useRef(0), sent = useRef(false); // latest = the server's number of the Shelf rules, when it is not this app's
   const { t } = sb.now, kind = post.line(), on = kind === 'post' && t.goal.kind !== 255 && !!t.proof.length;
-  const go = async () => {
+  const run = async () => {
     setAt(null); setBusy(true); setSay('');
     let next = post.need(keptOf().rules ?? 0);
     if (next === 'mine') { await askMine(); next = post.need(keptOf().rules ?? 0); }
@@ -33,7 +33,8 @@ export function usePost(sb: Sb, wall: () => void, home: () => void): { on: boole
     setBusy(false);
     if (next === 'steps' || next === 'rules') setAt(next); else if (next === 'wall') wall(); else setSay(SAY[next as 'young' | 'gone' | 'banned']);
   };
-  const tap = () => { askAgain(); go(); };
+  const go = () => { if (sent.current) return; sent.current = true; run().finally(() => { sent.current = false; }); }; // a second tap in the same frame
+  const tap = () => { if (!sent.current) askAgain(); go(); };
   const agree = () => { if (keepMore({ rules: latest.current || RULES })) go(); else { setAt(null); setSay('Not saved'); } };
   const link = (label: string, url: string) => <Txt accessibilityRole="link" onPress={() => { Linking.openURL(url).catch(() => {}); }} style={styles.link}>{label}</Txt>;
   return {
