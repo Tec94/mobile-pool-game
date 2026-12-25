@@ -24,8 +24,8 @@
   {
    "id": "s01",
    "at": "l0",
-   "src": "takes/k1.mp4",
-   "in": 0.3,
+   "src": "takes/k0.mp4",
+   "in": 0.55,
    "zoom": 1,
    "focus": [
     0,
@@ -33,7 +33,21 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "Live table, full screen: only the 8 and the white, the aim line straight at the corner."
+   "game": "Live table: the last other ball drops, only the 8 is left."
+  },
+  {
+   "id": "s01b",
+   "at": "l0+1.5",
+   "src": "takes/k1.mp4",
+   "in": 0.1,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The aim line swings onto the 8, straight at the corner."
   },
   {
    "id": "b01",
@@ -341,6 +355,21 @@
  "card_dim": 0.25,
  "tail": 1.6,
  "sfx": [
+  [
+   0.517,
+   "cue-2",
+   -9
+  ],
+  [
+   0.617,
+   "clack-4",
+   -10
+  ],
+  [
+   1.25,
+   "pocket-3",
+   -5
+  ],
   [
    19.111,
    "cue-1",
