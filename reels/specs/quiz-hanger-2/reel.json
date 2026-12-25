@@ -306,7 +306,7 @@
     "type": "text",
     "text": "Did you",
     "at": [
-     444,
+     550,
      560
     ],
     "size": 88,
@@ -319,7 +319,7 @@
     "type": "text",
     "text": "call it?",
     "at": [
-     444,
+     550,
      655
     ],
     "size": 88,
@@ -489,8 +489,8 @@
  "cover": {
   "at": "b11.3",
   "badge": "?",
-  "hook": "Which\npocket?",
-  "hook_top": 610,
+  "hook": "Which pocket?",
+  "hook_top": 340,
   "tag": "Your 3. Call it."
  },
  "slab": [
@@ -530,7 +530,7 @@
    "face": {
     "kind": "trap",
     "h": "You sank his 10.",
-    "sub": "Pro bot sank the 10, 491/500"
+    "sub": "500 tries. The 10 fell 491."
    }
   }
  ],

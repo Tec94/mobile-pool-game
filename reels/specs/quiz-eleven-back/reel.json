@@ -7,8 +7,7 @@
   "series": "call",
   "tag": "LEAGUE NIGHT",
   "question": [
-   "One of these",
-   "is a foul.",
+   "One is a foul.",
    "Which goes?"
   ],
   "countdown": true,
@@ -374,7 +373,7 @@
    {
     "n": 1,
     "start": "f0",
-    "text": "One of these is a foul. Which goes?",
+    "text": "One is a foul. Which goes?",
     "gain_db": 8.0
    },
    {
@@ -422,11 +421,11 @@
    "id": "A",
    "follow": {
     "at": "strike+3f",
-    "smin": 1,
-    "smax": 1,
+    "smin": 0.88,
+    "smax": 0.88,
     "shift": [
      -40,
-     -75
+     -110
     ],
     "pts": [
      {
@@ -498,8 +497,7 @@
  "clean": "A.strike+3f",
  "hook": {
   "lines": [
-   "One of these",
-   "is a foul.",
+   "One is a foul.",
    "Which goes?"
   ],
   "at": [
@@ -553,7 +551,7 @@
    "face": {
     "kind": "trap",
     "h": "White hits the 11.",
-    "sub": "Pro bot fouled 500/500"
+    "sub": "500 tries. 500 fouls."
    }
   }
  ],
