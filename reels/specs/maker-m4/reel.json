@@ -5,33 +5,39 @@
  "maker": true,
  "notes": "Written by reels/story/maker/m4.py. Brief: reels/story/maker/BRIEF.md.",
  "lines": [
-  "I built an AI",
-  "for my pool game.",
-  "Then it started beating me.",
-  "The first level misses like a beginner.",
-  "The top one plans the next ball",
-  "before it shoots this one.",
-  "No rigged shots.",
-  "It plays the same physics you do.",
-  "Runout.",
+  "My pool game has seven AI levels.",
+  "I gave each one the same test.",
+  "One turn at the table.",
+  "Level one pots one ball,",
+  "then misses.",
+  "Level three, about three balls.",
+  "Level five, about five.",
+  "Then it changes.",
+  "Level five runs out three times in ten.",
+  "Level seven runs out seven times in ten.",
+  "That's the one that beats me.",
+  "It's Runout.",
   "Play it on iPhone.",
-  "Which level could you beat?"
+  "How many do you run in one turn?"
  ],
- "vo": "vo/m4.mp3",
- "words": "vo/m4.json",
+ "vo": "vo/seven.mp3",
+ "words": "vo/seven.json",
  "hl": [
-  "AI",
-  "beating",
-  "misses",
-  "plans",
-  "before",
-  "rigged",
+  "seven",
   "same",
+  "One",
+  "one",
+  "misses.",
+  "three",
+  "five.",
+  "changes.",
+  "beats",
   "Runout.",
   "iPhone.",
-  "beat?"
+  "you",
+  "turn?"
  ],
- "tail": 0.9,
+ "tail": 1.5,
  "music": {
   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
   "in": 4.804
@@ -39,97 +45,162 @@
  "brand": [],
  "sfx": [
   [
-   0.217,
-   "clack-4",
-   -10
-  ],
-  [
-   0.55,
-   "pocket-4",
-   -5
-  ],
-  [
-   1.507,
-   "clack-3",
-   -10
-  ],
-  [
-   2.074,
+   1.014,
    "pocket-3",
    -5
   ],
   [
-   2.816,
-   "clack-4",
-   -10
-  ],
-  [
-   3.046,
-   "pocket-2",
-   -5
-  ],
-  [
-   3.248,
-   "cue-2",
-   -9
-  ],
-  [
    3.345,
-   "clack-3",
-   -10
+   "pocket-3",
+   -5
   ],
   [
-   3.806,
+   4.354,
    "pocket-4",
    -5
   ],
   [
-   4.66,
+   4.599,
    "cue-1",
    -9
   ],
   [
-   5.036,
-   "clack-4",
+   5.319,
+   "clack-2",
    -10
   ],
   [
-   8.848,
+   7.65,
+   "pocket-1",
+   -5
+  ],
+  [
+   7.844,
    "cue-1",
    -9
   ],
   [
-   9.445,
-   "clack-4",
+   8.197,
+   "clack-2",
    -10
   ],
   [
-   9.668,
+   9.789,
+   "pocket-3",
+   -5
+  ],
+  [
+   10.884,
+   "pocket-1",
+   -5
+  ],
+  [
+   12.027,
+   "pocket-1",
+   -5
+  ],
+  [
+   12.373,
+   "pocket-1",
+   -5
+  ],
+  [
+   12.785,
    "pocket-2",
    -5
   ],
   [
-   12.089,
-   "cue-2",
-   -9
+   13.182,
+   "pocket-3",
+   -5
   ],
   [
-   12.267,
-   "clack-3",
-   -10
+   13.586,
+   "pocket-3",
+   -5
   ],
   [
-   13.111,
+   14.669,
+   "pocket-2",
+   -5
+  ],
+  [
+   15.102,
+   "pocket-1",
+   -5
+  ],
+  [
+   15.529,
+   "pocket-3",
+   -5
+  ],
+  [
+   15.971,
+   "pocket-1",
+   -5
+  ],
+  [
+   16.386,
+   "pocket-2",
+   -5
+  ],
+  [
+   16.86,
+   "pocket-3",
+   -5
+  ],
+  [
+   17.304,
+   "pocket-1",
+   -5
+  ],
+  [
+   18.03,
+   "pocket-2",
+   -5
+  ],
+  [
+   18.336,
+   "pocket-2",
+   -5
+  ],
+  [
+   18.991,
+   "pocket-2",
+   -5
+  ],
+  [
+   19.267,
+   "pocket-3",
+   -5
+  ],
+  [
+   19.563,
+   "pocket-2",
+   -5
+  ],
+  [
+   19.868,
+   "pocket-1",
+   -5
+  ],
+  [
+   20.162,
    "pocket-4",
    -5
+  ],
+  [
+   25.75,
+   "logo",
+   -2
   ]
  ],
- "ig_caption": "I built an AI for my pool game. Then it started beating me.\nThe Rookie misses. The Master plans the next ball before it shoots this one.\nNo rigged shots: it plays the same physics you do.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #indiedev #ai\nWhich level could you beat?",
+ "ig_caption": "Seven AI levels, one test: 100 tables each, one turn at the table.\nLevel one pots about one ball. Level five runs out 29 times in 100. Level seven, 72.\nLevel seven is the one that beats me.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #ai\nHow many do you run in one turn?",
  "scenes": [
   {
-   "id": "run",
+   "id": "turn-n",
    "at": "l0",
-   "src": "shots/run.mp4",
+   "src": "shots/turn-n.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -139,12 +210,12 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "run"
+   "game": "turn-n"
   },
   {
-   "id": "rookie",
-   "at": "l3",
-   "src": "shots/rookie.mp4",
+   "id": "turn-r",
+   "at": "l2",
+   "src": "shots/turn-r.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -154,12 +225,12 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "rookie"
+   "game": "turn-r"
   },
   {
-   "id": "plan",
-   "at": "l4",
-   "src": "shots/plan.mp4",
+   "id": "turn-h",
+   "at": "l5",
+   "src": "shots/turn-h.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -169,12 +240,12 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "plan"
+   "game": "turn-h"
   },
   {
-   "id": "same",
+   "id": "turn-p",
    "at": "l6",
-   "src": "shots/same.mp4",
+   "src": "shots/turn-p.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -184,11 +255,56 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "same"
+   "game": "turn-p"
+  },
+  {
+   "id": "turn-q",
+   "at": "l7+0.600",
+   "src": "shots/turn-q.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "turn-q"
+  },
+  {
+   "id": "turn-m",
+   "at": "l9",
+   "src": "shots/turn-m.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "turn-m"
+  },
+  {
+   "id": "chart",
+   "at": "l9+2.420",
+   "src": "shots/chart.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "chart"
   },
   {
    "id": "end",
-   "at": "l8",
+   "at": "l11",
    "src": "shots/end.mp4",
    "in": 0,
    "zoom": 1,
@@ -202,9 +318,9 @@
    "game": "end"
   },
   {
-   "id": "levels",
-   "at": "l10",
-   "src": "shots/levels.mp4",
+   "id": "ask",
+   "at": "l13",
+   "src": "shots/ask.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -214,12 +330,12 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "levels"
+   "game": "ask"
   }
  ],
  "cover": {
-  "at": 0.3,
-  "text": "My AI / beats me",
-  "y": 760
+  "at": 21.4,
+  "text": "7 AI levels",
+  "y": 1330
  }
 }
