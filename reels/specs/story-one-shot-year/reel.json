@@ -5,15 +5,14 @@
  "lines": [
   "You practiced one shot for a whole year.",
   "Long rail, thin cut, eight in the corner.",
-  "Every night. Two hundred times.",
   "Your team calls it the shot nobody needs.",
-  "League final. Last game. He misses.",
-  "The eight rolls, and stops. Long rail. Thin cut. Corner.",
-  "Your whole team stands up.",
+  "League final. He misses.",
+  "The eight rolls, and stops.",
   "You get down. You know this one.",
   "Then you see it. It's the other side.",
   "You've never hit it from the other side.",
   "It drops.",
+  "Your whole team stands up.",
   "They think you practiced that one.",
   "You never tell them.",
   "What shot do you practice that never comes up?"
@@ -64,53 +63,22 @@
    "clean": true
   },
   {
-   "id": "s03",
-   "at": "l2+0.6",
-   "src": "takes/P.mp4",
-   "in": 4.2,
+   "id": "o01",
+   "at": "l2",
+   "src": "clips/o01.mp4",
+   "in": 0,
    "zoom": 1,
    "focus": [
-    0,
-    0.3
+    0.5,
+    0.5
    ],
    "move": "still",
    "hud": false,
-   "game": "Again.",
-   "clean": true
-  },
-  {
-   "id": "s04",
-   "at": "l2+1.4",
-   "src": "takes/P.mp4",
-   "in": 6.2,
-   "zoom": 1.25,
-   "focus": [
-    0,
-    0
-   ],
-   "move": "still",
-   "hud": false,
-   "game": "Again: it drops.",
-   "clean": true
-  },
-  {
-   "id": "s05",
-   "at": "l3",
-   "src": "takes/P.mp4",
-   "in": 0.2,
-   "zoom": 1,
-   "focus": [
-    0,
-    0.3
-   ],
-   "move": "still",
-   "hud": false,
-   "game": "The same shot, set up again.",
-   "clean": true
+   "prompt": "Your team across the table, shaking their heads."
   },
   {
    "id": "s06",
-   "at": "l4",
+   "at": "l3",
    "src": "takes/M.mp4",
    "in": 1.45,
    "zoom": 1,
@@ -125,7 +93,7 @@
   },
   {
    "id": "s06b",
-   "at": "l5",
+   "at": "l4",
    "src": "takes/M.mp4",
    "in": 4.47,
    "zoom": 1.25,
@@ -140,39 +108,22 @@
    "cap_y": 1420
   },
   {
-   "id": "s07",
-   "at": "l5.w5",
-   "src": "takes/F2.mp4",
-   "in": 1.74,
-   "zoom": 1.25,
-   "focus": [
-    0.5,
-    0.1
-   ],
-   "move": "still",
-   "hud": false,
-   "game": "The 8 on the right rail.",
-   "clean": true,
-   "cap_y": 1420
-  },
-  {
-   "id": "s08",
-   "at": "l6",
-   "src": "takes/F2.mp4",
-   "in": 4.23,
+   "id": "o02",
+   "at": "l5",
+   "src": "clips/o02.mp4",
+   "in": 0,
    "zoom": 1,
    "focus": [
-    0,
-    0.3
+    0.5,
+    0.5
    ],
    "move": "still",
    "hud": false,
-   "game": "The whole table, your aim line.",
-   "clean": true
+   "prompt": "Your bridge hand."
   },
   {
    "id": "s09",
-   "at": "l7",
+   "at": "l5.w4",
    "src": "takes/F2.mp4",
    "in": 5.97,
    "zoom": 1.25,
@@ -188,7 +139,7 @@
   },
   {
    "id": "s10",
-   "at": "l8",
+   "at": "l6",
    "src": "takes/P.mp4",
    "in": 1.2,
    "zoom": 1,
@@ -203,7 +154,7 @@
   },
   {
    "id": "s11",
-   "at": "l8.w4",
+   "at": "l6.w4",
    "src": "takes/F2.mp4",
    "in": 11.84,
    "zoom": 1,
@@ -218,7 +169,7 @@
   },
   {
    "id": "s12",
-   "at": "l9",
+   "at": "l7",
    "src": "takes/F2.mp4",
    "in": 13.1,
    "zoom": 1.25,
@@ -228,29 +179,27 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The stroke.",
+   "game": "The other side, one uncut stroke.",
    "clean": true,
    "cap_y": 1420
   },
   {
-   "id": "s12b",
-   "at": "l9.end+0.35",
-   "src": "takes/F2.mp4",
-   "in": 15.5,
-   "zoom": 1.6,
+   "id": "o03",
+   "at": "l9",
+   "src": "clips/o03.mp4",
+   "in": 0,
+   "zoom": 1,
    "focus": [
     0.5,
-    0
+    0.5
    ],
    "move": "still",
    "hud": false,
-   "game": "The corner, close: the 8 comes up the rail and drops.",
-   "clean": true,
-   "cap_y": 1180
+   "prompt": "Your team, up, arms in the air."
   },
   {
    "id": "s13",
-   "at": "l11",
+   "at": "l10",
    "src": "takes/P.mp4",
    "in": 1.0,
    "zoom": 1,
@@ -266,7 +215,7 @@
   },
   {
    "id": "s13b",
-   "at": "l12",
+   "at": "l11",
    "src": "takes/F2.mp4",
    "in": 18.4,
    "zoom": 1,
@@ -282,7 +231,7 @@
   },
   {
    "id": "s14",
-   "at": "l13",
+   "at": "l12",
    "src": "takes/F2.mp4",
    "in": 20.0,
    "zoom": 1,
@@ -316,68 +265,7 @@
   "in": 0
  },
  "tail": 1.6,
- "sfx": [
-  [
-   0.527,
-   "cue-2",
-   -9
-  ],
-  [
-   1.123,
-   "clack-3",
-   -10
-  ],
-  [
-   3.59,
-   "pocket-1",
-   -5
-  ],
-  [
-   4.737,
-   "cue-2",
-   -9
-  ],
-  [
-   5.333,
-   "clack-3",
-   -10
-  ],
-  [
-   6.267,
-   "clack-3",
-   -10
-  ],
-  [
-   7.533,
-   "pocket-1",
-   -5
-  ],
-  [
-   10.483,
-   "cue-2",
-   -9
-  ],
-  [
-   10.65,
-   "clack-4",
-   -10
-  ],
-  [
-   25.633,
-   "cue-2",
-   -9
-  ],
-  [
-   26.233,
-   "clack-3",
-   -10
-  ],
-  [
-   28.7,
-   "pocket-1",
-   -5
-  ]
- ],
+ "sfx": [],
  "ig_caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice that never comes up?",
  "cover": {
   "at": "l0+0.5",
