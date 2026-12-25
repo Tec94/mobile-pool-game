@@ -11,13 +11,15 @@ export const MOST_TABLES = 12;
 const read = (code: unknown) => (typeof code === 'string' ? readCode(code) : null);
 // No file yet: release 1's layout (the file `sandbox`) is table 1, a free table. A file that cannot be read = the starter table.
 // A proof in this file was made by play on this phone, so it is not played again. An empty list is a player who removed them all.
-// shortcut: a table whose code the reader refuses is left out, and gone at the next save; keep its text if a later format can write one an older app opens.
+// A table whose code the reader refuses (a newer app wrote it) is not shown and does not count to MOST_TABLES, but its text goes back into the file at each save.
+// shortcut: the player is not told of such a table, and one alone in the file shows as the starter table; say it on the screen when a second format exists.
+let refused: { code: string; name: unknown }[] = [];
 export function loadTables(): Own[] {
-  const text = loadJson('workshop');
+  const text = loadJson('workshop'); refused = [];
   if (text === null) return [{ t: freeTable(read(JSON.parse(loadJson('sandbox') ?? '{}').code)?.balls ?? STARTER), name: [0, 0] }];
-  const all: unknown = JSON.parse(text ?? '{}').tables, list = !Array.isArray(all) ? [] : all.flatMap(o => { const t = read(o?.code); return t ? [{ t, name: isName(o.name) ? o.name : [0, 0] as Name }] : []; });
+  const all: unknown = JSON.parse(text ?? '{}').tables, list = !Array.isArray(all) ? [] : all.flatMap(o => { const t = read(o?.code); if (!t && typeof o?.code === 'string') refused.push({ code: o.code, name: o.name }); return t ? [{ t, name: isName(o.name) ? o.name : [0, 0] as Name }] : []; });
   return list.length || (Array.isArray(all) && !all.length) ? list : [{ t: freeTable(STARTER), name: [0, 0] }];
 }
 // false = not saved: the screen says so. Not marked for the cloud copy, which does not hold it.
 // shortcut: the file is not in the cloud save, so tables do not follow a player to a new phone; add it when players ask.
-export const saveTables = (list: Own[]) => saveJson('workshop', { tables: list.map(({ t, name }) => ({ code: codeOf(t), name })) }, false);
+export const saveTables = (list: Own[]) => saveJson('workshop', { tables: [...list.map(({ t, name }) => ({ code: codeOf(t), name })), ...refused] }, false);
