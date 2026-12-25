@@ -300,12 +300,12 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   });
   const showGuide = (on: boolean) => { setGuideOff(!on); les.current.guideOff = !on; dirty(); };
   // A run's shot is over: the run steps on the table at rest, and the controls unlock (as a ruling's apply does). relay = a new try's table goes on.
-  const ready = () => { paint(); redraw(); shot.set({ aim: nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); };
+  const ready = () => { paint(); redraw(); shot.set({ aim: sb?.back()?.ang ?? nearest(table.current.B, shot.get().aim), power: 0, fine: false, locked: shut() }); }; // a stroke taken back on the free table keeps its aim, also after a replay
   if (sr) sr.loop.current.step = r => { const t = sr.shot(r, table.current); if (t) relay(t); else ready(); }; // a stage of set shots: the next one goes on
   const relay = (t: Table) => { table.current = t; moving.current = false; if (sr) tr.k.past.blind = sr.blind(); ready(); }; // a drill's take-back is lined up with the guide off (the Hindsight's price)
   if (sb) sb.loop.current.step = r => relay(sb.rest(table.current, r));
   // The free table's Take back: the balls, the aim and the spin of the last stroke; the rail marks its power (backAt).
-  const undo = () => { relay(sb!.takeBack()); const b = sb!.back(); if (b) { tip.set(tipOf(b, cue)); shot.set({ aim: b.ang }); } };
+  const undo = () => { relay(sb!.takeBack()); const b = sb!.back(); if (b) tip.set(tipOf(b, cue)); };
   const backAt = () => { const b = sb!.back(); return b ? [b.speed / (breaking() ? cue.breakSpeed : cue.maxSpeed)] : []; };
   // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.

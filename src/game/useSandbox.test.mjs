@@ -25,5 +25,6 @@ test('a shot at rest goes to the free table, and never to the rules, the ledger 
   once(loop, 'if (rp) play(rp, ms, ev => { if (rp.speed === 1) hear(ev, look.pre, B, k++, hits); });\n          else moving.current = advance(', 'a replay runs its own balls, and is heard at full speed only');
   once(loop, 'if (rp) run!.current.ran!();\n          scheduleOnUI(push, draw.current()', 'the leave is on the last picture of a replay');
   once(loop, 'return rp ? !held.current && rolls(rp) : moving.current', 'the pause card holds a replay');
+  once(screen, 'aim: sb?.back()?.ang ?? nearest(table.current.B, shot.get().aim)', 'the stroke taken back keeps its aim, also after a replay');
   once(app, '<Game key="sandbox" set={set} change={change} sandbox onQuit={() => goTo(quit(route))} />', 'no onClear, onPass, onMatch, chalk or week');
 });
