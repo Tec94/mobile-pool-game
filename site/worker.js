@@ -1992,8 +1992,8 @@ async function guard(env, now) {
 // Waiting tab holds the truth.
 async function looks(env) {
   const { wait, told } = await env.DB.prepare(`SELECT COUNT(*) FILTER (WHERE t.state = 0) AS wait, COUNT(*) FILTER (WHERE t.state = 1 AND t.flag = 1) AS told FROM tables t JOIN players p ON p.pid = t.pid WHERE NOT ${BANNED('p.id')}`).first();
-  if (wait + told) await env.EMAIL.send({ to: env.ALERT_TO || 'support@runout.win', from: { email: 'alerts@runout.win', name: 'Runout' }, subject: 'Runout: tables wait for a look',
-    text: `${wait === 1 ? '1 table waits' : `${wait} tables wait`}, ${told} reported.` }).catch(e => console.error('shelf: mail not sent:', e?.message));
+  if (wait + told) try { await env.EMAIL.send({ to: env.ALERT_TO || 'support@runout.win', from: { email: 'alerts@runout.win', name: 'Runout' }, subject: 'Runout: tables wait for a look',
+    text: `${wait === 1 ? '1 table waits' : `${wait} tables wait`}, ${told} reported.` }); } catch (e) { console.error('shelf: mail not sent:', e?.message); } // a missing binding too
 }
 
 export default {

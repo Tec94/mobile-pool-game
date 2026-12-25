@@ -272,7 +272,8 @@ test('judge: the staff keep or remove; a table they removed cannot be kept, one 
 
 // --- The daily job
 const NOW = Date.parse('2026-12-29T00:00:00Z');
-const daily = async (env, send) => { const mail = []; const e = { ...env, FLAG_RULE: '{}', EMAIL: { send: async m => { mail.push(m); await send?.(); } } };
+// send = the mail service (null: no binding at all)
+const daily = async (env, send) => { const mail = []; const e = { ...env, FLAG_RULE: '{}', EMAIL: send === null ? undefined : { send: async m => { mail.push(m); await send?.(); } } };
   await assert.rejects(() => worker.scheduled({ scheduledTime: NOW }, e), 'the cost guard has no token here, and each step runs all the same'); return mail; };
 test('the daily job hides a table that two profiles reported more than 48 hours ago, and no other', async t => {
   t.mock.method(console, 'error', () => {}); t.mock.method(globalThis, 'fetch', async () => { throw Error('no network'); });
@@ -296,6 +297,8 @@ test('the daily mail: sent only when something waits, and one that fails is logg
 
 // --- A ban, a merge
 test('npm run ban removes every table of the maker', async () => {
+  logs.length = 0; await daily(env, null); assert.ok(logs.some(l => l.startsWith('shelf: mail not sent:')), 'no mail binding');
+  db.prepare("INSERT INTO bans VALUES ('id', ?, 1)").run(A); assert.deepEqual(await daily(env), [], 'a banned maker\'s tables wait for nobody');
   const { db, p } = await setup(), mine = [0, 1, 2].map(s => put(db, p[A], s)), other = put(db, p[B]);
   db.exec(sql('ban', p[A]));
   assert.deepEqual([...mine, other].map(t => stateOf(db, t)[0]), [2, 2, 2, 1]);
