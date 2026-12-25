@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import { laidAt } from './laid.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const { aimOf, shotOf, POCKET_NAMES, run, table } = await import(new URL('./sweep.mjs', import.meta.url));
-const TIERS = ['Rookie', 'Regular', 'Hustler', 'Shark', 'Pro', 'Legend', 'Chinese Masters'];
+const TIERS = ['Rookie', 'Regular', 'Hustler', 'Shark', 'Pro', 'Legend', 'Master'];
 const argv = process.argv.slice(2), still = argv.includes('--still'), [specPath, outArg] = argv.filter((a) => !a.startsWith('--'));
 const spec = JSON.parse(readFileSync(specPath, 'utf8')), out = outArg || spec.out || specPath.replace(/\.spec\.json$|\.json$/, '');
 const FPS = 30, DT = spec.dt ?? 32, URL_ = (spec.url || 'http://localhost:8766/') + '?unlock=full&ins=' + (spec.ins || '0,0,0,0');
@@ -140,8 +140,11 @@ const ev = [...log, ...ui].sort((a, b) => a.at - b.at).map((e) => ({ ...e, frame
 const side = { spec, fps: FPS, dt: DT, times, ev, final: Object.fromEntries(Object.entries(fin).filter(([id]) => spec.balls[id] !== undefined).map(([id, q]) => [id, q && q.map(r3)])), pockets: POCKET_NAMES, mapping, timedOut: i >= cap };
 writeFileSync(`${out}.json`, JSON.stringify(side, null, 1));
 if (!ai) { // the engine run of the same shot (sweep.mjs) must land where the app's did (a potted ball can be back on the table by then: the white after a scratch, the 8 after a break)
-  const { B, ids: si } = table(spec), r = run(B, si, sh), back = (id) => r.pots.some((p) => p.ball === id) && ev.some((e) => e.t === 'pocket' && e.a === id), d = Math.max(0, ...si.map((id, k) => (back(id) ? 0 : r.balls[k].on && side.final[id] ? Math.hypot(r.balls[k].x - side.final[id][0], r.balls[k].y - side.final[id][1]) : (!r.balls[k].on === !side.final[id] ? 0 : 9))));
-  side.engineCheck = { maxDiffM: r3(d), ok: d < 0.005 }; console.log(`engine check: app vs sweep final positions, max diff ${(d * 1000).toFixed(1)} mm${d < 0.005 ? '' : '  MISMATCH (out of play balls or a different build?)'}`);
+  const st = ev.find((e) => e.t === 'strike'), hit = st ? st.frame : 0, k0 = movs.findIndex((m, k) => k > hit && m), rest = k0 < 0 ? -1 : movs.findIndex((m, k) => k > k0 && !m), end = rest < 0 ? side.final : poss[rest - 1]; // the stroke's last moving frame: after it the app respots a white that dropped or left the table, or the AI plays on
+  const { B, ids: si } = table(spec), r = run(B, si, sh), back = (id) => r.pots.some((p) => p.ball === id) && ev.some((e) => e.t === 'pocket' && e.a === id), d = Math.max(0, ...si.map((id, k) => (back(id) ? 0 : r.balls[k].on && end[id] ? Math.hypot(r.balls[k].x - end[id][0], r.balls[k].y - end[id][1]) : (!r.balls[k].on === !end[id] ? 0 : 9))));
+  // a capture that stops at spec.max with balls rolling (slow motion): the engine's own path near that moment, not its end
+  const late = side.timedOut && rest < 0, W = late && run(B, si, sh, undefined, 0.004).paths, T = late && (times.at(-1) - times[hit]) / 1000, gap = late && Math.max(0, ...si.map((id, k) => { const q = poss.at(-1)[id], w = W[k].filter((v, n) => n === W[k].length - 1 || Math.abs(v[0] - T) < 0.15 || (v[0] <= T && !(W[k][n + 1]?.[0] <= T))); return q ? Math.min(...w.map((v) => Math.hypot(v[1] - q[0], v[2] - q[1]))) : r.pots.some((p) => p.ball === id) || spec.balls[id] === undefined ? 0 : 9; }));
+  const D2 = late ? gap : d; side.engineCheck = { maxDiffM: r3(D2), ok: D2 < 0.005 }; console.log(`engine check: app vs sweep ${late ? 'positions at the cut' : 'final positions'}, max diff ${(D2 * 1000).toFixed(1)} mm${D2 < 0.005 ? '' : '  MISMATCH (out of play balls or a different build?)'}`);
   writeFileSync(`${out}.json`, JSON.stringify(side, null, 1));
 }
 for (const e of ev) if (e.t !== 'bb' && e.t !== 'rail' && e.t !== 'snd') console.log(e.s.toFixed(2), e.t, e.t === 'pocket' ? `${e.a} in ${e.pocket}` : e.t === 'strike' ? `v ${r3(e.v)} by ${e.who ? 'AI' : 'you'}` : e.t === 'ui' ? e.text.slice(0, 120) : e.t === 'rules' ? JSON.stringify({ turn: e.turn, phase: e.phase, foul: e.foul, winner: e.winner, note: e.note }) : '');

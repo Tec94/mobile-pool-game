@@ -3,7 +3,7 @@
  "stem": "maker-m1",
  "template": "story",
  "maker": true,
- "notes": "Written by reels/story/maker/m1.py. Brief: reels/story/maker/BRIEF.md. The takes: m1_takes.py.",
+ "notes": "Written by reels/story/maker/m1.py. Brief: reels/story/maker/BRIEF.md.",
  "lines": [
   "I'm building a pool game for your phone.",
   "One rule.",
@@ -34,7 +34,7 @@
   "Link in bio."
  ],
  "vo": "vo/m1-take-2-ending-3.mp3",
- "words": "vo/words.json",
+ "words": "vo/m1-take-2-ending-3.json",
  "hl": [
   "phone.",
   "real",
@@ -62,7 +62,7 @@
   "Runout.",
   "iPhone"
  ],
- "tail": 1.55,
+ "tail": 0.25,
  "music": {
   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
   "in": 4.804
@@ -179,12 +179,12 @@
    -9
   ],
   [
-   8.451,
+   8.587,
    "clack-3",
    -10
   ],
   [
-   9.285,
+   9.305,
    "pocket-3",
    -5
   ],
@@ -194,17 +194,17 @@
    -9
   ],
   [
-   10.559,
+   10.556,
    "cue-2",
    -9
   ],
   [
-   11.477,
+   11.479,
    "cue-1",
    -9
   ],
   [
-   12.242,
+   12.277,
    "clack-3",
    -10
   ],
@@ -259,12 +259,17 @@
    -10
   ],
   [
-   22.761,
+   22.283,
+   "cue-2",
+   -9
+  ],
+  [
+   22.583,
    "clack-3",
    -10
   ],
   [
-   23.039,
+   22.917,
    "pocket-3",
    -5
   ],
@@ -299,63 +304,73 @@
    -10
   ],
   [
-   25.407,
-   "cue-1",
-   -9
-  ],
-  [
-   25.72,
-   "clack-3",
-   -10
-  ],
-  [
-   27.843,
-   "clack-4",
-   -10
-  ],
-  [
-   28.175,
+   23.924,
    "pocket-3",
    -5
   ],
   [
-   28.193,
+   24.438,
+   "pocket-1",
+   -5
+  ],
+  [
+   25.62,
    "cue-1",
    -9
   ],
   [
-   28.238,
-   "clack-2",
-   -10
-  ],
-  [
-   28.765,
-   "pocket-1",
-   -5
-  ],
-  [
-   29.107,
-   "clack-2",
-   -10
-  ],
-  [
-   29.62,
-   "pocket-1",
-   -5
-  ],
-  [
-   29.646,
+   25.857,
    "clack-3",
    -10
   ],
   [
-   29.646,
+   27.848,
    "cue-2",
    -9
   ],
   [
-   29.932,
-   "pocket-4",
+   27.859,
+   "clack-3",
+   -10
+  ],
+  [
+   27.995,
+   "clack-2",
+   -10
+  ],
+  [
+   28.427,
+   "pocket-2",
+   -5
+  ],
+  [
+   28.438,
+   "cue-2",
+   -9
+  ],
+  [
+   28.584,
+   "clack-2",
+   -10
+  ],
+  [
+   28.945,
+   "pocket-1",
+   -5
+  ],
+  [
+   28.969,
+   "cue-2",
+   -9
+  ],
+  [
+   29.227,
+   "clack-2",
+   -10
+  ],
+  [
+   29.879,
+   "pocket-2",
    -5
   ],
   [
@@ -364,7 +379,7 @@
    -5
   ],
   [
-   36.91,
+   36.9,
    "logo",
    -2
   ]
@@ -568,7 +583,7 @@
   },
   {
    "id": "eight",
-   "at": "l15",
+   "at": "l15-0.35",
    "src": "shots/eight.mp4",
    "in": 0,
    "zoom": 1,
@@ -598,7 +613,7 @@
   },
   {
    "id": "rules",
-   "at": "l17",
+   "at": "l17-0.15",
    "src": "shots/rules.mp4",
    "in": 0,
    "zoom": 1,

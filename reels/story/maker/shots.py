@@ -41,10 +41,10 @@ def line(img, pts, col, w, dash=False, a=1.0):
     return cv2.addWeighted(out, a, img, 1 - a, 0) if a < 1 else out
 
 
-def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), clean=True, dim=1.0, after=None):
+def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), taps=(), clean=True, dim=1.0, after=None):
     """dur: s. T: [(s out, s take), ...], straight between keys; a second entry of the same s out is a jump cut. cam: [(s out, x, y, zoom), ...] in take px, eased, or
     {'ball', 'z', 'box': (x0, y0, x1, y1) of the middle}: follow a ball. trails: (ball, colour). ghosts: (take base, ball, colour, n-th rail or 0).
-    dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
+    taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
     t = Take(base); rd = Reader(t); k = t.sc; N = round(dur * FPS); fol = None
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     old = [(points(g, b, min(g.rest, nth_rail(g, b, n))), COL[c]) for g, b, c, n in ((Take(p), b, c, n) for p, b, c, n in ghosts)]
@@ -68,6 +68,12 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), cl
             for b, p in t.balls_at(tf).items(): cv2.circle(m, tuple(int(v * 16) for v in scr(p)), int(t.ball_r * z * 1.06 * 16), 255, -1, cv2.LINE_AA, 4)
             m = m[..., None] / 255.0; img = (clear * m + img * (1 - m)).astype(np.uint8)
         if dim < 1: img = (img * dim + np.array(GROUND) * (1 - dim)).astype(np.uint8)
+        for p, t0 in taps:
+            u = s - t0
+            if -0.25 < u < 0.35:                                             # comes down, then lets go in a ring
+                x, y = (int(v) for v in scr(t.m2w(*p))); lay = img.copy(); r = round(62 + 60 * max(0, -u)); cv2.circle(lay, (x, y), r, (238, 242, 234), -1, cv2.LINE_AA)
+                if u > 0: cv2.circle(img, (x, y), round(62 + 260 * u), (238, 242, 234), 6, cv2.LINE_AA)
+                k2 = 0.55 * min(1, (u + 0.25) / 0.12) * (1 if u < 0 else max(0, 1 - u / 0.2)); img = cv2.addWeighted(lay, k2, img, 1 - k2, 0)
         if labels or after:
             pi = Image.fromarray(img); d = ImageDraw.Draw(pi)
             for x, p, c, t0, size, *px in labels:
