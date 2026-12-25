@@ -55,7 +55,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
     : <View style={styles.bars}>{LADDER.map((_, k) => <View key={k} style={[styles.bar, { backgroundColor: color, opacity: k <= t ? 1 : 0.25 }]} />)}</View>;
 
   const { land, height, width, side, pad, fs } = useFrame(), panelW = usePanel(!quick);
-  const { left, foot, above, gap, row, together, bare, close, tip, raceCap, moodCap, sheetBall, text, you, foe, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
+  const { left, foot, above, gap, row, together, bare, close, tip, raceCap, moodCap, sheetBall, xpW, coinW, payGap, text, you, foe, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
   const all = OPPS.length * (cardW + GAP) - GAP, over = all > left + 1, scroll = useRef<ScrollViewInstance>(null);
@@ -86,7 +86,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
         {quick && <View testID="setup-pay" style={[pay2 ? styles.pay2 : styles.pay, { height: payH }]}>
           <Txt numberOfLines={1} style={styles.dim}>{`${set.tier === TOP ? 'Win, up to' : 'Win, no fouls'}${armed ? ' · ×2' : ''}`}</Txt>
           {/* each number in a column as wide as its largest: the Masters' with chalk */}
-          <View style={styles.sum}><Txt style={[styles.gold, { width: 54 * fs }]}>{`${sum.xp} XP`}</Txt><Txt style={[styles.gold, { width: 35 * fs }]}>{sum.coins}</Txt><Mark id="coin" size={13} /></View>
+          <View style={[styles.sum, { gap: payGap }]}><Txt style={[styles.gold, { width: xpW }]}>{`${sum.xp} XP`}</Txt><Txt style={[styles.gold, { width: coinW }]}>{sum.coins}</Txt><Mark id="coin" size={13} /></View>
         </View>}
         {land && play}
       </Slab>
@@ -195,8 +195,8 @@ const styles = StyleSheet.create({
   table: { alignItems: 'center', justifyContent: 'center' },
   pay: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   pay2: { justifyContent: 'center' },
-  sum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
-  gold: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16, color: C.gold, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  sum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
+  gold: { flexShrink: 0, fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16, color: C.gold, textAlign: 'right', fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 4 },
   opp: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   input: { flex: 1, minWidth: 0, height: 34, paddingHorizontal: 8, paddingVertical: 0, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold },

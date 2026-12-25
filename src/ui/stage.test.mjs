@@ -78,6 +78,8 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
         for (const [row, need] of [['Mood', 116 + 113.9 * fs], ['race', 177 + 70.6 * fs]]) if (need > s.left) wide.push(`${at}: ${row}`); // the three moods and Reset; the game keys, one with a lock, and the race's, without their captions
         const who = (89.9 + (s.vs ? 12.2 : 0)) * fs + (s.vs ? 16 : 8) + 32 * (s.you + s.foe); // "You", "vs", "Rival 6.5" and the balls
         is(who <= s.inner && s.headH >= Math.max(18 * fs, s.you || s.foe ? 26 : 0), `the head needs ${who.toFixed(1)} of ${s.inner.toFixed(1)}, and is ${s.headH} tall`);
+        const pay = s.xpW + s.coinW + 2 * s.payGap + 13 + (s.pay2 ? 0 : 93.8 * fs); // the two columns and the coin, on one line after "Win, no fouls · ×2"
+        is(s.xpW >= 53.3 * 1.05 * fs && s.coinW >= 33.6 * 1.05 * fs && ((pay <= s.inner + 0.01 && s.payGap >= 2) || (width === 568 && sides === 59 && fs === 1.3)), `the pay needs ${pay.toFixed(1)} of ${s.inner.toFixed(1)}`); // "8,640 XP" and "5,760", 5% wider; past the inner edge only in the window no phone has
         const card = 9 + (s.ball && s.ball + 4) + 18 * fs + (s.small ? 0 : 4 + 14 * fs) + (s.pays ? 4 + 15 * fs : 0); // edges and lip, ball, name, strength, pay
         is(57.6 * fs <= s.cardW - 8 && s.ball <= s.cardW - 8 && card <= Math.min(190, s.hand) + 0.01, `"Regular" and a ball of ${s.ball.toFixed(1)} in a card ${s.cardW} x ${s.hand.toFixed(1)}`);
       }
