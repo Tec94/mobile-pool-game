@@ -750,14 +750,14 @@ async function shelf(path, body, env, ip, say, now) {
     const set = body.keep ? 'state = 1, flag = CASE flag WHEN 1 THEN 2 ELSE flag END, ft = 0' : 'state = 2';
     return (await run(DB.prepare(`UPDATE tables SET ${set} WHERE id = ? AND state < 2`).bind(t))).meta.changes ? say({ ok: true }) : say({ error: 'gone' }, 409);
   }
-  if (body.tab === 'waiting') {
+  if (path === '/api/tables' && body.tab === 'waiting') {
     if (!boss) return none();
     const { results } = await DB.prepare(`${TABLE} WHERE (t.state = 0 OR (t.state = 1 AND t.flag = 1)) AND NOT ${BANNED('p.id')} ORDER BY t.t, t.id LIMIT ?`).bind(WAITING).all();
     return say({ rows: results.map(r => ({ ...rowOf(r), state: r.state, flag: r.flag })) });
   }
   if (me?.banned || (!me && await banned(DB, id))) return say({ error: 'banned' }, 403);
   if (me?.terms !== TERMS) return say({ error: 'profile' }, 403);
-  if (body.tab === 'mine') {
+  if (path === '/api/tables' && body.tab === 'mine') {
     const { results } = await DB.prepare('SELECT id, state, flag FROM tables WHERE pid = ? ORDER BY t DESC, id LIMIT ?').bind(me.pid, OWN).all();
     return say({ rows: results, pid: me.pid, ...boss && { staff: true } });
   }

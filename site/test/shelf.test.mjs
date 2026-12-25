@@ -169,6 +169,7 @@ test('who may read which list', async () => {
   db.prepare('UPDATE players SET terms = 0 WHERE id = ?').run(B); assert.deepEqual(await list(env, B, 'shelf'), [403, { error: 'profile' }], 'terms that changed');
   assert.deepEqual(await list(env, C, 'top'), [400, { error: 'body' }]);
 });
+  for (const [id, tab] of [[C, 'mine'], [J, 'waiting']]) assert.ok((await post(env, id, 940 + id.charCodeAt(0), { tab }))[1].id, 'a tab means nothing to a post');
 test('the pages: 12 rows, newest first, each table once', async () => {
   const { db, env, p } = await setup(), want = [];
   for (let k = 0; k < 30; k++) want.push([Math.floor(k / 5), put(db, p[A], 1, { t: Math.floor(k / 5) })]); // five a time: the id orders them
