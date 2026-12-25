@@ -123,5 +123,5 @@ const DOES: Record<Kind, string> = {
 };
 export function buildNote(b: Build, failed: boolean) {
   const id = ballOf(b), p = pieceOf(b);
-  return b.say || (failed ? 'Not saved' : p ? DOES[p.k] : id === undefined ? 'Tap to add. Drag to move.' : id ? `The ${id}` : 'The cue ball stays');
+  return b.say || (failed ? 'Not saved' : p ? DOES[p.k] : id === undefined ? `${b.tool[0].toUpperCase()}${b.tool.slice(1)}. Tap to add. Drag to move.` : id ? `The ${id}` : 'The cue ball stays');
 }

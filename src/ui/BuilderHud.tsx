@@ -68,13 +68,13 @@ function Hand({ sb, box, show }: { sb: Sb; box: ReturnType<typeof shotLayout>['r
   );
 }
 
-// A piece as its card shows it, as the table draws it (render/pieces.ts).
+// A piece as its card shows it, as the table draws it (render/pieces.ts); a ramp from its side, as from above it is a gate in another colour.
 const Way = () => <View style={styles.way} />;
 function Sign({ k }: { k: Tool }) {
   return (
     <View style={styles.sign}>
       {k === 'ball' ? <BallArt n={1} size={20} /> : k === 'wall' ? <View style={styles.wall} /> : k === 'post' ? <View style={styles.post} /> : k === 'bumper' ? <View style={styles.bumper}><View style={styles.ring} /></View>
-        : k === 'track' ? <><View style={styles.mouth} /><View style={styles.rail} /></> : <>{k === 'gate' ? <View style={styles.gate} /> : <View style={[styles.gate, { backgroundColor: C.chalk }]} />}<Way /><Way /></>}
+        : k === 'track' ? <><View style={styles.mouth} /><View style={styles.rail} /></> : k === 'ramp' ? <View style={styles.wedge} /> : <><View style={styles.gate} /><Way /><Way /></>}
     </View>
   );
 }
@@ -128,6 +128,7 @@ const styles = StyleSheet.create({
   sign: { height: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   wall: { width: 28, height: 6, borderRadius: 2, backgroundColor: C.frame },
   gate: { width: 4, height: 20, borderRadius: 1, backgroundColor: C.frame, marginRight: 1 },
+  wedge: { borderLeftWidth: 26, borderBottomWidth: 14, borderLeftColor: 'transparent', borderBottomColor: C.chalk },
   way: { width: 9, height: 9, borderTopWidth: 2.5, borderRightWidth: 2.5, borderColor: C.chalk, transform: [{ rotate: '45deg' }], marginLeft: -3 },
   post: { width: 14, height: 14, borderRadius: 7, backgroundColor: C.frame },
   bumper: { width: 20, height: 20, borderRadius: 10, backgroundColor: C.frame, alignItems: 'center', justifyContent: 'center' },

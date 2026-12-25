@@ -35,7 +35,7 @@ test('a tap puts down the card in hand, whole and on the cloth, and picks it', (
 
 test('at a limit the note says so, and the next action takes it away', () => {
   let b = on(); for (let i = 0; i < 24; i++) b = add(b, 'post', 0.05 * i, 0.5); assert.strictEqual(b.say, '');
-  const full = place(b, 1, 1); assert.strictEqual(full.t, b.t); eq([buildNote(full, true), full.pick], ['24 pieces is the most.', null]); eq(buildNote(tapTool(full, 'wall'), false), 'Tap to add. Drag to move.');
+  const full = place(b, 1, 1); assert.strictEqual(full.t, b.t); eq([buildNote(full, true), full.pick], ['24 pieces is the most.', null]); eq(buildNote(tapTool(full, 'wall'), false), 'Wall. Tap to add. Drag to move.');
   for (let i = 0; i < 15; i++) b = add(b, 'ball', 0.1 + 0.1 * i, 0.1); eq(b.t.balls.length, 16);
   const more = place(b, 1, 1); assert.strictEqual(more.t, b.t); eq(buildNote(more, false), '15 balls is the most.'); eq(pickUp(more, { ball: 2 }).say, ''); eq(drag(more, { ball: 0 }, 1, 1).say, '');
 });
@@ -75,6 +75,10 @@ test('the keys: number, flip, bend, remove; each is off when it means nothing', 
   for (let i = 0; i < 3; i++) t = bend(t); eq([at(t).length, bend(t)], [6, null]);
   eq(bend(on({ pieces: [{ k: 'track', at: [[5000, 5000], [5599, 5000]] }] })), null); const short = on({ pieces: [{ k: 'track', at: [[5000, 5000], [5599, 5000]] }] }); eq(bend(pickUp(short, { piece: 0 })), null, 'each half would be under 30 mm');
   eq(remove(gate).t.pieces, []);
+});
+
+test('the note names the card in hand: at a large text size the card shows its sign only', () => {
+  eq(TOOLS.map(k => buildNote(tapTool(on(), k), false)), ['Ball', 'Wall', 'Gate', 'Post', 'Bumper', 'Ramp', 'Track'].map(k => `${k}. Tap to add. Drag to move.`));
 });
 
 test('the same goal again keeps the proof; another one drops it', () => {
