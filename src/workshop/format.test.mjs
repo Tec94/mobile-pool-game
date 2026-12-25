@@ -51,8 +51,14 @@ test('a damaged code is refused and never throws', () => forAll(300, d => {
   const i = d.int(0, c.length - 1); refused(c.slice(0, i) + d.of(['+', '/', '=', '%', 'é', '\u{1F3B1}']) + c.slice(i + 1), 'a letter outside base64url');
   refused(Array.from({ length: d.int(0, 80) }, () => String.fromCharCode(d.int(32, d.of([126, 0xffff])))).join(''), 'random text');
   readCode(code([1, 8, ...Array.from({ length: d.int(0, 900) }, () => d.int(0, 255))])); // random bytes: whatever it says, it does not throw
-  const at = d.int(0, b.length - 1), t = readCode(code([...b.slice(0, at), d.int(0, 255), ...b.slice(at + 1)])); if (t) assert.deepStrictEqual(readCode(codeOf(t)), t, 'one byte changed: refused, or another whole table');
+  const at = d.int(0, b.length - 1), t = readCode(code([...b.slice(0, at), d.of([255, d.int(0, 255)]), ...b.slice(at + 1)])); if (t) whole(t);
 }));
+// What a code that is taken gives: a table that saves and reads back, with pieces the app knows.
+function whole(t) { assert.deepStrictEqual(readCode(codeOf(t)), t, 'one byte changed: refused, or another whole table'); assert(t.pieces.every(p => ['wall', 'gate', 'post', 'bumper', 'ramp', 'track'].includes(p.k)), 'a kind it does not know'); }
+test('a piece of an unknown kind is refused, whatever number of balls lie before it', () => {
+  refused('AQgBANQV1BUB_-gD6AO4C-gD_wD_AQAAAAAAAAA', 'kind 255 on one ball');
+  for (let n = 1; n <= 16; n++) { const balls = Array.from({ length: n }, (_, i) => [i, 1000 + 1000 * i, 1000]), b = bytes(codeOf({ ...freeTable(balls), pieces: [WALL] })); for (let k = 6; k < 256; k++) { const c = [...b]; c[4 + 5 * n] = k; refused(code(c), `kind ${k}, ${n} balls`); } }
+});
 test('text over 1,100 characters is refused before it is read', () => { refused('A'.repeat(1101), 'too long'); const t0 = performance.now(); refused('A'.repeat(5e6), 'far too long'); assert(performance.now() - t0 < 50); });
 
 test('balls: none, 17, no cue ball first, a number twice or over 15, or a ball that may not lie there', () => {

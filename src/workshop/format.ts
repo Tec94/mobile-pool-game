@@ -59,7 +59,7 @@ export function readCode(text: string): Table | null {
 export const long = (at: number[][]) => at.every(([x, y], i) => !i || (x - at[i - 1][0]) * (x - at[i - 1][0]) + (y - at[i - 1][1]) * (y - at[i - 1][1]) >= SHORT * SHORT);
 function legal({ balls, pieces, goal: { kind, ball, shots }, proof }: Table) {
   return balls.length > 0 && balls.every(([id, x, y], i) => (i ? id >= 1 && id <= 15 : id === 0) && balls.findIndex(b => b[0] === id) === i && maySit(balls, i, x, y)) // 16 at the most, then
-    && pieces.length <= MOST.pieces && pieces.every(({ k, at }) => at.every(([x, y]) => x <= LONG && y <= WIDE) && long(at) && (k !== 'track' || at.length >= 2 && at.length <= MOST.points))
+    && pieces.length <= MOST.pieces && pieces.every(({ k, at }) => KINDS.includes(k) && at.every(([x, y]) => x <= LONG && y <= WIDE) && long(at) && (k !== 'track' || at.length >= 2 && at.length <= MOST.points))
     && (kind === 0 ? ball > 0 && balls.some(b => b[0] === ball) : ball === 0 && (kind === 1 ? balls.length > 1 : kind === 255 && shots === 1 && !proof.length)) && shots >= 1 && shots <= MOST.shots
     && proof.length <= MOST.shots && proof.every(s => s.speed > 0 && fits(s, false, HOUSE));
 }
