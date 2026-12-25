@@ -192,6 +192,9 @@ test('App: every locked way in asks the gate, and pay already owed is not gated'
   let left = app;
   for (const g of gates) { const cut = left.replace(g, ''); assert.notEqual(cut, left, `gone or changed: ${g}`); left = cut; }
   eq(left.split('\n').filter(l => l.includes('gate.current = ')), [], 'the gate set somewhere else');
+  eq(rest.split('\n').filter(l => l.includes('gate.current.')), [], 'the gate read or changed outside the sale and leave');
+  // The paywall names what its own route holds (c24ba6d): the result's key, whose gate above has no what, names nothing left from an older sale.
+  assert.ok(app.includes("what={route.at === 'paywall' ? route.what : undefined}") && readFileSync(new URL('../ui/screens/Paywall.tsx', import.meta.url), 'utf8').includes('useState(() => named(what))'), 'the paywall is named by its route');
   eq(app.match(/soft\(\{[^)]*\)/g), ["soft({ at: 'ai' })", "soft({ at: 'home' })"], 'the soft paywall leads back to the rematch or to Home');
   assert.ok(app.includes("useState<Route>(() => CLIP || intro ? { at: 'ai' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : { at: 'home' })"), 'the app starts on Home, the free first match or the paywall');
   assert.ok(app.includes('wall={open} leave={leave}'), 'the menus get the gate itself');

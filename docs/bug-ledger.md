@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-214 fixes. 182 have a test that was seen to fail with the bug back in today's code. 32 do not (reasons below). How the bug was put back:
+215 fixes. 183 have a test that was seen to fail with the bug back in today's code. 32 do not (reasons below). How the bug was put back:
 
 - **R** (39): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (128): the code has moved on, so the same rule was broken again by hand.
+- **M** (129): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -45,6 +45,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A deleted account stays deleted until its player taps | `site/test/sync.prop`, `site/test/forget`, `account/sync`, `site/test/cups`, `site/test/signin` | R ae57476 91aa91a 09a2961; r 1939f5e; M ecf6814 07d3f5e |
 | A stale /play tab writes nothing and reloads only on a menu | `account/tab`, `site/test/demo` | M 17b943a 3870a5c fa99b3d |
 | A payer is never locked out; nothing opens unpaid | `account/unlock.prop`, `account/unlock`, `route` | R 84257cb; M ac832e7 562ee47 00f1fc2 fb612c7 148f99f 4c2df82 1e99313 7b83012 2cb6924 eb85c5d |
+| The paywall names what was tapped for it, and nothing from an older sale | `account/unlock` | M c24ba6d |
 | A gift code survives a slow or failed RevenueCat | `account/unlock`, `site/test/gifts` | R c7091ab 3293254 81e8a7f |
 | One soft paywall for each nudged win, never over a match | `ui/screens/gate` (every order), `account/funnel`, `account/walls` | R d739b1c; M 8e681c7 |
 | **Online** | | |
