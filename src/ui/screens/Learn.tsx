@@ -40,7 +40,7 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
     if (i === LESSONS.length) return (
       <Tile key="workshop" paint={DARK} name="Workshop" onPress={() => go('workshop')} style={size} face={[styles.tile, styles.outline]}>
         <MiniTable width={tw - 16} {...bench} />
-        <View style={styles.row}><Txt numberOfLines={2} style={[styles.name, tw < 130 && styles.nameSmall, { color: C.chalk }]}>Workshop</Txt></View>
+        <View style={[styles.row, { paddingRight: 0 }]}><Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.name, tw < 130 && styles.nameSmall, { color: C.chalk }]}>Workshop</Txt></View>
       </Tile>
     );
     const l = LESSONS[i], passed = done.includes(l.id), paint = passed ? MODE.learn : i === next ? CREAM : DARK, ink = { color: inkOn(paint) }, lock = locked({ lesson: i }, full);
