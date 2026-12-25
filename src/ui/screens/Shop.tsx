@@ -6,7 +6,7 @@
 // before the reveal plays (the loot kit's ChestOpen, over the tabs): closing the app in it loses nothing.
 import * as Haptics from 'expo-haptics';
 import { type ReactNode, useContext, useEffect, useReducer, useRef, useState } from 'react';
-import { BackHandler, type LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { dayKey } from '../../daily/daily';
 import { buyCase, newCues, openCase, profile, stash } from '../../progress';
@@ -21,7 +21,7 @@ import { CaseArt, Mark, Piece } from '../loot/icons';
 import { CASE } from '../loot/marks';
 import type { Props } from '../Menus';
 import { FADE, POP } from '../motion';
-import { Scroll, Shell, useFrame, usePanel } from '../shell';
+import { Scroll, Shell, useBox, useFrame, usePanel } from '../shell';
 import { BallArt, Chip, feel, Hatch, Keys, num, Slab, Txt, TYPE } from '../slab';
 import { Cover } from '../TabNav';
 
@@ -65,6 +65,8 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   };
   const pick = (c: Card) => { if (c === card) return; feel(Haptics.selectionAsync); setCard(c); setFailed(false); };
 
+  // The top band has no next one: its line stays while a held case of a lower band is on show, so a tap on a card moves nothing.
+  const next = CARDS.some(c => nextBand(offer(p, s, c, today).band));
   const cards = CARDS.map(c => {
     const on = c === card, id: CaseId = c === 'daily' ? 'soft' : c, n = c === 'soft' ? 0 : s.cases.held[id].length, pr = priceOf(c), badge = c === 'daily' ? n > 1 : n > 0;
     const said = [nameOf(c), c === 'daily' ? daySaid : `${pr.n} ${pr.unit}`, c !== 'daily' && n > 0 && `${n} held`, c === 'tour' && `a sure Legendary within ${pityLeft(s)}`].filter(Boolean).join(', ');
@@ -96,7 +98,8 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
         <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{name}</Txt>
         <View style={styles.tag}><Txt style={styles.tagText}>{`${rows.drops} drops`}</Txt></View>
       </View>
-      <Fit>{(w, h) => <CaseArt id={k.id} size={art(Math.min(w * 0.8, h / ART, 220))} />}</Fit>
+      {/* the alert lies over the picture's foot, so the keys stay where they are under a finger */}
+      <Fit over={failed && <Txt accessibilityRole="alert" style={styles.fail}>Not saved, so nothing changed.</Txt>}>{(w, h) => <CaseArt id={k.id} size={art(Math.min(w * 0.8, h / ART, 220))} />}</Fit>
       <View style={{ gap: 4 }}>
         <View style={styles.oddsRow}>
           <View style={{ flex: 1 }}><Bar odds={odd} h={14} /></View>
@@ -106,10 +109,9 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
           {odd.map((x, r) => <View key={r} style={styles.figure}><View style={[styles.swatch, { backgroundColor: RARITY[r].face }]} /><Txt style={styles.figText}>{pct(x)}</Txt></View>)}
         </View>
       </View>
-      {!!after && <View style={styles.next} accessible accessibilityLabel={`At level ${start(after)}: ${bar(k.id, after).map((x, r) => `${RARITY[r].name} ${pct(x)}`).join(', ')}`}>
+      {after ? <View style={styles.next} accessible accessibilityLabel={`At level ${start(after)}: ${bar(k.id, after).map((x, r) => `${RARITY[r].name} ${pct(x)}`).join(', ')}`}>
         <BallArt n={start(after)} size={18} label={start(after)} /><View style={{ flex: 1 }}><Bar odds={bar(k.id, after)} h={6} /></View>
-      </View>}
-      {failed && <Txt accessibilityRole="alert" style={styles.fail}>Not saved, so nothing changed.</Txt>}
+      </View> : next && <View style={{ height: 18 }} />}
       <Slab paint={why ? DARK : CREAM} onPress={open} disabled={!!why} accessibilityLabel={why ? `${name}: ${why}` : k.held ? `Open the ${name}, free` : `Open the ${name} for ${price.n} ${price.unit}`}
         style={{ height: height >= 430 ? 64 : 58, opacity: 1 }} face={styles.key}>
         {why ? <Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.why}>{why}</Txt> : <>
@@ -134,11 +136,10 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
   );
 }
 
-// A box that fills what is left and hands its size to what it holds, once measured.
-function Fit({ children }: { children: (w: number, h: number) => ReactNode }) {
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const measure = (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== box.w || h !== box.h) setBox({ w, h }); };
-  return <View style={styles.fit} onLayout={measure}>{box.w > 0 && box.h > 0 && children(box.w, box.h)}</View>;
+// A box that fills what is left and hands its size to what it holds; over = what lies on it.
+function Fit({ children, over }: { children: (w: number, h: number) => ReactNode; over?: ReactNode }) {
+  const [box, setBox] = useState({ w: 0, h: 0 }), ref = useBox((h, w) => { if (Math.abs(w - box.w) + Math.abs(h - box.h) > 0.05) setBox({ w, h }); });
+  return <View ref={ref} style={styles.fit}>{box.w > 0 && box.h > 0 && children(box.w, box.h)}{over}</View>;
 }
 // The piece odds of a band as one bar, a part per rarity.
 const Bar = ({ odds, h }: { odds: number[]; h: number }) =>
@@ -192,8 +193,10 @@ function Odds({ id, name, you, at, close }: { id: CaseId; name: string; you: num
           </View>
           <Chip onPress={close} name="Close the drop chances" style={styles.small}><Txt style={styles.info}>×</Txt></Chip>
         </View>
-        <Keys label="Level band" show="Level" value={band} pick={setBand}
-          options={CASES.bands.map((_, i) => [`${start(i + 1)}+${i + 1 === you ? ' · you' : ''}`, i + 1, `Level ${start(i + 1)} and up${i + 1 === you ? ', your band' : ''}`] as [string, number, string])} />
+        <View>{/* its own box: the keys may shrink, and with the rows' More strip they did in turn, at every frame, on a short screen */}
+          <Keys label="Level band" show="Level" value={band} pick={setBand}
+            options={CASES.bands.map((_, i) => [`${start(i + 1)}+${i + 1 === you ? ' · you' : ''}`, i + 1, `Level ${start(i + 1)} and up${i + 1 === you ? ', your band' : ''}`] as [string, number, string])} />
+        </View>
         {/* the rows take their own height; where that is more than the screen has (a small phone, large system text) they scroll, with the More key */}
         <Scroll bg={C.panel} style={{ flexShrink: 1 }} contentContainerStyle={land ? styles.two : { gap: 8 }}>
           {land ? <><View style={{ flex: 1.25 }}>{pieces}</View><View style={{ flex: 1 }}>{rest}</View></> : <>{pieces}{rest}</>}
@@ -231,7 +234,7 @@ const styles = StyleSheet.create({
   figText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
   info: { fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk, width: 14, textAlign: 'center' },
   next: { flexDirection: 'row', alignItems: 'center', gap: 8, opacity: 0.75 },
-  fail: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.warn },
+  fail: { position: 'absolute', left: 0, bottom: 0, backgroundColor: C.menu, borderRadius: 3, paddingHorizontal: 6, fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.warn },
   key: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 10 },
   keyText: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.ink },
   keyPrice: { fontFamily: FONT.bold, fontSize: 18, lineHeight: 22, color: C.ink, fontVariant: ['tabular-nums'] },
