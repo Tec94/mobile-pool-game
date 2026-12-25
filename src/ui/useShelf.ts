@@ -8,24 +8,24 @@ import { type After, first, isMine, type Mine, need, postLine, SAY, shelfCalls, 
 import { codeOf } from '../workshop/format';
 import type { Own } from '../workshop/save';
 
-const WEB = Platform.OS === 'web', ON = shelfOn(Platform.OS), me = () => cloud.account().id;
-const calls = shelfCalls({ fetch: (url, init) => fetch(url, init), base: BASE }, ON); // a wrapper: see online/device.ts
+const OS = Platform.OS, me = () => cloud.account().id;
+const calls = shelfCalls({ fetch: (url, init) => fetch(url, init), base: BASE }, OS); // a wrapper: see online/device.ts
 type No = Exclude<Awaited<ReturnType<typeof calls.mine>>, Mine>;
 
 // The server's last answer on the player's own tables, with their public id and whether they are staff. undefined = not asked on this account.
 let asked: { id: string; mine: Mine | No } | undefined;
 export const mineOf = () => (asked?.id === me() ? asked.mine : undefined);
-// A call that got no answer leaves the one before.
-export async function askMine() { const id = me(), mine = await calls.mine(id); if (mine || !mineOf()) asked = { id, mine }; return mine; }
+// A call that got no answer leaves the one before. With no profile, or the switch off, there is nobody to ask for.
+export async function askMine() { if (!profiled()) return null; const id = me(), mine = await calls.mine(id); if (mine || !mineOf()) asked = { id, mine }; return mine; }
 export const askAgain = () => { if (!isMine(mineOf())) asked = undefined; }; // a refusal or no answer is asked again
 export const own = (pid?: string) => { const m = mineOf(); return !!pid && isMine(m) && m.pid === pid; };
 
-export const firstOf = () => first(loadLocal(), WEB);
-export const profiled = () => ON && !firstOf() && loadLocal().band !== 'under13'; // an online profile of 13 or older, as far as this device knows
-export const tabs = () => { const m = mineOf(); return tabsOf(ON, loadLocal().band, isMine(m) && m.staff); };
+export const firstOf = () => first(loadLocal(), OS);
+export const profiled = () => shelfOn(OS) && !firstOf() && loadLocal().band !== 'under13'; // an online profile of 13 or older, as far as this device knows
+export const tabs = () => { const m = mineOf(); return tabsOf(OS, loadLocal().band, isMine(m) && m.staff); };
 export const post = {
-  line: () => postLine(ON, loadLocal().band, unlock.full()),
-  need: (rules: number) => need({ local: loadLocal(), web: WEB, mine: mineOf(), full: unlock.full(), rules }),
+  line: () => postLine(OS, loadLocal().band, unlock.full()),
+  need: (rules: number) => need({ local: loadLocal(), os: OS, mine: mineOf(), full: unlock.full(), rules }),
   send: (o: Own, rules: number) => calls.post(me(), { code: codeOf(o.t), name: o.name, rules }, !!cloud.account().login),
 };
 export const oneTable = (t: string) => calls.one(t, profiled() ? me() : undefined);

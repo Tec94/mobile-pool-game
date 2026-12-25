@@ -38,7 +38,7 @@ import type { Kind } from './src/account/walls';
 import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
 import { codeOf, dropCode } from './src/online/friends';
-import { dropLink, linkOf, shelfOn } from './src/online/shelf';
+import { dropLink, linkOf } from './src/online/shelf';
 import { scoreCall, sendClears } from './src/online/device';
 import type { Week } from './src/online/protocol';
 import { type Shot } from './src/physics/engine';
@@ -74,7 +74,7 @@ const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientati
 // Outside Root, which a cloud pull mounts again: the launch link is read once, and a code not yet taken survives.
 const link = { code: '', read: false };
 // The table of a runout.win/t/<id> link that opened the web game (/play/?t=<id>), until it is left. Outside Root, as link is.
-let shelfLink = Platform.OS === 'web' && shelfOn(Platform.OS) ? linkOf(location.search) : '';
+let shelfLink = linkOf(Platform.OS, globalThis.location?.search);
 // A fresh web player's first match (Root): Rookie, 8-ball, one rack. Once a page load, for the same reason as link.
 const FIRST = { tier: 0, aiGame: 8, aiRace: 1 } as const;
 let began = false;

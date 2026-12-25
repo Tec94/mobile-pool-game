@@ -10,13 +10,13 @@ import { ageStep, type Api, type Local } from './profile.ts';
 import { TERMS } from './protocol.ts';
 
 // The one switch: the Shelf shows in the web game, and in the phone apps once PHONES is true. Jack turns it on, after the
-// store forms (docs/workshop-release-2.md, "Order of going live").
+// store forms (docs/workshop-release-2.md, "Order of going live"). os = the platform: each function here asks the switch itself.
 const PHONES = false;
 export const shelfOn = (os: string) => os === 'web' || PHONES;
 export type Tab = 'Yours' | 'Shelf' | 'Waiting';
-export const tabsOf = (on: boolean, band: Band | null, staff: boolean): Tab[] => (!on || band === 'under13' ? ['Yours'] : staff ? ['Yours', 'Shelf', 'Waiting'] : ['Yours', 'Shelf']);
+export const tabsOf = (os: string, band: Band | null, staff: boolean): Tab[] => (!shelfOn(os) || band === 'under13' ? ['Yours'] : staff ? ['Yours', 'Shelf', 'Waiting'] : ['Yours', 'Shelf']);
 // The Share sheet's place for the Shelf: the key to post, the phone apps' line while the switch is off, or nothing.
-export const postLine = (on: boolean, band: Band | null, full: boolean) => (band === 'under13' ? null : on ? 'post' : full ? 'phone' : null);
+export const postLine = (os: string, band: Band | null, full: boolean) => (band === 'under13' ? null : shelfOn(os) ? 'post' : full ? 'phone' : null);
 
 export const SAY = {
   posted: 'Posted. We look at every table before it shows.', proof: 'Our server could not clear this table with your solution. Update the game and prove it again.',
@@ -40,10 +40,10 @@ const shown = (r: any): Shown[] => {
   const table = typeof r?.code === 'string' && typeof r.id === 'string' ? readCode(r.code) : null, name = [r?.a, r?.b];
   return !table || !playable(table) || !isName(name) ? [] : [{ id: r.id, code: r.code, table, name, par: r.par, ...typeof r.by === 'string' && { by: r.by }, ...typeof r.pid === 'string' && { pid: r.pid }, ...r.state !== undefined && { state: r.state, flag: r.flag }}];
 };
-// on = the switch: off, nothing here asks the server anything.
-export function shelfCalls(api: Api, on: boolean) {
+// Switched off, nothing here asks the server anything.
+export function shelfCalls(api: Api, os: string) {
   const ask = async (path: string, body: object): Promise<{ status: number; b: any }> => {
-    if (!on) return { status: 0, b: null };
+    if (!shelfOn(os)) return { status: 0, b: null };
     const stop = new AbortController(), late = setTimeout(() => stop.abort(), 15000); // a hung call must not hold the screen
     try {
       const r = await api.fetch(`${api.base}/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal, body: JSON.stringify(body) });
@@ -71,12 +71,12 @@ export function shelfCalls(api: Api, on: boolean) {
 }
 
 // What the Shelf tab asks of this device before the list: the first steps of a profile, or its age step alone.
-export const first = (local: Local, web: boolean) => (local.terms !== TERMS ? 'profile' : ageStep(local.band, web) ? 'age' : null);
+export const first = (local: Local, os: string) => (local.terms !== TERMS ? 'profile' : ageStep(local.band, os === 'web') ? 'age' : null);
 // What a post still needs, one thing at a time. mine = the server's answer on the player's own tables (undefined: not asked
 // yet), which knows of a ban, so a banned player never sees the paywall. rules = the number of the Shelf rules agreed to, 0 = none.
-export function need({ local, web, mine, full, rules }: { local: Local; web: boolean; mine: Mine | No | undefined; full: boolean; rules: number }) {
+export function need({ local, os, mine, full, rules }: { local: Local; os: string; mine: Mine | No | undefined; full: boolean; rules: number }) {
   if (local.band === 'under13') return 'young';
-  if (first(local, web) || mine === 'profile') return 'steps';
+  if (first(local, os) || mine === 'profile') return 'steps';
   return mine === undefined ? 'mine' : mine === null ? 'gone' : mine === 'banned' ? 'banned' : !full ? 'wall' : !rules ? 'rules' : 'send';
 }
 
@@ -86,6 +86,6 @@ export const follow = (list: Own[], rows: Mine['rows']) => { const off = (o: Own
 // The line of an own card. state = its row's (undefined: the server has not said yet).
 export const cardOf = (o: Own, state?: number) => (!o.shelf ? cardLine(o.t) : state === undefined ? 'Posted' : ['Waiting for a look', 'On the Shelf', 'Removed'][state]);
 
-// The table a link opened the web game with (runout.win/t/<id> leads to ?t=<id>): its id, new, '' = no such link, none = a bad id.
-export const linkOf = (search: string) => { const t = new URLSearchParams(search).get('t'); return !t ? '' : t === 'new' ? t : /^[0-9A-HJKMNP-TV-Z]{12}$/i.test(t) ? t.toUpperCase() : 'none'; };
+// The table a link opened the web game with (runout.win/t/<id> leads to ?t=<id>): its id, new, '' = no such link or a phone app, none = a bad id.
+export const linkOf = (os: string, search?: string) => { const t = os === 'web' && new URLSearchParams(search).get('t'); return !t ? '' : t === 'new' ? t : /^[0-9A-HJKMNP-TV-Z]{12}$/i.test(t) ? t.toUpperCase() : 'none'; };
 export const dropLink = (href: string) => { const u = new URL(href); u.searchParams.delete('t'); return u.href; };

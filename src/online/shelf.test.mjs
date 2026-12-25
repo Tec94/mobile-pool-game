@@ -8,20 +8,20 @@ import { RULES, TERMS } from './protocol.ts';
 
 const T = { balls: [[0, 5588, 5588], [1, 2500, 2500]], pieces: [], goal: { kind: 0, ball: 1, shots: 3 }, proof: [{ ang: 0, speed: 1, a: 0, b: 0, elev: 0 }] };
 const row = { id: '0123456789AB', code: codeOf(T), a: 3, b: 4, par: 1, t: 5, by: 'Ana', pid: 'P'.repeat(12) };
-// Calls with the switch on, over a server that answers this; sent = what went out.
-const server = (status, body, on = true) => { const sent = []; const api = { base: '', fetch: async (url, init) => { sent.push([url, JSON.parse(init.body)]); if (body instanceof Error) throw body; return { status, json: async () => (body === undefined ? JSON.parse('<!doctype') : body) }; } }; return { sent, c: shelfCalls(api, on) }; };
+// The calls of the web game, or of another platform, over a server that answers this; sent = what went out.
+const server = (status, body, os = 'web') => { const sent = []; const api = { base: '', fetch: async (url, init) => { sent.push([url, JSON.parse(init.body)]); if (body instanceof Error) throw body; return { status, json: async () => (body === undefined ? JSON.parse('<!doctype') : body) }; } }; return { sent, c: shelfCalls(api, os) }; };
 
 test('the switch: on in the web game, off in the phone apps', () => { assert.deepStrictEqual(['web', 'ios', 'android'].map(shelfOn), [true, false, false]); });
 test('switched off, no call reaches the server, there is no Shelf tab and no key to post; a player with the full game reads the one line', async () => {
-  const { sent, c } = server(200, { rows: [], id: row.id, ok: true }, false);
+  const { sent, c } = server(200, { rows: [], id: row.id, ok: true }, 'ios');
   const all = await Promise.all([c.list('ME', 'shelf'), c.mine('ME'), c.one('new'), c.post('ME', { code: 'x', name: [0, 0], rules: 1 }, false), c.report('T'), c.remove('ME', 'T'), c.judge('ME', 'T', true)]);
   assert.deepStrictEqual([sent, all.map(a => a && a !== true && !a.say ? 'something' : null)], [[], Array(7).fill(null)]);
-  assert.deepStrictEqual(tabsOf(false, 'adult', true), ['Yours']);
-  assert.deepStrictEqual([postLine(false, 'adult', true), postLine(false, 'adult', false), postLine(false, 'under13', true)], ['phone', null, null]);
+  assert.deepStrictEqual(tabsOf('ios', 'adult', true), ['Yours']);
+  assert.deepStrictEqual([postLine('ios', 'adult', true), postLine('ios', 'adult', false), postLine('ios', 'under13', true)], ['phone', null, null]);
 });
 test('switched on: the tabs of a player, of a child and of the staff', () => {
-  assert.deepStrictEqual([tabsOf(true, null, false), tabsOf(true, 'unknown', false), tabsOf(true, 'under13', false), tabsOf(true, 'adult', true)], [['Yours', 'Shelf'], ['Yours', 'Shelf'], ['Yours'], ['Yours', 'Shelf', 'Waiting']]);
-  assert.deepStrictEqual([postLine(true, null, false), postLine(true, 'under13', true)], ['post', null]);
+  assert.deepStrictEqual([tabsOf('web', null, false), tabsOf('web', 'unknown', false), tabsOf('web', 'under13', false), tabsOf('web', 'adult', true)], [['Yours', 'Shelf'], ['Yours', 'Shelf'], ['Yours'], ['Yours', 'Shelf', 'Waiting']]);
+  assert.deepStrictEqual([postLine('web', null, false), postLine('web', 'under13', true)], ['post', null]);
 });
 
 test('a list: its tables read, and one this app cannot read left out', async () => {
@@ -57,7 +57,7 @@ test('a link: the table, not on the Shelf, or not here; a dropped account opens 
   assert.deepStrictEqual(await server(200, bare).c.one('new'), { id: row.id, code: row.code, table: T, name: [3, 4], par: 1 });
   assert.strictEqual(await server(404, { error: 'none' }).c.one('x'), 'none');
   for (const [s, b] of [[404, undefined], [200, {}], [503, { error: 'db' }], [0, Error('offline')]]) assert.strictEqual(await server(s, b).c.one('x'), null);
-  const sent = [], c = shelfCalls({ base: '', fetch: async (_, i) => { const b = JSON.parse(i.body); sent.push(b); return b.id ? { status: 410, json: async () => ({ error: 'merged' }) } : { status: 200, json: async () => bare }; } }, true);
+  const sent = [], c = shelfCalls({ base: '', fetch: async (_, i) => { const b = JSON.parse(i.body); sent.push(b); return b.id ? { status: 410, json: async () => ({ error: 'merged' }) } : { status: 200, json: async () => bare }; } }, 'web');
   assert.strictEqual((await c.one('T', 'ME')).id, row.id); assert.deepStrictEqual(sent, [{ t: 'T', id: 'ME' }, { t: 'T' }]);
 });
 test('report, take off and judge: true only on the server\'s own yes', async () => {
@@ -70,7 +70,7 @@ test('report, take off and judge: true only on the server\'s own yes', async () 
 
 // The order of a tap on "Post to the Shelf".
 test('a post asks one thing at a time: the profile, the ban, the full game, the rules, then it is sent', () => {
-  const me = { terms: TERMS, band: 'adult' }, mine = { rows: [], pid: 'P', staff: false }, at = (o = {}) => need({ local: me, web: true, mine, full: true, rules: RULES, ...o });
+  const me = { terms: TERMS, band: 'adult' }, mine = { rows: [], pid: 'P', staff: false }, at = (o = {}) => need({ local: me, os: 'web', mine, full: true, rules: RULES, ...o });
   assert.deepStrictEqual([at({ local: { terms: 0, band: null }, mine: undefined, full: false }), at({ local: { terms: TERMS, band: 'unknown' } }), at({ local: { terms: TERMS, band: null } })], ['steps', 'steps', 'steps']);
   assert.strictEqual(at({ local: { terms: TERMS, band: 'under13' }, full: false }), 'young');
   assert.strictEqual(at({ mine: undefined, full: false }), 'mine', 'asked first: no paywall before the server spoke');
@@ -90,12 +90,13 @@ test('the line of an own card', () => {
   assert.deepStrictEqual([cardOf({ t: T, name: [0, 0] }, 0), cardOf(o, 0), cardOf(o, 1), cardOf(o, 2), cardOf(o, undefined)], ['Proven · Par 1', 'Waiting for a look', 'On the Shelf', 'Removed', 'Posted']);
 });
 test('the id of a link in the address, and the address without it', () => {
-  assert.deepStrictEqual(['?t=0123456789ab', '?ref=x&t=new', '?t=', '?f=ABC', '?t=zz'].map(linkOf), ['0123456789AB', 'new', '', '', 'none']);
+  assert.deepStrictEqual(['?t=0123456789ab', '?ref=x&t=new', '?t=', '?f=ABC', '?t=zz'].map(s => linkOf('web', s)), ['0123456789AB', 'new', '', '', 'none']);
+  assert.deepStrictEqual([linkOf('ios', '?t=new'), linkOf('android')], ['', ''], 'a phone app has no address');
   assert.strictEqual(dropLink('https://runout.win/play/?t=new&ref=bio'), 'https://runout.win/play/?ref=bio');
 });
 test('the Shelf tab first: the steps of a profile behind one line, the age step at once, or the list', () => {
-  const at = (terms, band, web = true) => first({ terms, band }, web);
-  assert.deepStrictEqual([at(0, null), at(TERMS, null), at(TERMS, 'unknown', false), at(TERMS, null, false), at(TERMS, 'adult'), at(TERMS, '13to15')], ['profile', 'age', 'age', 'age', null, null]);
+  const at = (terms, band, os = 'web') => first({ terms, band }, os);
+  assert.deepStrictEqual([at(0, null), at(TERMS, null), at(TERMS, 'unknown', 'ios'), at(TERMS, null, 'ios'), at(TERMS, 'adult'), at(TERMS, '13to15')], ['profile', 'age', 'age', 'age', null, null]);
 });
 test('the other words of the spec', () => {
   assert.deepStrictEqual([SAY.posted, SAY.gone, SAY.empty, SAY.loading, SAY.copied, SAY.off, SAY.told, SAY.blocked], ['Posted. We look at every table before it shows.', 'The Shelf is not here right now. Your tables and codes still work.', 'No tables yet.',

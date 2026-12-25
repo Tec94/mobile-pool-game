@@ -17,7 +17,7 @@ import { Sheet } from '../Cards';
 import type { Props, WorkshopProps } from '../Menus';
 import { Cta, Field, useToast } from '../shell';
 import { Slab, Txt } from '../slab';
-import { askMine, copyLink, landing, letGo, profiled, tabs, takeOff } from '../useShelf';
+import { askMine, copyLink, landing, letGo, tabs, takeOff } from '../useShelf';
 import { Shelf } from './Shelf';
 
 let last = 0; // the card picked last, for the way back from its table
@@ -36,7 +36,7 @@ function Yours({ bench, back, tabs, told }: WorkshopProps & { back: () => void; 
   // Each time the tab opens. Only an answer with a list changes a card.
   useEffect(() => {
     let on = true;
-    if (profiled()) askMine().then(m => {
+    askMine().then(m => {
       if (!on) return; told();
       if (!isMine(m)) return;
       setStates(Object.fromEntries(m.rows.map(r => [r.id, r.state])));
