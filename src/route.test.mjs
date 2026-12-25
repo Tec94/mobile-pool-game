@@ -41,6 +41,7 @@ test('a locked place leads back to the menu it was tapped on, a lesson to Learn,
   for (const r of MENUS) eq(gateBack(r), r.at === 'paywall' ? home : r, r.at);
   for (const r of PLAY) eq(gateBack(r), r.at === 'lesson' ? { at: 'learn' } : home, r.at);
   for (const r of ALL) { const b = gateBack(r); assert.ok(!playing(b) && b.at !== 'paywall', r.at); }
+  eq(gateBack({ at: 'online', open: 'week' }), { at: 'online', open: 'week' }, 'Online keeps the board it is on');
 });
 
 test('the paywall names the locked thing; asked for by name it names none and leads back to where it was asked (0a21186)', () => {
@@ -57,6 +58,7 @@ test('a table under a store paywall goes to Home first; the app\'s own paywall i
 test('a late paywall answer lands only on the screen it was sold from (d739b1c)', () => {
   for (const from of ALL) for (const now of ALL) assert.strictEqual(still(from, now), from === now, `${from.at}, now ${now.at}`);
   assert.ok(still(menu('home'), { at: 'home' }), 'the screen counts, not the object');
+  assert.ok(still({ at: 'lesson', lesson: 1 }, { at: 'lesson', lesson: 2 }), 'nor its data: the next lesson is the same screen');
 });
 
 test('a refund sends a locked menu home, never a table in play (eb85c5d)', () => {
@@ -82,4 +84,12 @@ test('a quick match plays the saved setup, or a fresh player\'s first match over
   eq(tableSet(TABLES.ai, set, null), { set, ai: RIVAL });
   eq(tableSet(TABLES.ai, set, intro), { set: { ...set, ...intro }, ai: 0 }, 'tier 0 is a tier, not a missing one');
   eq(tableSet(TABLES.match, set, null), { set, ai: -1 });
+});
+
+// App.tsx is React Native, so its wiring is read, not run: the rules above guard a fix only where the root calls them.
+test('the root calls these rules where the fixes were made', () => {
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.ok(app.includes("history.replaceState(history.state, '', dropCode(location.href));"), 'a used friend code leaves the address (2e8bdc4)');
+  assert.ok(app.includes("goTo({ at: 'quickAi', game })"), "the queue's game goes to its AI match (552a63a)");
+  eq(app.split('{...tableSet(route, set, intro)}').length - 1, 2, 'a quick match and the queue\'s AI match get their settings from tableSet');
 });

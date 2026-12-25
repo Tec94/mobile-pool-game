@@ -246,13 +246,14 @@ function Root({ full }: { full: boolean }) {
   // stage n first" and goes to it (Career.tsx, resumeFirst), so only the dev list starts another stage over it.
   // shortcut: the dev list's Play on another stage starts a new table, and its first save (a match's before its break, a run's at its first strike) replaces what was in play, with no fail counted and a match's shot pay gone; dev builds only.
   // pick = the spot picked on a Getting Weight stage (0 full, 1 half, 2 even): a match in play goes on at its own spot.
+  const tries = useRef(0); // a new table for each start of a stage
   const playStage = (id: string, pick = 0) => { const st = careerStage(id); if (st && payable(stash())) open(whatOf({ at: 'stage', career: { stage: st } }, set), () => {
     const left = leftRun(stash().career.live, careerStage); // a run left after a shot, of this stage or another, ends first
     // Its pay not saved: no new try over it (payFirst's rule), so the next Play counts it again.
     // shortcut: the key does nothing then and says nothing, as the save rarely fails; show a line if players report a dead key.
     if (left && !careerDone(left.id, left.bits, left.pay).saved) return;
     const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
-    setRoute({ at: 'stage', tries: at.current.at === 'stage' ? at.current.tries + 1 : 0, career: { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), next: () => { const to = followUp(stash().career, id, unlock.full(), careerStage); return to ? () => playStage(to) : null; }, beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) } }); // beaten: the stages passed (Vesper's pick card offers the bosses among them)
+    setRoute({ at: 'stage', tries: ++tries.current, career: { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), next: () => { const to = followUp(stash().career, id, unlock.full(), careerStage); return to ? () => playStage(to) : null; }, beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) } }); // beaten: the stages passed (Vesper's pick card offers the bosses among them)
   }); };
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
   const table = playing(route);

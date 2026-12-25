@@ -172,7 +172,7 @@ test('App: every locked way in asks the gate, and pay already owed is not gated'
     'goTo: any route, inside the gate': 'const goTo = (r: Route) => open(whatOf(r, set), () => setRoute(r));',
     'the daily table, inside the gate': "const playDay = (k: string) => open('daily', () => { setDay(k); setRoute({ at: 'daily' }); });",
     'a cup match, inside the gate': "playTour={() => open(whatOf({ at: 'tourMatch' }, set), () => { const tour = tourMatch(); if (tour) setRoute({ at: 'tourMatch', tour }); })}",
-    'a stage, inside the gate (its lines are indented in the then)': /if \(st && payable\(stash\(\)\)\) open\(whatOf\(\{ at: 'stage', career: \{ stage: st \} \}, set\), \(\) => \{\n(?: {4}[^\n]*\n)*? {4}setRoute\(\{ at: 'stage', /,
+    'a stage, inside the gate (its lines are indented in the then)': /if \(st && payable\(stash\(\)\)\) open\(whatOf\(\{ at: 'stage', career: \{ stage: st \} \}, set\), \(\) => \{\n(?: {4}(?![^\n]*setRoute)[^\n]*\n)*? {4}setRoute\(\{ at: 'stage', /,
     'the sale: a table under a store paywall goes home': 'const from = sellFrom(route, native);\n    if (from !== route) { setRoute(from); at.current = from; }',
     "the sale: the app's own paywall": "if (w !== 'own') leave(w === 'bought'); else setRoute(gate.current.to);",
     'leave: closing the paywall, and only a buy goes on': 'const leave = (bought: boolean) => { setRoute(gate.current.to.back); if (bought) gate.current.then(); };',
@@ -181,6 +181,20 @@ test('App: every locked way in asks the gate, and pay already owed is not gated'
   let rest = app;
   for (const [name, code] of Object.entries(moves)) { const cut = rest.replace(code, ''); assert.notEqual(cut, rest, `gone or changed: ${name}`); rest = cut; }
   eq(rest.split('\n').filter(l => l.includes('setRoute')).map(l => l.replace(/\[route, setRoute\] = useState<Route>/, '')).filter(l => l.includes('setRoute')), [], 'a move outside the gate');
+  for (const l of app.split('\n').filter(l => l.includes('setDay(') && !l.includes('useState'))) assert.match(l, /open\(/, `setDay outside the gate: ${l.trim()}`);
+  // Where closing the paywall leads, and what a buy goes on to, is set only here; the soft paywall is asked from two places.
+  const gates = [
+    "gate.current = { to: { at: 'paywall', back, what: 'won' }, then: () => {} }; wallUp('won');",
+    'gate.current = { to: paywall(route, what), then };',
+    "gate.current = { to: paywall(route), then: () => {} }; return wallUp('tap');",
+    "gate.current = { to: { at: 'paywall', back: { at: 'home' } }, then: () => {} }; wallUp('won');",
+  ];
+  let left = app;
+  for (const g of gates) { const cut = left.replace(g, ''); assert.notEqual(cut, left, `gone or changed: ${g}`); left = cut; }
+  eq(left.split('\n').filter(l => l.includes('gate.current = ')), [], 'the gate set somewhere else');
+  eq(app.match(/soft\(\{[^)]*\)/g), ["soft({ at: 'ai' })", "soft({ at: 'home' })"], 'the soft paywall leads back to the rematch or to Home');
+  assert.ok(app.includes("useState<Route>(() => CLIP || intro ? { at: 'ai' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : { at: 'home' })"), 'the app starts on Home, the free first match or the paywall');
+  assert.ok(app.includes('wall={open} leave={leave}'), 'the menus get the gate itself');
   assert.match(app, /const open = [^]*?if \(!locked\(what, now\)\) return then\(\);\n[^]*?wallUp\('tap'\);/, 'the gate: a locked place opens the paywall instead');
   assert.match(app, /const go = \(to[^\n]*return wallUp\('tap'\); \} goTo\(\{ at: to \}\); \};/, 'go asks the gate');
   assert.match(app, /const startRun = [^]*?let ok = false;\s*open\('tour', \(\) => \{ ok = newCup\([^\n]*\n\s*return ok;/, 'a new cup asks the gate, and only opening the paywall starts nothing');
