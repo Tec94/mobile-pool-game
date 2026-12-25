@@ -297,6 +297,8 @@ async function saves(req, env, ctx) {
 // shortcut: the RevenueCat customer (the id is its app user id) is kept: it holds the purchase records, and a restore
 // from the store finds the unlock again; delete it through RevenueCat's API if a player asks for that too.
 const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 'pid', 'by'], ['rated', 'a', 'b']];
+// A maker's tables, their reports and the reports the player made (a deletion, and a merge under its guard).
+const UNSHELVE = ['DELETE FROM table_reports WHERE (by = ?1 OR id IN (SELECT id FROM tables WHERE pid = ?1))', 'DELETE FROM tables WHERE pid = ?1'];
 async function forget(id, env, say, ctx) {
   const DB = env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(id).first('pid'), now = Date.now();
   const open = 'cup IN (SELECT code FROM cups WHERE started IS NULL)';
@@ -306,7 +308,7 @@ async function forget(id, env, say, ctx) {
   await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
     DB.prepare('INSERT INTO deleted (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, new Date(now).toISOString()),
     ...['codes', 'saves', 'push', 'logins', 'players', 'gifts'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
-    ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)),
+    ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)), ...UNSHELVE.map(q => DB.prepare(q).bind(pid)),
       ...['scores', 'clears', 'zones', 'ratings', 'badges', 'accuracy'].map(t => DB.prepare(`DELETE FROM ${t} WHERE pid = ?`).bind(pid)), // the buckets' triggers count the scores out
       DB.prepare('DELETE FROM matches WHERE cup IS NULL AND (host = ?1 OR guest = ?1)').bind(pid),
       // The open cup it hosts goes, as when its host leaves; in another's open cup, its place.
@@ -599,7 +601,9 @@ async function signin(body, env, say, now) {
     await swap();
     // One batch: every login of the dropped id (this one too, on keep device) now signs in to the kept id. Each statement
     // holds only while the kept id is not itself dropped, so two opposite merges at once never drop both ids.
-    await batch(DB, [DB.prepare(`UPDATE logins SET id = ? WHERE id = ? ${live}`).bind(kept, dropped, kept),
+    // shortcut: the dropped id's tables on the Shelf go, not moved: the kept id may be at its limit. The player posts again from the app's own copy.
+    const lost = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(dropped).first('pid');
+    await batch(DB, [DB.prepare(`UPDATE logins SET id = ? WHERE id = ? ${live}`).bind(kept, dropped, kept), ...UNSHELVE.map(q => DB.prepare(`${q} ${live}`).bind(lost, kept)),
       DB.prepare(`INSERT INTO merged (id, at) SELECT ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(dropped, new Date(now).toISOString(), kept),
       DB.prepare(`DELETE FROM codes WHERE id = ? ${live}`).bind(dropped, kept),
       // The dropped id's phones are pushed as the kept id (#254); the kept id's next /api/push trims them to its PUSHES newest.
