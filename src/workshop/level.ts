@@ -134,3 +134,9 @@ export function cut(path: number[][], ramps: Ramp[], tracks: Track[]): number[][
   }
   return path;
 }
+// An aim guide (shot/aim.ts aimGuide) as far as it can tell on this table: the object ball's line and the stub are cut as the
+// cue ball's is, and a cue ball stopped before it meets the ball shows no ghost ball and nothing of that ball. on = the cue ball gets to this place.
+export function stopGuide<G extends { path: number[][]; ob: number[][]; ghost?: number[] | null; lands: number[][]; lost: boolean; first: number; stub: number[][] }>(g: G, { ramps, tracks }: Pick<Level, 'ramps' | 'tracks'>): G {
+  const path = cut(g.path, ramps, tracks), d = (p: number[], q: number[]) => (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]), on = (q: number[]) => path.includes(g.path.reduce((a, b) => (d(b, q) < d(a, q) ? b : a)));
+  return path === g.path || g.ghost && on(g.ghost) ? { ...g, path, ob: cut(g.ob, ramps, tracks), stub: cut(g.stub, ramps, tracks) } : { ...g, path, ob: [], ghost: null, lands: g.lands.filter(on), lost: false, first: -1, stub: [] };
+}

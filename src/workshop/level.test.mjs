@@ -2,11 +2,12 @@
 // stroke, the verdicts and the proof check. Places in metres here, as a player sees them; the table holds steps of 0.1 mm.
 import assert from 'node:assert';
 import test from 'node:test';
-import { cos, P, predict, sin, strike } from '../physics/engine.ts';
+import { cos, CUE, P, predict, sin, strike } from '../physics/engine.ts';
 import { forAll } from '../forall.mjs';
 import { GRID } from '../rules/rules.ts';
 import { HOUSE, RADIUS, roundShot } from './format.ts';
-import { copyLevel, cut, houseStroke, judge, lay, run, stepX, where } from './level.ts';
+import { copyLevel, cut, houseStroke, judge, lay, run, stepX, stopGuide, where } from './level.ts';
+import { aimGuide } from '../shot/aim.ts';
 
 const eq = assert.deepStrictEqual, g = v => Math.round(v / GRID), R = P.R;
 const p = (k, ...v) => ({ k, at: v.flatMap((x, i) => (i % 2 ? [] : [[g(x), g(v[i + 1])]])) });
@@ -136,6 +137,20 @@ test('the guide’s line ends at a ramp’s lip from either side, and where a tr
   close(go([1.01, 0.8, 0], [1.2, 0.8, 0]), [[1.01, 0.8], [1.01, 0.8]]); eq(go([0.99, 0.8, 0], [0.8, 0.8, 0]).at(-1), [0.8, 0.8, 0], 'from the mouth and away: whole'); eq(go([1, 0.5, 0], [1.2, 0.5, 0]).at(-1), [1.2, 0.5, 0], 'from the lip: whole');
   for (const q of [[[0.8, 0.3, 0], [1.2, 0.3, 0]], [[1.2, 0.8, 0], [1.4, 0.8, 0]]]) assert.strictEqual(cut(q, L.ramps, L.tracks), q, 'under the ramp, and away from the mouth');
   close(go([0.9, 0.5, 0], [1.1, 0.5, 0.2]), [[0.9, 0.5], [1, 0.5, 0.1]]);
+});
+test('the whole guide on a table with pieces: a cue ball stopped on its way shows no ball met, one that gets there shows it, and that ball\'s line is cut too', () => {
+  const guide = (ps, speed = 2, elev = 0, len = 10) => { const L = lay(T([[0.4, 0.55], [1.2, 0.55]], ps)), g = aimGuide(L.B, { ang: 0.01, speed, a: 0, b: 0, elev }, len, undefined, HOUSE, false, 1, '', L.pc); return [stopGuide(g, L), g]; }, x = q => +q.at(-1)[0].toFixed(3);
+  const [free, same] = guide([]); assert.deepStrictEqual(free, same); eq([free.first, x(free.path) > 1.13, free.stub.length], [1, true, 2]); assert(free.ob.at(-1)[0] > 1.7);
+  let [g] = guide([p('ramp', 0.8, 0.3, 0.8, 0.8)]); eq([x(g.path), g.first, g.ghost, g.ob, g.stub], [0.8, -1, null, [], []], 'a ramp first');
+  [g] = guide([p('track', 0.8, 0.55, 1, 0.9)]); eq([+x(g.path).toFixed(2), g.first, g.ob], [0.75, -1, []], 'a mouth first');
+  [g] = guide([p('ramp', 1.4, 0.3, 1.4, 0.8)]); eq([g.first, x(g.ob), !!g.ghost, x(g.path)], [1, 1.4, true, x(free.path)], 'the ball meets the ramp');
+  [g] = guide([p('wall', 0.8, 0.3, 0.8, 0.8)], 2, 0, 5); eq([g.first, g.ob, Math.abs(x(g.path) - 0.8 + P.R) < 2e-3], [-1, [], true], 'a wall is a cushion: the line stops there');
+  [g] = guide([p('wall', 1.5, 0.3, 1.5, 0.8)]); assert(Math.max(...g.ob.map(q => q[0])) < 1.5 - P.R + 2e-3, 'the ball comes off it');
+  for (const trick of ['', 'daybreak', 'banker', 'vernier']) { const L = lay(T([[0.4, 0.55], [1.2, 0.55]], [p('wall', 1.5, 0.3, 1.5, 0.8)])), g = aimGuide(L.B, { ang: 0, speed: 2, a: 0, b: 0 }, 10, undefined, CUE, false, 1, trick, L.pc); assert(g.ob.length > 1 && g.ob.every(q => q[0] < 1.5), `every guide sees the wall: ${trick}`); }
+  const [air, whole] = guide([p('ramp', 0.78, 0.3, 0.78, 0.8)], 2.5, 0.6); eq([whole.lands.length, air.lands], [2, whole.lands.slice(0, 1)], 'the touchdowns before it');
+  const L = lay(T([[0.4, 0.55]], [p('ramp', 0.3, 0.2, 0.3, 0.8)])), off = aimGuide(L.B, { ang: Math.PI, speed: 4, a: 0, b: 0, elev: 0.75 }, 10, undefined, CUE); eq([off.lost, stopGuide(off, L).lost], [true, false], 'past the lip nothing is known');
+  eq(stopGuide(off, lay(T([[0.4, 0.55]]))).lost, true);
+  const at = free.stub[1], tip = guide([p('ramp', 0.9, (0.55 + at[1]) / 2, 1.4, (0.55 + at[1]) / 2)])[0]; assert(tip.first === 1 && Math.abs(tip.stub[1][1] - (0.55 + at[1]) / 2) < 1e-4, 'the stub too');
 });
 test('and that is where the ball leaves the cloth', () => { let same = 0;
   forAll(80, d => {

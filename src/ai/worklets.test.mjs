@@ -76,3 +76,12 @@ for (const rating of [2.5, 7]) {
     assert.deepStrictEqual({ ...run(asPhone(turn.think)) }, { ...run(turn.think) }, `rating ${rating}`); }
   ok('think() runs from its code strings alone, as on a phone, and picks the same shots');
 }
+{ // the guide on a Workshop table, from its code strings alone as on a phone: walls and posts go across as plain data
+  const [x, y] = [0.4, 0.55], B = [mk(x, y), mk(1.2, 0.55)], l = 0.5, pc = { walls: [[0.8, 0.3, 0.8, 0.8, -1, 0, 1 / (l * l), 0], [0.8, 0.8, 0.8, 0.3, 1, 0, 1 / (l * l), 0]], posts: [[0.7, 0.2, 0.022, 0]] };
+  const far = asPhone(load('shot/aim').aimGuide), go = (ang, ...pc) => far(B.map(b => ({ ...b })), { ang, speed: 2, a: 0, b: 0 }, 10, 8000, { ...E.CUE }, false, 1, '', ...pc), end = g => g.path.at(-1)[0];
+  assert.deepStrictEqual(JSON.stringify(go(0.01, pc)), JSON.stringify(load('shot/aim').aimGuide(B, { ang: 0.01, speed: 2, a: 0, b: 0 }, 10, 8000, E.CUE, false, 1, '', pc)));
+  assert(go(0.01).first === 1 && go(0.01, pc).first === -1 && go(0.01, pc).path.every(q => q[0] < 0.8), 'the line stays on its side of the wall');
+  assert(go(Math.atan2(-0.35, 0.3), pc).path.some((q, i, a) => i && i < a.length - 1 && Math.hypot(q[0] - 0.7, q[1] - 0.2) < 0.053), 'and comes off the post');
+  const q = asPhone(E.quiet), st = asPhone(E.step), C = [mk(0.75, 0.55)]; C[0].vx = 2; assert(q(C, pc) < q(C), 'quiet() sees the wall'); for (let i = 0; i < 60; i++) st(C, [], pc); assert(C[0].x < 0.8 && C[0].vx < 0, 'step() too');
+  ok('the guide, step() and quiet() take walls and posts from their code strings alone');
+}

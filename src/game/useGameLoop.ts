@@ -16,7 +16,7 @@ import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
 import type { Piece } from '../workshop/format';
-import type { Level } from '../workshop/level';
+import { type Level, stopGuide } from '../workshop/level';
 import { play, type Replay, rolls, shownBalls } from '../workshop/sandbox';
 import { crossed, type Mark, touches } from '../career/run';
 import { deadStop } from '../career/boss';
@@ -76,7 +76,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
   // line = the newest guide; redo = it or the stick must be drawn again; took = what it took and where; gap = the longest wait between two turns of the JS thread (readout)
   const line = useRef<Guide | null>(null), bare = useRef(false), redo = useRef(false), took = useRef<[number, boolean]>([0, false]), gap = useRef(0);
-  const guides = useRef(guidePacer<GuideAsk, Guide>(nearGuide, farGuide(), (g, ms, off) => { line.current = g; redo.current = true; took.current = [ms, off]; wake.current(); })).current;
+  const guides = useRef(guidePacer<GuideAsk, Guide>(nearGuide, farGuide(), (g, ms, off) => { const l = run?.current.level; line.current = l ? stopGuide(g, l) : g; redo.current = true; took.current = [ms, off]; wake.current(); })).current;
   const [hud, setHud] = useState(false), [rates, setRates] = useState(''); // frame rate readout, dev builds only: hold the Rack button to show or hide it
   // The balls and the aim guide are Skia pictures, recorded on the JS thread and handed to the canvas through shared
   // values, so a frame of play or of aiming never re-renders React.
@@ -160,7 +160,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         stale.current = false; redo.current = true;
         const { power } = shot.get();
         const ai = lining.current, stat = ai ? GUIDE_AIM : S || me >= 0 ? inPlay.current.stats.aim : L ? 10 : GUIDE_AIM, trick = ai || off ? undefined : lines, sketched = !ai && !off && cueNow.current.pen; // the AI's line-up shows the House Cue's guide, no cue tricks
-        if (!shut() || watching() || ai) guides.ask({ B, shot: shotOf(previewPower(power)), aim: off ? 0 : stat, budget: trick === 'daybreak' ? DAY_WORK : trick === 'banker' || guideLen(stat) > 0.45 ? LONG_WORK : GUIDE_WORK, stick: ai ? STICK : struck(), real: !off && (watching() || sketched), scale: sketched ? guideScale(own, lv) : 1, trick }, power > 0.05); // lessons use the full guide; watch shows the real path, as the shot plays next; so does the Surveyor, on a shorter guide
+        if (!shut() || watching() || ai) guides.ask({ B, shot: shotOf(previewPower(power)), aim: off ? 0 : stat, budget: trick === 'daybreak' ? DAY_WORK : trick === 'banker' || guideLen(stat) > 0.45 ? LONG_WORK : GUIDE_WORK, stick: ai ? STICK : struck(), real: !off && (watching() || sketched), scale: sketched ? guideScale(own, lv) : 1, trick, pc: run?.current.level?.pc }, power > 0.05); // lessons use the full guide; watch shows the real path, as the shot plays next; so does the Surveyor, on a shorter guide
         else { guides.drop(); line.current = null; }
       }
       if (redo.current) { // the stick follows the finger every frame; the line is the newest guide there is, a few frames old when it came from the other thread
