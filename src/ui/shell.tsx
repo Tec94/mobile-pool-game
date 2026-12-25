@@ -103,10 +103,18 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
   );
 }
 
+// Tells set the height and width, in the stage's points, of the box that takes the ref, after each render and before it is drawn (an
+// onLayout comes a frame late on the web): for what sizes itself to a box whose size hangs on how the text beside it wraps.
+export function useBox(set: (h: number, w: number) => void) {
+  const { scale } = useFrame(), box = useRef<HostInstance>(null);
+  useLayoutEffect(() => { const r = box.current?.getBoundingClientRect(); if (r) set(r.height / scale, r.width / scale); });
+  return box;
+}
+
 // The body of a screen with a panel: choices on the left (scrolling), the panel on the right. Portrait: the panel under them.
-// at = the offset to open scrolled to (Infinity = the end); starts = as Scroll's, at then the end as computed (without it no contentOffset: iOS does not stop one at the end); onRoom = told the height the choices have, at each change;
+// at = the offset to open scrolled to (Infinity = the end); starts = as Scroll's, at then the end as computed (without it no contentOffset: iOS does not stop one at the end); box = the choices' box (its height, More strip and all: useBox);
 // tall = in portrait the panel may take more than its 60%, the height it needs (the choices scroll in what is left).
-export function Split({ children, panel, at = 0, starts, wide, onRoom, tall }: { children: ReactNode; panel: ReactNode; at?: number; starts?: 'end'; wide?: boolean; onRoom?: (h: number) => void; tall?: boolean }) {
+export function Split({ children, panel, at = 0, starts, wide, box, tall }: { children: ReactNode; panel: ReactNode; at?: number; starts?: 'end'; wide?: boolean; box?: Ref<HostInstance>; tall?: boolean }) {
   const { land, side, pad } = useFrame(), w = usePanel(wide), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land);
   if (seen.current !== land) { seen.current = land; dragged.current = false; } // a turn of the phone lays the screen out anew
   // again on each size or layout change (the More strip shrinks the box after the first try), until the player touches the screen
@@ -115,7 +123,7 @@ export function Split({ children, panel, at = 0, starts, wide, onRoom, tall }: {
   useLayoutEffect(open, [land]); // before the first draw: on the web, which has no contentOffset, too
   return (
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
-      <Scroll scrollRef={scroll} contentOffset={starts && first.current} starts={starts} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
+      <Scroll scrollRef={scroll} contentOffset={starts && first.current} starts={starts} boxRef={box} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
       <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: tall ? '100%' : '60%' }]}>{panel}</View>
     </View>
@@ -126,17 +134,17 @@ export function Split({ children, panel, at = 0, starts, wide, onRoom, tall }: {
 // small "More" slab sits in its own strip beyond it, so it never covers content. A press on the strip, or up to 12 pt
 // past its far edge (never into the list), pages on. Scrolled to the end, the slab reads "Top"; scrolled at all, the
 // near edge fades too. The strip stays while the content overflows, so the view never jumps. It is hidden from screen
-// readers, which scroll on their own. Menus fit their screen; this is for what cannot. onRoom = told the whole view's
-// length (the strip's too, so the strip showing cannot change it), for content that sizes itself to fit.
+// readers, which scroll on their own. Menus fit their screen; this is for what cannot. boxRef = the whole view
+// (the strip's length too, so the strip showing cannot change it), for content that sizes itself to fit.
 // starts = the caller knows the content is longer, and if it opens with more past the far edge ('more') or at its end: the
 // strip stands from the first draw. Else it comes a few frames late, once measured, and narrows the view.
-export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, starts, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; starts?: 'more' | 'end'; onRoom?: (len: number) => void }) {
+export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, starts, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; starts?: 'more' | 'end' }) {
   const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: -1, box: -1, size: -1, at: (horizontal ? rest.contentOffset?.x : rest.contentOffset?.y) ?? 0 }), [more, setMore] = useState(starts === 'more'), [over, setOver] = useState(!!starts), [top, setTop] = useState(!!starts && m.current.at > 6), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
   const check = () => { const { outer, box, size, at } = m.current; if (Math.min(outer, box, size) < 0) return; /* not all measured yet */ setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
   const page = () => { const { box, at } = m.current, to = more ? at + box * 0.8 : 0; ref.current?.scrollTo(horizontal ? { x: to } : { y: to }); };
   return (
-    <View ref={boxRef} style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); onRoom?.(m.current.outer); }}>
+    <View ref={boxRef} style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); }}>
       <View style={styles.fill}>
         <ScrollView ref={ref} horizontal={horizontal} style={styles.fill} alwaysBounceVertical={false} scrollEventThrottle={32}
           showsHorizontalScrollIndicator={false} {...rest}

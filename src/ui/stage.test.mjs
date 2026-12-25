@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { bodyH, dailySizes, fitGrid, homeSizes, KEY, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tourSizes } from './stage.ts';
+import { bodyH, dailySizes, fitGrid, homeSizes, KEY, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tellRoom, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -288,4 +288,25 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   eq(listLinks(344, 1.3, 4).grow, 1.3, '376 wide: the full text size');
   assert.ok(listLinks(100, 1.3, 4).grow === 1, 'never under text size 1');
   ok('the links of the settings list');
+}
+{ // the opponent's card keeps the room of the longest line a style says, as far as it has it
+  const TELL = [[168, 89, 58], [200, 105, 70], [198, 107, 75], [200, 108, 89], [256, 132, 88]]; // the width each line of TELL needs on 1, 2 and 3 lines, measured in the web build at text 1
+  // The card's height without that text, from its parts: the lip and padding, the chips, two gaps, the opponent (a tag, the name, the nickname, the bars, four gaps of 3), Play.
+  const bare = (land, height, fs, w) => 5 + 24 + (10 + 16 * fs) + 24 + (land ? 0 : 12) + (14 * (w < 102 * fs ? 2 : 1) + 30 + 18) * fs + 12 + 5 + 7.2 + (height >= 430 ? 64 : 58);
+  for (const [width, height, top, bottom] of [[320, 568, 0, 0], [360, 640, 0, 0], [360, 800, 24, 24], [375, 667, 20, 0], [389, 844, 0, 0], [393, 852, 59, 34], [430, 932, 59, 34], [568, 320, 0, 0], [640, 360, 0, 0], [667, 375, 0, 0], [852, 393, 0, 21], [852, 430, 0, 0]]) for (const fs of [0.85, 1, 1.15, 1.3]) {
+    const land = width > height, side = 16, inner = land ? panelWidth(land, side, width, height) : width - 2 * side;
+    for (const w of land ? [inner - 102] : [inner - 98, inner - 110]) {
+      const kept = tellRoom({ land, height, top, bottom, fs, w }), at = `${width}x${height}, text ${fs}, ${w} wide`;
+      const most = Math.max(...TELL.map(t => t.findIndex(n => w >= n * fs) + 1 || 3)) * 15 * fs, room = (height - top - (land ? 42 : 40) - Math.max(bottom, 16) - 12) * (land ? 1 : 0.6) - bare(land, height, fs, w);
+      assert.ok(kept <= most + 0.01, `${at}: more than the longest line needs`);
+      assert.ok(kept === 0 || kept <= room + 0.3, `${at}: the card is taller than its room`);
+      assert.ok(kept >= most - 0.01 || kept + 15 * fs > room - 0.3, `${at}: room for one more line is left out`);
+      if (fs === 1 && height > 320) assert.ok(Math.abs(kept - most) < 0.01, `${at}: a tap on another player moves nothing at text 1`);
+    }
+  }
+  eq([tellRoom({ land: false, height: 844, top: 0, bottom: 0, fs: 1, w: 247 }), tellRoom({ land: false, height: 844, top: 0, bottom: 0, fs: 1, w: 256 }), tellRoom({ land: true, height: 375, top: 0, bottom: 0, fs: 1, w: 131 }), tellRoom({ land: true, height: 360, top: 0, bottom: 0, fs: 1.3, w: 117 })], [30, 15, 45, 19.5], 'two lines on a phone, one where it fits, three on a narrow panel, one with the largest text on a short window');
+  const lines = (w, height = 844, land = false) => tellRoom({ land, height, top: 0, bottom: 0, fs: 1, w }) / 15;
+  eq([lines(255.9), lines(132), lines(131.9)], [2, 2, 3], 'the widths at which the longest line wraps once more');
+  eq([lines(200, 520), lines(200, 519)], [2, 1], 'portrait: the shortest window with room for both lines, and 1 pt under it');
+  ok('the room of what an opponent does');
 }
