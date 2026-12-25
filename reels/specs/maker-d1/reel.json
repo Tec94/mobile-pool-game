@@ -83,38 +83,43 @@
    -5
   ],
   [
-   5.553,
+   5.774,
    "cue-2",
    -9
   ],
   [
-   5.617,
+   5.829,
    "clack-4",
    -10
   ],
   [
-   7.633,
+   7.508,
    "pocket-1",
    -5
   ],
   [
-   11.249,
+   11.267,
    "clack-4",
    -10
   ],
   [
-   11.249,
+   11.267,
    "cue-2",
    -9
   ],
   [
-   12.167,
+   12.063,
    "pocket-4",
    -5
   ],
   [
-   13.941,
+   13.717,
    "pocket-1",
+   -5
+  ],
+  [
+   13.908,
+   "pocket-2",
    -5
   ],
   [
@@ -138,12 +143,12 @@
    -10
   ],
   [
-   18.9,
+   18.967,
    "cue-2",
    -9
   ],
   [
-   18.933,
+   19.0,
    "clack-4",
    -8
   ],
@@ -171,8 +176,23 @@
    "game": "open"
   },
   {
-   "id": "back",
+   "id": "aim",
    "at": "l2+0.45",
+   "src": "shots/aim.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "aim"
+  },
+  {
+   "id": "back",
+   "at": "l4",
    "src": "shots/back.mp4",
    "in": 0,
    "zoom": 1,
@@ -201,8 +221,23 @@
    "game": "stay"
   },
   {
-   "id": "firm",
+   "id": "aim2",
    "at": "l8",
+   "src": "shots/aim2.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "aim2"
+  },
+  {
+   "id": "firm",
+   "at": "l9",
    "src": "shots/firm.mp4",
    "in": 0,
    "zoom": 1,
@@ -277,7 +312,7 @@
   },
   {
    "id": "left",
-   "at": "l14",
+   "at": "l14-0.1",
    "src": "shots/left.mp4",
    "in": 0,
    "zoom": 1,
@@ -307,7 +342,7 @@
   },
   {
    "id": "live",
-   "at": "l16",
+   "at": "l16+0.08",
    "src": "shots/live.mp4",
    "in": 0,
    "zoom": 1,

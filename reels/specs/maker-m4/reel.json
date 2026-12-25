@@ -221,5 +221,10 @@
    "hud": false,
    "game": "levels"
   }
- ]
+ ],
+ "cover": {
+  "at": 0.3,
+  "text": "My AI / beats me",
+  "y": 760
+ }
 }
