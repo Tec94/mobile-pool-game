@@ -97,7 +97,7 @@ def specs(stem):
     sT = {'id': 'T', 'cut': {'type': 'end', 'at': B(end)}}
     if q['event'] == 'pocket:0':                                  # both balls drop: the second one on the beat, then the question over the held table
         sT['sync'] = [f'pocket:{ball}', B(tr + 3)]
-        aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + (3.1, 3.55, 4.6)[i]), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
+        aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + (3.1, 3.55, 5)[i]), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
         sT['freeze'] = [{'at': 'ui#1-1f', 'frames': 150}]
     if low or q.get('whole'): sT['frame'] = {'smin': 0.88, 'smax': 0.88, 'pts': [{'pocket': 5}, {'pocket': 4}, {'ball': 0}], 'shift': [-40, -120]}   # the trap is at the side: the balls and both long rails in frame under the slab
     if q['event'] == 'bb:11': sT['hit_stop'] = {'at': 'bb:11', 'frames': 3}
