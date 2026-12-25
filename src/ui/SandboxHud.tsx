@@ -3,7 +3,7 @@
 // Play. Watch: the last shot again, with its speeds where the rail is and a bar to move through it. The note = the one line of
 // sandbox.ts note(). The cream slab is the next step: Play, or Done.
 import * as Haptics from 'expo-haptics';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import type { EdgeInsets } from 'react-native-safe-area-context';
@@ -72,7 +72,7 @@ function Cards({ sb, box, show }: { sb: Sb; box: ReturnType<typeof shotLayout>['
 function Speeds({ sb, box }: { sb: Sb; box: ReturnType<typeof shotLayout>['rail'] }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Speed" style={[styles.cards, box]}>
-      {([['1x', 1], ['1/2x', 0.5], ['1/4x', 0.25]] as const).map(([name, v]) => <Card key={name} id={`speed-${v}`} name={name} on={sb.replay!.speed === v} onPress={() => sb.pace(v)}><Txt style={styles.speed}>{name}</Txt></Card>)}
+      {([['1x', 'Full speed', 1], ['1/2x', 'Half speed', 0.5], ['1/4x', 'Quarter speed', 0.25]] as const).map(([text, name, v]) => <Card key={name} id={`speed-${v}`} name={name} on={sb.replay!.speed === v} onPress={() => sb.pace(v)}><Txt style={styles.speed}>{text}</Txt></Card>)}
     </View>
   );
 }
@@ -81,9 +81,11 @@ function Speeds({ sb, box }: { sb: Sb; box: ReturnType<typeof shotLayout>['rail'
 // replay stands while the finger holds the bar, and then runs on unless it was paused.
 const GRIP = 16;
 function Bar({ sb, show, style }: { sb: Sb; show: Put; style: object }) {
-  const [w, setW] = useState(0), held = useRef<{ x: number; on: boolean } | null>(null);
+  const [w, setW] = useState(0), held = useRef<{ x: number; on: boolean } | null>(null), [, tell] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => { const id = setInterval(tell, 1000); return () => clearInterval(id); }, []); // a running replay does not render: a screen reader's place in the shot is at most a second old
+  const { ms } = sb.loop.current.replay!, all = sb.now.shots[sb.now.shots.length - 1].ms, sec = (n: number) => (n / 1000).toFixed(1);
   const to = (x: number) => Math.max(0, Math.min(1, (x - GRIP / 2) / (w - GRIP))), seek = (x: number, on: boolean) => show(sb.seek(to(x), on));
-  const end = (dx: number) => { const h = held.current; held.current = null; if (h) seek(h.x + dx, h.on); };
+  const end = (dx: number) => { const h = held.current; held.current = null; if (h) seek(h.x + dx, h.on); tell(); };
   const now = useRef({ seek, end, sb }); now.current = { seek, end, sb }; // the pan responder is created once
   const pan = useRef(PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -94,9 +96,9 @@ function Bar({ sb, show, style }: { sb: Sb; show: Put; style: object }) {
     onPanResponderTerminate: (_, g) => now.current.end(g.dx),
   })).current;
   const grip = useAnimatedStyle(() => ({ transform: [{ translateX: sb.at.value * Math.max(0, w - GRIP) }] }), [w]), past = useAnimatedStyle(() => ({ width: GRIP / 2 + sb.at.value * Math.max(0, w - GRIP) }), [w]);
-  const step = (d: number) => { const r = sb.loop.current.replay!; show(sb.seek(Math.max(0, Math.min(1, sb.at.value + d)), r.on)); };
+  const step = (d: number) => { const r = sb.loop.current.replay!; show(sb.seek(Math.max(0, Math.min(1, sb.at.value + d)), r.on)); tell(); };
   return (
-    <View {...pan.panHandlers} onLayout={e => setW(e.nativeEvent.layout.width)} style={[styles.bar, style]} accessible focusable accessibilityRole="adjustable" accessibilityLabel="Place in the shot"
+    <View {...pan.panHandlers} onLayout={e => setW(e.nativeEvent.layout.width)} style={[styles.bar, style]} accessible focusable accessibilityRole="adjustable" accessibilityLabel="Place in the shot" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(100 * ms / all)} aria-valuetext={`${sec(ms)} of ${sec(all)} seconds`}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]} onAccessibilityAction={e => step(e.nativeEvent.actionName === 'increment' ? 0.1 : -0.1)}
       onKeyDown={e => { const d = e.nativeEvent.key === 'ArrowRight' ? 0.05 : e.nativeEvent.key === 'ArrowLeft' ? -0.05 : 0; if (d) { e.preventDefault(); step(d); } }}>
       <View pointerEvents="none" style={styles.track}>
