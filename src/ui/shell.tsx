@@ -12,7 +12,7 @@ import { C, CREAM, DARK, FONT, inkOn, type Paint } from '../theme';
 import { Glyph } from './Glyph';
 import { Mark } from './loot/icons';
 import { BallArt, Chip, feel, Hatch, short, Slab, Txt, TYPE } from './slab';
-import { panelWidth, room, stage } from './stage';
+import { panelWidth, room, stage, stripTitle } from './stage';
 import { inside } from './tabs';
 
 // The room the tabs take of the stage (./tabs.ts tabRoom, set by TabNav.tsx), in its points. Screens inside size from the rest.
@@ -64,6 +64,7 @@ export function useToast(first?: () => string): [ReactNode, (text: string) => vo
 // the title and an optional fact (progress), then coins and diamonds. Fresh Chalk's charges are on Setup, where they are spent.
 export function Strip({ title, back, settings, shop, extra }: { title?: string; back?: () => void; settings?: () => void; shop?: () => void; extra?: ReactNode }) {
   const { land, side, width } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
+  const snug = !land && !!back && width < 390; // a narrow phone: less space in and between the chips, so the title stays whole
   // the level beside the wallet, or, in web portrait, where the site chip takes its room, on the row under it, so
   // 4-digit coins never cut "Level" (#390)
   const one = land || Platform.OS !== 'web', lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
@@ -75,11 +76,11 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
   return (
     <View style={{ paddingHorizontal: side, paddingTop: land ? 10 : 8, gap: 8 }}>
       {/* each pressable chip 3 pt down: its lip hangs under the face, so the face lines up with the title */}
-      <View style={[styles.row, { minHeight: 32 }]}>
+      <View style={[styles.row, { minHeight: 32 }, snug && { gap: 5 }]}>
         {back ? <>
           <Chip back onPress={back} name={`Back${title ? `, ${title}` : ''}`} style={[styles.lip, { width: 30 }]}><Glyph id="back" size={14} color={C.chalk} /></Chip>
           {/* beside a fact the title stays whole and the fact gives way; alone it is cut before a chip leaves the strip */}
-          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: extra ? 0 : 1 }]}>{title}</Txt>
+          <Txt numberOfLines={1} accessibilityRole="header" style={[styles.level, { flexShrink: extra ? 0 : 1 }, snug && { fontSize: stripTitle(width) }]}>{title}</Txt>
           {extra}
         </> : <>
           {/* the web game (runout.win/play) is a page of the site: its way back there */}
@@ -88,9 +89,9 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
           {land && xp}
         </>}
         {/* pushed right by its margin, not a spacer, which would cost the title a second 10 pt gap */}
-        <Chip onPress={shop} name={`${p.coins} coins${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, { marginLeft: 'auto' }]}><View style={styles.mark}><Mark id="coin" size={14} /></View>
-          <Txt style={styles.chipNum}>{short(p.coins, !land)}</Txt></Chip>
-        <Chip onPress={shop} name={`${diamonds} diamonds${shop ? ', open the Shop' : ''}`} style={shop && styles.lip}><View style={styles.mark}><Mark id="diamond" size={14} /></View><Txt style={styles.chipNum}>{short(diamonds, !land)}</Txt></Chip>
+        <Chip onPress={shop} name={`${p.coins} coins${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, { marginLeft: 'auto' }]}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="coin" size={14} /></View>
+          <Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(p.coins, !land)}</Txt></Chip>
+        <Chip onPress={shop} name={`${diamonds} diamonds${shop ? ', open the Shop' : ''}`} style={shop && styles.lip}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="diamond" size={14} /></View><Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
       {!land && !back && <View style={styles.row}>{!one && lv}{xp}</View>}
@@ -232,6 +233,7 @@ const styles = StyleSheet.create({
   small: { fontFamily: FONT.semi, fontSize: 12, color: C.chalk, opacity: 0.8 },
   chipNum: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, fontVariant: ['tabular-nums'] },
   mark: { marginHorizontal: -1.5 }, // a mark's box has clear room round its art: the chip keeps the width it had with the 10 and 11 pt dots
+  snugMark: { marginLeft: -6.5 }, snugNum: { marginRight: -5 }, // 5 pt of the chip's 9 at each side
   knob: { position: 'absolute', top: -2, width: 4, height: 6, borderRadius: 1, backgroundColor: C.chalk },
   cta: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
   ctaText: { fontFamily: FONT.display, fontSize: 28, lineHeight: 32, color: C.ink },
