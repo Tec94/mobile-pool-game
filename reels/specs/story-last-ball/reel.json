@@ -403,8 +403,9 @@
  ],
  "ig_caption": "Your local's last night. One ball left on the table.\nNobody wants to be the one who makes it. #pool #billiards #8ball #barpool\nWould you have made it?",
  "cover": {
-  "at": "l0+0.5",
-  "text": "THE LAST BALL"
+  "at": "l0+1.8",
+  "text": "THE LAST BALL",
+  "y": 1230
  },
  "notes": "Batch 4 S3. Four real safeties played one after the other (safe.mjs). Drawings: reels/story/art/scenes/last-ball.py; the window goes from black to dawn."
 }
