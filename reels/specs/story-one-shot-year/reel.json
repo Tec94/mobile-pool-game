@@ -270,10 +270,10 @@
    "at": "l13",
    "src": "takes/F2.mp4",
    "in": 20.0,
-   "zoom": 1.25,
+   "zoom": 1,
    "focus": [
     0,
-    0.1
+    0.3
    ],
    "move": "still",
    "hud": false,
@@ -285,7 +285,7 @@
  "question": "What shot do you practice that never comes up?",
  "open": {
   "full": true,
-  "cy": 1240,
+  "cy": 1320,
   "size": 100
  },
  "hl": [
@@ -356,7 +356,7 @@
  "ig_caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice that never comes up?",
  "cover": {
   "at": "l0+0.5",
-  "text": "ONE SHOT. / A WHOLE YEAR."
+  "text": "ONE SHOT. / A WHOLE YEAR.", "y": 1230
  },
  "notes": "Batch 4 T4, live table only. The practice shot (left rail) and the final (right rail) are exact mirrors (mirror.mjs); his miss leaves the final layout."
 }
