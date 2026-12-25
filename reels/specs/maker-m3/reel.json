@@ -216,5 +216,10 @@
    "hud": false,
    "game": "end"
   }
- ]
+ ],
+ "cover": {
+  "at": "l9+0.4",
+  "text": "Same aim / three spins",
+  "y": 1150
+ }
 }

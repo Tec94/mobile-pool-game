@@ -57,7 +57,7 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), ta
     """dur: s. T: [(s out, s take), ...], straight between keys; a second entry of the same s out is a jump cut. cam: [(s out, x, y, zoom), ...] in take px, eased, or
     {'ball', 'z', 'box': (x0, y0, x1, y1) of the middle}: follow a ball. trails: (ball, colour). ghosts: (take base, ball, colour, n-th rail or 0).
     twin: (take base, ball): the same stroke's other ball, see-through, at the same moment. rot: the table lies on its left side (its right cushion on top; -1: on its right side; 2: upside down).
-    tail: s a trail stays (0: all). marks: (point, colour, from s): a ghost ball. taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 1 after the size; a 2 there draws a comment's bubble, its left middle at that px. tag: a small chip in the top left corner. after(PIL image, s): last touches."""
+    tail: s a trail stays (0: all). marks: (point, colour, from s): a ghost ball. taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 1 after the size; a 2 there draws a comment's bubble, its left middle at that px; a 3 draws the app's spin dial, size its radius, the text's x,y the red dot's place on it (-1 to 1). tag: a small chip in the top left corner. after(PIL image, s): last touches."""
     t = Take(base); rd = Reader(t); tw = Take(twin[0]) if twin else None; k = t.sc; N = round(dur * FPS); fol = None
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     old = [(points(g, b, min(g.rest, nth_rail(g, b, n))), COL[c]) for g, b, c, n in ((Take(p), b, c, n) for p, b, c, n in ghosts)]
@@ -95,6 +95,8 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), ta
             if tag: bubble(d, (64, 316), tag, 40, 'yellow')
             for x, p, c, t0, size, *px in labels:
                 if s >= t0 and px == [2]: bubble(d, p, x, round(size * (1 + 0.15 * max(0, 1 - (s - t0) / 0.12))), c)
+                elif s >= t0 and px == [3]:
+                    u, v = (float(q) for q in x.split(',')); q = lambda X, Y, r: (X - r, Y - r, X + r, Y + r); d.ellipse(q(*p, size + 8), fill=GROUND); d.ellipse(q(*p, size), fill=COL['white']); d.ellipse(q(p[0] + u * size, p[1] + v * size, size * 0.2), fill=COL['red'])
                 elif s >= t0: d.text(tuple(p if px else scr(t.m2w(*p))), x, font=font('display', round(size * (1 + 0.25 * max(0, 1 - (s - t0) / 0.12)))), fill=COL[c], stroke_width=7, stroke_fill=GROUND, anchor='mm')
             if after: after(pi, s)
             img = np.array(pi)

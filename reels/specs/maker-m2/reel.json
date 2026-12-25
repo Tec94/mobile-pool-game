@@ -256,5 +256,16 @@
    "game": "ask"
   }
  ],
- "question": "Which shot should I try next?"
+ "question": "Which shot should I try next?",
+ "open": {
+  "full": true,
+  "cy": 420,
+  "maxw": 820,
+  "hold": 0.05
+ },
+ "cover": {
+  "at": 1.2,
+  "text": "Most pool games / are flat",
+  "y": 420
+ }
 }
