@@ -5,7 +5,7 @@ import { CUE, P, step } from '../physics/engine.ts';
 import { forAll } from '../forall.mjs';
 import { GRID, legalSpot, maySit, newRec, nearSpot, record } from '../rules/rules.ts';
 import { codeOf, readCode, roundShot } from './format.ts';
-import { breaking, forward, jump, leaveWatch, move, newReplay, note, open, pickAt, pickBall, place, play, remove, rolls, saved, setUp, shotAtRest, STARTER, startPlay, startWatch, takeShot, struck, takeBack, tapCard } from './sandbox.ts';
+import { breaking, forward, jump, leaveWatch, move, newReplay, note, open, pickAt, pickBall, place, play, remove, rested, rolls, saved, setUp, shotAtRest, STARTER, startPlay, startWatch, takeShot, struck, takeBack, tapCard } from './sandbox.ts';
 
 const eq = assert.deepStrictEqual, ids = s => s.T.map(b => b[0]);
 const layout = (...b) => [[0, 5588, 5588], ...b];
@@ -169,6 +169,14 @@ test('watched at any speed, with a pause and the bar pulled both ways, it still 
   }
   eq([bits(r.B), r.ms, r.look.fx], [bits(live.end), p.ms, []]); eq(JSON.stringify(s), was, 'the leave and the shot are as they were');
 }));
+
+test('a replay that has run to its end shows the leave, with the cue ball back after a scratch; a jump back shows the shot again', () => {
+  const s = shoot(open([[0, 3000, 3000], [1, 15000, 8000]]), { ang: Math.atan2(-1, -1), speed: 1.5, a: 0, b: 0 }), p = s.shots[0], r = newReplay(p, CUE), at = B => B.map(b => [b.x, b.y, b.on]);
+  play(r, 100); const mid = bits(r.B); rested(r, s); eq(bits(r.B), mid, 'not before the end');
+  while (r.run) play(r, 16); assert(r.look.fx.length); rested(r, s); assert(!r.B[0].on, 'not while the ball still drops');
+  while (rolls(r)) play(r, 16); assert(!r.B[0].on); rested(r, s); eq([at(r.B), [...r.look.last]], [at(s.B), s.B.flatMap(b => [b.x, b.y])]);
+  jump(r, 100); eq(bits(r.B), mid); jump(r, p.ms); rested(r, s); eq(at(r.B), at(s.B), 'the bar at its end too'); assert(s.B.every((b, i) => b !== r.B[i]), 'copies');
+});
 
 test('a quarter speed keeps the parts of a step: 16 frames of 1 ms are 4 steps, with all their events', () => {
   const r = newReplay(shoot(open(STARTER), { ang: 1, speed: 1, a: 0, b: 0 }).shots[0], CUE); r.speed = 0.25; let seen = 0;

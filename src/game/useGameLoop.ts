@@ -47,7 +47,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
 // The free table (useSandbox.ts) has the same seam, with no marks but a ring round the ball picked in set up (zone);
-// while it is watched, replay = the shot that is played again, whose balls and look are the table's (no record, so nothing follows its end), and ran = a frame of it was made; the record also counts the engine steps the shot ran (ms), for its replay.
+// while it is watched, replay = the shot that is played again, whose balls and look are the table's (no record, so nothing follows its end), and ran = a step of it was made, and its picture is next; the record also counts the engine steps the shot ran (ms), for its replay.
 // S = the player's own cue with its tricks off and no opponent (a scenario, the free table): its stats, its stick, and the guide can be off.
 // Every shot's record gains stop when its first hit was straight on the cloth (boss.ts deadStop): Dez's token reads it.
 export interface LoopCtx {
@@ -188,8 +188,8 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
-          scheduleOnUI(push, draw.current(), busy() ? p.frame : STILL, first && !n, first && !n ? mark.current() : null);
           if (rp) run!.current.ran!();
+          scheduleOnUI(push, draw.current(), busy() ? p.frame : STILL, first && !n, first && !n ? mark.current() : null);
           const cost = performance.now() - t0; spent(p, cost); made.current[0]++; made.current[1] += cost;
         }
         if (!busy()) pace.current = null; // the last frame stays on screen: a shot struck before the next turn starts its frames again

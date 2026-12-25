@@ -6,7 +6,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { type Cue, P, type Shot } from '../physics/engine';
 import { newLook } from '../render/balls';
 import { newGame, type Rec, type State } from '../rules/rules';
-import { breaking, type Card, jump, leaveWatch, move, newReplay, open, pickBall, place, remove, type Replay, rolls, type Sandbox, saved, setUp, shotAtRest, startPlay, startWatch, struck, takeBack, takeShot, tapCard } from '../workshop/sandbox';
+import { breaking, type Card, jump, leaveWatch, move, newReplay, open, pickBall, place, remove, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, startPlay, startWatch, struck, takeBack, takeShot, tapCard } from '../workshop/sandbox';
 import { loadLayout, saveLayout } from '../workshop/save';
 import type { Table } from './GameScreen';
 
@@ -27,7 +27,7 @@ export function useSandbox(on?: boolean) {
   // A set-up action: the layout is saved when it changed, or when the last save failed.
   const put = (s: Sandbox) => show(s.T !== cur.current.T || s.failed ? saved(s, saveLayout(s.T)) : s);
   // The replay on the table: its own balls and look, which the frame loop runs on.
-  const last = () => cur.current.shots[cur.current.shots.length - 1], mark = (r: Replay) => { at.value = r.ms / last().ms; };
+  const last = () => cur.current.shots[cur.current.shots.length - 1], mark = (r: Replay) => { at.value = r.ms / last().ms; rested(r, cur.current); };
   const film = (): Table => { const r = loop.current.replay!; mark(r); return { ...table(), B: r.B, look: r.look }; };
   loop.current.ran = () => { const r = loop.current.replay!; mark(r); if (!rolls(r)) redraw(); }; // no React render while it runs
   return {

@@ -110,6 +110,11 @@ export function jump(r: Replay, ms: number) {
   forward(r, ms - r.ms);
   r.look.fx = []; r.look.last.set(r.B.flatMap(b => [b.x, b.y]));
 }
+// At its end the replay shows the leave: after a scratch the cue ball is back. A jump starts from a copy, so it shows the shot again.
+export function rested(r: Replay, s: Sandbox) {
+  if (r.run || r.look.fx.length) return;
+  r.B.forEach((b, i) => Object.assign(b, s.B[i])); r.look.last.set(r.B.flatMap(b => [b.x, b.y]));
+}
 
 // --- The note's line in each state ('' = nothing to say yet)
 export function note(s: Sandbox): string {
