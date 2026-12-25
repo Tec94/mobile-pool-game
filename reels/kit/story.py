@@ -203,7 +203,7 @@ class Story:
         if self.open: self.open['exit'] = round((voiced_end(self, *self.words[0][-1][1:]) + self.open['hold']) * FPS)
         if self.open: self.caps = [c for c in self.caps if c[0] >= self.words[0][-1][2] - 1e-6]     # line 0 is the hook card: its captions never flash after the card leaves
         self.hl = {norm(w) for w in spec.get('hl', [])}
-        self.brand = [(self.t(a), self.t(b)) for a, b in spec.get('brand', [])]
+        self.brand = [(self.t(a), self.t(b), *(y or [BRAND['y']])) for a, b, *y in spec.get('brand', [])]
         sc = [{**d, 't0': self.t(d['at'])} for d in spec['scenes']]
         if self.stop:
             T, g = self.stop
@@ -314,9 +314,8 @@ class Story:
 
     # ------------------------------------------------------------ overlay
     def caption_at(self, f):
-        t = f / FPS
-        for t0, t1, ws in self.caps:
-            if t0 <= t < t1: return t0, ws
+        for t0, t1, ws in self.caps:                                           # whole frames, as the scenes are: a caption never outlives its cut
+            if round(t0 * FPS) <= f < round(t1 * FPS): return t0, ws
         return None
 
     def overlay(self, f):
@@ -355,8 +354,8 @@ class Story:
         hk = self.open and hook_alpha(f, self.open['exit'])
         if hk and hk[0] > 0.004:
             o = self.open; self.card(dr, o['text'], 1.0 if o['full'] else spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1], cx=o['cx'])   # full: at rest from frame 0
-        for a, b in self.brand:
-            if a <= t < b: self.slab(im, spring(t - a, *S_POP) * clamp01((b - t) / 0.15), boxes)
+        for a, b, y in self.brand:
+            if a <= t < b: self.slab(im, spring(t - a, *S_POP) * clamp01((b - t) / 0.15), boxes, y)
         c = None if qd or (hk and hk[0] > 0) else self.caption_at(f)
         if c:
             t0, ws = c; dt = t - t0; sc = 0.9 + 0.1 * spring(dt, *S_POP); al = clamp01((f - round(t0 * FPS) + 1) / CAP_IN)
@@ -371,15 +370,15 @@ class Story:
         elif qd: self.card(dr, self.S['question'], spring(t - self.q_t, *S_POP), boxes, 'question')
         return np.asarray(im, np.float32), boxes
 
-    def slab(self, im, k, boxes):
+    def slab(self, im, k, boxes, y):
         """the brand slab at scale k (0 to 1 and the pop's overshoot), grown from its left edge"""
         B = BRAND; fn = font('display', B['size']); w = B['pad'] * 3 + B['icon'] + round(fn.getlength('RUNOUT')); h = B['pad'] * 2 + B['icon']
         if k < 0.05: return
         lay = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.rounded_rectangle((0, 0, w - 1, h - 1), 26, fill=CHALK + (255,))
         ic = Image.open(os.path.join(ASSETS, 'icon-8.png')).convert('RGBA').resize((B['icon'],) * 2, Image.LANCZOS); lay.alpha_composite(ic, (B['pad'], B['pad']))
         d.text((B['pad'] * 2 + B['icon'], h / 2), 'RUNOUT', font=fn, fill=GROUND + (255,), anchor='lm')
-        lay = lay.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS); im.alpha_composite(lay, (B['x'], round(B['y'] + h * (1 - k) / 2)))
-        boxes.append(('brand', B['x'], B['y'], B['x'] + w, B['y'] + h))
+        lay = lay.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS); im.alpha_composite(lay, (B['x'], round(y + h * (1 - k) / 2)))
+        boxes.append(('brand', B['x'], y, B['x'] + w, y + h))
 
     def closing(self, f):
         """the close card over the held last frame: the earlier text fades out as the frame dims to the question card's

@@ -36,6 +36,7 @@ def burn(base, out, balls, extra=()):
         im = cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
         for p, c in old: im = draw(im, p, c, k)
         for b, c in balls: im = draw(im, points(t, b, f), COL[c], k)
+        for x, a, c in labels: im = label(im, x, t.m2w(*a), COL[c], k)
         enc.stdin.write(im.tobytes()); f += 1
     enc.stdin.close(); assert enc.wait() == 0; return f
 

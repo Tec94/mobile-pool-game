@@ -65,7 +65,7 @@
   "first_comment": "Which pocket did you call: A, B or C?"
  },
  "story-one-shot-year": {
-  "slot": "2027-01-20T01:00:00Z",
+  "slot": null,
   "caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice that never comes up?",
   "first_comment": "What shot do you practice that never comes up?"
  },
@@ -82,6 +82,11 @@
  "quiz-eleven-back": {
   "slot": "2027-01-19T01:00:00Z",
   "caption": "One of these is a foul. Which pocket would you call?\nNo side spin. Soft to medium. How would you play it?\nLook at what the white hits first.\n#pool #billiards #8ball #poolquiz #poolleague",
+  "first_comment": "Which pocket did you call: A, B or C?"
+ },
+ "quiz-looks-easy": {
+  "slot": "2027-01-20T01:00:00Z",
+  "caption": "Looks easy. Which pocket would you call? A, B or C?\nNo side spin. Soft to medium. How would you play it?\nWatch where the white goes.\n#pool #billiards #8ball #poolquiz #poolleague",
   "first_comment": "Which pocket did you call: A, B or C?"
  }
 }
