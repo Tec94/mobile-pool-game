@@ -1,7 +1,7 @@
 # Runout table and replay format, version 1 (draft, 2026-12-25)
 
 Status: version 1. The free table (`src/workshop/`) saves its layout as this text code; the rest (pieces, goals, sharing) is not in the app yet.
-Working code: `spike/level.mjs` (lay, stepX, encode, decode, hash) and `spike/patch.mjs` (the engine change). Demo: `proto/`.
+Working code of the draft is not in the tree: see `prototypes/workshop/` at commit 756a14d (`spike/level.mjs`: lay, stepX, encode, decode, hash; `spike/patch.mjs`: the engine change; `proto/`: the demo).
 
 ## The one rule
 

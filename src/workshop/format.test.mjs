@@ -7,7 +7,7 @@ import { forAll } from '../forall.mjs';
 import { nearSpot } from '../rules/rules.ts';
 import { codeOf, readCode, roundShot } from './format.ts';
 
-// Made with the writer of the format's prototype (prototypes/workshop/spike/level.mjs encode): the app and the prototype share one format.
+// Made with the writer of the format's prototype (prototypes/workshop/spike/level.mjs encode, at commit 756a14d): the app and the prototype share one format.
 const MADE = [
   ['AQgCANQV1BUBK0zxJwD_AP8BAAAAAAAAAA', [[0, 5588, 5588], [1, 19499, 10225]]],
   ['AQgEABMBlSoPPVYTAQioK9QVA6grEBgA_wD_AQAAAAAAAAA', [[0, 275, 10901], [15, 22077, 275], [8, 11176, 5588], [3, 11176, 6160]]],
