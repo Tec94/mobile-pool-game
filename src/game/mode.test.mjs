@@ -1,5 +1,6 @@
 // Run: npm test. The kinds of play (mode.ts): the kind each set of props is, and the rules, names and exits of each.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { stage } from '../career/stages.ts';
 import { LESSONS } from '../learn/lessons.ts';
@@ -67,4 +68,26 @@ test('a match restarted from its score breaks by its frames, unless its sheet sa
   const at = (a, b) => ({ live: { score: [a, b], table: null } });
   assert.deepEqual([breaker(at(0, 0)), breaker(at(1, 0)), breaker(at(1, 1)), breaker({ breaker: 0, ...at(0, 1) })], [1, 0, 1, 1]);
   assert.deepEqual([breaker({ ...at(1, 0), sheet: sheet(1) }), breaker({ ...at(1, 1), sheet: sheet(0) }), breaker({ ...at(1, 0), sheet: sheet('alternate') })], [1, 0, 0]);
+});
+
+// GameScreen.tsx and useGameLoop.ts are React Native, so their wiring is read, not run: a rule guards a fix only where the screen calls it with the right values.
+test('the table screen calls these rules where the fixes were made', () => {
+  const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), screen = read('./GameScreen.tsx'), loop = read('./useGameLoop.ts');
+  const once = (src, line, why) => assert.equal(src.split(line).length - 1, 1, why);
+  once(screen, 'const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk });', 'every prop that makes a kind reaches modeOf');
+  once(screen, 'const { game, race, callAll, bank: bankRule, names, me, vs, breaker: fresh0, exit, leave, lose } = setupOf(mode, { set, live: net?.now(), tour, rating: level.current });', "the hook's match (a Career match has one, no cup) and the frozen rating reach setupOf");
+  once(screen, 'const level = useRef(tour ? tour.level : rival ? profile().rival[set.aiGame].rating : ai + 1)', "the Rival's rating is the one of the game played against the AI");
+  once(screen, 'newTable({ ...newGame(game, fresh0, callAll, bankRule,', 'a match restarted from its score breaks as setupOf says (c0c214a)');
+  once(screen, 'safe.current = { row: 0, rack: 0 }; newRack(won.current);', 'a run of pots ends with its rack (f03d971)');
+  once(screen, 'closed.current = !isOn(wk.week, Date.now());', 'a visit after its week is not sent (4f527de)');
+  once(screen, 'won: m.won, early: m.early,', 'only an early 8 is an early loss (eea7af3)');
+  once(loop, 'noteShot(won.current, p, fouled(next),', 'the foul is the one of the ruling, read by fouled (bb38346)');
+  // The pause card: each key says its own words, and asks again in the words of the same key.
+  for (const [line, why] of [
+    ['<Act label={leave.label} onPress={onQuit} />', 'a cup or Career match is left with no second tap: it is saved'],
+    ['label={sure ? lose!.sure! : lose!.label} onPress={() => { if (!sure) return setSure(true);', 'Forfeit asks in its own words'],
+    ["label={sure === 'leave' ? leave.sure! : leave.label} onPress={() => { if (sure !== 'leave') return setSure('leave'); onQuit(); }}", 'a live Leave asks in its own words'],
+    ['label={sure === true ? lose!.sure! : lose!.label} disabled={!net.net.up}', 'Concede asks in its own words'],
+    ['label={done || sr?.over || (wk && visited(rules)) ? exit : sure && leave.sure || leave.label}', 'a finished table says where the key goes'],
+  ]) once(screen, line, why);
 });
