@@ -181,12 +181,12 @@ export const tabsH = (packs: number, perRow: number) => 48 * Math.ceil(packs / p
 export const overflows = (rows: number, th: number, gap: number, room: number, slack: number) => rows * (th + gap) - gap > room + slack;
 
 // Learn's two rows of cols tiles w wide (screens/Learn.tsx): x = the offset they open at, the next lesson in the second column in view, at the end at most
-// (beside them stands the 26 pt strip of Scroll's own key); starts = Scroll's, undefined where they fit the width.
+// (beside them stands the 26 pt strip of Scroll's own key); starts = Scroll's, which says more over 6 pt from the end, undefined where they fit the width.
 export function learnRow(cols: number, w: number, side: number, width: number, next: number) {
   const long = cols * (w + 8) - 8 + 2 * side, end = long - (width - 26);
   if (long <= width + 1) return { x: 0, starts: undefined };
   const x = Math.max(0, Math.min(end, (Math.floor(Math.max(0, next) / 2) - 1) * (w + 8)));
-  return { x, starts: x < end ? 'more' as const : 'end' as const };
+  return { x, starts: end - x > 6 ? 'more' as const : 'end' as const };
 }
 
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.

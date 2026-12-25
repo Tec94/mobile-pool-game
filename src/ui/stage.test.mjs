@@ -75,6 +75,7 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   const row = (width, next) => learnRow(7, 150, 16, width, next); // 13 lessons, 1130 pt with the sides
   eq([row(852, 0), row(852, 5), row(852, 12), row(852, -1)], [{ x: 0, starts: 'more' }, { x: 158, starts: 'more' }, { x: 304, starts: 'end' }, { x: 0, starts: 'more' }], 'the next lesson in view, the end at most, all passed at the start');
   eq([row(1128, 12), row(1129, 12), row(1140, 12)], [{ x: 28, starts: 'end' }, { x: 0, starts: undefined }, { x: 0, starts: undefined }], 'rows that fit: no strip, no scroll');
+  eq(row(360, 12), { x: 790, starts: 'end' }, '6 pt from the end counts as the end, as in Scroll');
   eq([overflows(5, 100, 13, 532, 20), overflows(5, 100, 13, 531, 20), overflows(5, 100, 13, 552, 0), overflows(5, 100, 13, 551, 0)], [false, true, false, true], 'five rows and four gaps, 552 pt');
   ok('Learn with no grid that fits');
 }
