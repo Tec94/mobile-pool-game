@@ -6,6 +6,7 @@ import { modeOf, setupOf } from './mode.ts';
 
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 const once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
+const WATCHED = /progress|daily|online|career|learn|scenarios|tournament|account|useShelf/;
 
 test('a Workshop table is no match: nobody to beat, no seat that pays', () => {
   const x = setupOf(modeOf({ sandbox: 0, ai: -1, lesson: -1, back: 'Learn' }), { set: { game: 8, race: 1 } });
@@ -14,8 +15,12 @@ test('a Workshop table is no match: nobody to beat, no seat that pays', () => {
 
 test('no file of the Workshop can reach a pay, a count or the server: from progress it takes the save of a file, and the House Cue its numbers; from online the check that a cue can play a stroke, and the words and the tabs of the Shelf, whose calls are all in useShelf.ts', () => {
   const files = ['./useSandbox.ts', '../ui/SandboxHud.tsx', '../ui/BuilderHud.tsx', '../ui/BenchCards.tsx', '../ui/screens/Workshop.tsx', ...readdirSync(new URL('../workshop/', import.meta.url)).filter(f => /\.tsx?$/.test(f) && !f.includes('.test.')).map(f => `../workshop/${f}`)];
-  const from = files.flatMap(f => [...read(f).matchAll(/from '([^']+)'/g)].map(m => m[1])).filter(m => /progress|daily|online|career|learn|scenarios|tournament|account/.test(m));
-  assert.deepStrictEqual([...new Set(from)].sort(), ['../../online/shelf', '../online/replay.ts', '../progress/cues.ts', '../progress/save.ts']);
+  const from = files.flatMap(f => [...read(f).matchAll(/from '([^']+)'/g)].map(m => m[1])).filter(m => WATCHED.test(m));
+  assert.deepStrictEqual([...new Set(from)].sort(), ['../../online/shelf', '../online/replay.ts', '../progress/cues.ts', '../progress/save.ts', '../useShelf']);
+  // The Shelf's own files: only useShelf.ts holds the calls, and none can reach a pay or a count.
+  const SHELF = { '../ui/useShelf.ts': ['../account/device', '../online/device', '../online/shelf'], '../ui/ShelfPost.tsx': ['../online/protocol', '../online/shelf', './useShelf'], '../ui/TableMenu.tsx': ['../online/shelf', './useShelf'],
+    '../ui/screens/Shelf.tsx': ['../../online/shelf', '../useShelf'], '../ui/screens/Linked.tsx': ['../../online/shelf', '../useShelf'], '../ui/CardGrid.tsx': ['../online/shelf'] };
+  for (const [f, may] of Object.entries(SHELF)) assert.deepStrictEqual([...read(f).matchAll(/(?:from|import|require\() ?'([^']+)'/g)].map(m => m[1]).filter(m => WATCHED.test(m)).sort(), may, f);
 });
 
 test('a shot at rest goes to the Workshop table, and never to the rules, the ledger or the pay; the app gives its screen nothing that pays', () => {
