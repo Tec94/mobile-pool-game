@@ -147,7 +147,8 @@ function Bracket({ run, go, abandon, playTour, again }: Props & TourProps & { ru
   // leaves, measured): a slot grows from 28 pt to 34 (portrait: 46), then the card takes up to 40 pt (portrait), then the spare spreads
   // over, between and under the matches (../stage spread).
   const blocks = run.opts.size / 2, hi = 2 * (land ? ROW : 46) + GAP, room = land ? height - pad.top - 54 - Math.max(pad.bottom, 16) : total;
-  const more = !land && next >= 0 && total ? Math.max(0, Math.min(40, total - 24 - blocks * hi - (blocks - 1) * 6)) : 0, box = useBox(h => setTotal(Math.floor(h + 0.01) + more)); // 0.01: a scaled box reads a hair under its whole points
+  const more = !land && next >= 0 && total ? Math.max(0, Math.min(40, total - 24 - blocks * hi - (blocks - 1) * 6)) : 0, box = useBox(h => { const now = Math.floor(h + 0.01) + more; setTotal(t => (Math.abs(now - t) > 1 ? now : t)); }); // 0.01: a scaled box reads a hair under its whole points
+  // The card must grow by more pt and by nothing else that hangs on more (a line of text that wraps), or total never settles; under 2 pt is a phone's pixel rounding.
   const fit = room ? spread(room - more - 24, blocks, 2 * 28 + GAP, 6, hi) : { th: 2 * ROW + GAP, gap: 8 }, row = (fit.th - GAP) / 2;
   const areaW = land ? width - 2 * side - panelW - 16 : width - 2 * side;
   const slot = (m: number, s: number, i: number) => {
@@ -232,7 +233,7 @@ function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next:
   const [a, b] = sides(run, next), foe = run.field[a!].human ? b! : a!, e = run.field[peek >= 0 ? peek : foe];
   // a scouted player: still in the cup, or out of it
   const tag = peek === foe || peek < 0 ? 'Next opponent' : run.res.some((r, m) => r && sides(run, m).some((i, s) => i === peek && r.w !== s)) ? 'Knocked out' : 'Still in';
-  const ball = land ? 64 : 60 + 0.3 * more, told = tellRoom({ land, height, top: pad.top, bottom: pad.bottom, fs, w: (land ? panelW : width - 2 * side) - 38 - ball });
+  const textW = (land ? panelW : width - 2 * side) - 38 - (land ? 64 : 72), told = tellRoom({ land, height, top: pad.top, bottom: pad.bottom, fs, w: textW }); // as beside the largest ball: how the text wraps must not hang on more
   const sc = run.live?.score, gap = 12 + more / 4; // a match left part way: its frames so far, yours first; the space between the card's parts
   return (
     <Slab paint={DARK} style={land && styles.shrink} face={[styles.card, { gap }, land && styles.shrink]}>{/* a short column squeezes the Gaps, not Play off the foot */}
@@ -243,8 +244,8 @@ function Card({ run, next, peek, more, abandon, play, again }: { run: Run; next:
       </View>
       <Gap gap={gap} />
       <View style={[styles.row, { gap: 14, paddingVertical: land ? 0 : 6 + more / 4 }]} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${tag}: ${e.name}${e.style ? `, ${NICK[e.style]}: ${TELL[e.style]}` : ''}, rating ${e.rating.toFixed(1)}, race to ${raceOf(run.opts.best)}`}>
-        <BallArt n={7} size={ball} label={e.name[0]} />
-        <View style={{ flex: 1, gap: 3 }}>
+        <BallArt n={7} size={land ? 64 : 60 + 0.3 * more} label={e.name[0]} />
+        <View style={{ flex: 1, maxWidth: textW, gap: 3 }}>
           <Txt style={[styles.head, tag !== 'Next opponent' && { color: C.gold, opacity: 1 }]}>{tag}</Txt>
           <View style={styles.row}><Txt numberOfLines={1} style={styles.foe}>{e.name}</Txt>{e.style && <Glyph id={e.style} size={20} color={C.chalk} />}</View>
           <Txt style={styles.nick}>{e.style ? NICK[e.style] : 'All-rounder'}</Txt>
