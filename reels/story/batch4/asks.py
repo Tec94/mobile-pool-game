@@ -101,7 +101,7 @@ def rule_scratch_on_8():
             {'at': 'W.pocket:8+9f', 'in': 'flip', 'face': {'kind': 'answer', 'tag': 'WORLD RULES', 'h': 'Now he wins.', 'badge': '8'}},
             {'at': 'b29', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'YOUR BAR', 'h': 'Which do you play?', 'badge': '?'}}]
     marks = [ring({'pocket': 4}, 'S.pocket:0+3f', 'b11', 'S', 'red', 46), text('GAME OVER', [444, 700], 'b7.5', 'b11', 'S', 100), text('BALL IN HAND', [444, 840], 'b8', 'b11', 'S', 92), ring({'pocket': 4}, 'R.pocket:0+3f', 'b16', 'R', 'red', 60), text('GAME OVER', [584, 760], 'b14.8', 'b16', 'R', 76),
-             text('You lose?', [444, 1130], 'b32', 'b36', 'Q', 92), text('Ball in hand?', [444, 1235], 'b34.9', 'b36', 'Q', 92)]
+             text('You lose?', [444, 720], 'b32', 'b36', 'Q', 92), text('Ball in hand?', [444, 825], 'b34.9', 'b36', 'Q', 92)]
     return base('rule-scratch-on-8', ['You miss the 8', 'and scratch.', 'Is it over?'], [444, 430], 'b6', 'b11', shots, slab, marks, count([444, 1080], 8.4, 9.2, 10),
                 vo(('f0', 'You miss the 8. And the white goes in. Is it over?', 6), ('b11+4f', 'In a lot of bar leagues, yes. You lose.'), ('b16+4f', "World rules? The 8's still up. So he gets ball in hand."), ('b29+4f', 'Which does your bar play?')),
                 {'shot': 'S', 'at': 'pocket:0-6f', 'hook': 'Miss the 8\nand scratch?', 'hook_top': 340, 'tag': 'House rules'}, 'One real stroke; the ball in hand shot is a second one from its end (runout.mjs).', 'SW'), takes

@@ -12,7 +12,7 @@ TABLE = [{'pocket': 3}, {'pocket': 1}, {'pocket': 4}, {'pocket': 5}]
 # hook: its lines; hy, ny, cy: the hook, the pocket names and the 3-2-1 (clear felt); pot: s from the strike to the pot; rest: s to rest
 # event, dt: what fails in the trap, and s from the strike to it; end: beats from there to END; whole: the whole table under the slab in the trap
 Q = {
- 'quiz-w-goes-too': dict(cover={'hook': 'Which pocket?', 'hook_top': 340}, hook=['Which pocket?', 'A, B or C'], pot=1.43, rest=6.27, sub='White stays up.', side_x=316, event='pocket:0', dt=0.85, end=7, ask=[500, 690],
+ 'quiz-w-goes-too': dict(cover={'hook': 'Which pocket?', 'hook_top': 340}, hook=['Which pocket?', 'A, B or C'], pot=1.43, rest=6.27, sub='White stays up.', side_x=608, side_y=1325, event='pocket:0', dt=0.85, end=7, ask=[500, 690],
     tease=['Picked B?', 'The 3 goes in…'], trap=['The white drops too.', '500 tries. {n} scratches.', 'Scratch. Ball in hand.'],
     vo3='A! The white stays up.', vo4='Ball in hand.'),
  'quiz-eleven-first': dict(hook=['One is a foul.', 'Which goes?'], hy=600, side_x=612, pot=3.22, rest=3.65, dy=10, sub='Clean. It goes.', event='bb:11', dt=0.16, end=7, whole=True, swap=4,
