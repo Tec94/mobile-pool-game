@@ -119,6 +119,7 @@ export function tourSizes({ land, width, height, side, top, bottom, fs, panelW }
 
 // The room on the opponent's card (screens/Tournament.tsx) for what a style says (../tournament/bracket.ts TELL), in a text w wide: the lines of
 // the longest, kept for every player, so a tap on another one moves nothing. Never more than the card has room for over its keys.
+// shortcut: 256 and 132 are where the web build wraps the longest line, a phone's text may wrap elsewhere: measure on a device when a tap moves the card there
 // shortcut: a text the kept room is too short for still grows the card (text 1.3 on a phone under 380 pt tall or 320 pt wide, or a window of 320 x 480 or 568 x 320), let the card scroll when a player reports it
 export function tellRoom({ land, height, top, bottom, fs, w }: { land: boolean; height: number; top: number; bottom: number; fs: number; w: number }) {
   const card = (bodyH(land, height, top, bottom) - 12) * (land ? 1 : 0.6); // shell.tsx Split

@@ -98,7 +98,8 @@ export function Shop({ go, stowChalk }: Pick<Props, 'go'> & { stowChalk: () => v
         <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} accessibilityRole="header" style={styles.title}>{name}</Txt>
         <View style={styles.tag}><Txt style={styles.tagText}>{`${rows.drops} drops`}</Txt></View>
       </View>
-      {/* the alert lies over the picture's foot, so the keys stay where they are under a finger */}
+      {/* the alert lies over the picture's foot, so the keys stay where they are under a finger
+          shortcut: at 320 x 568 and 568 x 320 there is no picture and it covers the case's name, give it a place of its own if a phone that small matters */}
       <Fit over={failed && <Txt accessibilityRole="alert" style={styles.fail}>Not saved, so nothing changed.</Txt>}>{(w, h) => <CaseArt id={k.id} size={art(Math.min(w * 0.8, h / ART, 220))} />}</Fit>
       <View style={{ gap: 4 }}>
         <View style={styles.oddsRow}>
