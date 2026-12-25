@@ -4,10 +4,10 @@ import test from 'node:test';
 import { CUE, P, step } from '../physics/engine.ts';
 import { forAll } from '../forall.mjs';
 import { GRID, legalSpot, maySit, newRec, nearSpot, record } from '../rules/rules.ts';
-import { codeOf, readCode, roundShot } from './format.ts';
+import { codeOf, freeTable, readCode, roundShot } from './format.ts';
 import { breaking, forward, jump, leaveWatch, move, newReplay, note, open, pickAt, pickBall, place, play, remove, rested, rolls, saved, setUp, shotAtRest, STARTER, startPlay, startWatch, takeShot, struck, takeBack, tapCard } from './sandbox.ts';
 
-const eq = assert.deepStrictEqual, ids = s => s.T.map(b => b[0]);
+const eq = assert.deepStrictEqual, ids = s => s.T.map(b => b[0]), again = T => readCode(codeOf(freeTable(T))).balls; // saved and read back
 const layout = (...b) => [[0, 5588, 5588], ...b];
 const set = (...b) => setUp(open(layout(...b)));
 // The shot as the table screen plays it: the engine steps a working copy, the rules' record notes it, and the copy comes back.
@@ -22,7 +22,7 @@ const tables = d => { const T = []; for (let n = d.int(2, 9); n--;) T.push([T.le
 
 test('it opens in play, and the starter shot is a straight pot', () => {
   const s = open(STARTER), [, one] = s.B, c = s.B[0];
-  eq([s.state, s.failed, ids(s), note(s)], ['play', false, [0, 1], '']); eq(readCode(codeOf(STARTER)), STARTER);
+  eq([s.state, s.failed, ids(s), note(s)], ['play', false, [0, 1], '']); eq(again(STARTER), STARTER);
   for (const speed of [1.2, 3, 4.4]) for (const off of [-0.005, 0, 0.005]) eq(note(shoot(s, { ang: Math.atan2(one.y - c.y, one.x - c.x) + off, speed, a: 0, b: 0 })), 'Shot 1: potted 1', `${speed} m/s, ${off} rad off`);
 });
 
@@ -84,8 +84,8 @@ test('a rack or Clear asks twice before it replaces balls placed by hand', () =>
 
 test('break speed: before the first shot at a rack, wherever the cue ball is', () => {
   for (const c of ['8', '9']) {
-    const s = tapCard(tapCard(set(), 'clear'), c); eq(readCode(codeOf(s.T)), s.T, 'a rack is legal and reads back');
-    assert(breaking(startPlay(s)) && breaking(open(readCode(codeOf(s.T)))), 'and after the app is opened again');
+    const s = tapCard(tapCard(set(), 'clear'), c); eq(again(s.T), s.T, 'a rack is legal and reads back');
+    assert(breaking(startPlay(s)) && breaking(open(again(s.T))), 'and after the app is opened again');
     const p = startPlay(move(s, 0, 0.3, 0.3)); assert(p.T[0][1] === 3000 && breaking(p), 'the cue ball moved');
     const q = shoot(p, { ang: 0, speed: 3, a: 0, b: 0 }); assert(!breaking(q) && breaking(takeBack(q)) && breaking(startPlay(q)), 'not on the second shot; again once it is taken back');
     assert(!breaking(startPlay(move(s, 1, 0.3, 0.8))), 'a ball of the rack moved');

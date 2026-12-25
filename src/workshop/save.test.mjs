@@ -2,8 +2,8 @@
 import assert from 'node:assert';
 import { disk, trouble } from '../phone.mjs';
 const { forAll } = await import('../forall.mjs'), { loadLayout, saveLayout } = await import('./save.ts');
-const { open, place, saved, setUp, STARTER } = await import('./sandbox.ts'), { codeOf } = await import('./format.ts'), { onStale } = await import('../progress/save.ts');
-const eq = assert.deepStrictEqual;
+const { open, place, saved, setUp, STARTER } = await import('./sandbox.ts'), { codeOf: text, freeTable } = await import('./format.ts'), { onStale } = await import('../progress/save.ts');
+const eq = assert.deepStrictEqual, codeOf = T => text(freeTable(T));
 
 eq(loadLayout(), STARTER, 'no file: the starter layout');
 const T = [[0, 3000, 4000], [7, 12000, 2000]]; let stale = 0; onStale(() => stale++);
