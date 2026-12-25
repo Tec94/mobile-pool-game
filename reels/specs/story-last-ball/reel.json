@@ -134,7 +134,7 @@
    "id": "s06",
    "at": "l6",
    "src": "takes/k1.mp4",
-   "in": 10.017,
+   "in": 10.2,
    "zoom": 1,
    "focus": [
     0,
@@ -143,7 +143,8 @@
    "move": "still",
    "hud": false,
    "game": "You only touch it.",
-   "clean": true
+   "clean": true,
+   "rate": 2.4
   },
   {
    "id": "b05",
@@ -163,7 +164,7 @@
    "id": "s07",
    "at": "l7.w6",
    "src": "takes/k2.mp4",
-   "in": 1.417,
+   "in": 1.6,
    "zoom": 1.25,
    "focus": [
     0.4,
@@ -172,13 +173,14 @@
    "move": "still",
    "hud": false,
    "game": "He only touches it.",
-   "clean": true
+   "clean": true,
+   "rate": 2.8
   },
   {
    "id": "s07b",
    "at": "l7.w9",
    "src": "takes/k3.mp4",
-   "in": 1.417,
+   "in": 1.6,
    "zoom": 1,
    "focus": [
     0,
@@ -187,7 +189,8 @@
    "move": "still",
    "hud": false,
    "game": "So does the next one.",
-   "clean": true
+   "clean": true,
+   "rate": 1.8
   },
   {
    "id": "b06",
@@ -339,32 +342,32 @@
  "tail": 1.6,
  "sfx": [
   [
-   19.45,
+   19.111,
    "cue-1",
    -9
   ],
   [
-   20.016,
+   19.347,
    "clack-2",
    -10
   ],
   [
-   22.35,
+   21.995,
    "cue-1",
    -9
   ],
   [
-   22.516,
+   22.055,
    "clack-3",
    -10
   ],
   [
-   23.45,
+   23.148,
    "cue-1",
    -9
   ],
   [
-   24.416,
+   23.685,
    "clack-3",
    -10
   ],
