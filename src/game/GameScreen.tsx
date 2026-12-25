@@ -557,7 +557,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // clear of it on both sides (so it stays on the table's middle); with no band the tools slot, right of a trick key if the cue has one (the dial gives way).
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;
   // Push out. Portrait: the tools slot, as the row has no width for it (it squeezed the plates as it came and went); with a trick key or the clock there, the HUD row, which keeps its room.
-  const pushKey = rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={'Push\nout'} name={table.current.push ? 'Push out: on' : 'Push out'} on={table.current.push || undefined} tight onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />;
+  const pushKey = rules.push && !rules.choice && !(vs && rules.turn === 1) && !(net && rules.turn !== seat) && <Btn label={'Push\nout'} on={!!table.current.push} toggle tight onPress={() => { if (!table.current.rec) { table.current.push = !table.current.push; redraw(); } }} />;
   const trickKey = maxxed || seer || hind || air, pushAt = !view.land && !trickKey && !(clockKey && !lay.note);
   const keyed = !view.land && !lay.note && tool && clockKey && trickKey, dial = keyed ? { ...lay.dial, left: lay.dial.left + CLOCK_W, width: lay.dial.width - CLOCK_W } : lay.dial;
   const band = lay.note && ruleSheet?.clock ? { ...lay.note, left: lay.note.left + CLOCK_W, width: lay.note.width - 2 * CLOCK_W } : lay.note;
