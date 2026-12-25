@@ -1,0 +1,640 @@
+{
+ "kit": 1,
+ "stem": "quiz-looks-easy",
+ "template": "quiz",
+ "notes": "Written by reels/story/batch4/quizzes.py. Engine checks: CHECKS.md.",
+ "params": {
+  "series": "call",
+  "tag": "LEAGUE NIGHT",
+  "question": [
+   "Looks easy.",
+   "A, B or C?"
+  ],
+  "countdown": true,
+  "answer_beat": 19,
+  "answer_cut": 24,
+  "tease_at": "b24",
+  "task": "Call it.",
+  "options": [
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -150,
+      -215
+     ]
+    },
+    "t0": "b12.5",
+    "t1": "A.strike+3f"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "t0": "b12.5",
+    "t1": "A.strike+3f"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -235,
+      -60
+     ]
+    },
+    "t0": "b12.5",
+    "t1": "b24"
+   }
+  ],
+  "answer": {
+   "take": "A",
+   "ball": 3,
+   "option": 2,
+   "h": "C. The side.",
+   "sub": "White stays up."
+  },
+  "trap": {
+   "take": "T",
+   "event": "pocket:0",
+   "beat": 28,
+   "option": 0,
+   "h": "The white drops too.",
+   "tease": "Picked A?",
+   "tease_sub": "The 3 goes in…"
+  },
+  "aids": [
+   {
+    "type": "ring",
+    "at": {
+     "ball": 3
+    },
+    "r": 40,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -150,
+      -215
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b7.5",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b7.5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "B",
+    "at": {
+     "pocket": 2,
+     "off": [
+      150,
+      -215
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -235,
+      -60
+     ]
+    },
+    "size": 129,
+    "op": 1.0,
+    "t0": "f0",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -235,
+      -60
+     ]
+    },
+    "size": 129,
+    "op": 0.4,
+    "t0": "b5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "letter",
+    "text": "C",
+    "at": {
+     "pocket": 4,
+     "off": [
+      -235,
+      -60
+     ]
+    },
+    "size": 165,
+    "op": 1.0,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "The 3.",
+    "at": [
+     444,
+     1090
+    ],
+    "size": 84,
+    "t0": "b3.5",
+    "t1": "b5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "A, bottom right",
+    "at": [
+     444,
+     1090
+    ],
+    "size": 84,
+    "t0": "b5",
+    "t1": "b7.5",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "B, bottom left",
+    "at": [
+     444,
+     1090
+    ],
+    "size": 84,
+    "t0": "b7.5",
+    "t1": "b10",
+    "shot": "A"
+   },
+   {
+    "type": "text",
+    "text": "C, the side",
+    "at": [
+     444,
+     1090
+    ],
+    "size": 84,
+    "t0": "b10",
+    "t1": "b12.5",
+    "shot": "A"
+   },
+   {
+    "type": "line",
+    "pts": [
+     {
+      "ball": 3
+     },
+     {
+      "pocket": 0
+     }
+    ],
+    "t0": "b24+3f",
+    "t1": "T.pocket:0",
+    "shot": "T"
+   },
+   {
+    "type": "letter",
+    "text": "A",
+    "at": {
+     "pocket": 0,
+     "off": [
+      -150,
+      -215
+     ]
+    },
+    "t0": "b24+7f",
+    "t1": "b35",
+    "shot": "T"
+   },
+   {
+    "type": "ring",
+    "at": {
+     "pocket": 4
+    },
+    "r": 52,
+    "color": "red",
+    "t0": "T.pocket:0+2f",
+    "t1": "b35",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "How would",
+    "at": [
+     470,
+     1010
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b31.1",
+    "t1": "b35",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "you play",
+    "at": [
+     470,
+     1105
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b31.55",
+    "t1": "b35",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "it?",
+    "at": [
+     470,
+     1200
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b33",
+    "t1": "b35",
+    "shot": "T"
+   }
+  ],
+  "vo": [
+   {
+    "n": 1,
+    "start": "f0",
+    "text": "Looks easy. Which pocket?",
+    "gain_db": 8.0
+   },
+   {
+    "n": 5,
+    "start": "b3.5",
+    "text": "The 3."
+   },
+   {
+    "n": 6,
+    "start": "b5+2f",
+    "text": "A, bottom right."
+   },
+   {
+    "n": 7,
+    "start": "b7.5+2f",
+    "text": "B, bottom left."
+   },
+   {
+    "n": 8,
+    "start": "b10+2f",
+    "text": "C, the side."
+   },
+   {
+    "n": 9,
+    "start": "b12.5+2f",
+    "text": "Lock it in."
+   },
+   {
+    "n": 3,
+    "start": "A.pocket:3+22f",
+    "text": "C! The white stays up."
+   },
+   {
+    "n": 4,
+    "start": "T.pocket:3+21f",
+    "text": "Ball in hand.",
+    "gain_db": 6.0
+   }
+  ],
+  "music": {
+   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+   "bpm": 100.029,
+   "in": 4.804,
+   "beat_locked": true,
+   "duck_db": -34
+  }
+ },
+ "shots": [
+  {
+   "id": "A",
+   "follow": {
+    "at": "strike+3f",
+    "smin": 0.88,
+    "smax": 0.88,
+    "shift": [
+     20,
+     -145
+    ],
+    "pts": [
+     {
+      "pocket": 0
+     },
+     {
+      "pocket": 2
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 5
+     }
+    ]
+   },
+   "trail": {
+    "ball": "0",
+    "from": "bb:0",
+    "to": "rest",
+    "fade": "hold"
+   },
+   "ramp": {
+    "from": "pocket:3+5f",
+    "rate": 2.53
+   }
+  },
+  {
+   "id": "T",
+   "cut": {
+    "type": "end",
+    "at": "b35"
+   },
+   "sync": [
+    "pocket:3",
+    "b31"
+   ],
+   "freeze": [
+    {
+     "at": "ui#1-1f",
+     "frames": 150
+    }
+   ],
+   "frame": {
+    "smin": 0.88,
+    "smax": 0.88,
+    "pts": [
+     {
+      "pocket": 5
+     },
+     {
+      "pocket": 4
+     },
+     {
+      "pocket": 0
+     }
+    ],
+    "shift": [
+     20,
+     -145
+    ]
+   },
+   "trail": {
+    "ball": "0",
+    "from": "strike",
+    "to": "pocket:0",
+    "fade": "hold"
+   }
+  }
+ ],
+ "end": null,
+ "clean": "A.strike+3f",
+ "hook": {
+  "lines": [
+   "Looks easy.",
+   "A, B or C?"
+  ],
+  "at": [
+   444,
+   1090
+  ],
+  "open": "wide",
+  "exit": "b3.25"
+ },
+ "cover": {
+  "at": "b12.8",
+  "badge": "?",
+  "hook": "Looks\neasy.",
+  "hook_top": 1010,
+  "tag": "Your 3. Call it."
+ },
+ "slab": [
+  {
+   "at": "A.pocket:3",
+   "in": "slam",
+   "face": {
+    "kind": "answer",
+    "h": "C. The side.",
+    "sub": "White stays up.",
+    "badge": "C"
+   }
+  },
+  {
+   "at": "b24",
+   "in": "flip",
+   "face": {
+    "kind": "series",
+    "h": "Picked A?",
+    "sub": "The 3 goes in…",
+    "tag": "LEAGUE NIGHT",
+    "badge": "?"
+   }
+  },
+  {
+   "at": "T.pocket:0",
+   "in": "flip",
+   "face": {
+    "kind": "trap",
+    "h": "The white drops too.",
+    "sub": "Scratch. Ball in hand."
+   }
+  },
+  {
+   "at": "b32",
+   "in": "swap",
+   "face": {
+    "kind": "trap",
+    "h": "The white drops too.",
+    "sub": "500 tries. 500 scratches."
+   }
+  }
+ ],
+ "caps": [
+  [
+   "b5",
+   "b12.5",
+   [
+    [
+     "No side spin",
+     "w"
+    ]
+   ],
+   {
+    "at": [
+     330,
+     640
+    ],
+    "size": 50
+   }
+  ],
+  [
+   "b14",
+   "b15",
+   [
+    [
+     "3",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1130
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b15",
+   "b16",
+   [
+    [
+     "2",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1130
+    ],
+    "size": 150
+   }
+  ],
+  [
+   "b16",
+   "b17-6f",
+   [
+    [
+     "1",
+     "w"
+    ]
+   ],
+   {
+    "tick": true,
+    "at": [
+     444,
+     1130
+    ],
+    "size": 150
+   }
+  ]
+ ]
+}

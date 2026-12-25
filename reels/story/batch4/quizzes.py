@@ -1,4 +1,4 @@
-"""Writes the six batch 4 quiz specs (reels/specs/quiz-*/) from shots.json: the quiz-pocket-2 edit, with the aim line swinging
+"""Writes the seven batch 4 quiz specs (reels/specs/quiz-*/) from shots.json: the quiz-pocket-2 edit, with the aim line swinging
 through A, B and C from the first frame. python3 -m reels.story.batch4.quizzes [stem ...]"""
 import json, math, os, sys
 from reels.kit.tokens import HOLES, BALL_RM
@@ -30,6 +30,9 @@ Q = {
  'quiz-eleven-back': dict(low_s=0.88, low_dy=-110, hook=['One is a foul.', 'Which goes?'], hy=1030, ny=1030, cy=1030, side_y=1230, off={'A': [-85, -232], 'C': [102, -222]}, pot=2.81, rest=3.21, sub='Clean. It goes.', event='bb:11', dt=0.12, end=7, whole=True,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', '500 tries. {n} fouls.', 'Foul. Ball in hand.'],
     vo3='B! Bottom right.', vo4="The 11's first. Ball in hand."),
+ 'quiz-looks-easy': dict(cover={'hook': 'Looks\neasy.', 'hook_top': 650}, hook=['Looks easy.', 'A, B or C?'], hy=1090, ny=1090, cy=1130, side_x=330, side_y=640, off={'C': [-235, -60]}, pot=0.66, rest=7.75, low=True, low_s=0.88, low_dy=-145, off_f=3, sub='White stays up.', event='pocket:0', dt=0.71, end=7, ask=[470, 1010],
+    tease=['Picked A?', 'The 3 goes in…'], trap=['The white drops too.', '500 tries. {n} scratches.', 'Scratch. Ball in hand.'],
+    vo1='Looks easy. Which pocket?', vo3='C! The white stays up.', vo4='Ball in hand.'),
 }
 
 
@@ -82,13 +85,13 @@ def specs(stem):
         aids += [{'type': 'ring', 'at': {'pocket': gone}, 'r': 52, 'color': 'red', 't0': f"T.{q['event']}+2f", 't1': B(end), 'shot': 'T'}]
     else: aids += [{'type': 'ring', 'at': {'ball': 11, 'follow': True}, 'r': 46, 'color': 'red', 't0': 'T.bb:11+4f', 't1': 'T.bb:11+36f', 'shot': 'T'}]
     n500 = json.load(open(os.path.join(HERE, 'counts.json')))[stem]
-    vo = [{'n': 1, 'start': 'f0', 'text': ' '.join(q['hook']), 'gain_db': 8.0}, {'n': 5, 'start': 'b3.5', 'text': f'The {ball}.'}]
+    vo = [{'n': 1, 'start': 'f0', 'text': q.get('vo1', ' '.join(q['hook'])), 'gain_db': 8.0}, {'n': 5, 'start': 'b3.5', 'text': f'The {ball}.'}]
     vo += [{'n': 6 + i, 'start': f'{B(slot[k][0])}+2f', 'text': f'{k}, {NAME[L[k]]}.'} for i, k in enumerate('ABC')]
     if not slow: vo.append({'n': 9, 'start': 'b12.5+2f', 'text': 'Lock it in.'})
     vo += [{'n': 3, 'start': f'A.pocket:{ball}+16f', 'text': q['vo3']}, {'n': 4, 'start': f'T.pocket:{ball}+21f' if q['event'] == 'pocket:0' else f"T.{q['event']}+{22 if q['event'] == 'pocket:10' else 14}f", 'text': q['vo4'], 'gain_db': 6.0}]
     vo[-2]['start'] = f'A.pocket:{ball}+{19 if slow else 22}f'   # after the pot's sound, and never over the cut
     O = 'ABC'[oi]; h = f'{O}. {NAME[ans["pocket"]].capitalize()}.'
-    low = ans['pocket'] in (0, 2)                                 # an answer at the foot of the table: frame the lower half, the ball comes down into it
+    low = q.get('low') or ans['pocket'] in (0, 2)                                 # an answer at the foot of the table: frame the lower half, the ball comes down into it
     fol = dict(smin=q.get('low_s', 1), smax=q.get('low_s', 1), shift=[20 if ans['pocket'] == 4 else -40, q.get('low_dy', -75) if low else q.get('dy', 0)], pts=[{'pocket': k} for k in (0, 2, 4, 5)] if low else TABLE + [{'ball': ball}])
     sA = {'id': 'A', 'follow': {'at': 'strike+3f', **fol}, 'trail': {'ball': '0', 'from': 'bb:0', 'to': 'rest', 'fade': 'hold'}}
     if q['rest'] - q['pot'] > (cut - pot) * BEAT - 0.3: sA['ramp'] = {'from': f'pocket:{ball}+5f', 'rate': round(((q['rest'] - q['pot']) * 30 - 5) / ((cut - pot) * BEAT * 30 - 5 - 3), 2)}
@@ -99,14 +102,14 @@ def specs(stem):
         sT['sync'] = [f'pocket:{ball}', B(tr + 3)]
         aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + (3.1, 3.55, 5)[i]), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
         sT['freeze'] = [{'at': 'ui#1-1f', 'frames': 150}]
-    if low or q.get('whole'): sT['frame'] = {'smin': 0.88, 'smax': 0.88, 'pts': [{'pocket': 5}, {'pocket': 4}, {'ball': 0}], 'shift': [-40, -120]}   # the trap is at the side: the balls and both long rails in frame under the slab
+    if low or q.get('whole'): sT['frame'] = {'smin': 0.88, 'smax': 0.88, 'pts': [{'pocket': 5}, {'pocket': 4}, {'pocket': trap['pocket']} if q.get('low') else {'ball': 0}], 'shift': [20, q['low_dy']] if q.get('low') else [-40, -120]}   # the trap is at the side: the balls and both long rails in frame under the slab
     if q['event'] == 'bb:11': sT['hit_stop'] = {'at': 'bb:11', 'frames': 3}
     sT['trail'] = {'ball': '0', 'from': 'strike', 'to': q['event'] if q['event'] == 'pocket:0' else 'rest', 'fade': 'hold'}
     mk = lambda s_: {'kind': 'trap', 'h': q['trap'][0], 'sub': s_}
     cd = {'tick': True, 'at': [444, q.get('cy', 760)], 'size': 150}
     reel = {'kit': 1, 'stem': stem, 'template': 'quiz', 'notes': 'Written by reels/story/batch4/quizzes.py. Engine checks: CHECKS.md.',
      'params': {'series': 'call', 'tag': 'LEAGUE NIGHT', 'question': q['hook'], 'countdown': True, 'answer_beat': pot, 'answer_cut': cut, 'tease_at': B(tease), 'task': 'Call it.',
-      'options': [{'type': 'letter', 'text': k, 'at': at[k], 't0': B(lock), 't1': B(cut) if k == O else 'A.strike+12f'} for k in 'ABC'],
+      'options': [{'type': 'letter', 'text': k, 'at': at[k], 't0': B(lock), 't1': B(cut) if k == O else f"A.strike+{q.get('off_f', 12)}f"} for k in 'ABC'],
       'answer': {'take': 'A', 'ball': ball, 'option': oi, 'h': h, 'sub': q['sub']}, 'trap': {'take': 'T', 'event': q['event'], 'beat': tr, 'option': ti, 'h': q['trap'][0], 'tease': q['tease'][0], 'tease_sub': q['tease'][1]},
       'aids': aids, 'vo': vo, 'music': {'file': 'C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3', 'bpm': 100.029, 'in': 4.804, 'beat_locked': True, 'duck_db': -34}},
      'shots': [sA, sT], 'end': None, 'clean': 'A.strike+3f',

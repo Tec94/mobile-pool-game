@@ -580,5 +580,45 @@
   ],
   "pocket": 2,
   "outcome": "ball in hand from the end of rule-scratch-on-8: the 8 drops bottom left, 0.9 s"
+ },
+ "quiz-looks-easy": {
+  "balls": {
+   "0": [
+    1.6447,
+    0.3854
+   ],
+   "3": [
+    1.1439,
+    0.141
+   ],
+   "8": [
+    0.5402,
+    0.9731
+   ],
+   "12": [
+    0.3122,
+    0.4954
+   ]
+  },
+  "answer": {
+   "pocket": 4,
+   "aim": -158.675,
+   "power": 0.45,
+   "pro": 100,
+   "regular": 99.5
+  },
+  "trap": {
+   "pocket": 0,
+   "aim": -152.0026,
+   "power": 0.45,
+   "does": "3 drops, white drops first into the right side; true at power .35 .45"
+  },
+  "decoy": 2,
+  "letters": {
+   "A": 0,
+   "B": 2,
+   "C": 4
+  },
+  "why": "Bottom right drops the 3, and the white."
  }
 }
