@@ -57,6 +57,9 @@ export const takeShot = (s: Sandbox, shot: Shot, m?: number[][]): Sandbox =>
   (s.state !== 'play' || moving(s) || s.end !== 'on' ? s : { ...s, shots: [...s.shots, { n: s.n + 1, L: s.L, shot: hasGoal(s.t) ? houseStroke(shot) : roundShot(shot), x: hasGoal(s.t) || !!s.t.pieces.length, m: m?.map(r => [...r]), ms: 0 }], n: s.n + 1, back: null });
 // The working copy of a shot, struck. The live shot and its replay both start here, so they cannot differ.
 export function struck(p: Stroke, cue: Cue) { const L = copyLevel(p.L); strike(L.B[0], p.shot, cue); return L; }
+// What the frame loop steps once a table is asked for: a copy of the table at rest; while a shot runs, the level and the step the loop has, or the balls would stop.
+export interface Stepped { level?: Level; go?: (B: Ball[], ev: Ev[]) => boolean }
+export const handOver = (s: Sandbox, { level, go }: Stepped) => (moving(s) && level ? { level, go } : { level: copyLevel(s.L), go: undefined });
 // The balls have come to rest after ms engine steps: L = the working copy, r = the shot's record. A ball that is down stays
 // down, but on a free table the cue ball comes back, from a track too. A goal is judged; an own table's first clear, or one
 // in fewer shots, is its proof.

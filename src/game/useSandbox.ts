@@ -3,14 +3,14 @@
 // at rest in place of the rules, so nothing here is ruled, paid or counted.
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
-import { type Ball, type Cue, type Ev, P, type Shot } from '../physics/engine';
+import { type Cue, P, type Shot } from '../physics/engine';
 import { newLook } from '../render/balls';
 import { newGame, type Rec, type State } from '../rules/rules';
 import { drag, type Grab, pickUp, place, type Tool, tapTool } from '../workshop/build';
 import { codeOf, faults, type Piece, readCode } from '../workshop/format';
-import { copyLevel, type Level, newRun, runFor } from '../workshop/level';
+import { newRun, runFor } from '../workshop/level';
 import { wordsOf } from '../workshop/names';
-import { breaking, build, copyOf, filmed, jump, leaveWatch, newReplay, open, proven, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, showStroke, startPlay, startWatch, stepOf, struck, takeBack, takeShot } from '../workshop/sandbox';
+import { breaking, build, copyOf, filmed, handOver, jump, leaveWatch, newReplay, open, proven, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, showStroke, startPlay, startWatch, stepOf, type Stepped, struck, takeBack, takeShot } from '../workshop/sandbox';
 import { loadTables, MOST_TABLES, type Own, saveTables } from '../workshop/save';
 import type { Table } from './GameScreen';
 
@@ -29,7 +29,7 @@ export function useSandbox(bench?: Bench) {
   // What the frame loop reads (useGameLoop.ts run). level = the table its balls are of, go = its step (none: the engine's own);
   // pieces = to draw under the balls; zone = the ring round the picked ball.
   const loop = useRef({ marks: [], step: (_: Rec) => {}, zone: undefined as number[] | undefined, replay: undefined as Replay | undefined, ran: () => {},
-    level: undefined as Level | undefined, go: undefined as ((B: Ball[], ev: Ev[]) => boolean) | undefined, pieces: [] as Piece[], pick: undefined as Piece | undefined, bad: [] as number[][] });
+    level: undefined as Stepped['level'], go: undefined as Stepped['go'], pieces: [] as Piece[], pick: undefined as Piece | undefined, bad: [] as number[][] });
   const [dead, setDead] = useState(0); // the taps that were refused: each shows the note again
   const at = useSharedValue(0), faces = useRef<number[][]>([]), [, redraw] = useReducer((n: number) => n + 1, 0); // the replay's: its place on the bar, 0 to 1; the faces of the leave it goes back to
   useEffect(() => { // the proof of an opened code, while its table is already in play
@@ -40,9 +40,9 @@ export function useSandbox(bench?: Bench) {
   if (!now) return undefined;
   // The table to show: a copy that the frame loop may step. m = the turn of the balls' faces, kept from the table before.
   const table = (m?: number[][]): Table => {
-    const { t, L: rest, state, pick } = cur.current, L = copyLevel(rest), { B, ids } = L, look = newLook(B), rules: State = { ...newGame(8, 0, false), phase: 'play', hand: false, balls: ids.slice(1), call: -1 };
+    const { t, state, pick } = cur.current, on = handOver(cur.current, loop.current), { B, ids } = on.level, look = newLook(B), rules: State = { ...newGame(8, 0, false), phase: 'play', hand: false, balls: ids.slice(1), call: -1 };
     const set = state === 'set', k = set && pick && 'ball' in pick ? pick.ball : -1, f = set ? faults(t) : { balls: [], tracks: [] };
-    Object.assign(loop.current, { level: L, go: undefined, zone: k < 0 ? undefined : [B[k].x, B[k].y, 1.7 * P.R], pieces: t.pieces, pick: set && pick && 'piece' in pick ? t.pieces[pick.piece] : undefined,
+    Object.assign(loop.current, { ...on, zone: k < 0 ? undefined : [B[k].x, B[k].y, 1.7 * P.R], pieces: t.pieces, pick: set && pick && 'piece' in pick ? t.pieces[pick.piece] : undefined,
       bad: [...f.balls.map(i => t.balls[i].slice(1)), ...f.tracks.map(i => t.pieces[i].at[t.pieces[i].at.length - 1])] });
     if (m) look.m = m.map(r => [...r]);
     return { B, ids: [...ids], look, rules, rec: null, push: false };

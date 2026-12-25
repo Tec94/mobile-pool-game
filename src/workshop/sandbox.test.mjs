@@ -7,7 +7,7 @@ import { GRID, legalSpot, maySit, newRec, nearSpot, record } from '../rules/rule
 import { pickUp, place as put, remove as gone, drag } from './build.ts';
 import { codeOf, FREE, freeTable, HOUSE, readCode, roundShot } from './format.ts';
 import { copyLevel, lay, newRun, run as runs, runFor, runOn, where } from './level.ts';
-import { breaking, build, copyOf, CUE_ONLY, forward, jump, leaveWatch, newReplay, note, open as openTable, play, proven, rested, rolls, saved, setUp, shotAtRest, shownBalls, showStroke, STARTER, startPlay, startWatch, stepOf, struck, takeBack, takeShot, verdict } from './sandbox.ts';
+import { breaking, build, copyOf, CUE_ONLY, forward, handOver, jump, leaveWatch, newReplay, note, open as openTable, play, proven, rested, rolls, saved, setUp, shotAtRest, shownBalls, showStroke, STARTER, startPlay, startWatch, stepOf, struck, takeBack, takeShot, verdict } from './sandbox.ts';
 
 const open = T => openTable(freeTable(T)), place = (s, x, y) => build(s, b => put(b, x, y)), pickBall = (s, ball) => build(s, b => pickUp(b, { ball })), remove = s => build(s, gone);
 const move = (s, ball, x, y) => build(s, b => drag(pickUp(b, { ball }), { ball }, x, y));
@@ -242,4 +242,16 @@ test('an opened proof is played in slices: no slice runs a step past its time, w
 test('a ball on a track is drawn, a potted one is not', () => {
   const L = lay(freeTable([[0, 5000, 5000], [1, 12000, 5000], [2, 9000, 5000]])); L.B[0].on = L.B[1].on = false; L.ride[0] = { k: 0, s: 0, v: 1 };
   eq(shownBalls(L).map(b => b.on), [true, false, true]); assert(!L.B[0].on, 'the engine\'s ball is not changed');
+});
+
+test('a table asked for while balls move leaves the frame loop its level and its step; the shot ends as it would alone', () => {
+  const goal = { ...freeTable(layout([1, 9000, 5588], [2, 14000, 6000])), pieces: [{ k: 'post', at: [[12000, 5700]] }], goal: { kind: 1, ball: 0, shots: 3 } };
+  for (const t of [freeTable(goal.balls), goal]) {
+    const s = takeShot(openTable(t), { ang: 0.01, speed: 2, a: 0, b: 0, elev: 0 }), p = s.shots[0], alone = run(s), L = struck(p, t === goal ? HOUSE : CUE); assert(alone.ms > 700);
+    let loop = { level: L, go: stepOf(p.x, L) }, ms = 0, mv = true;
+    while (mv) { if (ms % 250 === 100) loop = handOver(s, loop); mv = (loop.go ?? step)(loop.level.B, []); ms++; }
+    assert.strictEqual(loop.level, L); eq([ms, copyLevel(loop.level)], [alone.ms, alone.end]);
+    const done = shotAtRest(s, L, alone.rec, ms); // at rest, or on a table reset while they moved: the table's own level, and a copy
+    for (const q of [done, setUp(s), startPlay(s)]) { const h = handOver(q, loop); eq([h.level, h.go], [q.L, undefined]); assert.notStrictEqual(h.level, q.L); }
+  }
 });
