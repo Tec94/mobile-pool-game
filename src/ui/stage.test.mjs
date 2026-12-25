@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, KEY, levelAt, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
+import { fitGrid, KEY, levelAt, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -228,4 +228,16 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   for (const width of [320, 340, 360, 375]) for (const [t, w, extra] of [...Object.entries(TITLES).map(([t, w]) => [t, w, 0]), ...Object.entries(CUPS).map(([t, w]) => [t, w, 24 + 5])])
     assert.ok(w * stripTitle(width) / 20 + extra <= width - 32 - 30 - 2 * 60.5 - 3 * 5, `${width} wide: ${t}`);
   ok('the strip title');
+}
+{ // Settings as one list: a name and its keys on one line
+  const L = { Off: 19.5, 'Only the 8-ball': 88.1, 'Every shot': 62.2, '8-ball only': 63.1, 'Every ball': 57.2, Auto: 28.8, Landscape: 65.5, Portrait: 46.2, Colours: 46.7, 'One colour': 65.3 }; // measured at text size 1
+  const ROWS = [['Every shot', 'Only the 8-ball'], ['Off', '8-ball only', 'Every ball'], ['Auto', 'Landscape', 'Portrait'], ['Colours', 'One colour']];
+  for (let w = 320; w <= 430; w++) for (const fs of [1, 1.15, 1.3]) {
+    const { snug, name } = listNames(w - 32, fs), at = `${w} wide, text ${fs}`;
+    for (const r of ROWS) assert.ok(name + r.reduce((a, k) => a + Math.max(36, L[k] * fs + (snug ? 8 : 16)), 4 * (r.length - 1)) <= w - 32, `${at}: ${r} run past the edge`);
+    assert.ok(name >= 53 * fs - 1 && name <= 111, `${at}: the longest word of a name, "Button"`);
+  }
+  eq([listNames(288, 1), listNames(328, 1), listNames(343, 1), listNames(358, 1.3)], [{ snug: true, name: 105 }, { snug: false, name: 111 }, { snug: false, name: 111 }, { snug: false, name: 111 }], 'snug at 320 wide; as before from 360, and at 390 with the largest text');
+  assert.ok(listNames(100, 1.3).name === 60, 'never a negative width');
+  ok('the names of the settings list');
 }

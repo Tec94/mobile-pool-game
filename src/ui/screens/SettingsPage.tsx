@@ -4,7 +4,7 @@ import { C, CLOTHS, CREAM, FONT } from '../../theme';
 import type { Settings } from '../../settings/settings';
 import type { Props } from '../Menus';
 import { Scroll, Shell, useFrame } from '../shell';
-import { levelAt } from '../stage';
+import { levelAt, listNames } from '../stage';
 import { Chip, Keys, Slab, Txt, TYPE } from '../slab';
 import { preview } from '../../sound/play';
 import { CLIP } from '../../clip';
@@ -16,12 +16,17 @@ function useAbove() {
   const { land, height, pad, fs } = useFrame();
   return !land && height - pad.top - pad.bottom - 56 >= ABOVE * fs;
 }
+// The width of the names beside the keys (a stage under 700 pt wide: the small names); snug = one list on a narrow phone, where the keys need part of the names' room.
+function useNames() {
+  const { width, side, fs } = useFrame(), above = useAbove(), { snug, name } = listNames(width - 2 * side, fs);
+  return { snug: snug && !above, name: width < 700 ? name : NAME };
+}
 // A setting: its name, then its keys. Landscape (and a portrait phone without the room): the name in a set width, so
-// every key group of a column starts on one left edge; w = the width its keys share. Else the name above its keys, which then take the body's width.
-function Line({ label, w, children }: { label: string; w?: number; children: ReactNode }) {
-  const { width } = useFrame();
+// every key group of a column starts on one left edge; w = the width its keys share; text = a row of links: where it is snug its name is only as wide as its word. Else the name above its keys, which then take the body's width.
+function Line({ label, w, text, children }: { label: string; w?: number; text?: boolean; children: ReactNode }) {
+  const { width } = useFrame(), { snug, name } = useNames();
   if (useAbove()) return <View style={styles.col}><Txt style={styles.label}>{label}</Txt>{children}</View>;
-  return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name]}>{label}</Txt>{w ? <View style={{ width: w }}>{children}</View> : children}</View>;
+  return <View style={[styles.line, styles.row]}><Txt style={[styles.label, styles.lift, width < 700 ? styles.small : styles.name, snug && text ? { flexShrink: 0 } : { width: name }]}>{label}</Txt>{w ? <View style={{ width: w }}>{children}</View> : children}</View>;
 }
 
 // A volume, 0 to 10, as a slider: a cream handle on a track, tap or drag along it (never the gold blocks: those are a cue's stats, read only);
@@ -29,7 +34,7 @@ function Line({ label, w, children }: { label: string; w?: number; children: Rea
 const KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, Home: -10, End: 10 }; // Home: Off, End: 100%
 const BAR = 154, GRIP = 16, READ = 52, LEVEL = BAR + READ; // the track, its handle's width, its readout with the gap, and track and readout: the widest control
 const FOOT = 6; // pt the body starts lower where its last row is a line of text in a 44 pt row
-const NAME = 125, SMALL = 111; // a name's width (a stage under 700 pt wide: the small names), 16 pt past "Button sounds"
+const NAME = 125; // a name's width, 16 pt past "Button sounds"; the small names': ../stage.ts listNames
 function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: number; pick: (v: number) => void; hear: (v: number) => void; bar?: number }) {
   const [v, setV] = useState(value); useEffect(() => setV(value), [value]);
   const { scale } = useFrame(), at = (e: GestureResponderEvent) => levelAt(e.nativeEvent.locationX / scale, bar, GRIP); // the web's locationX is in window px, not stage points
@@ -48,14 +53,14 @@ function Level({ label, value, pick, hear, bar = BAR }: { label: string; value: 
 
 // back = to the tab that opened it (Menus.tsx).
 export function SettingsPage({ set, change, go, back }: Props & { back: () => void }) {
-  const { land, side, pad, width, fs } = useFrame(), above = useAbove(), body = width - 2 * side, name = width < 700 ? SMALL : NAME;
+  const { land, side, pad, width, fs } = useFrame(), above = useAbove(), body = width - 2 * side, { snug, name } = useNames();
   // two columns, each half the body, where a name and the widest control fit in a half (scaled by the text size, at most 1.3); else one list, which may scroll
   const two = land && body >= 2 * (name + LEVEL) * fs;
   // a bar with its readout ends on the body's right edge, as the strip does (one list: no longer than on an 852 pt stage)
   const bar = above ? body - READ : two ? body / 2 - name - READ : Math.min(244, body - name - READ);
   // Two columns with the room: the keys of a group share its column, the left one to 14 pt before the right column's names, the right one to the
   // body's edge, so no key group ends short. shortcut: the room is three keys of 82 pt ("8-ball only", measured on the web, and 3 pt); measure the keys if a label changes. A 932 pt phone with 59 pt safe areas and a 956 pt one with 62 have just that room
-  const wide = two && (body / 2 - name - 14 - 8) / 3 >= 82 * fs, fill = above || wide, lw = wide ? body / 2 - name - 14 : undefined, rw = wide ? body / 2 - name : undefined;
+  const wide = two && (body / 2 - name - 14 - 8) / 3 >= 82 * fs, fill = snug ? 'snug' : above || wide, lw = wide ? body / 2 - name - 14 : snug ? body - name : undefined, rw = wide ? body / 2 - name : lw;
   const call = <Line key="call" label="Call shots" w={lw}>
     <Keys fill={fill} label="Call shots" value={set.callAll} pick={callAll => change({ callAll })} options={[['Every shot', true], ['Only the 8-ball', false]]} />
   </Line>;
@@ -83,16 +88,17 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   // One list: the mail is "Email", so four links fit one line on a 375 pt phone (the address is in the mail it opens).
   // Web: no Rate link, and often no mail app for mailto, so the address itself shows where Feedback, it and Terms fit (311 pt).
   const web = Platform.OS === 'web' && (above ? body : body - name) >= 311;
-  const mail = <Txt accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email'}</Txt>;
-  const terms = <Txt accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms</Txt>;
+  const grow = { maxFontSizeMultiplier: snug ? 1 : 1.3 }; // shortcut: where the list is snug the links do not grow with the system text (four of them and "Support" just fit 320 pt), give them their own row if a player reports it
+  const mail = <Txt {...grow} accessibilityRole="link" accessibilityLabel="Email support@runout.win" onPress={() => { Linking.openURL('mailto:support@runout.win').catch(() => {}); }} style={styles.link}>{two || web ? 'support@runout.win' : 'Email'}</Txt>;
+  const terms = <Txt {...grow} accessibilityRole="link" onPress={() => { Linking.openURL('https://runout.win/terms').catch(() => {}); }} style={styles.link}>Terms</Txt>;
   // Feedback: its page (FeedbackPage.tsx). Rate: the store's own review page, a lasting link the stores allow (never the
   // rating sheet, which a tap must not call, and no reward: review.ts rate). The apps only, not the App Clip.
-  const feedback = <Txt accessibilityRole="link" onPress={() => go('feedback')} style={styles.link}>Feedback</Txt>;
+  const feedback = <Txt {...grow} accessibilityRole="link" onPress={() => go('feedback')} style={styles.link}>Feedback</Txt>;
   const store = !CLIP && STORE[Platform.OS];
-  const rating = !!store && <Txt accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate</Txt>;
+  const rating = !!store && <Txt {...grow} accessibilityRole="link" onPress={() => rate(Platform.OS)} style={styles.link}>Rate</Txt>;
   // names above: the last line of text ends the body, its touch reaches into the foot gap
-  const links = (...a: ReactNode[]) => <View style={[styles.links, above && { marginBottom: -12 }]}>{a.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</View>;
-  const support = <Line key="support" label="Support">{links(feedback, mail, rating, terms)}</Line>;
+  const links = (...a: ReactNode[]) => <View style={[styles.links, above && { marginBottom: -12 }, snug && { flex: 1, justifyContent: 'space-between', gap: 0, marginLeft: 8 }]}>{a.map((x, i) => <Fragment key={i}>{x}</Fragment>)}</View>;
+  const support = <Line key="support" label="Support" text>{links(feedback, mail, rating, terms)}</Line>;
   // Landscape: two columns of four 44 pt rows, the right one from the body's centre, and a fifth with a link in each: the
   // mail under the left controls, the terms under the right ones. One list (no room for the names above): nine 44 pt rows.
   // The space between rows grows to 40 pt (names above: from 12 pt), then the rows centre. The last row is text:
@@ -120,8 +126,8 @@ const styles = StyleSheet.create({
   space: { flexGrow: 1, minHeight: 4, maxHeight: 40 },
   last: { marginTop: -9, marginBottom: -12 }, // a line of text in a 44 pt row: as far from the keys over it as two rows of keys are apart, and its foot in the foot gap
   label: { fontFamily: FONT.display, fontSize: 16, lineHeight: 20, color: C.chalk },
-  name: { width: NAME, fontSize: 15 },
-  small: { width: SMALL, fontSize: 13, lineHeight: 17, marginTop: 1.25 }, // a 667 pt phone: both columns fit; 0.6 pt down puts the ink on the key face's centre
+  name: { fontSize: 15 },
+  small: { fontSize: 13, lineHeight: 17, marginTop: 1.25 }, // a 667 pt phone: both columns fit; 0.6 pt down puts the ink on the key face's centre
   lift: { marginBottom: 3 }, // centre on the key face, not face and lip
   col: { gap: 6 },
   level: { paddingVertical: 12, marginTop: -2, marginBottom: 1 }, // a 38 pt touch on a 14 pt row, laid out 37 pt tall like a key on its lip, the bar on the key faces' line: rows keep one pitch
