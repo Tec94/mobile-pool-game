@@ -247,11 +247,15 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   for (let w = 320; w <= 430; w++) for (const fs of [0.82, 0.85, 0.88, 0.94, 1, 1.118, 1.15, 1.235, 1.3]) for (const n of [3, 4]) {
     const { spread, grow } = listLinks(w - 32, fs, n), k = Math.min(fs, grow), at = `${w} wide, text ${fs}, ${n} links`;
     assert.ok((spread ? NAME * fs + 8 + 7.9 * (n - 1) : 111 + 16 * (n - 1)) + W[n] * k <= w - 32 + 0.5, `${at}: past the edge`);
+    assert.ok(grow <= 1.3, `${at}: never over the cap of every label`);
     assert.ok(spread || k === fs, `${at}: beside the 111 pt name the links have the full text size`);
   }
   const at = (w, fs, n) => { const { spread, grow } = listLinks(w - 32, fs, n); return [spread, grow >= fs]; };
   eq([at(320, 1, 3), at(360, 1.15, 3), at(360, 1, 4), at(375, 1, 4), at(379, 1, 4), at(390, 1.3, 4), at(320, 1.3, 4)],
     [[true, true], [false, true], [true, true], [true, true], [false, true], [true, true], [true, false]], 'spread where they do not fit, and at 320 wide the largest text is held');
+  eq(listLinks(428, 2, 4).grow, 1.3, '460 wide, system text 2: the cap');
+  eq(+listLinks(328, 1.3, 4).grow.toFixed(3), 1.214, '360 wide, the largest text: as far as four links fit');
+  eq(listLinks(344, 1.3, 4).grow, 1.3, '376 wide: the full text size');
   assert.ok(listLinks(100, 1.3, 4).grow === 1, 'never under text size 1');
   ok('the links of the settings list');
 }
