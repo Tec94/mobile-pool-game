@@ -23,7 +23,7 @@
    "id": "s01",
    "at": "l0",
    "src": "takes/P.mp4",
-   "in": 1.0,
+   "in": 3.24,
    "zoom": 1,
    "focus": [
     0,
@@ -37,7 +37,7 @@
    "id": "s02",
    "at": "l1",
    "src": "takes/P.mp4",
-   "in": 3.87,
+   "in": 6.11,
    "zoom": 1,
    "focus": [
     0,
@@ -46,6 +46,21 @@
    "move": "still",
    "hud": false,
    "game": "The 8 runs up the rail.",
+   "clean": true
+  },
+  {
+   "id": "s02b",
+   "at": "l1+1",
+   "src": "takes/P.mp4",
+   "in": 2.9,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The same shot again.",
    "clean": true
   },
   {
@@ -303,19 +318,29 @@
  "tail": 1.6,
  "sfx": [
   [
-   2.767,
+   0.527,
    "cue-2",
    -9
   ],
   [
-   3.363,
+   1.123,
    "clack-3",
    -10
   ],
   [
-   5.83,
+   3.59,
    "pocket-1",
    -5
+  ],
+  [
+   4.737,
+   "cue-2",
+   -9
+  ],
+  [
+   5.333,
+   "clack-3",
+   -10
   ],
   [
    6.267,
@@ -356,7 +381,8 @@
  "ig_caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice that never comes up?",
  "cover": {
   "at": "l0+0.5",
-  "text": "ONE SHOT. / A WHOLE YEAR.", "y": 1230
+  "text": "ONE SHOT. / A WHOLE YEAR.",
+  "y": 1230
  },
  "notes": "Batch 4 T4, live table only. The practice shot (left rail) and the final (right rail) are exact mirrors (mirror.mjs); his miss leaves the final layout."
 }
