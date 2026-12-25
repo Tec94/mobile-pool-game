@@ -49,7 +49,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
   // Two lines under its name where a wide card has their height, none where they would run under the Change key.
   // low: a card too narrow for the key beside its middle (a small landscape phone with a navigation bar): the key a size down, so all over it plays. Under 174 its touch keeps 2 pt on the left, not 8, for the same.
-  const low = quickW < 158, wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
+  const low = quickW < 162, wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
   const font = bare ? sz.names : sz.font, label = { fontSize: font, lineHeight: Math.round(font * 1.25) };
   const wordW = (i: number) => (bare ? { flexGrow: 1, flexBasis: font * NAME_W[i] + 2 * TILE_PAD } : { flex: 1 }); // names alone: a tile as wide as its word
 
