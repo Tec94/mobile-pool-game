@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, KEY, levelAt, miniH, panelWidth, room, setupSizes, snap, spread, stage, stretch, tourSizes } from './stage.ts';
+import { fitGrid, KEY, levelAt, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -200,4 +200,16 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     assert.ok(r.top + rows * r.th + (rows - 1) * r.gap <= h + 1e-9 && r.gap <= 40 && r.th <= max && r.top >= 0, `${h} pt, ${rows} rows: inside the room`);
   }
   ok('the spare height spreads');
+}
+{ // the pay table at a match's end: every row whole with the largest sums, and unchanged where there is room
+  eq(paySizes(342, 1, '72', '48', 9, false), { gap: 6, cell: 74, name: 74, size: 24 }, '390 wide, a small win: the full sizes');
+  eq(paySizes(272, 1, '72', '48', 9, false).size, 24, '320 wide, a small win: the full letters');
+  const WORDS = { 'Match win': 60.5, 'Cue level': 53.4 }, CHIP = 42.6, big = { 2: 30.2, 5: 65.5, 6: 80.6 }, small = { 2: 15.6, 5: 34.9, 6: 42.7 }; // measured widths, by the letters of a number
+  for (const w of [256, 272, 312, 327, 342, 345, 364]) for (const fs of [1, 1.15, 1.3]) for (const twice of [false, true]) for (const [xp, coins] of [['72', '48'], ['8,640', '5,760'], ['24,464', '12,320']]) { // 8,640 and 5,760: a Masters win with a chalk; the last: five racks of the best shots on top
+    const s = paySizes(w, fs, xp, coins, 9, twice), n = Math.max(xp.length, coins.length), at = `${w} pt, text ${fs}, ${xp}${twice ? ', chalk' : ''}`, nums = 2 * s.cell + 40 + 5 * s.gap;
+    assert.ok(Math.max(s.name, WORDS['Match win'] * fs) + (twice ? CHIP + s.gap : 0) + nums <= w + 0.01, `${at}: a row runs past its edge`);
+    assert.ok(big[n] * s.size / 24 <= s.cell, `${at}: the total is wider than its column`);
+    if (w >= 272 || fs === 1 || n < 6) assert.ok(small[n] <= s.cell, `${at}: a row's number is wider than its column`);
+  }
+  ok('the pay table');
 }

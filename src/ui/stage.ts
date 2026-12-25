@@ -88,6 +88,15 @@ export function tourSizes({ land, width, height, side, top, bottom, fs, panelW }
   return { inner, left, foot, above, room, gap, pg, cta, over, row, text, show, headH, title, clock, medal, wonText, wonH, words, wordsH, note, beside, noteH, prizeH: prizeAt(note), tree, treeH, hand, cardW, nameSize, level, cup: cup < 14 ? 0 : cup };
 }
 
+// The pay table of a match's end (MatchHud.tsx Results) in rows w wide. xp, coins = the totals as shown ("8,640"); label = the longest row name's
+// letters; twice = a row has the "x2" chip. Every row and the total share the two number columns, cell wide each. Where w is short the names lose
+// their spare width first (name), then the columns, then the total's letters (size), so the last coin stays in its row.
+export function paySizes(w: number, fs: number, xp: string, coins: string, label: number, twice: boolean) {
+  const n = Math.max(xp.length, coins.length), gap = w < 300 ? 3 : 6, chip = twice ? 43 + gap : 0, rest = w - chip - 40 - 5 * gap; // 40 = the two marks
+  const cell = Math.min(Math.max(74, 15.5 * n), (rest - 6.8 * label * fs) / 2), figures = 15.5 * n - (n > 4 ? 9 : 0); // at 24 pt; a comma is 9 pt less than a figure
+  return { gap, cell, name: Math.min(74, rest - 2 * cell), size: Math.min(24, 24 * cell / figures) }; // shortcut: under 13 pt the total is no larger than its rows (a 568 pt wide landscape phone, text 1.3, five figures and a chalk); stack the rows if that is ever seen
+}
+
 // The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,
 // or as its rows allow down (th(width) = a tile's height), whichever is less; the widest wins, floored to 0.01 pt so
 // a row never wraps on a fraction. null = no layout fits a tile min pt wide. wide = a column count kept at the row's
