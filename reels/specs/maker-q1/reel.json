@@ -1,0 +1,257 @@
+{
+ "kit": 1,
+ "stem": "maker-q1",
+ "template": "story",
+ "maker": true,
+ "notes": "Written by reels/story/maker/q1.py. Brief: reels/story/maker/BRIEF.md.",
+ "lines": [
+  "Which pocket would you call?",
+  "A, bottom right.",
+  "B, straight down the rail.",
+  "C, the side.",
+  "Lock it in.",
+  "C! The white stays up.",
+  "So why not B?",
+  "Watch the white.",
+  "The three goes in,",
+  "but the white drops first.",
+  "Picked B? Be honest.",
+  "Tell me in the comments.",
+  "It's Runout.",
+  "Play it on iPhone."
+ ],
+ "vo": "vo/call.mp3",
+ "words": "vo/call.json",
+ "hl": [
+  "pocket",
+  "A,",
+  "B,",
+  "C,",
+  "Lock",
+  "C!",
+  "stays",
+  "not",
+  "white.",
+  "first.",
+  "B?",
+  "comments.",
+  "Runout.",
+  "iPhone."
+ ],
+ "tail": 1.5,
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "in": 4.804
+ },
+ "brand": [],
+ "sfx": [
+  [
+   10.173,
+   "cue-1",
+   -9
+  ],
+  [
+   10.507,
+   "clack-3",
+   -10
+  ],
+  [
+   11.173,
+   "pocket-2",
+   -5
+  ],
+  [
+   14.965,
+   "cue-2",
+   -9
+  ],
+  [
+   15.167,
+   "clack-3",
+   -10
+  ],
+  [
+   16.2,
+   "pocket-1",
+   -5
+  ],
+  [
+   25.95,
+   "logo",
+   -2
+  ]
+ ],
+ "ig_caption": "A, B or C? Which pocket would you call?\nNo side spin. Two of them drop the 3, and one of those costs you the white.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #poolquiz #poolleague\nWhich did you pick: A, B or C?",
+ "scenes": [
+  {
+   "id": "which",
+   "at": "l0",
+   "src": "shots/which.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "which"
+  },
+  {
+   "id": "a",
+   "at": "l1",
+   "src": "shots/a.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "a"
+  },
+  {
+   "id": "b",
+   "at": "l2",
+   "src": "shots/b.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "b"
+  },
+  {
+   "id": "c",
+   "at": "l3",
+   "src": "shots/c.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "c"
+  },
+  {
+   "id": "lock",
+   "at": "l4",
+   "src": "shots/lock.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "lock"
+  },
+  {
+   "id": "answer",
+   "at": "l5",
+   "src": "shots/answer.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "answer"
+  },
+  {
+   "id": "why",
+   "at": "l6",
+   "src": "shots/why.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "why"
+  },
+  {
+   "id": "watch",
+   "at": "l7",
+   "src": "shots/watch.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "watch"
+  },
+  {
+   "id": "replay",
+   "at": "l8",
+   "src": "shots/replay.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "replay"
+  },
+  {
+   "id": "pick",
+   "at": "l10",
+   "src": "shots/pick.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "pick"
+  },
+  {
+   "id": "end",
+   "at": "l12",
+   "src": "shots/end.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
+  }
+ ],
+ "cover": {
+  "at": 1.2,
+  "text": "",
+  "y": 1080
+ }
+}
