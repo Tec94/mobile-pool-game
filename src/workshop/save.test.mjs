@@ -4,7 +4,7 @@ import test from 'node:test';
 import { disk, trouble } from '../phone.mjs';
 const { forAll } = await import('../forall.mjs'), { loadTables, saveTables } = await import('./save.ts');
 const { STARTER } = await import('./sandbox.ts'), { codeOf, FREE, freeTable, playable } = await import('./format.ts'), { onStale } = await import('../progress/save.ts');
-const { FIRST, SECOND, wordsOf } = await import('./names.ts');
+const { FIRST, SECOND, wordsOf } = await import('./names.ts'), { cardLine } = await import('./build.ts');
 const eq = assert.deepStrictEqual, T = [[0, 3000, 4000], [7, 12000, 2000]], first = [{ t: freeTable(STARTER), name: [0, 0] }];
 const shot = { ang: 0, speed: 2, a: 0, b: 0, elev: 0 };
 const rich = { balls: T, pieces: [{ k: 'wall', at: [[12000, 1000], [12000, 3000]] }, { k: 'track', at: [[5000, 5000], [6000, 5000], [6000, 6000]] }], goal: { kind: 0, ball: 7, shots: 3 }, proof: [shot, shot] };
@@ -22,6 +22,12 @@ test('tables with pieces, a goal, a proof or a ball in a wall are saved and read
   disk.clear(); let stale = 0; onStale(() => stale++);
   const list = [{ t: rich, name: [31, 31] }, { t: { ...freeTable(T), goal: FREE }, name: [0, 1] }]; assert(!playable(rich), 'a draft with a red ring');
   assert.strictEqual(saveTables(list), true); eq(loadTables(), list); assert.strictEqual(stale, 0);
+});
+
+test('a proven table under a new name reads back with the same proof and par', () => {
+  disk.clear(); saveTables([{ t: rich, name: [1, 1] }]);
+  const [o] = loadTables(); saveTables([{ ...o, name: [7, 9] }]); const [b] = loadTables();
+  eq([b.name, b.t.proof, cardLine(b.t)], [[7, 9], [shot, shot], 'Proven · Par 2']);
 });
 
 test('a damaged file gives the starter table; one damaged table does not take the others with it', () => {
