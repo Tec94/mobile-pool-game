@@ -5,14 +5,14 @@ import { type Ball, type Cue, type Ev, P, type Pieces, type Shot, step, strike }
 import { GRID } from '../rules/rules.ts';
 import { type Goal, HOUSE, RADIUS, roundShot, type Table } from './format.ts';
 
-export const MOUTH = 0.05; // m: how near its first point a track takes a ball
+const MOUTH = 0.05; // m: how near its first point a track takes a ball
 const PACE = 0.7, KICK = 1.2, UP = 0.42, ON = 0.9075; // m/s a track keeps at least; m/s a bumper adds; a ramp throws at 25 degrees
 const LIMIT = 30000, AIR = 32000; // steps: a stroke ends at the first with no ball in the air, and at the second whatever flies
 
 export type LevelEv = Omit<Ev, 't'> & { t: Ev['t'] | 'in' | 'out' | 'ramp' };
 export interface Ramp { x: number; y: number; ex: number; ey: number; l: number } // its start, its direction, its length
 export interface Track { pts: number[][]; len: number[]; total: number }
-export interface Ride { k: number; s: number; v: number } // on track k, s metres along, at v m/s
+interface Ride { k: number; s: number; v: number } // on track k, s metres along, at v m/s
 // The state of a table: ball i is ids[i]. ride[i] = ball i on a track (the engine sees it as gone: read where(), never `on`),
 // gone[i] = how it left the table, n = the steps of the stroke that runs. pc, ramps and tracks never change.
 export interface Level { B: Ball[]; ids: number[]; pc?: Pieces; ramps: Ramp[]; tracks: Track[]; ride: (Ride | null)[]; gone: ('' | 'pocket' | 'off')[]; n: number; was: number[] }
@@ -111,6 +111,7 @@ export function run(t: Table, strokes?: Shot[]) { const { ok, used } = runOn(new
 
 // A stroke on a table with a goal: rounded to the format's units and still one the House Cue can play, which plain rounding
 // is not at full power or with the tip on the edge of the ring.
+// JS thread only: a default that names a module binding throws on a worklet runtime.
 export function houseStroke(shot: Shot, cue: Cue = HOUSE): Shot {
   const s = roundShot(shot), lim = cue.tipLimit * cue.tipLimit, k = Math.min(1, cue.tipLimit / Math.sqrt(shot.a * shot.a + shot.b * shot.b)), inside = (v: number) => (Math.trunc(v * k * 1000) + 0) / 1000;
   return { ...s, speed: Math.min(s.speed, Math.floor(cue.maxSpeed * 1000) / 1000), ...(s.a * s.a + s.b * s.b > lim && { a: inside(shot.a), b: inside(shot.b) }) };

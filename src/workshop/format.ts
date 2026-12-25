@@ -31,7 +31,7 @@ function toBytes(text: string) { // a letter that is not base64url gives some wr
 
 const KINDS: Kind[] = ['wall', 'gate', 'post', 'bumper', 'ramp', 'track'], TURN = 2 * Math.PI, N = 16777216;
 export const MOST = { text: 1100, pieces: 24, points: 6, shots: 9 };
-export const SHORT = 300; // steps: a wall, a gate, a ramp and each stretch of a track are 30 mm or longer
+const SHORT = 300; // steps: a wall, a gate, a ramp and each stretch of a track are 30 mm or longer
 const LONG = Math.round(P.L / GRID), WIDE = Math.round(P.W / GRID); // the cloth, in steps
 export const FREE: Goal = { kind: 255, ball: 0, shots: 1 };
 export const freeTable = (balls: Spot[]): Table => ({ balls, pieces: [], goal: FREE, proof: [] });
