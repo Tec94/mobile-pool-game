@@ -10,7 +10,7 @@ AIM = [(0, 720, 1290, 1.46)] * 2
 dial = lambda x, dot: [(dot, (505, 400), 'white', 0, 95, 3), (x, (515, 545), 'yellow', 0, 64, 1)]
 SIDE = [(0, 225, 1075, 3.0)] * 2
 S = {   # the comments are viewers' own rows under the Dec 17 reel, as written
-    'open': ('l0', 'plain', [(0, 0.45), (0.35, 0.8), (4.2, 3.25)], [(0, 500, 885, 1.5), (3.5, 505, 880, 1.52)], dict(trails=[('0', 'white')], labels=[('use some effect lol', (64, 440), 'white', 0.35, 56, 2), ('depends on the spin', (64, 560), 'white', 1.1, 56, 2), ('USE SPIN', (64, 690), 'white', 1.93, 72, 2), ('LAST TIME: NO SPIN', (360, 860), 'yellow', 0, 60, 1), ('THE WHITE DROPS TOO', (440, 1010), 'red', 3.35, 60, 1)])),
+    'open': ('l0', 'plain', [(0, 0.45), (0.35, 0.8), (4.2, 3.25)], [(0, 500, 1005, 1.5), (3.5, 505, 1000, 1.52)], dict(trails=[('0', 'white')], labels=[('use some effect lol', (64, 440), 'white', 0.35, 56, 2), ('depends on the spin', (64, 560), 'white', 1.1, 56, 2), ('USE SPIN', (64, 690), 'white', 1.93, 72, 2), ('LAST TIME: NO SPIN', (360, 820), 'yellow', -1, 60, 1), ('THE WHITE DROPS TOO', (420, 925), 'red', 3.35, 60, 1)])),
     'aim': ('l2+0.62', 'back', [(0, 0.3), (0.9, 0.7), (1.35, 0.8)], AIM, dict(clean=False, labels=dial('BACKSPIN', '0,0.55'))),
     'back': ('l4', 'back', [(0, 0.8), (1.65, 3.78), (2.45, 4.05)], [(0, 445, 925, 1.36)] * 2, dict(trails=[('0', 'yellow'), ('3', 'b3')], labels=[('BACKSPIN', (300, 840), 'yellow', 0, 72, 1)])),
     'stay': ('l6+0.35', 'back', [(0, 2.4), (1.6, 3.8), (2.4, 4.1)], [(0, 610, 1030, 2.2), (2.0, 620, 1020, 2.4)], dict(trails=[('0', 'yellow')], ghosts=[('plain', '0', 'red', 0)], labels=[('NO SPIN', (780, 640), 'red', 0, 72, 1), ('BACKSPIN', (330, 900), 'yellow', 0, 72, 1)])),
