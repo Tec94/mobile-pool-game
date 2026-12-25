@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { disk, trouble } from '../phone.mjs';
-const { forAll } = await import('../forall.mjs'), { loadTables, saveTables } = await import('./save.ts');
+const { forAll } = await import('../forall.mjs'), { addTable, FULL, keepMore, keptOf, loadTables, saveTables } = await import('./save.ts');
 const { STARTER } = await import('./sandbox.ts'), { codeOf, FREE, freeTable, playable } = await import('./format.ts'), { onStale } = await import('../progress/save.ts');
 const { FIRST, SECOND, wordsOf } = await import('./names.ts'), { cardLine } = await import('./build.ts');
 const eq = assert.deepStrictEqual, T = [[0, 3000, 4000], [7, 12000, 2000]], first = [{ t: freeTable(STARTER), name: [0, 0] }];
@@ -60,4 +60,20 @@ test('a save that fails says so, and the last good file stays', () => {
 test('a name is one word of each list of 32, none twice', () => {
   for (const l of [FIRST, SECOND]) eq([l.length, new Set(l).size], [32, 32]);
   eq([wordsOf([0, 0]), wordsOf([31, 31]), wordsOf([2, 28]), wordsOf([3, 14])], ['Brass bank', 'New runway', 'Long zigzag', 'Smooth harbor']);
+});
+
+test('the Shelf id of a posted table, the tab used last and the rules agreed to are kept through every other save', () => {
+  disk.clear(); eq(keptOf(), {}); assert(keepMore({ tab: 'Shelf' })); eq([keptOf(), loadTables()], [{ tab: 'Shelf' }, first], 'on a phone with no file yet');
+  const list = [{ t: rich, name: [1, 1], shelf: '0123456789AB' }, ...first]; assert(saveTables(list)); assert(keepMore({ rules: 3 }));
+  eq([loadTables(), keptOf()], [list, { tab: 'Shelf', rules: 3 }]);
+  trouble(1, 'full'); assert.strictEqual(keepMore({ rules: 4 }), false); trouble(); eq(keptOf(), { tab: 'Shelf', rules: 3 });
+  disk.clear(); disk.set('workshop.json', JSON.stringify({ tables: [{ code: codeOf(rich), name: [1, 1], shelf: 5 }], tab: 7, rules: 'x' })); eq([loadTables(), keptOf()], [[{ t: rich, name: [1, 1] }], {}], 'values of the wrong kind');
+  disk.clear(); disk.set('workshop.json', '{"tab'); assert.strictEqual(keepMore({ tab: 'Yours' }), false); eq(disk.get('workshop.json'), '{"tab', 'a damaged file is not written over for a tab');
+});
+
+test('12 tables is the most, and posted ones do not count', () => {
+  disk.clear(); saveTables(Array(11).fill(first[0])); const o = { t: rich, name: [4, 4] };
+  assert.strictEqual(addTable(o), 11); assert.strictEqual(addTable(o), FULL); eq(loadTables().length, 12);
+  saveTables(loadTables().map((x, k) => (k ? x : { ...x, shelf: 'A' }))); assert.strictEqual(addTable(o), 12); eq(loadTables()[12], o);
+  saveTables([]); trouble(1, 'full'); assert.strictEqual(addTable(o), 'Not saved'); trouble(); eq(loadTables(), []);
 });
