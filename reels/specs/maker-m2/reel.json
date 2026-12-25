@@ -9,8 +9,7 @@
   "Mine isn't.",
   "Raise the cue,",
   "and the ball jumps.",
-  "Hit it too hard,",
-  "and it leaves the table.",
+  "Hit it too hard, and it leaves the table.",
   "Raise it more,",
   "and it curves.",
   "That's a massé.",
@@ -198,7 +197,7 @@
   },
   {
    "id": "masse",
-   "at": "l6",
+   "at": "l5",
    "src": "shots/masse.mp4",
    "in": 0,
    "zoom": 1,
@@ -213,7 +212,7 @@
   },
   {
    "id": "long",
-   "at": "l9",
+   "at": "l8",
    "src": "shots/long.mp4",
    "in": 0,
    "zoom": 1,
@@ -228,7 +227,7 @@
   },
   {
    "id": "end",
-   "at": "l12",
+   "at": "l11",
    "src": "shots/end.mp4",
    "in": 0,
    "zoom": 1,
@@ -243,7 +242,7 @@
   },
   {
    "id": "ask",
-   "at": "l14",
+   "at": "l13",
    "src": "shots/ask.mp4",
    "in": 0,
    "zoom": 1,

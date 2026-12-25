@@ -29,8 +29,8 @@ def screen(R, out, dur, src, rows, cam, tap=None):
     im = cv2.cvtColor(cv2.imread(os.path.join(work(R), 'ui', src + '.png')), cv2.COLOR_BGR2RGB); k = im.shape[1] / 1080; im[:round(rows[0] * k)] = GROUND; im[round(rows[1] * k):] = GROUND
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '13', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
     for i in range(round(dur * FPS)):
-        cx, cy, z = keyed(cam, i / FPS); im2 = cv2.warpAffine(im, np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - 160 - cy * z]]), (W, H), flags=cv2.INTER_AREA, borderValue=GROUND)
-        if tap: im2 = touch(im2, ((tap[0] - cx) * z + W / 2, (tap[1] - cy) * z + H / 2 - 160), i / FPS - tap[2])
+        cx, cy, z = keyed(cam, i / FPS); im2 = cv2.warpAffine(im, np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - 230 - cy * z]]), (W, H), flags=cv2.INTER_AREA, borderValue=GROUND)
+        if tap: im2 = touch(im2, ((tap[0] - cx) * z + W / 2, (tap[1] - cy) * z + H / 2 - 230), i / FPS - tap[2])
         enc.stdin.write(im2.tobytes())
     enc.stdin.close(); assert enc.wait() == 0
 
@@ -49,6 +49,7 @@ def film(R, i, dur):
     else:
         _, n, T, cam, more = R['shots'][i]; more = dict(more)
         if 'ghosts' in more: more['ghosts'] = [(take(R, g), *x) for g, *x in more['ghosts']]
+        if more.get('twin'): more['twin'] = (take(R, more['twin'][0]), more['twin'][1])
         if more.get('after'): more['after'] = name
         shoot(out, dur, take(R, n), T, cam, **more)
     return i

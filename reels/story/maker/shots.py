@@ -49,11 +49,12 @@ def touch(img, xy, u):
     a = 0.55 * min(1, (u + 0.25) / 0.12) * (1 if u < 0 else max(0, 1 - u / 0.2)); return cv2.addWeighted(lay, a, img, 1 - a, 0)
 
 
-def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), taps=(), marks=(), tail=0, clean=True, dim=1.0, after=None):
+def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), taps=(), marks=(), tail=0, twin=None, rot=False, clean=True, dim=1.0, after=None):
     """dur: s. T: [(s out, s take), ...], straight between keys; a second entry of the same s out is a jump cut. cam: [(s out, x, y, zoom), ...] in take px, eased, or
     {'ball', 'z', 'box': (x0, y0, x1, y1) of the middle}: follow a ball. trails: (ball, colour). ghosts: (take base, ball, colour, n-th rail or 0).
-    tail: a trail keeps only this many of its last frames (0: all). marks: (point, colour, from s): a ghost ball. taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
-    t = Take(base); rd = Reader(t); k = t.sc; N = round(dur * FPS); fol = None
+    twin: (take base, ball): the same stroke's other ball, see-through, at the same moment. rot: the table lies on its left side (its right cushion on top).
+    tail: s a trail stays (0: all). marks: (point, colour, from s): a ghost ball. taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
+    t = Take(base); rd = Reader(t); tw = Take(twin[0]) if twin else None; k = t.sc; N = round(dur * FPS); fol = None
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     old = [(points(g, b, min(g.rest, nth_rail(g, b, n))), COL[c]) for g, b, c, n in ((Take(p), b, c, n) for p, b, c, n in ghosts)]
     xs, ys = zip(*T)
@@ -65,7 +66,8 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), ta
         if isinstance(cam, dict):
             x0, y0, x1, y1 = cam['box']; z = float(keyed(cam['z'], s)[0]) if isinstance(cam['z'], list) else cam['z']; p = np.clip(t.ball_at(cam['ball'], tf), (x0, y0), (x1, y1)); fol = p if fol is None else fol + (p - fol) * cam.get('lag', 0.16); cx, cy = fol
         else: cx, cy, z = keyed(cam, s)
-        A = np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - cy * z]]); scr = lambda p: (np.array(p, float) - (cx, cy)) * z + (W / 2, H / 2)
+        Q = np.float32([[0, 1], [-1, 0]]) if rot else np.eye(2, dtype=np.float32)
+        A = np.float32(np.c_[Q * (z / k), np.array([W / 2, H / 2]) - Q @ (cx, cy) * z]); scr = lambda p: (np.array(p, float) - (cx, cy)) @ Q.T * z + (W / 2, H / 2)
         img = cv2.warpAffine(im, A, (W, H), flags=cv2.INTER_LANCZOS4 if z > k else cv2.INTER_AREA, borderValue=GROUND); clear = img
         w = round(5 + 1.6 * z)
         for p, q, c in dashes: img = line(img, [scr(t.m2w(*p)), scr(t.m2w(*q))], COL[c], max(4, w - 3), True)
@@ -73,11 +75,15 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), ta
         for p, c, t0 in marks:
             if s >= t0: x, y = scr(t.m2w(*p)); cv2.circle(img, (int(x * 16), int(y * 16)), int(t.ball_r * z * 16), COL[c], max(4, w - 3), cv2.LINE_AA, 4)
         for b, c in trails:
-            q = points(t, b, tf)[-tail:]; img = line(img, scr(q) if len(q) else [], COL[c], w)
+            q = points(t, b, tf); q = q[len(points(t, b, tf - tail * FPS)):] if tail else q; img = line(img, scr(q) if len(q) else [], COL[c], w)
         if t.paths and (dashes or old or trails):                          # every ball stays on top of the lines
             m = np.zeros((H, W), np.uint8)
             for b, p in t.balls_at(tf).items(): cv2.circle(m, tuple(int(v * 16) for v in scr(p)), int(t.ball_r * z * 1.06 * 16), 255, -1, cv2.LINE_AA, 4)
             m = m[..., None] / 255.0; img = (clear * m + img * (1 - m)).astype(np.uint8)
+        if tw:
+            f2 = tw.path_f((tf - t.path_f(0)) / t.fpt); q = points(tw, twin[1], f2)
+            if len(q): img = line(img, scr(q), COL['white'], max(4, w - 3), True, 0.8)
+            x, y = scr(tw.ball_at(twin[1], f2)); lay = img.copy(); cv2.circle(lay, (int(x * 16), int(y * 16)), int(t.ball_r * z * 16), COL['white'], -1, cv2.LINE_AA, 4); img = cv2.addWeighted(lay, 0.45, img, 0.55, 0); cv2.circle(img, (int(x * 16), int(y * 16)), int(t.ball_r * z * 16), COL['white'], 4, cv2.LINE_AA, 4)
         if dim < 1: img = (img * dim + np.array(GROUND) * (1 - dim)).astype(np.uint8)
         for p, t0 in taps: img = touch(img, scr(t.m2w(*p)), s - t0)
         if labels or after:

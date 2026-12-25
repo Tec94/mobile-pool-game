@@ -11,13 +11,11 @@ COL = {'white': (238, 242, 234), 'blue': (58, 123, 234), 'red': (224, 72, 60), '
 
 
 def points(t, ball, upto):
-    """path px of a ball from the strike to take frame upto, one per frame, cut where it drops"""
-    s = int(np.ceil(t.path_f(0))); out = []
-    for f in range(s, int(upto) + 1):
-        if t.potted_by(ball, f): break
-        out.append(t.ball_at(ball, f))
-    out = np.array(out, float).reshape(-1, 2)
-    return out if t.potted_by(ball, upto) or not len(out) else out[np.hypot(*(out - out[-1]).T) > 1.15 * t.ball_r]   # end behind the ball, not over it
+    """path px of a ball from the strike to take frame upto, on every engine sample (so a rail leaves a sharp corner), cut where it drops"""
+    p = t.paths[ball]; end = (min(upto, t.rest) - t.path_f(0)) / t.fpt; pot = t.pots_t.get(int(ball), 1e9)
+    if end <= 0: return np.zeros((0, 2))
+    out = np.array([t.m2w(x, y) for s, x, y in p if s <= min(end, pot)] + ([t.ball_at(ball, upto)] if end < pot else []), float).reshape(-1, 2)
+    return out if end >= pot or not len(out) else out[np.hypot(*(out - out[-1]).T) > 1.15 * t.ball_r]   # end behind the ball, not over it
 
 
 def draw(img, pts, col, k, width=7):
