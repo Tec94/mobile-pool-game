@@ -45,6 +45,7 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
   useEffect(() => { if (b === 'week') { setWk(null); weekCall().then(setWk); } }, [b, tries]); // each time, so a new week after Monday 00:00 UTC is played
 
   const [, , about] = BOARDS.find(x => x[0] === b)!, rank = b === 'ranked8' || b === 'ranked9';
+  const off = b === 'week' && typeof wk === 'string' && typeof got !== 'string' && wk; // no weekly table to play: why
   const empty = view === 'me' ? (rank ? 'Play a ranked match to get on this board.' : b === 'week' ? (last ? 'You did not play last week\'s table.' : 'Play the weekly table to get on this board.') : 'Clear a table online to get on this board.') : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
   // A weekly score is balls and shots (week.ts split): "9 in 4".
   const said = (score: number) => { if (rank) return ['', shownPts(score)]; if (b !== 'week') return [num(score), `${score}`]; const v = split(score); return v ? [`${v[0]} in ${v[1]}`, `${v[0]} balls in ${v[1]} shots`] : ['Lost', 'rack lost']; };
@@ -67,14 +68,17 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
         <View style={[{ gap: 8 }, land && { width: 280 }]}>
           <Row gap={6}>{BOARDS.map(([id, label]) => <Btn key={id} label={label} on={b === id} onPress={() => setB(id)} />)}</Row>
           <Row gap={6}>{(SELF[b] ? VIEWS.slice(2) : VIEWS).map(([id, label]) => <Btn key={id} label={label} on={view === id} onPress={() => setView(id)} />)}</Row>
-          <Txt style={styles.about}>{about}</Txt>
+          {/* the weekly table's error takes the place of the rule, a longer text in larger letters, so the list stays where it is */}
+          <View>
+            <View aria-hidden={!!off} style={!!off && { opacity: 0 }}><Txt style={styles.about}>{about}</Txt></View>
+            {!!off && <Txt accessibilityRole="alert" style={[styles.say, { position: 'absolute', left: 0, right: 0 }]}>{off}</Txt>}
+          </View>
           {SELF[b] && <Txt style={styles.self}>Self-reported: not checked by the server, so only friends see it.</Txt>}
           {rank && <Txt style={styles.about}>{`Season ${seasonOf(Date.now())}${got && typeof got === 'object' && got.badge !== undefined ? ` · last season ${tierOf(got.badge)}` : ''}`}</Txt>}
           {b === 'week' && <>
             <Row gap={6}>
               <Btn label="This week" on={!last} onPress={() => setLast(false)} /><Btn label="Last week" on={last} onPress={() => setLast(true)} />
               {!last && wk && typeof wk === 'object' && <Btn label="Play" name="Play this week's table" onPress={() => play(wk)} />}
-              {typeof wk === 'string' && typeof got !== 'string' && <Txt accessibilityRole="alert" numberOfLines={2} style={[styles.say, { flex: 1 }]}>{wk}</Txt>}{/* where Play stands, so it moves nothing */}
             </Row>
           </>}
         </View>
