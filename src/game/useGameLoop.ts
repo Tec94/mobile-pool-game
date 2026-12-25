@@ -45,7 +45,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
-// The free table (useSandbox.ts) has the same seam, with no marks; the record also counts the engine steps the shot ran (ms), for its replay.
+// The free table (useSandbox.ts) has the same seam, with no marks but a ring round the ball picked in set up (zone); the record also counts the engine steps the shot ran (ms), for its replay.
 // S = the player's own cue with its tricks off and no opponent (a scenario, the free table): its stats, its stick, and the guide can be off.
 // Every shot's record gains stop when its first hit was straight on the cloth (boss.ts deadStop): Dez's token reads it.
 export interface LoopCtx {
@@ -56,7 +56,7 @@ export interface LoopCtx {
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
   tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
-  run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void }>;
+  run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[] }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   cut?: () => number | undefined; // the player's guide limit now, metres past the first contact (career/sheet.ts guideCap: Lights Low)
   fast?: RefObject<boolean>; // Skip (#323): the AI's shots run to rest in SKIP chunks, muted, and only the table at rest is drawn
@@ -86,7 +86,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const rec = Skia.PictureRecorder(), { B, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   // Frames of play wait in queue and the UI thread shows one on each display refresh (see src/render/pace.ts).
