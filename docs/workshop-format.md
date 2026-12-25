@@ -14,7 +14,7 @@ A table and a replay hold **inputs only, as whole numbers**. Every platform play
 | Place (x, y) | 0.1 mm, from the head-left corner of the playing surface | 0..22352, 0..11176 (u16) |
 | Aim | 1 / 2^24 of a turn | u24 |
 | Speed | mm/s | u16 (cue limit 4500, break 12000) |
-| Tip offset a, b | 1 / 1000 of the tip range | i16 |
+| Tip offset a, b | 1 / 1000 of the engine's `Shot.a` and `Shot.b` | i16 |
 | Cue lift | 1 / 10000 rad | u16 |
 
 The game must strike with the shot **after** it is rounded to these units (`shotOf(wireShot(shot))`), so that a replay is the stroke that was played.
