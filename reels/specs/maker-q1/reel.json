@@ -7,21 +7,21 @@
  "lines": [
   "Which pocket would you call?",
   "A, bottom right.",
-  "B, straight down the rail.",
+  "B, bottom left.",
   "C, the side.",
   "Lock it in.",
-  "C! The white stays up.",
+  "C! The white stays on the table.",
   "So why not B?",
   "Watch the white.",
-  "The three goes in,",
+  "The three is on its way,",
   "but the white drops first.",
   "Picked B? Be honest.",
   "Tell me in the comments.",
   "It's Runout.",
   "Play it on iPhone."
  ],
- "vo": "vo/call.mp3",
- "words": "vo/call.json",
+ "vo": "vo/call2.mp3",
+ "words": "vo/call2.json",
  "hl": [
   "pocket",
   "A,",
@@ -29,7 +29,7 @@
   "C,",
   "Lock",
   "C!",
-  "stays",
+  "table.",
   "not",
   "white.",
   "first.",
@@ -46,37 +46,37 @@
  "brand": [],
  "sfx": [
   [
-   10.173,
+   10.29,
    "cue-1",
    -9
   ],
   [
-   10.507,
+   10.63,
    "clack-3",
    -10
   ],
   [
-   11.173,
+   11.309,
    "pocket-2",
    -5
   ],
   [
-   14.965,
+   15.365,
    "cue-2",
    -9
   ],
   [
-   15.167,
+   15.567,
    "clack-3",
    -10
   ],
   [
-   16.2,
+   16.633,
    "pocket-1",
    -5
   ],
   [
-   25.95,
+   26.55,
    "logo",
    -2
   ]
@@ -169,7 +169,7 @@
     0.5
    ],
    "move": "still",
-   "cap_y": 1400,
+   "cap_y": 330,
    "hud": false,
    "game": "answer"
   },
@@ -199,7 +199,7 @@
     0.5
    ],
    "move": "still",
-   "cap_y": 1400,
+   "cap_y": 330,
    "hud": false,
    "game": "watch"
   },
@@ -214,7 +214,7 @@
     0.5
    ],
    "move": "still",
-   "cap_y": 1400,
+   "cap_y": 330,
    "hud": false,
    "game": "replay"
   },

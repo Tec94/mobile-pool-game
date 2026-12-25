@@ -1,6 +1,6 @@
 """Builds a maker reel from its data file (m1.py ...): films each shot (shots.py), writes reels/specs/<stem>/reel.json and puts the table sounds on the
 frames that show them. A shot runs from its line to the next shot's; its times are s from its own start.
-R = dict(stem, vo (in vo/, with <name>.json beside it), lines, hl, ig_caption, shots, ui, brand, quiet (shots without table sounds), logo (s of the sound logo), tail, question (the last line, on the kit's card), open and cover (as in the kit), tag (a chip in the corner of every table shot), ask (the question under the closing name))
+R = dict(stem, vo (in vo/, with <name>.json beside it), lines, hl, ig_caption, shots, ui, brand, quiet (shots without table sounds), logo (s of the sound logo), tail, question (the last line, on the kit's card), open and cover (as in the kit), tag (a chip in the corner of every table shot), cap_y ({shot: another height for its captions}), ask (the question under the closing name))
 shots: id: (start, take, T, cam, more of shoot()). A take without a / is this reel's. after='name' in more: the closing name over the table.
 ui: id: (start, screenshot in ui/, rows kept, [(s, x, y, zoom)], touch (x, y, s)) in px of a 1080-wide screen; bg=(take, s): the dimmed table behind them."""
 import json, os, subprocess, sys, textwrap
@@ -45,7 +45,7 @@ def screen(R, out, dur, src, rows, cam, tap=None):
 def spec(R):
     s = dict(kit=1, stem=R['stem'], template='story', maker=True, notes=f"Written by reels/story/maker/{R['stem'][-2:]}.py. Brief: reels/story/maker/BRIEF.md.", lines=R['lines'], vo=f"vo/{R['vo']}.mp3", words=f"vo/{R['vo']}.json", hl=R['hl'], tail=R.get('tail', 1.55),
              music={'file': 'C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3', 'in': 4.804}, brand=R['brand'], sfx=[], ig_caption=R['ig_caption'], scenes=[])
-    s['scenes'] = [dict(id=i, at=v[0], src=f'shots/{i}.mp4', **{'in': 0}, zoom=1, focus=[0.5, 0.5], move='still', cap_y=CAP_Y, hud=False, game=i) for i, v in {**R['shots'], **R.get('ui', {})}.items()]
+    s['scenes'] = [dict(id=i, at=v[0], src=f'shots/{i}.mp4', **{'in': 0}, zoom=1, focus=[0.5, 0.5], move='still', cap_y=R.get('cap_y', {}).get(i, CAP_Y), hud=False, game=i) for i, v in {**R['shots'], **R.get('ui', {})}.items()]
     if R.get('question'): s['question'] = R['question']
     s.update({k: R[k] for k in ('open', 'cover') if k in R})
     st = Story(s, work(R), work(R)); s['scenes'].sort(key=lambda d: st.t(d['at'])); return s

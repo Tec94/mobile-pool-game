@@ -8,7 +8,7 @@ from .m1 import BALLS
 from .reel import main, name
 from .trail import COL
 
-AT = {'A': (668, 1503), 'B': (232, 1503), 'C': (62, 1030)}; FULL = [(0, 540, 960, 0.955)] * 2
+AT = {'A': (668, 1503), 'B': (232, 1503), 'C': (78, 1030)}; FULL = [(0, 540, 960, 0.955)] * 2
 
 
 def chips(im, s, on='', big=(), title=None):
@@ -21,18 +21,18 @@ def chips(im, s, on='', big=(), title=None):
     if title: d.text((540, 1080), title, font=font('display', 92), fill=CHALK, anchor='mm', align='center', stroke_width=10, stroke_fill=GROUND)
 
 
-LINES = ['Which pocket would you call?', 'A, bottom right.', 'B, straight down the rail.', 'C, the side.', 'Lock it in.', 'C! The white stays up.', 'So why not B?', 'Watch the white.', 'The three goes in,', 'but the white drops first.',
+LINES = ['Which pocket would you call?', 'A, bottom right.', 'B, bottom left.', 'C, the side.', 'Lock it in.', 'C! The white stays on the table.', 'So why not B?', 'Watch the white.', 'The three is on its way,', 'but the white drops first.',
          'Picked B? Be honest.', 'Tell me in the comments.', "It's Runout.", 'Play it on iPhone.']
-t = [0, 1.78, 3.58, 5.76, 7.46, 11.66, 13.96, 15.60, 16.70]; go = lambda i: [(0, t[i] + 0.1), (t[i + 1] - t[i], t[i + 1] + 0.1)]
+t = [0, 1.78, 3.58, 5.46, 7.16, 11.54, 14.32]; K = [(0.1, 1.95), (2.05, 3.55), (3.65, 5.5), (5.65, 7.2), (7.2, 11.5), (11.5, 15.9)]; go = lambda i: [(0, K[i][0]), (t[i + 1] - t[i], K[i][1])]   # each line's stretch of the one take
 live = lambda i, **k: (f'l{i}', 'ask', go(i), FULL, dict(clean=False, after=partial(chips, **k)))
-S = {'which': live(0, title='Which\npocket?'), 'a': live(1, on='A'), 'b': live(2, on='B'), 'c': live(3, on='C'), 'lock': live(4, big=[('3', 0.9, 1.5), ('2', 1.5, 2.1), ('1', 2.1, 2.6)]), 'answer': live(5, on='C', big=[('WHITE\nSTAYS UP', 0.1, 9)]),
+S = {'which': live(0, title='Which\npocket?'), 'a': live(1, on='A'), 'b': live(2, on='B'), 'c': live(3, on='C'), 'lock': live(4, big=[('3', 0.9, 1.5), ('2', 1.5, 2.1), ('1', 2.1, 2.6)]), 'answer': live(5, on='C', big=[('WHITE\nIS SAFE', 0.1, 9)]),
      'why': ('l6', 'trap', [(0, 0.55), (0.9, 1.37), (1.64, 2.1)], FULL, dict(clean=False, after=partial(chips, on='B'))),
      'watch': ('l7', 'trap', [(0, 2.1), (0.6, 2.8), (1.1, 3.78)], FULL, dict(clean=False, trails=[('0', 'white'), ('3', 'b3')], after=partial(chips, on='B'))),
-     'replay': ('l8', 'slow', [(0, 0.95), (2.85, 3.62), (3.75, 5.65)], [(0, 300, 760, 2.1), (2.6, 300, 860, 2.1), (3.0, 330, 960, 1.6), (3.7, 330, 1100, 1.3)], dict(trails=[('0', 'white'), ('3', 'b3')], labels=[('WHITE FIRST', (790, 930), 'red', 2.85, 80, 1)])),
+     'replay': ('l8', 'slow', [(0, 0.95), (2.85, 3.62), (3.75, 5.65)], [(0, 300, 760, 2.1), (2.5, 300, 790, 2.1), (3.1, 435, 985, 1.2)], dict(trails=[('0', 'white'), ('3', 'b3')], labels=[('WHITE FIRST', (745, 930), 'red', 2.85, 80, 1)])),
      'pick': ('l10', 'ask', [(0, 3.75), (3.1, 5.5)], FULL, dict(clean=False, after=partial(chips, on='B', big=[('A, B or C?', 1.7, 9)]))),
      'end': ('l12', '../maker-m1/takes/brk', [(0, 1.0), (3.6, 4.6)], [(0, 480, 800, 1.5), (3.6, 480, 800, 1.6)], dict(trails=BALLS, dim=0.22, after=partial(name, ask='Which did you pick: A, B or C?')))}
 for k in ('lock', 'answer'): S[k][4]['trails'] = [('0', 'white'), ('3', 'b3')]
-R = dict(stem='maker-q1', vo='call', lines=LINES, hl=['pocket', 'A,', 'B,', 'C,', 'Lock', 'C!', 'stays', 'not', 'white.', 'first.', 'B?', 'comments.', 'Runout.', 'iPhone.'], shots=S, brand=[], quiet=('which', 'a', 'b', 'c', 'replay', 'pick', 'end'), logo=25.95, tail=1.5,
+R = dict(stem='maker-q1', vo='call2', lines=LINES, hl=['pocket', 'A,', 'B,', 'C,', 'Lock', 'C!', 'table.', 'not', 'white.', 'first.', 'B?', 'comments.', 'Runout.', 'iPhone.'], shots=S, brand=[], quiet=('which', 'a', 'b', 'c', 'replay', 'pick', 'end'), logo=26.55, cap_y={'answer': 330, 'watch': 330, 'replay': 330}, tail=1.5,
          cover={'at': 1.2, 'text': '', 'y': 1080}, ig_caption='A, B or C? Which pocket would you call?\nNo side spin. Two of them drop the 3, and one of those costs you the white.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #poolquiz #poolleague\nWhich did you pick: A, B or C?')
 
 if __name__ == '__main__': main(R)
