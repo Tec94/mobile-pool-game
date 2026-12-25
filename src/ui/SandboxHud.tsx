@@ -37,7 +37,7 @@ export function SandboxHud({ sb, lay, pad, calm, pause, show, drag, onBack }: { 
       </View>
       {land ? <Note say={say} box={{ top: pad.top + 4, left: 0, right: 0, height: 44 }} />
         : lay.note ? <Note say={say} box={lay.note} />
-        : <Note key={`${say}${sb.dead}`} say={say} pop={calm ? FADE : POP} box={{ top: oy - RAIL * s + 4, left: ox, width: P.W * s, paddingHorizontal: 0.12 * s }} />}
+        : <Note key={`${say}${sb.dead}`} say={say} pop={calm ? FADE : POP} box={{ top: oy - RAIL * s + 4, left: ox - RAIL * s, width: (P.W + 2 * RAIL) * s }} />}
       {set && <Cards sb={sb} box={lay.rail} show={show} />}
       {set && !land && play}
       <View style={[styles.at, lay.tools]}>{set ? typeof now.pick === 'number' && now.pick > 0 && <Btn label="Remove" name={`Remove the ${now.pick}`} tight onPress={() => show(sb.remove())} />
@@ -98,7 +98,7 @@ function Note({ say, box, pop }: { say: string; box: object; pop?: typeof POP | 
   if (!say || gone) return null;
   return (
     <Animated.View pointerEvents="none" style={[styles.note, box, pop]}>
-      <Slab paint={DARK} lip={3} radius={3} face={styles.noteFace}><Txt role="status" accessibilityLiveRegion="polite" numberOfLines={1} style={styles.noteText}>{say}</Txt></Slab>
+      <Slab paint={DARK} lip={3} radius={3} style={styles.fits} face={styles.noteFace}><Txt role="status" accessibilityLiveRegion="polite" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.noteText}>{say}</Txt></Slab>
     </Animated.View>
   );
 }
@@ -108,6 +108,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   at: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   note: { position: 'absolute', flexDirection: 'row', justifyContent: 'center' },
+  fits: { maxWidth: '100%' }, // large system text on a 320 pt phone: the line shrinks a little
   noteFace: { paddingVertical: 6, paddingHorizontal: 12, justifyContent: 'center' },
   play: { paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
   playText: { color: C.ink, fontFamily: FONT.display, fontSize: 17, lineHeight: 21 },

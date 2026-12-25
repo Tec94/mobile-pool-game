@@ -1,6 +1,6 @@
 # Runout table and replay format, version 1 (draft, 2026-12-25)
 
-Status: draft from the design thread "Design sandbox, replay and table builder". Proven in a spike, not in the app. Jack has not picked yet.
+Status: version 1. The free table (`src/workshop/`) saves its layout as this text code; the rest (pieces, goals, sharing) is not in the app yet.
 Working code: `spike/level.mjs` (lay, stepX, encode, decode, hash) and `spike/patch.mjs` (the engine change). Demo: `proto/`.
 
 ## The one rule
