@@ -33,6 +33,6 @@ S = {'which': live(0, title='Which\npocket?'), 'a': live(1, on='A'), 'b': live(2
      'end': ('l12', '../maker-m1/takes/brk', [(0, 1.0), (3.6, 4.6)], [(0, 480, 800, 1.5), (3.6, 480, 800, 1.6)], dict(trails=BALLS, dim=0.22, after=partial(name, ask='Which did you pick: A, B or C?')))}
 for k in ('lock', 'answer'): S[k][4]['trails'] = [('0', 'white'), ('3', 'b3')]
 R = dict(stem='maker-q1', vo='call2', lines=LINES, hl=['pocket', 'A,', 'B,', 'C,', 'Lock', 'C!', 'table.', 'not', 'white.', 'first.', 'B?', 'comments.', 'Runout.', 'iPhone.'], shots=S, brand=[], quiet=('which', 'a', 'b', 'c', 'replay', 'pick', 'end'), logo=26.55, cap_y={'answer': 330, 'watch': 330, 'replay': 330}, tail=1.5,
-         cover={'at': 1.2, 'text': '', 'y': 1080}, ig_caption='A, B or C? Which pocket would you call?\nNo side spin. Two of them drop the 3, and one of those costs you the white.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #poolquiz #poolleague\nWhich did you pick: A, B or C?')
+         cover={'at': 1.2, 'text': '', 'y': 1080}, ig_caption='A, B or C? Which pocket would you call?\nNo side spin. One of them looks easy and costs you the white.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #poolquiz #poolleague\nWhich did you pick: A, B or C?')
 
 if __name__ == '__main__': main(R)
