@@ -260,3 +260,36 @@ export function spotBall(B: Ball[], i: number) {
   if (x > P.L - P.R) { x = x0; while (x > P.R && !ok(x)) x -= 5e-4; }
   Object.assign(B[i], { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, z: 0, vz: 0, on: true });
 }
+
+// --- The free table: places on the grid of docs/workshop-format.md -------------------------------------------------
+export const GRID = 1e-4; // m: a place in a layout is whole steps of 0.1 mm from the head-left corner of the playing surface
+export type Spot = [id: number, x: number, y: number]; // a ball of a layout: its number (0 = the cue ball), and its place in steps
+const snap = (v: number) => Math.round(v / GRID), held = (v: number, hi: number) => Math.max(P.R, Math.min(hi - P.R, v));
+// May ball i of layout T (T.length = a new one) lie at grid place (x, y)? Tested in whole steps, so a legal layout is still legal once saved and read.
+export const maySit = (T: Spot[], i: number, x: number, y: number) =>
+  x * GRID >= EDGE && x * GRID <= P.L - EDGE && y * GRID >= EDGE && y * GRID <= P.W - EDGE && T.every(([, a, b], k) => k === i || sq(a - x) + sq(b - y) >= sq(2 * P.R / GRID));
+// Drag ball i towards the finger at (x, y) metres, as moveCue moves the cue ball. T itself = it cannot go there and stays.
+export function slideBall(T: Spot[], i: number, x: number, y: number): Spot[] {
+  x = held(x, P.L); y = held(y, P.W);
+  for (let k = 0; k < T.length; k++) { const bx = T[k][1] * GRID, by = T[k][2] * GRID, dx = x - bx, dy = y - by, d = Math.sqrt(dx * dx + dy * dy), m = 2 * P.R + 1e-4;
+    if (k !== i && d < m && d > 0) { x = bx + dx / d * m; y = by + dy / d * m; break; } }
+  const gx = snap(x), gy = snap(y);
+  return maySit(T, i, gx, gy) ? T.map((b, k) => (k === i ? [b[0], gx, gy] : b)) : T;
+}
+// The place nearest (x, y) that is ok, in metres: rings half a radius apart, a point each quarter radius or so. It always ends: 16 balls cannot fill the table.
+function freeSpot(x: number, y: number, ok: (x: number, y: number) => boolean): [number, number] {
+  for (let k = 0; ; k++) for (let j = 0, n = Math.max(1, 12 * k); j < n; j++) {
+    const a = 2 * Math.PI * j / n, r = k * P.R / 2, px = x + r * cos(a), py = y + r * sin(a);
+    if (ok(px, py)) return [px, py];
+  }
+}
+// The grid place for a new ball tapped at (x, y) metres: there, held on the table, else the nearest free place.
+export function nearSpot(T: Spot[], x: number, y: number): [number, number] {
+  const at = freeSpot(held(x, P.L), held(y, P.W), (a, b) => maySit(T, T.length, snap(a), snap(b)));
+  return [snap(at[0]), snap(at[1])];
+}
+// After a scratch on the free table: the cue ball back at (x, y), where it was struck from, or on the nearest free place when a ball lies there.
+export function cueBack(B: Ball[], x: number, y: number) {
+  if (!clear(B, 0, x, y)) [x, y] = freeSpot(x, y, (a, b) => legalSpot(B, a, b, 'any'));
+  Object.assign(B[0], { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, z: 0, vz: 0, on: true });
+}
