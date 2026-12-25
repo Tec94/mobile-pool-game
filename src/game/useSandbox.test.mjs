@@ -1,0 +1,32 @@
+// Run: npm test. The free table pays nothing and counts for nothing. Its screen is React Native, so its wiring is read, not run.
+import assert from 'node:assert';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { modeOf, setupOf } from './mode.ts';
+
+const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
+const once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
+
+test('the free table is no match: nobody to beat, no seat that pays', () => {
+  const x = setupOf(modeOf({ sandbox: true, ai: -1, lesson: -1, back: 'Learn' }), { set: { game: 8, race: 1 } });
+  assert.deepStrictEqual([x.me, x.vs, x.lose], [-1, false, undefined]);
+});
+
+test('no file of the free table can reach a pay, a count or the server: the one thing it takes from progress is the save of a file', () => {
+  const files = ['./useSandbox.ts', '../ui/SandboxHud.tsx', ...readdirSync(new URL('../workshop/', import.meta.url)).filter(f => /\.tsx?$/.test(f) && !f.includes('.test.')).map(f => `../workshop/${f}`)];
+  const from = files.flatMap(f => [...read(f).matchAll(/from '([^']+)'/g)].map(m => m[1])).filter(m => /progress|daily|online|career|learn|scenarios|tournament|account/.test(m));
+  assert.deepStrictEqual(from, ['../progress/save.ts']);
+});
+
+test('a shot at rest goes to the free table, and never to the rules, the ledger or the pay; the app gives its screen nothing that pays', () => {
+  const hook = read('./useSandbox.ts'), loop = read('./useGameLoop.ts'), screen = read('./GameScreen.tsx'), app = read('../../App.tsx');
+  once(screen, 'run: sr?.loop ?? sb?.loop,', "the loop's own step for a run or the free table");
+  once(loop, 'else if (!queue.value.length && run) { table.current.rec = null; run.current.step(rec as Rec); }\n        else if (!queue.value.length) {\n          let next = rule(', 'the ruling, and the pay under it, is the other branch');
+  once(loop, 'if (rp) play(rp, ms, ev => { if (rp.speed === 1) hear(ev, look.pre, B, k++, hits); });\n          else moving.current = advance(', 'a replay runs its own balls, and is heard at full speed only');
+  once(loop, 'if (rp) run!.current.ran!();\n          scheduleOnUI(push, draw.current()', 'the leave is on the last picture of a replay');
+  once(loop, 'return rp ? !held.current && rolls(rp) : moving.current', 'the pause card holds a replay');
+  once(screen, 'const film = (t: Table) => { setSheet(false); table.current = t; paint(); shot.set({ locked: shut() }); };', 'a replay, and Done after it, keep the aim, the spin and the power');
+  once(hook, 'if (s === cur.current) return; const p = last();', 'nothing to take back: the table is not touched');
+  once(hook, 'if (s === cur.current) return; faces.current = m;', 'nothing to watch: the table is not touched');
+  once(app, '<Game key="sandbox" set={set} change={change} sandbox onQuit={() => goTo(quit(route))} />', 'no onClear, onPass, onMatch, chalk or week');
+});
