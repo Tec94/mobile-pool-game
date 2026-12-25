@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, KEY, levelAt, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
+import { fitGrid, KEY, levelAt, listLinks, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -241,4 +241,17 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   eq(listNames(328, 1.15), { snug: true, name: 111 }, 'snug, and the names never wider than before');
   assert.ok(listNames(100, 1.3).name === 60, 'never a negative width');
   ok('the names of the settings list');
+}
+{ // the links of that list: three on the web, a fourth ("Rate") on the phones
+  const W = { 3: 154.8, 4: 187.1 }, NAME = 52.9; // measured at text size 1
+  for (let w = 320; w <= 430; w++) for (const fs of [0.82, 0.85, 0.88, 0.94, 1, 1.118, 1.15, 1.235, 1.3]) for (const n of [3, 4]) {
+    const { spread, grow } = listLinks(w - 32, fs, n), k = Math.min(fs, grow), at = `${w} wide, text ${fs}, ${n} links`;
+    assert.ok((spread ? NAME * fs + 8 + 7.9 * (n - 1) : 111 + 16 * (n - 1)) + W[n] * k <= w - 32 + 0.5, `${at}: past the edge`);
+    assert.ok(spread || k === fs, `${at}: beside the 111 pt name the links have the full text size`);
+  }
+  const at = (w, fs, n) => { const { spread, grow } = listLinks(w - 32, fs, n); return [spread, grow >= fs]; };
+  eq([at(320, 1, 3), at(360, 1.15, 3), at(360, 1, 4), at(375, 1, 4), at(379, 1, 4), at(390, 1.3, 4), at(320, 1.3, 4)],
+    [[true, true], [false, true], [true, true], [true, true], [false, true], [true, true], [true, false]], 'spread where they do not fit, and at 320 wide the largest text is held');
+  assert.ok(listLinks(100, 1.3, 4).grow === 1, 'never under text size 1');
+  ok('the links of the settings list');
 }
