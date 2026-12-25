@@ -66,6 +66,7 @@ import { FeedbackPage, nudgeNow } from '../ui/FeedbackPage';
 import { ended as visited, isOn, points } from '../online/week';
 import type { Play } from '../online/protocol';
 import { modeOf, setupOf } from './mode';
+import { type Facts, shut as isShut, theirs } from './phase';
 import { useCueTricks } from './useCueTricks';
 import { useGameLoop } from './useGameLoop';
 import { useAiTurn } from './useAiTurn';
@@ -247,7 +248,14 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const apply = useRef<(s: State, lay?: Table) => void>(() => {}); // a ruling goes on the table (apply.current, below); lay = a new rack's own table (a set start)
   // On the AI's turn nothing can be touched, nor on the friend's in a live match, nor while the friend's steps are still to
   // play, nor while the socket is down (a step then would be lost), nor once the match is over.
-  const bot = () => (net ? !net.now().up || !!net.now().end || table.current.rules.turn !== seat || net.now().shown < net.now().steps.length : vs && table.current.rules.turn === 1);
+  const bot = () => theirs(facts());
+  // What the phase of a shot (phase.ts) is worked out from, read from the refs at each call, never kept from a render (#329).
+  // It reads `stay`, which useCueTricks gives below: call bot() and shut() from handlers and the loop, never while this renders.
+  const facts = (): Facts => {
+    const t = table.current, s = t.rules, l = les.current, n = net?.now();
+    return { offer: offerNow().length > 0, moving: moving.current, rec: !!t.rec, stay: !!stay.current, choice: !!s.choice, over: s.phase === 'over', visited: !!wk && visited(s), done: !!sr?.done(),
+      watch: !!L && l.stage === 'watch', said: !!L && !!l.said, vs, turn: s.turn, net: n && { seat, up: n.up, end: !!n.end, shown: n.shown, steps: n.steps.length } };
+  };
   const stepping = useRef(-1); // a live match: the step on the table now, reported with the table's hash once ruled
   // A lesson plays with the engine's own cue, the one its reference shots are tuned on (src/learn/lessons.test.mjs).
   // A scenario and quick match play with the player's own cue and its aim guide (stick stats count in challenges).
@@ -274,7 +282,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const shotOf = (power: number): Shot => { const c = !lining.current ? inPlay.current.cue : net ? cueAt(live!, table.current.rules.turn) : STICK; return { ang: shot.get().aim, speed: Math.max(0.05, powerOf(power) * (breaking() ? c.breakSpeed : c.maxSpeed)), ...shotTip(tip.get(), c) }; }; // the AI lines up with the House Cue; a live friend's aim on their seat's cue, as sent
   // No shot can be made: balls move, the rules have not ruled on the last shot, a player has a decision to make, or the
   // rack is over. In a lesson: the shot plays itself, or the verdict card is up.
-  const shut = () => { const t = table.current; return offerNow().length > 0 || moving.current || !!t.rec || !!stay.current || !!t.rules.choice || t.rules.phase === 'over' || (!!wk && visited(t.rules)) || !!sr?.done() || (!!L && (les.current.stage === 'watch' || !!les.current.said)) || bot(); };
+  const shut = () => isShut(facts());
   // The AI's line-up (useAiTurn.ts lineUp): lining = draw the stick though the controls are shut.
   const lining = useRef(false), aiCall = useRef(-1); // aiCall = the AI's pocket, shown from its first move; the rules get it at the strike
   // Skip (#323, Career only): the rest of the AI's turn plays at once, its shots run to rest muted and undrawn (useAiTurn.ts,
@@ -412,7 +420,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   }, keepClock);
   useEffect(() => { if (paused && aimClock.current) keepClock(); }, [paused]);
   // No Skip of the AI's turn in quick match (#316): the wait for the AI to finish is what makes a thrown rack cost time. #323's Skip is Career's only.
-  const { thinking, chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, bot, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
+  const { thinking, chose } = useAiTurn({ vs, paused: paused || offered.length > 0, rules, table, moving, facts, aiCall, called, lining, map, shot, tip, paint, wake, redraw, apply, snap, opened, safe, seed, level, mood: temper, memo, wits, struck: aiStruck, tour, skip });
   useEffect(() => { if (rules.turn !== 1 || rules.phase === 'over') setSkip(false); }, [rules]);
   // Where the finger is about the cue ball: its angle in the table frame and its distance on the screen.
   const finger = (px: number, py: number) => { const p = toTable(map.current, px, py), c = table.current.B[0]; return { ang: Math.atan2(p.y - c.y, p.x - c.x), lever: Math.hypot(p.x - c.x, p.y - c.y) * map.current.s }; };

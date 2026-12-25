@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-215 fixes. 188 have a test that was seen to fail with the bug back in today's code. 27 do not (reasons below). How the bug was put back:
+215 fixes. 191 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
 - **R** (39): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (134): the code has moved on, so the same rule was broken again by hand.
+- **M** (137): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -31,6 +31,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 |
 | A safety stays a safety; a fancy pot only when as good | `ai/tricks` | R 3885e73 d5d3475; M c13e342 f2aab07 |
 | A think that fails still plays a legal shot | `ai/turn` | M 7bfa7d4 |
+| One think for a table; a move that stops leaves no called pocket shown | `game/phase` | M bc06214 3714cbd |
 | **Money, rewards and saves** | | |
 | A change is saved whole or not at all, whatever file call fails | `progress/jsonfile.prop`, `progress/progress.prop`, `daily/daily.prop`, `settings/settings` | R 8d0cbb3; M 42041a7 66df3e4 365a2fe 7feb6cb 130e279 4776ef0 2d3c5bc 5fb1139 00f259f 1744f7a 086092c |
 | A reward pays once, and never after a reset | `progress/progress.prop`, `saves`, `progress/progress` | R 659335c; M b1583d6 6127303 c402318 b603ecd |
@@ -49,7 +50,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A gift code survives a slow or failed RevenueCat | `account/unlock`, `site/test/gifts` | R c7091ab 3293254 81e8a7f |
 | One soft paywall for each nudged win, never over a match | `ui/screens/gate` (every order), `account/funnel`, `account/walls` | R d739b1c; M 8e681c7 |
 | **Online** | | |
-| A live match: one log, one result, both screens the same | `site/test/match.prop`, `site/test/match`, `site/test/async` | R 156ed5d; r 7e33d2e; M 98d5a21 8b4dc16 fba65f2 aad194a a705708 e25aeb4 8ce4a14 fdc56c9 374ece7 9cda8c3 a343841 |
+| A live match: one log, one result, both screens the same | `site/test/match.prop`, `site/test/match`, `site/test/async`, `game/phase` | R 156ed5d; r 7e33d2e; M 98d5a21 8b4dc16 fba65f2 aad194a a705708 e25aeb4 8ce4a14 fdc56c9 374ece7 9cda8c3 a343841 b37d29e |
 | A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear`, `game/mode` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
 | A place on a board is never wrong | `site/test/boards` | R 6fb0e30; M 92ef1e3 |
@@ -69,7 +70,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 
 ### Fixes with no test, and why
 
-- In the wiring of `App.tsx` or `GameScreen.tsx`: only a mounted screen can check it. **No test guards these. Move the rule into a pure function first, then change it**: bc06214 3714cbd 99562d4 c119635 b37d29e ab41d92
+- In the wiring of `App.tsx` or `GameScreen.tsx`: only a mounted screen can check it. **No test guards these. Move the rule into a pure function first, then change it**: 99562d4 c119635 ab41d92
 - On one screen: a key, a tap, a card (`src/ui`): e2122dc 3334d61 3368178 90d279a f3b9812
 - How it looks: a property would only repeat the drawing code: 23e0317 cd9ddf8 c979c04 581eed7
 - No behaviour of the app changed: a comment, words, a test, a bench script, a table added to the schema: 49b1db7 173db5e a48c378 5080d8b ee8674a 9a9de1b 2c0287b cb73a7b 10fc121 159f866 2fccfd5
