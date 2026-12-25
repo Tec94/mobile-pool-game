@@ -15,7 +15,7 @@ import { payCup } from '../../progress';
 import { roundTitle, rounds } from '../../tournament/bracket';
 import { Btn } from '../Btn';
 import { C, CREAM, DARK, FONT, MODE } from '../../theme';
-import { Cta, Scroll, Shell, useFrame, usePanel } from '../shell';
+import { Cta, Scroll, Shell, useBox, useFrame, usePanel } from '../shell';
 import { Chip, num, Slab, Txt } from '../slab';
 import { Draw } from './Tournament';
 
@@ -109,7 +109,7 @@ function All({ list, me, busy, say, back, pick, make, act }: { list: CupView[] |
 
 // A new cup: the format on one side, the friends to ask (3 to 7) on the other, and Send.
 function Make({ busy, say, back, send }: { busy: boolean; say: string; back: () => void; send: (m: CupMake) => void }) {
-  const { land, side, pad } = useFrame();
+  const { land, side, pad, width, fs } = useFrame();
   const [friends, setFriends] = useState<Friend[] | null>(null), [why, setWhy] = useState(''), [to, setTo] = useState<string[]>([]);
   const [rules, setRules] = useState<Omit<CupMake, 'to'>>({ game: 8, best: 3, callAll: false, async: false });
   useEffect(() => { friendsCall().then(r => { if (typeof r === 'string') setWhy(r); else setFriends(r); }); }, []);
@@ -128,14 +128,14 @@ function Make({ busy, say, back, send }: { busy: boolean; say: string; back: () 
             {pick([['Live', { async: false }], ['Turn by turn', { async: true }]])}
           </View>
           {pick([['Best of 1', { best: 1 }], ['3', { best: 3 }], ['5', { best: 5 }]])}
-          {rules.game === 8 && pick([['Call every shot', { callAll: true }], ['The 8', { callAll: false }]])}
-          <Txt style={styles.label}>{rules.async ? 'A day for each turn.' : 'A match is lost by a player who does not come within 15 minutes.'}</Txt>
-          {!!(say || why) && <Txt accessibilityRole="alert" style={styles.say}>{say || why}</Txt>}
+          {rules.game === 8 ? pick([['Call every shot', { callAll: true }], ['The 8', { callAll: false }]]) : <View style={styles.row} />}{/* 9-ball keeps the row, so its tap moves no key */}
+          {/* one line's room, or two where the longer needs them; a refusal takes its place */}
+          <View style={{ minHeight: 16 * fs * ((land ? 300 : width - 2 * side) < 365 * fs ? 2 : 1) }}>{say ? <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt> : <Txt style={styles.label}>{rules.async ? 'A day for each turn.' : 'A match is lost by a player who does not come within 15 minutes.'}</Txt>}</View>
           <Cta label={busy ? 'Sending…' : `Invite ${to.length || ''} friends`.replace('  ', ' ')} name={`Invite ${to.length} friends to a cup: ${told(rules)}`} off={busy || !ok} onPress={() => send({ ...rules, to })} />
         </View>
         <Scroll style={{ flex: 1 }}>
           <Txt accessibilityRole="header" style={styles.label}>{`Pick 3 to 7 friends · ${to.length} picked`}</Txt>
-          {friends === null ? <Txt style={styles.line}>Loading…</Txt> : friends.length < CUP_MIN - 1 ? <Txt style={styles.line}>A cup needs 3 friends. Add them on Friends.</Txt>
+          {friends === null ? <Txt accessibilityRole={why ? 'alert' : undefined} style={why ? styles.say : styles.line}>{why || 'Loading…'}</Txt> : friends.length < CUP_MIN - 1 ? <Txt style={styles.line}>A cup needs 3 friends. Add them on Friends.</Txt>
             : <View style={{ gap: 6 }}>{friends.map(f => {
               const on = to.includes(f.pid);
               return (
@@ -154,9 +154,10 @@ function Make({ busy, say, back, send }: { busy: boolean; say: string; back: () 
 // One cup. Open: who is in, Start for the host (4 in or more), Join for an invite, Leave. On or over: the bracket, and the
 // card with the player's match (Play, times its round's stakes), the wait for it, or the place and prize.
 function One({ c, me, busy, say, paid, back, act, play }: { c: CupView; me: Me; busy: boolean; say: string; paid?: string; back: () => void; act: (a: CupAct) => void; play: (match: string, stakes: number) => void }) {
-  const { land, side, pad, width } = useFrame(), panelW = usePanel(), [h, setH] = useState(0), [sure, setSure] = useState(false);
+  const { land, side, pad, width, fs } = useFrame(), panelW = usePanel(), [h, setH] = useState(0), box = useBox(setH), [sure, setSure] = useState(false);
   const mine = c.entrants.find(e => e.pid === me.pid), host = c.host === me.pid, title = host ? 'Your cup' : `${hostOf(c)}'s cup`;
-  const leave = <Btn label={sure ? 'Leave?' : host && c.state === 'open' ? 'Cancel cup' : 'Leave'} name={sure ? 'Press again to leave' : 'Leave the cup'} off={busy} onPress={() => { if (!sure) return setSure(true); setSure(false); act({ leave: c.cup }); }} />;
+  // a box as wide as its longest label, so the first tap does not resize the key beside it
+  const leave = <View style={{ minWidth: 20 + (host && c.state === 'open' ? 70 : 43) * fs }}><Btn label={sure ? 'Leave?' : host && c.state === 'open' ? 'Cancel cup' : 'Leave'} name={sure ? 'Press again to leave' : 'Leave the cup'} off={busy} onPress={() => { if (!sure) return setSure(true); setSure(false); act({ leave: c.cup }); }} /></View>;
   const body = [styles.body, { flexDirection: land ? 'row' as const : 'column' as const, paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }];
   if (c.state === 'open' || !c.size || !c.res) {
     const n = c.entrants.filter(e => e.in).length;
@@ -201,8 +202,7 @@ function One({ c, me, busy, say, paid, back, act, play }: { c: CupView; me: Me; 
   return (
     <Shell title={title} back={back}>
       <View style={body}>
-        {/* its own key: the open view's first box is not reused, so it is measured (onLayout) when the cup starts */}
-        <View key="draw" style={styles.grow} onLayout={e => setH(e.nativeEvent.layout.height)}>
+        <View ref={box} style={styles.grow}>
           {h > 0 && <Draw size={size} w={areaW} row={row} of={m => sideOf(size, res, m)} slot={slot}
             lit={m => { const r = res[m]; return !!r && sideOf(size, res, m)[r.w] === seat; }} />}
         </View>
