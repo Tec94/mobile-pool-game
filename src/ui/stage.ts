@@ -174,6 +174,9 @@ export function spread(h: number, rows: number, t0: number, gap: number, max: nu
   return { th, gap: gap + top, top };
 }
 
+// The pack tabs of Scenarios, perRow in a row: each 40 pt and its 3 pt lip, 5 pt apart.
+export const tabsH = (packs: number, perRow: number) => 48 * Math.ceil(packs / perRow) - 5;
+
 // Do rows tiles, each th pt tall and gap apart, overflow a room by more than slack pt?
 export const overflows = (rows: number, th: number, gap: number, room: number, slack: number) => rows * (th + gap) - gap > room + slack;
 

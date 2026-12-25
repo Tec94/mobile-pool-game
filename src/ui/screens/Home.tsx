@@ -45,6 +45,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // leaves; portrait the hero on top and the keys under it, across the column.
   const sz = playSizes(width - 2 * side, land, full ? 0 : FRAME), quickW = land ? sz.left : (sz.hero - 8) * 0.62;
   // row = the strip's second row (shell.tsx Strip): the level's ball on the web, on a phone the XP's line; lostH = the alert of a damaged save, beside its 98 pt key, with its gap
+  // shortcut: the XP's line counts as 15 pt at text 1, but iOS draws 14.6 and Android about 16 with its font padding (h is then about 1 pt over the body), give that text a lineHeight when an Android portrait phone shows a cut or a scroll
   // shortcut: the alert's lines are estimated from its letters (6.6 pt each at 13 pt): a wrong count moves Quick match's height by a line, measure it if a player reports it
   const lostH = unread ? 10 + Math.max(44, 17 * fs * Math.ceil(unread.length * 6.6 * fs / (width - 2 * side - 108))) : 0;
   const { flat, foot, least, h, scrolls } = homeSizes({ land, height, top: pad.top, bottom: pad.bottom, row: Platform.OS === 'web' ? 30 : 15 * fs, lost: lostH });

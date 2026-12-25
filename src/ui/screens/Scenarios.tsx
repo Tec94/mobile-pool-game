@@ -10,7 +10,7 @@ import type { Props, ScenarioProps } from '../Menus';
 import { MiniTable, miniH, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame, useToast } from '../shell';
 import { Slab, Txt, TYPE } from '../slab';
-import { bodyH, fitGrid, spread, stretch } from '../stage';
+import { bodyH, fitGrid, overflows, spread, stretch, tabsH } from '../stage';
 
 let kept: number | undefined; // the chosen pack outlives the screen, so a table returns to it
 
@@ -30,8 +30,8 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   // none fits, six across (portrait three) that scroll
   // shortcut: a tile's height is estimated from the web's line heights, not measured; if a native line height differs, the fitted
   // grid can overflow its room and show a More key: measure one tile with onLayout then
-  const perRow = land ? PACKS.length : 3, tabsH = 48 * Math.ceil(PACKS.length / perRow) - 5, th = (t: number) => 14 + miniH(t - 14) + 6 + 20 * fs + 5;
-  const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : [])), body = width - 2 * side, room = bodyH(land, height, pad.top, pad.bottom) - tabsH - 24; // a tab: 40 pt, its lip 3, the gap 5
+  const perRow = land ? PACKS.length : 3, th = (t: number) => 14 + miniH(t - 14) + 6 + 20 * fs + 5;
+  const tables = SCENARIOS.flatMap((x, i) => (x.pack === pack ? [i] : [])), body = width - 2 * side, room = bodyH(land, height, pad.top, pad.bottom) - tabsH(PACKS.length, perRow) - 24;
   const g = fitGrid(tables.length, body, room, 8, 13, th, 90, land ? 6 : undefined), cols = g ? g.cols : land ? 6 : 3;
   const tw = g ? g.w : (body - 8 * (cols - 1)) / cols, rows = g && (land ? spread(room, g.rows, th(tw), 13, 1.25 * th(tw)) : { ...stretch(room, g.rows, th(tw), 13), top: 0 }), packOpen = level >= PACKS[pack][1];
   const tabW = Math.floor((width - 2 * side - 5 * (perRow - 1)) / perRow); // floored: fractions could add up past the row and wrap the last tab
@@ -42,7 +42,7 @@ export function Scenarios({ go, stars, play }: Pick<Props, 'go'> & ScenarioProps
   return (
     // under 430 pt wide the strip has no room for the total beside "Scenarios" and a coins chip of five characters: each tab has its own "n/36"
     <Shell title="Scenarios" back={() => go('home')} extra={<View style={styles.count} accessible accessibilityRole="text" accessibilityLabel={`${total} of ${3 * SCENARIOS.length} stars`}><Star size={11} /><Txt numberOfLines={1} style={styles.total}>{width < 430 ? total : `${total} / ${3 * SCENARIOS.length}`}</Txt></View>}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} starts={!g && Math.ceil(tables.length / cols) * (th(tw) + 13) - 13 > room + 1 ? 'more' : undefined}>
+      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ flexGrow: 1, paddingTop: 12, gap: 12 }} starts={!g && overflows(Math.ceil(tables.length / cols), th(tw), 13, room, 1) ? 'more' : undefined}>
         {/* every pack in view: one row of nine in landscape, rows of three in portrait */}
         <View style={[styles.tabs, { paddingHorizontal: side }]} accessibilityRole="radiogroup" accessibilityLabel="Packs">
           {PACKS.map(([name, lv], p) => {
