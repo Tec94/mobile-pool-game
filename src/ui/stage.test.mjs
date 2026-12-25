@@ -66,6 +66,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
       is(Math.abs((land ? choices : col(s.gap, [panel, choices, s.cta])) - s.room) < 0.01, `the choices take ${choices}, not the room`);
       if (land) is(panel <= s.room + 0.01, `the table runs ${(panel - s.room).toFixed(1)} pt past its box`);
       is(s.table >= 0 && s.table <= s.inner, `a table ${s.table} wide`);
+      is(s.row >= (14.5 + 13) * fs && s.row + 3 + 8 >= 44, `a Rules or Chalk face ${s.row} tall`); // the line boxes of the chalk and its tip (the rules' two lines are 1.5 pt more, their letters are not); its lip and touch area
       if (!s.pays) nameOnly.push(at);
       is(s.hand >= (s.pays ? 13 + 33 * fs : 9 + 18 * fs) - 0.01, `a hand ${s.hand.toFixed(1)} tall, under a card's name${s.pays ? ', pay' : ''} and edges`);
       is(s.table === 0 || land || !quick || (s.pays && s.ball > 0), 'the table leaves no room for a card with its ball and pay');
