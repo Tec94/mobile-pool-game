@@ -117,6 +117,5 @@ export function note(s: Sandbox): string {
   if (s.state === 'play') { const p = moving(s) ? s.shots[s.shots.length - 2] : last(s); return p ? `Shot ${p.n}: ${p.said}` : ''; }
   const balls = s.T.length - 1;
   if (s.pick === '8' || s.pick === '9' || s.pick === 'clear') return `Tap again to replace ${balls} ball${balls === 1 ? '' : 's'}`;
-  if (s.failed) return 'Not saved';
-  return s.pick === 0 ? 'The cue ball stays' : s.pick !== 'ball' ? `The ${s.pick}` : balls > 14 ? '15 balls is the most' : 'Tap to add. Drag to move.';
+  return s.pick === 0 ? 'The cue ball stays' : s.pick !== 'ball' ? `The ${s.pick}` : balls > 14 ? '15 balls is the most' : s.failed ? 'Not saved' : 'Tap to add. Drag to move.';
 }

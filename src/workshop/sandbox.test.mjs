@@ -132,10 +132,10 @@ test('the note says what the shot did', () => {
   const back = leaveWatch(s); eq([back.state, back.B, startWatch(open(STARTER)).state], ['play', s.B, 'play'], 'done: the table as the shot left it; no shot, no replay');
 });
 
-test('a failed save shows in the set-up note until one lands', () => {
+test('a failed save shows in place of the set-up hint until one lands', () => {
   let s = saved(set(), false); eq([s.failed, note(s)], [true, 'Not saved']);
-  s = place(s, 1, 0.3); eq(note(s), 'Not saved', 'over the picked ball too'); eq(note(tapCard(s, 'clear')), 'Tap again to replace 1 ball');
-  eq(startPlay(s).failed, true, 'known in every state'); eq(note(saved(s, true)), 'The 1');
+  s = place(s, 1, 0.3); eq([note(s), note(pickBall(s, 0)), note(tapCard(s, 'ball'))], ['The 1', 'The cue ball stays', 'Not saved'], 'a picked ball still says its number'); eq(note(tapCard(s, 'clear')), 'Tap again to replace 1 ball');
+  eq(startPlay(s).failed, true, 'known in every state'); eq(note(saved(tapCard(s, 'ball'), true)), 'Tap to add. Drag to move.');
 });
 
 const bits = B => JSON.stringify(B.map(b => [b.x, b.y, b.z || 0, b.vx, b.vy, b.vz || 0, b.wx, b.wy, b.wz, b.on]));
