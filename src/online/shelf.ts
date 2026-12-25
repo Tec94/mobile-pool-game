@@ -1,0 +1,91 @@
+// The Workshop's Shelf in the app (docs/workshop-release-2.md): where it shows, the calls to /api/table* (site/worker.js),
+// the words for every answer, and what a tap on "Post to the Shelf" asks first. Pure, with fetch passed in (src/ui/useShelf.ts
+// gives the real one). No call throws.
+import { cardLine } from '../workshop/build.ts';
+import { playable, readCode, type Table } from '../workshop/format.ts';
+import { isName, type Name } from '../workshop/names.ts';
+import type { Own } from '../workshop/save.ts';
+import type { Band } from './age.ts';
+import { ageStep, type Api, type Local } from './profile.ts';
+import { TERMS } from './protocol.ts';
+
+// The one switch: the Shelf shows in the web game, and in the phone apps once PHONES is true. Jack turns it on, after the
+// store forms (docs/workshop-release-2.md, "Order of going live").
+const PHONES = false;
+export const shelfOn = (os: string) => os === 'web' || PHONES;
+export type Tab = 'Yours' | 'Shelf' | 'Waiting';
+export const tabsOf = (on: boolean, band: Band | null, staff: boolean): Tab[] => (!on || band === 'under13' ? ['Yours'] : staff ? ['Yours', 'Shelf', 'Waiting'] : ['Yours', 'Shelf']);
+// The Share sheet's place for the Shelf: the key to post, the phone apps' line while the switch is off, or nothing.
+export const postLine = (on: boolean, band: Band | null, full: boolean) => (band === 'under13' ? null : on ? 'post' : full ? 'phone' : null);
+
+export const SAY = {
+  posted: 'Posted. We look at every table before it shows.', proof: 'Our server could not clear this table with your solution. Update the game and prove it again.',
+  same: 'This table is on the Shelf already.', removed: 'This table was removed from the Shelf.', full: '12 tables on the Shelf is the most.', day: '5 tables a day is the most.',
+  locked: 'Posting needs the full game on this account.', signin: 'Bought it on your phone? Sign in here with the same account.', ask: 'Questions: support@runout.win',
+  young: 'The Shelf is for players of 13 and older. You can still build tables and swap codes.', banned: 'You cannot use the Shelf. To appeal, write to support@runout.win.',
+  loading: 'Loading the Shelf.', gone: 'The Shelf is not here right now. Your tables and codes still work.', empty: 'No tables yet.', copied: 'Link copied.', off: 'This table is not on the Shelf.',
+  told: 'Reported. Thank you.', blocked: 'Blocked. Their tables are gone for you.', failed: 'Could not post. Try again.',
+  phone: 'To post this table, copy its code and open it at runout.win/play. Sign in there first.', plays: 'Our server plays your solution. Then we look at the table before it shows.',
+  rules: 'Tables are public, with your player name. No rude or hateful shapes. We remove tables and makers that break this.',
+};
+
+// A table of the Shelf: by and pid = its maker (a link opened with no profile has none); state and flag = in Waiting only.
+export interface Shown { id: string; code: string; table: Table; name: Name; par: number; by?: string; pid?: string; state?: number; flag?: number }
+export type After = [t: number, id: string];
+export interface Mine { rows: { id: string; state: number; flag: number }[]; pid: string; staff: boolean }
+export const isMine = (m: Mine | No | undefined): m is Mine => !!m && typeof m === 'object';
+type No = 'profile' | 'banned' | null; // profile = the first steps (or the sign-in after a merge) come first; null = the Shelf is not here right now
+
+const shown = (r: any): Shown[] => {
+  const table = typeof r?.code === 'string' && typeof r.id === 'string' ? readCode(r.code) : null, name = [r?.a, r?.b];
+  return !table || !playable(table) || !isName(name) ? [] : [{ id: r.id, code: r.code, table, name, par: r.par, ...typeof r.by === 'string' && { by: r.by }, ...typeof r.pid === 'string' && { pid: r.pid }, ...r.state !== undefined && { state: r.state, flag: r.flag }}];
+};
+// on = the switch: off, nothing here asks the server anything.
+export function shelfCalls(api: Api, on: boolean) {
+  const ask = async (path: string, body: object): Promise<{ status: number; b: any }> => {
+    if (!on) return { status: 0, b: null };
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 15000); // a hung call must not hold the screen
+    try {
+      const r = await api.fetch(`${api.base}/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal, body: JSON.stringify(body) });
+      return { status: r.status, b: await r.json() };
+    } catch { return { status: 0, b: null }; } finally { clearTimeout(late); }
+  };
+  const no = ({ status, b }: { status: number; b: any }): No => (status === 410 || status === 403 && (b?.error === 'profile' || b?.error === 'age') ? 'profile' : status === 403 && b?.error === 'banned' ? 'banned' : null);
+  const yes = async (path: string, body: object) => { const { status, b } = await ask(path, body); return status === 200 && b?.ok === true; };
+  return {
+    list: async (id: string, tab: 'shelf' | 'waiting', after?: After): Promise<{ rows: Shown[]; next?: After } | No> => { const r = await ask('tables', { id, tab, after }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows.flatMap(shown), ...r.b.next && { next: r.b.next } } : no(r); },
+    mine: async (id: string): Promise<Mine | No> => { const r = await ask('tables', { id, tab: 'mine' }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows, pid: r.b.pid, staff: r.b.staff === true } : no(r); },
+    // t = an id, or new. id = the account, only once it has a profile; one that was merged or deleted opens the link as a visitor.
+    one: async (t: string, id?: string): Promise<Shown | 'none' | null> => { let r = await ask('table', { t, id }); if (r.status === 410) r = await ask('table', { t }); return r.status === 404 && r.b?.error === 'none' ? 'none' : r.status === 200 ? shown(r.b)[0] ?? null : null; },
+    // rules = the server's number of the Shelf rules, not the one sent: the card shows again.
+    post: async (id: string, { code, name: [a, b], rules }: { code: string; name: Name; rules: number }, signed: boolean): Promise<{ id: string } | { rules: number } | { say: string }> => {
+      const { status, b: r } = await ask('table/post', { id, code, a, b, rules }), e = r?.error;
+      if (status === 200 && typeof r?.id === 'string') return { id: r.id };
+      if (e === 'rules' && typeof r.rules === 'number') return { rules: r.rules };
+      return { say: e === 'locked' ? `${SAY.locked} ${signed ? SAY.ask : SAY.signin}` : e === 'age' ? SAY.young : ['proof', 'same', 'removed', 'full', 'day', 'banned'].includes(e) ? SAY[e as 'proof'] : SAY.failed };
+    },
+    report: (t: string, id?: string) => yes('table/report', { t, id }),
+    remove: (id: string, t: string) => yes('table/remove', { id, t }),
+    judge: (id: string, t: string, keep: boolean) => yes('table/judge', { id, t, keep }),
+  };
+}
+
+// What the Shelf tab asks of this device before the list: the first steps of a profile, or its age step alone.
+export const first = (local: Local, web: boolean) => (local.terms !== TERMS ? 'profile' : ageStep(local.band, web) ? 'age' : null);
+// What a post still needs, one thing at a time. mine = the server's answer on the player's own tables (undefined: not asked
+// yet), which knows of a ban, so a banned player never sees the paywall. rules = the number of the Shelf rules agreed to, 0 = none.
+export function need({ local, web, mine, full, rules }: { local: Local; web: boolean; mine: Mine | No | undefined; full: boolean; rules: number }) {
+  if (local.band === 'under13') return 'young';
+  if (first(local, web) || mine === 'profile') return 'steps';
+  return mine === undefined ? 'mine' : mine === null ? 'gone' : mine === 'banned' ? 'banned' : !full ? 'wall' : !rules ? 'rules' : 'send';
+}
+
+const CAP = 100; // rows of mine at the most (worker.js OWN): a full answer may leave some out
+// The player's own cards after the server's answer: one it does not name is off the Shelf. The same list = nothing changed.
+export const follow = (list: Own[], rows: Mine['rows']) => { const off = (o: Own) => !!o.shelf && rows.length < CAP && !rows.some(r => r.id === o.shelf); return list.some(off) ? list.map(o => (off(o) ? { t: o.t, name: o.name } : o)) : list; };
+// The line of an own card. state = its row's (undefined: the server has not said yet).
+export const cardOf = (o: Own, state?: number) => (!o.shelf ? cardLine(o.t) : state === undefined ? 'Posted' : ['Waiting for a look', 'On the Shelf', 'Removed'][state]);
+
+// The table a link opened the web game with (runout.win/t/<id> leads to ?t=<id>): its id, new, '' = no such link, none = a bad id.
+export const linkOf = (search: string) => { const t = new URLSearchParams(search).get('t'); return !t ? '' : t === 'new' ? t : /^[0-9A-HJKMNP-TV-Z]{12}$/i.test(t) ? t.toUpperCase() : 'none'; };
+export const dropLink = (href: string) => { const u = new URL(href); u.searchParams.delete('t'); return u.href; };
