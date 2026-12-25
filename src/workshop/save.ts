@@ -12,13 +12,13 @@ const read = (code: unknown) => (typeof code === 'string' ? readCode(code) : nul
 // No file yet: release 1's layout (the file `sandbox`) is table 1, a free table. A file that cannot be read = the starter table.
 // A proof in this file was made by play on this phone, so it is not played again. An empty list is a player who removed them all.
 // shortcut: nothing plays old proofs again after a physics change, so a table can say Proven and no longer clear; write the tool when a change to piece physics is planned.
-// A table whose code the reader refuses (a newer app wrote it) is not shown and does not count to MOST_TABLES, but its text goes back into the file at each save.
+// A table whose code the reader refuses (a newer app wrote it) is not shown and does not count to MOST_TABLES, but it goes back into the file whole at each save.
 // shortcut: the player is not told of such a table, and one alone in the file shows as the starter table; say it on the screen when a second format exists.
-let refused: { code: string; name: unknown }[] = [];
+let refused: unknown[] = [];
 export function loadTables(): Own[] {
   const text = loadJson('workshop'); refused = [];
   if (text === null) return [{ t: freeTable(read(JSON.parse(loadJson('sandbox') ?? '{}').code)?.balls ?? STARTER), name: [0, 0] }];
-  const all: unknown = JSON.parse(text ?? '{}').tables, list = !Array.isArray(all) ? [] : all.flatMap(o => { const t = read(o?.code); if (!t && typeof o?.code === 'string') refused.push({ code: o.code, name: o.name }); return t ? [{ t, name: isName(o.name) ? o.name : [0, 0] as Name }] : []; });
+  const all: unknown = JSON.parse(text ?? '{}').tables, list = !Array.isArray(all) ? [] : all.flatMap(o => { const t = read(o?.code); if (!t && typeof o?.code === 'string') refused.push(o); return t ? [{ t, name: isName(o.name) ? o.name : [0, 0] as Name }] : []; });
   return list.length || (Array.isArray(all) && !all.length) ? list : [{ t: freeTable(STARTER), name: [0, 0] }];
 }
 // false = not saved: the screen says so. Not marked for the cloud copy, which does not hold it.

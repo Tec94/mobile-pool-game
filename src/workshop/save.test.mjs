@@ -43,10 +43,10 @@ test('a damaged file gives the starter table; one damaged table does not take th
 });
 
 test('a table that this app cannot read stays in the file through every save, and is not shown', () => {
-  const newer = { code: 'AgABCD', name: [40, 2], more: 1 }, kept = { code: 'AgABCD', name: [40, 2] }, own = { code: codeOf(freeTable(T)), name: [1, 2] }, file = () => JSON.parse(disk.get('workshop.json')).tables;
+  const newer = { code: 'AgABCD', name: [40, 2], more: 1 }, own = { code: codeOf(freeTable(T)), name: [1, 2] }, file = () => JSON.parse(disk.get('workshop.json')).tables;
   disk.clear(); disk.set('workshop.json', JSON.stringify({ tables: [newer, own, { code: 7 }, null] }));
-  for (let k = 0; k < 2; k++) { const list = loadTables(); eq(list, [{ t: freeTable(T), name: [1, 2] }]); assert(saveTables(list)); eq(file(), [own, kept], 'after the good ones, once'); }
-  assert(saveTables([])); eq(file(), [kept], 'the player removes only what he sees');
+  for (let k = 0; k < 2; k++) { const list = loadTables(); eq(list, [{ t: freeTable(T), name: [1, 2] }]); assert(saveTables(list)); eq(file(), [own, newer], 'after the good ones, once'); }
+  assert(saveTables([])); eq(file(), [newer], 'the player removes only what he sees');
   disk.clear(); disk.set('workshop.json', JSON.stringify({ tables: [own] })); saveTables(loadTables()); eq(file(), [own], 'another file: nothing of the one before');
   disk.set('workshop.json', JSON.stringify({ tables: [newer] })); loadTables(); disk.clear(); saveTables(loadTables()); eq(file(), [{ code: codeOf(freeTable(STARTER)), name: [0, 0] }], 'no file: nothing of the one before');
 });
