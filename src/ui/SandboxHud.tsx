@@ -31,7 +31,7 @@ export function SandboxHud({ sb, lay, pad, calm, pause, show, drag, onBack, onWa
   const foot = { position: 'absolute', left: dial.left, width: dial.width, top: dial.top - 4, height: 44 } as const; // the dial's box, as tall as its touch
   const play = <Slab paint={CREAM} lip={3} radius={3} onPress={() => show(sb.play())} style={!land && foot} face={styles.play}><Txt style={styles.playText}>Play</Txt></Slab>;
   return (
-    <>
+    <View style={[StyleSheet.absoluteFill, styles.all]}>
       {set && <Cloth sb={sb} view={lay.view} show={show} drag={drag} />}
       <View style={[styles.strip, { top: pad.top + 4, left: Math.max(pad.left, 8), right: Math.max(pad.right, 8) }]}>
         {pause}
@@ -50,7 +50,7 @@ export function SandboxHud({ sb, lay, pad, calm, pause, show, drag, onBack, onWa
       {film && !land && <Bar sb={sb} show={drag} style={foot} />}
       {!film && <View style={[styles.at, lay.tools]}>{set ? typeof now.pick === 'number' && now.pick > 0 && <Btn label="Remove" name={`Remove the ${now.pick}`} tight onPress={() => show(sb.remove())} />
         : <Btn label={'Take\nback'} name="Take back: take your last shot back" tight={!!lay.note} off={!now.shots.length || moving(now)} onPress={onBack} />}</View>}
-    </>
+    </View>
   );
 }
 
@@ -153,6 +153,7 @@ function Note({ say, box, pop }: { say: string; box: object; pop?: typeof POP | 
 }
 
 const styles = StyleSheet.create({
+  all: { pointerEvents: 'box-none', userSelect: 'none' }, // as on the /play page (demo/index.html): a mouse that drags a ball over a card selects no text, which would stop the next drag
   strip: { position: 'absolute', flexDirection: 'row', alignItems: 'stretch', gap: 8, height: 44 },
   flex: { flex: 1 },
   at: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
