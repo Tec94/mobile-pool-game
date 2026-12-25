@@ -79,11 +79,19 @@ export const takeBack = (s: Sandbox): Sandbox => { const p = last(s); return s.s
 export const startWatch = (s: Sandbox): Sandbox => (s.state !== 'play' || !last(s) || moving(s) ? s : { ...s, state: 'watch' });
 export const leaveWatch = (s: Sandbox): Sandbox => (s.state === 'watch' ? { ...s, state: 'play' } : s);
 // The replay's working copy, changed as it runs: the balls and their look now, the ms of table time played, whether balls
-// still move, and a copy of the balls and the turn of their faces each KEEP ms.
-export interface Replay { B: Ball[]; look: Look; ms: number; run: boolean; kept: { B: Ball[]; m: number[][] }[] }
+// still move, how fast it plays (1, 1/2, 1/4), whether the player lets it run, the part of a step owed to the next frame, and a copy of the balls and the turn of their faces each KEEP ms.
+export interface Replay { B: Ball[]; look: Look; ms: number; run: boolean; speed: number; on: boolean; owed: number; kept: { B: Ball[]; m: number[][] }[] }
 const KEEP = 250;
 const copy = (B: Ball[], m: number[][]) => ({ B: B.map(b => ({ ...b })), m: m.map(r => [...r]) });
-export function newReplay(p: Played, cue: Cue): Replay { const B = struck(p, cue), look = newLook(B); if (p.m) look.m = p.m.map(r => [...r]); return { B, look, ms: 0, run: true, kept: [copy(B, look.m)] }; }
+export function newReplay(p: Played, cue: Cue): Replay { const B = struck(p, cue), look = newLook(B); if (p.m) look.m = p.m.map(r => [...r]); return { B, look, ms: 0, run: true, speed: 1, on: true, owed: 0, kept: [copy(B, look.m)] }; }
+// It moves: not paused, and balls travel or a pot effect still shows.
+export const rolls = (r: Replay) => r.on && (r.run || r.look.fx.length > 0);
+// One frame on the screen: ms of real time at the replay's speed, in whole engine steps.
+export function play(r: Replay, ms: number, seen?: (ev: Ev[]) => void) {
+  if (!r.on) return;
+  r.owed += ms * r.speed; const n = Math.floor(r.owed); r.owed -= n;
+  if (r.run) forward(r, n, seen); else advance(r.B, r.look, n, false); // the last pot effect outlives the last moving ball
+}
 // Run on for ms of table time, or to the end. seen gets each step's events, for the sounds.
 export function forward(r: Replay, ms: number, seen?: (ev: Ev[]) => void) {
   const from = r.B.flatMap(b => [b.x, b.y]);

@@ -5,7 +5,7 @@ import { CUE, P, step } from '../physics/engine.ts';
 import { forAll } from '../forall.mjs';
 import { GRID, legalSpot, maySit, newRec, nearSpot, record } from '../rules/rules.ts';
 import { codeOf, readCode, roundShot } from './format.ts';
-import { breaking, forward, jump, leaveWatch, move, newReplay, note, open, pickAt, pickBall, place, remove, saved, setUp, shotAtRest, STARTER, startPlay, startWatch, takeShot, struck, takeBack, tapCard } from './sandbox.ts';
+import { breaking, forward, jump, leaveWatch, move, newReplay, note, open, pickAt, pickBall, place, play, remove, rolls, saved, setUp, shotAtRest, STARTER, startPlay, startWatch, takeShot, struck, takeBack, tapCard } from './sandbox.ts';
 
 const eq = assert.deepStrictEqual, ids = s => s.T.map(b => b[0]);
 const layout = (...b) => [[0, 5588, 5588], ...b];
@@ -145,4 +145,27 @@ test('a replay ends where the shot ended, bit for bit, and a jump lands where st
     jump(r, p.ms + 500); eq([bits(r.B), r.ms, r.run], [bits(live.end), p.ms, false], 'past the end is the end'); jump(r, -5); eq(r.ms, 0);
   });
   assert(hops > 5 && curves > 5, `${hops} jump shots, ${curves} massés`);
+});
+
+test('watched at any speed, with a pause and the bar pulled both ways, it still ends on the balls of the live shot, which it never touches', () => forAll(60, d => {
+  const s = shoot(open(tables(d)), stroke(d)), p = s.shots.at(-1), live = run(takeShot(open(s.T), p.shot)), was = JSON.stringify(s), r = newReplay(p, CUE);
+  for (let k = 0; rolls(r) || !r.on; k++) {
+    if (d.bool(0.1)) r.speed = [1, 0.5, 0.25][d.int(0, 2)];
+    if (d.bool(0.1)) r.on = !r.on;
+    if (k < 200 && d.bool(0.05)) jump(r, d.int(0, p.ms));
+    const at = r.ms, on = r.on; play(r, [8, 16, 17][d.int(0, 2)]);
+    if (!on) eq(r.ms, at, 'paused: it stands'); else assert(r.ms - at <= 17 * r.speed + 1, 'no faster than its speed');
+  }
+  eq([bits(r.B), r.ms, r.look.fx], [bits(live.end), p.ms, []]); eq(JSON.stringify(s), was, 'the leave and the shot are as they were');
+}));
+
+test('a quarter speed keeps the parts of a step: 16 frames of 1 ms are 4 steps, with all their events', () => {
+  const r = newReplay(shoot(open(STARTER), { ang: 1, speed: 1, a: 0, b: 0 }).shots[0], CUE); r.speed = 0.25; let seen = 0;
+  for (let i = 0; i < 16; i++) play(r, 1, () => seen++); eq([r.ms, seen], [4, 4]);
+});
+
+test('a ball that drops as the last thing of a shot is seen to drop, then the replay stops; from the end, a jump back runs on', () => {
+  const s = open(layout([1, 1500, 1500])), p = shoot(s, { ang: Math.atan2(-1, -1), speed: 1.5, a: 0, b: 0 }).shots[0], r = newReplay(p, CUE);
+  while (r.run) play(r, 16); r.look.fx = [{ t: 'pocket', i: 1, age: 0, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0 }]; assert(rolls(r));
+  for (let i = 0; i < 200 && rolls(r); i++) play(r, 16); eq([rolls(r), r.look.fx], [false, []]); jump(r, 100); assert(rolls(r));
 });
