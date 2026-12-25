@@ -14,6 +14,7 @@ import { drawCue } from '../render/cue';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
+import { play, type Replay, rolls } from '../workshop/sandbox';
 import { crossed, type Mark, touches } from '../career/run';
 import { deadStop } from '../career/boss';
 import { candsFor, potPay } from '../ai/turn';
@@ -45,7 +46,8 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // run = a solo run's (useCareerRun.ts): its marks, drawn with the rules' marks, and its step, which takes each shot's
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
-// The free table (useSandbox.ts) has the same seam, with no marks but a ring round the ball picked in set up (zone); the record also counts the engine steps the shot ran (ms), for its replay.
+// The free table (useSandbox.ts) has the same seam, with no marks but a ring round the ball picked in set up (zone);
+// while it is watched, replay = the shot that is played again, whose balls and look are the table's (no record, so nothing follows its end), and ran = a frame of it was made; the record also counts the engine steps the shot ran (ms), for its replay.
 // S = the player's own cue with its tricks off and no opponent (a scenario, the free table): its stats, its stick, and the guide can be off.
 // Every shot's record gains stop when its first hit was straight on the cloth (boss.ts deadStop): Dez's token reads it.
 export interface LoopCtx {
@@ -56,7 +58,7 @@ export interface LoopCtx {
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
   tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
-  run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[] }>;
+  run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[]; replay?: Replay; ran?: () => void }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   cut?: () => number | undefined; // the player's guide limit now, metres past the first contact (career/sheet.ts guideCap: Lights Low)
   fast?: RefObject<boolean>; // Skip (#323): the AI's shots run to rest in SKIP chunks, muted, and only the table at rest is drawn
@@ -137,6 +139,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     let timer = rest(); on = false;
     let was = performance.now();
     let dead = false, beat = false; // beat = the marks moved last turn: one more picture shows them at rest
+    const busy = () => { const rp = run?.current.replay; return rp ? rolls(rp) : moving.current || table.current.look.fx.length > 0; };
     const tick = (t: number) => {
       raf = 0; if (dead) return;
       const { B, ids, look, rules: s, rec, push: pushOut } = table.current;
@@ -164,7 +167,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         guide.value = rec.finishRecordingAsPicture(); redo.current = false;
       }
       gap.current = Math.max(gap.current, t - was); was = t;
-      const busy = () => moving.current || look.fx.length > 0; // effects (a ball falling into a pocket) outlive the last moving ball
+      const rp = run?.current.replay; // effects (a ball falling into a pocket) outlive the last moving ball
       if (busy()) {
         let p = pace.current;
         const first = !p;
@@ -176,14 +179,17 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         for (let n = 0, ms; (quick ? !n || performance.now() - from < 12 : n < 4) && busy() && (ms = quick ? SKIP : nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
           const t0 = performance.now(), hits: Hit[] = []; let k = 0;
           if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
+          if (rp && !rp.ms && rp.speed === 1) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0)));
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
-          moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const r = rec as Rec & { ms?: number }, t = touches(ev, ids); r.ms = (r.ms ?? 0) + 1; if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } });
+          if (rp) play(rp, ms, ev => { if (rp.speed === 1) hear(ev, look.pre, B, k++, hits); });
+          else moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const r = rec as Rec & { ms?: number }, t = touches(ev, ids); r.ms = (r.ms ?? 0) + 1; if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } });
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
           scheduleOnUI(push, draw.current(), busy() ? p.frame : STILL, first && !n, first && !n ? mark.current() : null);
+          if (rp) run!.current.ran!();
           const cost = performance.now() - t0; spent(p, cost); made.current[0]++; made.current[1] += cost;
         }
         if (!busy()) pace.current = null; // the last frame stays on screen: a shot struck before the next turn starts its frames again
@@ -212,7 +218,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         const b = beats(); if (b || beat) scheduleOnUI(setMarks, mark.current()); beat = b;
       }
       const n = table.current, pulse = beats() || beat; // the table now: a ruling may have racked a new one
-      if ((stale.current || redo.current || moving.current || n.look.fx.length || n.rec || on || pulse) && !raf) raf = requestAnimationFrame(tick); // !raf: a wake inside this turn already asked for the next
+      if ((stale.current || redo.current || busy() || n.rec || on || pulse) && !raf) raf = requestAnimationFrame(tick); // !raf: a wake inside this turn already asked for the next
     };
     wake.current = () => { if (!raf && !dead) { was = performance.now(); raf = requestAnimationFrame(tick); } };
     raf = requestAnimationFrame(tick);
