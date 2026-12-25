@@ -207,7 +207,7 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
 
 // The end of the rack (the design's playResults): an opaque sheet, a screen of its own. A tall slab says who won and why
 // (gold when the player at the phone won, or anyone in pass and play; dark when the AI won), with the frame score as a
-// scoreboard in a race; beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
+// scoreboard in a race (single = a match of one rack that is no Career stage: on a short portrait window its score is in the first line); beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
 // children: notes and the buttons. foot = a last line on the slab (the Rival's rating). onSlab = more on the slab, under
 // its note (a Career stage's three goals: beside the pay they do not fit a 393 pt landscape phone).
 // pay = the rows as shown (Fresh Chalk's ×2 already in) and their total; level = the player's whole XP before and after
@@ -218,10 +218,10 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
 // sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
-export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
+export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, single, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; single?: boolean; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
   const { land, width, height } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
-  const brief = !land && height < 740 && !!pay && !onSlab; // a match's end on a short portrait window (375x667): the scoreboard's 97 pt with a full drops row, a rank line and notes would scroll, so the score joins the first line
+  const brief = !!single && !!score && !land && height < 740 && !!pay; // on a short portrait window (375x667) the scoreboard's 97 pt with a full drops row, a rank line and notes would scroll, so the score joins the first line
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
   const real = drops ?? [], lvTile = up && real.length > 0; // alone, a level-up adds no row: the level row says it, and the sheet with its notes must fit a 393 pt landscape phone
   const tiles: TileDrop[] = lvTile ? [...real.slice(0, 3), { kind: 'level' as const, n: b.level }] : real.slice(0, 4);
@@ -274,9 +274,9 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
             <Animated.View style={[land && { width: band >= 700 ? 280 : 240 }, slab]}>
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
                 <View style={styles.top}>
-                  <Txt style={[TYPE.small, { color: ink }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
+                  <Txt style={[TYPE.small, { color: ink, flexShrink: brief ? 0 : 1 }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
                   {score && brief && <View style={styles.brief} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
-                    {[names[0], `${score[0]} – ${score[1]}`, names[1]].map((x, i) => <Txt key={i} numberOfLines={1} style={[TYPE.body, styles.briefText, { color: ink }, i !== 1 && { flexShrink: 1 }]}>{x}</Txt>)}
+                    {[names[0], `${score[0]} – ${score[1]}`, names[1]].map((x, i) => <Txt key={i} numberOfLines={1} style={[TYPE.body, styles.briefText, { color: ink, flexShrink: i === 1 || x.length < 4 ? 0 : 1 }]}>{x}</Txt>)}{/* the score and a short name ("You") stay whole, a long name is cut */}
                   </View>}
                 </View>
                 <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
