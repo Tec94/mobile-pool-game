@@ -2,40 +2,50 @@
 // Share sheet. And the one line of the note, which the table's keys (SandboxHud.tsx, BuilderHud.tsx) place.
 import { setStringAsync } from 'expo-clipboard';
 import { type ReactNode, useEffect, useState } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { FULL, type useSandbox } from '../game/useSandbox';
+import { fullGame } from '../clip';
+import type { useSandbox } from '../game/useSandbox';
 import { C, CREAM, DARK, FONT, SECOND } from '../theme';
 import { setGoal, whyNot } from '../workshop/build';
-import { FREE, type Goal, MOST } from '../workshop/format';
+import { FREE, freeTable, type Goal, MOST } from '../workshop/format';
 import { FIRST, type Name, SECOND as LAST } from '../workshop/names';
-import { verdict } from '../workshop/sandbox';
+import { canSolve, CUE_ONLY, moving, verdict } from '../workshop/sandbox';
+import { addTable } from '../workshop/save';
+import { Small } from './CardGrid';
 import { Sheet } from './Cards';
 import { Act } from './MatchHud';
 import { FADE, POP } from './motion';
+import { usePost } from './ShelfPost';
 import { Cta } from './shell';
 import { BallArt, Keys, Slab, Txt } from './slab';
+import { TableMenu } from './TableMenu';
 
 export type Sb = NonNullable<ReturnType<typeof useSandbox>>;
-export type Open = 'goal' | 'share' | null; // the sheet that is up
+export type Open = 'goal' | 'share' | 'menu' | null; // the sheet that is up; menu = of the table a link opened
 
 const die = () => Math.floor(Math.random() * 32);
 export const newName = (): Name => [die(), die()];
+export const newTable = () => addTable({ t: freeTable(CUE_ONLY), name: newName() }); // its place in the list, or why there is none
 
-// at = the box the match's cards stand in. full = there are 12 tables, so no copy was made.
-export function BenchCards({ sb, open, close, at, land, calm, full, onShare, onAgain, onWatch, onCopy }: { sb: Sb; open: Open; close: () => void; at: ViewStyle | false; land: boolean; calm: boolean; full: boolean; onShare: () => void; onAgain: () => void; onWatch: () => void; onCopy: () => void }) {
-  const { now } = sb;
-  if (open) return open === 'goal' ? <GoalSheet sb={sb} close={close} /> : <ShareSheet sb={sb} close={close} />;
+const IPHONE = Platform.OS === 'web' && typeof navigator !== 'undefined' && /iPhone/.test(navigator.userAgent);
+
+// at = the box the match's cards stand in. no = why no copy or new table was made. onMake = a table of the player's own, from a
+// linked one; onExit = to the Workshop; onWall = to the paywall and back.
+export function BenchCards({ sb, open, close, at, land, calm, no, onShare, onAgain, onWatch, onCopy, onMake, onSolve, onExit, onWall }: { sb: Sb; open: Open; close: () => void; at: ViewStyle | false; land: boolean; calm: boolean; no: string; onShare: () => void; onAgain: () => void; onWatch: () => void; onCopy: () => void; onMake: () => void; onSolve: () => void; onExit: () => void; onWall: () => void }) {
+  const { now, shelf } = sb;
+  if (open === 'menu') return shelf ? <TableMenu title={sb.title} row={shelf} close={close} say={no} keys={[...canSolve(now) && !moving(now) ? [['Show the solution', onSolve] as [string, () => void]] : [], ['Make your own', onMake], ...IPHONE ? [['Get the app', fullGame] as [string, () => void]] : []]} /> : null;
+  if (open) return open === 'goal' ? <GoalSheet sb={sb} close={close} /> : <ShareSheet sb={sb} close={close} onWall={onWall} onExit={onExit} />;
   if (now.state !== 'play' || now.end === 'on') return null;
   return (
     <View style={[styles.over, at]} pointerEvents="box-none">
       <Animated.View style={[styles.card, land && styles.wide, calm ? FADE : POP]} accessibilityViewIsModal>
         <Txt accessibilityRole="header" style={styles.title}>{verdict(now)}</Txt>
-        {(full || now.failed) && <Txt accessibilityRole="alert" style={styles.line}>{full ? FULL : 'Not saved'}</Txt>}
+        {(no || now.failed) && <Txt accessibilityRole="alert" style={styles.line}>{no || 'Not saved'}</Txt>}
         <View style={[styles.acts, land && styles.row]}>
           <Act paint={CREAM} label="Again" onPress={onAgain} />
           <Act label="Watch" onPress={onWatch} />
-          {now.own ? <Act label="Share" onPress={onShare} /> : <Act label="Edit a copy" onPress={onCopy} />}
+          {now.own ? <Act label="Share" onPress={onShare} /> : shelf ? shelf.link ? <Act label="Make your own" onPress={onMake} /> : <Act label="Back to the Shelf" onPress={onExit} /> : <Act label="Edit a copy" onPress={onCopy} />}
         </View>
       </Animated.View>
     </View>
@@ -67,20 +77,24 @@ function GoalSheet({ sb, close }: { sb: Sb; close: () => void }) {
 // Copy a table's code: what to say then.
 export const copyCode = (code: string, say: (text: string) => void) => { setStringAsync(code).then(ok => say(ok ? 'Code copied.' : 'The code could not be copied.'), () => say('The code could not be copied.')); };
 
-function ShareSheet({ sb, close }: { sb: Sb; close: () => void }) {
-  const [said, setSaid] = useState(''), name = sb.name()!, word = (k: 0 | 1, list: string[]) => (
+function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; onWall: () => void; onExit: () => void }) {
+  const [said, setSaid] = useState(''), post = usePost(sb, onWall, onExit), name = sb.name()!, word = (k: 0 | 1, list: string[]) => (
     <Slab paint={SECOND} lip={3} radius={3} onPress={() => { sb.rename(k ? [name[0], (name[1] + 1) % 32] : [(name[0] + 1) % 32, name[1]]); setSaid(''); }} accessibilityLabel={`${list[name[k]]}. Next ${k ? 'second' : 'first'} word`} style={styles.word} face={styles.mid}>
       <Txt numberOfLines={1} adjustsFontSizeToFit style={styles.num}>{list[name[k]]}</Txt>
     </Slab>
   );
-  return (
-    <Sheet title="Share" w={300} close={close}>
+  const copy = () => { const no = whyNot(sb.now.t); if (no) setSaid(no); else copyCode(sb.code(), setSaid); };
+  if (post.over) return post.over;
+  return <>
+    <Sheet title="Share" w={300} close={post.busy ? () => {} : close}>
       <Txt style={styles.say}>The name: tap a word for the next one.</Txt>
       <View style={styles.words}>{word(0, FIRST)}{word(1, LAST)}</View>
-      <Cta small label="Copy code" onPress={() => { const no = whyNot(sb.now.t); if (no) setSaid(no); else copyCode(sb.code(), setSaid); }} />
-      <Txt accessibilityRole="alert" style={styles.say}>{said || (sb.now.failed ? 'Not saved' : ' ')}</Txt>
+      {post.on ? <View style={styles.words}><Small label="Copy code" press={copy} /></View> : <Cta small label="Copy code" onPress={copy} />}{/* one cream key a sheet */}
+      {post.line}
+      <Txt accessibilityRole="alert" style={styles.say}>{post.say || said || (sb.now.failed ? 'Not saved' : ' ')}</Txt>
     </Sheet>
-  );
+    {post.busy && <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} />}{/* the table that is sent stays as it is */}
+  </>;
 }
 
 // pop = over the foot rail, where it covers cloth: it comes in as the match's banner does and goes after 3 seconds.

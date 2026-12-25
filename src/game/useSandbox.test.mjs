@@ -12,10 +12,10 @@ test('a Workshop table is no match: nobody to beat, no seat that pays', () => {
   assert.deepStrictEqual([x.me, x.vs, x.lose], [-1, false, undefined]);
 });
 
-test('no file of the Workshop can reach a pay, a count or the server: from progress it takes the save of a file, and the House Cue its numbers; from online the check that a cue can play a stroke', () => {
+test('no file of the Workshop can reach a pay, a count or the server: from progress it takes the save of a file, and the House Cue its numbers; from online the check that a cue can play a stroke, and the words and the tabs of the Shelf, whose calls are all in useShelf.ts', () => {
   const files = ['./useSandbox.ts', '../ui/SandboxHud.tsx', '../ui/BuilderHud.tsx', '../ui/BenchCards.tsx', '../ui/screens/Workshop.tsx', ...readdirSync(new URL('../workshop/', import.meta.url)).filter(f => /\.tsx?$/.test(f) && !f.includes('.test.')).map(f => `../workshop/${f}`)];
   const from = files.flatMap(f => [...read(f).matchAll(/from '([^']+)'/g)].map(m => m[1])).filter(m => /progress|daily|online|career|learn|scenarios|tournament|account/.test(m));
-  assert.deepStrictEqual([...new Set(from)].sort(), ['../online/replay.ts', '../progress/cues.ts', '../progress/save.ts']);
+  assert.deepStrictEqual([...new Set(from)].sort(), ['../../online/shelf', '../online/replay.ts', '../progress/cues.ts', '../progress/save.ts']);
 });
 
 test('a shot at rest goes to the Workshop table, and never to the rules, the ledger or the pay; the app gives its screen nothing that pays', () => {
@@ -28,5 +28,5 @@ test('a shot at rest goes to the Workshop table, and never to the rules, the led
   once(screen, 'const film = (t: Table) => { setSheet(false); table.current = t; paint(); shot.set({ locked: shut() }); };', 'a replay, and Done after it, keep the aim, the spin and the power');
   once(hook, 'return s === cur.current ? undefined : show(s, p.m);', 'nothing to take back: the table is not touched');
   once(hook, 'if (s === cur.current) return; faces.current = m; return reel(s, cue);', 'nothing to watch: the table is not touched');
-  once(app, '<Game key="sandbox" set={set} change={change} sandbox={route.bench} onQuit={() => goTo(quit(route))} />', 'no onClear, onPass, onMatch, chalk or week');
+  once(app, 'sandbox={route.bench} onBench={bench} onWall={postWall} onQuit={() => goTo(quit(route))} />', 'no onClear, onPass, onMatch, chalk or week: a way to another table, and the paywall, which leads back to the table');
 });

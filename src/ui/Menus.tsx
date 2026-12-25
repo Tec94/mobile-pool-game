@@ -2,6 +2,7 @@
 // settings, the account and sign-in, cues, learn, the Workshop, scenarios, the Daily Table, the tournament, online and the paywall. This file only routes.
 // Home (Play), Cues and the Shop are the three tabs (TabNav.tsx).
 import type { What } from '../account/unlock';
+import type { Bench } from '../game/useSandbox';
 import type { Daily } from '../daily/daily';
 import type { Stars } from '../scenarios/scenarios';
 import type { Week } from '../online/protocol';
@@ -14,6 +15,7 @@ import { Career } from './screens/Career';
 import { Calendar } from './screens/Daily';
 import { Home } from './screens/Home';
 import { Learn } from './screens/Learn';
+import { Linked } from './screens/Linked';
 import { Online } from './screens/Online';
 import { Paywall } from './screens/Paywall';
 import { Scenarios } from './screens/Scenarios';
@@ -25,11 +27,10 @@ import { Tournament, type TourProps } from './screens/Tournament';
 import { Workshop } from './screens/Workshop';
 import { type Tab, Tabs } from './TabNav';
 
-export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'workshop' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'career' | 'shop' | 'feedback' | 'newsFeedback'; // setup = quick match, pass = pass and play; feedback = the feedback page from Settings, newsFeedback = the same page from the What's New card
+export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'workshop' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'career' | 'shop' | 'feedback' | 'newsFeedback' | 'linked'; // linked = the table of a runout.win/t/ link is on its way; setup = quick match, pass = pass and play; feedback = the feedback page from Settings, newsFeedback = the same page from the What's New card
 // match = pass and play, ai = quick match against the AI
 export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
-// bench = to a Workshop table: an own one by its place in the list, in the builder, or an opened one by its code, in play
-export interface WorkshopProps { bench: (table: number | string) => void }
+export interface WorkshopProps { bench: (table: Bench) => void } // to a Workshop table
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
 export interface ScenarioProps { stars: Stars; play: (scenario: number) => void }
 // unread = the alert for saved files that could not be read and are kept ('' = none); startFresh = the player chose to start again over them;
@@ -44,8 +45,8 @@ export interface DailyProps { daily: Daily; today: string; day: string; playDay:
 // playStage = play a Career stage by its id (src/career/stages.ts), at the spot picked on a Getting Weight stage, or pick its match up;
 // playWeek = open the weekly table; weekly = Online opens on the Weekly board (the weekly table was just left); quickAi = play a queue's unrated AI match, in its game;
 // stowChalk = the Shop opened a case: the Fresh Chalk it gave moves to the daily save; tab = the tab last on show (App.tsx), where Settings goes back to;
-// what = the locked thing the paywall names (src/route.ts Paywall)
-type All = Props & LearnProps & WorkshopProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; playStage: (id: string, spot?: number) => void; screen: Screen; tab: Tab; what?: What };
+// what = the locked thing the paywall names (src/route.ts Paywall); shelf = the table a link opened the game with (src/online/shelf.ts linkOf)
+type All = Props & LearnProps & WorkshopProps & ScenarioProps & DailyProps & TourProps & SaveProps & UnlockProps & { link: string; took: () => void; live: (code: string, friend?: boolean, stakes?: number) => void; playWeek: (w: Week) => void; weekly: boolean; cupped: boolean; quickAi: (game?: 8 | 9) => void; stowChalk: () => void; playStage: (id: string, spot?: number) => void; screen: Screen; tab: Tab; what?: What; shelf: string };
 export function Menus(p: All) {
   const { screen, set, change, go, done, learn, stars, play, daily, today, day, playDay, arm, run, unread, startFresh, diamondsOnly, full, wall, leave } = p;
   if (screen === 'tour') return <Tournament {...p} />;
@@ -60,6 +61,7 @@ export function Menus(p: All) {
   if (screen === 'career') return <Career go={go} full={full} wall={wall} playStage={p.playStage} />;
   if (screen === 'learn') return <Learn go={go} done={done} learn={learn} full={full} />;
   if (screen === 'workshop') return <Workshop go={go} bench={p.bench} />;
+  if (screen === 'linked') return <Linked go={go} bench={p.bench} link={p.shelf} />;
   if (screen === 'scenarios') return <Scenarios go={go} stars={stars} play={play} />;
   if (screen === 'calendar') return <Calendar go={go} daily={daily} today={today} day={day} playDay={playDay} />;
   return <Tabs tab={p.tab} go={go}>

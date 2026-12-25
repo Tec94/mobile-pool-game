@@ -53,9 +53,10 @@ import { extend, full as fullClock, ruledClock } from '../career/clock';
 import { calm as calmMood, meter, mood as moodAfter, moodOf, seenOf } from '../career/mood';
 import { ChapterReward } from '../ui/ChapterReward';
 import { LESSON_HUD, LessonHud } from '../ui/LessonHud';
-import { hasGoal, showStroke } from '../workshop/sandbox';
+import { canSolve, hasGoal, moving as rolling } from '../workshop/sandbox';
+import { FULL } from '../workshop/save';
 import { HOUSE } from '../workshop/format';
-import { BenchCards, newName, type Open } from '../ui/BenchCards';
+import { BenchCards, newName, newTable as benchTable, type Open } from '../ui/BenchCards';
 import { SandboxHud } from '../ui/SandboxHud';
 import { LiveChat } from '../ui/LiveChat';
 import { Act, AimClock, CLOCK_W, hudHeight, MatchHud, Results, ShotClock } from '../ui/MatchHud';
@@ -78,7 +79,7 @@ import { useAimClock } from './useAimClock';
 import { laid, useLiveMatch } from './useLiveMatch';
 import { type CareerMatch, useCareerMatch } from './useCareerMatch';
 import { type Carry, useCareerRun } from './useCareerRun';
-import { type Bench, FULL, useSandbox } from './useSandbox';
+import { type Bench, useSandbox } from './useSandbox';
 import { StageHud, stageHud, StageResult } from '../ui/StageHud';
 import type { Live } from '../online/device';
 import { foePts } from '../online/match';
@@ -141,7 +142,7 @@ export function Game(p: Parameters<typeof Screen>[0]) {
   const career = useMemo(() => p.career && { ...p.career, carry: () => carry.current, recue: (c: Carry) => { carry.current = c; setK(n => n + 1); } }, [p.career]);
   return <Screen key={k} {...p} career={career} />;
 }
-function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk, sandbox }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void }; sandbox?: Bench }) {
+function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrated, tour: cup, career, onQuit, onMore, onMatch, lesson: n = -1, fresh, onPass, onNext, scen: S, onClear, back = 'Scenarios', chalk, unchalk, week: wk, sandbox, onBench, onWall }: { set: Settings; change?: (p: Partial<Settings>) => void; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; onMore?: () => void; onMatch?: (won?: boolean) => void; chalk?: (won: boolean, matchPay: Pay) => Pay; unchalk?: () => void; back?: string; onQuit: () => void; lesson?: number; fresh?: boolean; onPass?: (id: string) => (Pay & { gained?: ReturnType<typeof award> }) | null; onNext?: () => void; scen?: Scenario; onClear?: (tries: number, guideOff: boolean, shot: Shot) => Clear; net?: Live; friend?: boolean; again?: boolean; stakes?: number; week?: { week: string; seed: number; done: (plays: Play[], pts: number) => void }; sandbox?: Bench; onBench?: (b: Bench) => void; onWall?: (own: number) => void }) {
   const live = net?.now().setup, seat = net?.now().seat ?? -1; // fixed for the life of the screen: it mounts after the sync
   // A Career stage's match plays through the cup-match seam (tour). It is never a quick match: ai stays -1, so the quick-match
   // rank rule (#316) does not count it. stg = what the stage's results show.
@@ -315,8 +316,10 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const watchLast = () => { const t = sb!.watch(cue, table.current.look.m); if (t) film(t); };
   const solve = (k: number) => { const t = sb!.solve(k, cue); if (t) { setPaused(false); film(t); } };
   const afresh = () => relay(sb!.play());
-  const [bench, setBench] = useState<Open>(null), [full, setFull] = useState(false); // the Workshop's sheet that is up; no copy was made, as there are 12 tables
-  const copy = () => { const t = sb!.copy(newName()); setFull(!t); if (t) { setPaused(false); relay(t); } };
+  const [bench, setBench] = useState<Open>(null), [no, setNo] = useState(''); // the Workshop's sheet that is up; why no copy or new table was made
+  const copy = () => { const t = sb!.copy(newName()); setNo(t ? '' : FULL); if (t) { setPaused(false); relay(t); } };
+  const make = () => { const i = benchTable(); if (typeof i === 'number') onBench!(i); else setNo(i); };
+  useEffect(() => { if (sb?.shelf?.solve) solve(0); }, []);
   const backAt = () => { const b = sb!.back(); return b ? [b.speed / (breaking() ? cue.breakSpeed : cue.maxSpeed)] : []; };
   // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.
@@ -582,9 +585,9 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   // A Workshop table's own keys on the pause card.
   const benchActs = sb && <>
     {!sb.off() && <Act label="Reset the table" onPress={() => { afresh(); setPaused(false); }} />}
-    {!sb.now.own && <Act label="Edit a copy" onPress={copy} />}
-    {sb.now.solution.length > 0 && sb.now.state !== 'solve' && <Act label="Show the solution" disabled={showStroke(sb.now, 0) === sb.now} onPress={() => solve(0)} />}
-    {(sb.now.failed || full) && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{full ? FULL : 'This table is not saved on this phone.'}</Text>}
+    {!sb.now.own && !sb.shelf?.link && <Act label="Edit a copy" onPress={copy} />}
+    {canSolve(sb.now) && <Act label="Show the solution" disabled={rolling(sb.now)} onPress={() => solve(0)} />}
+    {(sb.now.failed || !!no) && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{no || 'This table is not saved on this phone.'}</Text>}
   </>;
   const clockKey = ruleSheet?.clock && !over && <AimClock clock={aimClock} def={ruleSheet.clock} calm={calm} onExtend={() => { if (aimClock.current && !shut()) { aimClock.current = extend(ruleSheet.clock!, aimClock.current); feel(Haptics.selectionAsync); } }} />;
   // Push out. Portrait: the tools slot, as the row has no width for it (it squeezed the plates as it came and went); with a trick key or the clock there, the HUD row, which keeps its room.
@@ -761,7 +764,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       {/* Live chat: the banner over the felt's top edge, clear of the HUD, the turn banner and the spin button, over the
           results too; the chat card unless noTalk. After the results, so both lie over them. */}
       {net && <LiveChat live={net} open={talk} close={() => setTalk(false)} hide={noTalk} table={{ top: view.oy + 8, left: view.ox, width: (view.land ? P.L : P.W) * view.s }} at={cardAt} />}
-      {sb && !paused && <BenchCards sb={sb} open={bench} close={() => setBench(null)} at={cardAt} land={view.land} calm={!!calm} full={full} onShare={() => setBench('share')} onAgain={afresh} onWatch={watchLast} onCopy={copy} />}
+      {sb && !paused && <BenchCards sb={sb} open={bench} close={() => setBench(null)} at={cardAt} land={view.land} calm={!!calm} no={no} onShare={() => setBench('share')} onAgain={afresh} onWatch={watchLast} onCopy={copy} onMake={make} onSolve={() => { setBench(null); solve(0); }} onExit={onQuit} onWall={() => onWall!(sb.nth())} />}
       {/* Paused: drawn last, so the card and its ground take every touch and no control or aim works behind them. Leaving ends the match. */}
       {paused && (
         <View style={styles.sheet} onStartShouldSetResponder={() => true}>

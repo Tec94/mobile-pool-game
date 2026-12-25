@@ -1,5 +1,5 @@
 // The keys and the note of a Workshop table in play and in a replay (src/game/useSandbox.ts), in the boxes the match's have
-// (shotLayout), so the table never moves. Play: Watch and Set up in the strip, Take back where a cue's trick key sits (not on
+// (shotLayout), so the table never moves. Play: Watch and Set up (a linked table: its Menu) in the strip, Take back where a cue's trick key sits (not on
 // a table with a goal). Watch: the last shot again, with its speeds where the rail is and a bar to move through it. The
 // solution of an opened table: the same, with the shot before and the next one under the speeds. Set up is BuilderHud.tsx.
 // The note = the one line of sandbox.ts note(). The cream slab is the next step.
@@ -12,7 +12,7 @@ import { P } from '../physics/engine';
 import type { shotLayout } from '../render/cue';
 import { RAIL } from '../render/table';
 import { C, CREAM, DARK, FONT } from '../theme';
-import { filmed, hasGoal, moving, note, rolls, startWatch } from '../workshop/sandbox';
+import { filmed, hasGoal, hasNext, moving, note, rolls, startWatch } from '../workshop/sandbox';
 import { Note, type Open, type Sb } from './BenchCards';
 import { Btn } from './Btn';
 import { BuilderHud } from './BuilderHud';
@@ -38,7 +38,7 @@ export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, ...p }: {
         {film ? <>
           <Slab paint={DARK} lip={3} radius={3} onPress={() => drag(sb.goOn())} accessibilityLabel={rolls(film) ? 'Pause the replay' : 'Play the replay'} face={styles.goOn}><Glyph id={rolls(film) ? 'pause' : 'play'} size={18} color={C.chalk} /></Slab>
           <Slab paint={CREAM} lip={3} radius={3} onPress={onDone} face={styles.play}><Txt style={styles.playText}>Done</Txt></Slab>
-        </> : <><Btn label="Watch" name="Watch the last shot again" off={startWatch(now) === now} onPress={onWatch} />{now.own && <Btn label="Set up" onPress={() => show(sb.setUp())} />}</>}
+        </> : <><Btn label="Watch" name="Watch the last shot again" off={startWatch(now) === now} onPress={onWatch} />{now.own && <Btn label="Set up" onPress={() => show(sb.setUp())} />}{sb.shelf?.link && <Btn label="Menu" onPress={() => onOpen('menu')} />}</>}
       </View>
       {land ? !film && <Note say={say} box={{ top: pad.top + 4, left: 0, right: 0, height: 44 }} />
         : lay.note ? <Note say={say} box={lay.note} />
@@ -47,7 +47,7 @@ export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, ...p }: {
       {film && !land && <Bar sb={sb} show={drag} style={foot} />}
       {!film && !hasGoal(now.t) && <View style={[styles.at, lay.tools]}><Btn label={'Take\nback'} name="Take back: take your last shot back" tight={!!lay.note} off={!now.shots.length || moving(now)} onPress={onBack} /></View>}
       {solve && <><View style={[styles.at, land ? lay.spin : lay.tools]}><Btn label={'Shot\nbefore'} tight off={!now.k} onPress={() => onSolve(now.k - 1)} /></View>
-        <View style={[styles.at, land ? lay.tools : lay.spin]}><Btn label={'Next\nshot'} tight off={now.k + 1 >= now.solution.length} onPress={() => onSolve(now.k + 1)} /></View></>}
+        <View style={[styles.at, land ? lay.tools : lay.spin]}><Btn label={'Next\nshot'} tight off={!hasNext(now)} onPress={() => onSolve(now.k + 1)} /></View></>}
     </View>
   );
 }

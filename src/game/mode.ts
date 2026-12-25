@@ -30,7 +30,7 @@ export type Mode =
   | { kind: 'sandbox' };
 
 // The Mode of the table screen's props. Two kinds at once never come from App.tsx; the order is the one the table is laid in.
-export function modeOf({ net, friend = true, again = false, stakes, ai = -1, unrated = false, tour, career, lesson: n = -1, fresh = false, scen, back = 'Scenarios', week, sandbox }: { net?: Live; friend?: boolean; again?: boolean; stakes?: number; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; lesson?: number; fresh?: boolean; scen?: Scenario; back?: string; week?: Week; sandbox?: number | string }): Mode {
+export function modeOf({ net, friend = true, again = false, stakes, ai = -1, unrated = false, tour, career, lesson: n = -1, fresh = false, scen, back = 'Scenarios', week, sandbox }: { net?: Live; friend?: boolean; again?: boolean; stakes?: number; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; lesson?: number; fresh?: boolean; scen?: Scenario; back?: string; week?: Week; sandbox?: unknown }): Mode {
   if (career?.stage.play.kind === 'run') return { kind: 'run', career };
   if (scen) return { kind: 'scenario', scen, back };
   if (LESSONS[n]) return { kind: 'lesson', n, lesson: LESSONS[n], fresh };

@@ -195,12 +195,12 @@ export const levelAt = (x: number, bar: number, grip: number) => Math.max(0, Mat
 
 // The Workshop (screens/Workshop.tsx) with n tables: its cards under a row of keys, as many as fit, the rest on pages; the
 // panel beside them, in portrait under them (panelH tall, its picture small beside the name). A card = its picture, a name and a line, and its slab.
-// pageKeys = the keys of the pages stand under the cards (landscape has them in the strip, which they make 12 pt taller); lead = the space over the first row, whose keys stand 3.5 pt inside it; pic = the panel's picture, pt wide.
-export function benchSizes({ land, width, height, side, top, bottom, fs, panelW, n }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; n: number }) {
-  const all = bodyH(land, height, top, bottom), left = width - 2 * side - (land ? panelW + 16 : 0), panelH = Math.max(miniH(84), 38 * fs) + 83, under = ROW + 5 + (land ? 0 : panelH + 12);
+// pageKeys = the keys of the pages stand under the cards (landscape has them in the strip, which they make 12 pt taller); lead = the space over the first row, whose keys stand 3.5 pt inside it; keys = the rows of keys over the cards (the Shelf's tabs are one); lines = the lines under the panel's name; pic = the panel's picture, pt wide.
+export function benchSizes({ land, width, height, side, top, bottom, fs, panelW, n, keys, lines }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; n: number; keys: number; lines: number }) {
+  const words = (22 + 16 * lines) * fs, all = bodyH(land, height, top, bottom), left = width - 2 * side - (land ? panelW + 16 : 0), panelH = Math.max(miniH(84), words) + 83, under = keys * (ROW + 5) + (land ? 0 : panelH + 12);
   const cols = Math.max(2, Math.floor((left + 8) / (104 * fs + 8))), cardW = Math.floor((left - (cols - 1) * 8) / cols), cardH = Math.ceil(27 + miniH(cardW - 16) + 31 * fs);
   const rows = (room: number) => Math.max(1, Math.floor((room + 8) / (cardH + 8))), turns = n > cols * rows(all - 8 - under), pageKeys = turns && !land, lead = turns && land ? 0 : 8;
   const body = all - lead - (turns && land ? ROW - 32 : 0), h = body - under, per = cols * rows(pageKeys ? h - ROW - 2 : h);
-  const spare = body - 29 - 38 * fs - 24 - 46 - 46; // landscape: the panel's room for its picture, less its padding and lip, two lines, three gaps, a row of keys and Edit
+  const spare = body - 29 - words - 24 - 46 - 46; // landscape: the panel's room for its picture, less its padding and lip, its words, three gaps, a row of keys and Edit
   return { cols, per, pages: Math.ceil(n / per), cardW, cardH, pageKeys, panelH, lead, body, h, pic: land ? Math.floor(Math.min(panelW - 24, spare / 0.56)) : 84 };
 }

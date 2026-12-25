@@ -1,0 +1,59 @@
+// The Shelf on this device: src/online/shelf.ts given the real files, fetch, account and switch, for the Workshop's screens.
+import { setStringAsync } from 'expo-clipboard';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import { BASE, cloud, unlock } from '../account/device';
+import { blockCall, loadLocal } from '../online/device';
+import { type After, first, isMine, type Mine, need, postLine, SAY, shelfCalls, shelfOn, type Shown, tabsOf } from '../online/shelf';
+import { codeOf } from '../workshop/format';
+import type { Own } from '../workshop/save';
+
+const WEB = Platform.OS === 'web', ON = shelfOn(Platform.OS), me = () => cloud.account().id;
+const calls = shelfCalls({ fetch: (url, init) => fetch(url, init), base: BASE }, ON); // a wrapper: see online/device.ts
+type No = Exclude<Awaited<ReturnType<typeof calls.mine>>, Mine>;
+
+// The server's last answer on the player's own tables, with their public id and whether they are staff. undefined = not asked on this account.
+let asked: { id: string; mine: Mine | No } | undefined;
+export const mineOf = () => (asked?.id === me() ? asked.mine : undefined);
+// A call that got no answer leaves the one before.
+export async function askMine() { const id = me(), mine = await calls.mine(id); if (mine || !mineOf()) asked = { id, mine }; return mine; }
+export const askAgain = () => { if (!isMine(mineOf())) asked = undefined; }; // a refusal or no answer is asked again
+export const own = (pid?: string) => { const m = mineOf(); return !!pid && isMine(m) && m.pid === pid; };
+
+export const firstOf = () => first(loadLocal(), WEB);
+export const profiled = () => ON && !firstOf() && loadLocal().band !== 'under13'; // an online profile of 13 or older, as far as this device knows
+export const tabs = () => { const m = mineOf(); return tabsOf(ON, loadLocal().band, isMine(m) && m.staff); };
+export const post = {
+  line: () => postLine(ON, loadLocal().band, unlock.full()),
+  need: (rules: number) => need({ local: loadLocal(), web: WEB, mine: mineOf(), full: unlock.full(), rules }),
+  send: (o: Own, rules: number) => calls.post(me(), { code: codeOf(o.t), name: o.name, rules }, !!cloud.account().login),
+};
+export const oneTable = (t: string) => calls.one(t, profiled() ? me() : undefined);
+export const reportTable = (t: string) => calls.report(t, profiled() ? me() : undefined);
+export const takeOff = (t: string) => calls.remove(me(), t);
+export const judge = (t: string, keep: boolean) => calls.judge(me(), t, keep);
+export const block = async (pid: string) => typeof await blockCall(pid) !== 'string'; // the block of Friends
+export const copyLink = (id: string, say: (text: string) => void) => { const no = () => say('The link could not be copied.'); setStringAsync(`https://runout.win/t/${id}`).then(ok => (ok ? say(SAY.copied) : no()), no); };
+
+// What the Workshop opens with after a post: a line to say, and the own table it picks (its place in the list).
+export const landing: { say: string; at: number } = { say: '', at: -1 };
+
+// The tables of the Shelf or of Waiting, 12 at a time. The pages loaded are kept while a table of them is played; again() starts over.
+let held: { key: string; rows: Shown[]; next?: After; at: number } | undefined; // at = the picked one
+export const letGo = () => { held = undefined; };
+export function useTables(tab: 'shelf' | 'waiting') {
+  const key = `${me()} ${tab}`, [, draw] = useReducer((n: number) => n + 1, 0), [no, setNo] = useState<No | undefined>(undefined), on = useRef(true), busy = useRef(false);
+  const now = held?.key === key ? held : undefined;
+  const more = async () => {
+    if (busy.current || (held?.key === key && !held.next)) return;
+    busy.current = true; setNo(undefined);
+    const r = await calls.list(me(), tab, held?.key === key ? held.next : undefined); busy.current = false;
+    if (!on.current) return;
+    if (r && typeof r === 'object') { held = { key, rows: [...(held?.key === key ? held.rows : []), ...r.rows], next: r.next, at: held?.key === key ? held.at : 0 }; draw(); } else setNo(r);
+  };
+  useEffect(() => { on.current = true; if (!now) more(); return () => { on.current = false; }; }, []);
+  // The tables to leave the list at once: a reported or a judged one, or all of a blocked maker.
+  const drop = (gone: (r: Shown) => boolean) => { if (held) { const rows = held.rows.filter(r => !gone(r)); held = { ...held, rows, at: Math.max(0, Math.min(held.at, rows.length - 1)) }; } draw(); };
+  const pick = (at: number) => { if (held) held = { ...held, at }; draw(); };
+  return { rows: now?.rows, next: !!now?.next, at: now?.at ?? 0, pick, no, more, drop, again: () => { letGo(); more(); draw(); } };
+}

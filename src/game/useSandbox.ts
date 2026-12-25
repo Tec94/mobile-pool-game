@@ -8,22 +8,23 @@ import { newLook } from '../render/balls';
 import { newGame, type Rec, type State } from '../rules/rules';
 import { drag, type Grab, pickUp, place, type Tool, tapTool } from '../workshop/build';
 import { codeOf, faults, type Piece, readCode } from '../workshop/format';
-import { newRun, runFor } from '../workshop/level';
-import { wordsOf } from '../workshop/names';
-import { breaking, build, copyOf, filmed, handOver, jump, leaveWatch, newReplay, open, proven, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, showStroke, startPlay, startWatch, stepOf, type Stepped, struck, takeBack, takeShot } from '../workshop/sandbox';
-import { loadTables, MOST_TABLES, type Own, saveTables } from '../workshop/save';
+import { newRun, type Run, runFor } from '../workshop/level';
+import { type Name, wordsOf } from '../workshop/names';
+import { breaking, build, copyOf, filmed, handOver, jump, leaveWatch, newReplay, open, proven, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, showStroke, startPlay, startWatch, stepOf, type Stepped, struck, takeBack, takeShot, upTo } from '../workshop/sandbox';
+import { isFull, loadTables, type Own, saveTables } from '../workshop/save';
 import type { Table } from './GameScreen';
 
-export type Bench = number | string; // the table to open: the place of an own one, in set up, or a code that readCode takes, in play
-export const FULL = `${MOST_TABLES} tables is the most. Remove one first.`;
+// A table of the Shelf (src/online/shelf.ts Shown), in play. by, pid = its maker; link = opened by a link, not from the Shelf; solve = it opens on its solution.
+export interface Posted { id: string; code: string; name: Name; by?: string; pid?: string; link?: boolean; solve?: boolean }
+export type Bench = number | string | Posted; // the table to open: the place of an own one, in set up; a code that readCode takes, in play; one of the Shelf
 const SLICE = 4; // ms of a frame an opened code's proof may take
 
 export function useSandbox(bench?: Bench) {
   const mine = useRef<{ list: Own[]; at: number }>({ list: [], at: -1 }); // the saved tables, and which one is up (-1: an opened code)
   const [now, setNow] = useState(() => {
     if (bench === undefined) return undefined;
-    const list = loadTables(), own = typeof bench === 'number'; mine.current = { list, at: own ? bench : -1 };
-    return own ? setUp(open(list[bench].t)) : open(readCode(bench)!, false);
+    const list = loadTables(), own = typeof bench === 'number', on = typeof bench === 'object'; mine.current = { list, at: own ? bench : -1 };
+    return own ? setUp(open(list[bench].t)) : open(readCode(on ? bench.code : bench)!, false, on);
   });
   const cur = useRef(now!); // the value now, for a touch or the frame loop before React renders
   // What the frame loop reads (useGameLoop.ts run). level = the table its balls are of, go = its step (none: the engine's own);
@@ -32,9 +33,10 @@ export function useSandbox(bench?: Bench) {
     level: undefined as Stepped['level'], go: undefined as Stepped['go'], pieces: [] as Piece[], pick: undefined as Piece | undefined, bad: [] as number[][] });
   const [dead, setDead] = useState(0); // the taps that were refused: each shows the note again
   const at = useSharedValue(0), faces = useRef<number[][]>([]), [, redraw] = useReducer((n: number) => n + 1, 0); // the replay's: its place on the bar, 0 to 1; the faces of the leave it goes back to
+  const proof = useRef<Run | null>(null); // the play of an opened table's proof
   useEffect(() => { // the proof of an opened code, while its table is already in play
     const s = cur.current; if (!s || s.own || !s.t.proof.length) return;
-    const r = newRun(s.t), go = () => { runFor(r, SLICE, () => performance.now()); if (!r.over) raf = requestAnimationFrame(go); else { cur.current = proven(cur.current, r); setNow(cur.current); } }; let raf = requestAnimationFrame(go);
+    const r = proof.current = newRun(s.t), go = () => { runFor(r, SLICE, () => performance.now()); if (!r.over) raf = requestAnimationFrame(go); else { cur.current = proven(cur.current, r); setNow(cur.current); } }; let raf = requestAnimationFrame(go);
     return () => cancelAnimationFrame(raf);
   }, []);
   if (!now) return undefined;
@@ -59,9 +61,13 @@ export function useSandbox(bench?: Bench) {
   return {
     now, cur, loop, table, dead,
     name: () => mine.current.list[mine.current.at]?.name, // none: an opened table
-    title: mine.current.at < 0 ? 'Opened table' : wordsOf(mine.current.list[mine.current.at].name),
+    title: typeof bench === 'object' && mine.current.at < 0 ? wordsOf(bench.name) : mine.current.at < 0 ? 'Opened table' : wordsOf(mine.current.list[mine.current.at].name),
     rename: (name: Own['name']) => { const { list, at } = mine.current; list[at] = { ...list[at], name }; cur.current = save(cur.current); setNow(cur.current); redraw(); },
     code: () => codeOf(cur.current.t),
+    // The table is on the Shelf with this id: false = that is not saved.
+    posted: (shelf: string) => { const { list, at } = mine.current; list[at] = { ...list[at], shelf }; cur.current = save(cur.current); return !cur.current.failed; },
+    nth: () => mine.current.at, // in the list of the player's own
+    shelf: typeof bench === 'object' && mine.current.at < 0 ? bench : undefined, // the table of the Shelf that is up, till it is copied
     setUp: () => show(setUp(cur.current)),
     // Set up: a card, what a touch is on, a tap on free cloth, a key of what is picked.
     tool: (t: Tool) => set(s => tapTool(s, t)),
@@ -83,7 +89,7 @@ export function useSandbox(bench?: Bench) {
     // m = the turn of the faces now, for Done.
     watch: (cue: Cue, m: number[][]) => { const s = startWatch(cur.current); if (s === cur.current) return; faces.current = m; return reel(s, cue); },
     // The solution's stroke k (sandbox.ts showStroke).
-    solve: (k: number, cue: Cue) => { const s = showStroke(cur.current, k); return s === cur.current ? undefined : reel(s, cue); },
+    solve: (k: number, cue: Cue) => { if (cur.current.kept) cur.current = proven(cur.current, upTo(proof.current!, k)); const s = showStroke(cur.current, k); return s === cur.current ? undefined : reel(s, cue); },
     done: () => show(leaveWatch(cur.current), cur.current.state === 'watch' ? faces.current : undefined),
     at, replay: loop.current.replay,
     // Pause and go on; from the end it plays again from the start.
@@ -93,6 +99,6 @@ export function useSandbox(bench?: Bench) {
     seek: (to: number, on: boolean) => { const r = loop.current.replay!; r.on = on; jump(r, Math.round(to * filmed(cur.current).ms)); if (on) redraw(); return film(); },
     play: () => show(startPlay(cur.current)), // from set up, and Reset the table
     // An opened table as one more of the player's own, on the bench. None = there are 12 already.
-    copy: (name: Own['name']) => { const { list } = mine.current; if (list.length >= MOST_TABLES) return; const s = copyOf(cur.current); list.push({ t: s.t, name }); mine.current.at = list.length - 1; const k = save(s); cur.current = k; setNow(k); loop.current.replay = undefined; return table(); },
+    copy: (name: Own['name']) => { const { list } = mine.current; if (isFull(list)) return; const s = copyOf(cur.current); list.push({ t: s.t, name }); mine.current.at = list.length - 1; const k = save(s); cur.current = k; setNow(k); loop.current.replay = undefined; return table(); },
   };
 }

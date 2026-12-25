@@ -6,7 +6,7 @@ import { isName, type Name } from './names.ts';
 import { STARTER } from './sandbox.ts';
 
 export interface Own { t: Table; name: Name; shelf?: string } // shelf = its id on the Shelf, once posted from this device (src/online/shelf.ts)
-export const MOST_TABLES = 12; // posted ones do not count
+const MOST_TABLES = 12; // posted ones do not count
 export const FULL = `${MOST_TABLES} tables is the most. Remove one first.`;
 
 const read = (code: unknown) => (typeof code === 'string' ? readCode(code) : null);
