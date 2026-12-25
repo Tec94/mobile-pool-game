@@ -15,7 +15,7 @@ import { split } from '../../online/week';
 import { inTier, seasonOf, shownPts, tierOf } from '../../online/rating';
 import { Btn } from '../Btn';
 import { C, FONT } from '../../theme';
-import { Row, Shell, useFrame } from '../shell';
+import { Row, Shell, useBox, useFrame } from '../shell';
 import { num, Txt } from '../slab';
 
 const BOARDS: [Board, string, string][] = [
@@ -31,7 +31,7 @@ const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 // play = open the weekly table; start = the board shown first (Daily, the first tab, unless the weekly table opened it).
 export function Boards({ back, play, start }: { back: () => void; play: (w: Week) => void; start: Board }) {
   const { land, side, pad } = useFrame();
-  const [b, setB] = useState(start), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
+  const [b, setB] = useState(start), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0), box = useBox(setH);
   const [got, setGot] = useState<Standing | string | null>(null), [tries, retry] = useState(0);
   const [last, setLast] = useState(false), [wk, setWk] = useState<Week | string | null>(null); // the weekly board: last week's or this; the week the server gave
   const view = SELF[b] ? 'friends' : chosen, n = Math.min(ROWS, Math.floor((h + 4) / (ROW_H + 4))); // the rows that fit, asked for once laid out
@@ -45,6 +45,7 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
   useEffect(() => { if (b === 'week') { setWk(null); weekCall().then(setWk); } }, [b, tries]); // each time, so a new week after Monday 00:00 UTC is played
 
   const [, , about] = BOARDS.find(x => x[0] === b)!, rank = b === 'ranked8' || b === 'ranked9';
+  const off = b === 'week' && typeof wk === 'string' && typeof got !== 'string' && wk; // no weekly table to play: why
   const empty = view === 'me' ? (rank ? 'Play a ranked match to get on this board.' : b === 'week' ? (last ? 'You did not play last week\'s table.' : 'Play the weekly table to get on this board.') : 'Clear a table online to get on this board.') : view === 'friends' ? 'No friends on this board yet.' : 'Nobody on this board yet.';
   // A weekly score is balls and shots (week.ts split): "9 in 4".
   const said = (score: number) => { if (rank) return ['', shownPts(score)]; if (b !== 'week') return [num(score), `${score}`]; const v = split(score); return v ? [`${v[0]} in ${v[1]}`, `${v[0]} balls in ${v[1]} shots`] : ['Lost', 'rack lost']; };
@@ -67,7 +68,11 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
         <View style={[{ gap: 8 }, land && { width: 280 }]}>
           <Row gap={6}>{BOARDS.map(([id, label]) => <Btn key={id} label={label} on={b === id} onPress={() => setB(id)} />)}</Row>
           <Row gap={6}>{(SELF[b] ? VIEWS.slice(2) : VIEWS).map(([id, label]) => <Btn key={id} label={label} on={view === id} onPress={() => setView(id)} />)}</Row>
-          <Txt style={styles.about}>{about}</Txt>
+          {/* the weekly table's error takes the place of the rule, a longer text in larger letters, so the list stays where it is */}
+          <View>
+            <View aria-hidden={!!off} style={!!off && { opacity: 0 }}><Txt style={styles.about}>{about}</Txt></View>
+            {!!off && <Txt accessibilityRole="alert" style={[styles.say, { position: 'absolute', left: 0, right: 0 }]}>{off}</Txt>}
+          </View>
           {SELF[b] && <Txt style={styles.self}>Self-reported: not checked by the server, so only friends see it.</Txt>}
           {rank && <Txt style={styles.about}>{`Season ${seasonOf(Date.now())}${got && typeof got === 'object' && got.badge !== undefined ? ` · last season ${tierOf(got.badge)}` : ''}`}</Txt>}
           {b === 'week' && <>
@@ -75,10 +80,9 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
               <Btn label="This week" on={!last} onPress={() => setLast(false)} /><Btn label="Last week" on={last} onPress={() => setLast(true)} />
               {!last && wk && typeof wk === 'object' && <Btn label="Play" name="Play this week's table" onPress={() => play(wk)} />}
             </Row>
-            {typeof wk === 'string' && typeof got !== 'string' && <Txt accessibilityRole="alert" style={styles.say}>{wk}</Txt>}
           </>}
         </View>
-        <View style={{ flex: 1, gap: 4 }} onLayout={e => setH(e.nativeEvent.layout.height)}>
+        <View ref={box} style={{ flex: 1, gap: 4 }}>
           {got === null ? <Txt style={styles.about}>Loading…</Txt>
             : typeof got === 'string' ? <><Txt accessibilityRole="alert" style={styles.say}>{got}</Txt><Row><Btn label="Try again" onPress={() => retry(t => t + 1)} /></Row></>
             : !got.rows.length ? <Txt style={styles.about}>{empty}</Txt>
