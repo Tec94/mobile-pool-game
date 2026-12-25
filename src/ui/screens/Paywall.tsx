@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
-import { useEffect, useRef, useState } from 'react';
-import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type HostInstance, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { cloud, unlock } from '../../account/device';
 import type { Bought, Offer, What } from '../../account/unlock';
@@ -34,14 +34,14 @@ const NONE = 'No purchase found on this account';
 // runout.win's Buy (site/public/index.html) opens /play/?checkout: the game starts on the paywall (App.tsx) and the
 // paywall opens the checkout as soon as it has the price, once a page load.
 export const checkoutLink = { state: Platform.OS === 'web' && typeof location !== 'undefined' && new URLSearchParams(location.search).has('checkout') ? 'open' as const : null as 'open' | 'buy' | null };
-type Said = { at: 'buy' | 'restore'; text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
+type Said = { text: string; ok?: boolean; calm?: boolean } | null; // calm = news, not an error
 const GOLD = MEDALS[3], TALL = 26, SLIM = 16; // TALL, SLIM: the button's label sizes before it shrinks to fit
 // A label with the store's price; a store that sent none gets no dangling dot.
 const priced = (label: string, price: string, by = ' · ') => (price ? `${label}${by}${price}` : label);
 
 // what = what the player tried to open (the route's, src/route.ts). None: runout.win's Buy (?checkout) or a result's Full game.
 export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<UnlockProps, 'leave' | 'full'> & { what?: What }) {
-  const { land, side, pad, width, height } = useFrame(), w = usePanel(width >= 1000), still = useReducedMotion();
+  const { land, side, pad, width, height, scale, fs } = useFrame(), w = usePanel(width >= 1000), still = useReducedMotion();
   // offer: undefined = asking the store, null = it has none to sell now, offline = no answer (a tap asks again)
   const [offer, setOffer] = useState<Offer | null | 'offline'>(), [busy, setBusy] = useState<'' | 'buy' | 'restore'>(''), [say, setSay] = useState<Said>(null);
   // A player who bought a week pass gets the upgrade (Jack 2026-12-12): the "upgrade" placement's lifetime package, its
@@ -68,7 +68,7 @@ export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<Unlo
     setBusy('buy'); setSay(null);
     const r = await unlock.buy(o); setBusy('');
     if (r === 'done') { feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)); web ? setKeyed(true) : goOn(); } // the one delight: a purchase is rare
-    else if (BUY[r]) setSay({ at: 'buy', text: BUY[r]!, calm: r === 'pending' });
+    else if (BUY[r]) setSay({ text: BUY[r]!, calm: r === 'pending' });
   };
   const restore = async () => {
     setBusy('restore'); setSay(null); stay.current = true;
@@ -76,12 +76,12 @@ export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<Unlo
     // A running week pass came back: the game is open, on to it (Home's pass tag leads to the upgrade).
     if (r === 'pass') return goOn();
     // A restore moves the purchase to this device's id, so devices still on the old one lose it.
-    setSay({ at: 'restore', ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? NONE : 'No connection. Try again.' });
+    setSay({ ok: r === 'done', text: r === 'done' ? 'Unlocked. Link your other devices again from this one.' : r === 'none' ? NONE : 'No connection. Try again.' });
   };
   useEffect(() => { if (offer && offer !== 'offline' && checkoutLink.state === 'buy' && !full) { checkoutLink.state = null; buy(offer); } }, [offer]);
   const restored = say?.ok && unlock.full();
   // A restore that found nothing leads to the link from another device, the native way to the account screen here.
-  const line = (at: 'buy' | 'restore') => say?.at === at && <View style={styles.said}>
+  const line = say && <View style={[styles.said, !say.ok && styles.over]}>
     <Txt accessibilityRole="alert" style={[styles.say, (say.ok || say.calm) && { color: C.chalk }]}>{say.text}</Txt>
     {say.text === NONE && <Pressable onPress={() => go('account')} accessibilityRole="button" hitSlop={12} style={({ pressed }) => pressed && { opacity: 0.5 }}><Txt style={styles.sayGo}>Link another device ›</Txt></Pressable>}
   </View>;
@@ -98,9 +98,20 @@ export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<Unlo
   const head = keyed || restored ? `The whole game${land ? ' ' : '\n'}is yours`
     : up ? (up.on ? `${up.days} ${up.days === 1 ? 'day' : 'days'} left.\nKeep it for good.` : `Your week is up.\nKeep the whole game.`)
     : headline(it, land && w < 300), gives = order(it?.[1]);
-  // Each picture fits the room its tile leaves under the title (measured, as a long title takes two lines).
+  // Each picture fits the room its tile leaves under the title, and the button's label its button. How a title wraps and how long the
+  // store's price is only the renderer knows: both are measured before the frame is drawn (an onLayout comes a frame late on the web).
   const [room, setRoom] = useState<Partial<Record<Give, { w: number; h: number }>>>({});
-  const fit = (g: Give) => (e: LayoutChangeEvent) => { const { width: x, height: y } = e.nativeEvent.layout; setRoom(r => (r[g]?.w === x && r[g]?.h === y ? r : { ...r, [g]: { w: x, h: y } })); };
+  const boxes = useRef<Record<string, HostInstance | null>>({}), box = (k: string) => (e: HostInstance | null) => { boxes.current[k] = e; };
+  const [wide, setWide] = useState(0); // the label's width at its full size
+  useLayoutEffect(() => {
+    const [row, label] = ['row', 'label'].map(k => boxes.current[k]!.getBoundingClientRect()), next = { ...room };
+    for (const g of gives) { // a tile is a little small as it comes in: beside its row it tells by how much
+      const k = row.height / boxes.current[`tile ${g}`]!.getBoundingClientRect().height / scale, r = boxes.current[g]!.getBoundingClientRect(), now = { w: r.width * k, h: r.height * k }, was = next[g];
+      if (!was || Math.abs(was.w - now.w) + Math.abs(was.h - now.h) > 0.05) next[g] = now;
+    }
+    if (gives.some(g => next[g] !== room[g])) setRoom(next);
+    if (Math.abs(label.width / scale - wide) > 0.05) setWide(label.width / scale);
+  });
   const today = dayKey(new Date());
   const pic = (g: Give, { w: x, h: y }: { w: number; h: number }) => {
     if (g === 'tour') return <Trophy medal={3} size={Math.min(x, 0.8 * y, 130)} />;
@@ -120,25 +131,25 @@ export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<Unlo
   const tile = (g: Give, i: number) => { const [label, paint] = TILE[g]; return (
     // Entry: the tiles settle in reading order, once, while the button already takes a press; nothing moves after.
     // Reduced motion: all fade in together, with no scale.
-    <Animated.View key={g} style={[styles.fill, { animationName: still ? FADE : SETTLE, animationDuration: '200ms', animationDelay: `${still ? 0 : i * 35}ms`, animationTimingFunction: EASE_OUT, animationFillMode: 'backwards' }]}>
+    <Animated.View key={g} ref={box(`tile ${g}`)} style={[styles.fill, { animationName: still ? FADE : SETTLE, animationDuration: '200ms', animationDelay: `${still ? 0 : i * 35}ms`, animationTimingFunction: EASE_OUT, animationFillMode: 'backwards' }]}>
       <Slab paint={paint} style={styles.fill} face={styles.tile}>
         <Txt numberOfLines={3} style={[styles.tileTitle, { fontSize: tt, lineHeight: tt * 1.1, color: inkOn(paint) }]}>{label}</Txt>
-        <View style={styles.art} onLayout={fit(g)}>{room[g] && pic(g, room[g]!)}</View>
+        <View ref={box(g)} style={styles.art}>{room[g] && room[g]!.h >= 4 && pic(g, room[g]!)}</View>{/* a picture of no size cannot be drawn: on a short phone the first measure, before the title has its size, can leave none */}
       </Slab>
     </Animated.View>
   ); };
-  const grid = [0, 1, 2].slice(0, 6 / cols).map(r => <View key={r} style={styles.line}>{gives.slice(r * cols, r * cols + cols).map((t, i) => tile(t, r * cols + i))}</View>);
+  const grid = [0, 1, 2].slice(0, 6 / cols).map(r => <View key={r} ref={r ? undefined : box('row')} style={styles.line}>{gives.slice(r * cols, r * cols + cols).map((t, i) => tile(t, r * cols + i))}</View>);
 
   // The one gold button. A state that is not a call to act (slim) is a dark slab of the same height, so nothing jumps.
   // Its label shrinks to fit on one line, the store's long price strings too (the web has no adjustsFontSizeToFit);
   // 6 pt spare, as a scaled label is not exactly proportional and the web would cut it with an ellipsis.
-  const [wide, setWide] = useState(0), base = cta.slim ? SLIM : TALL;
+  const base = cta.slim ? SLIM : TALL;
   const size = base * Math.min(1, wide ? (w - 30) / wide : 1), plain = cta.off || cta.slim;
   const button = (
     <Slab paint={plain ? DARK : GOLD} onPress={() => { feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)); cta.onPress(); }} disabled={cta.off} accessibilityLabel={cta.name ?? cta.label}
       style={{ height: height >= 430 ? 64 : 58, opacity: 1 }} face={styles.cta}>
       <View pointerEvents="none" style={styles.ghost} aria-hidden>
-        <Txt onLayout={e => setWide(e.nativeEvent.layout.width)} style={[styles.ctaText, { fontSize: base }]}>{cta.label}</Txt>
+        <View ref={box('label')}><Txt style={[styles.ctaText, { fontSize: base }]}>{cta.label}</Txt></View>
       </View>
       <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.ctaText, { fontSize: size, lineHeight: size * 1.2 }, plain && { color: C.chalk, opacity: 0.6 }, cta.slim && !cta.off && { opacity: 1 }]}>{cta.label}</Txt>
     </Slab>
@@ -149,18 +160,21 @@ export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<Unlo
         <Txt accessibilityRole="alert" style={styles.note}>Unlocked. Keep this key: it brings the game back if this browser forgets it.</Txt>
         <KeyRow id={cloud.account().id} />
       </>}
-      {!keyed && !restored && was && offer && offer !== 'offline' && <Txt style={styles.once}>{`Your week pass counts: ${offer.price} instead of ${was}.`}</Txt>}
+      {/* its room is kept from the start, and where no upgrade is on sale, so the price's arrival moves nothing; two lines under 285 pt
+          shortcut: the room is for prices as long as "$2.99": a longer price that wraps once more moves the tiles by one line, measure it when a store sends one */}
+      {!keyed && !restored && !wait && !!up && <View style={{ minHeight: 17 * fs * ((land ? w : width - 2 * side) < 285 * fs ? 2 : 1) - 2 }}>
+        {!!was && offer && offer !== 'offline' && <Txt style={styles.once}>{`Your week pass counts: ${offer.price} instead of ${was}.`}</Txt>}
+      </View>}
       {button}
       {/* true of the game whatever the store says, so it holds its place while the price comes */}
       {!keyed && !restored && !wait && <Txt style={styles.once}>Pay once. No ads. Nothing renews.</Txt>}
-      {!keyed && line('buy')}
       {/* the soft paywall after a win (App.tsx) says plainly that the free game goes on */}
       {!keyed && it === named('won') && <Quiet label="" go="Keep playing free" name="Keep playing free" off={!!busy} onPress={() => leave(false)} />}
       {/* one quiet way back for a buyer; the web has no store to restore from: its purchase comes back by the recovery key */}
       {!keyed && !restored && !wait && (web
         ? <Quiet label="Already bought? " go="Enter your key" name="Already bought? Enter your recovery key" off={!!busy} onPress={() => go('account')} />
         : <Quiet label={busy === 'restore' ? '' : 'Already bought? '} go={busy === 'restore' ? 'Restoring…' : 'Restore'} name="Restore purchase" off={!!busy} onPress={restore} />)}
-      {!keyed && line('restore')}
+      {!keyed && say?.ok && line}
     </View>
   );
   const title = <Txt accessibilityRole="header" numberOfLines={3} style={[styles.head, land && w < 300 && styles.headLand]}>{head}</Txt>;
@@ -168,7 +182,8 @@ export function Paywall({ go, leave, full, what }: Pick<Props, 'go'> & Pick<Unlo
     <Shell title="Unlock" back={() => leave(false)}>
       <View style={[styles.body, land && { flexDirection: 'row', justifyContent: 'center' }, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
         {!land && title}
-        <View style={[styles.grid, land && styles.gridLand]}>{grid}</View>
+        {/* what a Buy or a Restore came to lies over the tiles' foot, so no key moves under a finger */}
+        <View style={[styles.grid, land && styles.gridLand]}>{grid}{!keyed && !say?.ok && line}</View>
         {land ? <View style={[styles.side, { width: w }]}>{title}{offerBlock}</View> : offerBlock}
       </View>
     </Shell>
@@ -207,6 +222,7 @@ const styles = StyleSheet.create({
   ghost: { position: 'absolute', left: 0, top: 0, width: 2000, flexDirection: 'row', opacity: 0 },
   once: { fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk, opacity: 0.75, textAlign: 'center', marginTop: -2 },
   said: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'baseline', columnGap: 8, rowGap: 2 },
+  over: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8, backgroundColor: C.menu },
   say: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.warn, textAlign: 'center' },
   sayGo: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 17, color: C.chalk, textDecorationLine: 'underline' },
   quiet: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
