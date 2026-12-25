@@ -60,7 +60,8 @@
    "move": "still",
    "hud": false,
    "game": "The whole table: the 8 and a long way to go.",
-   "clean": true
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s04",
@@ -90,7 +91,8 @@
    "move": "still",
    "hud": false,
    "game": "The whole table.",
-   "clean": true
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s06",
@@ -165,7 +167,8 @@
    "move": "still",
    "hud": false,
    "game": "The whole table, nothing moves.",
-   "clean": true
+   "clean": true,
+   "cap_y": 1420
   },
   {
    "id": "s10",

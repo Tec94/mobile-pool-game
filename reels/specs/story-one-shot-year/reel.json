@@ -13,7 +13,10 @@
   "You get down. You know this one.",
   "Then you see it. It's the other side.",
   "You've never hit it from the other side.",
-  "What shot do you practice, and never get?"
+  "It drops.",
+  "They think you practiced that one.",
+  "You never tell them.",
+  "What shot do you practice that never comes up?"
  ],
  "scenes": [
   {
@@ -187,7 +190,7 @@
    "id": "s11",
    "at": "l8.w4",
    "src": "takes/F2.mp4",
-   "in": 9.93,
+   "in": 11.84,
    "zoom": 1,
    "focus": [
     0,
@@ -202,7 +205,7 @@
    "id": "s12",
    "at": "l9",
    "src": "takes/F2.mp4",
-   "in": 11.18,
+   "in": 13.1,
    "zoom": 1.25,
    "focus": [
     0.5,
@@ -216,24 +219,25 @@
   },
   {
    "id": "s12b",
-   "at": "l9.end+1.0",
+   "at": "l9.end+0.35",
    "src": "takes/F2.mp4",
-   "in": 14.72,
-   "zoom": 1,
+   "in": 15.5,
+   "zoom": 1.6,
    "focus": [
     0.5,
-    0.1
+    0
    ],
    "move": "still",
    "hud": false,
-   "game": "The 8 runs to the corner and drops.",
-   "clean": true
+   "game": "The corner, close: the 8 comes up the rail and drops.",
+   "clean": true,
+   "cap_y": 1180
   },
   {
    "id": "s13",
-   "at": "l10",
-   "src": "takes/F2.mp4",
-   "in": 16.99,
+   "at": "l11",
+   "src": "takes/P.mp4",
+   "in": 1.0,
    "zoom": 1,
    "focus": [
     0,
@@ -241,11 +245,44 @@
    ],
    "move": "still",
    "hud": false,
-   "game": "The table without the 8.",
-   "clean": true
+   "game": "The shot you did practice: the left rail.",
+   "clean": true,
+   "cap_y": 1180
+  },
+  {
+   "id": "s13b",
+   "at": "l12",
+   "src": "takes/F2.mp4",
+   "in": 18.4,
+   "zoom": 1,
+   "focus": [
+    0,
+    0.3
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The white alone.",
+   "clean": true,
+   "cap_y": 1180
+  },
+  {
+   "id": "s14",
+   "at": "l13",
+   "src": "takes/F2.mp4",
+   "in": 20.0,
+   "zoom": 1.25,
+   "focus": [
+    0,
+    0.1
+   ],
+   "move": "still",
+   "hud": false,
+   "game": "The whole table.",
+   "clean": true,
+   "cap_y": 1180
   }
  ],
- "question": "What shot do you practice, and never get?",
+ "question": "What shot do you practice that never comes up?",
  "open": {
   "full": true,
   "cy": 1240,
@@ -255,7 +292,9 @@
   "year",
   "corner.",
   "nobody",
-  "other"
+  "other",
+  "drops.",
+  "never"
  ],
  "music": {
   "file": "C:/Users/caoda/Downloads/runout-music_ai-suspense-drop_1.mp3",
@@ -299,22 +338,22 @@
    -10
   ],
   [
-   27.553,
+   25.633,
    "cue-2",
    -9
   ],
   [
-   28.153,
+   26.233,
    "clack-3",
    -10
   ],
   [
-   30.613,
+   28.7,
    "pocket-1",
    -5
   ]
  ],
- "ig_caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice, and never get?",
+ "ig_caption": "A year on one shot.\nThen the final gives you its mirror. #pool #billiards #8ball #poolleague\nWhat shot do you practice that never comes up?",
  "cover": {
   "at": "l0+0.5",
   "text": "ONE SHOT. / A WHOLE YEAR."
