@@ -293,7 +293,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   const TELL = [[168, 89, 58], [200, 105, 70], [198, 107, 75], [200, 108, 89], [256, 132, 88]]; // the width each line of TELL needs on 1, 2 and 3 lines, measured in the web build at text 1
   // The card's height without that text, from its parts: the lip and padding, the chips, two gaps, the opponent (a tag, the name, the nickname, the bars, four gaps of 3), Play.
   const bare = (land, height, fs, w) => 5 + 24 + (10 + 16 * fs) + 24 + (land ? 0 : 12) + (14 * (w < 102 * fs ? 2 : 1) + 30 + 18) * fs + 12 + 5 + 7.2 + (height >= 430 ? 64 : 58);
-  for (const [width, height, top, bottom] of [[320, 568, 0, 0], [360, 640, 0, 0], [360, 800, 24, 24], [375, 667, 20, 0], [389, 844, 0, 0], [393, 852, 59, 34], [430, 932, 59, 34], [568, 320, 0, 0], [640, 360, 0, 0], [667, 375, 0, 0], [852, 393, 0, 21], [852, 430, 0, 0]]) for (const fs of [0.85, 1, 1.15, 1.3]) {
+  for (const [width, height, top, bottom] of [[320, 568, 0, 0], [360, 640, 0, 0], [360, 800, 24, 24], [375, 667, 20, 0], [389, 844, 0, 0], [390, 844, 47, 34], [393, 851, 48, 24], [393, 852, 59, 34], [430, 932, 59, 34], [568, 320, 0, 0], [640, 360, 0, 0], [667, 375, 0, 0], [852, 393, 0, 21], [852, 430, 0, 0]]) for (const fs of [0.85, 1, 1.15, 1.3]) {
     const land = width > height, side = 16, inner = land ? panelWidth(land, side, width, height) : width - 2 * side;
     for (const w of land ? [inner - 102] : [inner - 98, inner - 110]) {
       const kept = tellRoom({ land, height, top, bottom, fs, w }), at = `${width}x${height}, text ${fs}, ${w} wide`;
@@ -308,5 +308,8 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   const lines = (w, height = 844, land = false) => tellRoom({ land, height, top: 0, bottom: 0, fs: 1, w }) / 15;
   eq([lines(255.9), lines(132), lines(131.9)], [2, 2, 3], 'the widths at which the longest line wraps once more');
   eq([lines(200, 520), lines(200, 519)], [2, 1], 'portrait: the shortest window with room for both lines, and 1 pt under it');
+  eq([lines(103, 307, true), lines(103, 308, true)], [0, 1], 'landscape: the shortest window with room for a line, the tag on one line from 102 pt on');
+  eq([429, 430].map(height => tellRoom({ land: true, height, top: 0, bottom: 0, fs: 2, w: 200 })), [30, 0], 'the taller Play from 430 pt on takes the last line');
+  eq([[0, 0], [10, 0], [0, 34]].map(([top, bottom]) => tellRoom({ land: false, height: 520, top, bottom, fs: 1, w: 200 })), [30, 15, 15], 'a safe area at the top or the foot takes a line');
   ok('the room of what an opponent does');
 }
