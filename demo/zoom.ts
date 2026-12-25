@@ -12,7 +12,11 @@ export function zoomPage() {
   // while it is open the zoom is off, and the page lets it scroll and select (html.pay, demo/index.html).
   const pay = document.getElementById('rcb-ui-root');
   const z = () => (pay?.childElementCount ? 1 : zoomOf(window.innerWidth, window.innerHeight));
-  const apply = () => { document.documentElement.style.setProperty('zoom', String(z())); };
+  // Skia redraws at a new pixel ratio only on a change of matchMedia('(resolution: ...dppx)'), and the zoom changes no
+  // real resolution: those queries get a target that apply() fires. Skia skips it when no size or ratio changed.
+  const density = new EventTarget(), media = window.matchMedia.bind(window);
+  window.matchMedia = q => (q.startsWith('(resolution:') ? density as MediaQueryList : media(q));
+  const apply = () => { document.documentElement.style.setProperty('zoom', String(z())); density.dispatchEvent(new Event('change')); };
   apply();
   window.addEventListener('resize', apply);
   // react-native-web reads the window size from visualViewport (width x scale); its resize listener stays on the real one.
