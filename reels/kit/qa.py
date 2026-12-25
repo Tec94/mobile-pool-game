@@ -701,7 +701,7 @@ def c23(c):
     allowed, cw = claims(); low = lambda s: s.lower()
     for where, t in texts(c):                            # the close card is the reel's one CTA: it may name the store ("iPhone"), not a price
         if any(b in low(t) for b in BANNED) and where != 'close' or re.search(PRICE_RE, low(t)): bad.append(f'banned string in {where}: {t!r}')
-        if where == 'close': continue                    # the close card's words are the brief's ("Free on iPhone."): no claims.txt check
+        if where == 'close': continue                    # the close card's words are the brief's ("Play it on iPhone."): no claims.txt check
         rest = low(t)
         for a in allowed: rest = rest.replace(a, ' ')
         if any(w in rest for w in cw): bad.append(f'claim not in claims.txt ({where}): {t!r}')

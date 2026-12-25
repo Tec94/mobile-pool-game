@@ -301,7 +301,7 @@
  },
  "question": "Would you tell the bar it's her?",
  "tail": 1.5,
- "ig_caption": "Bar table rule: win a game, pick the jukebox song.\nShe almost never loses. And everybody hates B7. #pool #billiards #8ball #barpool\nWould you tell the bar it's her?\nRunout: free on iPhone. Link in bio.",
+ "ig_caption": "Bar table rule: win a game, pick the jukebox song.\nShe almost never loses. And everybody hates B7. #pool #billiards #8ball #barpool\nWould you tell the bar it's her?\nRunout: play it on iPhone. Link in bio.",
  "cover": {
   "at": "l0",
   "src": "stills/s17.png",
@@ -309,7 +309,7 @@
   "dim": 1.0
  },
  "close": {
-  "text": "Free on iPhone. Link in bio.",
+  "text": "Play it on iPhone. Link in bio.",
   "dur": 1.5
  },
  "notes": "Batch 3 slot 4, arm A, closing card on (reels/story/b3/scripts.md section 4). 140 words, ~51 s speech + 1.5 s tail + 1.5 s card. Drawn stills: reels/story/art/scenes/the-song.py (16; the jukebox prop and the Nurse are new, in parts_b3.py). Game files in reels/work/story-game/ (captured; 'in' times from the sidecars): N4-open.mp4 (the cold-open leave, aim swinging; it strikes at 8.47 s, so s01 stays before it), N4-safety.mp4 (strike 1.97 s, the cue ball at rest on the leave by 5.2 s; s11 plays 2.0-5.3 s at 2.2x), N4-kick.mp4 (strike 2.47 s, rail 2.9 s, the 8 drops top-left 3.73 s), and the reused G1M-eight-drops.mp4 (first segment: strike 0.3 s, the 8 drops 3.97 s, hard cut 4.37 s), G11B1-overcut.mp4 (strike 1.27 s), G11B2-too-soft.mp4 (strike 1.27 s, contact 2.4 s; its sidecar engine check reads not ok, 0.455 m), G1B-00-break.mp4 (strike 1.37 s). The engine proof moved the stripe and cue-ball spots from the script's cold-open numbers; the drawn stills show no table layout. The caption's last line is the closing-card line, so kit QA 9 (CTA) and 11 (caption ends on the question) flag it by design.",

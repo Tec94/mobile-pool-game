@@ -292,7 +292,7 @@
  },
  "question": "Would you play doubles with your ex?",
  "tail": 1.5,
- "ig_caption": "Divorced. Still on the same Tuesday league team.\nThen the captain puts you two in scotch doubles. #pool #billiards #8ball #poolleague\nWould you play doubles with your ex?\nRunout: free on iPhone. Link in bio.",
+ "ig_caption": "Divorced. Still on the same Tuesday league team.\nThen the captain puts you two in scotch doubles. #pool #billiards #8ball #poolleague\nWould you play doubles with your ex?\nRunout: play it on iPhone. Link in bio.",
  "cover": {
   "at": "l0",
   "src": "stills/s10.png",
@@ -300,7 +300,7 @@
   "dim": 1.0
  },
  "close": {
-  "text": "Free on iPhone. Link in bio.",
+  "text": "Play it on iPhone. Link in bio.",
   "dur": 1.5
  },
  "notes": "Batch 3 slot 2, arm A, closing card on (reels/story/b3/scripts.md section 2). 142 words, ~51.6 s speech + 1.5 s tail + 1.5 s card. Drawn stills: reels/story/art/scenes/doubles-ex.py (14). Game files expected in reels/work/story-game/: N1-open.mp4 (cold-open leave, guide on, aim sweeping, 8 s, pre 8.2), N1-kiss.mp4 (pre 2.4; the 8 drops ~4.74 s file time), N1-demo.mp4 (pre 1.5; drop ~2.7 s), N1-run-1.mp4 and N1-run-2.mp4 (the run is captured as five takes N1-run-1..5, pre 1.2; the script names one N1-run), and the reused G1A-00-break.mp4 (pre-break frame, strike 3.42 s). The 'in' times are set from the captured sidecars (N1-open strikes at 8.67 s; G1A-00-break at 3.57 s, so s08 ends before it; N1-run-1 is 3.57 s long, so s11 plays at 1x). s16 wants the aim line to settle on the thin side of the 8; N1-open never settles. The caption's last line is the closing-card line, so kit QA 9 (CTA) and 11 (caption ends on the question) flag it by design.",

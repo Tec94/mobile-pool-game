@@ -71,7 +71,7 @@ B: 0.099 bb 0-8 | 0.124 bb 5-8 | 0.292 rail 0 | 0.544 rail 5 | 0.622 rail 8 | 1.
 | fix pot | **b16 f339** (synced) | QA6 |
 | count swap | f387 → END b21 f445: **58 f**; "Pro: 361/500 in (rail spot: 0)" 6 words = 54 f | QA23 (review N5) |
 | A rest | 300.7 + 5.464 × 30 = **f464.6**, 20 f past END; take end rest + 1.5 s = f509.6 | QA16, `timeline_rules` |
-| close card | END f445 → f490, "Free on iPhone. / Link in bio." | kit `close` |
+| close card | END f445 → f490, "Play it on iPhone. / Link in bio." | kit `close` |
 
 ## 7. Motion up to END (QA16, no render): `design/endspd.mjs`
 ```

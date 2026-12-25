@@ -120,7 +120,7 @@ T: 0.072 bb 0-5 | 0.113 bb 0-8 | 0.363 rail 8 | 0.431 pocket 8 -> 5 | 1.031 pock
 | the 5 drops in C | 324 + 0.600 × 30 = **f342.0 = b19** (0.0 f off) | QA6 (max 1 f) |
 | count swap | b21 f378 → END b24 f432: 54 f; "Pro: 500 of 500 lose" 5 words = 46.5 f | QA23 |
 | T rest | 311.1 + 5.070 × 30 = **f463.2**, 31 f after END | QA16 |
-| close card | END f432 → f477 (1.5 s), "Free on iPhone. / Link in bio." | kit `close` |
+| close card | END f432 → f477 (1.5 s), "Play it on iPhone. / Link in bio." | kit `close` |
 | aim dwells | A 12 / 12 / 12 f | QA15 ±3 f |
 
 ## 8. Motion up to END (QA16, no render): `design/endspd.mjs`

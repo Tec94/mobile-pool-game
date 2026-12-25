@@ -124,3 +124,4 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **QA 18.** The cue ball is tracked only until it drops: after that the picture shows the app's drop animation, not the engine path.
 - **`truck` (story sfx).** A synth rumble, 3.4 s, that swells and fades.
 - **`clean` on a story scene.** Covers the app's top bar, power slider and dial around the table with the app's own ground colour. The opening scene keeps them.
+- **New close line.** The app is not free, so the close card reads `Play it on iPhone. Link in bio.` and `CLOSE_LINE` is `Runout: play it on iPhone. Link in bio.` The two posted specs with the old words (tab-shot, you-at-twenty) stay as they were posted.

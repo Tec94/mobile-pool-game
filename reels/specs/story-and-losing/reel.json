@@ -357,7 +357,7 @@
  "ig_caption": "You ran seven. He hasn't made one.\nTuesday league, last game of the night. #pool #billiards #8ball #poolleague\nDo you run out, or leave one up?",
  "cover": {
   "at": "l0+0.5",
-  "text": "ONE BALL / LEFT"
+  "text": "ONE BALL / LEFT", "y": 1190
  },
  "notes": "Batch 4 T1, live table only. Your one ball left is the 8: seven solids are run, so the script's own solid would be an eighth. Every pot is a real stroke (runout.mjs, one real eight-ball run-out from ball in hand; jump cuts). The kick touches nothing (snooker.mjs).",
  "question": "Do you run out, or leave one up?"

@@ -421,7 +421,7 @@ def test_quiz_letters_pop_in_one_after_another(tmp_path):
     assert {'letter A', 'letter B'} <= set(kinds(st, f)) and 'letter C' not in kinds(st, f)
 
 
-CLOSE = dict(text='Free on iPhone. Link in bio.', dur=1.5)
+CLOSE = dict(text='Play it on iPhone. Link in bio.', dur=1.5)
 
 
 def test_close_holds_the_last_frame_and_shows_its_card_after_everything(tmp_path):
@@ -449,13 +449,13 @@ def test_close_export_edit_carries_the_hold(tmp_path):
 
 
 def test_close_line_may_end_the_caption_after_the_question(tmp_path):
-    """the with-line caption: a final line exactly "Runout: free on iPhone. Link in bio." is let through check 9 and check 11
+    """the with-line caption: a final line exactly "Runout: play it on iPhone. Link in bio." is let through check 9 and check 11
     reads the line before it; anywhere else, or changed, it is checked as before"""
     q = 'One ball left.\nWould you take the shot?\n'
     r = qa_of(make(tmp_path, ig_caption=q + ST.CLOSE_LINE)); assert r['no CTA, app or price'] == 'PASS' and r['ig caption ends on question'] == 'PASS'
     assert qa_of(make(tmp_path, ig_caption=f'One ball left.\n{ST.CLOSE_LINE}\nWould you take the shot?'))['no CTA, app or price'] == 'FAIL'
-    assert qa_of(make(tmp_path, ig_caption=q + 'Runout: free on iPhone. Link in bio!'))['no CTA, app or price'] == 'FAIL'
-    assert ST.CLOSE_LINE == 'Runout: free on iPhone. Link in bio.'
+    assert qa_of(make(tmp_path, ig_caption=q + 'Runout: play it on iPhone. Link in bio!'))['no CTA, app or price'] == 'FAIL'
+    assert ST.CLOSE_LINE == 'Runout: play it on iPhone. Link in bio.'
 
 
 def test_the_hook_line_does_not_return_as_a_caption(tmp_path):
