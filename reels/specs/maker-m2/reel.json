@@ -43,19 +43,14 @@
  "brand": [],
  "sfx": [
   [
-   4.268,
+   4.178,
    "cue-2",
    -9
   ],
   [
-   4.496,
+   4.763,
    "clack-3",
    -10
-  ],
-  [
-   5.143,
-   "pocket-4",
-   -5
   ],
   [
    5.489,
@@ -68,29 +63,19 @@
    -10
   ],
   [
-   8.603,
+   8.688,
    "cue-1",
    -9
   ],
   [
-   9.831,
+   10.688,
    "clack-3",
    -10
   ],
   [
-   10.313,
-   "pocket-3",
-   -5
-  ],
-  [
-   12.117,
+   12.03,
    "cue-2",
    -9
-  ],
-  [
-   14.149,
-   "clack-4",
-   -10
   ]
  ],
  "ig_caption": "Most pool games are flat. Mine isn't.\nRaise the cue and the ball jumps. Too hard, and it leaves the table.\nMore elevation is a massé. Side spin bends even a level shot.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #masse #indiedev\nWhich shot should I try next?",
@@ -111,8 +96,23 @@
    "game": "open"
   },
   {
-   "id": "raise",
+   "id": "lift",
    "at": "l2",
+   "src": "shots/lift.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "lift"
+  },
+  {
+   "id": "raise",
+   "at": "l3",
    "src": "shots/raise.mp4",
    "in": 0,
    "zoom": 1,
@@ -187,7 +187,7 @@
   },
   {
    "id": "ask",
-   "at": "l13",
+   "at": "l13+0.07",
    "src": "shots/ask.mp4",
    "in": 0,
    "zoom": 1,
