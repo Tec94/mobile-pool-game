@@ -26,7 +26,7 @@ type Sb = NonNullable<ReturnType<typeof useSandbox>>;
 type Put = (t: Table) => void; // the table after an action goes on the screen
 
 // show = after an action; drag = while a finger moves a ball.
-export function SandboxHud({ sb, lay, pad, calm, pause, show, drag, onBack, onWatch }: { sb: Sb; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onBack: () => void; onWatch: () => void }) {
+export function SandboxHud({ sb, lay, pad, calm, pause, show, drag, onBack, onWatch, onDone }: { sb: Sb; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onBack: () => void; onWatch: () => void; onDone: () => void }) {
   const { now } = sb, { land, ox, oy, s } = lay.view, say = note(now), set = now.state === 'set', film = now.state === 'watch' ? sb.replay : undefined, { dial } = lay;
   const foot = { position: 'absolute', left: dial.left, width: dial.width, top: dial.top - 4, height: 44 } as const; // the dial's box, as tall as its touch
   const play = <Slab paint={CREAM} lip={3} radius={3} onPress={() => show(sb.play())} style={!land && foot} face={styles.play}><Txt style={styles.playText}>Play</Txt></Slab>;
@@ -38,7 +38,7 @@ export function SandboxHud({ sb, lay, pad, calm, pause, show, drag, onBack, onWa
         {film && land ? <Bar sb={sb} show={drag} style={styles.flex} /> : <View style={styles.flex} />}
         {film ? <>
           <Slab paint={DARK} lip={3} radius={3} onPress={() => drag(sb.goOn())} accessibilityLabel={rolls(film) ? 'Pause the replay' : 'Play the replay'} face={styles.goOn}><Glyph id={rolls(film) ? 'pause' : 'play'} size={18} color={C.chalk} /></Slab>
-          <Slab paint={CREAM} lip={3} radius={3} onPress={() => show(sb.done())} face={styles.play}><Txt style={styles.playText}>Done</Txt></Slab>
+          <Slab paint={CREAM} lip={3} radius={3} onPress={onDone} face={styles.play}><Txt style={styles.playText}>Done</Txt></Slab>
         </> : !set ? <><Btn label="Watch" name="Watch the last shot again" off={startWatch(now) === now} onPress={onWatch} /><Btn label="Set up" onPress={() => show(sb.setUp())} /></> : land && play}
       </View>
       {land ? !film && <Note say={say} box={{ top: pad.top + 4, left: 0, right: 0, height: 44 }} />
