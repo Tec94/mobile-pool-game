@@ -63,11 +63,14 @@ export function useToast(first?: () => string): [ReactNode, (text: string) => vo
 // The player's place. Home: the level ball, level, XP bar, coins, diamonds, settings. Inner screens: a back chip,
 // the title and an optional fact (progress), then coins and diamonds. Fresh Chalk's charges are on Setup, where they are spent.
 export function Strip({ title, back, settings, shop, extra }: { title?: string; back?: () => void; settings?: () => void; shop?: () => void; extra?: ReactNode }) {
-  const { land, side, width } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
-  const snug = !land && !!back && width < 390; // a narrow phone: less space in and between the chips, so the title stays whole
+  const { land, side, width, fs } = useFrame(), p = profile(), { diamonds } = stash(), { level, into, need } = levelOf(p.xp);
   // the level beside the wallet, or, in web portrait, where the site chip takes its room, on the row under it, so
   // 4-digit coins never cut "Level" (#390)
-  const one = land || Platform.OS !== 'web', lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
+  const one = land || Platform.OS !== 'web';
+  // a narrow phone: less space in and between the chips, so the title stays whole, or the level beside the wallet
+  // shortcut: at 320 pt wide the level is still cut at larger system text, and by 1 pt at text 1 from level 20 with 10,000 to 99,999 of both coins and diamonds, put it on the row under the chips when a player reports it
+  const snug = !land && (back ? width < 390 : one && width < 360 * fs);
+  const lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
   const xp = <>
     {/* landscape: 130 pt, less where the row is short (the web's site chip beside the tabs), so the bar gives way before the level and the XP are cut */}
     <Hatch share={need ? into / need : 1} style={[{ flex: 1 }, land && { maxWidth: 130 }]} />
