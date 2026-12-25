@@ -1,14 +1,15 @@
 """Builds a maker reel from its data file (m1.py ...): films each shot (shots.py), writes reels/specs/<stem>/reel.json and puts the table sounds on the
 frames that show them. A shot runs from its line to the next shot's; its times are s from its own start.
-R = dict(stem, vo (in vo/, with <name>.json beside it), lines, hl, ig_caption, shots, ui, brand, quiet (shots without table sounds), logo (s of the sound logo), tail, question (the last line, on the kit's card), open and cover (as in the kit), tag (a chip in the corner of every table shot))
+R = dict(stem, vo (in vo/, with <name>.json beside it), lines, hl, ig_caption, shots, ui, brand, quiet (shots without table sounds), logo (s of the sound logo), tail, question (the last line, on the kit's card), open and cover (as in the kit), tag (a chip in the corner of every table shot), ask (the question under the closing name))
 shots: id: (start, take, T, cam, more of shoot()). A take without a / is this reel's. after='name' in more: the closing name over the table.
 ui: id: (start, screenshot in ui/, rows kept, [(s, x, y, zoom)], touch (x, y, s)) in px of a 1080-wide screen; bg=(take, s): the dimmed table behind them."""
-import json, os, subprocess, sys
+import json, os, subprocess, sys, textwrap
 import cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from PIL import Image, ImageDraw
 from reels.kit.draw import font
-from reels.kit.story import Story
+from reels.kit.story import Story, YELLOW
 from reels.kit.tokens import ASSETS, CHALK, FPS, GROUND
 from reels.story.batch4.table_sfx import KIND, LAG
 from reels.kit.take import Take, Reader
@@ -20,10 +21,11 @@ work = lambda R: os.path.join(REPO, 'reels', 'work', R['stem'])
 take = lambda R, n: os.path.normpath(os.path.join(work(R), 'takes' if '/' not in n else '', n))
 
 
-def name(im, s):
-    """the app's icon and name over the dimmed table"""
+def name(im, s, ask=None):
+    """the app's icon and name over the dimmed table, with the reel's question under them"""
     d = ImageDraw.Draw(im); ic = Image.open(os.path.join(ASSETS, 'icon-8.png')).convert('RGBA').resize((330, 330), Image.LANCZOS); m = Image.new('L', ic.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 329, 329), 74, fill=255)
     im.paste(ic.convert('RGB'), (375, 420), m); d.text((540, 870), 'RUNOUT', font=font('display', 168), fill=CHALK, anchor='mm')
+    if ask: d.text((540, 1090), '\n'.join(textwrap.wrap(ask, 18)), font=font('display', 84), fill=YELLOW, anchor='mm', align='center', spacing=14)
 
 
 def screen(R, out, dur, src, rows, cam, tap=None):
@@ -56,7 +58,7 @@ def film(R, i, dur):
         _, n, T, cam, more = R['shots'][i]; more = dict(more)
         if 'ghosts' in more: more['ghosts'] = [(take(R, g), *x) for g, *x in more['ghosts']]
         if more.get('twin'): more['twin'] = (take(R, more['twin'][0]), more['twin'][1])
-        if more.get('after'): more['after'] = name
+        if more.get('after'): more['after'] = partial(name, ask=R.get('ask'))
         shoot(out, dur, take(R, n), T, cam, tag=R.get('tag'), **more)
     return i
 
