@@ -25,7 +25,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 
 // 2. No engine-dependent maths in the files that decide where balls go and what the rules say.
 { const banned = /Math\.(sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh|exp|expm1|log|log2|log10|log1p|pow|cbrt|hypot|random)\b|\*\*/;
-  for (const f of ['engine.ts', 'corpus.ts', '../rules/rules.ts', '../online/replay.ts', '../online/clear.ts', '../online/week.ts']) {
+  for (const f of ['engine.ts', 'corpus.ts', '../rules/rules.ts', '../online/replay.ts', '../online/clear.ts', '../online/week.ts', '../workshop/format.ts', '../workshop/sandbox.ts']) {
     const code = readFileSync(new URL(f, import.meta.url), 'utf8').split('\n').map(l => l.replace(/\/\/.*$/, ''));
     code.forEach((l, i) => assert(!banned.test(l), `${f}:${i + 1} uses ${l.match(banned)?.[0]}: use the exact maths in engine.ts`));
   }
@@ -34,7 +34,7 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
     const code = fn.toString().split('\n').map(l => l.replace(/\/\/.*$/, ''));
     code.forEach(l => assert(!banned.test(l), `${fn.name} uses ${l.match(banned)?.[0]}: use the exact maths in engine.ts`));
   }
-  ok('engine, corpus, rules, the online replay, the board check, the weekly table and the lesson verdict use only exact maths'); }
+  ok('engine, corpus, rules, the online replay, the board check, the weekly table, the free table and the lesson verdict use only exact maths'); }
 
 // 3. Golden shots: every ball's final state, bit for bit. A new hash here means every device must update together,
 // so change it only on purpose (a physics change), never to make a test pass on one machine.

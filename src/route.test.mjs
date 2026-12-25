@@ -12,7 +12,7 @@ const eq = assert.deepStrictEqual, home = { at: 'home' };
 const TABLES = {
   match: { at: 'match' }, ai: { at: 'ai' }, lesson: { at: 'lesson', lesson: 6 }, scenario: { at: 'scenario', scen: 3 }, daily: { at: 'daily' },
   tourMatch: { at: 'tourMatch', tour: { name: 'Ann' } }, stage: { at: 'stage', career: { stage: { c: 2 } }, tries: 1 }, week: { at: 'week', week: { week: '2026-52', seed: 7 } },
-  live: { at: 'live', code: 'AB12CD34', friend: true }, quickAi: { at: 'quickAi', game: 9 },
+  live: { at: 'live', code: 'AB12CD34', friend: true }, quickAi: { at: 'quickAi', game: 9 }, sandbox: { at: 'sandbox' },
 };
 const NAMES = ['home', 'settings', 'account', 'signin', 'cues', 'learn', 'scenarios', 'calendar', 'setup', 'pass', 'tour', 'paywall', 'online', 'career', 'shop', 'feedback', 'newsFeedback'];
 const MENUS = NAMES.map(at => (at === 'paywall' ? { at, back: { at: 'shop' }, what: 'tour' } : { at })), PLAY = Object.values(TABLES), ALL = [...MENUS, ...PLAY];
@@ -27,15 +27,17 @@ test('the fixtures hold every menu of Menus.tsx and every table', () => {
 
 test('each table is left to its own menu, never to a table; the weekly table and a friend cup to their board', () => {
   eq(each(PLAY, quit), { match: home, ai: home, lesson: { at: 'learn' }, scenario: { at: 'scenarios' }, daily: { at: 'calendar' }, tourMatch: { at: 'tour' }, stage: { at: 'career' },
-    week: { at: 'online', open: 'week' }, live: { at: 'online' }, quickAi: { at: 'online' } });
+    week: { at: 'online', open: 'week' }, live: { at: 'online' }, quickAi: { at: 'online' }, sandbox: { at: 'learn' } });
   eq(quit({ ...TABLES.live, stakes: 2 }), { at: 'online', open: 'cups' });
   for (const r of PLAY) assert.ok(MENUS.some(m => m.at === quit(r).at), r.at);
 });
 
 test('the gate is asked by the tier and game, the lesson, the chapter, Online for its matches, else the screen', () => {
-  const own = Object.fromEntries([...NAMES, 'match', 'scenario', 'daily', 'tourMatch', 'week'].map(k => [k, k]));
+  const own = Object.fromEntries([...NAMES, 'match', 'scenario', 'daily', 'tourMatch', 'week', 'sandbox'].map(k => [k, k]));
   eq(each(ALL, r => whatOf(r, { tier: 5, aiGame: 9 })), { ...own, ai: { tier: 5, game: 9 }, lesson: { lesson: 6 }, stage: { chapter: 2 }, live: 'online', quickAi: 'online' });
 });
+
+test('the free table is free: the gate never asks for it', () => assert.strictEqual(locked(whatOf(TABLES.sandbox, DEFAULTS), false), false));
 
 test('a locked place leads back to the menu it was tapped on, a lesson to Learn, any other table and the paywall to Home', () => {
   for (const r of MENUS) eq(gateBack(r), r.at === 'paywall' ? home : r, r.at);

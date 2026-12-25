@@ -38,6 +38,7 @@ const ALL = {
   scenario: [{ scen: SCENARIOS[0] }, {}, { kind: 'scenario', scen: SCENARIOS[0], back: 'Scenarios' }, { ...PASS, exit: 'Scenarios', leave: { label: 'Leave scenario' } }],
   'Daily Table': [{ scen: SCENARIOS[1], back: 'Daily Table' }, {}, { kind: 'scenario', scen: SCENARIOS[1], back: 'Daily Table' }, { ...PASS, exit: 'Daily Table', leave: { label: 'Leave table' } }],
   'weekly table': [{ week }, {}, { kind: 'week', week }, { game: 8, race: 1, callAll: true, bank: 0, names: ['You', 'Weekly table'], me: -1, vs: false, breaker: 0, exit: 'Leaderboards', leave: { label: 'Leave table' } }],
+  'free table': [{ sandbox: true }, {}, { kind: 'sandbox' }, { ...PASS, race: 1, exit: 'Learn', leave: { label: 'Leave table' } }],
   'friend match': [{ net: host, again: false }, { live: host.now() }, { kind: 'live', net: host, friend: true, again: false, stakes: undefined }, HOST],
   'queue match, as the guest': [{ net: guest, friend: false }, { live: guest.now() }, { kind: 'live', net: guest, friend: false, again: false, stakes: undefined }, { ...HOST, game: 8, race: 1, callAll: false, me: 1, ...online('Host') }],
   'ranked rematch': [{ net: host, friend: false, again: true }, { live: host.now() }, { kind: 'live', net: host, friend: false, again: true, stakes: undefined }, HOST],
@@ -52,7 +53,7 @@ test('each kind has its own rules, names, side, breaker and exits', () => each((
 
 test('the player is "You" against the AI and on the weekly table; only pass and play\'s settings name two players', () => each((name, got, { kind }) => {
   if (got.vs || kind === 'week') assert.equal(got.names[0], 'You', name);
-  assert.equal(got.names === SET.names, ['pass', 'run', 'lesson', 'scenario'].includes(kind), name);
+  assert.equal(got.names === SET.names, ['pass', 'run', 'lesson', 'scenario', 'sandbox'].includes(kind), name);
 }));
 
 test('the player has a side against the AI (0) and in a live match (their seat), and none anywhere else', () => each((name, got, { kind }, _p, x) =>
@@ -74,7 +75,7 @@ test('a match restarted from its score breaks by its frames, unless its sheet sa
 test('the table screen calls these rules where the fixes were made', () => {
   const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), screen = read('./GameScreen.tsx'), loop = read('./useGameLoop.ts');
   const once = (src, line, why) => assert.equal(src.split(line).length - 1, 1, why);
-  once(screen, 'const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk });', 'every prop that makes a kind reaches modeOf');
+  once(screen, 'const mode = modeOf({ net, friend, again, stakes, ai, unrated, tour: cup, career, lesson: n, fresh, scen: S, back, week: wk, sandbox });', 'every prop that makes a kind reaches modeOf');
   once(screen, 'const { game, race, callAll, bank: bankRule, names, me, vs, breaker: fresh0, exit, leave, lose } = setupOf(mode, { set, live: net?.now(), tour, rating: level.current });', "the hook's match (a Career match has one, no cup) and the frozen rating reach setupOf");
   once(screen, 'const level = useRef(tour ? tour.level : rival ? profile().rival[set.aiGame].rating : ai + 1)', "the Rival's rating is the one of the game played against the AI");
   once(screen, 'newTable({ ...newGame(game, fresh0, callAll, bankRule,', 'a match restarted from its score breaks as setupOf says (c0c214a)');

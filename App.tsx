@@ -139,7 +139,7 @@ function Root({ full }: { full: boolean }) {
   const tab = useRef<Tab>('home'); if (route.at === 'home' || route.at === 'cues' || route.at === 'shop') tab.current = route.at; // the tab last on show: Settings, which every tab opens, goes back to it
   const goTo = (r: Route) => open(whatOf(r, set), () => setRoute(r));
   // The paywall asked for by name (Home's Unlock key, and its week pass line, for the upgrade): the screen a locked tile opens, and it leads back to where it was asked.
-  const go = (to: Screen | 'match' | 'ai') => { if (to === 'paywall') { gate.current = { to: paywall(route), then: () => {} }; return wallUp('tap'); } goTo({ at: to }); };
+  const go = (to: Screen | 'match' | 'ai' | 'sandbox') => { if (to === 'paywall') { gate.current = { to: paywall(route), then: () => {} }; return wallUp('tap'); } goTo({ at: to }); };
   const leave = (bought: boolean) => { setRoute(gate.current.to.back); if (bought) gate.current.then(); };
   // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
   const more = !full ? () => { wall.shown(); gate.current = { to: { at: 'paywall', back: { at: 'home' } }, then: () => {} }; wallUp('won'); } : undefined;
@@ -302,6 +302,7 @@ function Root({ full }: { full: boolean }) {
       : route.at === 'tourMatch' ? <Game key="tour" set={set} change={change} tour={route.tour} onMatch={played} onQuit={() => { setRun(runRef.current); goTo(quit(route)); }} />
       : route.at === 'stage' ? <Game key={`stage${route.tries}`} set={set} change={change} career={route.career} onMatch={played} onQuit={() => goTo(quit(route))} />
       : route.at === 'week' ? <Game key="week" set={set} change={change} week={{ week: route.week.week, seed: route.week.seed, done: (plays, pts) => scoreCall({ week: route.week.week, plays }, pts) }} onQuit={() => goTo(quit(route))} />
+      : route.at === 'sandbox' ? <Game key="sandbox" set={set} change={change} sandbox onQuit={() => goTo(quit(route))} />
       : route.at === 'live' ? <Live key={route.code} code={route.code} friend={route.friend} stakes={route.stakes} set={set} change={change} onQuit={() => goTo(quit(route))} />
       : route.at === 'quickAi' ? <Game key="quickAi" {...tableSet(route, set, intro)} change={change} onMatch={played} onQuit={() => goTo(quit(route))} />
       : route.at === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => goTo(quit(route))} />

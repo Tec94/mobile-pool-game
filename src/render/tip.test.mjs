@@ -2,7 +2,8 @@
 import assert from 'node:assert';
 import { forAll } from '../forall.mjs';
 import { CUE, P, predict } from '../physics/engine.ts';
-import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, shotTip, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
+import { roundShot } from '../workshop/format.ts';
+import { drawSide, grab, LEVEL, moveElev, moveSpin, ringAt, ringTurn, shotTip, tipOf, SIDE, spinLabel, tapSpin, zone, zoneLabel } from './tip.ts';
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
@@ -56,6 +57,15 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert(Math.abs(masse.cue[Math.min(masse.cue.length - 1, 200)][1] - P.W / 2) > P.R, 'and curves off the aim line');
   assert(spinLabel(LEVEL) === 'Center ball. No spin' && spinLabel({ x: 0.5, y: -0.5, elev: 0 }) === 'Bottom, draws back with right side · 71%', 'label');
   ok('presets give the engine a jump and a masse');
+}
+{ // A stroke taken back on the free table: the control shows its spin and angle, and strikes the very same stroke again.
+  const read = d => { const t = d.real(0, 7), r = d.of([0, 1, d.real(0, 1)]); return { x: r * Math.cos(t), y: r * Math.sin(t), elev: d.int(0, 80) }; };
+  forAll(300, d => {
+    const tip = read(d), cue = { ...CUE, tipLimit: d.real(0.33, 0.5) }, shot = roundShot({ ang: 1, speed: 2, ...shotTip(tip, cue) }), back = tipOf(shot, cue);
+    assert(back.elev === tip.elev && Math.hypot(back.x - tip.x, back.y - tip.y) < 0.003, 'the control is where it was');
+    assert.deepStrictEqual(roundShot({ ang: 1, speed: 2, ...shotTip(back, cue) }), shot, 'the same stroke');
+  });
+  ok('the tip of a stroke taken back is the tip that struck it');
 }
 { // The side picture: the cue stays inside the picture at every elevation, its ends 4 pt from the top and left edges,
   // so the sheet never cuts it flat.

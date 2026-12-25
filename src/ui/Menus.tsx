@@ -25,8 +25,8 @@ import { Tournament, type TourProps } from './screens/Tournament';
 import { type Tab, Tabs } from './TabNav';
 
 export type Screen = 'home' | 'settings' | 'account' | 'signin' | 'cues' | 'learn' | 'scenarios' | 'calendar' | 'setup' | 'pass' | 'tour' | 'paywall' | 'online' | 'career' | 'shop' | 'feedback' | 'newsFeedback'; // setup = quick match, pass = pass and play; feedback = the feedback page from Settings, newsFeedback = the same page from the What's New card
-// match = pass and play, ai = quick match against the AI
-export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai') => void }
+// match = pass and play, ai = quick match against the AI, sandbox = the free table
+export interface Props { set: Settings; change: (s: Partial<Settings>) => void; go: (to: Screen | 'match' | 'ai' | 'sandbox') => void }
 export interface LearnProps { done: string[]; learn: (lesson: number) => void }
 export interface ScenarioProps { stars: Stars; play: (scenario: number) => void }
 // unread = the alert for saved files that could not be read and are kept ('' = none); startFresh = the player chose to start again over them;

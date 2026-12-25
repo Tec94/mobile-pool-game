@@ -16,7 +16,7 @@ import type { CareerMatch } from './useCareerMatch.ts';
 export interface Week { week: string; seed: number; done: (plays: Play[], pts: number) => void }
 // quick: ai = the tier (index into TIERS) or RIVAL; unrated = the quick queue's AI match. stage = a Career stage's match,
 // run = its solo or arcade run. scenario: the Daily Table is one too, back = the page it returns to. live: again = a
-// ranked match's rematch, stakes = a friend cup's round.
+// ranked match's rematch, stakes = a friend cup's round. sandbox = the free table (useSandbox.ts).
 export type Mode =
   | { kind: 'quick'; ai: number; unrated: boolean }
   | { kind: 'pass' }
@@ -26,15 +26,17 @@ export type Mode =
   | { kind: 'lesson'; n: number; lesson: Lesson; fresh: boolean }
   | { kind: 'scenario'; scen: Scenario; back: string }
   | { kind: 'week'; week: Week }
-  | { kind: 'live'; net: Live; friend: boolean; again: boolean; stakes?: number };
+  | { kind: 'live'; net: Live; friend: boolean; again: boolean; stakes?: number }
+  | { kind: 'sandbox' };
 
 // The Mode of the table screen's props. Two kinds at once never come from App.tsx; the order is the one the table is laid in.
-export function modeOf({ net, friend = true, again = false, stakes, ai = -1, unrated = false, tour, career, lesson: n = -1, fresh = false, scen, back = 'Scenarios', week }: { net?: Live; friend?: boolean; again?: boolean; stakes?: number; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; lesson?: number; fresh?: boolean; scen?: Scenario; back?: string; week?: Week }): Mode {
+export function modeOf({ net, friend = true, again = false, stakes, ai = -1, unrated = false, tour, career, lesson: n = -1, fresh = false, scen, back = 'Scenarios', week, sandbox }: { net?: Live; friend?: boolean; again?: boolean; stakes?: number; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; lesson?: number; fresh?: boolean; scen?: Scenario; back?: string; week?: Week; sandbox?: boolean }): Mode {
   if (career?.stage.play.kind === 'run') return { kind: 'run', career };
   if (scen) return { kind: 'scenario', scen, back };
   if (LESSONS[n]) return { kind: 'lesson', n, lesson: LESSONS[n], fresh };
   if (net) return { kind: 'live', net, friend, again, stakes };
   if (week) return { kind: 'week', week };
+  if (sandbox) return { kind: 'sandbox' };
   if (career) return { kind: 'stage', career };
   if (tour) return { kind: 'cup', tour };
   return ai >= 0 ? { kind: 'quick', ai, unrated } : { kind: 'pass' };
@@ -49,7 +51,7 @@ export interface Facts { game: 8 | 9; race: number; callAll: boolean; bank: 0 | 
 // live = the match server's word now (net.now()), for a live match; tour = the match of the rack in play, for a cup or a
 // Career stage (useCareerMatch.ts); rating = the Rival's, frozen for the match.
 export function setupOf(m: Mode, { set, live, tour, rating }: { set: Settings; live?: Pick<Net, 'setup' | 'seat' | 'names' | 'async'>; tour?: TourMatch; rating?: number }): Facts {
-  const pass = { game: set.game, race: set.race, callAll: set.callAll, bank: set.bank, names: set.names, me: -1, vs: false, breaker: 0 } as const; // a lesson, a scenario and a run have these too: they play by none of them
+  const pass = { game: set.game, race: set.race, callAll: set.callAll, bank: set.bank, names: set.names, me: -1, vs: false, breaker: 0 } as const; // a lesson, a scenario, a run and the free table have these too: they play by none of them
   switch (m.kind) {
     case 'live': {
       const { setup, seat, names, async } = live!, { game, race, callAll } = setup!, foe = names[1 - seat];
@@ -65,6 +67,7 @@ export function setupOf(m: Mode, { set, live, tour, rating }: { set: Settings; l
     }
     case 'week': return { ...pass, game: 8, race: 1, callAll: true, bank: 0, names: ['You', 'Weekly table'], exit: 'Leaderboards', leave: { label: 'Leave table' } }; // as the server replays it (week.ts run)
     case 'run': return { ...pass, exit: 'Career', leave: { label: 'Leave stage' } };
+    case 'sandbox': return { ...pass, race: 1, exit: 'Learn', leave: { label: 'Leave table' } }; // no second tap: the layout is saved
     case 'lesson': return { ...pass, exit: 'Learn', leave: { label: 'Leave lesson' } };
     case 'scenario': return { ...pass, exit: m.back, leave: { label: m.back === 'Scenarios' ? 'Leave scenario' : 'Leave table' } };
     case 'quick': case 'pass': {
