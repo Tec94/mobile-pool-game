@@ -124,10 +124,10 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
             {quick ? <Scroll key={String(land)} horizontal scrollRef={scroll} contentOffset={first} starts={!over ? undefined : end - first.x > 6 ? 'more' : 'end'} style={{ flex: 1, maxHeight: 198, margin: -4 }}>{/* 4 pt more on every side: a picked card's outline, which the scroll view would cut */}
               <View style={[styles.hand, { padding: 4 }]} accessibilityRole="radiogroup" accessibilityLabel="Opponent">
                 {OPPS.map(t => {
-                  const seal = t === TOP, sub = C.chalk + (seal ? 'E6' : 'B3');
-                  return <Card key={t} id={`setup-card-${nameOf(t).toLowerCase()}`} name={said(t)} on={set.tier === t} paint={seal ? SEAL : DARK} width={cardW} onPress={() => wall({ tier: t }, () => change({ tier: t }))}>
+                  const shut = !pays && isLocked(t), seal = t === TOP, sub = C.chalk + (seal ? 'E6' : 'B3');
+                  return <Card key={t} id={`setup-card-${nameOf(t).toLowerCase()}`} name={said(t)} on={set.tier === t} paint={shut ? [C.keyLock, 'transparent'] : seal ? SEAL : DARK} width={cardW} onPress={() => wall({ tier: t }, () => change({ tier: t }))}>
                     {ball > 0 && <Foe t={t} size={ball} />}
-                    <Txt numberOfLines={1} style={styles.name}>{nameOf(t)}</Txt>
+                    <Txt numberOfLines={1} style={[styles.name, shut && { opacity: C.lockText }]}>{nameOf(t)}</Txt>{/* a locked card with no room for its lock: the look of a closed cup */}
                     {!small && <View style={{ height: 14 * fs, justifyContent: 'center' }}>{mark(t, sub, 'Up to')}</View>}
                     {!pays ? null : small && isLocked(t) ? <View style={{ height: 15 * fs, justifyContent: 'center' }}>{mark(t, sub)}</View> : <Txt numberOfLines={1} style={styles.xp}>{`${pay(t).xp} XP`}</Txt>}
                   </Card>;
