@@ -76,9 +76,10 @@ test('a post is refused in the order of the spec, and the store is not asked bef
   // 4. the same table, whatever its proof
   env.RC_SECRET = 'off'; const [, { id }] = await post(env, B, 50); env.RC_SECRET = 'key';
   await no([409, { error: 'same' }], A, {}, 'waiting'); db.prepare('UPDATE tables SET state = 1').run(); await no([409, { error: 'same' }], A, {}, 'on the Shelf');
-  db.prepare('UPDATE tables SET state = 2').run(); await no([409, { error: 'removed' }], A, {}, 'removed'); db.prepare('DELETE FROM tables WHERE id = ?').run(id);
+  db.prepare('UPDATE tables SET state = 2').run(); await no([409, { error: 'removed' }], A, {}, 'removed');
+  const most = () => { for (let k = 0; k < 12; k++) put(db, p[A], k % 2, { t: Date.now() }); }; most(); await no([409, { error: 'removed' }], A, {}, 'the same table comes before the limits'); db.prepare('DELETE FROM tables WHERE id = ?').run(id);
   // 5. the limits
-  for (let k = 0; k < 12; k++) put(db, p[A], k % 2); await no([409, { error: 'full' }], A, {});
+  await no([409, { error: 'full' }], A, {}, '12 on the Shelf comes before 5 a day');
   db.prepare('DELETE FROM tables').run(); for (let k = 0; k < 5; k++) put(db, p[A], 2, { t: Date.now() - DAY + 60_000 }); await no([429, { error: 'day' }], A, {});
   // 6. the full game, then 7. the proof
   db.prepare('UPDATE tables SET t = t - 120000').run();
@@ -93,6 +94,7 @@ test('the staff have no limit; the 13th table and the 6th of a day are refused t
   assert.equal((await post(env, J, 900))[0], 200); assert.deepEqual(await post(env, A, 901), [409, { error: 'full' }]);
   for (let k = 0; k < 5; k++) assert.equal((await post(env, B, 910 + k))[0], 200);
   assert.deepEqual(await post(env, B, 920), [429, { error: 'day' }]);
+  for (let k = 0; k < 12; k++) put(db, p[C], 2, { t: 1 }); assert.equal((await post(env, C, 930))[0], 200, 'removed tables hold no place');
 });
 
 // Both posts are held at the store until both have passed the checks before it: the write alone keeps the limits.
@@ -167,9 +169,9 @@ test('who may read which list', async () => {
   db.prepare("INSERT INTO bans VALUES ('id', ?, 1)").run(A); db.prepare("INSERT INTO bans VALUES ('id', ?, 1)").run(X);
   for (const id of [A, X]) for (const tab of ['shelf', 'mine']) assert.deepEqual(await list(env, id, tab), [403, { error: 'banned' }], `${id[0]} ${tab}`);
   db.prepare('UPDATE players SET terms = 0 WHERE id = ?').run(B); assert.deepEqual(await list(env, B, 'shelf'), [403, { error: 'profile' }], 'terms that changed');
+  for (const [id, tab] of [[C, 'mine'], [J, 'waiting']]) assert.ok((await post(env, id, 940 + id.charCodeAt(0), { tab }))[1].id, 'a tab means nothing to a post');
   assert.deepEqual(await list(env, C, 'top'), [400, { error: 'body' }]);
 });
-  for (const [id, tab] of [[C, 'mine'], [J, 'waiting']]) assert.ok((await post(env, id, 940 + id.charCodeAt(0), { tab }))[1].id, 'a tab means nothing to a post');
 test('the pages: 12 rows, newest first, each table once', async () => {
   const { db, env, p } = await setup(), want = [];
   for (let k = 0; k < 30; k++) want.push([Math.floor(k / 5), put(db, p[A], 1, { t: Math.floor(k / 5) })]); // five a time: the id orders them
@@ -178,9 +180,9 @@ test('the pages: 12 rows, newest first, each table once', async () => {
   do { const [, r] = await list(env, B, 'shelf', after && { after }); got.push(...r.rows.map(x => x.id)); sizes.push(r.rows.length); after = r.next; } while (after);
   assert.deepEqual(got, want.map(x => x[1])); assert.deepEqual(sizes, [12, 12, 6]);
   for (const bad of [5, null, [], ['x', want[0][1]], [1, 'x'], [1]]) assert.deepEqual(await list(env, B, 'shelf', { after: bad }), [400, { error: 'body' }], JSON.stringify(bad));
+  assert.deepEqual(ids(await list(env, B, 'shelf', { after: [5, want[0][1].toLowerCase()] })), want.slice(1, 13).map(x => x[1]), 'an id is read in either case');
 });
 test('mine: the maker\'s own rows in every state, 100 at the most, and the staff told so', async () => {
-  assert.deepEqual(ids(await list(env, B, 'shelf', { after: [5, want[0][1].toLowerCase()] })), want.slice(1, 13).map(x => x[1]), 'an id is read in either case');
   const { db, env, p } = await setup(), rows = [put(db, p[A], 0), put(db, p[A], 1, { flag: 1, ft: 1 }), put(db, p[A], 2)]; put(db, p[B]);
   assert.deepEqual(await list(env, A, 'mine'), [200, { pid: p[A], rows: [{ id: rows[2], state: 2, flag: 0 }, { id: rows[1], state: 1, flag: 1 }, { id: rows[0], state: 0, flag: 0 }] }]);
   assert.deepEqual(await list(env, J, 'mine'), [200, { pid: p[J], rows: [], staff: true }]);
@@ -280,7 +282,9 @@ test('the daily job hides a table that two profiles reported more than 48 hours 
   const { db, env, p } = await setup(), old = { flag: 1, ft: NOW - 2 * DAY - 1 }, told = (id, n) => { for (const by of [p[B], p[C]].slice(0, n)) db.prepare('INSERT INTO table_reports VALUES (?, ?, 1)').run(id, by); return id; };
   const hides = told(put(db, p[A], 1, old), 2);
   const stay = [told(put(db, p[A], 1, old), 1), told(put(db, p[J], 1, old), 2), told(put(db, p[A], 1, { flag: 2 }), 2), told(put(db, p[A], 1, { flag: 1, ft: NOW - 2 * DAY }), 2)];
-  const mail = await daily(env);
+  // the hide is slow here, so a mail that does not wait for it counts wrong
+  const late = q => { const s = env.DB.prepare(q); return !q.startsWith('UPDATE tables SET state = 0') ? s : { bind: (...a) => ({ run: () => new Promise(go => setTimeout(go, 20)).then(() => s.bind(...a).run()) }) }; };
+  const mail = await daily({ ...env, DB: { ...env.DB, prepare: late } });
   assert.deepEqual(stateOf(db, hides), [0, 1, old.ft]); for (const s of stay) assert.equal(stateOf(db, s)[0], 1);
   assert.deepEqual(mail.map(m => [m.to, m.text]), [['support@runout.win', '1 table waits, 3 reported.']], 'counted after the hide');
   db.prepare('UPDATE tables SET state = 1, flag = 1, ft = 1 WHERE pid = ?').run(p[J]); await daily({ ...env, STAFF: '' });
@@ -293,12 +297,12 @@ test('the daily mail: sent only when something waits, and one that fails is logg
   for (let k = 0; k < 3; k++) put(db, p[A], 0); put(db, p[A], 1, { flag: 1, ft: NOW });
   assert.deepEqual((await daily({ ...env, ALERT_TO: 'me@x' })).map(m => [m.to, m.text]), [['me@x', '3 tables wait, 1 reported.']]);
   logs.length = 0; assert.equal((await daily(env, () => { throw Error('mail is down'); })).length, 1); assert.ok(logs.some(l => l.includes('mail is down')));
+  logs.length = 0; await daily(env, null); assert.ok(logs.some(l => l.startsWith('shelf: mail not sent:')), 'no mail binding');
+  db.prepare("INSERT INTO bans VALUES ('id', ?, 1)").run(A); assert.deepEqual(await daily(env), [], 'a banned maker\'s tables wait for nobody');
 });
 
 // --- A ban, a merge
 test('npm run ban removes every table of the maker', async () => {
-  logs.length = 0; await daily(env, null); assert.ok(logs.some(l => l.startsWith('shelf: mail not sent:')), 'no mail binding');
-  db.prepare("INSERT INTO bans VALUES ('id', ?, 1)").run(A); assert.deepEqual(await daily(env), [], 'a banned maker\'s tables wait for nobody');
   const { db, p } = await setup(), mine = [0, 1, 2].map(s => put(db, p[A], s)), other = put(db, p[B]);
   db.exec(sql('ban', p[A]));
   assert.deepEqual([...mine, other].map(t => stateOf(db, t)[0]), [2, 2, 2, 1]);
