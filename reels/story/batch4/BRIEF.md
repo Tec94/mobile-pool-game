@@ -44,11 +44,11 @@ Slot = 01:00Z on that date = 7 PM Central the evening before. One a day. Jan 6 b
 | **Jan 16** | story-slow-eight | Table story | T3 | This eight is still rolling. |
 | **Jan 17** | rule-scratch-on-8 | House rule | H2 | You miss the 8 and scratch. Is it over? |
 | **Jan 18** | story-beat-her-dad | Drawn story | S2 | Want to marry her? Beat her dad first. |
-| Jan 19 + | quiz-hanger-2 | Quiz | shots.json | Which pocket? A, B or C |
+| Jan 19 + | quiz-eleven-back | Quiz | shots.json | One of these is a foul. Which pocket? |
 | Jan 20 + | story-one-shot-year | Table story | T4 | You practiced one shot for a whole year. |
 | Jan 21 + | drop-long-way | Does it drop | shots.json | Does it drop? |
 | Jan 22 + | story-last-ball | Drawn story | S3 | This is the last ball on this table. |
-| Jan 23 + | quiz-eleven-back | Quiz | shots.json | One of these is a foul. Which pocket? |
+| Jan 23 + | quiz-hanger-2 | Quiz | shots.json | Which pocket? A, B or C |
 | Jan 24 + | drop-count | Does it drop | shots.json | How many drop? |
 | Jan 25 + | rule-one-solid | House rule | H3 | You make a solid on the break. Are you solids? |
 
@@ -60,7 +60,7 @@ Bold = profile-line test, without the line. `+` = with the line (see below). 13 
 2. **Wait for the Dec 27 read of the story-opening test (3):** S1, S2, S3. Prepare drawings and voice now; the first 3 seconds follow the verdict, which I send. Default if the test is unclear: open on the table, as in nobody-saw.
 3. **Wait for gate-shot's own result (1):** gate-shot posts Dec 28. gate-shot-2 is built only if gate-shot ends at 23% skip or less on Dec 30. Otherwise Jan 14 gets a spare quiz from `search.mjs`.
 4. **House rules and "does it drop" are new.** Finish the first two of each. Finish the third (rule-one-solid, drop-count) only if the first of its type passes (below), which I read on Jan 13. Fallback: a spare quiz from `search.mjs`.
-5. **Lines go on last, as a separate export step.** Keep every reel buildable both ways from one spec. The closing line has its verdict about Jan 7: Jan 5 goes without it, Jan 7 and later take the winner. **Never say or show "free" (Jack, Dec 25).** The line is "Play it on iPhone. Link in bio.", and the caption's last line is "Runout: play it on iPhone. Link in bio." No price either. The profile line's wording comes from me by Jan 10.
+5. **Lines go on last, as a separate export step.** Keep every reel buildable both ways from one spec. The closing line has its verdict about Jan 7: Jan 5, 7 and 8 go without it (the verdict comes after Jan 7 posts), Jan 9 and later take the winner. **Never say or show "free" (Jack, Dec 25).** The line is "Play it on iPhone. Link in bio.", and the caption's last line is "Runout: play it on iPhone. Link in bio." No price either. The profile line's wording comes from me by Jan 10.
 
 Finish Jan 5 to 14 first and book it, then Jan 15 to 25. A reel that is late moves its slot to the next ready one of the same side; never move one across Jan 15, 19 without asking me. No filler.
 
