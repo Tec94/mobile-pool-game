@@ -85,3 +85,16 @@ test('the demo zooms a desktop window to a big phone and leaves a phone at 1', a
   assert.ok(Math.abs(zoomOf(1651, 990) - 1651 / 932) < 1e-9); // wide: the width decides
   assert.equal(zoomOf(1864, 1290), 2); // tall for its width: the height can't pass 430 pt
 });
+test('a window that grows with the same shape tells Skia its new pixel ratio, after the zoom', async () => {
+  const { zoomPage } = await import('../../demo/zoom.ts'), style = {}, seen = [];
+  const window = Object.assign(new EventTarget(), { innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, matchMedia: q => q });
+  Object.assign(globalThis, { window, MouseEvent: class {}, Element: class {},
+    document: { getElementById: () => null, documentElement: { style: { setProperty: (k, v) => { style[k] = +v; } } } } });
+  try {
+    zoomPage();
+    assert.equal(window.matchMedia('(pointer: fine)'), '(pointer: fine)', 'every other query stays the browser\'s');
+    window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener('change', () => seen.push([style.zoom, window.devicePixelRatio]));
+    Object.assign(window, { innerWidth: 1920, innerHeight: 1080 }); window.dispatchEvent(new Event('resize'));
+    assert.deepEqual(seen, [[1920 / 932, 1920 / 932]]);
+  } finally { for (const k of ['window', 'document', 'MouseEvent', 'Element']) delete globalThis[k]; }
+});
