@@ -232,12 +232,13 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
 { // Settings as one list: a name and its keys on one line
   const L = { Off: 19.5, 'Only the 8-ball': 88.1, 'Every shot': 62.2, '8-ball only': 63.1, 'Every ball': 57.2, Auto: 28.8, Landscape: 65.5, Portrait: 46.2, Colours: 46.7, 'One colour': 65.3 }; // measured at text size 1
   const ROWS = [['Every shot', 'Only the 8-ball'], ['Off', '8-ball only', 'Every ball'], ['Auto', 'Landscape', 'Portrait'], ['Colours', 'One colour']];
-  for (let w = 320; w <= 430; w++) for (const fs of [1, 1.15, 1.3]) {
+  for (let w = 320; w <= 430; w++) for (const fs of [0.82, 0.85, 0.88, 0.94, 1, 1.15, 1.3]) {
     const { snug, name } = listNames(w - 32, fs), at = `${w} wide, text ${fs}`;
     for (const r of ROWS) assert.ok(name + r.reduce((a, k) => a + Math.max(36, L[k] * fs + (snug ? 8 : 16)), 4 * (r.length - 1)) <= w - 32, `${at}: ${r} run past the edge`);
-    assert.ok(name >= 53 * fs - 1 && name <= 111, `${at}: the longest word of a name, "Button"`);
+    assert.ok(name >= 47.4 * fs && name <= 111, `${at}: the longest word of a name beside keys or a bar, "sounds"`);
   }
   eq([listNames(288, 1), listNames(328, 1), listNames(343, 1), listNames(358, 1.3)], [{ snug: true, name: 105 }, { snug: false, name: 111 }, { snug: false, name: 111 }, { snug: false, name: 111 }], 'snug at 320 wide; as before from 360, and at 390 with the largest text');
+  eq(listNames(328, 1.15), { snug: true, name: 111 }, 'snug, and the names never wider than before');
   assert.ok(listNames(100, 1.3).name === 60, 'never a negative width');
   ok('the names of the settings list');
 }

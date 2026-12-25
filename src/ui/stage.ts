@@ -107,8 +107,8 @@ export function paySizes(w: number, fs: number, xp: string, coins: string, label
 // next to it (three keys: 141 pt of letters at text size 1, 56 pt of padding and gaps). Else snug: the keys have 4 pt at
 // their sides, not 8 (121 pt of letters and 62 pt round them, "Off" at its 36 pt), and the names have the rest, on two lines at a larger text.
 export function listNames(body: number, fs: number) {
-  const snug = body - 111 < 141 * fs + 56;
-  return { snug, name: snug ? Math.max(60, Math.min(111, body - 121 * fs - 62)) : 111 }; // shortcut: under 310 pt wide the keys at text 1.3 run past the edge, stack them when a phone that narrow counts
+  const snug = body - 111 < 141 * Math.max(1, fs) + 56; // "Off" does not get narrower with a small text
+  return { snug, name: snug ? Math.max(60, Math.min(111, body - 121 * fs - 62)) : 111 }; // shortcut: under 309 pt wide the keys at text 1.3 run past the edge, stack them when a phone that narrow counts
 }
 
 // The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,
