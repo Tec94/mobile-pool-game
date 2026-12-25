@@ -24,7 +24,7 @@ test('tables with pieces, a goal, a proof or a ball in a wall are saved and read
   assert.strictEqual(saveTables(list), true); eq(loadTables(), list); assert.strictEqual(stale, 0);
 });
 
-test('a proven table under a new name reads back with the same proof and par', () => {
+test('the store keeps the proof and the par of a table saved under a new name (the rename of the hook, useSandbox.ts, has no test)', () => {
   disk.clear(); saveTables([{ t: rich, name: [1, 1] }]);
   const [o] = loadTables(); saveTables([{ ...o, name: [7, 9] }]); const [b] = loadTables();
   eq([b.name, b.t.proof, cardLine(b.t)], [[7, 9], [shot, shot], 'Proven · Par 2']);
