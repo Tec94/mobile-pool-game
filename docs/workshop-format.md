@@ -1,4 +1,4 @@
-# Runout table and replay format, version 1 (draft, 2026-12-25)
+# Runout table and replay format, version 1 (2026-12-25)
 
 Status: version 1. The free table (`src/workshop/`) saves its layout as this text code; the rest (pieces, goals, sharing) is not in the app yet.
 Working code of the draft is not in the tree: see `prototypes/workshop/` at commit 756a14d (`spike/level.mjs`: lay, stepX, encode, decode, hash; `spike/patch.mjs`: the engine change; `proto/`: the demo).
@@ -17,7 +17,7 @@ A table and a replay hold **inputs only, as whole numbers**. Every platform play
 | Tip offset a, b | 1 / 1000 of the engine's `Shot.a` and `Shot.b` | i16 |
 | Cue lift | 1 / 10000 rad | u16 |
 
-The game must strike with the shot **after** it is rounded to these units (`shotOf(wireShot(shot))`), so that a replay is the stroke that was played.
+The game must strike with the shot **after** it is rounded to these units (`roundShot(shot)` in the app, `src/workshop/format.ts`; `shotOf(wireShot(shot))` in the prototype), so that a replay is the stroke that was played.
 
 ## A table ("level")
 
