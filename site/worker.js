@@ -1984,6 +1984,14 @@ async function guard(env, now) {
   for (const r of said) if (r.status === 'rejected') throw r.reason;
 }
 
+// The daily word to the staff of the tables that wait for a look, none when nothing does. A mail that fails is logged: the
+// Waiting tab holds the truth.
+async function looks(env) {
+  const { wait, told } = await env.DB.prepare(`SELECT COUNT(*) FILTER (WHERE t.state = 0) AS wait, COUNT(*) FILTER (WHERE t.state = 1 AND t.flag = 1) AS told FROM tables t JOIN players p ON p.pid = t.pid WHERE NOT ${BANNED('p.id')}`).first();
+  if (wait + told) await env.EMAIL.send({ to: env.ALERT_TO || 'support@runout.win', from: { email: 'alerts@runout.win', name: 'Runout' }, subject: 'Runout: tables wait for a look',
+    text: `${wait === 1 ? '1 table waits' : `${wait} tables wait`}, ${told} reported.` }).catch(e => console.error('shelf: mail not sent:', e?.message));
+}
+
 export default {
   // The daily cron (wrangler.jsonc triggers, 00:00 UTC). The weekly boards older than last week go, their scores first
   // (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
@@ -1992,13 +2000,15 @@ export default {
   // score first, while the row still has its old points. The rating itself is kept. Both only change anything on a
   // Monday (on other days nothing is that old), so they run every day: a Monday missed heals the next day, once.
   // The rated pairs of days before yesterday go: a pair is looked up for today, and for yesterday by a result written
-  // late (rated). And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
+  // late (rated). A table of the Workshop's Shelf that two profiles or more reported 48 hours ago waits for a look again,
+  // never one of the staff's; then the staff are told what waits (looks). And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
   // a failure of any fails the run, so it is seen.
   async scheduled(controller, env) {
     const DB = env.DB, now = controller.scheduledTime, last = `week:${weekKey(now - WEEK)}`, season = seasonOf(now);
     flagRule(env); // said in the cron's log too when unset
     const old = "FROM ratings r WHERE r.pid = scores.pid AND scores.board = 'ranked' || r.game AND r.season < ?1";
-    const done = await Promise.allSettled([batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
+    const hide = run(DB.prepare(`UPDATE tables SET state = 0 WHERE state = 1 AND flag = 1 AND ft < ? AND pid NOT ${STAFF} AND 2 <= (SELECT COUNT(*) FROM table_reports r WHERE r.id = tables.id)`).bind(now - 2 * DAY, staffOf(env)));
+    const done = await Promise.allSettled([hide, hide.catch(() => {}).then(() => looks(env)), batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
       batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
       DB.prepare(`UPDATE scores SET score = (SELECT round(1500 + (r.pts - 1500) / 2) ${old}) WHERE board LIKE 'ranked%' AND EXISTS (SELECT 1 ${old})`).bind(season),
       DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)]),
