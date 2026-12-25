@@ -29,6 +29,10 @@ test('a list: its tables read, and one this app cannot read left out', async () 
   assert.deepStrictEqual(await c.list('ME', 'shelf', [9, 'X']), { rows: [{ id: row.id, code: row.code, table: T, name: [3, 4], par: 1, by: 'Ana', pid: row.pid }], next: [5, row.id] });
   assert.deepStrictEqual(sent, [['/api/tables', { id: 'ME', tab: 'shelf', after: [9, 'X'] }]]);
 });
+test('Waiting: what waits comes first, then what was reported, each in the order of the server', async () => {
+  const at = (id, state) => ({ ...row, id, state, flag: state }), rows = [at('A', 1), at('B', 0), at('C', 1), at('D', 0)];
+  assert.deepStrictEqual((await server(200, { rows }).c.list('ME', 'waiting')).rows.map(r => r.id), ['B', 'D', 'A', 'C']);
+});
 test('any answer that is not a list says the Shelf is not here; a refusal says which', async () => {
   for (const [status, body, want] of [[200, { ok: true }, null], [404, undefined, null], [200, undefined, null], [503, { error: 'db' }, null], [429, { error: 'slow' }, null], [0, Error('offline'), null],
     [403, { error: 'banned' }, 'banned'], [403, { error: 'profile' }, 'profile'], [403, { error: 'age' }, 'profile'], [410, { error: 'merged' }, 'profile'], [410, { error: 'deleted' }, 'profile']]) {

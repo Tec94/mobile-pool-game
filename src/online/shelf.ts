@@ -53,7 +53,8 @@ export function shelfCalls(api: Api, os: string) {
   const no = ({ status, b }: { status: number; b: any }): No => (status === 410 || status === 403 && (b?.error === 'profile' || b?.error === 'age') ? 'profile' : status === 403 && b?.error === 'banned' ? 'banned' : null);
   const yes = async (path: string, body: object) => { const { status, b } = await ask(path, body); return status === 200 && b?.ok === true; };
   return {
-    list: async (id: string, tab: 'shelf' | 'waiting', after?: After): Promise<{ rows: Shown[]; next?: After } | No> => { const r = await ask('tables', { id, tab, after }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows.flatMap(shown), ...r.b.next && { next: r.b.next } } : no(r); },
+    // Waiting (rows with a state): what waits first, then what was reported on the Shelf.
+    list: async (id: string, tab: 'shelf' | 'waiting', after?: After): Promise<{ rows: Shown[]; next?: After } | No> => { const r = await ask('tables', { id, tab, after }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows.flatMap(shown).sort((x: Shown, y: Shown) => (x.state ?? 0) - (y.state ?? 0)), ...r.b.next && { next: r.b.next } } : no(r); },
     mine: async (id: string): Promise<Mine | No> => { const r = await ask('tables', { id, tab: 'mine' }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows, pid: r.b.pid, staff: r.b.staff === true } : no(r); },
     // t = an id, or new. id = the account, only once it has a profile; one that was merged or deleted opens the link as a visitor.
     one: async (t: string, id?: string): Promise<Shown | 'none' | null> => { let r = await ask('table', { t, id }); if (r.status === 410) r = await ask('table', { t }); return r.status === 404 && r.b?.error === 'none' ? 'none' : r.status === 200 ? shown(r.b)[0] ?? null : null; },
