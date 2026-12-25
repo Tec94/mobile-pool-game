@@ -25,6 +25,21 @@ jobs:
         run: |
           if [ ${{ matrix.name }} = linux ]; then xvfb-run -a dist/Runout-linux-x64/Runout --no-sandbox; else dist/Runout-win32-x64/Runout.exe; fi 2>&1 | tee smoke.log || true
           grep -q '^SMOKE ok' smoke.log
+      # EXPERIMENT, not for merge: how long the process lives after its window closes, on a clean Windows machine.
+      - if: matrix.name == 'windows'
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          foreach ($url in 'https://example.com/', 'https://runout.win/play/', 'https://runout.win/play/') {
+            $env:RUNOUT_URL = $url
+            $p = Start-Process dist\Runout-win32-x64\Runout.exe -PassThru
+            Start-Sleep 15
+            $n = (Get-Process Runout -ErrorAction SilentlyContinue).Count
+            $t = Get-Date; $sent = $p.CloseMainWindow()
+            while ((Get-Process Runout -ErrorAction SilentlyContinue) -and ((Get-Date) - $t).TotalSeconds -lt 90) { Start-Sleep -Milliseconds 100 }
+            "EXIT {0} close-sent={1} processes-before={2} gone-after={3:n1}s left={4}" -f $url, $sent, $n, ((Get-Date) - $t).TotalSeconds, (Get-Process Runout -ErrorAction SilentlyContinue).Count
+            Get-Process Runout -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: Runout-${{ matrix.name }}
