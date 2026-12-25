@@ -12,17 +12,18 @@ from .draw import font, grain, hook_alpha, draw_cap, cap_pose, Marks, text_card,
 from .motion import spring, clamp01
 from .render import REPO, to8
 from .tokens import (W, H, FPS, SR, CHALK, GROUND, RED, BALL_COLOUR, hexrgb, S_POP, CAP_IN, CAP_OUT, ZONES, BANNED, PRICE_RE, WIDE, STAGGER_WORDS, STAGGER_LINES, TICK_SAMPLE, GAIN, STILL_RUN, STILL_PX, STILL_LV,
-                     LUFS, LUFS_TOL, TP_MAX, VO_OVER_MUSIC, VO_CREST_DB)
+                     LUFS, LUFS_TOL, TP_MAX, VO_OVER_MUSIC, VO_CREST_DB, ASSETS, LOGO)
 
 YELLOW = hexrgb(BALL_COLOUR[1])
-KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close', 'card_dim'}   # card_dim: the darkening behind the question and close cards
+KEYS = {'kit', 'stem', 'template', 'lines', 'vo', 'words', 'scenes', 'hud', 'hl', 'question', 'tail', 'music', 'sfx', 'cover', 'ig_caption', 'notes', 'open', 'quiz', 'dilemma', 'close', 'card_dim', 'brand', 'maker'}   # maker: the reel is about making the app (check 9 allows its name and where it is); brand: [[from, to], ...], times the app's icon and name show on a slab; card_dim: the darkening behind the question and close cards
 SCENE_KEYS = {'id', 'at', 'move', 'src', 'in', 'rate', 'grade', 'focus', 'zoom', 'prompt', 'game', 'note', 'hud', 'cap_y', 'clean'}   # clean: true covers the app's bar, slider and dial on a game scene; hud: false hides the counter (true keeps it on a game scene); cap_y moves the caption
 ARM_KEYS = {'open': ({'text', 'hold', 'cy', 'cx', 'size', 'maxw', 'full'}, set()), 'dilemma': ({'question', 'options', 'send', 'at', 'send_at'}, {'question', 'options'}),
             'close': ({'text', 'dur', 'cy', 'size', 'maxw'}, {'text', 'dur'}),
             'quiz': ({'at', 'gap', 'src', 'in', 'rate', 'zoom', 'focus', 'question', 'pockets', 'answer', 'count_at', 'count_xy', 'count_size', 'cy'}, {'at', 'src', 'question', 'pockets'})}   # (allowed, required)
 APP_TABLE, APP_GROUND = (0, 160, 876, 1690), (16, 31, 28)            # the table with its rails in a 1080x1920 capture; the app's ground around it
 MOVES = ('push', 'pull', 'pan_l', 'pan_r', 'up', 'down', 'still', 'shake')
-SYNTH = {'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip, 'truck': S.truck}
+BRAND = dict(x=64, y=300, icon=132, size=92, pad=22)                                   # the brand slab, above the captions and left of the action column
+SYNTH = {'logo': lambda: S.load(LOGO), 'thud': S.thud, 'whoosh': S.whoosh, 'knock': S.knock, 'tap': S.tap, 'rail': S.rail, 'slam': S.slam, 'flip': S.flip, 'truck': S.truck}
 CLOSE_LINE = 'Runout: play it on iPhone. Link in bio.'                # a with-line caption's last line, after the question: checks 9 and 11 let it through
 PLAY_LINE = re.compile(r'runout\.win/play\b')                       # arm C's caption carries the play link (hybrid brief); every other reel keeps check 9
 CTA_RE = r'runout\.win|link in (the |my )?bio|app ?store|play ?store|free match|' + '|'.join(map(re.escape, BANNED))
@@ -202,6 +203,7 @@ class Story:
         if self.open: self.open['exit'] = round((voiced_end(self, *self.words[0][-1][1:]) + self.open['hold']) * FPS)
         if self.open: self.caps = [c for c in self.caps if c[0] >= self.words[0][-1][2] - 1e-6]     # line 0 is the hook card: its captions never flash after the card leaves
         self.hl = {norm(w) for w in spec.get('hl', [])}
+        self.brand = [(self.t(a), self.t(b)) for a, b in spec.get('brand', [])]
         sc = [{**d, 't0': self.t(d['at'])} for d in spec['scenes']]
         if self.stop:
             T, g = self.stop
@@ -353,6 +355,8 @@ class Story:
         hk = self.open and hook_alpha(f, self.open['exit'])
         if hk and hk[0] > 0.004:
             o = self.open; self.card(dr, o['text'], 1.0 if o['full'] else spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1], cx=o['cx'])   # full: at rest from frame 0
+        for a, b in self.brand:
+            if a <= t < b: self.slab(im, spring(t - a, *S_POP) * clamp01((b - t) / 0.15), boxes)
         c = None if qd or (hk and hk[0] > 0) else self.caption_at(f)
         if c:
             t0, ws = c; dt = t - t0; sc = 0.9 + 0.1 * spring(dt, *S_POP); al = clamp01((f - round(t0 * FPS) + 1) / CAP_IN)
@@ -366,6 +370,16 @@ class Story:
         if qd and self.dl: self.dilemma(dr, t, boxes)
         elif qd: self.card(dr, self.S['question'], spring(t - self.q_t, *S_POP), boxes, 'question')
         return np.asarray(im, np.float32), boxes
+
+    def slab(self, im, k, boxes):
+        """the brand slab at scale k (0 to 1 and the pop's overshoot), grown from its left edge"""
+        B = BRAND; fn = font('display', B['size']); w = B['pad'] * 3 + B['icon'] + round(fn.getlength('RUNOUT')); h = B['pad'] * 2 + B['icon']
+        if k < 0.05: return
+        lay = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.rounded_rectangle((0, 0, w - 1, h - 1), 26, fill=CHALK + (255,))
+        ic = Image.open(os.path.join(ASSETS, 'icon-8.png')).convert('RGBA').resize((B['icon'],) * 2, Image.LANCZOS); lay.alpha_composite(ic, (B['pad'], B['pad']))
+        d.text((B['pad'] * 2 + B['icon'], h / 2), 'RUNOUT', font=fn, fill=GROUND + (255,), anchor='lm')
+        lay = lay.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS); im.alpha_composite(lay, (B['x'], round(B['y'] + h * (1 - k) / 2)))
+        boxes.append(('brand', B['x'], B['y'], B['x'] + w, B['y'] + h))
 
     def closing(self, f):
         """the close card over the held last frame: the earlier text fades out as the frame dims to the question card's
@@ -572,7 +586,8 @@ def qa(st, od=None):
             for zx0, zy0, zx1, zy1 in ZONES:
                 if x0 < zx1 and x1 > zx0 and y0 < zy1 and y1 > zy0: hit.add(f'{kind} f{f}')
     add(8, 'text in safe zones', not hit, ', '.join(sorted(hit)[:6]) if hit else 'clear of IG UI and the action column')
-    cta = [f'{k}: {re.search(CTA_RE, v, re.I)[0]}' for k, v in texts(st) if re.search(CTA_RE, v, re.I)] + [f'{k}: price' for k, v in texts(st) if re.search(PRICE_RE, v, re.I)]
+    own = CTA_RE if not st.S.get('maker') else r'\bfree\b'       # a maker reel names the app and says where it is, but never "free"
+    cta = [f'{k}: {re.search(own, v, re.I)[0]}' for k, v in texts(st) if re.search(own, v, re.I)] + [f'{k}: price' for k, v in texts(st) if re.search(PRICE_RE, v, re.I)]
     add(9, 'no CTA, app or price', not cta, '; '.join(cta) or 'story only')
     gaps = [(round(b[1] - a[2], 2), a[0]) for a, b in zip([w for r in st.words for w in r], [w for r in st.words for w in r][1:])
             if b[1] - a[2] - (st.stop[1] if st.stop and a[2] <= st.stop[0] < b[1] else 0) > 1.2]
@@ -580,7 +595,7 @@ def qa(st, od=None):
     cap = '\n'.join(cap_lines(s)).strip(); q = (s.get('dilemma') or {}).get('question') or s.get('question', '')
     add(11, 'ig caption ends on question', bool(cap) and norm(cap.splitlines()[-1]) .startswith(norm(q)[:20]) if q else bool(cap), f'last line: {cap.splitlines()[-1] if cap else "(none)"}', warn=True)
     if st.open:                                             # arm A, the cold open (5.5)
-        d = st.scenes[0]; sr = still_run(st, d, 0, st.open['exit']) if is_clip(d) and os.path.exists(st.path(d['src'])) else None
+        d = st.scenes[0]; ex = st.open['exit']; sr = max((still_run(st, x, x['f0'], min(ex, x['f1'])) for x in st.scenes if x['f0'] < ex and is_clip(x)), default=0) if is_clip(d) and os.path.exists(st.path(d['src'])) else None   # each clip only while it is on screen
         add(15, 'open: first scene is a game clip', sr is not None and sr < STILL_RUN, f'{d["id"]}: {d.get("src") or "(no src)"}, longest still run under the hook {sr} f')
         hb = [b for b in st.overlay(15)[1] if b[0] == 'hook']
         add(16, 'open: hook on screen by 0.5 s', bool(hb), f'{len(hb)} row(s) at f15, leaves f{st.open["exit"]}')

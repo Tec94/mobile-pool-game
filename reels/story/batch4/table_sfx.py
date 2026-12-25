@@ -12,12 +12,12 @@ LAG = 2 / FPS                                                      # the picture
 def sounds(st):
     out = []
     for d in st.scenes:
-        p = os.path.join(st.work, d.get('src') or '')[:-4] + '.json'
+        p = os.path.join(st.work, (d.get('src') or '').replace('clips/', 'takes/'))[:-4] + '.json'   # a clip with burned-in paths sounds like its take
         if not os.path.exists(p): continue
         for e in json.load(open(p))['ev']:
             if e['t'] != 'snd' or e['k'] not in KIND: continue
             t = d['f0'] / FPS + (e['frame'] / FPS + LAG - d.get('in', 0)) / d.get('rate', 1)
-            if d['f0'] / FPS <= t < d['f1'] / FPS - 0.05: k, g = KIND[e['k']]; out.append([round(t, 3), f'{k}-{e["take"]}', g])
+            if d['f0'] / FPS <= t < d['f1'] / FPS - 0.05: k, g = KIND[e['k']]; out.append([round(t, 3), f'{k}-{e["take"] or 1}', g])   # take 0: a sound the app had no number for
     return sorted(out)
 
 

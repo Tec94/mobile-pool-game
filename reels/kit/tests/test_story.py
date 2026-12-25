@@ -493,3 +493,17 @@ def test_card_dim_is_a_setting(tmp_path):
     def dims(**kw):
         st = make(tmp_path, close=CLOSE, **kw); f = st.cl['f']; return [int(st.overlay(k)[0][500, 5, 3]) for k in (f - 1, st.N - 1)]
     assert dims() == [140, 140] and dims(card_dim=0.3) == [76, 76]
+
+
+def test_the_brand_slab_shows_only_in_its_times_and_inside_the_zones(tmp_path):
+    st = make(tmp_path, brand=[['l1', 'l2']], sfx=[['l3', 'logo', -3]]); f0, f1 = (round(st.t(x) * FPS) for x in ('l1', 'l2'))
+    kinds = lambda f: [b[0] for b in st.overlay(f)[1]]
+    assert 'brand' not in kinds(f0 - 1) and 'brand' in kinds(f0 + 8) and 'brand' not in kinds(f1)
+    assert not any(ST.in_zones(b) for b in st.overlay(f0 + 8)[1] if b[0] == 'brand')
+    assert [k for k, _ in st.mix()[2]['placed']] == ['logo']
+
+
+def test_only_a_maker_reel_may_name_the_app_and_it_never_says_free(tmp_path):
+    nine = lambda line, **o: next(r[2] for r in ST.qa(make(tmp_path, lines=[line] + LINES[1:], **o)) if r[0] == 9)
+    assert nine('Try it on iPhone today. Link in bio.') == 'FAIL' and nine('Try it on iPhone today. Link in bio.', maker=True) == 'PASS'
+    assert nine('It is free on iPhone.', maker=True) == 'FAIL' and nine('Play it for $4.99.', maker=True) == 'FAIL'

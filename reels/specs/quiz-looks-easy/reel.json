@@ -327,7 +327,7 @@
     "r": 52,
     "color": "red",
     "t0": "T.pocket:0+2f",
-    "t1": "b35",
+    "t1": "b32.5",
     "shot": "T"
    },
    {
@@ -365,7 +365,7 @@
     ],
     "size": 88,
     "pop": true,
-    "t0": "b32.75",
+    "t0": "b33",
     "t1": "b35",
     "shot": "T"
    }
@@ -520,7 +520,7 @@
   "at": "b12.8",
   "badge": "?",
   "hook": "Looks\neasy.",
-  "hook_top": 650,
+  "hook_top": 800,
   "tag": "Your 3. Call it."
  },
  "slab": [

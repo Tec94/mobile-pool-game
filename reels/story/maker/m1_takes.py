@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SPECS = os.path.join(HERE, '.
 BASE = dict(game=8, shooter='you', tier='Pro', hires=True, url='http://127.0.0.1:8766/', guide=False, rules={'solids': 0}, tip=[0, 0], pre=0.5, pull_s=0.35, post=0.4, max=14)
 old = lambda stem, k: json.load(open(os.path.join(SPECS, stem, 'takes', k + '.spec.json'), encoding='utf8'))
 BANK = dict(balls={0: [0.6218, 0.1784], 1: [0.76, 0.5]}, aim=69.75, speed=2.2, pull=0.45)            # find.mjs bank: rails 1.084 / 1.204 / 1.364 m
-RATTLE = dict(balls=dict(sorted({0: [0.3707, 0.4956], 3: [1.0763, 0.8157], 8: [0.5687, 0.5579]}.items())), aim=15.9846, rules={'solids': 0, 'call': 3}, hideCall=True)
+RATTLE = dict(balls={0: [2.102, 0.2274], 8: [2.1657, 0.6164]}, aim=80.2506, rules={'solids': 0, 'call': 3}, hideCall=True)   # find2.mjs rattle: 0.3 drops, 0.8 bounces out of the same jaws
 LESSON = {0: [1.0, 0.4], 1: [1.7, 0.85]}
 _d = 0.0573; NINE = {0: [0.5588, 0.5588], **{b: [round(1.6764 + r * _d * 0.8661, 4), round(0.5588 + c * _d / 2, 4)] for b, r, c in ((1, 0, 0), (2, 1, -1), (3, 1, 1), (4, 2, -2), (9, 2, 0), (5, 2, 2), (6, 3, -1), (7, 3, 1), (8, 4, 0))}}
 TAKES = {
@@ -19,7 +19,7 @@ TAKES = {
     'masse': dict(BASE, balls={0: [0.8037, 0.6413], 1: [2.1346, 1.0052], 2: [1.4614, 0.8211]}, aim=66.6191, power=0.8873, tip=[0.33, 0], elev=51),
     'jump': dict(BASE, balls={0: [1.1, 0.3], 1: [1.5448, 0.6235], 2: [1.2779, 0.4294]}, aim=36.0332, power=0.8, elev=40),
     'bank0': dict(BASE, **BANK), 'bankl': {**BASE, **BANK, 'tip': [-0.33, 0]}, 'bankr': {**BASE, **BANK, 'tip': [0.33, 0]},
-    'soft': {**BASE, **RATTLE, 'power': 0.6}, 'hard': {**BASE, **RATTLE, 'power': 0.8},
+    'soft': {**BASE, **RATTLE, 'power': 0.3}, 'hard': {**BASE, **RATTLE, 'power': 0.8},
     'nine': dict(BASE, game=9, balls=NINE, aim=-0.6, speed=9.7, pull=1.0, rules={'phase': 'break'}, pre=0.3, max=12),
     'call': dict(BASE, balls={0: [1.25, 0.42], 8: [1.8, 0.8], 11: [0.5, 0.25], 14: [0.75, 0.9]}, ghost=[8, 3], power=0.35, callLate=3, pre=0.6, pull_s=0.6),
     # the AI ladder: the app's own AI plays, so a new take gives a new game (Math.random)

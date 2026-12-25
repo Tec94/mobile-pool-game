@@ -30,7 +30,7 @@ Q = {
  'quiz-eleven-back': dict(low_s=0.88, low_dy=-110, hook=['One is a foul.', 'Which goes?'], hy=1030, ny=1030, cy=1030, side_y=1230, off={'A': [-85, -232], 'C': [102, -222]}, pot=2.81, rest=3.21, sub='Clean. It goes.', event='bb:11', dt=0.12, end=7, whole=True,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', '500 tries. {n} fouls.', 'Foul. Ball in hand.'],
     vo3='B! Bottom right.', vo4="The 11's first. Ball in hand."),
- 'quiz-looks-easy': dict(cover={'hook': 'Looks\neasy.', 'hook_top': 650}, hook=['Looks easy.', 'A, B, C?'], hy=1185, ny=1185, cy=1185, side_x=330, side_y=640, off={'A': [-95, -235], 'B': [95, -235], 'C': [-86, 88]}, pot=0.66, rest=7.75, low=True, low_s=0.88, low_dy=-145, off_f=3, ask_b=4.75, sub='White stays up.', event='pocket:0', dt=0.71, end=7, ask=[470, 1010],
+ 'quiz-looks-easy': dict(cover={'hook': 'Looks\neasy.', 'hook_top': 800}, hook=['Looks easy.', 'A, B, C?'], hy=1185, ny=1185, cy=1185, side_x=330, side_y=640, off={'A': [-95, -235], 'B': [95, -235], 'C': [-86, 88]}, pot=0.66, rest=7.75, low=True, low_s=0.88, low_dy=-145, off_f=3, sub='White stays up.', event='pocket:0', dt=0.71, end=7, ask=[470, 1010],
     tease=['Picked A?', 'The 3 goes in…'], trap=['The white drops too.', '500 tries. {n} scratches.', 'Scratch. Ball in hand.'],
     vo1='Looks easy. Which pocket?', vo3='C! The white stays up.', vo4='Ball in hand.'),
 }
@@ -82,7 +82,7 @@ def specs(stem):
              {'type': 'letter', 'text': 'ABC'[ti], 'at': {**at['ABC'[ti]], **({'off': q['offT']} if q.get('offT') else {})}, 't0': f'{B(tease)}+7f', 't1': B(end), 'shot': 'T'}]
     if q['event'] != 'bb:11':
         gone = 5 if q['event'] == 'pocket:10' or stem == 'quiz-w-goes-too' else 4
-        aids += [{'type': 'ring', 'at': {'pocket': gone}, 'r': 52, 'color': 'red', 't0': f"T.{q['event']}+2f", 't1': B(end), 'shot': 'T'}]
+        aids += [{'type': 'ring', 'at': {'pocket': gone}, 'r': 52, 'color': 'red', 't0': f"T.{q['event']}+2f", 't1': B(tr + 4.5 if q.get('low') else end), 'shot': 'T'}]
     else: aids += [{'type': 'ring', 'at': {'ball': 11, 'follow': True}, 'r': 46, 'color': 'red', 't0': 'T.bb:11+4f', 't1': 'T.bb:11+36f', 'shot': 'T'}]
     n500 = json.load(open(os.path.join(HERE, 'counts.json')))[stem]
     vo = [{'n': 1, 'start': 'f0', 'text': q.get('vo1', ' '.join(q['hook'])), 'gain_db': 8.0}, {'n': 5, 'start': 'b3.5', 'text': f'The {ball}.'}]
@@ -100,7 +100,7 @@ def specs(stem):
     sT = {'id': 'T', 'cut': {'type': 'end', 'at': B(end)}}
     if q['event'] == 'pocket:0':                                  # both balls drop: the second one on the beat, then the question over the held table
         sT['sync'] = [f'pocket:{ball}', B(tr + 3)]
-        aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + (3.1, 3.55, q.get('ask_b', 5))[i]), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
+        aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + (3.1, 3.55, 5)[i]), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
         sT['freeze'] = [{'at': 'ui#1-1f', 'frames': 150}]
     if low or q.get('whole'): sT['frame'] = {'smin': 0.88, 'smax': 0.88, 'pts': [{'pocket': 5}, {'pocket': 4}, {'pocket': trap['pocket']} if q.get('low') else {'ball': 0}], 'shift': [20, q['low_dy']] if q.get('low') else [-40, -120]}   # the trap is at the side: the balls and both long rails in frame under the slab
     if q['event'] == 'bb:11': sT['hit_stop'] = {'at': 'bb:11', 'frames': 3}
