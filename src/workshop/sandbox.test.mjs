@@ -1,0 +1,143 @@
+// Run: npm test. The free table: random lists of actions, the words of its note, and its replay, played with the engine.
+import assert from 'node:assert';
+import test from 'node:test';
+import { CUE, P, step } from '../physics/engine.ts';
+import { forAll } from '../forall.mjs';
+import { GRID, legalSpot, maySit, newRec, nearSpot, record } from '../rules/rules.ts';
+import { codeOf, readCode, roundShot } from './format.ts';
+import { breaking, forward, jump, leaveWatch, move, newReplay, note, open, pickAt, pickBall, place, remove, saved, setUp, shotAtRest, STARTER, startPlay, startWatch, takeShot, struck, takeBack, tapCard } from './sandbox.ts';
+
+const eq = assert.deepStrictEqual, ids = s => s.T.map(b => b[0]);
+const layout = (...b) => [[0, 5588, 5588], ...b];
+const set = (...b) => setUp(open(layout(...b)));
+// The shot as the table screen plays it: the engine steps a working copy, the rules' record notes it, and the copy comes back.
+function run(s) {
+  const p = s.shots.at(-1), B = struck(p, CUE), rec = newRec(), ev = []; let ms = 0, mv = true;
+  while (mv) { ev.length = 0; mv = step(B, ev); ms++; record(rec, ev, B, ids(s)); }
+  return { B, rec, ms, end: JSON.parse(JSON.stringify(B)) };
+}
+const shoot = (s, shot) => { s = takeShot(s, shot); const r = run(s); return shotAtRest(s, r.B, r.rec, r.ms); };
+const stroke = d => { const r = d.real(0, CUE.tipLimit), t = d.real(0, 7), hop = d.int(0, 3); return { ang: d.real(-4, 4), speed: d.real(0.1, d.bool(0.2) ? 11 : 4), a: r * Math.cos(t), b: r * Math.sin(t), elev: hop === 3 ? d.real(0.4, 0.8) : hop === 2 ? d.real(1.1, 1.4) : 0 }; };
+const tables = d => { const T = []; for (let n = d.int(2, 9); n--;) T.push([T.length, ...nearSpot(T, d.real(0, P.L), d.real(0, P.W))]); return T; };
+
+test('it opens in play, and the starter shot is a straight pot', () => {
+  const s = open(STARTER), [, one] = s.B, c = s.B[0];
+  eq([s.state, s.failed, ids(s), note(s)], ['play', false, [0, 1], '']); eq(readCode(codeOf(STARTER)), STARTER);
+  for (const speed of [1.2, 3, 4.4]) for (const off of [-0.005, 0, 0.005]) eq(note(shoot(s, { ang: Math.atan2(one.y - c.y, one.x - c.x) + off, speed, a: 0, b: 0 })), 'Shot 1: potted 1', `${speed} m/s, ${off} rad off`);
+});
+
+test('after any actions the layout is legal, and the cue ball is on the table when the balls rest', () => forAll(150, d => {
+  let s = open(tables(d));
+  for (let n = d.int(1, 25); n--;) {
+    const was = s, x = d.real(-0.05, P.L + 0.05), y = d.real(-0.05, P.W + 0.05), i = d.int(0, s.T.length - 1);
+    const act = d.of([() => place(s, x, y), () => place(s, x, y), () => place(s, x, y), () => move(s, i, x, y), () => remove(s), () => tapCard(s, d.of(['ball', '8', '9', 'clear'])), () => setUp(s), () => startPlay(s), () => takeBack(s), () => startWatch(s), () => leaveWatch(s), () => (s.state === 'play' ? shoot(s, stroke(d)) : s)]);
+    const frozen = JSON.stringify(was); s = act(); assert.strictEqual(JSON.stringify(was), frozen, 'the old value is not changed');
+    eq(s.T[0][0], 0); assert(new Set(ids(s)).size === s.T.length && s.T.length <= 16 && ids(s).every(id => id >= 0 && id <= 15), `numbers ${ids(s)}`);
+    s.T.forEach(([, a, b], k) => assert(Number.isInteger(a) && Number.isInteger(b) && maySit(s.T, k, a, b), `ball ${k} is legal`));
+    assert(s.B[0].on && s.B.length === s.T.length, 'the cue ball is on the table');
+    if (was.state !== 'set') eq(s.T, was.T, 'only set up changes the layout');
+    if (s.state === 'set') eq(s.B.map(b => [b.x, b.y, b.on]), s.T.map(([, a, b]) => [a * GRID, b * GRID, true]), 'set up shows the layout as set');
+  }
+}));
+
+test('a touch picks the nearest ball within 22 points', () => {
+  eq([pickAt([50, 22, 30]), pickAt([22.1, 40]), pickAt([20, 9, 12]), pickAt([])], [1, -1, 1, -1]);
+});
+
+test('set up: add, pick, drag and remove', () => {
+  let s = set([1, 10000, 5588], [3, 12000, 5588]);
+  eq([s.pick, note(s)], ['ball', 'Tap to add. Drag to move.']);
+  s = place(s, 1.5, 0.3); eq([ids(s), s.T[3], note(s)], [[0, 1, 3, 2], [2, 15000, 3000], 'The 2'], 'the lowest free number');
+  s = place(s, 0.5588, 0.5588); eq(ids(s), [0, 1, 3, 2, 4], 'a tap on a taken place adds the ball beside it'); assert(maySit(s.T, 4, s.T[4][1], s.T[4][2]));
+  s = move(s, 1, 1.1, 0.4); eq([s.T[1], note(s)], [[1, 11000, 4000], 'The 1']);
+  s = remove(s); eq([ids(s), s.pick], [[0, 3, 2, 4], 'ball']); eq(remove(s), s, 'no ball picked: nothing to remove');
+  s = tapCard(s, 'ball'); eq(s.pick, 'ball');
+  s = pickBall(s, 0); eq([note(s), remove(s)], ['The cue ball stays', s]);
+  s = place(s, 1.8, 0.9); eq(s.T[4], [1, 18000, 9000], 'the freed number comes back');
+  for (let i = 0; i < 11; i++) s = place(s, 0.2 + 0.15 * i, 0.15); eq([s.T.length, note(s)], [16, 'The 15']);
+  const full = place(s, 1, 1); eq([full.T, note(full)], [s.T, '15 balls is the most'], 'a dead tap says why');
+});
+
+test('a rack or Clear asks twice before it replaces balls placed by hand', () => {
+  for (const c of ['8', '9', 'clear']) {
+    const s = set([1, 10000, 5588], [3, 12000, 5588]), one = tapCard(s, c), two = tapCard(one, c);
+    eq([one.T, note(one)], [s.T, 'Tap again to replace 2 balls']); eq([two.T.length, two.pick], [{ 8: 16, 9: 10, clear: 1 }[c], 'ball']);
+    eq(tapCard(one, 'ball').T, s.T); eq(tapCard(tapCard(one, 'ball'), c).T, s.T, 'another tap between asks again');
+    const off = place(one, 1.8, 0.9); eq([off.T, off.pick], [s.T, 'ball'], 'a tap on the cloth only calls it off');
+    eq(tapCard(two, '8').T.length, 16, 'a rack or an empty table was not placed by hand: one tap');
+  }
+  eq(note(tapCard(set([1, 10000, 5588]), 'clear')), 'Tap again to replace 1 ball');
+  eq(tapCard(setUp(open(STARTER)), '9').T.length, 10, 'nor was the starter layout');
+  const s = set([2, 10000, 5588]), moved = move(s, 0, 0.3, 0.3); eq(tapCard(tapCard(moved, 'clear'), 'clear').T, [[0, 3000, 3000]], 'Clear leaves the cue ball where it is');
+});
+
+test('break speed: before the first shot at a rack, wherever the cue ball is', () => {
+  for (const c of ['8', '9']) {
+    const s = tapCard(tapCard(set(), 'clear'), c); eq(readCode(codeOf(s.T)), s.T, 'a rack is legal and reads back');
+    assert(breaking(startPlay(s)) && breaking(open(readCode(codeOf(s.T)))), 'and after the app is opened again');
+    const p = startPlay(move(s, 0, 0.3, 0.3)); assert(p.T[0][1] === 3000 && breaking(p), 'the cue ball moved');
+    const q = shoot(p, { ang: 0, speed: 3, a: 0, b: 0 }); assert(!breaking(q) && breaking(takeBack(q)) && breaking(startPlay(q)), 'not on the second shot; again once it is taken back');
+    assert(!breaking(startPlay(move(s, 1, 0.3, 0.8))), 'a ball of the rack moved');
+    assert(!breaking(startPlay(remove(move(s, 1, 0.3, 0.8)))), 'a ball of the rack gone');
+  }
+  assert(!breaking(open(STARTER)) && !breaking(open(layout())));
+});
+
+test('take back gives the balls and the stroke of before the shot, back to the start of the play', () => forAll(40, d => {
+  let s = open(tables(d)); const hist = [];
+  for (let n = d.int(1, 4); n--;) { const shot = stroke(d); hist.push([JSON.stringify(s.B), roundShot(shot)]); s = shoot(s, shot); }
+  const n = hist.length;
+  while (hist.length) { const [B, shot] = hist.pop(); s = takeBack(s); eq([JSON.stringify(s.B), s.back], [B, shot]); }
+  eq(takeBack(s), s, 'no shot to take back');
+  s = shoot(s, { ang: 1, speed: 0.1, a: 0, b: 0 }); assert(note(s).startsWith(`Shot ${n + 1}: `), 'the count goes on, so tries can be told apart'); eq(s.back, null);
+  const T = s.T; s = startPlay(s); eq([s.B.map(b => [b.x, b.y]), s.shots, s.n, note(s)], [T.map(([, x, y]) => [x * GRID, y * GRID]), [], 0, ''], 'reset');
+}));
+
+test('while balls move nothing takes back or watches; a shot dropped by reset or set up never lands', () => {
+  const s = takeShot(open(STARTER), { ang: 1, speed: 1, a: 0, b: 0 }), r = run(s);
+  eq([takeBack(s), startWatch(s), takeShot(s, { ang: 0, speed: 1, a: 0, b: 0 }), note(s)], [s, s, s, '']);
+  for (const t of [startPlay(s), setUp(s)]) eq(shotAtRest(t, r.B, r.rec, r.ms), t);
+});
+
+test('a scratch puts the cue ball back where it was struck from, or beside a ball that lies there', () => {
+  const s = open([[0, 3000, 3000], [1, 15000, 8000]]), shot = { ang: Math.atan2(-1, -1), speed: 1.5, a: 0, b: 0 }, a = shoot(s, shot);
+  eq([note(a), a.B[0].on, a.B[0].x, a.B[0].y], ['Shot 1: scratch', true, 3000 * GRID, 3000 * GRID]);
+  const m = takeShot(s, shot), r = run(m); Object.assign(r.B[1], { x: 0.31, y: 0.3 });
+  const b = shotAtRest(m, r.B, r.rec, r.ms); assert(legalSpot(b.B, b.B[0].x, b.B[0].y, 'any') && Math.hypot(b.B[0].x - 0.3, b.B[0].y - 0.3) < 0.1);
+});
+
+test('the note says what the shot did', () => {
+  const T = layout(...[1, 2, 3, 4, 5].map(id => [id, 8000 + 1000 * id, 3000])), say = (pots, off = []) => {
+    const s = takeShot(open(T), { ang: 1, speed: 1, a: 0, b: 0 }), B = s.B.map((b, i) => ({ ...b, on: !pots.includes(i) && !off.includes(i) }));
+    return note(shotAtRest(s, B, { pots: pots.map(id => ({ id, pocket: 0 })), off }, 9)); };
+  eq([say([3]), say([3, 1]), say([3, 1, 2, 5]), say([]), say([0]), say([2, 0]), say([], [0]), say([], [4]), say([2], [4])],
+    ['Shot 1: potted 3', 'Shot 1: potted 3, 1', 'Shot 1: potted 4 balls', 'Shot 1: nothing potted', 'Shot 1: scratch', 'Shot 1: scratch', 'Shot 1: scratch', 'Shot 1: the 4 left the table', 'Shot 1: potted 2']);
+  let s = startWatch(shoot(open(STARTER), { ang: 1, speed: 1, a: 0, b: 0 })); eq([s.state, note(s)], ['watch', 'Replay of shot 1']);
+  const back = leaveWatch(s); eq([back.state, back.B, startWatch(open(STARTER)).state], ['play', s.B, 'play'], 'done: the table as the shot left it; no shot, no replay');
+});
+
+test('a failed save shows in the set-up note until one lands', () => {
+  let s = saved(set(), false); eq([s.failed, note(s)], [true, 'Not saved']);
+  s = place(s, 1, 0.3); eq(note(s), 'Not saved', 'over the picked ball too'); eq(note(tapCard(s, 'clear')), 'Tap again to replace 1 ball');
+  eq(startPlay(s).failed, true, 'known in every state'); eq(note(saved(s, true)), 'The 1');
+});
+
+const bits = B => JSON.stringify(B.map(b => [b.x, b.y, b.z || 0, b.vx, b.vy, b.vz || 0, b.wx, b.wy, b.wz, b.on]));
+test('a replay ends where the shot ended, bit for bit, and a jump lands where stepping does', () => {
+  let hops = 0, curves = 0;
+  forAll(60, d => {
+    let s = open(tables(d)); if (d.bool(0.3)) s = shoot(s, stroke(d)); // from a leave too, not only from the layout
+    const shot = stroke(d); if (shot.elev > 1) curves++; else if (shot.elev) hops++;
+    const m = takeShot(s, shot), live = run(m), p = shotAtRest(m, live.B, live.rec, live.ms).shots.at(-1);
+    const r = newReplay(p, CUE); let seen = 0; while (r.run) forward(r, d.int(1, 40), () => seen++);
+    eq([bits(r.B), r.ms, seen, p.ms], [bits(live.end), live.ms, live.ms, live.ms]);
+    for (let k = 0; k < 4; k++) {
+      const at = d.int(0, p.ms), walk = struck(p, CUE); for (let i = 0; i < at; i++) step(walk);
+      const j = d.bool() ? r : newReplay(p, CUE); jump(j, at); // back from the end, or forward to a moment not played yet
+      eq([bits(j.B), j.ms, j.run], [bits(walk), at, at < p.ms], `at ${at} of ${p.ms} ms`);
+      const f = newReplay(p, CUE); forward(f, at); eq(j.look.m, f.look.m, 'the faces are turned as far'); eq(j.look.fx, [], 'no pot effect after a jump');
+    }
+    jump(r, p.ms + 500); eq([bits(r.B), r.ms, r.run], [bits(live.end), p.ms, false], 'past the end is the end'); jump(r, -5); eq(r.ms, 0);
+  });
+  assert(hops > 5 && curves > 5, `${hops} jump shots, ${curves} massés`);
+});
