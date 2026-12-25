@@ -7,8 +7,9 @@ export function stage(winW: number, winH: number, web: boolean) {
 }
 
 // The letters of the strip's title (shell.tsx Strip) in a portrait window: 20 pt where the widest ("Legends Cup" with its trophy; "Send feedback" alone needs
-// less room than that) fits beside two chips of five characters, at text 1 (larger system text cuts the title). 227 = the gutters, the back chip, the chips, the trophy and the gaps, snug.
-export const stripTitle = (width: number) => Math.min(20, (width - 227) / 6.4);
+// less room than that) fits beside two chips of five characters, at text 1. 227 = the gutters, the back chip, the chips, the trophy
+// and the gaps, snug. At least 12 pt: a title that needs less (under 304 pt wide) is cut.
+export const stripTitle = (width: number) => Math.max(12, Math.min(20, (width - 227) / 6.4)); // shortcut: larger system text cuts a long title, and at text 1.3 on a 320 pt wide phone a cup page's diamonds chip runs past the edge, give the title its own row when a player reports it
 
 // A length in pt snapped to whole pixels, k = px per pt: equal lengths then draw equal, where a fraction would round to
 // 14 or 15 px by where it falls.

@@ -222,6 +222,8 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
 }
 { // the strip's title beside two chips of five characters
   eq([stripTitle(360), stripTitle(389)], [20, 20], 'full letters from 360 wide');
+  assert.ok(Math.abs(stripTitle(320) - 14.53) < 0.01 && stripTitle(355) === 20 && stripTitle(354) < 20, `14.53 pt at 320 wide, full from 355: ${stripTitle(320)}, ${stripTitle(355)}`);
+  for (let w = 0; w <= 1000; w++) assert.ok(stripTitle(w) >= 12, `${w} wide: never under 12 pt (Android throws on a font size under 1)`);
   const TITLES = { 'Send feedback': 148.5, Leaderboards: 137.5, 'Pass and play': 136.3, 'Career · done': 130.8 }, CUPS = { 'Legends Cup': 126.1 }; // at 20 pt
   for (const width of [320, 340, 360, 375]) for (const [t, w, extra] of [...Object.entries(TITLES).map(([t, w]) => [t, w, 0]), ...Object.entries(CUPS).map(([t, w]) => [t, w, 24 + 5])])
     assert.ok(w * stripTitle(width) / 20 + extra <= width - 32 - 30 - 2 * 60.5 - 3 * 5, `${width} wide: ${t}`);
