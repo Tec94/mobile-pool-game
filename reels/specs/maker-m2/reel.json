@@ -1,0 +1,261 @@
+{
+ "kit": 1,
+ "stem": "maker-m2",
+ "template": "story",
+ "maker": true,
+ "notes": "Written by reels/story/maker/m2.py. Brief: reels/story/maker/BRIEF.md.",
+ "lines": [
+  "Most pool games are flat.",
+  "Mine isn't.",
+  "Raise the cue,",
+  "and the ball jumps.",
+  "Hit it too hard,",
+  "and it leaves the table.",
+  "Raise it more,",
+  "and it curves.",
+  "That's a massé.",
+  "Even a level cue",
+  "bends the ball a little",
+  "with side spin.",
+  "It's Runout.",
+  "Play it on iPhone.",
+  "Which shot should I try next?"
+ ],
+ "vo": "vo/m2.mp3",
+ "words": "vo/m2.json",
+ "hl": [
+  "flat.",
+  "isn't.",
+  "jumps.",
+  "leaves",
+  "curves.",
+  "massé.",
+  "bends",
+  "side",
+  "Runout.",
+  "iPhone.",
+  "next?"
+ ],
+ "tail": 1.5,
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "in": 4.804
+ },
+ "brand": [],
+ "sfx": [
+  [
+   4.268,
+   "cue-2",
+   -9
+  ],
+  [
+   4.496,
+   "clack-3",
+   -10
+  ],
+  [
+   5.143,
+   "pocket-4",
+   -5
+  ],
+  [
+   5.917,
+   "cue-2",
+   -9
+  ],
+  [
+   6.083,
+   "clack-4",
+   -10
+  ],
+  [
+   8.603,
+   "cue-1",
+   -9
+  ],
+  [
+   9.831,
+   "clack-3",
+   -10
+  ],
+  [
+   10.313,
+   "pocket-3",
+   -5
+  ],
+  [
+   12.117,
+   "cue-2",
+   -9
+  ],
+  [
+   14.149,
+   "clack-4",
+   -10
+  ],
+  [
+   17.067,
+   "cue-2",
+   -9
+  ],
+  [
+   17.1,
+   "clack-4",
+   -8
+  ],
+  [
+   18.65,
+   "logo",
+   -2
+  ],
+  [
+   18.667,
+   "clack-3",
+   -10
+  ],
+  [
+   18.7,
+   "clack-4",
+   -10
+  ],
+  [
+   19.2,
+   "clack-3",
+   -10
+  ],
+  [
+   19.233,
+   "pocket-2",
+   -5
+  ],
+  [
+   19.267,
+   "clack-2",
+   -10
+  ],
+  [
+   19.267,
+   "clack-3",
+   -10
+  ],
+  [
+   19.267,
+   "clack-3",
+   -10
+  ],
+  [
+   19.3,
+   "clack-3",
+   -10
+  ]
+ ],
+ "ig_caption": "Most pool games are flat. Mine isn't.\nRaise the cue and the ball jumps. Too hard, and it leaves the table.\nMore elevation is a massé. Side spin bends even a level shot.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #masse #indiedev\nWhich shot should I try next?",
+ "scenes": [
+  {
+   "id": "open",
+   "at": "l0",
+   "src": "shots/open.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "open"
+  },
+  {
+   "id": "raise",
+   "at": "l2",
+   "src": "shots/raise.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "raise"
+  },
+  {
+   "id": "off",
+   "at": "l4",
+   "src": "shots/off.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "off"
+  },
+  {
+   "id": "masse",
+   "at": "l6",
+   "src": "shots/masse.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "masse"
+  },
+  {
+   "id": "long",
+   "at": "l9",
+   "src": "shots/long.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "long"
+  },
+  {
+   "id": "end",
+   "at": "l12",
+   "src": "shots/end.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
+  },
+  {
+   "id": "ask",
+   "at": "l14",
+   "src": "shots/ask.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "ask"
+  }
+ ],
+ "question": "Which shot should I try next?"
+}

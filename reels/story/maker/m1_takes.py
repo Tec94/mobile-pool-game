@@ -12,6 +12,7 @@ TAKES = {
     'brk': dict(old('rule-one-solid', 'B'), pre=0.3, pull_s=0.45, aims=None),
     'roll': dict(BASE, balls={0: [0.1778, 0.3524], 8: [0.4721, 0.3234]}, aim=-4.3021, power=0.3011780500411987, rules={'solids': 0, 'call': 1}, hideCall=True, max=16),
     'draw': dict(BASE, balls={0: [1.4828, 0.8191], 1: [1.8295, 0.9647]}, aim=22.7764, power=1, tip=[0, -0.33]),
+    'drawslow': dict(BASE, balls={0: [1.4828, 0.8191], 1: [1.8295, 0.9647]}, aim=22.7764, power=1, tip=[0, -0.33], dt=8, frameMs=8, pre=0.4, max=9),   # 4 times slower, for the white going up
     'follow': dict(BASE, balls={0: [1.2556, 0.538], 1: [1.6392, 0.7696]}, aim=31.0999, power=0.374, tip=[0, 0.33]),
     'side': dict(BASE, balls={0: [0.9589, 0.7744], 1: [1.116, 0.055]}, aim=102.1202, power=0.5, tip=[0.33, 0]),
     'side0': dict(BASE, balls={0: [0.9589, 0.7744], 1: [1.116, 0.055]}, aim=102.1202, power=0.5),   # the same stroke with no side, for its path

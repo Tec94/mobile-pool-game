@@ -1,0 +1,215 @@
+{
+ "kit": 1,
+ "stem": "maker-m3",
+ "template": "story",
+ "maker": true,
+ "notes": "Written by reels/story/maker/m3.py. Brief: reels/story/maker/BRIEF.md.",
+ "lines": [
+  "Same shot.",
+  "Same aim.",
+  "The only thing I change is the spin.",
+  "No spin:",
+  "it banks in.",
+  "Left spin:",
+  "it comes off the rail short.",
+  "Right spin:",
+  "long.",
+  "Three paths,",
+  "one aim.",
+  "Real tables do this.",
+  "So does Runout.",
+  "Play it on iPhone."
+ ],
+ "vo": "vo/m3.mp3",
+ "words": "vo/m3.json",
+ "hl": [
+  "shot.",
+  "aim.",
+  "spin.",
+  "No",
+  "Left",
+  "short.",
+  "Right",
+  "long.",
+  "Three",
+  "Real",
+  "Runout.",
+  "iPhone."
+ ],
+ "tail": 1.4,
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "in": 4.804
+ },
+ "brand": [],
+ "sfx": [
+  [
+   0.313,
+   "cue-2",
+   -9
+  ],
+  [
+   0.347,
+   "clack-4",
+   -10
+  ],
+  [
+   3.447,
+   "pocket-3",
+   -5
+  ],
+  [
+   4.124,
+   "cue-2",
+   -9
+  ],
+  [
+   4.146,
+   "clack-4",
+   -10
+  ],
+  [
+   6.664,
+   "cue-2",
+   -9
+  ],
+  [
+   6.758,
+   "clack-4",
+   -10
+  ],
+  [
+   9.323,
+   "cue-2",
+   -9
+  ],
+  [
+   9.405,
+   "clack-4",
+   -10
+  ],
+  [
+   13.367,
+   "cue-2",
+   -9
+  ],
+  [
+   13.4,
+   "clack-4",
+   -8
+  ],
+  [
+   16.9,
+   "logo",
+   -2
+  ]
+ ],
+ "ig_caption": "One bank, three times. Same aim, same speed. Only the spin changes.\nNo spin banks it in. Left comes off the rail short. Right goes long.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #bankshot #indiedev\nDo you bank with spin or without?",
+ "scenes": [
+  {
+   "id": "plain",
+   "at": "l0",
+   "src": "shots/plain.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "plain"
+  },
+  {
+   "id": "none",
+   "at": "l3",
+   "src": "shots/none.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "none"
+  },
+  {
+   "id": "left",
+   "at": "l5",
+   "src": "shots/left.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "left"
+  },
+  {
+   "id": "right",
+   "at": "l7",
+   "src": "shots/right.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "right"
+  },
+  {
+   "id": "three",
+   "at": "l9",
+   "src": "shots/three.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "three"
+  },
+  {
+   "id": "real",
+   "at": "l11",
+   "src": "shots/real.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "real"
+  },
+  {
+   "id": "end",
+   "at": "l12",
+   "src": "shots/end.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
+  }
+ ]
+}

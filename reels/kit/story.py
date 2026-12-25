@@ -4,6 +4,7 @@ The VO drives the clock: every time in the spec is a word of it ("l3" = line 3's
 the words are estimated at 165 wpm, so `plan` and `stills` work on a script alone. Layers: the plate (scenes with their
 move, vignette and grain) and the overlay (captions, the counter, the closing question), which export-edit writes apart."""
 import difflib, functools, json, math, os, re, subprocess, sys
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import cv2
 from PIL import Image, ImageDraw
@@ -475,17 +476,28 @@ class Story:
         return y, dict(voice=voice, music=music, sfx=fx), rep
 
     # ------------------------------------------------------------ outputs
-    def render(self, od):
-        stem = self.S['stem']; vid = os.path.join(od, stem + '.video.mp4'); out = os.path.join(od, stem + '.mp4')
+    def picture(self, path, f0, f1):
         enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                                '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', vid], stdin=subprocess.PIPE)
+                                '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path], stdin=subprocess.PIPE)
         try:
-            for f in range(self.N): enc.stdin.write(to8(self.frame(f)).tobytes())
+            for f in range(f0, f1): enc.stdin.write(to8(self.frame(f)).tobytes())
         except BaseException:
             enc.kill(); enc.wait(); self.close()
-            if os.path.exists(vid): os.remove(vid)
+            if os.path.exists(path): os.remove(path)
             raise
         enc.stdin.close(); enc.wait(); self.close()
+
+    def render(self, od, jobs=1):
+        stem = self.S['stem']; vid = os.path.join(od, stem + '.video.mp4'); out = os.path.join(od, stem + '.mp4')
+        cut = [0] + sorted({min((d['f0'] for d in self.scenes), key=lambda f: abs(f - self.N * k / jobs)) for k in range(1, jobs)} - {0}) + [self.N]   # parts start on a scene, so each clip is read from its start as in one run
+        if len(cut) == 2: self.picture(vid, 0, self.N)
+        else:
+            parts = [f'{vid}.{k}.mp4' for k in range(len(cut) - 1)]; lst = vid + '.txt'
+            try:
+                with ProcessPoolExecutor(jobs) as ex: list(ex.map(render_part, [self.S] * len(parts), [self.base] * len(parts), [self.work] * len(parts), parts, cut, cut[1:]))
+                with open(lst, 'w', encoding='utf8') as f: f.writelines(f"file '{os.path.abspath(p).replace(os.sep, '/')}'\n" for p in parts)
+                subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', '-movflags', '+faststart', vid], check=True)
+            finally: [os.remove(p) for p in parts + [lst] if os.path.exists(p)]
         y, _, rep = self.mix()
         try: I, TP, g, gr = S.master(y, out, vid)
         finally: os.remove(vid)
@@ -531,6 +543,9 @@ class Story:
 
 
 # ---------------------------------------------------------------- QA (MOTION-SYSTEM.md 5.5)
+def render_part(spec, base, work, path, f0, f1): Story(spec, base, work).picture(path, f0, f1)
+
+
 def texts(st):
     s = st.S; h = s.get('hud') or {}
     cap = '\n'.join(x for x in cap_lines(s) if not (st.dl and PLAY_LINE.search(x)))
@@ -691,7 +706,7 @@ def cmd(a):
         for x in st.stills(fr, os.path.join(od, stem)): print(x)
     elif a.cmd == 'sheet': print(st.sheet(os.path.join(od, stem + '-sheet.png')))
     elif a.cmd == 'render':
-        r = st.render(od); print(f'{r["file"]}: {r["lufs"]:.1f} LUFS, true peak {r["true_peak"]:.1f} dBTP, VO over music {r["vo_over_music_db"]} dB')
+        r = st.render(od, a.jobs); print(f'{r["file"]}: {r["lufs"]:.1f} LUFS, true peak {r["true_peak"]:.1f} dBTP, VO over music {r["vo_over_music_db"]} dB')
     elif a.cmd == 'cover': print(st.cover(od))
     elif a.cmd == 'qa':
         res = qa(st, od); QQ.write(res, od, stem); code = rep(res); print(os.path.join(od, 'qa.md')); sys.exit(code)

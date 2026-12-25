@@ -41,10 +41,18 @@ def line(img, pts, col, w, dash=False, a=1.0):
     return cv2.addWeighted(out, a, img, 1 - a, 0) if a < 1 else out
 
 
-def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), taps=(), clean=True, dim=1.0, after=None):
+def touch(img, xy, u):
+    """a finger's touch at px xy, u s after it lands: it comes down, then lets go in a ring"""
+    if not -0.25 < u < 0.35: return img
+    x, y = (int(v) for v in xy); lay = img.copy(); cv2.circle(lay, (x, y), round(62 + 60 * max(0, -u)), (238, 242, 234), -1, cv2.LINE_AA); img = img.copy()
+    if u > 0: cv2.circle(img, (x, y), round(62 + 260 * u), (238, 242, 234), 6, cv2.LINE_AA)
+    a = 0.55 * min(1, (u + 0.25) / 0.12) * (1 if u < 0 else max(0, 1 - u / 0.2)); return cv2.addWeighted(lay, a, img, 1 - a, 0)
+
+
+def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), taps=(), marks=(), tail=0, clean=True, dim=1.0, after=None):
     """dur: s. T: [(s out, s take), ...], straight between keys; a second entry of the same s out is a jump cut. cam: [(s out, x, y, zoom), ...] in take px, eased, or
     {'ball', 'z', 'box': (x0, y0, x1, y1) of the middle}: follow a ball. trails: (ball, colour). ghosts: (take base, ball, colour, n-th rail or 0).
-    taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
+    tail: a trail keeps only this many of its last frames (0: all). marks: (point, colour, from s): a ghost ball. taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
     t = Take(base); rd = Reader(t); k = t.sc; N = round(dur * FPS); fol = None
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     old = [(points(g, b, min(g.rest, nth_rail(g, b, n))), COL[c]) for g, b, c, n in ((Take(p), b, c, n) for p, b, c, n in ghosts)]
@@ -62,18 +70,16 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), ta
         w = round(5 + 1.6 * z)
         for p, q, c in dashes: img = line(img, [scr(t.m2w(*p)), scr(t.m2w(*q))], COL[c], max(4, w - 3), True)
         for p, c in old: img = line(img, scr(p), c, w, a=0.85)
-        for b, c in trails: img = line(img, scr(points(t, b, tf)) if len(points(t, b, tf)) else [], COL[c], w)
+        for p, c, t0 in marks:
+            if s >= t0: x, y = scr(t.m2w(*p)); cv2.circle(img, (int(x * 16), int(y * 16)), int(t.ball_r * z * 16), COL[c], max(4, w - 3), cv2.LINE_AA, 4)
+        for b, c in trails:
+            q = points(t, b, tf)[-tail:]; img = line(img, scr(q) if len(q) else [], COL[c], w)
         if t.paths and (dashes or old or trails):                          # every ball stays on top of the lines
             m = np.zeros((H, W), np.uint8)
             for b, p in t.balls_at(tf).items(): cv2.circle(m, tuple(int(v * 16) for v in scr(p)), int(t.ball_r * z * 1.06 * 16), 255, -1, cv2.LINE_AA, 4)
             m = m[..., None] / 255.0; img = (clear * m + img * (1 - m)).astype(np.uint8)
         if dim < 1: img = (img * dim + np.array(GROUND) * (1 - dim)).astype(np.uint8)
-        for p, t0 in taps:
-            u = s - t0
-            if -0.25 < u < 0.35:                                             # comes down, then lets go in a ring
-                x, y = (int(v) for v in scr(t.m2w(*p))); lay = img.copy(); r = round(62 + 60 * max(0, -u)); cv2.circle(lay, (x, y), r, (238, 242, 234), -1, cv2.LINE_AA)
-                if u > 0: cv2.circle(img, (x, y), round(62 + 260 * u), (238, 242, 234), 6, cv2.LINE_AA)
-                k2 = 0.55 * min(1, (u + 0.25) / 0.12) * (1 if u < 0 else max(0, 1 - u / 0.2)); img = cv2.addWeighted(lay, k2, img, 1 - k2, 0)
+        for p, t0 in taps: img = touch(img, scr(t.m2w(*p)), s - t0)
         if labels or after:
             pi = Image.fromarray(img); d = ImageDraw.Draw(pi)
             for x, p, c, t0, size, *px in labels:

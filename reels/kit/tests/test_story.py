@@ -507,3 +507,13 @@ def test_only_a_maker_reel_may_name_the_app_and_it_never_says_free(tmp_path):
     nine = lambda line, **o: next(r[2] for r in ST.qa(make(tmp_path, lines=[line] + LINES[1:], **o)) if r[0] == 9)
     assert nine('Try it on iPhone today. Link in bio.') == 'FAIL' and nine('Try it on iPhone today. Link in bio.', maker=True) == 'PASS'
     assert nine('It is free on iPhone.', maker=True) == 'FAIL' and nine('Play it for $4.99.', maker=True) == 'FAIL'
+
+
+def test_a_render_in_parts_has_every_frame_once(tmp_path):
+    st = make(tmp_path, lines=['You are on.', 'Go.', 'Now.', 'Take it?'], hud=None, hl=[], question='Take it?', sfx=[]); od = tmp_path / 'out'; od.mkdir(); grey = {}
+    for jobs in (1, 3):
+        st.render(str(od), jobs)
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(od / 'story-test.mp4'), '-vf', 'scale=27:48', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], capture_output=True).stdout
+        grey[jobs] = np.frombuffer(raw, np.uint8).reshape(-1, 48, 27).astype(int)
+    assert len(grey[1]) == len(grey[3]) == st.N and np.abs(grey[1] - grey[3]).mean() < 1
+    assert not [p for p in os.listdir(od) if '.video.mp4' in p]

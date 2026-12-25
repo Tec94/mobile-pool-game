@@ -2,7 +2,7 @@
 frames that show them. A shot runs from its line to the next shot's; its times are s from its own start.
 R = dict(stem, vo (in vo/, with <name>.json beside it), lines, hl, ig_caption, shots, ui, brand, quiet (shots without table sounds), logo (s of the sound logo), tail, question (the last line, on the kit's card))
 shots: id: (start, take, T, cam, more of shoot()). A take without a / is this reel's. after='name' in more: the closing name over the table.
-ui: id: (start, screenshot in ui/, rows kept, [(s, x, y, zoom)]) in px of a 1080-wide screen."""
+ui: id: (start, screenshot in ui/, rows kept, [(s, x, y, zoom)], touch (x, y, s)) in px of a 1080-wide screen."""
 import json, os, subprocess, sys
 import cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
@@ -11,7 +11,7 @@ from reels.kit.draw import font
 from reels.kit.story import Story
 from reels.kit.tokens import ASSETS, CHALK, FPS, GROUND
 from reels.story.batch4.table_sfx import KIND, LAG
-from .shots import H, W, keyed, shoot
+from .shots import H, W, keyed, shoot, touch
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..', '..')
 CAP_Y = 1400
@@ -25,11 +25,13 @@ def name(im, s):
     im.paste(ic.convert('RGB'), (375, 420), m); d.text((540, 870), 'RUNOUT', font=font('display', 168), fill=CHALK, anchor='mm')
 
 
-def screen(R, out, dur, src, rows, cam):
+def screen(R, out, dur, src, rows, cam, tap=None):
     im = cv2.cvtColor(cv2.imread(os.path.join(work(R), 'ui', src + '.png')), cv2.COLOR_BGR2RGB); k = im.shape[1] / 1080; im[:round(rows[0] * k)] = GROUND; im[round(rows[1] * k):] = GROUND
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '13', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
     for i in range(round(dur * FPS)):
-        cx, cy, z = keyed(cam, i / FPS); enc.stdin.write(cv2.warpAffine(im, np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - 160 - cy * z]]), (W, H), flags=cv2.INTER_AREA, borderValue=GROUND).tobytes())
+        cx, cy, z = keyed(cam, i / FPS); im2 = cv2.warpAffine(im, np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - 160 - cy * z]]), (W, H), flags=cv2.INTER_AREA, borderValue=GROUND)
+        if tap: im2 = touch(im2, ((tap[0] - cx) * z + W / 2, (tap[1] - cy) * z + H / 2 - 160), i / FPS - tap[2])
+        enc.stdin.write(im2.tobytes())
     enc.stdin.close(); assert enc.wait() == 0
 
 
