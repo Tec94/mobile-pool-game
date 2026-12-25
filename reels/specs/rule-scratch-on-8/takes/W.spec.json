@@ -25,9 +25,6 @@
   "solids": 0,
   "call": 2
  },
- "aimRules": {
-  "solids": -1
- },
  "hideCall": true,
  "pre": 5.2,
  "pull_s": 0.4,

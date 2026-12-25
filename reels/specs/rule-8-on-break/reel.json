@@ -80,19 +80,19 @@
     "b19.5"
    ],
    "frame": {
-    "smin": 1.45,
-    "smax": 1.45,
+    "smin": 0.88,
+    "smax": 0.88,
     "pts": [
      {
-      "m": [
-       1.1,
-       0.85
-      ]
+      "pocket": 5
+     },
+     {
+      "pocket": 4
      }
     ],
     "shift": [
-     0,
-     0
+     -40,
+     -120
     ]
    },
    "freeze": [
@@ -146,28 +146,22 @@
    "mute": true,
    "sync": [
     "pocket:0",
-    "b32"
+    "b31.5"
    ],
    "frame": {
-    "smin": 0.85,
-    "smax": 0.85,
+    "smin": 0.88,
+    "smax": 0.88,
     "pts": [
      {
-      "pocket": 0
-     },
-     {
-      "pocket": 2
+      "pocket": 5
      },
      {
       "pocket": 4
-     },
-     {
-      "pocket": 5
      }
     ],
     "shift": [
-     20,
-     -75
+     -40,
+     -120
     ]
    },
    "freeze": [
@@ -268,18 +262,6 @@
    "shot": "R",
    "color": "chalk",
    "r": 46
-  },
-  {
-   "type": "ring",
-   "at": {
-    "ball": 8,
-    "follow": true
-   },
-   "t0": "b29",
-   "t1": "X.pocket:8",
-   "shot": "X",
-   "color": "chalk",
-   "r": 34
   },
   {
    "type": "ring",
@@ -441,9 +423,9 @@
  "clean": "B.pocket:8+4f",
  "cover": {
   "shot": "B",
-  "at": "pocket:8-6f",
+  "at": "strike+12f",
   "hook": "8 on the break.\nDid you win?",
-  "hook_top": 610,
+  "hook_top": 780,
   "tag": "House rules"
  }
 }
