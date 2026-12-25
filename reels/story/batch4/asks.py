@@ -78,7 +78,7 @@ def rule_8_on_break():
             {'at': 'b29', 'in': 'flip', 'face': {'kind': 'trap', 'tag': bar, 'h': 'Scratch? You lose.', 'reserve_sub': True}},
             {'at': 'b34.5', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'YOUR BAR', 'h': 'Which do you play?', 'badge': '?'}}]
     marks = [ring({'ball': 8, 'follow': True}, 'B.bb:0', 'B.pocket:8', 'B', r=34),
-             ring({'ball': 8, 'follow': True}, 'b17', 'R.pocket:8', 'R', r=46), ring({'pocket': 4}, 'X.pocket:0+3f', 'b34.5', 'X', r=46), text('SCRATCH', [510, 870], 'X.pocket:0+17f', 'b34.5', 'X', 90),
+             ring({'ball': 8, 'follow': True}, 'b17', 'R.pocket:8', 'R', r=46), ring({'pocket': 4}, 'X.pocket:0+3f', 'b34.5', 'X', r=46), text('SCRATCH', [510, 870], 'X.pocket:0+26f', 'b34.5', 'X', 90),
              text('You win?', [520, 870], 'b35', 'b38', 'X', 76), text('Spot the 8?', [520, 965], 'b35.8', 'b38', 'X', 76), text('Break again?', [520, 1060], 'b36.6', 'b38', 'X', 76)]
     return base('rule-8-on-break', ['8 on the break.', 'Did you win?'], [444, 1000], 'B.strike-1f', 'B.pocket:8+4f', shots, slab, marks, count([444, 1130], 13.5, 14.5, 15.5),
                 vo(('f0', 'You break. The 8 drops.', 8), ('b17+4f', "In most bar leagues, that's the game."), ('b21+4f', "Under world rules, it isn't. The 8 comes back up, or you break again.", 2),

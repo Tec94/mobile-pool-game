@@ -536,8 +536,8 @@
  "cover": {
   "at": "b11.3",
   "badge": "?",
-  "hook": "Which\npocket?",
-  "hook_top": 610,
+  "hook": "Which pocket?",
+  "hook_top": 340,
   "tag": "Your 3. Call it."
  },
  "slab": [

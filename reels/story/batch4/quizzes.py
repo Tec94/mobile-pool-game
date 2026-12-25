@@ -12,7 +12,7 @@ TABLE = [{'pocket': 3}, {'pocket': 1}, {'pocket': 4}, {'pocket': 5}]
 # hook: its lines; hy, ny, cy: the hook, the pocket names and the 3-2-1 (clear felt); pot: s from the strike to the pot; rest: s to rest
 # event, dt: what fails in the trap, and s from the strike to it; end: beats from there to END; whole: the whole table under the slab in the trap
 Q = {
- 'quiz-w-goes-too': dict(hook=['Which pocket?', 'A, B or C'], pot=1.43, rest=6.27, sub='White stays up.', side_x=316, event='pocket:0', dt=0.85, end=7, ask=[500, 690],
+ 'quiz-w-goes-too': dict(cover={'hook': 'Which pocket?', 'hook_top': 340}, hook=['Which pocket?', 'A, B or C'], pot=1.43, rest=6.27, sub='White stays up.', side_x=316, event='pocket:0', dt=0.85, end=7, ask=[500, 690],
     tease=['Picked B?', 'The 3 goes in…'], trap=['The white drops too.', '500 tries. {n} scratches.', 'Scratch. Ball in hand.'],
     vo3='A! The white stays up.', vo4='Ball in hand.'),
  'quiz-eleven-first': dict(hook=['One is a foul.', 'Which goes?'], hy=600, side_x=612, pot=3.22, rest=3.65, dy=10, sub='Clean. It goes.', event='bb:11', dt=0.16, end=7, whole=True, swap=4,
@@ -21,7 +21,7 @@ Q = {
  'quiz-hanger': dict(hook=['Which pocket?', 'A, B or C'], hy=1190, ny=1190, cy=1190, side_x=330, side_y=1300, off={'A': [90, 85], 'C': [-228, -228]}, offT=[62, -212], pot=2.89, rest=3.6, sub='The long way.', event='pocket:10', dt=0.25, end=7,
     tease=['Picked A?', "It's right there…"], trap=['You sank his 10.', '500 tries. The 10 fell {n}.', 'Yours stays up.'],
     vo3='B! The long way.', vo4='You just made his ball.'),
- 'quiz-eight-game': dict(side_x=244, side_y=1460, hook=['8 for the game.', 'Which pocket?'], hy=505, ny=505, cy=600, pot=0.72, rest=8.02, sub='You win.', event='pocket:0', dt=0.79, end=7, eight=True, ask=[470, 790],
+ 'quiz-eight-game': dict(cover={'hook': 'Call it.', 'hook_top': 335}, side_x=244, side_y=1460, hook=['8 for the game.', 'Which pocket?'], hy=505, ny=505, cy=600, pot=0.72, rest=8.02, sub='You win.', event='pocket:0', dt=0.79, end=7, eight=True, ask=[470, 790],
     tease=['Picked A?', 'The 8 goes in…'], trap=['The white drops too.', '500 tries. {n} scratches.', 'Scratch. You lose.'],
     vo3='C! The side.', vo4='You lose.'),
  'quiz-hanger-2': dict(ask_x=550, cover={'hook': 'Which pocket?', 'hook_top': 340}, side_x=330, off={'A': [192, 140]}, hook=['Which pocket?', 'A, B or C'], pot=3.13, rest=3.7, dy=10, sub='The long way.', event='pocket:10', dt=0.73, end=7,
