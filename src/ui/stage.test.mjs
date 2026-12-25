@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, KEY, levelAt, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, tourSizes } from './stage.ts';
+import { fitGrid, KEY, levelAt, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -212,4 +212,11 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     if (w >= 272 || fs === 1 || n < 6) assert.ok(small[n] <= s.cell, `${at}: a row's number is wider than its column`);
   }
   ok('the pay table');
+}
+{ // the strip's title beside two chips of five characters
+  eq([stripTitle(360), stripTitle(389)], [20, 20], 'full letters from 360 wide');
+  const TITLES = { 'Send feedback': 148.5, Leaderboards: 137.5, 'Pass and play': 136.3, 'Career · done': 130.8 }, CUPS = { 'Legends Cup': 126.1 }; // at 20 pt
+  for (const width of [320, 340, 360, 375]) for (const [t, w, extra] of [...Object.entries(TITLES).map(([t, w]) => [t, w, 0]), ...Object.entries(CUPS).map(([t, w]) => [t, w, 24 + 5])])
+    assert.ok(w * stripTitle(width) / 20 + extra <= width - 32 - 30 - 2 * 60.5 - 3 * 5, `${width} wide: ${t}`);
+  ok('the strip title');
 }

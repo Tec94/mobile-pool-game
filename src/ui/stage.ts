@@ -6,6 +6,10 @@ export function stage(winW: number, winH: number, web: boolean) {
   return { scale, width: cent(winW / scale), height: cent(winH / scale) };
 }
 
+// The letters of the strip's title (shell.tsx Strip) in a portrait window: 20 pt where the widest ("Legends Cup" with its trophy; "Send feedback" alone needs
+// less room than that) fits beside two chips of five characters, at text 1 (larger system text cuts the title). 227 = the gutters, the back chip, the chips, the trophy and the gaps, snug.
+export const stripTitle = (width: number) => Math.min(20, (width - 227) / 6.4);
+
 // A length in pt snapped to whole pixels, k = px per pt: equal lengths then draw equal, where a fraction would round to
 // 14 or 15 px by where it falls.
 export const snap = (len: number, k: number) => Math.max(1, Math.round(len * k)) / k;
