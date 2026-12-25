@@ -70,6 +70,7 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
   // a narrow phone: less space in and between the chips, so the title stays whole, or the level beside the wallet
   // shortcut: at 320 pt wide the level is still cut at larger system text, and by 1 pt at text 1 from level 20 with 10,000 to 99,999 of both coins and diamonds, put it on the row under the chips when a player reports it
   const snug = !land && (back ? width < 390 : one && width < 360 * fs);
+  const least = snug && shop && { minWidth: 34 }; // a one-figure count: with its slop (./slab SLOP) the key still takes a 44 pt touch
   const lv = <><BallArt n={level} size={30} label={level} /><Txt numberOfLines={1} style={[styles.level, { flexShrink: 1 }]}>{`Level ${level}`}</Txt></>;
   const xp = <>
     {/* landscape: 130 pt, less where the row is short (the web's site chip beside the tabs), so the bar gives way before the level and the XP are cut */}
@@ -92,9 +93,9 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
           {land && xp}
         </>}
         {/* pushed right by its margin, not a spacer, which would cost the title a second 10 pt gap */}
-        <Chip onPress={shop} name={`${p.coins} coins${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, { marginLeft: 'auto' }]}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="coin" size={14} /></View>
+        <Chip onPress={shop} name={`${p.coins} coins${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, least, { marginLeft: 'auto' }]}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="coin" size={14} /></View>
           <Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(p.coins, !land)}</Txt></Chip>
-        <Chip onPress={shop} name={`${diamonds} diamonds${shop ? ', open the Shop' : ''}`} style={shop && styles.lip}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="diamond" size={14} /></View><Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(diamonds, !land)}</Txt></Chip>
+        <Chip onPress={shop} name={`${diamonds} diamonds${shop ? ', open the Shop' : ''}`} style={[shop && styles.lip, least]}><View style={[styles.mark, snug && styles.snugMark]}><Mark id="diamond" size={14} /></View><Txt style={[styles.chipNum, snug && styles.snugNum]}>{short(diamonds, !land)}</Txt></Chip>
         {settings && <Chip onPress={settings} name="Settings" style={styles.lip}><Sliders /></Chip>}
       </View>
       {!land && !back && <View style={styles.row}>{!one && lv}{xp}</View>}
