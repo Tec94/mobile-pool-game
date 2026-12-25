@@ -8,7 +8,7 @@ import { cueBack, GRID, type Rec, type Spot } from '../rules/rules.ts';
 import { advance, type Look, newLook } from '../render/balls.ts';
 import { aim, type Build, buildNote } from './build.ts';
 import { roundShot, type Table } from './format.ts';
-import { copyLevel, houseStroke, judge, lay, type Level, type LevelEv, type Run, stepX, type Verdict } from './level.ts';
+import { copyLevel, houseStroke, judge, lay, type Level, type LevelEv, type Run, runOn, stepX, type Verdict } from './level.ts';
 
 // One shot: the table before it and the rounded stroke; once at rest, how many ms it ran. x = level.ts steps the table, not
 // the engine alone. m = the turn of the balls' faces at the strike (balls.ts Look), so its replay and Take back show the numbers as they lay.
@@ -16,13 +16,15 @@ export interface Stroke { L: Level; shot: Shot; ms: number; x: boolean; m?: numb
 export interface Played extends Stroke { n: number; said?: string } // its number, and what it did, once at rest
 export interface Sandbox extends Build { // t = the table as set: what is saved
   own: boolean;         // the player's own table, not an opened code
+  kept: boolean;        // a table of the Shelf: the server has seen its proof clear, so its par shows at once and its solution as this phone plays it
   state: 'set' | 'play' | 'watch' | 'solve';
   L: Level;             // the table to show at rest: as set in set up, the leave in play. Never changed in place
   shots: Played[];      // the shots of this play or try; the last one has no `said` while its balls move
   n: number;            // shots struck in this play; taking one back does not lower it, so the note tells tries apart
   back: Shot | null;    // the stroke just taken back, until the next one: the screen sets its aim and spin and marks its power
   end: Verdict;         // of the try on a table with a goal: 'on' = it goes on
-  solution: Stroke[];   // an opened code's proof, once the app has played it and it cleared
+  solution: Stroke[];   // an opened code's proof, once the app has played it and it cleared; of a kept table the strokes played so far
+  stale: boolean;       // a kept table's proof did not clear on this phone
   k: number;            // the stroke of the solution on show
   failed: boolean;      // the last save failed
 }
@@ -37,18 +39,20 @@ const RACKS = ([8, 9] as Game[]).map(g => numbered([...CUE_ONLY, ...rack(g).map(
 export const hasGoal = (t: Table) => t.goal.kind !== 255; // House Cue, no Take back, a verdict
 const last = (s: Sandbox): Played | undefined => s.shots[s.shots.length - 1];
 export const moving = (s: Sandbox) => !!last(s) && last(s)!.said === undefined;
-export const open = (t: Table, own = true): Sandbox => ({ t, own, state: 'play', tool: 'ball', pick: null, say: '', L: lay(t), shots: [], n: 0, back: null, end: 'on', solution: [], k: 0, failed: false });
+export const open = (t: Table, own = true, kept = false): Sandbox => ({ t, own, kept, stale: false, state: 'play', tool: 'ball', pick: null, say: '', L: lay(t), shots: [], n: 0, back: null, end: 'on', solution: [], k: 0, failed: false });
 // The table as set, with no shots: also Reset the table, and Again.
-export const startPlay = (s: Sandbox): Sandbox => ({ ...open(s.t, s.own), solution: s.solution, failed: s.failed });
+export const startPlay = (s: Sandbox): Sandbox => ({ ...open(s.t, s.own, s.kept), solution: s.solution, stale: s.stale, failed: s.failed });
 export const setUp = (s: Sandbox): Sandbox => (s.own ? { ...startPlay(s), state: 'set' } : s);
 // A step of the builder (build.ts), in set up only.
 export function build(s: Sandbox, f: (s: Sandbox) => Sandbox | null): Sandbox { const to = s.state === 'set' && f(s); return !to ? s : to.t === s.t ? to : { ...to, L: lay(to.t) }; }
 export const saved = (s: Sandbox, ok: boolean): Sandbox => ({ ...s, failed: !ok });
-// An opened table as the player's own, on the bench. It keeps the proof only when the app has seen it clear.
-export const copyOf = (s: Sandbox): Sandbox => setUp({ ...s, own: true, solution: [], t: { ...s.t, proof: s.solution.length ? s.t.proof : [] } });
+// An opened table as the player's own, on the bench. It keeps the proof only when the app has seen it clear, or the server has.
+export const copyOf = (s: Sandbox): Sandbox => setUp({ ...s, own: true, kept: false, solution: [], t: { ...s.t, proof: s.kept || s.solution.length ? s.t.proof : [] } });
 // The proof of an opened code, played by itself (level.ts runOn): once it has cleared, its par and its solution show.
-export const proven = (s: Sandbox, r: Run): Sandbox => (r.ok && !s.own ? { ...s, solution: r.log.map(q => ({ ...q, x: true })) } : s);
-const par = (s: Sandbox) => (s.own ? s.t.proof.length : s.solution.length);
+export const proven = (s: Sandbox, r: Run): Sandbox => (!s.own && (r.ok || s.kept) ? { ...s, solution: r.log.slice(0, played(r)).map(q => ({ ...q, x: true })), stale: r.over && !r.ok } : s);
+const played = (r: Run) => r.log.length - (r.rolls ? 1 : 0); // the strokes that have come to rest
+export function upTo(r: Run, k: number) { while (!r.over && played(r) <= k) runOn(r, 1); return r; } // the run, on to the end of stroke k
+const par = (s: Sandbox) => (s.own || s.kept ? s.t.proof.length : s.solution.length);
 
 // --- Playing
 // The next stroke may use the cue's break speed: a free table, no shot stands in this play, and the numbered balls are a full rack.
@@ -81,6 +85,8 @@ export const shownBalls = (L: Level): Ball[] => L.B.map((b, i) => (L.ride[i] ? {
 export const startWatch = (s: Sandbox): Sandbox => (s.state !== 'play' || !last(s) || moving(s) ? s : { ...s, state: 'watch' });
 // The solution's stroke k, in the same replay.
 export const showStroke = (s: Sandbox, k: number): Sandbox => (s.solution[k] && !moving(s) ? { ...s, state: 'solve', k } : s);
+export const canSolve = (s: Sandbox) => (s.kept || s.solution.length > 0) && s.state !== 'solve'; // there is a solution to ask for
+export const hasNext = (s: Sandbox) => s.k + 1 < (s.stale ? s.solution : s.t.proof).length;
 export const filmed = (s: Sandbox): Stroke => (s.state === 'solve' ? s.solution[s.k] : last(s)!);
 // Done: back to the leave; after the solution, to the start of a try.
 export const leaveWatch = (s: Sandbox): Sandbox => (s.state === 'watch' ? { ...s, state: 'play' } : s.state === 'solve' ? startPlay(s) : s);
@@ -127,7 +133,7 @@ export function rested(r: Replay, s: Sandbox) {
 export const verdict = (s: Sandbox) => (s.end === 'clear' ? `Cleared in ${s.shots.length}` : s.end === 'scratch' ? 'Scratch' : 'Not yet');
 // The note's line in each state ('' = nothing to say yet)
 export function note(s: Sandbox): string {
-  if (s.state === 'solve') return `Solution · Shot ${s.k + 1} of ${s.solution.length}`;
+  if (s.state === 'solve') return s.stale && !hasNext(s) ? 'This solution needs the newest game.' : `Solution · Shot ${s.k + 1} of ${s.t.proof.length}`;
   if (s.state === 'watch') return `Replay of shot ${last(s)!.n}`;
   if (s.state === 'set') return buildNote(s, s.failed);
   if (hasGoal(s.t)) return s.end !== 'on' ? '' : `${aim(s.t.goal)} · Shot ${s.shots.length + (moving(s) ? 0 : 1)} of ${s.t.goal.shots}${par(s) ? ` · Par ${par(s)}` : ''}`;

@@ -7,7 +7,7 @@ import { GRID, legalSpot, maySit, newRec, nearSpot, record } from '../rules/rule
 import { pickUp, place as put, remove as gone, drag } from './build.ts';
 import { codeOf, FREE, freeTable, HOUSE, readCode, roundShot } from './format.ts';
 import { copyLevel, lay, newRun, run as runs, runFor, runOn, where } from './level.ts';
-import { breaking, build, copyOf, CUE_ONLY, forward, handOver, jump, leaveWatch, newReplay, note, open as openTable, play, proven, rested, rolls, saved, setUp, shotAtRest, shownBalls, showStroke, STARTER, startPlay, startWatch, stepOf, struck, takeBack, takeShot, verdict } from './sandbox.ts';
+import { breaking, build, canSolve, copyOf, CUE_ONLY, forward, handOver, hasNext, jump, leaveWatch, newReplay, note, open as openTable, play, proven, rested, rolls, saved, setUp, shotAtRest, shownBalls, showStroke, STARTER, startPlay, startWatch, stepOf, struck, takeBack, takeShot, upTo, verdict } from './sandbox.ts';
 
 const open = T => openTable(freeTable(T)), place = (s, x, y) => build(s, b => put(b, x, y)), pickBall = (s, ball) => build(s, b => pickUp(b, { ball })), remove = s => build(s, gone);
 const move = (s, ball, x, y) => build(s, b => drag(pickUp(b, { ball }), { ball }, x, y));
@@ -228,6 +228,18 @@ test('a copy of an opened table is the player\'s own on the bench; its proof goe
   assert.strictEqual(setUp(o), o, 'an opened table is not built on');
   eq([copyOf(o).own, copyOf(o).state, copyOf(o).t.proof], [true, 'set', []]); eq(copyOf(proven(o, runOn(newRun(o.t), Infinity))).t, w.t);
   const c = copyOf(proven(o, runOn(newRun(o.t), Infinity))); eq(move(c, 0, 1.5, 0.8).t.proof, [], 'and goes with the first change');
+});
+
+test('a table of the Shelf shows its par at once, and its solution stroke by stroke as this phone plays it', () => {
+  const miss = { ang: Math.PI / 2, speed: 0.01, a: 0, b: 0 }; let w = shoot(openTable(AIMED), miss); w = shoot(w, toward(w, 1, 1.2));
+  let o = openTable(w.t, false, true); eq(note(o), 'Pot the 5 · Shot 1 of 2 · Par 2'); eq(note(startPlay(o)), note(o), 'and after Again');
+  eq([o, openTable(w.t, false), proven(openTable(w.t, false), upTo(newRun(w.t), 1)), openTable(w.t)].map(canSolve), [true, false, true, false], 'an opened code only once its proof has cleared, an own table never');
+  const r = newRun(o.t); runOn(r, 1); eq(proven(o, r).solution, [], 'the first stroke still rolls');
+  o = proven(o, upTo(r, 0)); eq([o.solution.length, r.over], [1, false]); let v = showStroke(o, 0); eq([note(v), hasNext(v), canSolve(v)], ['Solution · Shot 1 of 2', true, false]);
+  v = showStroke(proven(v, upTo(r, 1)), 1); eq([note(v), hasNext(v), r.over], ['Solution · Shot 2 of 2', false, true]); eq(v.solution, r.log.map(q => ({ ...q, x: true })));
+  eq([copyOf(openTable(w.t, false, true)).t, copyOf(openTable(w.t, false, true)).own], [w.t, true], 'its copy is proven from the first moment');
+  const bad = openTable({ ...w.t, proof: [miss, miss] }, false, true), b = showStroke(proven(bad, upTo(newRun(bad.t), 1)), 1); eq([note(b), hasNext(b)], ['This solution needs the newest game.', false], 'its last stroke does not clear here');
+  eq([note(showStroke(b, 0)), note(showStroke(leaveWatch(b), 1))], ['Solution · Shot 1 of 2', note(b)], 'and says so after Done too');
 });
 
 test('a new table is the cue ball on the head spot', () => { eq(CUE_ONLY, [[0, 5588, 5588]]); eq(open(CUE_ONLY).t.goal, FREE); });
