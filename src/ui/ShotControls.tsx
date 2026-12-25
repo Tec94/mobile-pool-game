@@ -9,6 +9,7 @@ import * as Haptics from 'expo-haptics';
 import * as sound from '../sound/play';
 import { Box, DIAL, drawDial, drawRail, pullOf } from '../render/cue';
 import { dialTurn, keyPower, nudge, powerTick, pullPower, railLabel, release, TAP_MS, WHEEL, wheelPx } from '../shot/aim';
+import { railFace } from './fonts';
 import { feel } from './slab';
 
 // The shot being set up lives outside React state, as the tip does: a frame of aiming or pulling redraws Skia
@@ -24,7 +25,9 @@ export function shotStore(aim: number): ShotStore {
 const picture = (draw: (c: SkCanvas) => void) => { const rec = Skia.PictureRecorder(); draw(rec.beginRecording()); return rec.finishRecordingAsPicture(); };
 const EMPTY = picture(() => {});
 // The rail label's face: the system font at 13 pt semibold, grown with the text size setting up to 1.15x as the React label was.
-export const RAIL_FONT = (() => { try { return matchFont({ fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }), fontSize: 13 * Math.min(1.15, PixelRatio.getFontScale()), fontWeight: '600' }); } catch { return null; } })();
+const RAIL_SIZE = 13 * Math.min(1.15, PixelRatio.getFontScale());
+export let RAIL_FONT = (() => { try { return matchFont({ fontFamily: Platform.select({ ios: 'System', default: 'sans-serif' }), fontSize: RAIL_SIZE, fontWeight: '600' }); } catch { return null; } })();
+railFace?.then(f => { if (f) RAIL_FONT = Skia.Font(f, RAIL_SIZE); }); // the web only: matchFont throws there
 const tick = () => { feel(Haptics.selectionAsync); sound.tick(); };
 const dimmed = (store: ShotStore) => () => { const v = store.get(); return v.locked && !v.shown; };
 const dim = (locked: boolean) => ({ opacity: locked ? 0.35 : 1, transitionProperty: 'opacity', transitionDuration: '200ms' }) as const; // the controls wait while balls move
@@ -61,10 +64,10 @@ export function PowerRail({ store, box, live, onStrike, wait = false, snap, mark
   useEffect(() => {
     let was = '';
     const draw = () => {
-      const { power } = store.get(), label = power >= 0.05 && now.current.note ? now.current.note(power) : railLabel(power, !!pull.current, now.current.shown?.(power)), marks = now.current.marks?.() ?? [], to = now.current.fill?.(power) ?? power, key = `${power} ${to} ${label} ${marks}`;
+      const { power } = store.get(), label = power >= 0.05 && now.current.note ? now.current.note(power) : railLabel(power, !!pull.current, now.current.shown?.(power)), marks = now.current.marks?.() ?? [], to = now.current.fill?.(power) ?? power, key = `${power} ${to} ${label} ${marks} ${!!RAIL_FONT}`;
       if (key !== was) { was = key; pic.set(picture(c => drawRail(Skia, c, box.width, box.height, to, label, RAIL_FONT, marks))); }
     };
-    draw(); return store.sub(draw);
+    draw(); railFace?.then(draw); return store.sub(draw);
   }, [box.width, box.height]);
   const setPower = (to: number) => {
     const snap = now.current.snap, p = snap ? snap(to) : to, k = snap ? (p === store.get().power || p <= 0.05 ? 0 : p >= 1 ? 2 : 1) : powerTick(store.get().power, p);
