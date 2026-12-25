@@ -103,6 +103,22 @@ export function paySizes(w: number, fs: number, xp: string, coins: string, label
   return { gap, cell, name: Math.max(0, Math.min(74, rest - 2 * cell)), size: Math.max(1, Math.min(24, 24 * cell / figures)) };
 }
 
+// Settings as one list: the width of its names, beside keys that must stay on one line. 111 pt where the widest group fits
+// next to it (three keys: 141 pt of letters at text size 1, 56 pt of padding and gaps). Else snug: the keys have 4 pt at
+// their sides, not 8 (121 pt of letters and 62 pt round them, "Off" at its 36 pt), and the names have the rest, on two lines at a larger text.
+export function listNames(body: number, fs: number) {
+  const snug = body - 111 < 141 * Math.max(1, fs) + 56; // "Off" does not get narrower with a small text
+  return { snug, name: snug ? Math.max(60, Math.min(111, body - 121 * fs - 62)) : 111 }; // shortcut: under 309 pt wide the keys at text 1.3 run past the edge, stack them when a phone that narrow counts
+}
+
+// The links of that list, n of them: 187 pt of letters at text size 1 with "Rate" (the phones), 155 without. spread = they do not fit
+// beside a 111 pt name with 16 pt gaps, so "Support" (53 pt) takes its own width and they share the rest; grow = the largest text
+// size that then leaves 8 pt before each. shortcut: four links stop at text size 1 at 320 pt wide, 1.21 at 360 and 1.3 from 376, give them their own row if a player reports it
+export function listLinks(body: number, fs: number, n: number) {
+  const w = n > 3 ? 187 : 155;
+  return { spread: body - 111 < w * fs + 16 * (n - 1), grow: Math.max(1, Math.min(1.3, (body - 53 * fs - 8 * n) / w)) };
+}
+
 // The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,
 // or as its rows allow down (th(width) = a tile's height), whichever is less; the widest wins, floored to 0.01 pt so
 // a row never wraps on a fraction. null = no layout fits a tile min pt wide. wide = a column count kept at the row's

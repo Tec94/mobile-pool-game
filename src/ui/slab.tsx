@@ -53,22 +53,22 @@ export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLo
 export const CHOSEN = { outlineColor: C.chalk, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid', borderRadius: 5 } as const;
 
 // A key of a key group (a radio): 34 pt, off = flat chalk at 11%, on = cream on its lip. name = what a screen reader says.
-// fill = it takes an even share of its row.
-export function Key({ label, name, on, off, onPress, icon, fill }: { label: string; name?: string; on: boolean; off?: boolean; onPress: () => void; icon?: ReactNode; fill?: boolean }) {
+// fill = it takes an even share of its row; 'snug' = a share by its text, with 4 pt at its sides at least.
+export function Key({ label, name, on, off, onPress, icon, fill }: { label: string; name?: string; on: boolean; off?: boolean; onPress: () => void; icon?: ReactNode; fill?: boolean | 'snug' }) {
   return (
     <Slab paint={on ? CREAM : [C.keyOff, 'transparent']} lip={on ? PRESS : 0} radius={3} onPress={() => { if (!on) feel(Haptics.selectionAsync); onPress(); }} disabled={off} hitSlop={SLOP}
       accessibilityRole="radio" accessibilityLabel={name ?? label} accessibilityState={{ checked: on, disabled: !!off }} aria-checked={on}
-      style={[{ marginBottom: on ? 0 : PRESS }, fill && { flex: 1 }]} face={styles.key}>
+      style={[{ marginBottom: on ? 0 : PRESS }, fill && (fill === 'snug' ? { flexGrow: 1 } : { flex: 1 })]} face={[styles.key, fill === 'snug' && { paddingHorizontal: 4 }]}>
       {icon}<Txt style={[styles.keyText, { color: on ? C.ink : C.chalk }]}>{label}</Txt>
     </Slab>
   );
 }
 
 // A radio group of keys. label = the group's name for a screen reader; show = an optional small label in front;
-// fill = the keys share the group's width evenly.
-export function Keys<T>({ label, show, value, pick, options, fill }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[]; fill?: boolean }) {
+// fill = the keys share the group's width evenly; 'snug' = by their text, on one line.
+export function Keys<T>({ label, show, value, pick, options, fill }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[]; fill?: boolean | 'snug' }) {
   return (
-    <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={[styles.keys, fill === 'snug' && { flexWrap: 'nowrap' }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {show && <Txt style={styles.keyLabel}>{show}</Txt>}
       {options.map(([text, v, name]) => <Key key={text} label={text} name={name} on={v === value} onPress={() => pick(v)} fill={fill} />)}
     </View>
