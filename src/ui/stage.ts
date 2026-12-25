@@ -32,6 +32,18 @@ export function panelWidth(land: boolean, side: number, width: number, height: n
 // A MiniTable's height at width w: the cloth and its frame.
 export const miniH = (w: number) => w / 2 + Math.max(4, w * 0.06);
 
+// The Daily Table (screens/Daily.tsx), weeks = the weeks of days it has. pic = in portrait its table's width, no wider than lets the panel (136 pt without
+// the table, 12 more with the run's chip) keep to its 60% of the body; rows = in portrait up to four weeks, as many as fit; th, gap = a row's height and the
+// space between rows; end = the offset that shows the last row, where the rows do not all fit (0 = they do). inner = the panel's width inside.
+export function dailySizes({ land, height, top, bottom, fs, inner, chip, weeks }: { land: boolean; height: number; top: number; bottom: number; fs: number; inner: number; chip: boolean; weeks: number }) {
+  const body = bodyH(land, height, top, bottom) - 12, pic = Math.min(inner, (0.6 * body - 136 - (chip ? 12 : 0)) / 0.56);
+  const panel = 24 + Math.max(20 * fs, chip ? 32 : 0) + 16 + miniH(pic) + (height >= 430 ? 64 : 58) + 5; // its padding, head, gaps, table, Play and lip
+  const box = land ? body : body - 16 - panel, room = box - 8; // the days' box, and less their padding
+  const rows = land ? weeks : Math.max(weeks, Math.min(4, Math.floor((room + 13) / (76 + 13)))), t0 = land ? 96 : 76, least = rows * t0 + (rows - 1) * 13;
+  const { th, gap } = !land && room >= least ? stretch(room, rows, t0, 13) : { th: t0, gap: 13 };
+  return { pic, rows, th, gap, end: least > room + 1 ? least - room + 24 : 0 }; // 24 = the strip of Scroll's own key
+}
+
 const NAME = 110; // a player's name of 14 ordinary letters at 13.5 pt ("Bartholomew Jr" is 101, "Montgomery Lee" 110)
 // shortcut: a wider name scrolls in its field (fourteen "W" are 205 pt); measure the names typed when players ask for it
 // The sizes of the match setup (screens/Setup.tsx) from the window alone, so nothing there moves on a tap. top, bottom = the safe area; panelW = its panel.

@@ -2,7 +2,7 @@
 // the body: a Split (choices left, the Panel with the one cream button right) or a grid of Tiles. Landscape when the
 // window is wider than tall; in portrait a Split's panel goes under its choices.
 import * as Haptics from 'expo-haptics';
-import { createContext, type ReactNode, type Ref, type RefObject, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, type Ref, type RefObject, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, BackHandler, type HostInstance, Platform, Pressable, ScrollView, TextInput, type ScrollViewInstance, type ScrollViewProps, type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { profile, stash } from '../progress';
@@ -100,16 +100,18 @@ export function Strip({ title, back, settings, shop, extra }: { title?: string; 
 }
 
 // The body of a screen with a panel: choices on the left (scrolling), the panel on the right. Portrait: the panel under them.
-// at = the offset to open scrolled to (Infinity = the end); onRoom = told the height the choices have, at each change;
+// at = the offset to open scrolled to (Infinity = the end); starts = as Scroll's, at then the end as computed; onRoom = told the height the choices have, at each change;
 // tall = in portrait the panel may take more than its 60%, the height it needs (the choices scroll in what is left).
-export function Split({ children, panel, at, wide, onRoom, tall }: { children: ReactNode; panel: ReactNode; at?: number; wide?: boolean; onRoom?: (h: number) => void; tall?: boolean }) {
+export function Split({ children, panel, at = 0, starts, wide, onRoom, tall }: { children: ReactNode; panel: ReactNode; at?: number; starts?: 'more' | 'end'; wide?: boolean; onRoom?: (h: number) => void; tall?: boolean }) {
   const { land, side, pad } = useFrame(), w = usePanel(wide), scroll = useRef<ScrollViewInstance>(null), dragged = useRef(false), seen = useRef(land);
   if (seen.current !== land) { seen.current = land; dragged.current = false; } // a turn of the phone lays the screen out anew
   // again on each size or layout change (the More strip shrinks the box after the first try), until the player touches the screen
-  const open = () => { if (!at || dragged.current) return; if (at === Infinity) scroll.current?.scrollToEnd({ animated: false }); else scroll.current?.scrollTo({ y: at, animated: false }); };
+  const open = () => { if (!at || dragged.current) return; if (at === Infinity || starts === 'end') scroll.current?.scrollToEnd({ animated: false }); else scroll.current?.scrollTo({ y: at, animated: false }); };
+  const first = useRef({ x: 0, y: at === Infinity ? 0 : at });
+  useLayoutEffect(open, [land]); // before the first draw: on the web, which has no contentOffset, too
   return (
     <View onTouchStart={() => { dragged.current = true; }} style={{ flex: 1, flexDirection: land ? 'row' : 'column', gap: 16, paddingHorizontal: side, paddingTop: 12, paddingBottom: Math.max(pad.bottom, 16) }}>
-      <Scroll scrollRef={scroll} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
+      <Scroll scrollRef={scroll} contentOffset={first.current} starts={starts} onRoom={onRoom} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={open} onLayout={open} onScrollBeginDrag={() => { dragged.current = true; }}>{children}</Scroll>
       <View style={[styles.box, land ? { width: w, justifyContent: 'center' } : { flexShrink: 1, maxHeight: tall ? '100%' : '60%' }]}>{panel}</View>
     </View>

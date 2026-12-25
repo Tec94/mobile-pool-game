@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { bodyH, fitGrid, KEY, levelAt, listLinks, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
+import { bodyH, dailySizes, fitGrid, KEY, levelAt, listLinks, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -52,6 +52,13 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 }
 { // Play's body and the Daily Table's days from the window alone, against what the web build measured with onLayout before
   eq([bodyH(true, 393, 0, 0), bodyH(false, 844, 47, 34), bodyH(true, 320, 0, 0, 8)], [335, 723, 270], 'under the strip and over the foot');
+  const days = (w, height, weeks, chip = false, o = {}) => { const land = w > height; return dailySizes({ land, height, top: 0, bottom: 0, fs: 1, inner: panelWidth(land, 16, w, height) - 24, chip, weeks, ...o }); };
+  for (const [w, h, end] of [[320, 568, 625], [360, 640, 575], [360, 800, 415], [375, 667, 557], [389, 844, 387], [640, 360, 710], [667, 375, 695], [852, 393, 677]]) assert.ok(Math.abs(days(w, h, 9, w < 430).end - end) < 0.5, `${w}x${h}: nine weeks open ${end} pt down, not ${days(w, h, 9, w < 430).end}`);
+  for (const [w, h, rows, th, gap] of [[320, 568, 2, 93, 13], [360, 640, 2, 95, 20], [360, 800, 4, 92.5, 13], [375, 667, 3, 80.4, 13], [389, 844, 4, 95, 19], [852, 393, 1, 96, 13]]) {
+    const d = days(w, h, 1); eq([d.rows, d.end], [rows, 0], `${w}x${h}: the rows of a new player, no scroll`); assert.ok(Math.abs(d.th - th) < 0.2 && Math.abs(d.gap - gap) < 0.2, `${w}x${h}: ${d.th} pt rows, ${d.gap} pt apart`);
+  }
+  assert.ok(Math.abs(days(390, 844, 9, true, { top: 47, bottom: 34 }).end - 453) < 0.5, 'a notched phone');
+  eq(days(320, 568, 1, false, { top: 24, bottom: 48 }).pic, (0.6 * 444 - 136) / 0.56, 'a short phone: the table gives way, so the panel keeps to 60% of the body');
   ok('Play and the Daily Table');
 }
 // how many lines words take in a box w wide: mins = the narrowest box, at text 1, that holds them on 1, 2, 3 or 4 lines (the game's fonts in a browser, as every width of words below)
