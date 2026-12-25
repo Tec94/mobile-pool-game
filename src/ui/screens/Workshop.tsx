@@ -32,7 +32,7 @@ export function Workshop({ go, bench }: Pick<Props, 'go'> & WorkshopProps) {
   const copy = () => { const no = whyNot(own.t); if (no) say(no); else copyCode(codeOf(own.t), say); };
   const turn = <><Btn label="Back" name="The page before" off={page < 1} onPress={() => setPage(page - 1)} /><Txt style={styles.count}>{`${page + 1} / ${pages}`}</Txt><Btn label="Next" name="The next page" off={page > pages - 2} onPress={() => setPage(page + 1)} /></>;
   const words = own && <View style={styles.words}><Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.name}>{wordsOf(own.name)}</Txt><Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.line}>{goalLine(own.t.goal)}</Txt></View>;
-  const small = (label: string, press: () => void, warn = false) => <Slab paint={warn ? [C.warn, '#A33A30'] : SECOND} lip={4} radius={3} onPress={press} accessibilityLabel={label} style={styles.small} face={styles.mid}><Txt numberOfLines={2} style={[styles.smallText, warn && { color: C.ink }]}>{label}</Txt></Slab>;
+  const small = (label: string, press: () => void, warn = false) => <Slab paint={warn ? [C.warn, '#A33A30'] : SECOND} lip={4} radius={3} onPress={press} accessibilityLabel={label} style={styles.small} face={styles.mid}><Txt numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.smallText, warn && { color: C.ink }]}>{label}</Txt></Slab>;
   const keys = own && <>{small('Copy code', copy)}{small(sure ? 'Tap again to remove' : 'Remove', remove, sure)}</>, edit = own && <Cta small label="Edit" name={`Edit ${wordsOf(own.name)}`} onPress={() => bench(at)} />;
   const panel = (
     <Slab paint={DARK} style={land ? { width: panelW } : { height: panelH }} face={styles.panel}>
