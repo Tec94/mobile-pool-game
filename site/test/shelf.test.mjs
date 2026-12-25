@@ -180,6 +180,7 @@ test('the pages: 12 rows, newest first, each table once', async () => {
   for (const bad of [5, null, [], ['x', want[0][1]], [1, 'x'], [1]]) assert.deepEqual(await list(env, B, 'shelf', { after: bad }), [400, { error: 'body' }], JSON.stringify(bad));
 });
 test('mine: the maker\'s own rows in every state, 100 at the most, and the staff told so', async () => {
+  assert.deepEqual(ids(await list(env, B, 'shelf', { after: [5, want[0][1].toLowerCase()] })), want.slice(1, 13).map(x => x[1]), 'an id is read in either case');
   const { db, env, p } = await setup(), rows = [put(db, p[A], 0), put(db, p[A], 1, { flag: 1, ft: 1 }), put(db, p[A], 2)]; put(db, p[B]);
   assert.deepEqual(await list(env, A, 'mine'), [200, { pid: p[A], rows: [{ id: rows[2], state: 2, flag: 0 }, { id: rows[1], state: 1, flag: 1 }, { id: rows[0], state: 0, flag: 0 }] }]);
   assert.deepEqual(await list(env, J, 'mine'), [200, { pid: p[J], rows: [], staff: true }]);

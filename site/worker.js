@@ -763,11 +763,11 @@ async function shelf(path, body, env, ip, say, now) {
   }
   if (!grown) return say({ error: 'age' }, 403);
   if (path === '/api/tables') {
-    const [at, last] = Array.isArray(body.after) ? body.after : [];
-    if (body.after !== undefined && !(Number.isSafeInteger(at) && upper(last, PID))) return say({ error: 'body' }, 400);
+    const [at, to] = Array.isArray(body.after) ? body.after : [], last = upper(to, PID);
+    if (body.after !== undefined && !(Number.isSafeInteger(at) && last)) return say({ error: 'body' }, 400);
     const { results } = await DB.prepare(`${TABLE} WHERE t.state = 1 AND NOT ${BANNED('p.id')}
       AND NOT EXISTS (SELECT 1 FROM blocks WHERE (pid = ?1 AND blocked = t.pid) OR (pid = t.pid AND blocked = ?1)) AND NOT EXISTS (SELECT 1 FROM table_reports r WHERE r.id = t.id AND r.by = ?1)
-      AND (?2 IS NULL OR t.t < ?2 OR (t.t = ?2 AND t.id > ?3)) ORDER BY t.t DESC, t.id LIMIT ?4`).bind(me.pid, at ?? null, last ?? null, PAGE + 1).all();
+      AND (?2 IS NULL OR t.t < ?2 OR (t.t = ?2 AND t.id > ?3)) ORDER BY t.t DESC, t.id LIMIT ?4`).bind(me.pid, at ?? null, last, PAGE + 1).all();
     const rows = results.slice(0, PAGE).map(rowOf), end = rows.at(-1);
     return say({ rows, ...results.length > PAGE && { next: [end.t, end.id] } });
   }
