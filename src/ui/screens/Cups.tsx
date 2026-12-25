@@ -113,9 +113,9 @@ function Make({ busy, say, back, send }: { busy: boolean; say: string; back: () 
   const [friends, setFriends] = useState<Friend[] | null>(null), [why, setWhy] = useState(''), [to, setTo] = useState<string[]>([]);
   const [rules, setRules] = useState<Omit<CupMake, 'to'>>({ game: 8, best: 3, callAll: false, async: false });
   useEffect(() => { friendsCall().then(r => { if (typeof r === 'string') setWhy(r); else setFriends(r); }); }, []);
-  const pick = (opts: [string, Partial<CupMake>][]) => (
+  const pick = (opts: [string, Partial<CupMake>][], off = false) => (
     <View accessibilityRole="radiogroup" style={styles.row}>
-      {opts.map(([label, r]) => <Btn key={label} label={label} on={Object.entries(r).every(([k, v]) => rules[k as keyof typeof rules] === v)} off={busy} onPress={() => setRules({ ...rules, ...r })} />)}
+      {opts.map(([label, r]) => <Btn key={label} label={label} on={!off && Object.entries(r).every(([k, v]) => rules[k as keyof typeof rules] === v)} off={busy || off} onPress={() => setRules({ ...rules, ...r })} />)}
     </View>
   );
   const ok = to.length >= CUP_MIN - 1 && to.length <= CUP_MAX - 1;
@@ -128,8 +128,9 @@ function Make({ busy, say, back, send }: { busy: boolean; say: string; back: () 
             {pick([['Live', { async: false }], ['Turn by turn', { async: true }]])}
           </View>
           {pick([['Best of 1', { best: 1 }], ['3', { best: 3 }], ['5', { best: 5 }]])}
-          {rules.game === 8 ? pick([['Call every shot', { callAll: true }], ['The 8', { callAll: false }]]) : <View style={styles.row} />}{/* 9-ball keeps the row, so its tap moves no key */}
-          {/* one line's room, or two where the longer needs them; a refusal takes its place */}
+          {pick([['Call every shot', { callAll: true }], ['The 8', { callAll: false }]], rules.game === 9)}{/* 9-ball has no called shots: the row stays, dimmed, so its tap moves no key */}
+          {/* one line's room, or two where the longer needs them; a refusal takes its place
+              shortcut: 365 is where the web build wraps it, a phone's text may wrap elsewhere: measure on a device when the Invite key moves there */}
           <View style={{ minHeight: 16 * fs * ((land ? 300 : width - 2 * side) < 365 * fs ? 2 : 1) }}>{say ? <Txt accessibilityRole="alert" style={styles.say}>{say}</Txt> : <Txt style={styles.label}>{rules.async ? 'A day for each turn.' : 'A match is lost by a player who does not come within 15 minutes.'}</Txt>}</View>
           <Cta label={busy ? 'Sending…' : `Invite ${to.length || ''} friends`.replace('  ', ' ')} name={`Invite ${to.length} friends to a cup: ${told(rules)}`} off={busy || !ok} onPress={() => send({ ...rules, to })} />
         </View>
@@ -157,6 +158,7 @@ function One({ c, me, busy, say, paid, back, act, play }: { c: CupView; me: Me; 
   const { land, side, pad, width, fs } = useFrame(), panelW = usePanel(), [h, setH] = useState(0), box = useBox(setH), [sure, setSure] = useState(false);
   const mine = c.entrants.find(e => e.pid === me.pid), host = c.host === me.pid, title = host ? 'Your cup' : `${hostOf(c)}'s cup`;
   // a box as wide as its longest label, so the first tap does not resize the key beside it
+  // shortcut: 70 and 43 are the labels' widths in the web build, measure on a device when a phone's key still changes size
   const leave = <View style={{ minWidth: 20 + (host && c.state === 'open' ? 70 : 43) * fs }}><Btn label={sure ? 'Leave?' : host && c.state === 'open' ? 'Cancel cup' : 'Leave'} name={sure ? 'Press again to leave' : 'Leave the cup'} off={busy} onPress={() => { if (!sure) return setSure(true); setSure(false); act({ leave: c.cup }); }} /></View>;
   const body = [styles.body, { flexDirection: land ? 'row' as const : 'column' as const, paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }];
   if (c.state === 'open' || !c.size || !c.res) {
