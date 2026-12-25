@@ -143,7 +143,7 @@ def s10(t=None):
     look = [lerp((120, 0), (640, 0), turn)[0], lerp((330, 0), (640, 0), turn)[0], lerp((980, 0), (640, 0), turn)[0], lerp((1050, 0), (640, 0), turn)[0]]
     u = 74; h = BUILDS['teen']['heads'] * u; p = dict(facing='front', head=-4, armL=(-0.05, 2.4), armR=(-0.05, 2.4)); kid, KJ = who('b4_kid', 650, 820 + 2.0 * u, h, p, shade=mid_shade(rig(CAST['b4_kid'], 650, 820 + 2.0 * u, h, p), 1, op=0.3))
     hero, J = back_view('hero', 545, 1478 + 190 * (1 - up), 100, head=-8, shoulders=0.25)
-    return wide('s10', row('s10', SIDES, look, t=t) + hero, J, lit='', behind=kid)
+    return wide('s10', row('s10', SIDES, look, t=t) + hero, J, lit=RACK, behind=kid)
 
 
 def s14(t=None):
