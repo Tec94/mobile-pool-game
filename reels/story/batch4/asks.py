@@ -69,7 +69,7 @@ def rule_8_on_break():
     shots = [{'id': 'B', 'take': 'B', 'sync': ['pocket:8', 'b11'], 'frame': 'wide', 'freeze': [{'at': UI, 'frames': 60}], 'follow': {'at': 'pocket:8+4f', 'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (3, 1, 4, 5)], 'shift': [-40, 0]}, 'cut': {'type': 'beat', 'at': 'b17'}},
              {'id': 'R', 'take': 'B', 'mute': True, 'sync': ['pocket:8', 'b19.5'], 'frame': WHOLE, 'freeze': [{'at': 'pocket:8+7f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b21'}},
              {'id': 'K', 'take': 'K', 'sync': ['strike', 'b32.5'], 'frame': {'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (3, 1, 4, 5)], 'shift': [-40, 0]}, 'cut': {'type': 'beat', 'at': 'b29'}},
-             {'id': 'X', 'take': 'X', 'mute': True, 'sync': ['pocket:0', 'b31.5'], 'frame': WHOLE, 'freeze': [{'at': 'pocket:0+7f', 'frames': 90}], 'cut': {'type': 'end', 'at': 'b38'}}]
+             {'id': 'X', 'take': 'X', 'mute': True, 'sync': ['pocket:0', 'b31.5'], 'frame': WHOLE, 'freeze': [{'at': 'pocket:0+14f', 'frames': 90}], 'cut': {'type': 'end', 'at': 'b38'}}]
     bar, world = 'MOST BAR LEAGUES', 'WORLD RULES'
     slab = [{'at': 'B.pocket:8', 'in': 'slam', 'face': {'kind': 'answer', 'tag': '8 on the break', 'h': 'Win, or re-rack?', 'badge': '8'}},
             {'at': 'b17', 'in': 'flip', 'face': {'kind': 'answer', 'tag': bar, 'h': 'You win.', 'badge': '\u2713'}},
