@@ -2,8 +2,8 @@
 // and the other ways to play on the left: Quick match, which plays in one tap, Learn, and five small tiles that each
 // open their screen and show its state as a small picture. Those five are the paid modes: without the unlock they are
 // dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
-import { type ReactNode, useContext, useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type HostInstance, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { cloud, unlock } from '../../account/device';
 import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
@@ -34,7 +34,7 @@ type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProp
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
-  const { land, side, pad, width, height, fs } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
+  const { land, side, pad, width, height, fs, scale } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
   const cover = useContext(Cover);
   useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); }, []);
@@ -44,10 +44,11 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Sizes (hero.ts): landscape the hero on the right and the keys on the left, in the room the tab rail
   // leaves; portrait the hero on top and the keys under it, across the column.
   const sz = playSizes(width - 2 * side, land, full ? 0 : FRAME), quickW = land ? sz.left : (sz.hero - 8) * 0.62;
-  // row = the strip's second row (shell.tsx Strip): the level's ball on the web, on a phone the XP's line; lostH = the alert of a damaged save, beside its 98 pt key, with its gap
+  // row = the strip's second row (shell.tsx Strip): the level's ball on the web, on a phone the XP's line; lostH = the alert of a damaged save with its gap
   // shortcut: the XP's line counts as 15 pt at text 1, but iOS draws 14.6 and Android about 16 with its font padding (h is then about 1 pt over the body), give that text a lineHeight when an Android portrait phone shows a cut or a scroll
-  // shortcut: the alert's lines are estimated from its letters (6.6 pt each at 13 pt): a wrong count moves Quick match's height by a line, measure it if a player reports it
-  const lostH = unread ? 10 + Math.max(44, 17 * fs * Math.ceil(unread.length * 6.6 * fs / (width - 2 * side - 108))) : 0;
+  // Its height hangs on how its text wraps beside its key, which only the renderer knows: measured before the frame is drawn, on a tap of the key too. 54 = the least, the 44 pt key's
+  const lostBox = useRef<HostInstance>(null), [lostH, setLostH] = useState(unread ? 54 : 0);
+  useLayoutEffect(() => { const b = lostBox.current?.getBoundingClientRect(), n = b ? b.height / scale + 10 : 0; if (n !== lostH) setLostH(n); }); // on the web the stage is scaled
   const { flat, foot, least, h, scrolls } = homeSizes({ land, height, top: pad.top, bottom: pad.bottom, row: Platform.OS === 'web' ? 30 : 15 * fs, lost: lostH });
   const { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(h, land, full, flat);
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
@@ -141,7 +142,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   );
   // A damaged save stays on the phone until the player asks, twice, to start again over it.
   const lost = !!unread && (
-    <View style={styles.lost}>
+    <View ref={lostBox} style={styles.lost}>
       <Txt accessibilityRole="alert" style={styles.lostText}>{unread}</Txt>
       <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) startFresh(); setSure(!sure); }} accessibilityLabel={diamondsOnly ? (sure ? 'Tap again to reset the diamonds: coins, XP and cues stay' : 'Start again with no diamonds') : sure ? 'Tap again to start again: the saved progress is lost' : 'Start again from nothing'}
         style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? (diamondsOnly ? 'Tap again: reset' : 'Tap again: lose it') : 'Start again'}</Txt></Slab>
@@ -150,7 +151,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
   return (
     <Shell settings={() => go('settings')} shop={() => go('shop')}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, foot) }} starts={scrolls ? 'more' : undefined} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
+      {/* the key: starts counts at the mount only, and the alert's height can change it before the first draw */}
+      <Scroll key={`${scrolls}`} style={{ flex: 1, marginBottom: Math.max(pad.bottom, foot) }} starts={scrolls ? 'more' : undefined} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
       {toast}
     </Shell>
   );
