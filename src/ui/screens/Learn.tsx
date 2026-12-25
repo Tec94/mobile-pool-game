@@ -5,7 +5,7 @@ import { LESSONS } from '../../learn/lessons';
 import { P } from '../../physics/engine';
 import { C, CREAM, DARK, FONT, inkOn, MODE } from '../../theme';
 import { breaking, open } from '../../workshop/sandbox';
-import { loadLayout } from '../../workshop/save';
+import { loadTables } from '../../workshop/save';
 import { Glyph } from '../Glyph';
 import type { LearnProps, Props, UnlockProps } from '../Menus';
 import { MiniTable, miniH, SpinDot, tableOf } from '../MiniTable';
@@ -35,7 +35,7 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
   // tiles keep their three-across width: smaller ones crowd the name), else three across that scroll
   const top = 12 + (wide ? 0 : 30), gp = !land ? fitGrid(N, width - 2 * side, room - top, 8, 13, th, wide ? 84 : (width - 2 * side - 16) / 3 - 0.01) : null;
   const rowH = Math.min(200, (room - 13) / 2), tw = land ? W : gp ? gp.w : (width - 2 * side - 16) / 3, fit = g ?? gp, rows = fit && (g?.rows === 2 ? spread(room, 2, th(tw), 13, 160) : { ...stretch(g ? room : room - top, fit.rows, th(tw), 13, 160), top: 0 });
-  const [free] = useState(() => open(loadLayout())), size = { width: tw, height: rows ? rows.th : land ? rowH : undefined };
+  const [free] = useState(() => open(loadTables()[0].t.balls)), size = { width: tw, height: rows ? rows.th : land ? rowH : undefined };
   const tile = (i: number) => {
     if (i === LESSONS.length) return (
       <Tile key="free" paint={DARK} name="Free table" onPress={() => go('sandbox')} style={size} face={[styles.tile, styles.outline]}>

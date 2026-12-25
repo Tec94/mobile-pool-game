@@ -7,11 +7,13 @@ import { type Cue, P, type Shot } from '../physics/engine';
 import { newLook } from '../render/balls';
 import { newGame, type Rec, type State } from '../rules/rules';
 import { breaking, type Card, jump, leaveWatch, move, newReplay, open, pickBall, place, remove, type Replay, rested, rolls, type Sandbox, saved, setUp, shotAtRest, startPlay, startWatch, struck, takeBack, takeShot, tapCard } from '../workshop/sandbox';
-import { loadLayout, saveLayout } from '../workshop/save';
+import { freeTable } from '../workshop/format';
+import { loadTables, saveTables } from '../workshop/save';
 import type { Table } from './GameScreen';
 
 export function useSandbox(on?: boolean) {
-  const [now, setNow] = useState(() => (on ? open(loadLayout()) : undefined)), cur = useRef(now!); // cur: the value now, for a touch or the frame loop before React renders
+  const [list] = useState(() => (on ? loadTables() : [])), saveLayout = (T: Sandbox['T']) => { list[0] = { ...list[0], t: freeTable(T) }; return saveTables(list); }; // table 1
+  const [now, setNow] = useState(() => (on ? open(list[0].t.balls) : undefined)), cur = useRef(now!); // cur: the value now, for a touch or the frame loop before React renders
   const loop = useRef({ marks: [], step: (_: Rec) => {}, zone: undefined as number[] | undefined, replay: undefined as Replay | undefined, ran: () => {} }); // what the frame loop reads (useGameLoop.ts run); zone = the ring round the picked ball
   const [dead, setDead] = useState(0); // the taps on a full table: each shows the note again
   const at = useSharedValue(0), faces = useRef<number[][]>([]), [, redraw] = useReducer((n: number) => n + 1, 0); // the replay's: its place on the bar, 0 to 1; the faces of the leave it goes back to
