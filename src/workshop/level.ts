@@ -92,18 +92,21 @@ export function judge(goal: Goal, T: Level, used: number): Verdict {
   return need.every(g => g === 'pocket') ? 'clear' : need.includes('off') || used >= goal.shots ? 'fail' : 'on';
 }
 // The strokes of a table played by themselves, in as many goes as the caller likes (the app checks an opened code's proof in
-// slices of a frame). ok = the last stroke cleared the table and no stroke before it ended the try.
-export interface Run { T: Level; goal: Goal; strokes: Shot[]; used: number; rolls: boolean; over: boolean; ok: boolean }
-export const newRun = (t: Table, strokes = t.proof): Run => ({ T: lay(t), goal: t.goal, strokes, used: 0, rolls: false, over: !strokes.length, ok: false });
+// slices of a frame). ok = the last stroke cleared the table and no stroke before it ended the try. log = each stroke with the
+// table before it and its ms, for the solution's replay.
+export interface Run { T: Level; goal: Goal; strokes: Shot[]; used: number; rolls: boolean; over: boolean; ok: boolean; log: { L: Level; shot: Shot; ms: number }[] }
+export const newRun = (t: Table, strokes = t.proof): Run => ({ T: lay(t), goal: t.goal, strokes, used: 0, rolls: false, over: !strokes.length, ok: false, log: [] });
 export function runOn(r: Run, steps: number) {
   const ev: LevelEv[] = [];
   while (steps-- > 0 && !r.over) {
-    if (!r.rolls) strike(r.T.B[0], r.strokes[r.used++], HOUSE);
-    ev.length = 0; r.rolls = stepX(r.T, ev); if (r.rolls) continue;
+    if (!r.rolls) { const shot = r.strokes[r.used++]; r.log.push({ L: copyLevel(r.T), shot, ms: 0 }); strike(r.T.B[0], shot, HOUSE); }
+    ev.length = 0; r.rolls = stepX(r.T, ev); r.log[r.used - 1].ms++; if (r.rolls) continue;
     const v = judge(r.goal, r.T, r.used); r.over = v !== 'on' || r.used === r.strokes.length; r.ok = v === 'clear' && r.used === r.strokes.length;
   }
   return r;
 }
+// As many steps as fit in ms of the caller's clock: what the app gives an opened code's proof in each frame.
+export function runFor(r: Run, ms: number, clock: () => number) { const end = clock() + ms; while (!r.over && clock() < end) runOn(r, 1); return r; }
 export function run(t: Table, strokes?: Shot[]) { const { ok, used } = runOn(newRun(t, strokes), Infinity); return { ok, used }; }
 
 // A stroke on a table with a goal: rounded to the format's units and still one the House Cue can play, which plain rounding

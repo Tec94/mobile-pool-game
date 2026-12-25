@@ -8,10 +8,10 @@ import type { Week } from './online/protocol.ts';
 import { RIVAL, type Settings } from './settings/settings.ts';
 import type { Screen } from './ui/Menus.tsx';
 
-// The tables. tries = a new table for each start of a stage; stakes = a friend cup's round stakes; sandbox = the free table (src/workshop).
+// The tables. tries = a new table for each start of a stage; stakes = a friend cup's round stakes; sandbox = a Workshop table (src/workshop), an own one by its place in the list or an opened one by its code.
 export type Table = { at: 'match' } | { at: 'ai' } | { at: 'lesson'; lesson: number } | { at: 'scenario'; scen: number } | { at: 'daily' }
   | { at: 'tourMatch'; tour: TourMatch } | { at: 'stage'; career: CareerMatch; tries: number } | { at: 'week'; week: Week }
-  | { at: 'live'; code: string; friend: boolean; stakes?: number } | { at: 'quickAi'; game: 8 | 9 } | { at: 'sandbox' };
+  | { at: 'live'; code: string; friend: boolean; stakes?: number } | { at: 'quickAi'; game: 8 | 9 } | { at: 'sandbox'; bench: number | string };
 // open = the board Online opens on, after the weekly table or a friend cup's match; it goes as Online is left.
 export type Menu = { at: Exclude<Screen, 'online' | 'paywall'> } | { at: 'online'; open?: 'week' | 'cups' };
 // back = where closing it leads; what = the locked thing it names (none: the whole game).
@@ -21,7 +21,7 @@ export type Route = Menu | Paywall | Table;
 // The menu each table is left to: also the list of what is a table. A friend cup's live match goes to Cups (quit).
 export const QUIT: Record<Table['at'], Menu> = {
   match: { at: 'home' }, ai: { at: 'home' }, lesson: { at: 'learn' }, scenario: { at: 'scenarios' }, daily: { at: 'calendar' }, tourMatch: { at: 'tour' },
-  stage: { at: 'career' }, week: { at: 'online', open: 'week' }, live: { at: 'online' }, quickAi: { at: 'online' }, sandbox: { at: 'learn' },
+  stage: { at: 'career' }, week: { at: 'online', open: 'week' }, live: { at: 'online' }, quickAi: { at: 'online' }, sandbox: { at: 'workshop' },
 };
 export const playing = (r: Route): r is Table => r.at in QUIT;
 export const quit = (r: Table): Menu => (r.at === 'live' && r.stakes ? { at: 'online', open: 'cups' } : QUIT[r.at]);

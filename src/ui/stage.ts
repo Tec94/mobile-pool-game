@@ -191,3 +191,14 @@ export function learnRow(cols: number, w: number, side: number, width: number, n
 
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.
 export const levelAt = (x: number, bar: number, grip: number) => Math.max(0, Math.min(10, Math.round((x - grip / 2) / (bar - grip) * 10)));
+
+// The Workshop (screens/Workshop.tsx) with n tables: its cards under a row of keys, as many as fit, the rest on pages; the
+// panel beside them, in portrait under them (panelH tall, its picture small beside the name). A card = its picture, a name and a line, and its slab.
+// pageKeys = the keys of the pages stand under the cards (landscape has them in the strip); pic = the panel's picture, pt wide.
+export function benchSizes({ land, width, height, side, top, bottom, fs, panelW, n }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; n: number }) {
+  const body = bodyH(land, height, top, bottom) - 12, left = width - 2 * side - (land ? panelW + 16 : 0), panelH = Math.max(miniH(84), 38 * fs) + 83, h = body - KEY - 12 - (land ? 0 : panelH + 12);
+  const cols = Math.max(2, Math.floor((left + 8) / (104 * fs + 8))), cardW = Math.floor((left - (cols - 1) * 8) / cols), cardH = Math.ceil(27 + miniH(cardW - 16) + 31 * fs);
+  const rows = (room: number) => Math.max(1, Math.floor((room + 8) / (cardH + 8))), pageKeys = !land && n > cols * rows(h), per = cols * rows(pageKeys ? h - KEY - 6 : h);
+  const spare = body - 29 - 38 * fs - 24 - 46 - 46; // landscape: the panel's room for its picture, less its padding and lip, two lines, three gaps, a row of keys and Edit
+  return { cols, per, pages: Math.ceil(n / per), cardW, cardH, pageKeys, panelH, body, h, pic: land ? Math.floor(Math.min(panelW - 24, spare / 0.56)) : 84 };
+}

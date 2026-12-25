@@ -56,7 +56,7 @@ export function readCode(text: string): Table | null {
   const t = { balls, pieces, goal, proof };
   return legal(t) && codeOf(t) === text ? t : null;
 }
-const long = (at: number[][]) => at.every(([x, y], i) => !i || (x - at[i - 1][0]) * (x - at[i - 1][0]) + (y - at[i - 1][1]) * (y - at[i - 1][1]) >= SHORT * SHORT);
+export const long = (at: number[][]) => at.every(([x, y], i) => !i || (x - at[i - 1][0]) * (x - at[i - 1][0]) + (y - at[i - 1][1]) * (y - at[i - 1][1]) >= SHORT * SHORT);
 function legal({ balls, pieces, goal: { kind, ball, shots }, proof }: Table) {
   return balls.length > 0 && balls.every(([id, x, y], i) => (i ? id >= 1 && id <= 15 : id === 0) && balls.findIndex(b => b[0] === id) === i && maySit(balls, i, x, y)) // 16 at the most, then
     && pieces.length <= MOST.pieces && pieces.every(({ k, at }) => at.every(([x, y]) => x <= LONG && y <= WIDE) && long(at) && (k !== 'track' || at.length >= 2 && at.length <= MOST.points))
