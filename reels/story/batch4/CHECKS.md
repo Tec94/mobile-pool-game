@@ -17,3 +17,5 @@ compares the filmed end positions with `sweep.mjs` and stops over 5 mm. Run from
 
 The House break leaves at 9.3 to 10.3 m/s (`speed`), not at `power` 1 (3.9 m/s). A sweep at `power` 1 or less never drops the 8.
 The music (`quiz-tick_4`, in 4.804) has no hit on beats 10, 30, 36, 38 and from 41: no pot goes there.
+
+`story-back-in-five` uses `takes/rack-clear.mp4`: the pixel median of three stills of `rack.spec.json` at aim 200, 320 and 80 (`capture.mjs --still`), so no cue lies on the untouched table.

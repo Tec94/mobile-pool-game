@@ -62,9 +62,13 @@ LINE = [(150, 'extra_tall', 790), (285, 'extra_wide', 835), (800, 'extra_avg', 8
 def cues(xs, u=98.0): return ''.join(held(u, x, 1478) for x in xs)
 
 
+RACKED = ''.join(ell(590 + (i - k / 2) * 25, 852 + 13 * k + 3, 13.5, 13.5, INK, opacity=0.35) + ell(590 + (i - k / 2) * 25, 852 + 13 * k, 12, 12, INK if (k, i) == (2, 1) else mix(c, INK, 0.15))
+                 for k, row_ in enumerate(((YELLOW,), (CREAM, RED), (AMBER, INK, CREAM), (RED, CREAM, YELLOW, AMBER), (CREAM, AMBER, RED, CREAM, YELLOW))) for i, c in enumerate(row_))   # fifteen balls, the 8 in the middle
+
+
 def b03(t=None):
     """one last rack, everybody gets a shot: the regulars in line on both sides, cues stood up"""
-    return room('b03', cues((215, 865, 970)) + row('b03', LINE, [590] * 5, t=t), ('black',))
+    return wide('b03', cues((215, 865, 970)) + row('b03', LINE, [590] * 5, t=t), lit=RACKED, deco=window('black'), rack_=False)   # a full rack: the 8 is alone only later
 
 
 def b04(t=None):

@@ -40,7 +40,7 @@
   {
    "id": "s02",
    "at": "l1",
-   "src": "takes/rack.mp4",
+   "src": "takes/rack-clear.mp4",
    "in": 0.2,
    "zoom": 1.25,
    "focus": [
@@ -113,14 +113,14 @@
   {
    "id": "s06b",
    "at": "l5.w4",
-   "src": "takes/rack.mp4",
+   "src": "takes/rack-clear.mp4",
    "in": 4,
    "zoom": 1.25,
    "focus": [
     0.2,
     0
    ],
-   "move": "still",
+   "move": "push",
    "hud": false,
    "game": "The rack again.",
    "clean": true
@@ -212,7 +212,7 @@
   {
    "id": "s13a",
    "at": "l12",
-   "src": "takes/rack.mp4",
+   "src": "takes/rack-clear.mp4",
    "in": 6,
    "zoom": 1.25,
    "focus": [
@@ -284,7 +284,7 @@
   {
    "id": "s17",
    "at": "l16",
-   "src": "takes/rack.mp4",
+   "src": "takes/rack-clear.mp4",
    "in": 5.6,
    "zoom": 1,
    "focus": [
