@@ -62,7 +62,7 @@ def film(R, i, dur):
 
 
 def sounds(R, st):
-    out = [[round(R['logo'], 3), 'logo', -2]]
+    out = [[round(R['logo'], 3), 'logo', -2]] if R.get('logo') else []
     for d in st.scenes:
         if d['id'] not in R['shots'] or d['id'] in R['quiet']: continue
         _, n, T, *_ = R['shots'][d['id']]; ev = [e for e in json.load(open(take(R, n) + '.json'))['ev'] if e['t'] == 'snd' and e['k'] in KIND]

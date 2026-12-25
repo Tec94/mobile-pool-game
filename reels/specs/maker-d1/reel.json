@@ -28,8 +28,8 @@
   "Play it on iPhone.",
   "Link in bio."
  ],
- "vo": "vo/t3.mp3",
- "words": "vo/t3.json",
+ "vo": "vo/t5.mp3",
+ "words": "vo/t5.json",
  "hl": [
   "same",
   "spin.",
@@ -133,27 +133,27 @@
    -5
   ],
   [
-   16.15,
+   16.483,
    "cue-2",
    -9
   ],
   [
-   16.2,
+   16.533,
    "clack-3",
    -10
   ],
   [
-   18.967,
+   19.933,
    "cue-2",
    -9
   ],
   [
-   19.0,
+   19.967,
    "clack-4",
    -8
   ],
   [
-   24.35,
+   25.31,
    "logo",
    -2
   ]
@@ -312,7 +312,7 @@
   },
   {
    "id": "left",
-   "at": "l14-0.1",
+   "at": "l14",
    "src": "shots/left.mp4",
    "in": 0,
    "zoom": 1,
