@@ -2,7 +2,18 @@
 // only), and the rounding of a stroke to the format's units. In exact.test.mjs's list of files that may use only the
 // engine's exact maths.
 import type { Shot } from '../physics/engine.ts';
+import { stick } from '../progress/cues.ts';
 import { maySit, type Spot } from '../rules/rules.ts';
+
+// A Workshop table: whole steps of GRID (0.1 mm) for every place. A wall, a gate and a ramp have two points, a post and a
+// bumper one, a track 2 to 6 (in at the first). goal.kind: 0 pot the ball `ball`, 1 pot every ball, 255 a free table.
+// proof = strokes that clear it, rounded (level.ts houseStroke); as many as the par.
+export type Kind = 'wall' | 'gate' | 'post' | 'bumper' | 'ramp' | 'track';
+export interface Piece { k: Kind; at: [x: number, y: number][] }
+export interface Goal { kind: 0 | 1 | 255; ball: number; shots: number }
+export interface Table { balls: Spot[]; pieces: Piece[]; goal: Goal; proof: Shot[] }
+export const RADIUS = { post: 220, bumper: 300 }; // in steps
+export const HOUSE = stick('house', true); // a table with a goal is played with the House Cue
 
 // base64url by hand: the phone's JS engine may have no atob or btoa.
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';

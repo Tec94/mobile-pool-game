@@ -12,10 +12,10 @@ test('the free table is no match: nobody to beat, no seat that pays', () => {
   assert.deepStrictEqual([x.me, x.vs, x.lose], [-1, false, undefined]);
 });
 
-test('no file of the free table can reach a pay, a count or the server: the one thing it takes from progress is the save of a file', () => {
+test('no file of the free table can reach a pay, a count or the server: from progress it takes the save of a file, and the House Cue its numbers', () => {
   const files = ['./useSandbox.ts', '../ui/SandboxHud.tsx', ...readdirSync(new URL('../workshop/', import.meta.url)).filter(f => /\.tsx?$/.test(f) && !f.includes('.test.')).map(f => `../workshop/${f}`)];
   const from = files.flatMap(f => [...read(f).matchAll(/from '([^']+)'/g)].map(m => m[1])).filter(m => /progress|daily|online|career|learn|scenarios|tournament|account/.test(m));
-  assert.deepStrictEqual(from, ['../progress/save.ts']);
+  assert.deepStrictEqual([...new Set(from)].sort(), ['../progress/cues.ts', '../progress/save.ts']);
 });
 
 test('a shot at rest goes to the free table, and never to the rules, the ledger or the pay; the app gives its screen nothing that pays', () => {

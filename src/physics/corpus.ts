@@ -1,21 +1,29 @@
 // The same-bits check that runs on any JS engine: seeded shots over everything the physics does, in one hash. npm test plays
 // it on Node (exact.test.mjs) and the launch job on Hermes (.github/workflows/ios.yml). Never in the app itself.
-import { atan2, type Ball, breakSpot, CUE, type Ev, P, predict, rack, setTable, simulate, step, strike } from './engine.ts';
+import { GRID, maySit, type Spot } from '../rules/rules.ts';
+import { HOUSE, type Kind, type Piece } from '../workshop/format.ts';
+import { houseStroke, lay, type LevelEv, stepX, where } from '../workshop/level.ts';
+import { atan2, type Ball, breakSpot, cos, CUE, type Ev, P, predict, rack, setTable, simulate, sin, step, strike } from './engine.ts';
 
 // A new hash means every device must update together (with GOLDEN, src/online/protocol.ts), so change it only on purpose (a
 // physics change, or other shots here), never to make a test pass on one machine.
 export const CORPUS = 'c8a34a22';
+export const PIECES = 'f5c3f932'; // the same for the Workshop's tables with pieces: a new one can leave a stored proof that no longer clears
 
 const SHOTS = 1024, TYPES = ['bb', 'rail', 'pocket', 'off', 'land']; // shots on each table size
 const TRICKS = [{ dead: true }, { glide: 0.67 }, { curl: 1.5 }, { lift: 1.6 }, { minElev: 0, squirt: 0 }]; // the engine side of the cues' tricks (cues.ts stick())
 const ball = (x: number, y: number): Ball => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true });
 
-export function corpus() {
+function hasher() {
   let seed = 1, h = 0x811c9dc5; // FNV-1a, 32 bits, over little-endian float64s: replay.ts's 64-bit one is BigInt, slow for this many bytes
   const rnd = () => ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >>> 0) / 4294967296, real = (a: number, b: number) => a + rnd() * (b - a);
   const d = new DataView(new ArrayBuffer(8));
   const add = (...v: number[]) => { for (const x of v) { d.setFloat64(0, x + 0, true); for (let i = 0; i < 8; i++) h = Math.imul(h ^ d.getUint8(i), 0x01000193); } }; // + 0: -0 counts as 0
   const balls = (B: Ball[]) => { for (const b of B) add(b.x, b.y, b.vx, b.vy, b.wx, b.wy, b.wz, b.z ?? 0, b.vz ?? 0, b.on ? 1 : 0); };
+  return { rnd, real, add, balls, text: () => (h >>> 0).toString(16).padStart(8, '0') };
+}
+export function corpus() {
+  const { rnd, real, add, balls, text } = hasher();
   const event = (e: Ev) => add(TYPES.indexOf(e.t), e.a, e.b ?? -1, e.x, e.y, e.cut ?? 0, e.thr ?? 0, e.turn ?? 0, e.air ? 1 : 0);
   const { L, W, R } = P;
   try {
@@ -44,5 +52,23 @@ export function corpus() {
       }
     }
   } finally { setTable(L, W); }
-  return (h >>> 0).toString(16).padStart(8, '0');
+  return text();
+}
+
+// 64 tables with every kind of piece, two strokes each, stepped as the Workshop steps them (src/workshop/level.ts).
+export function pieces() {
+  const { rnd, real, add, balls, text } = hasher(), KINDS: Kind[] = ['wall', 'gate', 'post', 'bumper', 'ramp', 'track', 'wall', 'wall'], whole = (v: number) => Math.round(v / GRID);
+  for (let i = 0; i < 64; i++) {
+    const at = (): [number, number] => [whole(real(0.1, P.L - 0.1)), whole(real(0.1, P.W - 0.1))], list: Piece[] = [], T: Spot[] = [];
+    for (let k = 0; k < 8 + i % 5; k++) { const kind = KINDS[k % 8], p = at(), t = real(0, 6.28), l = real(400, 1200) * (kind === 'ramp' ? 2 : 1), q: [number, number] = [p[0] + Math.round(l * cos(t)), p[1] + Math.round(l * sin(t))]; list.push({ k: kind, at: kind === 'post' || kind === 'bumper' ? [p] : kind === 'track' ? [p, q, at()] : [p, q] }); }
+    while (T.length < 6) { const [x, y] = at(); if (maySit(T, -1, x, y)) T.push([T.length, x, y]); } // a ball may lie in a wall here: the bits count, not the play
+    const L = lay({ balls: T, pieces: list }), ev: LevelEv[] = [];
+    for (let k = 0; k < 2 && where(L, 0) === 'cloth'; k++) { // at a track's mouth or a ramp, then anywhere
+      const to = list[4 + i % 2].at, c = L.B[0], aim = atan2(to[0][1] * GRID - c.y, to[0][0] * GRID - c.x);
+      strike(c, houseStroke({ ang: k ? real(-3.2, 3.2) : aim, speed: real(0.8, 3.8), a: real(-0.25, 0.25), b: real(-0.25, 0.25), elev: rnd() < 0.2 ? real(0.2, 1) : 0 }), HOUSE);
+      for (let n = 1, mv = true; mv; n++) { ev.length = 0; mv = stepX(L, ev); for (const e of ev) add([...TYPES, 'in', 'out', 'ramp'].indexOf(e.t), e.a, n, e.x, e.y); if (n % 100 === 0) balls(L.B); }
+      balls(L.B); for (const r of L.ride) add(r ? r.s : -1, r ? r.v : 0);
+    }
+  }
+  return text();
 }
