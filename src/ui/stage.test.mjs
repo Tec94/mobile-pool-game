@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { benchSizes, bodyH, dailySizes, fitGrid, homeSizes, KEY, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tourSizes } from './stage.ts';
+import { benchSizes, bodyH, dailySizes, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -290,12 +290,15 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   ok('the links of the settings list');
 }
 { // the Workshop: 12 cards with nothing cut and nothing that scrolls, at every window of its spec and at the largest text
-  for (const [w, h, top, bottom] of [[320, 568, 20, 0], [375, 667, 20, 0], [390, 844, 47, 34], [640, 360, 0, 0], [667, 375, 0, 0], [852, 393, 0, 21], [852, 480, 0, 0]]) for (const fs of [1, 1.3]) for (const n of [0, 1, 5, 12]) {
+  assert.ok(ROW >= 44 && ROW >= KEY, 'on a phone a key takes no touch outside its row: a row of keys is 44 pt or more');
+  for (const [w, h, top, bottom] of [[320, 568, 20, 0], [320, 568, 0, 0], [375, 667, 20, 0], [390, 844, 47, 34], [430, 932, 59, 34], [640, 360, 0, 0], [667, 375, 0, 0], [852, 393, 0, 21], [852, 480, 0, 0]]) for (const fs of [1, 1.3]) for (const n of [0, 1, 5, 12]) {
     const land = w > h, side = 16, panelW = panelWidth(land, side, w, h), z = benchSizes({ land, width: w, height: h, side, top, bottom, fs, panelW, n }), at = `${w}x${h}, text ${fs}, ${n} tables`;
     const rows = Math.min(z.per / z.cols, Math.ceil(n / z.cols)), grid = rows * (z.cardH + 8) - 8, left = land ? w - 2 * side - panelW - 16 : w - 2 * side;
     assert.ok(z.cols * z.cardW + (z.cols - 1) * 8 <= left, `${at}: cards wider than their room`);
     assert.ok(z.cardW - 16 >= 88 * Math.min(1, fs), `${at}: a card of ${z.cardW}`);
-    assert.ok(KEY + 12 + Math.max(0, grid) + (z.pageKeys ? 6 + KEY : 0) + (land ? 0 : 12 + z.panelH) <= bodyH(land, h, top, bottom) - 12 + 0.01, `${at}: taller than the body`);
+    const strip = land && z.pages > 1 ? ROW - 32 : 0; // the keys of the pages make Learn's 32 pt strip taller
+    assert.ok(z.lead + ROW + 5 + Math.max(0, grid) + (z.pageKeys ? 2 + ROW : 0) + (land ? 0 : 12 + z.panelH) <= bodyH(land, h, top, bottom) - strip + 0.01, `${at}: taller than the body`);
+    assert.ok(z.lead + strip >= 8, `${at}: the keys touch the strip`);
     assert.ok(z.per * z.pages >= n && (z.pages - 1) * z.per < Math.max(1, n), `${at}: every table is on a page`);
     if (n > 1) assert.ok(z.per >= 2, at); if (z.pages > 1 && !land) assert.ok(z.pageKeys, `${at}: no keys for its pages`); if (z.pages === 1) assert.ok(!z.pageKeys, at);
     if (land) assert.ok(z.pic > 90 && 29 + 38 * fs + 24 + 46 + 46 + miniH(z.pic) <= z.body + 1, `${at}: the panel, with a picture of ${z.pic}`);

@@ -117,7 +117,7 @@ function Cloth({ sb, view, show, drag }: { sb: Sb; view: ReturnType<typeof shotL
 const styles = StyleSheet.create({
   all: { pointerEvents: 'box-none', userSelect: 'none' }, // as on the /play page (demo/index.html): a mouse that drags a ball over a card selects no text, which would stop the next drag
   strip: { position: 'absolute', flexDirection: 'row', alignItems: 'stretch', gap: 8, height: 44 },
-  column: { position: 'absolute', gap: 10, width: 56 },
+  column: { position: 'absolute', gap: 10, width: 56, marginTop: -5, paddingVertical: 5 }, // 5 pt of room for the touch of the first key and the last (Btn hitSlop)
   flex: { flex: 1 },
   most: { flex: 1.4 },
   key: { paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center' },

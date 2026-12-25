@@ -17,14 +17,14 @@ import type { Props, WorkshopProps } from '../Menus';
 import { benchOf, MiniTable } from '../MiniTable';
 import { Cta, Field, Shell, useFrame, usePanel, useToast } from '../shell';
 import { Slab, Txt } from '../slab';
-import { benchSizes, KEY } from '../stage';
+import { benchSizes, ROW } from '../stage';
 
 let last = 0; // the card picked last, for the way back from its table
 
 export function Workshop({ go, bench }: Pick<Props, 'go'> & WorkshopProps) {
   const { land, side, pad, width, height, fs } = useFrame(), panelW = usePanel(), [toast, say] = useToast();
   const [list, setList] = useState(loadTables), [at, setAt] = useState(Math.min(last, list.length - 1)), [sure, setSure] = useState(false), [open, setOpen] = useState(false);
-  const { cols, per, pages, cardW, cardH, pageKeys, panelH, pic } = benchSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, n: list.length });
+  const { cols, per, pages, cardW, cardH, pageKeys, panelH, lead, pic } = benchSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, n: list.length });
   const [turned, setPage] = useState(-1), page = Math.min(turned < 0 ? Math.floor(Math.max(0, at) / per) : turned, Math.max(0, pages - 1)); // it opens on the page of the picked card
   const pick = (i: number) => { last = i; setAt(i); setSure(false); }, own = list[at];
   const add = () => { if (list.length >= MOST_TABLES) return say(FULL); if (!saveTables([...list, { t: freeTable(CUE_ONLY), name: newName() }])) return say('Not saved'); last = list.length; bench(list.length); };
@@ -43,7 +43,7 @@ export function Workshop({ go, bench }: Pick<Props, 'go'> & WorkshopProps) {
   );
   return (
     <Shell title="Workshop" back={() => go('learn')} extra={land && pages > 1 && <View style={styles.turn}>{turn}</View>}>
-      <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }, land && styles.beside]} aria-hidden={open && Platform.OS === 'web'}>
+      <View style={[styles.body, { paddingHorizontal: side, paddingTop: lead, paddingBottom: Math.max(pad.bottom, 16) }, land && styles.beside]} aria-hidden={open && Platform.OS === 'web'}>
         <View style={styles.flex}>
           <View style={styles.top}><Btn label="New table" onPress={add} /><Btn label="Open a code" onPress={() => setOpen(true)} /></View>
           <View accessibilityRole="radiogroup" accessibilityLabel="Your tables" style={styles.grid}>
@@ -57,7 +57,7 @@ export function Workshop({ go, bench }: Pick<Props, 'go'> & WorkshopProps) {
               </View>
             ); })}
           </View>
-          {pageKeys && <View style={[styles.turn, { marginTop: 6, justifyContent: 'center' }]}>{turn}</View>}
+          {pageKeys && <View style={[styles.turn, { marginTop: 2, justifyContent: 'center' }]}>{turn}</View>}
         </View>
         {panel}
       </View>
@@ -83,12 +83,12 @@ function OpenCode({ close, bench }: { close: () => void } & WorkshopProps) {
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, paddingTop: 12, gap: 12 },
+  body: { flex: 1, gap: 12 },
   beside: { flexDirection: 'row', gap: 16 },
   flex: { flex: 1 },
-  top: { flexDirection: 'row', gap: 8, height: KEY, marginBottom: 12 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW, marginBottom: 5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  turn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: KEY },
+  turn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW },
   count: { color: C.chalk, fontFamily: FONT.semi, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
   cardName: { color: C.chalk, fontFamily: FONT.display, fontSize: 14, lineHeight: 17, marginTop: 2 },
   cardLine: { color: C.chalk + 'B3', fontFamily: FONT.semi, fontSize: 11, lineHeight: 14, marginTop: -4 },
