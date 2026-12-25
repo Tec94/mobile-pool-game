@@ -15,7 +15,7 @@ import { split } from '../../online/week';
 import { inTier, seasonOf, shownPts, tierOf } from '../../online/rating';
 import { Btn } from '../Btn';
 import { C, FONT } from '../../theme';
-import { Row, Shell, useFrame } from '../shell';
+import { Row, Shell, useBox, useFrame } from '../shell';
 import { num, Txt } from '../slab';
 
 const BOARDS: [Board, string, string][] = [
@@ -31,7 +31,7 @@ const spaced = (pid: string) => pid.replace(/(.{4})(?=.)/g, '$1 ');
 // play = open the weekly table; start = the board shown first (Daily, the first tab, unless the weekly table opened it).
 export function Boards({ back, play, start }: { back: () => void; play: (w: Week) => void; start: Board }) {
   const { land, side, pad } = useFrame();
-  const [b, setB] = useState(start), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0);
+  const [b, setB] = useState(start), [chosen, setView] = useState<Show>('top'), [h, setH] = useState(0), box = useBox(setH);
   const [got, setGot] = useState<Standing | string | null>(null), [tries, retry] = useState(0);
   const [last, setLast] = useState(false), [wk, setWk] = useState<Week | string | null>(null); // the weekly board: last week's or this; the week the server gave
   const view = SELF[b] ? 'friends' : chosen, n = Math.min(ROWS, Math.floor((h + 4) / (ROW_H + 4))); // the rows that fit, asked for once laid out
@@ -74,11 +74,11 @@ export function Boards({ back, play, start }: { back: () => void; play: (w: Week
             <Row gap={6}>
               <Btn label="This week" on={!last} onPress={() => setLast(false)} /><Btn label="Last week" on={last} onPress={() => setLast(true)} />
               {!last && wk && typeof wk === 'object' && <Btn label="Play" name="Play this week's table" onPress={() => play(wk)} />}
+              {typeof wk === 'string' && typeof got !== 'string' && <Txt accessibilityRole="alert" numberOfLines={2} style={[styles.say, { flex: 1 }]}>{wk}</Txt>}{/* where Play stands, so it moves nothing */}
             </Row>
-            {typeof wk === 'string' && typeof got !== 'string' && <Txt accessibilityRole="alert" style={styles.say}>{wk}</Txt>}
           </>}
         </View>
-        <View style={{ flex: 1, gap: 4 }} onLayout={e => setH(e.nativeEvent.layout.height)}>
+        <View ref={box} style={{ flex: 1, gap: 4 }}>
           {got === null ? <Txt style={styles.about}>Loading…</Txt>
             : typeof got === 'string' ? <><Txt accessibilityRole="alert" style={styles.say}>{got}</Txt><Row><Btn label="Try again" onPress={() => retry(t => t + 1)} /></Row></>
             : !got.rows.length ? <Txt style={styles.about}>{empty}</Txt>
