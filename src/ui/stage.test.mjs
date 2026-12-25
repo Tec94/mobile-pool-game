@@ -73,7 +73,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
         const about = lines((s.left - 28 - 31.6 * fs) / fs, [403, 224, 153, 117]); // the Rival's sentence beside "All 8 ›"
         if (about > s.aboutLines) wide.push(`${at}: sentence`);
         is(s.text >= 16 * s.aboutLines * fs && s.detail >= s.text + KEY, 'the detail does not hold its lines');
-        const keys = s.together ? (s.close ? 78 : 106) + (42.5 + (s.bare ? 0 : 92) + (s.tip ? 146 : 93.5)) * fs : chalk ? 62 + 147 * fs : 0; // "Rules", the rules on two lines and "›"; the switch and its words
+        const keys = s.together ? (s.close ? 78 : 106) + (42.5 + (s.bare ? 0 : 92) + (s.tip ? 147 : 93.5)) * fs : chalk ? 62 + 147 * fs : 0; // "Rules", the rules on two lines and "›"; the switch and its words
         is(keys <= s.left, `the Rules and Chalk keys need ${keys.toFixed(1)} of ${s.left.toFixed(1)}`);
         for (const [row, need] of [['Mood', 116 + 113.9 * fs], ['race', 177 + 70.6 * fs]]) if (need > s.left) wide.push(`${at}: ${row}`); // the three moods and Reset; the game keys, one with a lock, and the race's, without their captions
         const who = (89.9 + (s.vs ? 12.2 : 0)) * fs + (s.vs ? 16 : 8) + 32 * (s.you + s.foe); // "You", "vs", "Rival 6.5" and the balls
@@ -99,7 +99,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   const bad = [];
   for (let width = 320; width <= 932; width++) for (const height of [width - 1, width + 1]) for (const fs of [1, 1.15, 1.3]) {
     const land = width > height, s = setupSizes({ land, width, height, side: 16, top: 0, bottom: 0, fs, panelW: panelWidth(land, 16, width, height), quick: true, chalk: true });
-    const fits = { sheetBall: 196 + 92.4 * fs }; // "Regular" and its bars in half the sheet
+    const fits = { raceCap: 189 + 122.5 * fs, moodCap: 124 + 152.1 * fs, sheetBall: 196 + 92.4 * fs, ...(land && { tip: 78 + 189.5 * fs }) }; // the captions before their rows; "Rules ›" beside the switch with its longest words; "Regular" and its bars in half the sheet
     for (const [part, need] of Object.entries(fits)) if (s[part] ? need > s.left : need < s.left - 4) bad.push(`${width} wide, ${land ? 'landscape' : 'portrait'}, text ${fs}: ${part} needs ${need.toFixed(1)} of ${s.left.toFixed(1)}`);
   }
   eq(bad, []);

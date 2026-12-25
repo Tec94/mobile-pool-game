@@ -55,7 +55,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
     : <View style={styles.bars}>{LADDER.map((_, k) => <View key={k} style={[styles.bar, { backgroundColor: color, opacity: k <= t ? 1 : 0.25 }]} />)}</View>;
 
   const { land, height, width, side, pad, fs } = useFrame(), panelW = usePanel(!quick);
-  const { left, foot, above, gap, row, together, bare, close, tip, sheetBall, text, you, foe, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
+  const { left, foot, above, gap, row, together, bare, close, tip, raceCap, moodCap, sheetBall, text, you, foe, aboutLines, detail, slim, termLines, pay2, headH, termsH, payH, pg, table, pays, small, cardW, ball, rackBall, balls, vs: versus, trim, nameSize } = setupSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, quick, chalk });
 
   // The hand opens on the picked card, before the first draw, and goes to one picked in the sheet, under it. Beside the cards stands the 26 pt strip of Scroll's own key.
   const all = OPPS.length * (cardW + GAP) - GAP, over = all > left + 1, scroll = useRef<ScrollViewInstance>(null);
@@ -64,7 +64,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
   useLayoutEffect(() => { scroll.current?.scrollTo({ ...first, animated: false }); }, [first]);
   const fromSheet = (t: number) => { setOpen(null); wall({ tier: t }, () => { change({ tier: t }); scroll.current?.scrollTo({ x: at(t), animated: false }); }); };
 
-  const rules = rulesLine(set), raceCap = !quick || left >= 195 + 118 * fs;
+  const rules = rulesLine(set);
   const terms = `${game}-ball · Race to ${race}${game === 8 ? ` · ${rules}` : ''}`, sum = pay(set.tier), best = masterLine(sum.xp, sum.coins);
   const play = <View testID="setup-play"><Cta label="Play" name={quick ? 'Play quick match' : 'Play pass and play'} onPress={start} /></View>;
   const vs = versus && <View testID="setup-vs"><Txt style={styles.dim}>vs</Txt></View>;
@@ -103,7 +103,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
       <Slab paint={DARK} lip={3} radius={3} onPress={() => { feel(Haptics.selectionAsync); arm(!armed); }} hitSlop={{ top: 4, bottom: 4 }} accessibilityRole="switch" accessibilityState={{ checked: armed }} aria-checked={armed}
         accessibilityLabel={`Chalk: a win pays double, ${charges} ${charges === 1 ? 'charge' : 'charges'} left. ${CHALK_TIP}`} face={[styles.wideKey, near, { height: row }]}>
         <View style={[styles.track, armed && { backgroundColor: CREAM[0], borderColor: CREAM[0] }]}><View style={[styles.knob, armed && { left: 15, backgroundColor: C.ink }]} /></View>
-        <View><Txt numberOfLines={1} style={styles.value}>{`Chalk · ${left < 420 * fs && together ? '' : 'win pays '}×2 · ${charges} left`}</Txt>{tip && <Txt numberOfLines={1} style={styles.tip}>{CHALK_TIP}</Txt>}</View>
+        <View><Txt numberOfLines={1} style={styles.value}>{`Chalk · ${tip ? 'win pays ' : ''}×2 · ${charges} left`}</Txt>{tip && <Txt numberOfLines={1} style={styles.tip}>{CHALK_TIP}</Txt>}</View>
       </Slab>
     </View>
   );
@@ -144,7 +144,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
               {over && <View testID="setup-all"><Slab paint={DARK} lip={3} radius={3} onPress={() => setOpen('opp')} hitSlop={{ top: 6, bottom: 7, left: 5, right: 5 }} accessibilityLabel={`All ${OPPS.length} opponents`} face={styles.small}><Txt style={styles.smallText}>{`All ${OPPS.length} ›`}</Txt></Slab></View>}
             </View>
             <View testID="setup-mood" style={[styles.line, { height: KEY }]}>{rival && <>
-              {left >= 80 + 202 * fs && <Txt style={[styles.cap, { marginBottom: 3, marginRight: 8 }]}>Mood</Txt>}
+              {moodCap && <Txt style={[styles.cap, { marginBottom: 3, marginRight: 8 }]}>Mood</Txt>}
               <Keys label="Rival mood" value={set.mood} pick={mood => change({ mood })} options={MOODS.map(m => [m[0].toUpperCase() + m.slice(1), m])} />
               <Slab paint={DARK} lip={3} radius={3} onPress={reset} hitSlop={{ top: 5, bottom: 5, left: 4, right: 4 }} accessibilityLabel={sure ? `Tap again to reset the ${set.aiGame}-ball Rival` : 'Reset Rival rating'} style={{ marginLeft: 8 }} face={[styles.small, { width: 52, paddingHorizontal: 0 }]}>
                 <Txt style={styles.smallText}>{sure ? 'Sure?' : 'Reset'}</Txt>
@@ -162,7 +162,7 @@ export function Setup({ mode, set, change: save, go, daily, arm, full, wall }: P
           {OPPS.map(t => {
             const on = set.tier === t, seal = t === TOP, ink = on ? (seal ? SEAL[1] : C.ink) : C.chalk;
             return <Slab key={t} paint={on ? CREAM : seal ? SEAL : [C.keyOff, 'transparent']} lip={on || seal ? 3 : 0} radius={3} hitSlop={{ top: 2, bottom: on || seal ? 2 : 5 }} onPress={() => fromSheet(t)} accessibilityRole="radio" accessibilityLabel={said(t)} accessibilityState={{ checked: on }} aria-checked={on}
-              style={{ width: (left - GAP) / 2, marginBottom: on || seal ? 0 : 3 }} face={[styles.opp, { height: land && height < 380 ? 37 : 44 }]}>
+              style={{ width: (left - GAP) / 2, marginBottom: on || seal ? 0 : 3 }} face={styles.opp}>
               {sheetBall && <Foe t={t} size={22} />}<Txt numberOfLines={1} style={[styles.value, { flex: 1, color: ink }]}>{nameOf(t)}</Txt>{mark(t, ink)}
             </Slab>;
           })}
@@ -198,6 +198,6 @@ const styles = StyleSheet.create({
   sum: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 },
   gold: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 16, color: C.gold, textAlign: 'right', fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 4 },
-  opp: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
+  opp: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8 },
   input: { flex: 1, minWidth: 0, height: 34, paddingHorizontal: 8, paddingVertical: 0, borderRadius: 3, backgroundColor: C.chalk + '12', borderBottomWidth: 2, borderBottomColor: C.chalk, color: C.chalk, fontFamily: FONT.bold },
 });
