@@ -305,7 +305,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const relay = (t: Table) => { table.current = t; moving.current = false; if (sr) tr.k.past.blind = sr.blind(); ready(); }; // a drill's take-back is lined up with the guide off (the Hindsight's price)
   if (sb) sb.loop.current.step = r => relay(sb.rest(table.current, r));
   // The free table's Take back: the balls, the aim and the spin of the last stroke; the rail marks its power (backAt).
-  const undo = () => { relay(sb!.takeBack()); const b = sb!.back(); if (b) tip.set(tipOf(b, cue)); };
+  const undo = () => { const t = sb!.takeBack(); if (!t) return; relay(t); const b = sb!.back(); if (b) tip.set(tipOf(b, cue)); };
   const backAt = () => { const b = sb!.back(); return b ? [b.speed / (breaking() ? cue.breakSpeed : cue.maxSpeed)] : []; };
   // The Airbrake's tap (useCueTricks.ts): it puts back a frame from the queue, which the frame loop shows.
   // shortcut: the frame on screen when the JS thread gets the tap, a frame or two after the finger landed; upgrade with the show times of the last frames from the UI thread.
@@ -592,7 +592,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
       </LessonHud>}
       {/* The player plates, the 9-ball strip and the banner with the last ruling (src/ui/MatchHud.tsx). */}
       {sr && <StageHud name={sr.st.name} hud={sr.hud} run={sr.run} line={sr.st.line} say={sr.say} end={sr.end} bank={sr.bank} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
-      {sb && <SandboxHud sb={sb} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={() => { setSheet(false); relay(sb.watch(cue, table.current.look.m)); }} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
+      {sb && <SandboxHud sb={sb} lay={lay} pad={pad} calm={calm} show={t => { setSheet(false); relay(t); }} drag={t => { table.current = t; paint(); }} onBack={undo} onWatch={() => { const t = sb.watch(cue, table.current.look.m); if (t) { setSheet(false); relay(t); } }} pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} />}
       {!L && !sr && !sb && <MatchHud style={tour?.style} trick={trick} token={boss ? bossToken(boss, chose, wits.current, rules, stopped.current, !!tour?.racks) : moody && meter(moody, temper.current!)} fouls={ruleSheet?.bent?.rule === 'threeFouls' && rules.game === 8 ? memo.current.fouls : undefined} free={free} rule={ruleLine || undefined} band={band} came={yours.current} mine={rules.turn === me} held={paused} rules={rules} names={names} push={table.current.push} view={view} pad={pad} calm={calm} wait={wait ?? (table.current.rec || stay.current ? '' : green && !rules.choice ? FIRST_SHOT : undefined)} tag={opening} keep={game === 9 && !pushAt} score={long || uneven ? score.current : undefined} races={uneven ? races : undefined}
         pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setTools(false); setSheet(false); }} />} clock={net && !over && <ShotClock clock={net.net.clock} async={net.net.async} />}>
         {net?.net.error === 'version' ? <Btn label="Update" name="Update Runout" onPress={update} />

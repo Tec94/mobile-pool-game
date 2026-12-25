@@ -46,9 +46,10 @@ export function useSandbox(on?: boolean) {
     // A strike: it gives the balls the frame loop steps. m = the turn of their faces.
     strike: (sh: Shot, cue: Cue, m: number[][]) => { const s = takeShot(cur.current, sh, m); cur.current = s; setNow(s); return struck(last(), cue); },
     rest: (t: Table, r: Rec & { ms?: number }) => show(shotAtRest(cur.current, t.B, r, r.ms ?? 0), t.look.m),
-    takeBack: () => { const p = last(); return show(takeBack(cur.current), p?.m); },
+    // Take back and watch give no table when they mean nothing now.
+    takeBack: () => { const s = takeBack(cur.current); if (s === cur.current) return; const p = last(); return show(s, p.m); },
     // m = the turn of the faces now, for Done.
-    watch: (cue: Cue, m: number[][]) => { faces.current = m; const s = startWatch(cur.current); cur.current = s; setNow(s); loop.current.replay = newReplay(last(), cue); return film(); },
+    watch: (cue: Cue, m: number[][]) => { const s = startWatch(cur.current); if (s === cur.current) return; faces.current = m; cur.current = s; setNow(s); loop.current.replay = newReplay(last(), cue); return film(); },
     done: () => show(leaveWatch(cur.current), faces.current),
     at, replay: loop.current.replay,
     // Pause and go on; from the end it plays again from the start.
