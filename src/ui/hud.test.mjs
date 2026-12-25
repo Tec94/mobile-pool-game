@@ -1,7 +1,7 @@
 // Run: npm test   (what the match HUD shows for a rules State: the player plates, the 9-ball strip and the banner)
 import assert from 'node:assert';
 import { newGame, newRec, judge, setCall } from '../rules/rules.ts';
-import { banner, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, strip, warns } from './hud.ts';
+import { banner, briefScore, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, strip, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -115,6 +115,15 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq([warns(won), warns(lost)], [false, false], 'a finished rack, won or lost, buzzes nothing on the table');
   eq([warns(judge(play8(), rec(-1))), warns(judge(play8(), rec(1, [[1, 0]])))], [true, false], 'a foul with the rack still on warns; a clean pot does not');
   ok('ruling haptic');
+}
+{ // the result card's score in its first line: a match of one rack, offline and no Career stage, on a short portrait window
+  const one = { long: false, stage: false, tour: false, net: false }, P = [375, 667];
+  for (const [name, m, [w, h], brief] of [
+    ['Quick match, Pass and play', {}, P, true], ['at 320x568', {}, [320, 568], true], ['at 360x739', {}, [360, 739], true],
+    ['at 360x740', {}, [360, 740], false], ['at 390x844', {}, [390, 844], false], ['landscape', {}, [667, 375], false],
+    ['a race', { long: true }, P, false], ['a Career stage', { stage: true, tour: true }, P, false], ['a tournament', { tour: true }, P, false], ['an online match, a friend cup', { net: true }, P, false],
+  ]) eq(briefScore({ ...one, ...m }, w, h), brief, name);
+  ok('the short score');
 }
 { // the clock chip
   const at = s => { const c = clockText(s); return [c.text, c.red]; };

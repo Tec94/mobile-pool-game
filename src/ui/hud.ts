@@ -47,6 +47,9 @@ export const cause = (note: string) => note.replace(': the turn passes.', '.');
 // The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
 export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`);
 
+// The result card of an offline match of one rack (Quick match, Pass and play) shows its score in the first line on a short portrait window: with the scoreboard the fullest card would scroll. Every other card keeps what it had.
+export const briefScore = (m: { long: boolean; stage: boolean; tour: boolean; net: boolean }, width: number, height: number) => !m.long && !m.stage && !m.tour && !m.net && width <= height && height < 740;
+
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over
