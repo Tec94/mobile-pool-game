@@ -1,4 +1,4 @@
-"""Writes the seven batch 4 quiz specs (reels/specs/quiz-*/) from shots.json: the quiz-pocket-2 edit, with the aim line swinging
+"""Writes the eight batch 4 quiz specs (reels/specs/quiz-*/) from shots.json: the quiz-pocket-2 edit, with the aim line swinging
 through A, B and C from the first frame. python3 -m reels.story.batch4.quizzes [stem ...]"""
 import json, math, os, sys
 from reels.kit.tokens import HOLES, BALL_RM
@@ -30,6 +30,9 @@ Q = {
  'quiz-eleven-back': dict(low_s=0.88, low_dy=-110, hook=['One is a foul.', 'Which goes?'], hy=1030, ny=1030, cy=1030, side_y=1230, off={'A': [-85, -232], 'C': [102, -222]}, pot=2.81, rest=3.21, sub='Clean. It goes.', event='bb:11', dt=0.12, end=7, whole=True,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', '500 tries. {n} fouls.', 'Foul. Ball in hand.'],
     vo3='B! Bottom right.', vo4="The 11's first. Ball in hand."),
+ 'quiz-eleven-corner': dict(cover={'hook': 'Straight\nor thin?', 'hook_top': 290}, vo_db=5.0, hook=['Straight', 'or thin?'], ask_x=340, hy=590, ny=600, cy=620, side_x=560, side_y=1420, pot=1.41, rest=7.69, dy=10, sub='Clean. It goes.', event='bb:11', dt=0.17, end=7, whole=True,
+    tease=['Picked A?', 'It looks straight…'], trap=['White hits the 11.', '500 tries. {n} fouls.', 'Foul. Ball in hand.'],
+    vo1='Straight or thin? Which pocket?', vo3='B! The side.', vo4="The 11's first. Ball in hand."),
  'quiz-looks-easy': dict(cover={'hook': 'Looks\neasy.', 'hook_top': 800}, hook=['Looks easy.', 'A, B, C?'], hy=1185, ny=1185, cy=1185, side_x=330, side_y=640, off={'A': [-95, -235], 'B': [95, -235], 'C': [-86, 88]}, pot=0.66, rest=7.75, low=True, low_s=0.88, low_dy=-145, off_f=3, sub='White stays up.', event='pocket:0', dt=0.71, end=7, ask=[470, 1010],
     tease=['Picked A?', 'The 3 goes in…'], trap=['The white drops too.', '500 tries. {n} scratches.', 'Scratch. Ball in hand.'],
     vo1='Looks easy. Which pocket?', vo3='C! The white stays up.', vo4='Ball in hand.'),
@@ -90,6 +93,8 @@ def specs(stem):
     if not slow: vo.append({'n': 9, 'start': 'b12.5+2f', 'text': 'Lock it in.'})
     vo += [{'n': 3, 'start': f'A.pocket:{ball}+16f', 'text': q['vo3']}, {'n': 4, 'start': f'T.pocket:{ball}+21f' if q['event'] == 'pocket:0' else f"T.{q['event']}+{22 if q['event'] == 'pocket:10' else 14}f", 'text': q['vo4'], 'gain_db': 6.0}]
     vo[-2]['start'] = f'A.pocket:{ball}+{19 if slow else 22}f'   # after the pot's sound, and never over the cut
+    if q.get('vo_db'):                                            # few words in a long reel: denser lines, so the master limits less
+        for v in vo: v.setdefault('gain_db', q['vo_db'])
     O = 'ABC'[oi]; h = f'{O}. {NAME[ans["pocket"]].capitalize()}.'
     low = q.get('low') or ans['pocket'] in (0, 2)                                 # an answer at the foot of the table: frame the lower half, the ball comes down into it
     fol = dict(smin=q.get('low_s', 1), smax=q.get('low_s', 1), shift=[20 if ans['pocket'] == 4 else -40, q.get('low_dy', -75) if low else q.get('dy', 0)], pts=[{'pocket': k} for k in (0, 2, 4, 5)] if low else TABLE + [{'ball': ball}])

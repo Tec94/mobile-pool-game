@@ -6,7 +6,7 @@ compares the filmed end positions with `sweep.mjs` and stops over 5 mm. Run from
 | What | Command | Result |
 |---|---|---|
 | Every stroke in `shots.json` does what its reel says | `node reels/story/batch4/check.mjs` | exits 0 |
-| "500 tries. n ..." (the Pro AI plays the trap 500 times) on the seven quiz traps (seed 42) | `node reels/story/batch4/counts.mjs` | `counts.json`: 500, 500, 500, 500, 491, 500, 500 |
+| "500 tries. n ..." (the Pro AI plays the trap 500 times) on the eight quiz traps (seed 42) | `node reels/story/batch4/counts.mjs` | `counts.json`: 500, 500, 500, 500, 491, 500, 500, 500 |
 | Contact, rail and pot times | `node reels/story/batch4/times.mjs` | used for the beats in `quizzes.py` |
 | rule-8-on-break: the 8 alone, left side | `node reels/story/batch4/break8.mjs 258 1` | rack 258, 9.9 m/s, the 8 at 4.1 s |
 | rule-8-on-break: the 8, then the white | `node reels/story/batch4/scratch8.mjs 400 1` | rack 400, 10.2 m/s |

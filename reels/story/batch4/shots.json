@@ -620,5 +620,48 @@
    "C": 4
   },
   "why": "Bottom right drops the 3, and the white."
+ },
+ "quiz-eleven-corner": {
+  "balls": {
+   "0": [
+    0.7134,
+    0.5272
+   ],
+   "3": [
+    1.1248,
+    0.3002
+   ],
+   "8": [
+    1.2404,
+    0.8586
+   ],
+   "11": [
+    0.9451,
+    0.3341
+   ],
+   "12": [
+    0.42,
+    1.0
+   ]
+  },
+  "answer": {
+   "pocket": 4,
+   "aim": -22.3907,
+   "power": 0.45,
+   "pro": 100,
+   "regular": 56.5
+  },
+  "trap": {
+   "pocket": 1,
+   "aim": -30.6437,
+   "does": "white clips the 11 first: foul"
+  },
+  "decoy": 3,
+  "letters": {
+   "A": 1,
+   "B": 4,
+   "C": 3
+  },
+  "why": "The straight shot has the 11 in its way."
  }
 }
