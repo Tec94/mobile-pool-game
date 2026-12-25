@@ -126,3 +126,5 @@ Spec deviations (the smallest fix that keeps the spec's intent):
 - **`clean` on a story scene.** Covers the app's top bar, power slider and dial around the table with the app's own ground colour. The opening scene keeps them.
 - **New close line.** The app is not free, so the close card reads `Play it on iPhone. Link in bio.` and `CLOSE_LINE` is `Runout: play it on iPhone. Link in bio.` The two posted specs with the old words (tab-shot, you-at-twenty) stay as they were posted.
 - **`brand` (story).** `[[from, to(, y)], ...]`: the app's icon and name on a slab at the top left, popping in, between those times. The sfx kind `logo` plays the "Runout dot win" sound logo.
+- **`maker` (story).** Check 9 allows the app's name and where it is. It still fails "free" and a price.
+- **Story `render --jobs N`.** The parts split at the scenes, so each process draws whole scenes. A slab that ends on a cut no longer shrinks before it.

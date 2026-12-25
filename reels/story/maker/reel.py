@@ -1,8 +1,8 @@
 """Builds a maker reel from its data file (m1.py ...): films each shot (shots.py), writes reels/specs/<stem>/reel.json and puts the table sounds on the
 frames that show them. A shot runs from its line to the next shot's; its times are s from its own start.
-R = dict(stem, vo (in vo/, with <name>.json beside it), lines, hl, ig_caption, shots, ui, brand, quiet (shots without table sounds), logo (s of the sound logo), tail, question (the last line, on the kit's card))
+R = dict(stem, vo (in vo/, with <name>.json beside it), lines, hl, ig_caption, shots, ui, brand, quiet (shots without table sounds), logo (s of the sound logo), tail, question (the last line, on the kit's card), open and cover (as in the kit), tag (a chip in the corner of every table shot))
 shots: id: (start, take, T, cam, more of shoot()). A take without a / is this reel's. after='name' in more: the closing name over the table.
-ui: id: (start, screenshot in ui/, rows kept, [(s, x, y, zoom)], touch (x, y, s)) in px of a 1080-wide screen."""
+ui: id: (start, screenshot in ui/, rows kept, [(s, x, y, zoom)], touch (x, y, s)) in px of a 1080-wide screen; bg=(take, s): the dimmed table behind them."""
 import json, os, subprocess, sys
 import cv2, numpy as np
 from concurrent.futures import ProcessPoolExecutor
@@ -11,7 +11,8 @@ from reels.kit.draw import font
 from reels.kit.story import Story
 from reels.kit.tokens import ASSETS, CHALK, FPS, GROUND
 from reels.story.batch4.table_sfx import KIND, LAG
-from .shots import H, W, keyed, shoot, touch
+from reels.kit.take import Take, Reader
+from .shots import APP, H, W, keyed, shoot, touch
 
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..', '..')
 CAP_Y = 1400
@@ -26,10 +27,14 @@ def name(im, s):
 
 
 def screen(R, out, dur, src, rows, cam, tap=None):
-    im = cv2.cvtColor(cv2.imread(os.path.join(work(R), 'ui', src + '.png')), cv2.COLOR_BGR2RGB); k = im.shape[1] / 1080; im[:round(rows[0] * k)] = GROUND; im[round(rows[1] * k):] = GROUND
+    im = cv2.cvtColor(cv2.imread(os.path.join(work(R), 'ui', src + '.png')), cv2.COLOR_BGR2RGB); k = im.shape[1] / 1080; y0, y1 = (round(v * k) for v in rows); back = np.full((H, W, 3), GROUND, np.uint8)
+    if R.get('bg'):
+        x, y, x1, y2 = APP; t = Take(take(R, R['bg'][0])); f = Reader(t).get(round(R['bg'][1] * FPS)); f = f[round(y * t.sc):round(y2 * t.sc), :round(x1 * t.sc)]; z = max(W / f.shape[1], H / f.shape[0])
+        f = cv2.resize(f, None, fx=z, fy=z, interpolation=cv2.INTER_AREA)[:H, :W]; back = (f * 0.45 + np.array(GROUND) * 0.55).astype(np.uint8)
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-crf', '13', '-pix_fmt', 'yuv420p', out], stdin=subprocess.PIPE)
     for i in range(round(dur * FPS)):
-        cx, cy, z = keyed(cam, i / FPS); im2 = cv2.warpAffine(im, np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - 230 - cy * z]]), (W, H), flags=cv2.INTER_AREA, borderValue=GROUND)
+        cx, cy, z = keyed(cam, i / FPS); im2 = back.copy(); a, b = (round((v / k - cy) * z + H / 2 - 230) for v in (y0, y1)); a, b = max(0, a), min(H, b)
+        im2[a:b] = cv2.warpAffine(im, np.float32([[z / k, 0, W / 2 - cx * z], [0, z / k, H / 2 - 230 - cy * z]]), (W, H), flags=cv2.INTER_AREA, borderValue=GROUND)[a:b]
         if tap: im2 = touch(im2, ((tap[0] - cx) * z + W / 2, (tap[1] - cy) * z + H / 2 - 230), i / FPS - tap[2])
         enc.stdin.write(im2.tobytes())
     enc.stdin.close(); assert enc.wait() == 0
@@ -40,6 +45,7 @@ def spec(R):
              music={'file': 'C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3', 'in': 4.804}, brand=R['brand'], sfx=[], ig_caption=R['ig_caption'], scenes=[])
     s['scenes'] = [dict(id=i, at=v[0], src=f'shots/{i}.mp4', **{'in': 0}, zoom=1, focus=[0.5, 0.5], move='still', cap_y=CAP_Y, hud=False, game=i) for i, v in {**R['shots'], **R.get('ui', {})}.items()]
     if R.get('question'): s['question'] = R['question']
+    s.update({k: R[k] for k in ('open', 'cover') if k in R})
     st = Story(s, work(R), work(R)); s['scenes'].sort(key=lambda d: st.t(d['at'])); return s
 
 
@@ -51,7 +57,7 @@ def film(R, i, dur):
         if 'ghosts' in more: more['ghosts'] = [(take(R, g), *x) for g, *x in more['ghosts']]
         if more.get('twin'): more['twin'] = (take(R, more['twin'][0]), more['twin'][1])
         if more.get('after'): more['after'] = name
-        shoot(out, dur, take(R, n), T, cam, **more)
+        shoot(out, dur, take(R, n), T, cam, tag=R.get('tag'), **more)
     return i
 
 

@@ -1,0 +1,359 @@
+{
+ "kit": 1,
+ "stem": "maker-d1",
+ "template": "story",
+ "maker": true,
+ "notes": "Written by reels/story/maker/d1.py. Brief: reels/story/maker/BRIEF.md.",
+ "lines": [
+  "You keep telling me the same thing.",
+  "Use spin.",
+  "Fair.",
+  "Here's shot B again,",
+  "with backspin this time.",
+  "The three drops,",
+  "and the white stays up.",
+  "You were right.",
+  "And with no spin,",
+  "a firmer hit works too.",
+  "I played it too soft.",
+  "Spin is in the game.",
+  "Top.",
+  "Back.",
+  "Left.",
+  "Right.",
+  "It's live now.",
+  "What did I get wrong this time?",
+  "That's devlog one.",
+  "Runout.",
+  "Play it on iPhone.",
+  "Link in bio."
+ ],
+ "vo": "vo/t1.mp3",
+ "words": "vo/t1.json",
+ "hl": [
+  "same",
+  "spin.",
+  "backspin",
+  "drops,",
+  "stays",
+  "right.",
+  "firmer",
+  "soft.",
+  "Top.",
+  "Back.",
+  "Left.",
+  "Right.",
+  "live",
+  "wrong",
+  "devlog",
+  "Runout.",
+  "iPhone."
+ ],
+ "tail": 0.4,
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "in": 4.804
+ },
+ "brand": [
+  [
+   "l5",
+   "l6+0.35",
+   1080
+  ]
+ ],
+ "sfx": [
+  [
+   0.527,
+   "cue-2",
+   -9
+  ],
+  [
+   0.66,
+   "clack-3",
+   -10
+  ],
+  [
+   3.047,
+   "pocket-1",
+   -5
+  ],
+  [
+   3.268,
+   "pocket-2",
+   -5
+  ],
+  [
+   4.953,
+   "cue-2",
+   -9
+  ],
+  [
+   5.017,
+   "clack-4",
+   -10
+  ],
+  [
+   7.033,
+   "pocket-1",
+   -5
+  ],
+  [
+   10.449,
+   "clack-4",
+   -10
+  ],
+  [
+   10.449,
+   "cue-2",
+   -9
+  ],
+  [
+   11.367,
+   "pocket-4",
+   -5
+  ],
+  [
+   13.274,
+   "pocket-1",
+   -5
+  ],
+  [
+   15.033,
+   "clack-3",
+   -10
+  ],
+  [
+   15.448,
+   "pocket-3",
+   -5
+  ],
+  [
+   15.546,
+   "cue-2",
+   -9
+  ],
+  [
+   15.583,
+   "clack-3",
+   -10
+  ],
+  [
+   17.933,
+   "cue-2",
+   -9
+  ],
+  [
+   17.967,
+   "clack-4",
+   -8
+  ],
+  [
+   23.65,
+   "logo",
+   -2
+  ]
+ ],
+ "ig_caption": "Devlog 1: you said use spin, so I tried shot B again.\nHalf backspin: the 3 drops and the white stays up. No spin and a firmer hit works too. I played it too soft.\nTop, back, left and right spin are live now.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #indiedev #devlog\nWhat did I get wrong this time?",
+ "scenes": [
+  {
+   "id": "open",
+   "at": "l0",
+   "src": "shots/open.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "open"
+  },
+  {
+   "id": "back",
+   "at": "l2+0.55",
+   "src": "shots/back.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "back"
+  },
+  {
+   "id": "stay",
+   "at": "l6+0.35",
+   "src": "shots/stay.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "stay"
+  },
+  {
+   "id": "firm",
+   "at": "l8",
+   "src": "shots/firm.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "firm"
+  },
+  {
+   "id": "soft",
+   "at": "l10",
+   "src": "shots/soft.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "soft"
+  },
+  {
+   "id": "game",
+   "at": "l11",
+   "src": "shots/game.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "game"
+  },
+  {
+   "id": "top",
+   "at": "l12",
+   "src": "shots/top.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "top"
+  },
+  {
+   "id": "draw",
+   "at": "l13",
+   "src": "shots/draw.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "draw"
+  },
+  {
+   "id": "left",
+   "at": "l14",
+   "src": "shots/left.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "left"
+  },
+  {
+   "id": "right",
+   "at": "l15",
+   "src": "shots/right.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "right"
+  },
+  {
+   "id": "live",
+   "at": "l16",
+   "src": "shots/live.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "live"
+  },
+  {
+   "id": "ask",
+   "at": "l17",
+   "src": "shots/ask.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "ask"
+  },
+  {
+   "id": "end",
+   "at": "l19",
+   "src": "shots/end.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
+  }
+ ],
+ "cover": {
+  "at": 2.2,
+  "text": "You said: / use spin",
+  "y": 1050
+ }
+}

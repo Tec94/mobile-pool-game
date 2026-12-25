@@ -49,11 +49,15 @@ def touch(img, xy, u):
     a = 0.55 * min(1, (u + 0.25) / 0.12) * (1 if u < 0 else max(0, 1 - u / 0.2)); return cv2.addWeighted(lay, a, img, 1 - a, 0)
 
 
-def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), taps=(), marks=(), tail=0, twin=None, rot=False, clean=True, dim=1.0, after=None):
+def bubble(d, p, text, size, col):
+    fn = font('display', size); w = fn.getlength(text); h = size * 0.85; d.rounded_rectangle((p[0], p[1] - h, p[0] + w + size, p[1] + h), size * 0.45, fill=COL[col]); d.text((p[0] + size / 2, p[1]), text, font=fn, fill=GROUND, anchor='lm')
+
+
+def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), taps=(), marks=(), tail=0, twin=None, rot=False, clean=True, dim=1.0, after=None, tag=None):
     """dur: s. T: [(s out, s take), ...], straight between keys; a second entry of the same s out is a jump cut. cam: [(s out, x, y, zoom), ...] in take px, eased, or
     {'ball', 'z', 'box': (x0, y0, x1, y1) of the middle}: follow a ball. trails: (ball, colour). ghosts: (take base, ball, colour, n-th rail or 0).
-    twin: (take base, ball): the same stroke's other ball, see-through, at the same moment. rot: the table lies on its left side (its right cushion on top).
-    tail: s a trail stays (0: all). marks: (point, colour, from s): a ghost ball. taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 'px' last item. after(PIL image, s): last touches."""
+    twin: (take base, ball): the same stroke's other ball, see-through, at the same moment. rot: the table lies on its left side (its right cushion on top; -1: on its right side; 2: upside down).
+    tail: s a trail stays (0: all). marks: (point, colour, from s): a ghost ball. taps: (point in table metres, s): a finger's touch. dashes: (point, point, colour) and labels: (text, point, colour, from s, size) in table metres, or px with a 1 after the size; a 2 there draws a comment's bubble, its left middle at that px. tag: a small chip in the top left corner. after(PIL image, s): last touches."""
     t = Take(base); rd = Reader(t); tw = Take(twin[0]) if twin else None; k = t.sc; N = round(dur * FPS); fol = None
     enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     old = [(points(g, b, min(g.rest, nth_rail(g, b, n))), COL[c]) for g, b, c, n in ((Take(p), b, c, n) for p, b, c, n in ghosts)]
@@ -66,7 +70,7 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), ta
         if isinstance(cam, dict):
             x0, y0, x1, y1 = cam['box']; z = float(keyed(cam['z'], s)[0]) if isinstance(cam['z'], list) else cam['z']; p = np.clip(t.ball_at(cam['ball'], tf), (x0, y0), (x1, y1)); fol = p if fol is None else fol + (p - fol) * cam.get('lag', 0.16); cx, cy = fol
         else: cx, cy, z = keyed(cam, s)
-        Q = np.float32([[0, 1], [-1, 0]]) if rot else np.eye(2, dtype=np.float32)
+        Q = {0: np.eye(2), 1: np.array([[0, 1], [-1, 0]]), -1: np.array([[0, -1], [1, 0]]), 2: -np.eye(2)}[int(rot)].astype(np.float32)
         A = np.float32(np.c_[Q * (z / k), np.array([W / 2, H / 2]) - Q @ (cx, cy) * z]); scr = lambda p: (np.array(p, float) - (cx, cy)) @ Q.T * z + (W / 2, H / 2)
         img = cv2.warpAffine(im, A, (W, H), flags=cv2.INTER_LANCZOS4 if z > k else cv2.INTER_AREA, borderValue=GROUND); clear = img
         w = round(5 + 1.6 * z)
@@ -86,10 +90,12 @@ def shoot(out, dur, base, T, cam, trails=(), ghosts=(), dashes=(), labels=(), ta
             x, y = scr(tw.ball_at(twin[1], f2)); lay = img.copy(); cv2.circle(lay, (int(x * 16), int(y * 16)), int(t.ball_r * z * 16), COL['white'], -1, cv2.LINE_AA, 4); img = cv2.addWeighted(lay, 0.45, img, 0.55, 0); cv2.circle(img, (int(x * 16), int(y * 16)), int(t.ball_r * z * 16), COL['white'], 4, cv2.LINE_AA, 4)
         if dim < 1: img = (img * dim + np.array(GROUND) * (1 - dim)).astype(np.uint8)
         for p, t0 in taps: img = touch(img, scr(t.m2w(*p)), s - t0)
-        if labels or after:
+        if labels or after or tag:
             pi = Image.fromarray(img); d = ImageDraw.Draw(pi)
+            if tag: bubble(d, (64, 316), tag, 40, 'yellow')
             for x, p, c, t0, size, *px in labels:
-                if s >= t0: d.text(tuple(p if px else scr(t.m2w(*p))), x, font=font('display', round(size * (1 + 0.25 * max(0, 1 - (s - t0) / 0.12)))), fill=COL[c], stroke_width=7, stroke_fill=GROUND, anchor='mm')
+                if s >= t0 and px == [2]: bubble(d, p, x, round(size * (1 + 0.15 * max(0, 1 - (s - t0) / 0.12))), c)
+                elif s >= t0: d.text(tuple(p if px else scr(t.m2w(*p))), x, font=font('display', round(size * (1 + 0.25 * max(0, 1 - (s - t0) / 0.12)))), fill=COL[c], stroke_width=7, stroke_fill=GROUND, anchor='mm')
             if after: after(pi, s)
             img = np.array(pi)
         enc.stdin.write(img.tobytes())

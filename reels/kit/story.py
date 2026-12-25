@@ -356,7 +356,7 @@ class Story:
         if hk and hk[0] > 0.004:
             o = self.open; self.card(dr, o['text'], 1.0 if o['full'] else spring(t, *S_POP), boxes, 'hook', o['cy'], o['size'], o['maxw'], alpha=hk[0], rise=hk[1], cx=o['cx'])   # full: at rest from frame 0
         for a, b, y in self.brand:
-            if a <= t < b: self.slab(im, spring(t - a, *S_POP) * clamp01((b - t) / 0.15), boxes, y)
+            if a <= t < b: self.slab(im, spring(t - a, *S_POP) * (1 if any(abs(d['f0'] / FPS - b) < 0.02 for d in self.scenes) else clamp01((b - t) / 0.15)), boxes, y)   # a cut ends it; elsewhere it shrinks away
         c = None if qd or (hk and hk[0] > 0) else self.caption_at(f)
         if c:
             t0, ws = c; dt = t - t0; sc = 0.9 + 0.1 * spring(dt, *S_POP); al = clamp01((f - round(t0 * FPS) + 1) / CAP_IN)

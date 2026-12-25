@@ -24,7 +24,8 @@ TAKES = {
     'soft': {**BASE, **RATTLE, 'power': 0.3}, 'hard': {**BASE, **RATTLE, 'power': 0.8},
     'nine': dict(BASE, game=9, balls=NINE, aim=-0.6, speed=9.7, pull=1.0, rules={'phase': 'break'}, pre=0.3, max=12),
     'call': dict(BASE, balls={0: [1.25, 0.42], 8: [1.8, 0.8], 11: [0.5, 0.25], 14: [0.75, 0.9]}, ghost=[8, 3], power=0.35, callLate=3, pre=0.6, pull_s=0.6),
-    'foul': dict(BASE, balls={0: [1.9099, 0.3253], 1: [2.1221, 0.1131], 9: [1.2, 0.8], 12: [0.7, 0.3]}, aim=-45, power=0.35, tip=[0, 0.33], post=2.2, max=3.8),   # the 1 drops and the white goes in after it
+    'foul': dict(BASE, balls={0: [1.9099, 0.3253], 1: [2.1221, 0.1131], 9: [1.8236, 0.599], 12: [1.424, 0.466], 3: [1.491, 0.715], 14: [1.591, 0.233], 6: [1.158, 0.2], 8: [1.075, 0.6]}, aim=-45, power=0.35, tip=[0, 0.33], post=2.2, max=3.8),   # the 1 drops and the white goes in after it
+    'daily': dict(BASE, balls={0: [0.427, 0.715], 1: [2.019, 0.264], 2: [2.114, 0.137]}, aim=-14.6196, power=0.5),   # the daily table of 2026-12-25 (src/scenarios/data.ts combos-2) and its own answer
     # the AI ladder: the app's own AI plays, so a new take gives a new game (Math.random)
     'rookie': dict(BASE, shooter='ai', mode='quick', tier='Rookie', balls={0: [1.285, 0.75], 5: [1.535, 0.25], 2: [0.6, 0.42], 8: [0.3, 0.85], 11: [1.035, 0.2]}, rules={'solids': 1}, post=1.0),
     'legend': dict(BASE, shooter='ai', mode='quick', tier='Legend', balls={0: [1.6, 0.55], 1: [1.98, 0.22], 3: [1.72, 0.32], 8: [1.42, 0.2], 11: [0.4, 0.9]}, rules={'solids': 1}, post=5, max=75),
