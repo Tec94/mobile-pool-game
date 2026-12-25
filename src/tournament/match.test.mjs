@@ -3,7 +3,8 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { newRun, nextMatch, recordMatch, sides } from './bracket.ts';
-import { tourMatch } from './match.ts';
+import { startRun, tourMatch } from './match.ts';
+import { rng } from '../ai/shot-ai.ts';
 import { snapshot } from './fixtures.mjs';
 
 const opts = { cup: 0, size: 4, best: 3, game: 8, callAll: true, bank: 0 };
@@ -50,4 +51,20 @@ test('Abandon from the bracket records the score the match was saved at', () => 
   tourMatch(a).save({ score: [1, 0] }); tourMatch(a).forfeit();
   const r = a.run.res[m], you = sides(a.run, m).findIndex((i) => a.run.field[i].human);
   assert.equal(r.w, 1 - you); assert.equal(r.score[you], 1, 'the frame the player won stands');
+});
+
+test('a new cup pays the old run first, and does not start when that pay is not saved (83b65fa)', () => {
+  const old = newRun(opts, 5), next = { ...opts, cup: 1, size: 8 };
+  const start = (run, owed) => { const log = [], ok = startRun(next, { get: () => run, pay: r => (log.push(['pay', r]), owed), put: r => (log.push(['put', r]), true) }); return { ok, log }; };
+  const seeded = newRun(next, Math.floor(rng(6)() * 2 ** 31));
+  for (const owed of [{ saved: true }, null]) // null = nothing owed
+    assert.deepStrictEqual(start(old, owed), { ok: true, log: [['pay', old], ['put', seeded]] }, 'paid, then the new run, its seed from the old one\'s');
+  assert.deepStrictEqual(start(old, { saved: false }), { ok: false, log: [['pay', old]] });
+});
+
+test('the first cup has nothing to pay and a random seed; a run that could not be saved still starts, in memory', t => {
+  t.mock.method(Math, 'random', () => 0.25);
+  const log = [], pay = () => assert.fail('no old run to pay');
+  assert.equal(startRun(opts, { get: () => null, pay, put: r => (log.push(r), false) }), true);
+  assert.deepStrictEqual(log, [newRun(opts, 2 ** 29)]);
 });

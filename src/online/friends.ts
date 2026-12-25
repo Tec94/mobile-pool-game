@@ -12,6 +12,8 @@ export function codeOf(text: string): string | null {
   const c = (link ? link[1] ?? link[2] : text.replace(/[\s-]/g, '')).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1'); // any other link has a / or : left in it: no code
   return CODE.test(c) ? c : null;
 }
+// The web address without the code once it is taken, so a reload does not open Friends with it again.
+export function dropCode(href: string) { const u = new URL(href); u.searchParams.delete('f'); return u.href; }
 
 // pid = the public id; name = the name shown to others; online = seen in the last 2 minutes.
 export interface Friend { pid: string; name: string; online: boolean }

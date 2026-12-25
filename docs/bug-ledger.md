@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-214 fixes. 178 have a test that was seen to fail with the bug back in today's code. 36 do not (reasons below). How the bug was put back:
+215 fixes. 183 have a test that was seen to fail with the bug back in today's code. 32 do not (reasons below). How the bug was put back:
 
 - **R** (39): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (124): the code has moved on, so the same rule was broken again by hand.
+- **M** (129): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -44,7 +44,8 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | Phones on one account never lose the most progress, and end the same | `site/test/sync.prop`, `account/sync`, `progress/jsonfile.prop`, `account/account`, `progress/progress.prop`, `online/boards` | R f22db4b 9a14c2b 76148b8; r 2ad98cc; M e81844f 817d41f f87b471 008d6ca 796475f |
 | A deleted account stays deleted until its player taps | `site/test/sync.prop`, `site/test/forget`, `account/sync`, `site/test/cups`, `site/test/signin` | R ae57476 91aa91a 09a2961; r 1939f5e; M ecf6814 07d3f5e |
 | A stale /play tab writes nothing and reloads only on a menu | `account/tab`, `site/test/demo` | M 17b943a 3870a5c fa99b3d |
-| A payer is never locked out; nothing opens unpaid | `account/unlock.prop`, `account/unlock` | R 84257cb; M ac832e7 562ee47 00f1fc2 fb612c7 148f99f 4c2df82 1e99313 7b83012 2cb6924 |
+| A payer is never locked out; nothing opens unpaid | `account/unlock.prop`, `account/unlock`, `route` | R 84257cb; M ac832e7 562ee47 00f1fc2 fb612c7 148f99f 4c2df82 1e99313 7b83012 2cb6924 eb85c5d |
+| The paywall names what was tapped for it, and nothing from an older sale | `account/unlock` | M c24ba6d |
 | A gift code survives a slow or failed RevenueCat | `account/unlock`, `site/test/gifts` | R c7091ab 3293254 81e8a7f |
 | One soft paywall for each nudged win, never over a match | `ui/screens/gate` (every order), `account/funnel`, `account/walls` | R d739b1c; M 8e681c7 |
 | **Online** | | |
@@ -55,8 +56,10 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | Ratings, seasons and tiers | `online/rating`, `site/test/ranked` | R b13d5a6 67aed32 cceb67e; r eda21d9 a40b039; M 32dca5d b73041a |
 | Friends: a full or blocked list holds in the write itself | `site/test/friends`, `online/friends` | R cf64258; M 0c8a705 46a6752 |
 | Names and chat | `online/names` | M 4e12bba |
+| A friend code opens Friends once | `online/friends` | M 2e8bdc4 |
+| The queue's AI match plays the queue's game | `route` | M 552a63a |
 | **Cups, Daily, Career** | | |
-| Every state of a cup saves, resumes, pays once and ends | `tournament/bracket.prop`, `saves.prop`, `tournament/bracket`, `tournament/snap` | R e8464f9 a446544; r 661b4ea 79c3d67; M c5e6169 6eb61e4 5e6495d |
+| Every state of a cup saves, resumes, pays once and ends | `tournament/bracket.prop`, `saves.prop`, `tournament/bracket`, `tournament/snap`, `tournament/match` | R e8464f9 a446544; r 661b4ea 79c3d67; M c5e6169 6eb61e4 5e6495d 83b65fa |
 | A match left pays the shots played, at the score it had | `tournament/match` | M a0167db 099ff64 |
 | The Daily: 4 am, one step a day, Chalk 0 to 7 | `daily/daily.prop`, `daily/daily` | R 058dcb0 cde088d |
 | A try of the Career | `career/career.prop`, `career/run` | M 35b30f4 47d45a5 bb79a13 |
@@ -66,7 +69,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 
 ### Fixes with no test, and why
 
-- In the wiring of `App.tsx` or `GameScreen.tsx`: only a mounted screen can check it. **No test guards these. Move the rule into a pure function first, then change it**: bb38346 bc06214 eea7af3 f03d971 c0c214a 83b65fa eb85c5d 3714cbd 99562d4 c119635 b37d29e 2e8bdc4 4f527de 552a63a ab41d92
+- In the wiring of `App.tsx` or `GameScreen.tsx`: only a mounted screen can check it. **No test guards these. Move the rule into a pure function first, then change it**: bb38346 bc06214 eea7af3 f03d971 c0c214a 3714cbd 99562d4 c119635 b37d29e 4f527de ab41d92
 - On one screen: a key, a tap, a card (`src/ui`): e2122dc 3334d61 3368178 90d279a f3b9812
 - How it looks: a property would only repeat the drawing code: 23e0317 cd9ddf8 c979c04 581eed7
 - No behaviour of the app changed: a comment, words, a test, a bench script, a table added to the schema: 49b1db7 173db5e a48c378 5080d8b ee8674a 9a9de1b 2c0287b cb73a7b 10fc121 159f866 2fccfd5
