@@ -36,10 +36,11 @@ function List({ back, tabs, told, bench, first, frame }: Page & { first: ReactNo
   const lost = <Words say={SAY.gone} label="Try again" go={rows ? more : again} />;
   if (!rows) return frame(no === undefined ? <Words say={SAY.loading} /> : no === 'profile' ? first : no === 'banned' ? <Words say={SAY.banned} /> : lost);
   if (!rows.length && !next) return <>{frame(<Words say={SAY.empty} />)}{toast}</>;
+  // The server gives 50 at the most: after the last one here it is asked again.
   const rule = async (r: Shown, keep: boolean) => {
     if (busy) return; if (!keep && !sure) return setSure(true);
     setBusy(true); setSure(false); const ok = await judge(r.id, keep); setBusy(false);
-    if (ok) { drop(x => x.id === r.id); say(keep ? 'Kept.' : 'Removed.'); } else { say(SAY.gone); again(); }
+    if (ok) { drop(x => x.id === r.id); if (rows.length === 1) again(); say(keep ? 'Kept.' : 'Removed.'); } else { say(SAY.gone); again(); }
   };
   const by = (r: Shown) => `Par ${r.par}${r.by ? ` · By ${r.by}` : ''}`, mark = (r: Shown) => (r.flag === 1 ? 'Reported · ' : ''); // Waiting: a table on the Shelf that was reported
   const copy = () => { const i = addTable({ t: row!.table, name: newName() }); if (typeof i === 'number') bench(i); else { setMenu(false); say(i); } };
