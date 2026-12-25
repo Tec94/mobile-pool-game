@@ -1,10 +1,10 @@
 # Builds an unsigned iPhone .ipa on a macOS runner. xtool signs it with your Apple ID and installs it (see README).
-# launch opens a Release build on simulators and checks for a crash; a pull request that changes this file or the app's
-# config runs only that.
+# launch opens a Release build on simulators and checks for a crash, and that Hermes moves the balls bit for bit as Node
+# does; a pull request that changes this file, the app's config or the physics runs only that.
 name: iOS build
 on:
   pull_request:
-    paths: [.github/workflows/ios.yml, app.json, package.json, package-lock.json, 'targets/**']
+    paths: [.github/workflows/ios.yml, app.json, package.json, package-lock.json, 'targets/**', 'src/physics/**']
   workflow_dispatch:
     inputs:
       configuration:
@@ -71,6 +71,7 @@ jobs:
           import { aimGuide } from './src/shot/aim';
           import { stick } from './src/progress/cues';
           import { newGame } from './src/rules/rules';
+          import { CORPUS, corpus } from './src/physics/corpus';
           if (Settings.get('speed')) setTimeout(async () => { try {
             const rt = createWorkletRuntime({ name: 'speed' }), S = stick('house', true), row = (name: string, a: number[]) => { a.sort((x, y) => x - y); console.error(`SPEED ${name}: p50 ${a[a.length >> 1].toFixed(1)} ms, max ${a[a.length - 1].toFixed(1)} ms (${a.length})`); };
             const table = (rnd: () => number) => { const { cue, balls } = randomLayout(rnd, 7), mk = (b: { x: number; y: number }) => ({ x: b.x / 1000, y: b.y / 1000, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }); return { B: [cue, ...balls].map(mk), ids: [0, ...balls.map(b => b.id)] }; };
@@ -80,6 +81,8 @@ jobs:
             for (const level of [0, 2, 4, 5, 7]) { const rnd = rng(1), a: number[] = [];
               for (let i = 0; i < 8; i++) { const { B, ids } = table(rnd), s = { ...newGame(8, 0, true), phase: 'play' as const, hand: false as const }, t = performance.now(); await runOnRuntimeAsync(rt, think, B, ids, s, level, i, 0, undefined, Infinity); a.push(performance.now() - t); }
               row(`AI level ${level} think`, a); }
+            const t = performance.now(), h = corpus(); // Hermes on arm64 must move the balls bit for bit as npm test's Node does
+            console.error(`SPEED bits ${h} ${h === CORPUS ? 'equal' : 'differ from'} ${CORPUS} in ${(performance.now() - t).toFixed(0)} ms`);
             console.error('SPEED done');
           } catch (e) { console.error('SPEED failed ' + e); } }, 3000);
           JS
@@ -116,6 +119,7 @@ jobs:
               for i in $(seq 30); do sleep 10; xcrun simctl spawn "$u" log show --start "$t0" --style compact --predicate 'eventMessage CONTAINS "SPEED"' > out/speed.txt 2>&1 || true; grep -q 'SPEED done\|SPEED failed' out/speed.txt && break; done
               grep -o 'SPEED .*' out/speed.txt || true
               grep -q 'SPEED done' out/speed.txt || { echo "::error::the AI or the aim guide does not run on its worklet runtime"; bad=1; }
+              grep -q 'SPEED bits .* equal' out/speed.txt || { echo "::error::the shot corpus (src/physics/corpus.ts) does not give the same bits on Hermes as on Node, or did not run"; bad=1; }
               xcrun simctl terminate "$u" $id 2>/dev/null || true
             fi
             xcrun simctl shutdown "$u"

@@ -22,6 +22,17 @@ export function dialTurn(aim: number, px: number, sens = 1) {
   return { aim: to, tick: Math.floor(to / (0.5 * DEG)) !== Math.floor(aim / (0.5 * DEG)) };
 }
 export const nudge = (aim: number, side: number) => aim - side * 0.1 * DEG; // a tap on the dial: side 1 = its right or lower half
+// The web's mouse wheel as the px and sens of dialTurn: a notch (100 px) is 0.2 degrees, a trackpad's small steps are in
+// proportion, and Shift turns 10 times as far. Down is the dial's right: clockwise on the glass. mode = the event's
+// deltaMode: 0 px, 1 lines (Firefox, 3 a notch), 2 pages. Some browsers turn a wheel held with Shift sideways, so x counts then.
+export const WHEEL = 0.2 * DEG / (100 * 0.0012);
+export const wheelPx = (x: number, y: number, mode: number, shift: boolean) => (shift ? 10 * (y || x) : y) * (mode === 1 ? 100 / 3 : mode === 2 ? 100 : 1);
+// The power after a press of Up (side 1) or Down (-1) on the web: 5%, or further until a cue's snap lets go of the step it is on.
+export function keyPower(power: number, side: number, snap?: (pull: number) => number) {
+  let to = power;
+  do to = Math.min(1, Math.max(0, Math.round((to + side * 0.05) * 100) / 100)); while (snap && snap(to) === power && to > 0 && to < 1);
+  return to;
+}
 // The power rail: dy = px the finger is below where it went down, pull = px of pull for full power, from = the power it had.
 export const pullPower = (dy: number, pull: number, from = 0) => Math.min(1, Math.max(0, from + dy / pull));
 // What the hand feels for a change of power: 1 = a tick at a 10% line, 2 = the heavy one on reaching full power.

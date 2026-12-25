@@ -3,8 +3,9 @@ import assert from 'node:assert';
 import { CUE, P, predict, step, strike } from '../physics/engine.ts';
 import { forAll } from '../forall.mjs';
 import { DIAL, shotLayout } from '../render/cue.ts';
+import { ratchet, STEPS } from '../progress/tricks.ts';
 import { RAIL } from '../render/table.ts';
-import { aimGuide, dialTurn, guideLen, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim } from './aim.ts';
+import { aimGuide, dialTurn, guideLen, keyPower, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim, WHEEL, wheelPx } from './aim.ts';
 const mk = (x, y, on = true) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
 const len = p => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
@@ -27,6 +28,17 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   assert(dialTurn(0.001, -10).tick && dialTurn(0.001, 10).tick, 'a tick on each half degree line, both ways');
   near(nudge(0, 1), -0.1 * DEG, 1e-12, 'right or lower half'); near(nudge(0, -1), 0.1 * DEG, 1e-12, 'left or upper half');
   ok('the dial turns 0.0012 rad per px with a tick each half degree, a tap nudges 0.1 degree');
+}
+{ // The web's wheel and keys.
+  const turn = (...e) => dialTurn(0, wheelPx(...e), WHEEL).aim / DEG;
+  near(turn(0, 100, 0, false), -0.2, 1e-12, 'a notch down, as the dial to the right'); near(turn(0, -4, 0, false), 0.008, 1e-12, 'a trackpad step up');
+  near(turn(0, 100, 0, true), -2, 1e-12, 'Shift'); near(turn(100, 0, 0, true), -2, 1e-12, 'Shift, turned sideways by the browser'); near(turn(100, 0, 0, false), 0, 1e-12, 'a sideways swipe turns nothing');
+  near(turn(0, 3, 1, false), -0.2, 1e-12, 'a notch in lines'); near(turn(0, 1, 2, false), -0.2, 1e-12, 'a page');
+  const walk = (p, side, snap) => { const out = []; for (let i = 0; i < 30 && p !== (side > 0 ? 1 : 0); i++) { const q = keyPower(p, side, snap); out.push(p = snap ? snap(q) : q); } return out; };
+  assert.deepStrictEqual(walk(0, 1), Array.from({ length: 20 }, (_, i) => (i + 1) * 5 / 100), 'up in steps of 5%'); assert(walk(1, -1).length === 20 && keyPower(1, 1) === 1 && keyPower(0, -1) === 0, 'down, and held in 0..1');
+  assert.deepStrictEqual(walk(0, 1, ratchet), STEPS, 'the Ratchet: a press is one of its steps, up'); assert.deepStrictEqual(walk(1, -1, ratchet), [...STEPS.slice(0, -1).reverse(), 0.03, 0], 'and down');
+  assert(keyPower(1, 1, ratchet) === 1 && keyPower(0, -1, ratchet) === 0, 'the Ratchet at an end stays there (the search for its next step ends)');
+  ok('a wheel notch turns 0.2 degrees, an arrow moves the power by 5% or one Ratchet step');
 }
 { // The rail: full power over 75% of its height, from the power it had when the finger went down.
   near(pullPower(150, 300), 0.5, 1e-12, 'half'); assert(pullPower(400, 300) === 1 && pullPower(-20, 300) === 0, 'held in 0..1');
