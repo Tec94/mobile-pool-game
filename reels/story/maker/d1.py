@@ -23,10 +23,10 @@ S = {   # the comments are viewers' own rows under the Dec 17 reel, as written
     'draw': ('l13', M1 + 'drawslow', [(0, 0.8), (0.2, 1.2), (1.0, 4.5)], [(0, 245, 690, 2.4)] * 2, dict(trails=[('0', 'white')], marks=[((1.7768, 0.9425), 'white', 0.1)], labels=word('BACK', f'0,{FULL}', 800))),
     'left': ('l14', K + 'kickl', [(0, 0.98), (0.95, 2.0)], [(0, 345, 880, 2.2)] * 2, dict(trails=[('0', 'yellow')], twin=(K + 'kick0', '0'), labels=word('LEFT', f'-{FULL},0', y=950))),
     'right': ('l15', K + 'kickr', [(0, 0.98), (1.0, 2.0)], [(0, 345, 880, 2.2)] * 2, dict(trails=[('0', 'yellow')], twin=(K + 'kick0', '0'), labels=word('RIGHT', f'{FULL},0', y=950))),
-    'live': ('l16+0.08', M1 + 'brk', [(0, 0.76), (1.3, 1.8)], [(0, 444, 640, 2.4), (0.3, 444, 640, 2.4), (1.2, 480, 885, 1.4)], dict(trails=BALLS, labels=[('LIVE NOW', (64, 1160), 'yellow', 0, 80, 2)])),
+    'live': ('l16+0.08', 'brkslow', [(0, 1.2), (1.05, 2.25)], [(0, 428, 705, 2.4)] * 2, dict(trails=BALLS, labels=[('LIVE NOW', (64, 1160), 'yellow', 0, 80, 2)])),
     'ask': ('l17', M1 + 'brk', [(0, 1.68), (3.2, 4.9)], [(0, 480, 885, 1.4)] * 2, dict(dim=0.5)),
     'end': ('l19', M1 + 'brk', [(0, 4.8), (4.2, 9.0)], [(0, 480, 800, 1.5), (4.2, 480, 800, 1.7)], dict(trails=BALLS, dim=0.22, after='name'))}
-R = dict(stem='maker-d1', vo='t5', lines=LINES, hl=['same', 'spin.', 'backspin', 'drops,', 'stays', 'right.', 'firmer', 'soft.', 'Top.', 'Back.', 'Left.', 'Right.', 'live', 'wrong', 'devlog', 'Runout.', 'iPhone.'], shots=S, tag='DEVLOG 1', brand=[['l7', 'l8', 385]], quiet=('stay', 'ask', 'end'), ask='What did I get wrong this time?', logo=25.31, tail=0.4,
+R = dict(stem='maker-d1', vo='t5', lines=LINES, hl=['same', 'spin.', 'backspin', 'drops,', 'stays', 'right.', 'firmer', 'soft.', 'Top.', 'Back.', 'Left.', 'Right.', 'live', 'wrong', 'devlog', 'Runout.', 'iPhone.'], shots=S, tag='DEVLOG 1', brand=[['l7', 'l8', 385]], quiet=('stay', 'ask', 'end'), ask='What did I get wrong this time?', logo=25.31, sfx=[[19.66, 'clack-4', -8]], tail=0.4,
          cover={'at': 2.4, 'text': 'You said: / use spin', 'y': 1080},
          ig_caption='Devlog 1: you said use spin, so I tried shot B again.\nHalf backspin: the 3 drops and the white stays up. No spin and a firmer hit works too. I played it too soft.\nTop, back, left and right spin are live now.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #devlog\nWhat did I get wrong this time?')
 
