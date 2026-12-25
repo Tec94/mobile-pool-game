@@ -37,7 +37,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | Start again touches only the damaged file | `saves`, `saves.prop`, `progress/progress` | R de8b687; M af29b2d |
 | Any damaged or older save reads as a good one, and unknown fields stay | `saves.prop`, `progress/progress.prop` | M 65dd53b 2459261 28343d4 |
 | What the card shows is what was paid | `progress/progress.prop` (grant), `progress/cases`, `career/progress` | r 21bd800; M d93708a aa92aaa 94616b9 8b75162 4ac74c6 0969c24 |
-| Match pay by tier, result and cap | `progress/progress`, `progress/economy`, `progress/pay` | R e3cb2a9; r 80db878; M 44154dd 4378f19 e42e551 4674f97 8e2ab30 bb38346 f03d971 eea7af3 |
+| Match pay by tier, result and cap | `progress/progress`, `progress/economy`, `progress/pay`, `game/mode` | R e3cb2a9; r 80db878; M 44154dd 4378f19 e42e551 4674f97 8e2ab30 bb38346 f03d971 eea7af3 |
 | The move from tuning loses nothing | `progress/levels`, `progress/progress` | r 6b4f772; M 21c204f 107434b 90b1223 1513c4b |
 | The rating sheet asks once a release | `account/review` | M 527d43e |
 | **Cloud save, account, unlock** | | |
@@ -50,7 +50,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | One soft paywall for each nudged win, never over a match | `ui/screens/gate` (every order), `account/funnel`, `account/walls` | R d739b1c; M 8e681c7 |
 | **Online** | | |
 | A live match: one log, one result, both screens the same | `site/test/match.prop`, `site/test/match`, `site/test/async` | R 156ed5d; r 7e33d2e; M 98d5a21 8b4dc16 fba65f2 aad194a a705708 e25aeb4 8ce4a14 fdc56c9 374ece7 9cda8c3 a343841 |
-| A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
+| A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear`, `game/mode` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
 | A place on a board is never wrong | `site/test/boards` | R 6fb0e30; M 92ef1e3 |
 | Ratings, seasons and tiers | `online/rating`, `site/test/ranked` | R b13d5a6 67aed32 cceb67e; r eda21d9 a40b039; M 32dca5d b73041a |
