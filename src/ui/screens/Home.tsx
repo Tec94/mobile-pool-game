@@ -3,7 +3,7 @@
 // open their screen and show its state as a small picture. Those five are the paid modes: without the unlock they are
 // dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
 import { type ReactNode, useContext, useEffect, useState } from 'react';
-import { type LayoutChangeEvent, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { cloud, unlock } from '../../account/device';
 import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
@@ -24,7 +24,7 @@ import { MiniTable, rackOf, SpinDot } from '../MiniTable';
 import { NewsCard, newsDue, newsShut } from '../NewsCard';
 import { Scroll, Shell, useFrame, useToast } from '../shell';
 import { Cover } from '../TabNav';
-import { room } from '../stage';
+import { homeSizes } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
 import { tap } from '../../sound/play';
 import { FRAME, FRAME_PAD, NAME_W, passTag, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
@@ -34,18 +34,21 @@ type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProp
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
-  const { land, side, pad, width, height, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
+  const { land, side, pad, width, height, fs } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
   const cover = useContext(Cover);
   useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); }, []);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;
-  // Sizes (hero.ts): landscape the hero on the right and the keys on the left, from the body's measured row, so the tab
-  // rail beside it counts; portrait the hero on top and the keys under it, across the column.
-  const sz = playSizes(land ? box.w : width - 2 * side, land, full ? 0 : FRAME), quickW = land ? sz.left : (sz.hero - 8) * 0.62;
-  // flat: a short landscape phone (568x320, the Career's short step, #414): the rows a size down and the foot 8 pt, so the body fits under the strip with no scroll and the hero's key shows (#422)
-  const flat = land && room(height, pad.top, pad.bottom) < 350, { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(box.h, land, full, flat);
+  // Sizes (hero.ts): landscape the hero on the right and the keys on the left, in the room the tab rail
+  // leaves; portrait the hero on top and the keys under it, across the column.
+  const sz = playSizes(width - 2 * side, land, full ? 0 : FRAME), quickW = land ? sz.left : (sz.hero - 8) * 0.62;
+  // row = the strip's second row (shell.tsx Strip): the level's ball on the web, on a phone the XP's line; lostH = the alert of a damaged save, beside its 98 pt key, with its gap
+  // shortcut: the alert's lines are estimated from its letters (6.6 pt each at 13 pt): a wrong count moves Quick match's height by a line, measure it if a player reports it
+  const lostH = unread ? 10 + Math.max(44, 17 * fs * Math.ceil(unread.length * 6.6 * fs / (width - 2 * side - 108))) : 0;
+  const { flat, foot, least, h, scrolls } = homeSizes({ land, height, top: pad.top, bottom: pad.bottom, row: Platform.OS === 'web' ? 30 : 15 * fs, lost: lostH });
+  const { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(h, land, full, flat);
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
   // Two lines under its name where a wide card has their height, none where they would run under the Change key.
   // low: a card too narrow for the key beside its middle (a small landscape phone with a navigation bar): the key a size down, so all over it plays. Under 174 its touch keeps 2 pt on the left, not 8, for the same.
@@ -121,16 +124,15 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     </View>
   );
   const hero = <PlayHero go={go} full={full} wall={wall} playStage={playStage} />;
-  const measure = { onLayout: (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== box.w || h !== box.h) setBox({ w, h }); } };
   const body = land ? (
-    <View style={[styles.pair, { flex: 1, minHeight: flat ? 258 : 280 }]} {...measure}>{/* flat: 320 pt less the strip, the foot and the top padding */}
+    <View style={[styles.pair, { flex: 1, minHeight: least }]}>
       <View style={{ width: sz.left, gap }}>
         {quick}{learn}{group}
       </View>
       <View style={{ width: sz.hero, minHeight: 0 }}>{hero}</View>
     </View>
   ) : (
-    <View style={{ flex: 1, gap: 8, minHeight: 470 }} {...measure}>
+    <View style={{ flex: 1, gap: 8, minHeight: least }}>
       <View style={{ flex: 1, minHeight: 0 }}>{hero}</View>
       <View style={[styles.pair, { height: quickH }]}>{quick}{learn}</View>
       {group}
@@ -147,7 +149,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
   return (
     <Shell settings={() => go('settings')} shop={() => go('shop')}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, flat ? 8 : 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
+      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, foot) }} starts={scrolls ? 'more' : undefined} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
       {toast}
     </Shell>
   );

@@ -32,6 +32,15 @@ export function panelWidth(land: boolean, side: number, width: number, height: n
 // A MiniTable's height at width w: the cloth and its frame.
 export const miniH = (w: number) => w / 2 + Math.max(4, w * 0.06);
 
+// Play's body (screens/Home.tsx): h = the height it lays out in, under the strip and 12 pt; in portrait the strip's second row
+// (row pt) and its gap go too. lost = what the alert of a damaged save takes. least = the smallest body that holds its parts: a page shorter than that scrolls.
+// flat: a short landscape phone (568x320, the Career's short step, #414): the rows a size down and the foot 8 pt, so the body fits under the strip with no scroll and the hero's key shows (#422)
+export function homeSizes({ land, height, top, bottom, row, lost }: { land: boolean; height: number; top: number; bottom: number; row: number; lost: number }) {
+  const flat = land && room(height, top, bottom) < 350, foot = flat ? 8 : 16, least = !land ? 470 : flat ? 258 : 280; // 258 = 320 pt less the strip, the foot and the top padding
+  const free = bodyH(land, height, top, bottom, foot) - 12 - (land ? 0 : 8 + row) - lost;
+  return { flat, foot, least, h: Math.max(least, free), scrolls: free < least };
+}
+
 // The Daily Table (screens/Daily.tsx), weeks = the weeks of days it has. pic = in portrait its table's width, no wider than lets the panel (136 pt without
 // the table, 12 more with the run's chip) keep to its 60% of the body; rows = in portrait up to four weeks, as many as fit; th, gap = a row's height and the
 // space between rows; end = the offset that shows the last row, where the rows do not all fit (0 = they do). inner = the panel's width inside.

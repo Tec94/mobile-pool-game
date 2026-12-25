@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { bodyH, dailySizes, fitGrid, KEY, levelAt, listLinks, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
+import { bodyH, dailySizes, fitGrid, homeSizes, KEY, levelAt, listLinks, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -52,6 +52,11 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 }
 { // Play's body and the Daily Table's days from the window alone, against what the web build measured with onLayout before
   eq([bodyH(true, 393, 0, 0), bodyH(false, 844, 47, 34), bodyH(true, 320, 0, 0, 8)], [335, 723, 270], 'under the strip and over the foot');
+  const home = (w, height, o) => homeSizes({ land: w > height, height, top: 0, bottom: 0, row: 30, lost: 0, ...o });
+  eq([[852, 393], [667, 375], [640, 360], [568, 320]].map(([w, h]) => home(w, h).h), [323, 305, 290, 258], 'landscape');
+  eq(home(568, 320), { flat: true, foot: 8, least: 258, h: 258, scrolls: false }, '568x320 is flat, and fits to the point');
+  eq(home(360, 744), { flat: false, foot: 16, least: 470, h: 638, scrolls: false }, '360x800 over the tabs');
+  eq(home(320, 512).h, 470, 'a body too short keeps its least height'); eq([home(320, 512).scrolls, home(640, 360, { lost: 11 }).scrolls, home(640, 360, { lost: 10 }).scrolls], [true, true, false], 'and scrolls');
   const days = (w, height, weeks, chip = false, o = {}) => { const land = w > height; return dailySizes({ land, height, top: 0, bottom: 0, fs: 1, inner: panelWidth(land, 16, w, height) - 24, chip, weeks, ...o }); };
   for (const [w, h, end] of [[320, 568, 625], [360, 640, 575], [360, 800, 415], [375, 667, 557], [389, 844, 387], [640, 360, 710], [667, 375, 695], [852, 393, 677]]) assert.ok(Math.abs(days(w, h, 9, w < 430).end - end) < 0.5, `${w}x${h}: nine weeks open ${end} pt down, not ${days(w, h, 9, w < 430).end}`);
   for (const [w, h, rows, th, gap] of [[320, 568, 2, 93, 13], [360, 640, 2, 95, 20], [360, 800, 4, 92.5, 13], [375, 667, 3, 80.4, 13], [389, 844, 4, 95, 19], [852, 393, 1, 96, 13]]) {
