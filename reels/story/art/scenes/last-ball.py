@@ -140,9 +140,9 @@ def b12(t=None):
 
 def b13(t=None):
     """would you have made it?: the 8 on the felt, close, in the morning light. Moving: the light creeps over it"""
-    base, dark = plate('felt', pool=(560, 800, 500, 370)); k = ease(t, 0.0, 2.4); x = -160 + 160 * k
-    light_ = poly([(180 + x, 200), (560 + x, 200), (1060 + x, 1310), (520 + x, 1310)], mix(AMBER, CREAM, 0.4), opacity=0.22)
-    return doc(base + light_ + ball(560, 800, 118, eight=True, digit=True) + dark + near_rail(1310, 200))
+    base, dark = plate('felt', pool=(560, 1110, 500, 300)); k = ease(t, 0.0, 2.4); x = -160 + 160 * k
+    light_ = poly([(180 + x, 200), (560 + x, 200), (1060 + x, 1400), (520 + x, 1400)], mix(AMBER, CREAM, 0.4), opacity=0.22)
+    return doc(base + light_ + ball(560, 1140, 108, eight=True, digit=True) + dark + near_rail(1400, 170))
 
 
 ANIM = {'b02': 2.4, 'b03': 3.0, 'b04': 1.6, 'b05': 1.8, 'b06': 3.4, 'b07': 3.0, 'b08': 4.4, 'b09': 2.4, 'b10': 1.8, 'b11': 2.2, 'b12': 2.6, 'b13': 3.4}
