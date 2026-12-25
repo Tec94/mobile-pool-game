@@ -99,6 +99,11 @@ test('while balls move nothing takes back or watches; a shot dropped by reset or
   for (const t of [startPlay(s), setUp(s)]) eq(shotAtRest(t, r.B, r.rec, r.ms), t);
 });
 
+test('a replay starts with the faces of the balls as they lay at the strike', () => {
+  const s = open(STARTER), m = s.B.map((_, i) => [i, 1, 0, 0, 1, 0, 0, 0, 1]), p = takeShot(s, { ang: 1, speed: 1, a: 0, b: 0 }, m).shots[0], r = newReplay(p, CUE);
+  eq([r.look.m, r.kept[0].m], [m, m]); forward(r, 200); eq(p.m, s.B.map((_, i) => [i, 1, 0, 0, 1, 0, 0, 0, 1]), 'the shot keeps its own copy');
+});
+
 test('a scratch puts the cue ball back where it was struck from, or beside a ball that lies there', () => {
   const s = open([[0, 3000, 3000], [1, 15000, 8000]]), shot = { ang: Math.atan2(-1, -1), speed: 1.5, a: 0, b: 0 }, a = shoot(s, shot);
   eq([note(a), a.B[0].on, a.B[0].x, a.B[0].y], ['Shot 1: scratch', true, 3000 * GRID, 3000 * GRID]);

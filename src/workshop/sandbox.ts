@@ -9,7 +9,8 @@ import { roundShot } from './format.ts';
 
 export type Card = 'ball' | '8' | '9' | 'clear';
 // One shot of this play: its number, the balls before it and the rounded stroke; once at rest, what it did and how many ms it ran.
-export interface Played { n: number; B: Ball[]; shot: Shot; said?: string; ms: number }
+// m = the turn of the balls' faces at the strike (balls.ts Look), so its replay and Take back show the numbers as they lay.
+export interface Played { n: number; B: Ball[]; shot: Shot; m?: number[][]; said?: string; ms: number }
 export interface Sandbox {
   T: Spot[];            // the layout as set: what is saved. T[i] is the ball B[i], the cue ball first
   state: 'set' | 'play' | 'watch';
@@ -32,7 +33,7 @@ const RACKS = [numbered(racked(8)), numbered(racked(9))], GIVEN = ['', numbered(
 // --- Setting up
 const relay = (s: Sandbox, T: Spot[], pick: Sandbox['pick']): Sandbox => ({ ...s, T, B: laid(T), pick });
 const last = (s: Sandbox): Played | undefined => s.shots[s.shots.length - 1];
-const moving = (s: Sandbox) => !!last(s) && last(s)!.said === undefined;
+export const moving = (s: Sandbox) => !!last(s) && last(s)!.said === undefined;
 // The layout as set, with no shots: also Reset the table.
 export const startPlay = (s: Sandbox): Sandbox => ({ ...relay(s, s.T, 'ball'), state: 'play', shots: [], n: 0, back: null });
 export const setUp = (s: Sandbox): Sandbox => ({ ...startPlay(s), state: 'set' });
@@ -60,8 +61,8 @@ export const saved = (s: Sandbox, ok: boolean): Sandbox => ({ ...s, failed: !ok 
 // --- Playing
 // The next stroke may use the cue's break speed: no shot stands in this play, and the numbered balls are a rack card's.
 export const breaking = (s: Sandbox) => !s.shots.length && RACKS.includes(numbered(s.T));
-export const takeShot = (s: Sandbox, shot: Shot): Sandbox =>
-  (s.state !== 'play' || moving(s) ? s : { ...s, shots: [...s.shots, { n: s.n + 1, B: s.B, shot: roundShot(shot), ms: 0 }], n: s.n + 1, back: null });
+export const takeShot = (s: Sandbox, shot: Shot, m?: number[][]): Sandbox =>
+  (s.state !== 'play' || moving(s) ? s : { ...s, shots: [...s.shots, { n: s.n + 1, B: s.B, shot: roundShot(shot), m: m?.map(r => [...r]), ms: 0 }], n: s.n + 1, back: null });
 // The working copy of a shot, struck. The live shot and its replay both start here, so they cannot differ.
 export function struck(p: Played, cue: Cue) { const B = p.B.map(b => ({ ...b })); strike(B[0], p.shot, cue); return B; }
 // The balls have come to rest after ms engine steps: B = the working copy, r = the shot's record. A ball that is down stays down, but the cue ball comes back.
@@ -82,7 +83,7 @@ export const leaveWatch = (s: Sandbox): Sandbox => (s.state === 'watch' ? { ...s
 export interface Replay { B: Ball[]; look: Look; ms: number; run: boolean; kept: { B: Ball[]; m: number[][] }[] }
 const KEEP = 250;
 const copy = (B: Ball[], m: number[][]) => ({ B: B.map(b => ({ ...b })), m: m.map(r => [...r]) });
-export function newReplay(p: Played, cue: Cue): Replay { const B = struck(p, cue), look = newLook(B); return { B, look, ms: 0, run: true, kept: [copy(B, look.m)] }; }
+export function newReplay(p: Played, cue: Cue): Replay { const B = struck(p, cue), look = newLook(B); if (p.m) look.m = p.m.map(r => [...r]); return { B, look, ms: 0, run: true, kept: [copy(B, look.m)] }; }
 // Run on for ms of table time, or to the end. seen gets each step's events, for the sounds.
 export function forward(r: Replay, ms: number, seen?: (ev: Ev[]) => void) {
   const from = r.B.flatMap(b => [b.x, b.y]);
