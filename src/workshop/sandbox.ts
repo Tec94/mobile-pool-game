@@ -127,6 +127,6 @@ export function note(s: Sandbox): string {
   if (s.state === 'solve') return `Solution · Shot ${s.k + 1} of ${s.solution.length}`;
   if (s.state === 'watch') return `Replay of shot ${last(s)!.n}`;
   if (s.state === 'set') return buildNote(s, s.failed);
-  if (hasGoal(s.t)) return s.end !== 'on' ? verdict(s) : `${aim(s.t.goal)} · Shot ${s.shots.length + (moving(s) ? 0 : 1)} of ${s.t.goal.shots}${par(s) ? ` · Par ${par(s)}` : ''}`;
+  if (hasGoal(s.t)) return s.end !== 'on' ? '' : `${aim(s.t.goal)} · Shot ${s.shots.length + (moving(s) ? 0 : 1)} of ${s.t.goal.shots}${par(s) ? ` · Par ${par(s)}` : ''}`;
   const p = moving(s) ? s.shots[s.shots.length - 2] : last(s); return p ? `Shot ${p.n}: ${p.said}` : '';
 }

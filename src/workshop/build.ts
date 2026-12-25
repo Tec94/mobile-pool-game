@@ -107,7 +107,7 @@ export const setGoal = <B extends Build>(b: B, goal: Goal): B => (String(Object.
 
 // The cards that fit in a rail h pt tall, none under 44 pt and 8 pt apart: all seven, else pages of some, each with a last card "More" for the next.
 export function pageOf(h: number, page: number): { tools: Tool[]; slots: number; tall: number } {
-  const fit = Math.floor((h + 8) / 52), slots = Math.min(TOOLS.length, Math.max(2, fit)), n = slots === TOOLS.length ? slots : slots - 1;
+  const slots = Math.min(TOOLS.length, Math.floor((h + 8) / 52)), n = slots === TOOLS.length ? slots : slots - 1;
   return { tools: TOOLS.slice((page * n) % (Math.ceil(TOOLS.length / n) * n)).slice(0, n), slots, tall: (h + 8) / slots - 8 };
 }
 
@@ -119,7 +119,7 @@ export const goalLine = (g: Goal) => (g.kind === 255 ? aim(g) : `${aim(g)} in at
 export const cardLine = (t: Table) => (t.goal.kind === 255 ? 'Free table' : t.proof.length ? `Proven · Par ${t.proof.length}` : 'Draft');
 const DOES: Record<Kind, string> = {
   wall: 'Balls bounce off both sides', gate: 'Balls pass only with the arrows', post: 'Balls bounce off it', bumper: 'It throws balls back faster',
-  ramp: 'Balls that go with the arrows jump', track: 'Balls roll in at the ring and out at the far end',
+  ramp: 'Balls that go with the arrows jump', track: 'In at the ring, out at the far end',
 };
 export function buildNote(b: Build, failed: boolean) {
   const id = ballOf(b), p = pieceOf(b);

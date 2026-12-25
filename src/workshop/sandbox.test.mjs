@@ -1,4 +1,4 @@
-// Run: npm test. The free table: random lists of actions, the words of its note, and its replay, played with the engine.
+// Run: npm test. The free table: random lists of actions, the words of its note, verdict, and its replay, played with the engine.
 import assert from 'node:assert';
 import test from 'node:test';
 import { CUE, P, rack, step } from '../physics/engine.ts';
@@ -7,7 +7,7 @@ import { GRID, legalSpot, maySit, newRec, nearSpot, record } from '../rules/rule
 import { pickUp, place as put, remove as gone, drag } from './build.ts';
 import { codeOf, FREE, freeTable, HOUSE, readCode, roundShot } from './format.ts';
 import { copyLevel, lay, newRun, run as runs, runFor, runOn, where } from './level.ts';
-import { breaking, build, copyOf, CUE_ONLY, forward, jump, leaveWatch, newReplay, note, open as openTable, play, proven, rested, rolls, saved, setUp, shotAtRest, shownBalls, showStroke, STARTER, startPlay, startWatch, stepOf, struck, takeBack, takeShot } from './sandbox.ts';
+import { breaking, build, copyOf, CUE_ONLY, forward, jump, leaveWatch, newReplay, note, open as openTable, play, proven, rested, rolls, saved, setUp, shotAtRest, shownBalls, showStroke, STARTER, startPlay, startWatch, stepOf, struck, takeBack, takeShot, verdict } from './sandbox.ts';
 
 const open = T => openTable(freeTable(T)), place = (s, x, y) => build(s, b => put(b, x, y)), pickBall = (s, ball) => build(s, b => pickUp(b, { ball })), remove = s => build(s, gone);
 const move = (s, ball, x, y) => build(s, b => drag(pickUp(b, { ball }), { ball }, x, y));
@@ -170,23 +170,23 @@ test('a goal is played with strokes the House Cue can make, has no Take back, an
   let s = openTable(AIMED); eq(note(s), 'Pot the 5 · Shot 1 of 2');
   const edge = { ang: 1, speed: HOUSE.maxSpeed, a: HOUSE.tipLimit, b: 0 }, hit = takeShot(s, edge); eq(hit.shots[0].shot.speed, 3.877, 'full power, held to a whole mm/s the cue has'); eq(note(hit), 'Pot the 5 · Shot 1 of 2');
   s = shoot(s, { ang: Math.PI / 2, speed: 0.3, a: 0, b: 0 }); eq([s.end, note(s), takeBack(s)], ['on', 'Pot the 5 · Shot 2 of 2', s]);
-  s = shoot(s, { ang: Math.PI / 2, speed: 0.3, a: 0, b: 0 }); eq([s.end, note(s), takeShot(s, edge)], ['fail', 'Not yet', s], 'the shots are used up: no third');
+  s = shoot(s, { ang: Math.PI / 2, speed: 0.3, a: 0, b: 0 }); eq([s.end, verdict(s), note(s), takeShot(s, edge)], ['fail', 'Not yet', '', s], 'the shots are used up: no third');
   const again = startPlay(s); eq([again.end, note(again), again.L], ['on', 'Pot the 5 · Shot 1 of 2', lay(AIMED)]);
   const all = { ...AIMED, goal: { kind: 1, ball: 0, shots: 1 } }; eq(note(openTable(all)), 'Pot every ball · Shot 1 of 1');
 });
 
 test('a clear on the player\'s own table is its proof, the one with the fewest shots; an opened code keeps its own', () => {
   const miss = { ang: Math.PI / 2, speed: 0.01, a: 0, b: 0 };
-  let s = shoot(openTable(AIMED), miss); s = shoot(s, { ...toward(s, 1, 1.2) }); eq([s.end, note(s), s.t.proof.length], ['clear', 'Cleared in 2', 2]); eq(runs(s.t), { ok: true, used: 2 }, 'the proof plays');
+  let s = shoot(openTable(AIMED), miss); s = shoot(s, { ...toward(s, 1, 1.2) }); eq([s.end, verdict(s), s.t.proof.length], ['clear', 'Cleared in 2', 2]); eq(runs(s.t), { ok: true, used: 2 }, 'the proof plays');
   eq(note(startPlay(s)), 'Pot the 5 · Shot 1 of 2 · Par 2');
-  const two = s.t; s = startPlay(s); s = shoot(s, toward(s, 1, 1.2)); eq([note(s), s.t.proof.length], ['Cleared in 1', 1], 'one shot better');
+  const two = s.t; s = startPlay(s); s = shoot(s, toward(s, 1, 1.2)); eq([verdict(s), s.t.proof.length], ['Cleared in 1', 1], 'one shot better');
   const one = s.t; s = shoot(startPlay(s), miss); s = shoot(s, toward(s, 1, 1.2)); assert.strictEqual(s.t, one, 'a longer clear changes nothing');
-  let o = openTable(two, false); eq(note(o), 'Pot the 5 · Shot 1 of 2', 'no par before the app has seen the proof clear'); o = shoot(o, toward(o, 1, 1.2)); assert.strictEqual(o.t, two); eq(note(o), 'Cleared in 1');
+  let o = openTable(two, false); eq(note(o), 'Pot the 5 · Shot 1 of 2', 'no par before the app has seen the proof clear'); o = shoot(o, toward(o, 1, 1.2)); assert.strictEqual(o.t, two); eq(verdict(o), 'Cleared in 1');
 });
 
 test('a scratch ends a try and leaves the cue ball down; on a free table it comes back, off a track too', () => {
   const into = { ang: Math.atan2(-1, -1), speed: 1.5, a: 0, b: 0 }, balls = [[0, 3000, 3000], [1, 15000, 8000]];
-  const g = shoot(openTable({ ...AIMED, balls, goal: { kind: 1, ball: 0, shots: 9 } }), into); eq([g.end, note(g), g.L.B[0].on], ['scratch', 'Scratch', false]);
+  const g = shoot(openTable({ ...AIMED, balls, goal: { kind: 1, ball: 0, shots: 9 } }), into); eq([g.end, verdict(g), g.L.B[0].on], ['scratch', 'Scratch', false]);
   const down = shoot(openTable({ ...freeTable(balls), pieces: [{ k: 'post', at: [[20000, 9000]] }] }), into); eq([note(down), where(down.L, 0)], ['Shot 1: scratch', 'cloth']);
   // a ball lies at the end of the track, so the cue ball waits on it
   const t = { ...freeTable([[0, 5000, 5000], [1, 12000, 5000]]), pieces: [{ k: 'track', at: [[7000, 5000], [12000, 5000]] }] }, m = takeShot(openTable(t), { ang: 0, speed: 1, a: 0, b: 0 }), r = run(m);
