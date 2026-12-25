@@ -13,7 +13,7 @@ export interface Build {
   t: Table;
   tool: Tool;         // the card in hand: a tap on free cloth puts one down
   pick: Pick | null;
-  say: string;        // what the last tap was refused for, until the next one
+  say: string;        // what the last tap was refused for, or took with it, until the next one
 }
 type Pt = Piece['at'][number];
 
@@ -23,9 +23,9 @@ const lined = (p: Piece) => p.at.length > 1;
 
 // The table changed: its proof was for the old one, and a goal whose ball is gone is a free table again.
 function put<B extends Build>(b: B, part: Partial<Table>, pick = b.pick): B {
-  const t = { ...b.t, ...part, proof: [] }, { kind, ball } = t.goal;
-  if (kind === 0 ? !t.balls.some(([id]) => id === ball) : kind === 1 && t.balls.length < 2) t.goal = FREE;
-  return { ...b, t, pick, say: '' };
+  const t = { ...b.t, ...part, proof: [] }, { kind, ball } = t.goal, gone = kind === 0 ? !t.balls.some(([id]) => id === ball) : kind === 1 && t.balls.length < 2;
+  if (gone) t.goal = FREE;
+  return { ...b, t, pick, say: gone ? 'The goal went with its ball.' : '' };
 }
 const swap = (t: Table, k: number, at: Pt[]) => ({ pieces: t.pieces.map((p, i) => (i === k ? { ...p, at } : p)) });
 const pieceOf = ({ t, pick }: Build) => (pick && 'piece' in pick ? t.pieces[pick.piece] : undefined);

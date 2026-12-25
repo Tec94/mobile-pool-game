@@ -81,6 +81,13 @@ test('the note names the card in hand: at a large text size the card shows its s
   eq(TOOLS.map(k => buildNote(tapTool(on(), k), false)), ['Ball', 'Wall', 'Gate', 'Post', 'Bumper', 'Ramp', 'Track'].map(k => `${k}. Tap to add. Drag to move.`));
 });
 
+test('the note says it once when the goal goes with its ball', () => {
+  const say = 'The goal went with its ball.', one = on({ balls: [[0, 5588, 5588], [2, 12000, 5000], [5, 9000, 5000]], goal: { kind: 0, ball: 2, shots: 3 } });
+  const gone = remove(pickUp(one, { ball: 1 })); eq([gone.t.goal, buildNote(gone, false)], [FREE, say]);
+  eq([buildNote(tapTool(gone, 'wall'), false).includes(say), remove(pickUp(gone, { ball: 1 })).say, remove(pickUp(one, { ball: 2 })).say, setGoal(one, FREE).say], [false, '', '', ''], 'only then');
+  const every = on({ balls: one.t.balls.slice(0, 2), goal: { kind: 1, ball: 0, shots: 1 } }); eq(remove(pickUp(every, { ball: 1 })).say, say, 'the last ball of every ball');
+});
+
 test('the same goal again keeps the proof; another one drops it', () => {
   const b = on({ balls: [[0, 5588, 5588], [2, 12000, 5000]], goal: { kind: 0, ball: 2, shots: 3 }, proof }); assert.strictEqual(setGoal(b, { ...b.t.goal }), b);
   eq(setGoal(b, { ...b.t.goal, shots: 4 }).t.proof, []);
