@@ -94,3 +94,13 @@ test('the table screen and the AI turn give the phase the facts of this moment',
   once(screen, "net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play\n    shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() });", "a friend's step is reported before the lock is read, or the controls stay locked after it (b37d29e)");
   once(ai, 'asked.current = askOnce(asked.current, s, () => {', 'one think for a table (bc06214)');
 });
+
+test("the web's keys and wheel act only when a touch could: the player may aim, nothing lies over the table, no text field has the focus", () => {
+  const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), screen = read('./GameScreen.tsx'), controls = read('../ui/ShotControls.tsx');
+  const once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
+  once(screen, 'const aimable = () => !shut() && !paused && !sheet && !talk;', 'the lock, the pause card, the spin sheet, the live chat');
+  once(screen, '<PowerRail store={shot} box={lay.rail} live={aimable} ', 'the rail');
+  once(screen, '<AimDial store={shot} box={dial} live={aimable} />', 'the dial');
+  once(controls, 'if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || (document.activeElement as HTMLElement | null)?.matches(TEXT) || !now.current.live()) return;', "an event taken already, the browser's own keys, a text field, live");
+  once(controls, "const TEXT = 'input, textarea, select, [contenteditable]';", 'what a text field is');
+});
