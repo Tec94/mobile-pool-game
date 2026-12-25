@@ -59,5 +59,5 @@ test('a save that fails says so, and the last good file stays', () => {
 
 test('a name is one word of each list of 32, none twice', () => {
   for (const l of [FIRST, SECOND]) eq([l.length, new Set(l).size], [32, 32]);
-  eq([wordsOf([0, 0]), wordsOf([31, 31]), wordsOf([2, 28])], ['Brass bank', 'New runway', 'Long zigzag']);
+  eq([wordsOf([0, 0]), wordsOf([31, 31]), wordsOf([2, 28]), wordsOf([3, 14])], ['Brass bank', 'New runway', 'Long zigzag', 'Smooth harbor']);
 });

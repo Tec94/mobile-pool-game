@@ -649,7 +649,7 @@ Not covered by a test, to be checked by hand before the Shelf goes live: a real 
 
 A name is one word of each list, so 1,024 names. The save file and the Shelf store two numbers, 0 to 31. A code holds no name.
 
-- First: Brass, Quiet, Long, Crooked, Late, Lucky, Double, Hidden, Short, Wild, Slow, Quick, Narrow, Wide, Tall, Low, Bright, Dusty, Golden, Silver, Lazy, Clever, Tricky, Steady, Twin, Lone, Far, Near, Soft, Loud, Old, New.
+- First: Brass, Quiet, Long, Smooth, Late, Lucky, Double, Hidden, Short, Wild, Slow, Quick, Narrow, Wide, Tall, Low, Bright, Dusty, Golden, Silver, Lazy, Clever, Tricky, Steady, Twin, Lone, Far, Near, Soft, Loud, Old, New.
 - Second: bank, rail, bend, gate, hop, corner, slide, nine, maze, bridge, island, ladder, river, garden, harbor, castle, clock, comet, lantern, anchor, compass, canyon, meadow, orbit, pebble, ribbon, ticket, window, zigzag, puzzle, detour, runway.
 
 The order of the lists never changes after the first build, because saved and posted tables hold the numbers.
