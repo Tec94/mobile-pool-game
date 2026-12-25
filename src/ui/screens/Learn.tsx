@@ -8,7 +8,7 @@ import type { LearnProps, Props, UnlockProps } from '../Menus';
 import { MiniTable, miniH, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Txt } from '../slab';
-import { bodyH, fitGrid, spread, stretch } from '../stage';
+import { bodyH, fitGrid, learnRow, overflows, spread, stretch } from '../stage';
 import { short } from './Home';
 
 // Every lesson is open from the start: a tap starts it. Each tile draws its table, the pocket, the ring and where to hit
@@ -49,20 +49,20 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
     <Txt style={styles.count}>{`${done.length} / ${LESSONS.length}`}</Txt>
   </>;
   const cols = Array.from({ length: Math.ceil(LESSONS.length / 2) }, (_, c) => [2 * c, 2 * c + 1].filter(i => i < LESSONS.length));
-  // the two rows open on the next lesson before the first draw, at the end at most: beside them stands the 26 pt strip of Scroll's own key
-  const end = cols.length * (W + 8) - 8 + 2 * side - (width - 26), first = { x: g ? 0 : Math.max(0, Math.min(end, (Math.floor(Math.max(0, next) / 2) - 1) * (W + 8))), y: 0 };
+  const row = learnRow(cols.length, W, side, width, next), first = { x: g ? 0 : row.x, y: 0 }; // the two rows open on the next lesson before the first draw
   useLayoutEffect(() => { scroll.current?.scrollTo({ ...first, animated: false }); }, [land]);
   return (
     <Shell title="Learn" back={() => go('home')} extra={(land || wide) && extra}>
       {land ? (
-        <Scroll key="h" scrollRef={scroll} horizontal contentOffset={first} starts={g ? undefined : first.x < end ? 'more' : 'end'} style={{ flex: 1, marginTop: 12, marginBottom: Math.max(pad.bottom, 16) }}
+        <Scroll key="h" scrollRef={scroll} horizontal contentOffset={first} starts={g ? undefined : row.starts} style={{ flex: 1, marginTop: 12, marginBottom: Math.max(pad.bottom, 16) }}
           contentContainerStyle={{ paddingHorizontal: side, gap: 8 }}>
           {g ? <View style={{ width: width - 2 * side, alignItems: 'center' }}>
             <View style={[styles.grid, { width: g.cols * W + (g.cols - 1) * 8, rowGap: rows ? rows.gap : 13, paddingTop: rows ? rows.top : 0 }]}>{LESSONS.map((_, i) => tile(i))}</View>
           </View> : cols.map((c, k) => <View key={k} style={{ gap: 13 }}>{c.map(tile)}</View>)}
         </Scroll>
       ) : (
-        <Scroll key="v" style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 12, gap: 12 }} starts={gp ? undefined : 'more'}>
+        // the 20 pt: th is up to 20 pt over the last row, whose one name takes one line; so near a fit the strip comes once measured
+        <Scroll key="v" style={{ flex: 1, marginBottom: Math.max(pad.bottom, 16) }} contentContainerStyle={{ paddingHorizontal: side, paddingTop: 12, gap: 12 }} starts={!gp && overflows(Math.ceil(LESSONS.length / 3), th(tw), 13, room - top, 20) ? 'more' : undefined}>
           {!wide && <View style={styles.strip}>{extra}</View>}
           <View style={[styles.grid, gp && rows && { width: gp.cols * tw + (gp.cols - 1) * 8, alignSelf: 'center', rowGap: rows.gap }]}>{LESSONS.map((_, i) => tile(i))}</View>
         </Scroll>

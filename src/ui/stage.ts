@@ -174,5 +174,17 @@ export function spread(h: number, rows: number, t0: number, gap: number, max: nu
   return { th, gap: gap + top, top };
 }
 
+// Do rows tiles, each th pt tall and gap apart, overflow a room by more than slack pt?
+export const overflows = (rows: number, th: number, gap: number, room: number, slack: number) => rows * (th + gap) - gap > room + slack;
+
+// Learn's two rows of cols tiles w wide (screens/Learn.tsx): x = the offset they open at, the next lesson in the second column in view, at the end at most
+// (beside them stands the 26 pt strip of Scroll's own key); starts = Scroll's, undefined where they fit the width.
+export function learnRow(cols: number, w: number, side: number, width: number, next: number) {
+  const long = cols * (w + 8) - 8 + 2 * side, end = long - (width - 26);
+  if (long <= width + 1) return { x: 0, starts: undefined };
+  const x = Math.max(0, Math.min(end, (Math.floor(Math.max(0, next) / 2) - 1) * (w + 8)));
+  return { x, starts: x < end ? 'more' as const : 'end' as const };
+}
+
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.
 export const levelAt = (x: number, bar: number, grip: number) => Math.max(0, Math.min(10, Math.round((x - grip / 2) / (bar - grip) * 10)));

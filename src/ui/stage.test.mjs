@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { bodyH, dailySizes, fitGrid, homeSizes, KEY, levelAt, listLinks, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
+import { bodyH, dailySizes, fitGrid, homeSizes, KEY, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -65,6 +65,13 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   assert.ok(Math.abs(days(390, 844, 9, true, { top: 47, bottom: 34 }).end - 453) < 0.5, 'a notched phone');
   eq(days(320, 568, 1, false, { top: 24, bottom: 48 }).pic, (0.6 * 444 - 136) / 0.56, 'a short phone: the table gives way, so the panel keeps to 60% of the body');
   ok('Play and the Daily Table');
+}
+{ // Learn where no grid fits: the strip stands from the first draw only where the tiles do overflow
+  const row = (width, next) => learnRow(7, 150, 16, width, next); // 13 lessons, 1130 pt with the sides
+  eq([row(852, 0), row(852, 5), row(852, 12), row(852, -1)], [{ x: 0, starts: 'more' }, { x: 158, starts: 'more' }, { x: 304, starts: 'end' }, { x: 0, starts: 'more' }], 'the next lesson in view, the end at most, all passed at the start');
+  eq([row(1128, 12), row(1129, 12), row(1140, 12)], [{ x: 28, starts: 'end' }, { x: 0, starts: undefined }, { x: 0, starts: undefined }], 'rows that fit: no strip, no scroll');
+  eq([overflows(5, 100, 13, 532, 20), overflows(5, 100, 13, 531, 20), overflows(5, 100, 13, 552, 0), overflows(5, 100, 13, 551, 0)], [false, true, false, true], 'five rows and four gaps, 552 pt');
+  ok('Learn with no grid that fits');
 }
 // how many lines words take in a box w wide: mins = the narrowest box, at text 1, that holds them on 1, 2, 3 or 4 lines (the game's fonts in a browser, as every width of words below)
 const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0 ? 9 : n + 1; };
