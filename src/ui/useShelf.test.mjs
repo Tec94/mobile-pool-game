@@ -55,3 +55,14 @@ test('App: a link is read on the platform the app runs on, opens in place of a f
 });
 test('Waiting: after the last table here is judged, the server is asked for more', () => { once(read('./screens/Shelf.tsx'), 'drop(x => x.id === r.id); if (rows.length === 1) again();', 'the staff see "No tables yet." only when none wait'); });
 test('a second tap on "Post to the Shelf" in the same frame posts nothing', () => { once(read('./ShelfPost.tsx'), 'const go = () => { if (sent.current) return; sent.current = true; run().finally(() => { sent.current = false; }); };', 'a state would still be the old one'); });
+test('what cannot be undone asks a second tap: report, block and take off in the menu, Take off and Remove on an own card, Remove of the staff', () => {
+  once(read('./TableMenu.tsx'), "if (busy) return; if (sure !== did) { setSaid(''); return setSure(did); }\n", 'the menu');
+  once(read('./screens/Shelf.tsx'), 'if (busy) return; if (!keep && !sure) return setSure(true);\n', 'the staff');
+  const own = read('./screens/Workshop.tsx'); once(own, 'const remove = () => { if (!sure) return setSure(true);', 'Remove'); once(own, 'const off = async () => {\n    if (!sure) return setSure(true); setSure(false);\n', 'Take off');
+});
+test('a save that fails is told: the id of a posted table, the rules agreed to, and the cards after the server spoke', () => {
+  const post = read('./ShelfPost.tsx'), own = read('./screens/Workshop.tsx');
+  once(post, "landing.say = sb.posted(r.id) ? SAY.posted : 'Posted, but this device could not save that.';", 'the id'); once(read('../game/useSandbox.ts'), 'cur.current = save(cur.current); return !cur.current.failed; },', 'and the table says if it was saved');
+  once(post, "if (keepMore({ rules: latest.current || RULES })) go(); else { setAt(null); setSay('Not saved'); }", 'the rules: nothing is posted');
+  once(own, "if (saveTables(now)) setList(now); else say('Not saved');", 'the answer of mine'); once(own, "if (saveTables(left)) setList(left); else say('Not saved');", 'Take off');
+});

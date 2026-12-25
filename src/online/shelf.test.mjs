@@ -34,7 +34,7 @@ test('Waiting: what waits comes first, then what was reported, each in the order
   assert.deepStrictEqual((await server(200, { rows }).c.list('ME', 'waiting')).rows.map(r => r.id), ['B', 'D', 'A', 'C']);
 });
 test('any answer that is not a list says the Shelf is not here; a refusal says which', async () => {
-  for (const [status, body, want] of [[200, { ok: true }, null], [404, undefined, null], [200, undefined, null], [503, { error: 'db' }, null], [429, { error: 'slow' }, null], [0, Error('offline'), null],
+  for (const [status, body, want] of [[200, { ok: true }, null], [404, undefined, null], [200, undefined, null], [503, { error: 'db' }, null], [500, { rows: [row], pid: 'P' }, null], [429, { error: 'slow' }, null], [0, Error('offline'), null],
     [403, { error: 'banned' }, 'banned'], [403, { error: 'profile' }, 'profile'], [403, { error: 'age' }, 'profile'], [410, { error: 'merged' }, 'profile'], [410, { error: 'deleted' }, 'profile']]) {
     const { c } = server(status, body); assert.deepStrictEqual([await c.list('ME', 'shelf'), await c.mine('ME')], [want, want], `${status} ${JSON.stringify(body)}`);
   }
@@ -76,7 +76,7 @@ test('report, take off and judge: true only on the server\'s own yes', async () 
 test('a post asks one thing at a time: the profile, the ban, the full game, the rules, then it is sent', () => {
   const me = { terms: TERMS, band: 'adult' }, mine = { rows: [], pid: 'P', staff: false }, at = (o = {}) => need({ local: me, os: 'web', mine, full: true, rules: RULES, ...o });
   assert.deepStrictEqual([at({ local: { terms: 0, band: null }, mine: undefined, full: false }), at({ local: { terms: TERMS, band: 'unknown' } }), at({ local: { terms: TERMS, band: null } })], ['steps', 'steps', 'steps']);
-  assert.strictEqual(at({ local: { terms: TERMS, band: 'under13' }, full: false }), 'young');
+  for (const terms of [TERMS, 0]) assert.strictEqual(at({ local: { terms, band: 'under13' }, full: false }), 'young', 'a child is told at once, not led through the first steps');
   assert.strictEqual(at({ mine: undefined, full: false }), 'mine', 'asked first: no paywall before the server spoke');
   assert.strictEqual(at({ mine: null, full: false }), 'gone', 'no answer: no paywall'); assert.strictEqual(at({ mine: 'banned', full: false }), 'banned', 'never the paywall');
   assert.strictEqual(at({ mine: 'profile' }), 'steps'); assert.strictEqual(at({ full: false, rules: 0 }), 'wall'); assert.strictEqual(at({ rules: 0 }), 'rules'); assert.strictEqual(at(), 'send');
