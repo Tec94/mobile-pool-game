@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-215 fixes. 183 have a test that was seen to fail with the bug back in today's code. 32 do not (reasons below). How the bug was put back:
+215 fixes. 188 have a test that was seen to fail with the bug back in today's code. 27 do not (reasons below). How the bug was put back:
 
 - **R** (39): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (129): the code has moved on, so the same rule was broken again by hand.
+- **M** (134): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -37,7 +37,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | Start again touches only the damaged file | `saves`, `saves.prop`, `progress/progress` | R de8b687; M af29b2d |
 | Any damaged or older save reads as a good one, and unknown fields stay | `saves.prop`, `progress/progress.prop` | M 65dd53b 2459261 28343d4 |
 | What the card shows is what was paid | `progress/progress.prop` (grant), `progress/cases`, `career/progress` | r 21bd800; M d93708a aa92aaa 94616b9 8b75162 4ac74c6 0969c24 |
-| Match pay by tier, result and cap | `progress/progress`, `progress/economy` | R e3cb2a9; r 80db878; M 44154dd 4378f19 e42e551 4674f97 8e2ab30 |
+| Match pay by tier, result and cap | `progress/progress`, `progress/economy`, `progress/pay` | R e3cb2a9; r 80db878; M 44154dd 4378f19 e42e551 4674f97 8e2ab30 bb38346 f03d971 eea7af3 |
 | The move from tuning loses nothing | `progress/levels`, `progress/progress` | r 6b4f772; M 21c204f 107434b 90b1223 1513c4b |
 | The rating sheet asks once a release | `account/review` | M 527d43e |
 | **Cloud save, account, unlock** | | |
@@ -50,7 +50,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | One soft paywall for each nudged win, never over a match | `ui/screens/gate` (every order), `account/funnel`, `account/walls` | R d739b1c; M 8e681c7 |
 | **Online** | | |
 | A live match: one log, one result, both screens the same | `site/test/match.prop`, `site/test/match`, `site/test/async` | R 156ed5d; r 7e33d2e; M 98d5a21 8b4dc16 fba65f2 aad194a a705708 e25aeb4 8ce4a14 fdc56c9 374ece7 9cda8c3 a343841 |
-| A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 |
+| A board takes only a real score, on its own day or week | `site/test/boards`, `online/week`, `online/clear` | R b7db504; r ba5df78; M 0b8dd6b 8ebd9d2 5eb642c 9f019b8 4f527de |
 | A clear is sent until the server answers | `online/boards` | M c805446 8299ce9 |
 | A place on a board is never wrong | `site/test/boards` | R 6fb0e30; M 92ef1e3 |
 | Ratings, seasons and tiers | `online/rating`, `site/test/ranked` | R b13d5a6 67aed32 cceb67e; r eda21d9 a40b039; M 32dca5d b73041a |
@@ -59,7 +59,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A friend code opens Friends once | `online/friends` | M 2e8bdc4 |
 | The queue's AI match plays the queue's game | `route` | M 552a63a |
 | **Cups, Daily, Career** | | |
-| Every state of a cup saves, resumes, pays once and ends | `tournament/bracket.prop`, `saves.prop`, `tournament/bracket`, `tournament/snap`, `tournament/match` | R e8464f9 a446544; r 661b4ea 79c3d67; M c5e6169 6eb61e4 5e6495d 83b65fa |
+| Every state of a cup saves, resumes, pays once and ends | `tournament/bracket.prop`, `saves.prop`, `tournament/bracket`, `tournament/snap`, `tournament/match`, `game/mode` | R e8464f9 a446544; r 661b4ea 79c3d67; M c5e6169 6eb61e4 5e6495d 83b65fa c0c214a |
 | A match left pays the shots played, at the score it had | `tournament/match` | M a0167db 099ff64 |
 | The Daily: 4 am, one step a day, Chalk 0 to 7 | `daily/daily.prop`, `daily/daily` | R 058dcb0 cde088d |
 | A try of the Career | `career/career.prop`, `career/run` | M 35b30f4 47d45a5 bb79a13 |
@@ -69,7 +69,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 
 ### Fixes with no test, and why
 
-- In the wiring of `App.tsx` or `GameScreen.tsx`: only a mounted screen can check it. **No test guards these. Move the rule into a pure function first, then change it**: bb38346 bc06214 eea7af3 f03d971 c0c214a 3714cbd 99562d4 c119635 b37d29e 4f527de ab41d92
+- In the wiring of `App.tsx` or `GameScreen.tsx`: only a mounted screen can check it. **No test guards these. Move the rule into a pure function first, then change it**: bc06214 3714cbd 99562d4 c119635 b37d29e ab41d92
 - On one screen: a key, a tap, a card (`src/ui`): e2122dc 3334d61 3368178 90d279a f3b9812
 - How it looks: a property would only repeat the drawing code: 23e0317 cd9ddf8 c979c04 581eed7
 - No behaviour of the app changed: a comment, words, a test, a bench script, a table added to the schema: 49b1db7 173db5e a48c378 5080d8b ee8674a 9a9de1b 2c0287b cb73a7b 10fc121 159f866 2fccfd5

@@ -17,7 +17,7 @@ import { legalFirst, type Rec, record, type State } from '../rules/rules';
 import { crossed, type Mark, touches } from '../career/run';
 import { deadStop } from '../career/boss';
 import { candsFor, potPay } from '../ai/turn';
-import { hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
+import { fouled, hustler, type Ledger, noteShot, type Vs } from '../progress/pay';
 import { guideLen, pointAt, previewPower, rollOut, shorten } from '../shot/aim';
 import { farGuide, type Guide, type GuideAsk, nearGuide } from '../shot/far';
 import { guidePacer } from '../shot/pacer';
@@ -196,7 +196,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
             const p = potPay(s.phase === 'break' ? [] : candsFor(pre.current, ids, s), rec, s, next, won.current.run, foe(), inPlay.current.cue.tipLimit, pushOut ? undefined : won.current.aura, free ? tr.k.flukes : undefined, tr.k.omen.plain); // a push-out neither adds to the Aura's run nor ends it
             if (snooker.current && !pushOut && !next.foul && rec.first >= 0 && !tr.k.omen.plain) p.feats.push('escape'); // out of a snooker with a legal hit
             tr.k.omen.plain = false; // the Seer's price is paid on one shot
-            noteShot(won.current, p, next.foul && next.phase !== 'over', s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me, next.phase !== 'over' && next.turn !== me);
+            noteShot(won.current, p, fouled(next), s.phase === 'break' && next.phase === 'over' && next.winner === me, hustler(foe()), next.phase === 'over' && next.winner === 1 - me, next.phase !== 'over' && next.turn !== me);
           } else if (me >= 0) won.current.theirs = (won.current.theirs ?? 0) + rec.pots.filter(p => p.id).length; // the opponent's pots, for a 9-ball margin
           // a foul that ends the rack does not cost the clean-match bonus; a rack won on the break shot is counted (pay.ts settle)
           if (warns(next)) feel(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning));
