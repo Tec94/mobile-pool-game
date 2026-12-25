@@ -139,7 +139,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     let timer = rest(); on = false;
     let was = performance.now();
     let dead = false, beat = false; // beat = the marks moved last turn: one more picture shows them at rest
-    const busy = () => { const rp = run?.current.replay; return rp ? rolls(rp) : moving.current || table.current.look.fx.length > 0; };
+    const busy = () => { const rp = run?.current.replay; return rp ? !held.current && rolls(rp) : moving.current || table.current.look.fx.length > 0; }; // the pause card holds a replay, not a shot
     const tick = (t: number) => {
       raf = 0; if (dead) return;
       const { B, ids, look, rules: s, rec, push: pushOut } = table.current;
