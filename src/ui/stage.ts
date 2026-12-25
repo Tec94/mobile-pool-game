@@ -19,6 +19,9 @@ export const snap = (len: number, k: number) => Math.max(1, Math.round(len * k))
 // either way), so one measured threshold serves the web and a notched phone.
 export const room = (height: number, top: number, bottom: number) => height - top - Math.max(bottom, 16) + 16;
 
+// The body's height on a screen with a back key: under the strip (42 pt, portrait 40) and over the foot, the safe area or foot pt if that is more.
+export const bodyH = (land: boolean, height: number, top: number, bottom: number, foot = 16) => height - top - (land ? 42 : 40) - Math.max(bottom, foot);
+
 // The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
 // Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 520 pt.
 export function panelWidth(land: boolean, side: number, width: number, height: number, wide?: boolean) {
