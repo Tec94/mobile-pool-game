@@ -30,9 +30,9 @@ Q = {
  'quiz-eleven-back': dict(low_s=0.88, low_dy=-110, hook=['One is a foul.', 'Which goes?'], hy=1030, ny=1030, cy=1030, side_y=1230, off={'A': [-85, -232], 'C': [102, -222]}, pot=2.81, rest=3.21, sub='Clean. It goes.', event='bb:11', dt=0.12, end=7, whole=True,
     tease=['Picked A?', 'The side looks open…'], trap=['White hits the 11.', '500 tries. {n} fouls.', 'Foul. Ball in hand.'],
     vo3='B! Bottom right.', vo4="The 11's first. Ball in hand."),
- 'quiz-eleven-corner': dict(cover={'hook': 'Straight\nor thin?', 'hook_top': 290}, vo_db=5.0, hook=['Straight', 'or thin?'], ask_x=340, hy=590, ny=600, cy=620, side_x=560, side_y=1420, pot=1.41, rest=7.69, dy=10, sub='Clean. It goes.', event='bb:11', dt=0.17, end=7, whole=True,
+ 'quiz-eleven-corner': dict(cover={'hook': 'Straight\nor thin?', 'hook_top': 800}, hook=['Straight', 'or thin?'], hy=1185, ny=1185, cy=1185, side_x=280, side_y=400, off={'A': [95, -235], 'B': [86, -100], 'C': [-95, -235]}, pot=1.41, pot_beat=18, tr_gap=8, rest=8.17, vo_db=5.0, low=True, low_s=0.88, low_dy=-145, sub='Clean. It goes.', event='bb:11', dt=0.17, end=7, trap_shift=[-40, -145], ask=[535, 1080], ask_x=545,
     tease=['Picked A?', 'It looks straight…'], trap=['White hits the 11.', '500 tries. {n} fouls.', 'Foul. Ball in hand.'],
-    vo1='Straight or thin? Which pocket?', vo3='B! The side.', vo4="The 11's first. Ball in hand."),
+    vo1='Straight or thin? Which pocket?', vo3='B! The side.', vo_tease='Picked A? Watch the 11.', vo4='Foul. Ball in hand.'),
  'quiz-looks-easy': dict(cover={'hook': 'Looks\neasy.', 'hook_top': 800}, hook=['Looks easy.', 'A, B, C?'], hy=1185, ny=1185, cy=1185, side_x=330, side_y=640, off={'A': [-95, -235], 'B': [95, -235], 'C': [-86, 88]}, pot=0.66, rest=7.75, low=True, low_s=0.88, low_dy=-145, off_f=3, sub='White stays up.', event='pocket:0', dt=0.71, end=7, ask=[470, 1010],
     tease=['Picked A?', 'The 3 goes in…'], trap=['The white drops too.', '500 tries. {n} scratches.', 'Scratch. Ball in hand.'],
     vo1='Looks easy. Which pocket?', vo3='C! The white stays up.', vo4='Ball in hand.'),
@@ -51,7 +51,7 @@ def specs(stem):
     aim = {k: ans['aim'] + (a - ans['aim'] + 180) % 360 - 180 for k, a in aim.items()}   # the short way round
     slow = q['pot'] > 1; step = 2 if slow else 2.5; slot = {k: (5 + i * step, 5 + (i + 1) * step) for i, k in enumerate('ABC')}; lock = slot['C'][1]
     three = lock if slow else 14                                  # the beat the "3" shows on
-    pot = 19 if not slow else 20 if q['pot'] < 3.4 else 20.5; top = math.ceil(pot); tease = cut = top + (4 if slow else 5); tr = top + 9; end = tr + q['end']
+    pot = q.get('pot_beat') or (19 if not slow else 20 if q['pot'] < 3.4 else 20.5); top = math.ceil(pot); tease = cut = top + (4 if slow else 5); tr = top + q.get('tr_gap', 9); end = tr + q['end']
     strike = pot * BEAT - q['pot']; lead, pull = 0.2, 0.4; pre = round(strike + lead - pull, 3)   # the take starts 0.2 s before the reel
     t = lambda b: round(b * BEAT + lead, 3); a, b, c = aim['A'], aim['B'], aim['C']
     keys = [[0, a + (a - b) * 0.15], [t(1.6), b], [t(3.1), c + (c - b) * 0.1], [t(4.4), a + (b - a) * 0.4]]   # A, B, C and back before the first name
@@ -93,6 +93,7 @@ def specs(stem):
     if not slow: vo.append({'n': 9, 'start': 'b12.5+2f', 'text': 'Lock it in.'})
     vo += [{'n': 3, 'start': f'A.pocket:{ball}+16f', 'text': q['vo3']}, {'n': 4, 'start': f'T.pocket:{ball}+21f' if q['event'] == 'pocket:0' else f"T.{q['event']}+{22 if q['event'] == 'pocket:10' else 14}f", 'text': q['vo4'], 'gain_db': 6.0}]
     vo[-2]['start'] = f'A.pocket:{ball}+{19 if slow else 22}f'   # after the pot's sound, and never over the cut
+    if q.get('vo_tease'): vo.append({'n': 10, 'start': f'{B(tease)}+4f', 'text': q['vo_tease']})
     if q.get('vo_db'):                                            # few words in a long reel: denser lines, so the master limits less
         for v in vo: v.setdefault('gain_db', q['vo_db'])
     O = 'ABC'[oi]; h = f'{O}. {NAME[ans["pocket"]].capitalize()}.'
@@ -107,8 +108,10 @@ def specs(stem):
         sT['sync'] = [f'pocket:{ball}', B(tr + 3)]
         aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + (3.1, 3.55, 5)[i]), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
         sT['freeze'] = [{'at': 'ui#1-1f', 'frames': 150}]
-    if low or q.get('whole'): sT['frame'] = {'smin': 0.88, 'smax': 0.88, 'pts': [{'pocket': 5}, {'pocket': 4}, {'pocket': trap['pocket']} if q.get('low') else {'ball': 0}], 'shift': [20, q['low_dy']] if q.get('low') else [-40, -120]}   # the trap is at the side: the balls and both long rails in frame under the slab
-    if q['event'] == 'bb:11': sT['hit_stop'] = {'at': 'bb:11', 'frames': 3}
+    if low or q.get('whole'): sT['frame'] = {'smin': 0.88, 'smax': 0.88, 'pts': [{'pocket': 5}, {'pocket': 4}, {'pocket': trap['pocket']} if q.get('low') else {'ball': 0}], 'shift': q.get('trap_shift') or [20, q['low_dy']] if q.get('low') else [-40, -120]}   # the trap is at the side: the balls and both long rails in frame under the slab
+    if q['event'] == 'bb:11':
+        sT['hit_stop'] = {'at': 'bb:11', 'frames': 3}
+        if q.get('ask'): aids += [{'type': 'text', 'text': w, 'at': [q['ask'][0], q['ask'][1] + 95 * i], 'size': 88, 'pop': True, 't0': B(tr + (3.1, 3.55, 5)[i]), 't1': B(end), 'shot': 'T'} for i, w in enumerate(('How would', 'you play', 'it?'))]
     sT['trail'] = {'ball': '0', 'from': 'strike', 'to': q['event'] if q['event'] == 'pocket:0' else 'rest', 'fade': 'hold'}
     mk = lambda s_: {'kind': 'trap', 'h': q['trap'][0], 'sub': s_}
     cd = {'tick': True, 'at': [444, q.get('cy', 760)], 'size': 150}

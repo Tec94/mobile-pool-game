@@ -11,19 +11,19 @@
    "or thin?"
   ],
   "countdown": true,
-  "answer_beat": 20,
-  "answer_cut": 24,
-  "tease_at": "b24",
+  "answer_beat": 18,
+  "answer_cut": 22,
+  "tease_at": "b22",
   "task": "Call it.",
   "options": [
    {
     "type": "letter",
     "text": "A",
     "at": {
-     "pocket": 1,
+     "pocket": 2,
      "off": [
-      -150,
-      140
+      95,
+      -235
      ]
     },
     "t0": "b11",
@@ -33,23 +33,23 @@
     "type": "letter",
     "text": "B",
     "at": {
-     "pocket": 4,
+     "pocket": 5,
      "off": [
-      -90,
-      -110
+      86,
+      -100
      ]
     },
     "t0": "b11",
-    "t1": "b24"
+    "t1": "b22"
    },
    {
     "type": "letter",
     "text": "C",
     "at": {
-     "pocket": 3,
+     "pocket": 0,
      "off": [
-      150,
-      140
+      -95,
+      -235
      ]
     },
     "t0": "b11",
@@ -66,7 +66,7 @@
   "trap": {
    "take": "T",
    "event": "bb:11",
-   "beat": 29,
+   "beat": 26,
    "option": 0,
    "h": "White hits the 11.",
    "tease": "Picked A?",
@@ -87,10 +87,10 @@
     "type": "letter",
     "text": "A",
     "at": {
-     "pocket": 1,
+     "pocket": 2,
      "off": [
-      -150,
-      140
+      95,
+      -235
      ]
     },
     "size": 129,
@@ -103,10 +103,10 @@
     "type": "letter",
     "text": "A",
     "at": {
-     "pocket": 1,
+     "pocket": 2,
      "off": [
-      -150,
-      140
+      95,
+      -235
      ]
     },
     "size": 165,
@@ -119,10 +119,10 @@
     "type": "letter",
     "text": "A",
     "at": {
-     "pocket": 1,
+     "pocket": 2,
      "off": [
-      -150,
-      140
+      95,
+      -235
      ]
     },
     "size": 129,
@@ -135,10 +135,10 @@
     "type": "letter",
     "text": "B",
     "at": {
-     "pocket": 4,
+     "pocket": 5,
      "off": [
-      -90,
-      -110
+      86,
+      -100
      ]
     },
     "size": 129,
@@ -151,10 +151,10 @@
     "type": "letter",
     "text": "B",
     "at": {
-     "pocket": 4,
+     "pocket": 5,
      "off": [
-      -90,
-      -110
+      86,
+      -100
      ]
     },
     "size": 129,
@@ -167,10 +167,10 @@
     "type": "letter",
     "text": "B",
     "at": {
-     "pocket": 4,
+     "pocket": 5,
      "off": [
-      -90,
-      -110
+      86,
+      -100
      ]
     },
     "size": 165,
@@ -183,10 +183,10 @@
     "type": "letter",
     "text": "B",
     "at": {
-     "pocket": 4,
+     "pocket": 5,
      "off": [
-      -90,
-      -110
+      86,
+      -100
      ]
     },
     "size": 129,
@@ -199,10 +199,10 @@
     "type": "letter",
     "text": "C",
     "at": {
-     "pocket": 3,
+     "pocket": 0,
      "off": [
-      150,
-      140
+      -95,
+      -235
      ]
     },
     "size": 129,
@@ -215,10 +215,10 @@
     "type": "letter",
     "text": "C",
     "at": {
-     "pocket": 3,
+     "pocket": 0,
      "off": [
-      150,
-      140
+      -95,
+      -235
      ]
     },
     "size": 129,
@@ -231,10 +231,10 @@
     "type": "letter",
     "text": "C",
     "at": {
-     "pocket": 3,
+     "pocket": 0,
      "off": [
-      150,
-      140
+      -95,
+      -235
      ]
     },
     "size": 165,
@@ -248,7 +248,7 @@
     "text": "The 3.",
     "at": [
      444,
-     600
+     1185
     ],
     "size": 84,
     "t0": "b3.5",
@@ -257,10 +257,10 @@
    },
    {
     "type": "text",
-    "text": "A, top right",
+    "text": "A, bottom left",
     "at": [
      444,
-     600
+     1185
     ],
     "size": 84,
     "t0": "b5",
@@ -272,7 +272,7 @@
     "text": "B, the side",
     "at": [
      444,
-     600
+     1185
     ],
     "size": 84,
     "t0": "b7",
@@ -281,10 +281,10 @@
    },
    {
     "type": "text",
-    "text": "C, top left",
+    "text": "C, bottom right",
     "at": [
      444,
-     600
+     1185
     ],
     "size": 84,
     "t0": "b9",
@@ -294,38 +294,38 @@
    {
     "type": "ring",
     "at": {
-     "pocket": 4
+     "pocket": 5
     },
     "r": 52,
     "color": "blue",
     "t0": "A.pocket:3+28f",
-    "t1": "b24",
+    "t1": "b22",
     "shot": "A"
    },
    {
     "type": "text",
     "text": "Did you",
     "at": [
-     340,
-     600
+     545,
+     1185
     ],
     "size": 88,
     "pop": true,
     "t0": "A.pocket:3+41f",
-    "t1": "b24",
+    "t1": "b22",
     "shot": "A"
    },
    {
     "type": "text",
     "text": "call it?",
     "at": [
-     340,
-     695
+     545,
+     1280
     ],
     "size": 88,
     "pop": true,
     "t0": "A.pocket:3+54f",
-    "t1": "b24",
+    "t1": "b22",
     "shot": "A"
    },
    {
@@ -335,10 +335,10 @@
       "ball": 3
      },
      {
-      "pocket": 1
+      "pocket": 2
      }
     ],
-    "t0": "b24+3f",
+    "t0": "b22+3f",
     "t1": "T.bb:11",
     "shot": "T"
    },
@@ -346,14 +346,14 @@
     "type": "letter",
     "text": "A",
     "at": {
-     "pocket": 1,
+     "pocket": 2,
      "off": [
-      -150,
-      140
+      95,
+      -235
      ]
     },
-    "t0": "b24+7f",
-    "t1": "b36",
+    "t0": "b22+7f",
+    "t1": "b33",
     "shot": "T"
    },
    {
@@ -366,6 +366,45 @@
     "color": "red",
     "t0": "T.bb:11+4f",
     "t1": "T.bb:11+36f",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "How would",
+    "at": [
+     535,
+     1080
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b29.1",
+    "t1": "b33",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "you play",
+    "at": [
+     535,
+     1175
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b29.55",
+    "t1": "b33",
+    "shot": "T"
+   },
+   {
+    "type": "text",
+    "text": "it?",
+    "at": [
+     535,
+     1270
+    ],
+    "size": 88,
+    "pop": true,
+    "t0": "b31",
+    "t1": "b33",
     "shot": "T"
    }
   ],
@@ -385,7 +424,7 @@
    {
     "n": 6,
     "start": "b5+2f",
-    "text": "A, top right.",
+    "text": "A, bottom left.",
     "gain_db": 5.0
    },
    {
@@ -397,7 +436,7 @@
    {
     "n": 8,
     "start": "b9+2f",
-    "text": "C, top left.",
+    "text": "C, bottom right.",
     "gain_db": 5.0
    },
    {
@@ -409,8 +448,14 @@
    {
     "n": 4,
     "start": "T.bb:11+14f",
-    "text": "The 11's first. Ball in hand.",
+    "text": "Foul. Ball in hand.",
     "gain_db": 6.0
+   },
+   {
+    "n": 10,
+    "start": "b22+4f",
+    "text": "Picked A? Watch the 11.",
+    "gain_db": 5.0
    }
   ],
   "music": {
@@ -426,27 +471,24 @@
    "id": "A",
    "follow": {
     "at": "strike+3f",
-    "smin": 1,
-    "smax": 1,
+    "smin": 0.88,
+    "smax": 0.88,
     "shift": [
-     20,
-     10
+     -40,
+     -145
     ],
     "pts": [
      {
-      "pocket": 3
+      "pocket": 0
      },
      {
-      "pocket": 1
+      "pocket": 2
      },
      {
       "pocket": 4
      },
      {
       "pocket": 5
-     },
-     {
-      "ball": 3
      }
     ]
    },
@@ -458,7 +500,7 @@
    },
    "ramp": {
     "from": "pocket:3+5f",
-    "rate": 2.87
+    "rate": 3.09
    },
    "creep": null
   },
@@ -466,7 +508,7 @@
    "id": "T",
    "cut": {
     "type": "end",
-    "at": "b36"
+    "at": "b33"
    },
    "frame": {
     "smin": 0.88,
@@ -479,12 +521,12 @@
       "pocket": 4
      },
      {
-      "ball": 0
+      "pocket": 2
      }
     ],
     "shift": [
      -40,
-     -120
+     -145
     ]
    },
    "hit_stop": {
@@ -508,7 +550,7 @@
   ],
   "at": [
    444,
-   590
+   1185
   ],
   "open": "wide",
   "exit": "b3.25"
@@ -517,7 +559,7 @@
   "at": "b11.3",
   "badge": "?",
   "hook": "Straight\nor thin?",
-  "hook_top": 290,
+  "hook_top": 800,
   "tag": "Your 3. Call it."
  },
  "slab": [
@@ -532,7 +574,7 @@
    }
   },
   {
-   "at": "b24",
+   "at": "b22",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -552,7 +594,7 @@
    }
   },
   {
-   "at": "b32",
+   "at": "b29",
    "in": "swap",
    "face": {
     "kind": "trap",
@@ -573,8 +615,8 @@
    ],
    {
     "at": [
-     560,
-     1420
+     280,
+     400
     ],
     "size": 50
    }
@@ -592,7 +634,7 @@
     "tick": true,
     "at": [
      444,
-     620
+     1185
     ],
     "size": 150
    }
@@ -610,7 +652,7 @@
     "tick": true,
     "at": [
      444,
-     620
+     1185
     ],
     "size": 150
    }
@@ -628,7 +670,7 @@
     "tick": true,
     "at": [
      444,
-     620
+     1185
     ],
     "size": 150
    }

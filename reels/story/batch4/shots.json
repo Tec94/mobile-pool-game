@@ -624,43 +624,43 @@
  "quiz-eleven-corner": {
   "balls": {
    "0": [
-    0.7134,
-    0.5272
+    1.5218,
+    0.5904
    ],
    "3": [
-    1.1248,
-    0.3002
+    1.1104,
+    0.8174
    ],
    "8": [
-    1.2404,
-    0.8586
+    0.9948,
+    0.259
    ],
    "11": [
-    0.9451,
-    0.3341
+    1.2901,
+    0.7835
    ],
    "12": [
-    0.42,
-    1.0
+    1.8152,
+    0.1176
    ]
   },
   "answer": {
-   "pocket": 4,
-   "aim": -22.3907,
+   "pocket": 5,
+   "aim": 157.6,
    "power": 0.45,
    "pro": 100,
-   "regular": 56.5
+   "regular": 54
   },
   "trap": {
-   "pocket": 1,
-   "aim": -30.6437,
+   "pocket": 2,
+   "aim": 149.3563,
    "does": "white clips the 11 first: foul"
   },
-  "decoy": 3,
+  "decoy": 0,
   "letters": {
-   "A": 1,
-   "B": 4,
-   "C": 3
+   "A": 2,
+   "B": 5,
+   "C": 0
   },
   "why": "The straight shot has the 11 in its way."
  }
