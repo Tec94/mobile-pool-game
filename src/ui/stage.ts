@@ -6,6 +6,11 @@ export function stage(winW: number, winH: number, web: boolean) {
   return { scale, width: cent(winW / scale), height: cent(winH / scale) };
 }
 
+// The letters of the strip's title (shell.tsx Strip) in a portrait window: 20 pt where the widest ("Legends Cup" with its trophy; "Send feedback" alone needs
+// less room than that) fits beside two chips of five characters, at text 1. 227 = the gutters, the back chip, the chips, the trophy
+// and the gaps, snug. At least 12 pt: a title that needs less (under 304 pt wide) is cut.
+export const stripTitle = (width: number) => Math.max(12, Math.min(20, (width - 227) / 6.4)); // shortcut: larger system text cuts a long title, and at text 1.3 on a 320 pt wide phone a cup page's diamonds chip runs past the edge, give the title its own row when a player reports it
+
 // A length in pt snapped to whole pixels, k = px per pt: equal lengths then draw equal, where a fraction would round to
 // 14 or 15 px by where it falls.
 export const snap = (len: number, k: number) => Math.max(1, Math.round(len * k)) / k;
@@ -86,6 +91,16 @@ export function tourSizes({ land, width, height, side, top, bottom, fs, panelW }
   const panelH = rest(words, note, gap) + (tree ? pic + pg : 0), hand = room - fixed(gap) - (land ? 0 : panelH + cta + 2 * gap);
   const cup = Math.min(60, cardW - 16, hand - 21 - 34 * fs);
   return { inner, left, foot, above, room, gap, pg, cta, over, row, text, show, headH, title, clock, medal, wonText, wonH, words, wordsH, note, beside, noteH, prizeH: prizeAt(note), tree, treeH, hand, cardW, nameSize, level, cup: cup < 14 ? 0 : cup };
+}
+
+// The pay table of a match's end (MatchHud.tsx Results) in rows w wide. xp, coins = the totals as shown ("8,640"); label = the longest row name's
+// letters; twice = a row has the "x2" chip. Every row and the total share the two number columns, cell wide each. Where w is short the names lose
+// their spare width first (name), then the columns, then the total's letters (size), so the last coin stays in its row.
+export function paySizes(w: number, fs: number, xp: string, coins: string, label: number, twice: boolean) {
+  const n = Math.max(xp.length, coins.length), gap = Math.max(3, Math.min(6, 0.15 * (w - 260))), chip = twice ? 43 + gap : 0, rest = w - chip - 40 - 5 * gap; // 40 = the two marks
+  const cell = Math.max(1, Math.min(Math.max(74, 15.5 * n), (rest - 6.8 * Math.max(5.5, label) * fs) / 2)), figures = 15.5 * n - (n > 4 ? 9 : 0); // at 24 pt; a comma is 9 pt less than a figure. 5.5 = "Match", wide for its five letters. At least 1: Android throws on a font size under 1
+  // shortcut: on a 568 pt wide landscape phone with a chalk and larger text, a five-figure total is under 13 pt (text 1.3) and one row of 10,000 or more is up to 5 pt wider than its column (from text 1.14), stack the rows when a player reports it
+  return { gap, cell, name: Math.max(0, Math.min(74, rest - 2 * cell)), size: Math.max(1, Math.min(24, 24 * cell / figures)) };
 }
 
 // The largest tiles that put n in a w x h room with no scroll. Per column count, a tile is as wide as the row allows,

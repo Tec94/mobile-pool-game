@@ -48,7 +48,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const flat = land && room(height, pad.top, pad.bottom) < 350, { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(box.h, land, full, flat);
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
   // Two lines under its name where a wide card has their height, none where they would run under the Change key.
-  const wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
+  // low: a card too narrow for the key beside its middle (a small landscape phone with a navigation bar): the key a size down, so all over it plays. Under 174 its touch keeps 2 pt on the left, not 8, for the same.
+  const low = quickW < 162, wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
   const font = bare ? sz.names : sz.font, label = { fontSize: font, lineHeight: Math.round(font * 1.25) };
   const wordW = (i: number) => (bare ? { flexGrow: 1, flexBasis: font * NAME_W[i] + 2 * TILE_PAD } : { flex: 1 }); // names alone: a tile as wide as its word
 
@@ -63,7 +64,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
       {/* Change and the week pass's tag take their touch from padding, not a hitSlop, which the web does not take: a miss here starts a match */}
-      <Pressable onPress={() => { tap(); go('setup'); }} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={styles.change}>{({ pressed }) => <SmallKey title="Change" height={34} down={pressed} />}</Pressable>
+      <Pressable onPress={() => { tap(); go('setup'); }} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={[styles.change, low && styles.changeLow, { right: Math.min(2, quickW - 81), paddingLeft: quickW < 174 ? 2 : 8 }]}>{({ pressed }) => <SmallKey title="Change" height={low ? 28 : 34} down={pressed} />}</Pressable>
       {tag && <Pressable onPress={() => { tap(); go('paywall'); }} accessibilityRole="button" accessibilityLabel={`Week pass, ${pass!.days} ${pass!.days === 1 ? 'day' : 'days'} left. Keep the whole game for good`} style={({ pressed }) => [styles.pass, { top: tag.y - 10, paddingBottom: tag.below }, pressed && { opacity: 0.5 }]}>
         <View style={styles.passFace}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tagText, { color: inkOn(CREAM) }]}>{tag.text}</Txt></View>
       </Pressable>}
@@ -166,7 +167,8 @@ const styles = StyleSheet.create({
   facts: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk, opacity: 0.75 },
   quickTable: { position: 'absolute', top: 10, right: 10 },
   // over Quick match's corner, not in it: a key in a key is no key to a screen reader
-  change: { position: 'absolute', right: 2, bottom: 5, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 8 },
+  change: { position: 'absolute', bottom: 5, paddingTop: 4, paddingBottom: 6, paddingRight: 8 },
+  changeLow: { bottom: -5, paddingTop: 0, paddingBottom: 16 }, // its 44 pt touch goes down into the gap under the card, not up over its middle
   changeFace: { paddingHorizontal: 12, justifyContent: 'center' },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk },
   pass: { position: 'absolute', left: 4, paddingLeft: 8, paddingTop: 10 },
