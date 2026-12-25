@@ -1,0 +1,4 @@
+import { run, table, shotOf } from '../../tools/sweep.mjs'; import { events } from '../batch4/times.mjs';
+const b={0:[0.9537,0.2467],1:[2.1742,0.0563],14:[1.2534,0.2182]};const a=Math.atan2(b[1][1]-b[0][1],b[1][0]-b[0][0])*57.29578;console.log('direct aim',a.toFixed(1));
+const hit={};for(const elev of [0,20,40,50,60,70])for(const power of [.3,.5,.7,.85,1])for(let d=-16;d<=16;d+=1)for(const tip of [[0,0],[.33,0],[-.33,0]]){const sp={balls:b,aim:a+d,power,tip,elev},T=table(sp),r=run(T.B,T.ids,shotOf(sp));if(r.first===1&&r.cueRails===0){hit[elev]=(hit[elev]||0)+1}}console.log(JSON.stringify(hit));
+for(const t of [0,-.33,.33]){const sp={balls:b,aim:70.3807,speed:1.7184,tip:[t,0]},T=table(sp),r=run(T.B,T.ids,shotOf(sp),undefined,.05);console.log(t,events(b,{aim:70.3807,speed:1.7184,tip:[t,0]}).slice(0,150),'px',r.paths[0].filter((_,i)=>i%8===0).map(v=>[Math.round(780-601*v[2]),Math.round(1596-601*v[1])].join(',')).join(' '))}
