@@ -58,7 +58,7 @@ def film(R, i, dur):
         _, n, T, cam, more = R['shots'][i]; more = dict(more)
         if 'ghosts' in more: more['ghosts'] = [(take(R, g), *x) for g, *x in more['ghosts']]
         if more.get('twin'): more['twin'] = (take(R, more['twin'][0]), more['twin'][1])
-        if more.get('after'): more['after'] = partial(name, ask=R.get('ask'))
+        if more.get('after') == 'name': more['after'] = partial(name, ask=R.get('ask'))   # or a function of its own: after(image, s)
         shoot(out, dur, take(R, n), T, cam, tag=R.get('tag'), **more)
     return i
 

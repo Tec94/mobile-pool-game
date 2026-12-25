@@ -1,20 +1,58 @@
-"""Maker reel 2, not flat: the jump, the ball off the table, the masse, the level cue's bend. python -m reels.story.maker.m2 [shots [name ...]]"""
+"""Maker reel 2, "Three tries": one jump at three powers. Takes: m2_takes.py; the white's height along the line: three.mjs -> arcs.json.
+python -m reels.story.maker.m2 [shots [name ...]]"""
+import json, os
+from functools import partial
+import numpy as np
+from PIL import ImageDraw
+from reels.kit.draw import font
+from reels.kit.tokens import CHALK, GROUND
 from .m1 import BALLS
-from .reel import main
+from .m2_takes import B, C, u
+from .reel import REPO, main, name
+from .trail import COL
 
-LINES = ['Most pool games are flat.', "Mine isn't.", 'Raise the cue,', 'and the ball jumps.', 'Hit it too hard and it leaves the table.', 'Raise it more,', 'and it curves.', "That's a massé.",
-         'Even a level cue', 'bends the ball a little', 'with side spin.', "It's Runout.", 'Play it on iPhone.', 'Which shot should I try next?']
-M1 = '../maker-m1/takes/'
+ARCS = os.path.join(REPO, 'reels', 'work', 'maker-m2', 'arcs.json'); R_M = 0.028575
+END = {'soft': 0.11, 'hard': 0.29, 'mid': 0.24}                             # s of flight drawn: to the hit, or past both balls
+HUE = {'soft': 'red', 'hard': 'sky', 'mid': 'yellow'}; POWER = {'soft': '65%', 'hard': '100%', 'mid': '85%'}
+along = [(p[0] - C[0]) * u[0] + (p[1] - C[1]) * u[1] for p in (B[14], B[1])]
+
+
+def side(im, s, now=(), old=(), T=None, box=(64, 1070, 930), k=960, label=None):
+    """the jump seen from the side, to scale. now: the try on screen, drawn as far as the take has got; old: earlier tries. (key, from s)"""
+    d = ImageDraw.Draw(im, 'RGBA'); x0, y0, w = box; h = round(k * 0.20); g = y0 + h - 22; A = json.load(open(ARCS)); X = lambda m: x0 + 70 + m * k; Y = lambda z: g - (z + R_M) * k
+    d.rounded_rectangle((x0, y0, x0 + w, y0 + h), 26, fill=(*GROUND, 225)); d.text((x0 + 8, y0 - 26), 'FROM THE SIDE', font=font('display', 38), fill=CHALK, anchor='lm', stroke_width=5, stroke_fill=GROUND); d.line((x0 + 20, g, x0 + w - 20, g), fill=(120, 150, 140), width=5)
+    ball = lambda m, z, c: d.ellipse((X(m) - R_M * k, Y(z) - R_M * k, X(m) + R_M * k, Y(z) + R_M * k), fill=c, outline=(*GROUND, 255), width=3)
+    for m, c in zip(along, ('b14', 'b1')): ball(m, 0, COL[c])
+    for key, t0 in (*old, *now):
+        if s < t0: continue
+        live = (key, t0) in now; ms = END[key] * 1000
+        if live and T: ms = min(ms, max(0, (np.interp(s, [a for a, _ in T], [b for _, b in T]) * 30 - 33) * 4))
+        elif not T: ms *= min(1, (s - t0) / 0.5)
+        p = [(X(m), Y(z)) for t, m, z in A[key] if t <= ms] or [(X(0), Y(0))]
+        if len(p) > 1: d.line(p, fill=(*COL[HUE[key]], 255 if live or not T else 120), width=9, joint='curve')
+        if live and T: ball((p[-1][0] - X(0)) / k, (g - p[-1][1]) / k - R_M, CHALK)
+        if label and ms >= END[key] * 990: d.text(label[key], POWER[key], font=font('display', 72), fill=COL[HUE[key]], anchor='mm', stroke_width=6, stroke_fill=GROUND)
+
+
+LINES = ['The ball I need is right there.', "And I can't hit it.", 'So I raise the cue and jump it.', 'Too soft.', 'I hit the blocker.', 'Harder!', 'Now it clears the blocker.', 'And the ball I wanted.',
+         'In between.', 'Over one ball,', 'into the other.', 'It drops!', 'Same cue angle all three times.', 'Only the speed changed.', "It's Runout.", 'Play it on iPhone.', 'Would you jump it, or kick it?']
+M1 = '../maker-m1/takes/'; ASK = 'Would you jump it, or kick it?'
+TS = [(0, 0.85), (1.0, 1.95), (1.6, 2.7), (3.4, 5.6)]; TH = [(0, 0.75), (0.4, 1.1), (1.45, 1.9), (2.6, 3.05), (3.7, 4.3)]; TM = [(0, 0.75), (0.5, 1.1), (1.5, 1.85), (2.5, 3.1), (3.1, 4.0)]
+NEAR = (482, 1212, 1.75)
+text = lambda n, key: [(f'TRY {n} of 3', (640, 316), 'yellow', 0, 60, 2), (f'{POWER[key]} POWER', (820, 440), 'white', 0, 62, 1)]
+two = lambda a, b, col, t: [(a, (850, 690), col, t, 72, 1), (b, (850, 775), col, t, 72, 1)]
 S = {
-    'open': ('l0', 'slow', [(0, 0.42), (2.9, 2.45)], [(0, 480, 960, 3.2), (0.5, 480, 960, 3.2), (2.8, 565, 815, 3.2)], {}),
-    'lift': ('l2', 'jumpslow', [(0, 0.05), (1.1, 0.75)], [(0, 640, 1640, 1.7), (1.0, 830, 1720, 2.1)], dict(clean=False, labels=[('CUE UP 40°', (330, 420), 'yellow', 0.25, 90, 1)])),
-    'raise': ('l3', 'jumpslow', [(0, 1.15), (0.15, 1.37), (1.35, 2.6)], [(0, 540, 915, 2.4), (1.3, 560, 905, 2.4)], dict(labels=[('CUE UP 40°', (330, 420), 'yellow', 0, 90, 1)])),
-    'off': ('l4', 'offslow', [(0, 0.5), (0.2, 0.73), (1.15, 2.5), (2.2, 3.0), (2.6, 3.4)], [(0, 440, 760, 2.0), (0.3, 440, 760, 2.0), (1.15, 400, 330, 2.6)], dict(labels=[('OFF THE TABLE', (540, 360), 'red', 1.75, 110, 1)])),
-    'masse': ('l5', M1 + 'masse', [(0, 0.5), (0.7, 0.83), (3.1, 1.95), (3.7, 2.1)], [(0, 500, 850, 1.9)] * 2, dict(trails=[('0', 'yellow')], dashes=[((0.9689, 0.7857), (2.0007, 0.1555), 'white')], labels=[('CUE UP 65°', (330, 340), 'yellow', 0, 90, 1), ('STRAIGHT LINE', (300, 520), 'white', 0.3, 60, 1)])),
-    'long': ('l8', 'long', [(0, 0.55), (0.5, 0.86), (2.4, 2.3), (3.5, 2.43)], {'ball': '0', 'z': [(0, 2.4), (2.2, 2.4), (3.0, 4.2)], 'box': (330, 440, 660, 1330)}, dict(trails=[('0', 'yellow')], dashes=[((0.2373, 0.7715), (2.0639, 0.3032), 'white')], labels=[('LEVEL CUE', (300, 340), 'yellow', 0, 90, 1), ('BENDS 1 INCH', (300, 460), 'white', 2.3, 72, 1)])),
-    'end': ('l11', M1 + 'brk', [(0, 1.0), (2.1, 3.1)], [(0, 480, 800, 1.5), (2.1, 480, 800, 1.6)], dict(trails=BALLS, dim=0.22, after='name')),
-    'ask': ('l13+0.07', M1 + 'brk', [(0, 3.1), (3.6, 6.7)], [(0, 480, 800, 1.6), (3.5, 480, 800, 1.7)], {})}
-R = dict(stem='maker-m2', vo='m2', lines=LINES, hl=['flat.', "isn't.", 'jumps.', 'leaves', 'curves.', 'massé.', 'bends', 'side', 'Runout.', 'iPhone.', 'next?'], shots=S, brand=[], quiet=('open', 'end', 'ask'), tail=1.5, open=dict(full=True, cy=420, maxw=820, hold=0.05), cover={'at': 1.2, 'text': 'Most pool games / are flat', 'y': 420}, question='Which shot should I try next?',
-         ig_caption='Most pool games are flat. Mine isn\'t.\nRaise the cue and the ball jumps. Too hard, and it leaves the table.\nMore elevation is a massé. Side spin bends even a level shot.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #masse #indiedev\nWhich shot should I try next?')
+    'open': ('l0', 'open', [(0, 0.05), (3.4, 3.3)], [(0, 540, 960, 0.97), (0.7, 540, 960, 0.97), (2.0, 480, 1090, 1.75)], dict(clean=False, marks=[(B[1], 'yellow', 0.2), (B[14], 'red', 2.1)], labels=[('BLOCKED', (825, 890), 'red', 2.4, 84, 1)])),
+    'lift': ('l2', 'soft', [(0, 0.0), (1.2, 0.5)], [(0, 660, 1290, 1.2), (1.2, 670, 1310, 1.3)], dict(clean=False, labels=[('CUE UP 40°', (540, 310), 'yellow', 0.2, 100, 1)])),
+    'try1': ('l2+1.2', 'soft', TS, [(0, *NEAR)] * 2, dict(trails=[('0', 'white')], labels=[*text(1, 'soft'), *two('HIT THE', 'BLOCKER', 'red', 1.15)], after=partial(side, now=(('soft', 0),), T=TS))),
+    'try2': ('l5', 'hard', TH, [(0, *NEAR)] * 2, dict(trails=[('0', 'white')], labels=[*text(2, 'hard'), *two('OVER', 'BOTH', 'red', 2.65)], after=partial(side, now=(('hard', 0),), old=(('soft', 0),), T=TH))),
+    'try3': ('l8', 'mid', TM, [(0, *NEAR)] * 2, dict(trails=[('0', 'white'), ('1', 'yellow')], labels=text(3, 'mid'), after=partial(side, now=(('mid', 0),), old=(('soft', 0), ('hard', 0)), T=TM))),
+    'drop': ('l11', 'mid', [(0, 4.2), (0.55, 8.05), (1.1, 8.6)], [(0, 386, 723, 1.4)] * 2, dict(trails=[('1', 'yellow')], labels=[*text(3, 'mid'), ('IT DROPS', (760, 760), 'yellow', 0.55, 104, 1)])),
+    'all': ('l12', 'mid', [(0, 0.2), (3.8, 0.55)], [(0, 650, 640, 2.4)] * 2, dict(dim=0.5, labels=[('SAME CUE ANGLE: 40°', (540, 480), 'yellow', 0, 76, 1)], after=partial(side, now=(('soft', 0.3), ('mid', 0.85), ('hard', 1.4)), box=(50, 680, 980), label={'soft': (300, 1010), 'mid': (640, 1010), 'hard': (890, 1010)}))),
+    'end': ('l14', M1 + 'brk', [(0, 1.0), (2.2, 3.1)], [(0, 480, 800, 1.5), (2.2, 480, 800, 1.6)], dict(trails=BALLS, dim=0.22, after=name)),
+    'ask': ('l16', M1 + 'brk', [(0, 3.1), (3.6, 6.7)], [(0, 480, 800, 1.6), (3.5, 480, 800, 1.7)], dict(trails=BALLS, dim=0.22, after=partial(name, ask=ASK)))}
+R = dict(stem='maker-m2', vo='three', lines=LINES, hl=['there.', "can't", 'jump', 'soft.', 'blocker.', 'Harder!', 'clears', 'wanted.', 'between.', 'drops!', 'Same', 'speed', 'Runout.', 'iPhone.', 'jump', 'kick'], shots=S, brand=[], quiet=tuple(S), logo=23.35, sfx=[[4.77, 'cue-2', -9], [5.61, 'clack-4', -8], [8.3, 'cue-2', -8], [12.06, 'cue-2', -9], [14.1, 'clack-3', -8], [15.2, 'pocket-3', -5]], tail=1.3,
+         cover={'at': 2.2, 'text': 'Would you / jump it?', 'y': 330},
+         ig_caption='Three tries at one jump shot.\nToo soft hits the blocker. Too hard flies over both. In between, it drops.\nSame cue angle every time. Only the speed changed.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #jumpshot\nWould you jump it, or kick it?')
 
 if __name__ == '__main__': main(R)

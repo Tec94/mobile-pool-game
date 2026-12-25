@@ -5,37 +5,45 @@
  "maker": true,
  "notes": "Written by reels/story/maker/m2.py. Brief: reels/story/maker/BRIEF.md.",
  "lines": [
-  "Most pool games are flat.",
-  "Mine isn't.",
-  "Raise the cue,",
-  "and the ball jumps.",
-  "Hit it too hard and it leaves the table.",
-  "Raise it more,",
-  "and it curves.",
-  "That's a massé.",
-  "Even a level cue",
-  "bends the ball a little",
-  "with side spin.",
+  "The ball I need is right there.",
+  "And I can't hit it.",
+  "So I raise the cue and jump it.",
+  "Too soft.",
+  "I hit the blocker.",
+  "Harder!",
+  "Now it clears the blocker.",
+  "And the ball I wanted.",
+  "In between.",
+  "Over one ball,",
+  "into the other.",
+  "It drops!",
+  "Same cue angle all three times.",
+  "Only the speed changed.",
   "It's Runout.",
   "Play it on iPhone.",
-  "Which shot should I try next?"
+  "Would you jump it, or kick it?"
  ],
- "vo": "vo/m2.mp3",
- "words": "vo/m2.json",
+ "vo": "vo/three.mp3",
+ "words": "vo/three.json",
  "hl": [
-  "flat.",
-  "isn't.",
-  "jumps.",
-  "leaves",
-  "curves.",
-  "massé.",
-  "bends",
-  "side",
+  "there.",
+  "can't",
+  "jump",
+  "soft.",
+  "blocker.",
+  "Harder!",
+  "clears",
+  "wanted.",
+  "between.",
+  "drops!",
+  "Same",
+  "speed",
   "Runout.",
   "iPhone.",
-  "next?"
+  "jump",
+  "kick"
  ],
- "tail": 1.5,
+ "tail": 1.3,
  "music": {
   "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
   "in": 4.804
@@ -43,42 +51,42 @@
  "brand": [],
  "sfx": [
   [
-   4.178,
+   4.77,
    "cue-2",
    -9
   ],
   [
-   4.763,
-   "clack-3",
-   -10
-  ],
-  [
-   5.489,
-   "cue-2",
-   -9
-  ],
-  [
-   5.865,
+   5.61,
    "clack-4",
-   -10
+   -8
   ],
   [
-   8.688,
-   "cue-1",
-   -9
+   8.3,
+   "cue-2",
+   -8
   ],
   [
-   10.688,
-   "clack-3",
-   -10
-  ],
-  [
-   12.03,
+   12.06,
    "cue-2",
    -9
+  ],
+  [
+   14.1,
+   "clack-3",
+   -8
+  ],
+  [
+   15.2,
+   "pocket-3",
+   -5
+  ],
+  [
+   23.35,
+   "logo",
+   -2
   ]
  ],
- "ig_caption": "Most pool games are flat. Mine isn't.\nRaise the cue and the ball jumps. Too hard, and it leaves the table.\nMore elevation is a massé. Side spin bends even a level shot.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #masse #indiedev\nWhich shot should I try next?",
+ "ig_caption": "Three tries at one jump shot.\nToo soft hits the blocker. Too hard flies over both. In between, it drops.\nSame cue angle every time. Only the speed changed.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #jumpshot\nWould you jump it, or kick it?",
  "scenes": [
   {
    "id": "open",
@@ -111,9 +119,9 @@
    "game": "lift"
   },
   {
-   "id": "raise",
-   "at": "l3",
-   "src": "shots/raise.mp4",
+   "id": "try1",
+   "at": "l2+1.2",
+   "src": "shots/try1.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -123,27 +131,12 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "raise"
+   "game": "try1"
   },
   {
-   "id": "off",
-   "at": "l4",
-   "src": "shots/off.mp4",
-   "in": 0,
-   "zoom": 1,
-   "focus": [
-    0.5,
-    0.5
-   ],
-   "move": "still",
-   "cap_y": 1400,
-   "hud": false,
-   "game": "off"
-  },
-  {
-   "id": "masse",
+   "id": "try2",
    "at": "l5",
-   "src": "shots/masse.mp4",
+   "src": "shots/try2.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -153,12 +146,12 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "masse"
+   "game": "try2"
   },
   {
-   "id": "long",
+   "id": "try3",
    "at": "l8",
-   "src": "shots/long.mp4",
+   "src": "shots/try3.mp4",
    "in": 0,
    "zoom": 1,
    "focus": [
@@ -168,11 +161,41 @@
    "move": "still",
    "cap_y": 1400,
    "hud": false,
-   "game": "long"
+   "game": "try3"
+  },
+  {
+   "id": "drop",
+   "at": "l11",
+   "src": "shots/drop.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "drop"
+  },
+  {
+   "id": "all",
+   "at": "l12",
+   "src": "shots/all.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "all"
   },
   {
    "id": "end",
-   "at": "l11",
+   "at": "l14",
    "src": "shots/end.mp4",
    "in": 0,
    "zoom": 1,
@@ -187,7 +210,7 @@
   },
   {
    "id": "ask",
-   "at": "l13+0.07",
+   "at": "l16",
    "src": "shots/ask.mp4",
    "in": 0,
    "zoom": 1,
@@ -201,16 +224,9 @@
    "game": "ask"
   }
  ],
- "question": "Which shot should I try next?",
- "open": {
-  "full": true,
-  "cy": 420,
-  "maxw": 820,
-  "hold": 0.05
- },
  "cover": {
-  "at": 1.2,
-  "text": "Most pool games / are flat",
-  "y": 420
+  "at": 2.2,
+  "text": "Would you / jump it?",
+  "y": 330
  }
 }
