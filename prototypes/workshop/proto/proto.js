@@ -388,13 +388,15 @@ function tick(now) {
 
 // ---------------------------------------------------------------- harness: the picker (variant by #hash: an artifact passes no query string), the turn key
 const picker = $('.proto-picker'), highlight = $('.proto-picker-highlight'), items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
-function setActive(i) { if (i < 0 || i >= VARIANTS.length) return; S.v = i; items.forEach((el, j) => { el.toggleAttribute('data-active', j === i); j === i ? el.setAttribute('aria-current', 'true') : el.removeAttribute('aria-current'); });
+// the layouts differ on the builder screen only, so a press on a layout key goes there: from the Shelf with the picked table, from play with the table in hand
+function setActive(i, go) { if (i < 0 || i >= VARIANTS.length) return; S.v = i;
+  if (go && (S.screen !== 'table' || S.mode !== 'build')) { S.sheet = null; if (S.screen === 'shelf') { shelfList(); load(S.shelf[S.pick] ?? blank(), true); } else { S.mode = 'build'; S.own = true; S.anim = null; S.rp.clean = false; } } items.forEach((el, j) => { el.toggleAttribute('data-active', j === i); j === i ? el.setAttribute('aria-current', 'true') : el.removeAttribute('aria-current'); });
   const el = items[i]; highlight.style.width = el.offsetWidth + 'px'; highlight.style.transform = `translateX(${el.offsetLeft}px)`; try { history.replaceState(null, '', '#' + VARIANTS[i].toLowerCase()); } catch { /* a sandboxed frame may refuse */ } S.pop = null; S.tool = null; render(); }
-items.forEach((el, i) => el.addEventListener('click', () => setActive(i)));
+items.forEach((el, i) => el.addEventListener('click', () => setActive(i, true)));
 $('.proto-picker-replay').addEventListener('click', () => { S.port = !S.port; guide = null; render(); });
 addEventListener('resize', () => { render(); setActive(S.v); });
 document.addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return; const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= VARIANTS.length) setActive(n - 1); else if (e.key === 'ArrowRight') setActive((S.v + 1) % 3); else if (e.key === 'ArrowLeft') setActive((S.v + 2) % 3); else if (e.key === 'r' || e.key === 'R') { S.port = !S.port; render(); } });
+  if (n >= 1 && n <= VARIANTS.length) setActive(n - 1, true); else if (e.key === 'ArrowRight') setActive((S.v + 1) % 3, true); else if (e.key === 'ArrowLeft') setActive((S.v + 2) % 3, true); else if (e.key === 'r' || e.key === 'R') { S.port = !S.port; render(); } });
 
 if (location.hash === '#selftest') { // the same 200 random tables the node check played: do the hashes agree in this browser?
   fetch('./golden.json').then(r => r.json()).then(g => { let same = 0; g.levels.forEach((c, i) => { const lv = decode(c), T = lay(eng, lv); for (const s of lv.proof) { eng.strike(T.B[0], shotOf(s), eng.CUE); for (let k = 0; k < 60000 && stepX(eng, T, null); k++); } if (hash(T.B) === g.hashes[i]) same++; }); document.body.dataset.selftest = same + '/' + g.levels.length; document.title = 'selftest ' + same + '/' + g.levels.length; });

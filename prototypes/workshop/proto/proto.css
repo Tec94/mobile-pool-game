@@ -179,5 +179,6 @@ html,body{margin:0;height:100%;background:#0b0f0e;overflow:hidden;overscroll-beh
 .proto-picker-item:active{transform:scale(.97)}
 .proto-picker-item:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}
 .proto-picker-item[data-active]{color:#fff}
+.proto-picker-label{padding:0 6px 0 10px;color:rgba(255,255,255,.5);font-size:12px;white-space:nowrap}
 .proto-picker-divider{width:1px;height:16px;margin:0 4px;background:rgba(255,255,255,.12)}
 .proto-picker[data-position="top"]{bottom:auto;top:24px}
