@@ -44,6 +44,12 @@ export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
 // Why the turn passed, without the words that it did (rules.ts rule).
 export const cause = (note: string) => note.replace(': the turn passes.', '.');
 
+// The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
+export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`);
+
+// The result card of an offline match of one rack (Quick match, Pass and play) shows its score in the first line on a short portrait window: with the scoreboard the fullest card (a first Masters win of a day with a new level, a rank and three notes) is 767 pt at 360 wide, and 830 at text size 1.3 (fs). Every other card keeps what it had.
+export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, width: number, height: number, fs = 1) => !m.long && !m.tour && !m.net && width <= height && height < 768 + 210 * (Math.min(1.3, Math.max(1, fs)) - 1);
+
 // The banner over the table. note = the ruling on the last shot (shown for a moment); hint = what the player must do
 // now (shown until it is done). The results card and a decision card show the ruling themselves. wait = what the
 // other side is doing (the AI thinks, or '' while it shoots), or FIRST_SHOT: it takes the place of the hint, even over

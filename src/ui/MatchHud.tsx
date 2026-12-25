@@ -1,15 +1,16 @@
 // The match HUD (screens spec: player plates, the 9-ball strip, the banner) and the results card. What they show comes
 // from src/ui/hud.ts; this file only draws it.
-import { type ReactNode, type RefObject, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Children, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import { P } from '../physics/engine';
 import type { State } from '../rules/rules';
+import type { Box } from '../render/cue';
 import { RAIL, type View as TableView } from '../render/table';
 import { BALLS, C, CREAM, DARK, FONT, MODE, type Paint, SECOND } from '../theme';
-import { banner, clockText, fresh, noteKey, type Plate, plates, strip } from './hud';
+import { banner, clockText, fresh, lostNote, noteKey, type Plate, plates, strip } from './hud';
 import { BallArt, num, Slab, SLOP, Txt, TYPE } from './slab';
 import { fmt } from './count';
 import type { StyleId } from '../ai/styles';
@@ -33,7 +34,7 @@ const TOP = 4, PLATE = 44, STRIP = 24, STRIP_PIP = 18, LIP = 3, FRAME = 30, KEY 
 export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP : 0);
 
 // The plates row sits above the table. The pause button comes in as `pause` at the start of the row (top left); the push
-// out button, when the rules offer one, comes in as a child at the end. wait = what the AI is doing, for the banner.
+// out button, when the rules offer one and it has no other place, comes in as a child at the end (keep = hold its room). wait = what the AI is doing, for the banner.
 // score = frames won in a race, as a chip beside each plate; races = each side's race when the sides race to different
 // counts or by a Career rule sheet (career/sheet.ts), under its score on the chip.
 // Every box of the row is as tall as the row (PLATE), by `alignItems: 'stretch'`, with its text at the centre of its
@@ -47,26 +48,34 @@ export const hudHeight = (game: number) => TOP + PLATE + 8 + (game === 9 ? STRIP
 // (dim = it cannot act now; label = the same for a screen reader). token = the opponent's slot of the same shape, after
 // its name (a boss's trick or a mood's meter); none draws nothing. fouls = the three-fouls counts (hud.ts plates).
 export interface Trick { text: string; dim?: boolean; label: string }
-export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, came, mine, held, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; children?: ReactNode }) {
+export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score, races, pause, clock, style, trick, token, free, fouls, rule, band, came, mine, held, keep, children }: { rules: State; names: string[]; push: boolean; view: TableView; pad: EdgeInsets; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; score?: readonly number[]; races?: readonly number[]; pause: ReactNode; clock?: ReactNode; style?: StyleId; trick?: Trick | null; token?: Trick | null; free?: boolean; fouls?: readonly number[]; rule?: string; band?: Box; keep?: boolean; children?: ReactNode }) {
   const [a, b] = plates(rules, names, fouls), nine = strip(rules), next = nine.find(q => q.next);
-  // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: over the
-  // foot rail, between the corner pockets.
+  // Landscape: the banner sits between the plates, above the table, where it covers no pocket. Portrait: in
+  // its band under the table (band: cue.ts shotLayout), or with none over the foot rail, between the corner pockets.
   // 9-ball: both players share the balls, so the strip sits under the seam of the two plates. Landscape: that is the
-  // middle of the table. Portrait: the seam, measured, as the pause button and the rail shift it off the table's middle.
-  const [seam, setSeam] = useState(0), left = Math.max(pad.left, 8), right = Math.max(pad.right, 8), wide = 9 * STRIP_PIP + 8 * 4;
+  // middle of the table. Portrait: it hangs on the seam itself, as the pause button and the rail shift that off the table's middle.
+  const left = Math.max(pad.left, 8), right = Math.max(pad.right, 8), wide = 9 * STRIP_PIP + 8 * 4;
   // Landscape: the banner lies at the middle of the row and may be as wide as the free part of the row lets it be on its
   // narrower side (the row's own gaps stay clear): it never meets a plate, a chip or the push out button. The free part
   // keeps 160 pt: on a narrow phone the plates give way first (down to their 112), then the banner.
   const row = useWindowDimensions().width - left - right, [room, setRoom] = useState(160);
   const fit = (e: LayoutChangeEvent) => { const { x, width } = e.nativeEvent.layout; setRoom(2 * Math.min(row / 2 - x, x + width - row / 2)); };
-  const mid = !view.land && seam ? left + seam - (score ? 3 * 8 + 2 * FRAME : 8) / 2 : view.ox + (view.land ? P.L : P.W) * view.s / 2; // the middle of the gaps (8) and frame chips between the plates
   const frames = (i: number) => score && (
     <Slab paint={i ? DARK : CREAM} lip={LIP} radius={3} face={styles.frames}>
       <Txt accessibilityLiveRegion="polite" accessibilityLabel={races ? `${names[i]}: ${score[i]} of ${races[i]} ${races[i] === 1 ? 'rack' : 'racks'}` : `${names[i]}: ${score[i]} ${score[i] === 1 ? 'frame' : 'frames'}`} style={[styles.framesText, !i && { color: C.ink }]}>{score[i]}</Txt>
       {races && <Txt aria-hidden style={[styles.raceText, !i && { color: C.ink }]}>{`of ${races[i]}`}</Txt>}
     </Slab>
   );
-  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} fill={view.land ? room : 0} style={view.land ? styles.over : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
+  const balls = nine.length > 0 && (
+    <View style={[styles.nine, view.land ? { top: pad.top + TOP + PLATE + 7, left: view.ox + P.L * view.s / 2 - wide / 2, width: wide } : { top: PLATE + 7, left: -wide / 2, width: wide }]} accessible accessibilityLabel={`${next ? `Ball ${next.id} to hit. ` : ''}Potted: ${nine.filter(q => q.gone).map(q => q.id).join(', ') || 'none'}`}>
+      {nine.map(q => (
+        <Pip key={q.id} id={q.id} gone={q.gone} size={STRIP_PIP} style={q.next ? styles.next : undefined}>
+          <Text maxFontSizeMultiplier={1} style={[styles.num, { color: q.gone ? C.chalk + '80' : q.id === 8 ? C.white : C.ink }]}>{q.id}</Text>
+        </Pip>
+      ))}
+    </View>
+  );
+  const say = <Banner rules={rules} push={push} calm={calm} wait={wait} tag={tag} free={free} rule={rule} came={came} mine={mine} held={held} fill={view.land ? room : band?.width ?? 0} style={view.land ? styles.over : band ? { position: 'absolute', ...band } : { position: 'absolute', top: view.oy - RAIL * view.s + 4, left: view.ox, width: P.W * view.s, paddingHorizontal: 0.12 * view.s }} />;
   return (
     <>
       {/* Landscape: the rail starts under the HUD, so the row spans the window. The plates are as wide as their text and
@@ -74,19 +83,11 @@ export function MatchHud({ rules, names, push, view, pad, calm, wait, tag, score
           the size of the pause button keeps the two sides alike when no push out button is there. */}
       <View style={[styles.hud, { top: pad.top + TOP, left, right }]}>
         <View style={styles.row}>
-          {pause}{clock}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{frames(1)}<PlateView p={b} land={view.land} onX={setSeam} style={style} trick={token} />{children || (view.land && <View style={styles.even} />)}
+          {pause}{clock}<PlateView p={a} land={view.land} trick={trick} />{frames(0)}{view.land && <View style={styles.gap} onLayout={fit} />}{!view.land && balls && <View style={styles.seam}>{balls}</View>}{frames(1)}<PlateView p={b} land={view.land} style={style} trick={token} />{(view.land || keep || Children.toArray(children).length > 0) && <View style={styles.end}>{children}</View>}
         </View>
         {view.land && say}
       </View>
-      {nine.length > 0 && (
-        <View style={[styles.nine, { top: pad.top + TOP + PLATE + 7, left: mid - wide / 2, width: wide }]} accessible accessibilityLabel={`${next ? `Ball ${next.id} to hit. ` : ''}Potted: ${nine.filter(q => q.gone).map(q => q.id).join(', ') || 'none'}`}>
-          {nine.map(q => (
-            <Pip key={q.id} id={q.id} gone={q.gone} size={STRIP_PIP} style={q.next ? styles.next : undefined}>
-              <Text maxFontSizeMultiplier={1} style={[styles.num, { color: q.gone ? C.chalk + '80' : q.id === 8 ? C.white : C.ink }]}>{q.id}</Text>
-            </Pip>
-          ))}
-        </View>
-      )}
+      {view.land && balls}
       {!view.land && say}
     </>
   );
@@ -137,16 +138,16 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
 
 // Line 1 the name; line 2 the group's pips (hollow once potted), or Open table / To break / On the 8, or the 9-ball foul warning.
 // The player to shoot is a cream slab with ink text, the other a dark one.
-function PlateView({ p, land, onX, style, trick }: { p: Plate; land: boolean; onX?: (x: number) => void; style?: StyleId; trick?: Trick | null }) {
+function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?: StyleId; trick?: Trick | null }) {
   const ink = p.on ? C.ink : C.chalk, edge = p.on ? C.ink + '66' : LINE;
   return (
-    <View onLayout={onX && (e => onX(e.nativeEvent.layout.x))} accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
-      <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={styles.plateFace}>
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
+      <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={[styles.plateFace, !p.pips.length && (!p.text || p.warn) && { paddingBottom: 5 }]}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
         {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={styles.foul}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
-        {(p.pips.length > 0 || !!p.text) && <View style={styles.l2}>{/* 9-ball has no line 2 until the foul warning: the name sits at the centre */}
+        {(p.pips.length > 0 || !!p.text) && <View style={[styles.l2, p.warn && styles.warn]}>{/* 9-ball has no line 2: the name sits near the centre, and the foul warning goes under it, out of the flow, so the name does not rise */}
           {p.pips.map(q => <Pip key={q.id} id={q.id} gone={q.gone} size={10} edge={edge} />)}
-          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && { color: RED }]}>{p.text}</Text>}
+          {!!p.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.l2Text, { color: ink + 'B3' }, p.warn && styles.warnText]}>{p.text}</Text>}
         </View>}
       </Slab>
     </View>
@@ -167,17 +168,17 @@ function Pip({ id, gone, size, edge = LINE, style, children }: { id: number; gon
 
 // The ruling on the last shot for a moment (a foul a little longer, in red), then only what the player still has to do
 // (drag the cue ball in hand, call the 8, push out on), which stays until it is done.
-// fill = landscape: the banner is as tall as the row, at most this wide; 0 = portrait: it is as small as its text.
-// rule = the rack's rule (a Vesper rack). In landscape it stands dim when the banner has nothing else to say; in portrait
-// the banner lies on the cloth, so it does not stand there (GameScreen.tsx puts it under the controls).
+// fill = landscape, or portrait's band: the banner is as tall as the row or the band, at most this wide; 0 = portrait on the
+// cloth: it is as small as its text.
+// rule = the rack's rule (a Vesper rack). It stands dim when a banner with a fill has nothing else to say; on the cloth it
+// does not stand (GameScreen.tsx puts it under the controls).
 // The standing rule is no live region: the rack's first note said it once.
 // Landscape: two lines at most (the banner is as tall as the row), the rule in a smaller face to fit two at 667x375.
-// On a narrow banner (portrait, 667x375) the hint waits for the note to go: a long note and the hint cut each other there.
+// The hint waits for the note to go: side by side, the hint slid to the middle as the note went, and on a narrow banner they cut each other.
 const LONG = 60; // a note of more characters (a stage's rule line, a long foul with "Your turn.") is drawn smaller, or on more lines in portrait
-const NARROW = 300; // a banner narrower than this holds a long note or a hint in two lines, not both (852x393's holds both)
 function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fill, style }: { rules: State; push: boolean; calm: boolean; came?: boolean; mine?: boolean; held?: boolean; wait?: string; tag?: string; free?: boolean; rule?: string; fill: number; style: ViewStyle }) {
-  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true);
-  useEffect(() => { // a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
+  const { note, foul, hint, turn } = banner(rules, push, wait, free, tag, came, mine), key = noteKey(note, came), [shown, setShown] = useState({ n: 0, old: true, ms: 0 }), last = useRef<{ note: string; balls: number[] } | null>(null), born = useRef(true), kept = useRef({ n: -1, say: '', turn: '' });
+  useLayoutEffect(() => { // before the frame is drawn, or the hint shows alone for one frame; a new shot (its balls) or a new ruling pops the note, and so does the turn that comes back with an old one (a push out passed back); anything else ends it
     const first = born.current; born.current = false;
     if (!fresh(last.current, key, rules.balls)) { setShown(s => (s.old ? s : { ...s, old: true })); return; }
     last.current = { note: key, balls: rules.balls };
@@ -188,13 +189,15 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
     const t = setTimeout(() => setShown(s => ({ ...s, old: true })), shown.ms);
     return () => clearTimeout(t);
   }, [held, shown]);
-  const say = shown.old ? '' : note, words = say && turn ? `${say} ${turn}` : say, tip = say && fill < NARROW ? '' : hint, stand = !say && !tip && !!fill && !!rule, long = say === rule || words.length > LONG, small = !!fill && !tip && (stand || long);
+  const say = shown.old ? '' : note, was = kept.current, gone = !!say && !turn && was.n === shown.n && was.say === say && !!was.turn, said = gone ? was.turn : (say && turn) || ''; // gone = the player struck: "Your turn." goes, its room stays, so the note does not slide
+  kept.current = { n: shown.n, say, turn: said };
+  const words = said ? `${say} ${said}` : say, tip = say ? '' : hint, stand = !say && !tip && !!fill && !!rule, long = say === rule || words.length > LONG, small = !!fill && !tip && (stand || long);
   return (
     <View pointerEvents="none" style={[{ alignItems: 'center' }, style]}>
       {!!(say || tip || stand) && <Animated.View key={shown.n} role={stand ? undefined : 'status'} accessibilityLiveRegion={stand ? 'none' : 'polite'} aria-hidden={stand} style={[styles.banner, !!fill && { flex: 1, maxWidth: fill }, calm ? FADE : POP]}>{/* a new ruling pops in */}
         <Slab paint={DARK} lip={LIP} radius={3} style={!!fill && { flex: 1 }} face={styles.bannerFace}>
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid and a long note may take a third or a fourth line */}
-            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}{words.slice(say.length)}{say && tip ? ' ' : ''}{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={fill || !long ? 2 : 4} adjustsFontSizeToFit minimumFontScale={0.75} accessibilityLabel={gone ? say : undefined} style={[styles.bannerText, small && styles.small]}>{/* portrait: the rack's rule as laid and a long note may take a third or a fourth line */}
+            {!!say && <Text style={foul && { color: RED }}>{say}</Text>}<Text aria-hidden={gone} style={gone && { color: 'transparent' }}>{words.slice(say.length)}</Text>{tip}{stand && <Text style={styles.rule}>{rule}</Text>}
           </Text>
         </Slab>
       </Animated.View>}
@@ -204,7 +207,7 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
 
 // The end of the rack (the design's playResults): an opaque sheet, a screen of its own. A tall slab says who won and why
 // (gold when the player at the phone won, or anyone in pass and play; dark when the AI won), with the frame score as a
-// scoreboard in a race; beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
+// scoreboard in a race (brief = in the first line instead: hud.ts briefScore); beside it (under it in portrait) the pay rows, the total, the level and the drops, then the
 // children: notes and the buttons. foot = a last line on the slab (the Rival's rating). onSlab = more on the slab, under
 // its note (a Career stage's three goals: beside the pay they do not fit a 393 pt landscape phone).
 // pay = the rows as shown (Fresh Chalk's ×2 already in) and their total; level = the player's whole XP before and after
@@ -215,7 +218,7 @@ function Banner({ rules, push, calm, wait, tag, free, rule, came, mine, held, fi
 // sheet: the slab settles, the rest is there. The buttons are on from frame 0 but take a tap only from the timeline's dead
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
-export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
+export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, brief, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; brief?: boolean; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
   const { land, width } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
@@ -269,12 +272,17 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
           <View style={land ? [styles.wide, { width: band }] : [styles.mosaic, { width: Math.min(361, width - 32) }]}>
             <Animated.View style={[land && { width: band >= 700 ? 280 : 240 }, slab]}>
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
-                <Txt style={[TYPE.small, { color: ink }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
+                <View style={styles.top}>
+                  <Txt style={[TYPE.small, { color: ink, flexShrink: brief ? 0 : 1 }]}>{bare ? kind : `${kind} · ${rules.game}-ball`}</Txt>{/* bare: no game (a Career run plays none) */}
+                  {score && brief && <View style={styles.brief} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
+                    {[names[0], `${score[0]} – ${score[1]}`, names[1]].map((x, i) => <Txt key={i} numberOfLines={1} style={[TYPE.body, styles.briefText, { color: ink, flexShrink: i === 1 || x.length < 4 ? 0 : 1 }]}>{x}</Txt>)}{/* the score and a short name ("You") stay whole, a long name is cut */}
+                  </View>}
+                </View>
                 <Txt accessibilityRole="header" style={[styles.title, { color: ink }]}>{title}</Txt>
-                {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{rules.note}</Txt>}
+                {!!rules.note && <Txt style={[TYPE.body, { color: ink, marginTop: 6 }]}>{lostNote(rules, names)}</Txt>}
                 {onSlab}
-                <View style={styles.spacer} />
-                {score && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
+                {!brief && <View style={styles.spacer} />}
+                {score && !brief && <View style={styles.board} accessible accessibilityLabel={`${names[0]} ${score[0]}, ${names[1]} ${score[1]}`}>
                   {[0, 1].map(i => <View key={i} style={[styles.scoreCol, { opacity: score[i] >= score[1 - i] ? 1 : 0.68 }]}>
                     <Txt numberOfLines={1} style={[TYPE.body, { color: ink }]}>{names[i]}</Txt>
                     <Txt maxFontSizeMultiplier={1} style={[styles.score, { color: ink }]}>{score[i]}</Txt>
@@ -356,7 +364,8 @@ export function Act({ label, paint = SECOND, disabled, onPress }: { label: strin
 
 const styles = StyleSheet.create({
   hud: { position: 'absolute' },
-  even: { width: KEY },
+  end: { flexDirection: 'row', gap: 8, minWidth: KEY }, // the keys at the end of the row, their room kept while there is none: the plates stay where they are as one comes and goes
+  seam: { width: 0, marginHorizontal: -4 }, // no width in the row: half the gap (8) goes back on each side
   gap: { flex: 1, minWidth: 160 },
   row: { flexDirection: 'row', alignItems: 'stretch', gap: 8, height: PLATE },
   over: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }, // the banner in landscape: over the middle of the row
@@ -366,6 +375,8 @@ const styles = StyleSheet.create({
   name: { fontFamily: FONT.display, fontSize: 14, lineHeight: 17 },
   l1: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   l2: { flexDirection: 'row', alignItems: 'center', gap: 3, height: 14 }, // fixed height: the plate never grows
+  warn: { position: 'absolute', left: 12, right: 12, bottom: 1, height: 12 },
+  warnText: { color: RED, fontSize: 10, lineHeight: 12 },
   l2Text: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 14, fontVariant: ['tabular-nums'] },
   fouls: { position: 'absolute', top: 0, bottom: 0, right: 1, width: 11, alignItems: 'center', justifyContent: 'center' }, // inside the face's 12 pt padding: no line's text reaches it
   foul: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: RED },
@@ -394,6 +405,9 @@ const styles = StyleSheet.create({
   spacer: { flexGrow: 1, minHeight: 12 },
   flex: { flex: 1 },
   board: { flexDirection: 'row' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  brief: { flexDirection: 'row', gap: 6, flexShrink: 1 },
+  briefText: { lineHeight: 14, fontVariant: ['tabular-nums'] }, // the first line's own height: the score costs none
   scoreCol: { flex: 1 },
   score: { fontFamily: FONT.display, fontSize: 84, lineHeight: 80, letterSpacing: -2, fontVariant: ['tabular-nums'] },
   foot: { paddingTop: 6 },

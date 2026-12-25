@@ -38,14 +38,15 @@ export const SitKey = ({ onPress, small }: { onPress: () => void; small?: boolea
 );
 
 // A reward as small chips, in the menus and on the lesson and scenario card: the mark, then the count.
-interface RewardsProps { drops: Drop[]; dim?: boolean; end?: boolean }
-export function Rewards({ drops, dim, end }: RewardsProps) {
+// num = the width kept for each count, so the chips stay as the counts change.
+interface RewardsProps { drops: Drop[]; dim?: boolean; end?: boolean; num?: number }
+export function Rewards({ drops, dim, end, num: numW }: RewardsProps) {
   return (
     <View style={[styles.drops, dim && { opacity: 0.5 }, end && { justifyContent: 'flex-end' }]}>
       {drops.map((d, i) => (
         <View key={i} style={styles.drop} accessible accessibilityRole="text" role={Platform.OS === 'web' ? 'img' : undefined} accessibilityLabel={dropWords(d)}>{/* the web drops a label from a plain box */}
           {d.kind === 'case' ? <CaseArt id={d.case!} size={30} /> : d.kind === 'xp' ? <Mark id="xp" size={14} /> : d.kind === 'coins' ? <Mark id="coin" size={14} /> : d.kind === 'diamonds' ? <Mark id="diamond" size={14} /> : <Piece size={14} rarity={d.kind === 'wild' ? d.rarity : undefined} />}
-          <Txt style={styles.dropText}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'xp' || d.kind === 'coins' || d.kind === 'diamonds' ? num(d.n) : `×${d.n}`}</Txt>
+          <Txt style={[styles.dropText, !!numW && { width: numW, textAlign: 'right' }]}>{d.kind === 'cue' ? CUES[d.id!].name : d.kind === 'xp' || d.kind === 'coins' || d.kind === 'diamonds' ? num(d.n) : `×${d.n}`}</Txt>
         </View>
       ))}
     </View>

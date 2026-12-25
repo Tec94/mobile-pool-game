@@ -121,10 +121,12 @@ export function Split({ children, panel, at, wide, onRoom, tall }: { children: R
 // near edge fades too. The strip stays while the content overflows, so the view never jumps. It is hidden from screen
 // readers, which scroll on their own. Menus fit their screen; this is for what cannot. onRoom = told the whole view's
 // length (the strip's too, so the strip showing cannot change it), for content that sizes itself to fit.
-export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; onRoom?: (len: number) => void }) {
-  const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: 0, box: 0, size: 0, at: 0 }), [more, setMore] = useState(false), [over, setOver] = useState(false), [top, setTop] = useState(false), [fade, setFade] = useState(18);
+// starts = the caller knows the content is longer, and if it opens with more past the far edge ('more') or at its end: the
+// strip stands from the first draw. Else it comes a few frames late, once measured, and narrows the view.
+export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, starts, onRoom, onLayout, onContentSizeChange, onScroll, children, ...rest }: ScrollViewProps & { bg?: string; scrollRef?: RefObject<ScrollViewInstance | null>; boxRef?: Ref<HostInstance>; starts?: 'more' | 'end'; onRoom?: (len: number) => void }) {
+  const own = useRef<ScrollViewInstance>(null), ref = scrollRef ?? own, m = useRef({ outer: -1, box: -1, size: -1, at: (horizontal ? rest.contentOffset?.x : rest.contentOffset?.y) ?? 0 }), [more, setMore] = useState(starts === 'more'), [over, setOver] = useState(!!starts), [top, setTop] = useState(!!starts && m.current.at > 6), [fade, setFade] = useState(18);
   // over = the content is longer than the whole view, measured outside the strip, so the strip showing cannot change it
-  const check = () => { const { outer, box, size, at } = m.current; setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
+  const check = () => { const { outer, box, size, at } = m.current; if (Math.min(outer, box, size) < 0) return; /* not all measured yet */ setOver(outer > 0 && size > outer + 1); setMore(box > 0 && size - box - at > 6); setTop(at > 6); setFade(Math.min(18, box / 3)); }; // a short box keeps two thirds clear
   const page = () => { const { box, at } = m.current, to = more ? at + box * 0.8 : 0; ref.current?.scrollTo(horizontal ? { x: to } : { y: to }); };
   return (
     <View ref={boxRef} style={[styles.box, style, horizontal && { flexDirection: 'row' }]} onLayout={e => { m.current.outer = horizontal ? e.nativeEvent.layout.width : e.nativeEvent.layout.height; check(); onRoom?.(m.current.outer); }}>
@@ -137,7 +139,7 @@ export function Scroll({ horizontal, style, bg = C.menu, scrollRef, boxRef, onRo
         {more && <View pointerEvents="none" style={[styles.fade, horizontal ? { top: 0, bottom: 0, right: 0, width: 28, flexDirection: 'row' } : { left: 0, right: 0, bottom: 0, height: fade }]}>
           {[0.15, 0.35, 0.55, 0.75, 0.92].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
-        {over && top && !horizontal && <View pointerEvents="none" style={[styles.fade, { left: 0, right: 0, top: 0, height: fade }]}>
+        {over && top && <View pointerEvents="none" style={[styles.fade, horizontal ? { top: 0, bottom: 0, left: 0, width: 28, flexDirection: 'row' } : { left: 0, right: 0, top: 0, height: fade }]}>
           {[0.92, 0.75, 0.55, 0.35, 0.15].map(o => <View key={o} style={{ flex: 1, backgroundColor: bg, opacity: o }} />)}
         </View>}
       </View>
@@ -157,11 +159,11 @@ export function Gap({ gap }: { gap: number }) { return <View style={{ height: us
 // The panel: a head row, a picture (picture(w) at the panel's inner width; in portrait only with PIC pt of room, unless always),
 // what else it holds (scrolls when tall), and the screen's one button at its foot. A landscape panel with a picture takes
 // its content's height, a Gap above the picture and one under what follows it, centred in its column; one without fills it.
-// foot = what must always show above the button (it never scrolls away); wide = it stands in a wide Split. cta = the button, or keys side by side (the first narrower: Use beside Level up).
+// foot = what must always show above the button (it never scrolls away). cta = the button, or keys side by side (the first narrower: Use beside Level up).
 // midRef = the middle's box (the room it has), for a screen that fits its middle in it.
-export const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture: the Tournament setup's needs 740 pt
-export function Panel({ head, picture, always, wide, children, foot, cta, midRef }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; wide?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action | Action[]; midRef?: Ref<HostInstance> }) {
-  const { land, height, pad } = useFrame(), w = usePanel(wide) - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
+export const PIC = 740; // the portrait room under the safe area (./stage.ts room) where a panel shows its picture (Cues)
+export function Panel({ head, picture, always, children, foot, cta, midRef }: { head: ReactNode; picture?: (w: number) => ReactNode; always?: boolean; children?: ReactNode; foot?: ReactNode; cta: Action | Action[]; midRef?: Ref<HostInstance> }) {
+  const { land, height, pad } = useFrame(), w = usePanel() - 24, pic = picture && (land || always || room(height, pad.top, pad.bottom) >= PIC);
   return (
     <Slab paint={DARK} style={land && !pic ? { flex: 1, minHeight: 0 } : { flexShrink: 1, minHeight: 0 }} face={styles.panel}>
       <View style={styles.row}>{head}</View>

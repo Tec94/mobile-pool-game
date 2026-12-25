@@ -5,14 +5,14 @@ import { type Lesson, litCushions } from '../learn/lessons';
 import { nose } from '../rules/rules';
 import { HOLES, P, rack } from '../physics/engine';
 import { BALLS, C, CLOTHS } from '../theme';
+import { miniH } from './stage';
+export { miniH };
 
 export interface Table { cue?: [number, number]; balls?: [number, number, number][]; packed?: boolean; ring?: number; rings?: boolean; lit?: number[]; zone?: [number, number, number] }
 
 // ring = the called pocket (index into HOLES, as Goal.pocket); rings = every pocket asks for a call; lit = cushion ids 0..5 as nose(k).
 // packed = the balls touch (a rack): drawn bigger than true size, they would overlap into a blob, so they spread out
 // from their middle to keep a hairline between them.
-export const miniH = (w: number) => w / 2 + Math.max(4, w * 0.06); // a MiniTable's height at width w: the cloth and its frame
-
 export function MiniTable({ width: w, cue, balls = [], packed, ring, rings, lit = [], zone, cloth = 0 }: Table & { width: number; cloth?: number }) {
   const f = Math.max(4, w * 0.06), iw = w - 2 * f, s = iw / P.L, r = Math.max(2.5, Math.min(w * 0.022, packed ? Math.max(P.R * s, w * 0.016) : P.R * s)), pr = r * 1.3;
   if (packed && balls.length) balls = spread(balls, (r + 0.6) / (P.R * s));
