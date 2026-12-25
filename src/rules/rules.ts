@@ -276,20 +276,20 @@ export function slideBall(T: Spot[], i: number, x: number, y: number): Spot[] {
   const gx = snap(x), gy = snap(y);
   return maySit(T, i, gx, gy) ? T.map((b, k) => (k === i ? [b[0], gx, gy] : b)) : T;
 }
-// The place nearest (x, y) that is ok, in metres: rings half a radius apart, a point each quarter radius or so. It always ends: 16 balls cannot fill the table.
-function freeSpot(x: number, y: number, ok: (x: number, y: number) => boolean): [number, number] {
-  for (let k = 0; ; k++) for (let j = 0, n = Math.max(1, 12 * k); j < n; j++) {
+// The place nearest (x, y) that is ok, in metres: rings half a radius apart, a point each quarter radius or so. Farther than the table is long and wide there is none.
+function freeSpot(x: number, y: number, ok: (x: number, y: number) => boolean): [number, number] | undefined {
+  for (let k = 0; k * P.R / 2 <= P.L + P.W; k++) for (let j = 0, n = Math.max(1, 12 * k); j < n; j++) {
     const a = 2 * Math.PI * j / n, r = k * P.R / 2, px = x + r * cos(a), py = y + r * sin(a);
     if (ok(px, py)) return [px, py];
   }
 }
-// The grid place for a new ball tapped at (x, y) metres: there, held on the table, else the nearest free place.
-export function nearSpot(T: Spot[], x: number, y: number): [number, number] {
+// The grid place for a new ball tapped at (x, y) metres: there, held on the table, else the nearest free place, or none.
+export function nearSpot(T: Spot[], x: number, y: number): [number, number] | undefined {
   const at = freeSpot(held(x, P.L), held(y, P.W), (a, b) => maySit(T, T.length, snap(a), snap(b)));
-  return [snap(at[0]), snap(at[1])];
+  return at && [snap(at[0]), snap(at[1])];
 }
 // After a scratch on the free table: the cue ball back at (x, y), where it was struck from, or on the nearest free place when a ball lies there.
 export function cueBack(B: Ball[], x: number, y: number) {
-  if (!clear(B, 0, x, y)) [x, y] = freeSpot(x, y, (a, b) => legalSpot(B, a, b, 'any'));
+  if (!clear(B, 0, x, y)) [x, y] = freeSpot(x, y, (a, b) => legalSpot(B, a, b, 'any')) ?? [x, y];
   Object.assign(B[0], { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, z: 0, vz: 0, on: true });
 }

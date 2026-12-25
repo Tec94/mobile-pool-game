@@ -43,12 +43,13 @@ export const pickAt = (far: number[]) => { const d = Math.min(...far); return d 
 export const pickBall = (s: Sandbox, i: number): Sandbox => (s.state === 'set' ? { ...s, pick: s.T[i][0] } : s);
 // A tap on free cloth at (x, y) metres: a new ball there, with the lowest free number. With a rack or Clear waiting for its second tap, it only calls that off.
 export function place(s: Sandbox, x: number, y: number): Sandbox {
-  if (s.state !== 'set') return s;
+  if (s.state !== 'set' || !Number.isFinite(x) || !Number.isFinite(y)) return s;
   if (s.pick === '8' || s.pick === '9' || s.pick === 'clear' || s.T.length > 15) return { ...s, pick: 'ball' };
   let id = 1; while (s.T.some(b => b[0] === id)) id++;
-  return relay(s, [...s.T, [id, ...nearSpot(s.T, x, y)]], id);
+  const at = nearSpot(s.T, x, y);
+  return at ? relay(s, [...s.T, [id, ...at]], id) : s;
 }
-export const move = (s: Sandbox, i: number, x: number, y: number): Sandbox => (s.state === 'set' ? relay(s, slideBall(s.T, i, x, y), s.T[i][0]) : s);
+export const move = (s: Sandbox, i: number, x: number, y: number): Sandbox => (s.state === 'set' && Number.isFinite(x) && Number.isFinite(y) ? relay(s, slideBall(s.T, i, x, y), s.T[i][0]) : s);
 export const remove = (s: Sandbox): Sandbox => (s.state === 'set' && typeof s.pick === 'number' && s.pick ? relay(s, s.T.filter(b => b[0] !== s.pick), 'ball') : s);
 // A rack or Clear that would replace balls placed by hand waits for a second tap.
 export function tapCard(s: Sandbox, c: Card): Sandbox {

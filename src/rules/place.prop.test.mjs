@@ -58,3 +58,12 @@ test('the cue ball goes back to where it was struck from, or beside the ball tha
   if (free) assert.deepStrictEqual([c.x, c.y], [x, y]);
   else assert(legalSpot(B, c.x, c.y, 'any') && Math.hypot(c.x - x, c.y - y) < 0.3, 'the nearest free place');
 }));
+
+test('the search for a free place always ends: with no number to start from, or no place left, it gives none', () => {
+  const gap = Math.floor(2.5 * P.R / GRID), full = []; // closer than two radii from anywhere to a ball
+  for (let x = 0; x <= P.L / GRID + gap; x += gap) for (let y = 0; y <= P.W / GRID + gap; y += gap) full.push([full.length, x, y]);
+  const t = performance.now();
+  assert.deepStrictEqual([nearSpot([], NaN, 0.5), nearSpot([], 1, NaN), nearSpot(full, 1, 0.5), nearSpot(full, 0, 0)], [undefined, undefined, undefined, undefined]);
+  assert(performance.now() - t < 5000, 'in time');
+  const B = [mk(1, 0.5), ...lay(full)]; cueBack(B, 1, 0.5); assert.deepStrictEqual([B[0].x, B[0].y, B[0].on], [1, 0.5, true], 'the cue ball still comes back');
+});

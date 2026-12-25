@@ -58,6 +58,17 @@ test('set up: add, pick, drag and remove', () => {
   const full = place(s, 1, 1); eq([full.T, note(full)], [s.T, '15 balls is the most'], 'a dead tap says why');
 });
 
+test('a place that is no number changes nothing, and any other one gives a legal table, in time', () => forAll(200, d => {
+  const full = d.bool(0.3), T = []; for (let n = full ? 16 : d.int(1, 15); n--;) T.push([T.length, ...nearSpot(T, d.real(0, P.L), d.real(0, P.W))]);
+  const s = setUp(open(T)), odd = () => d.of([NaN, Infinity, -Infinity, 1e9, -1e9, 1e300, Number.MAX_VALUE, d.real(-9, 9), d.real(0, 1)]), x = odd(), y = odd(), i = d.int(0, T.length - 1), t = performance.now();
+  for (const to of [place(s, x, y), move(s, i, x, y)]) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) assert.strictEqual(to, s, `${x}, ${y}`);
+    to.T.forEach(([, a, b], k) => assert(maySit(to.T, k, a, b), `ball ${k} is legal`));
+  }
+  if (full) eq(place(s, x, y).T, s.T, 'no 17th ball');
+  assert(performance.now() - t < 1000, 'in time');
+}));
+
 test('a rack or Clear asks twice before it replaces balls placed by hand', () => {
   for (const c of ['8', '9', 'clear']) {
     const s = set([1, 10000, 5588], [3, 12000, 5588]), one = tapCard(s, c), two = tapCard(one, c);
