@@ -1,6 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { fitGrid, KEY, levelAt, listLinks, listNames, miniH, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tourSizes } from './stage.ts';
+import { bodyH, dailySizes, fitGrid, homeSizes, KEY, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -50,6 +50,36 @@ const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
   eq(panelWidth(true, 16, 700, 600), 0.36 * 668, 'but never under its own width');
   ok('the panel');
 }
+{ // Play's body and the Daily Table's days from the window alone, against what the web build measured with onLayout before
+  eq([bodyH(true, 393, 0, 0), bodyH(false, 844, 47, 34), bodyH(true, 320, 0, 0, 8)], [335, 723, 270], 'under the strip and over the foot');
+  const home = (w, height, o) => homeSizes({ land: w > height, height, top: 0, bottom: 0, row: 30, lost: 0, ...o });
+  eq([[852, 393], [667, 375], [640, 360], [568, 320]].map(([w, h]) => home(w, h).h), [323, 305, 290, 258], 'landscape');
+  eq(home(568, 320), { flat: true, foot: 8, least: 258, h: 258, scrolls: false }, '568x320 is flat, and fits to the point');
+  eq(home(360, 744), { flat: false, foot: 16, least: 470, h: 638, scrolls: false }, '360x800 over the tabs');
+  eq(home(320, 512).h, 470, 'a body too short keeps its least height'); eq([home(320, 512).scrolls, home(640, 360, { lost: 11 }).scrolls, home(640, 360, { lost: 10 }).scrolls], [true, true, false], 'and scrolls');
+  eq(home(360, 744, { row: 15 }).h, 653, 'a phone, whose second row is the XP line, has 15 pt more'); eq([home(640, 349).flat, home(640, 350).flat], [true, false], 'flat under 350 pt');
+  const days = (w, height, weeks, chip = false, o = {}) => { const land = w > height; return dailySizes({ land, height, top: 0, bottom: 0, fs: 1, inner: panelWidth(land, 16, w, height) - 24, chip, weeks, ...o }); };
+  for (const [w, h, end] of [[320, 568, 625], [360, 640, 575], [360, 800, 415], [375, 667, 557], [389, 844, 387], [640, 360, 710], [667, 375, 695], [852, 393, 677]]) assert.ok(Math.abs(days(w, h, 9, w < 430).end - end) < 0.5, `${w}x${h}: nine weeks open ${end} pt down, not ${days(w, h, 9, w < 430).end}`);
+  for (const [w, h, rows, th, gap] of [[320, 568, 2, 93, 13], [360, 640, 2, 95, 20], [360, 800, 4, 92.5, 13], [375, 667, 3, 80.4, 13], [389, 844, 4, 95, 19], [852, 393, 1, 96, 13]]) {
+    const d = days(w, h, 1); eq([d.rows, d.end], [rows, 0], `${w}x${h}: the rows of a new player, no scroll`); assert.ok(Math.abs(d.th - th) < 0.2 && Math.abs(d.gap - gap) < 0.2, `${w}x${h}: ${d.th} pt rows, ${d.gap} pt apart`);
+  }
+  assert.ok(Math.abs(days(390, 844, 9, true, { top: 47, bottom: 34 }).end - 453) < 0.5, 'a notched phone');
+  eq(days(320, 568, 1, false, { top: 24, bottom: 48 }).pic, (0.6 * 444 - 136) / 0.56, 'a short phone: the table gives way, so the panel keeps to 60% of the body');
+  eq(days(320, 568, 1, true, { top: 24, bottom: 48 }).pic, (0.6 * 444 - 148) / 0.56, 'the run chip takes 12 pt more of the 60%');
+  assert.ok(Math.abs(days(360, 800, 1, false, { top: 24, bottom: 24, fs: 1.3 }).th - 82.94) < 0.01, 'at text 1.3 the panel head is taller, the rows lower');
+  eq([days(852, 391, 3).end, days(852, 390, 3).end], [0, 26], 'over by 1 pt still fits, as Scroll counts it; by 2 it scrolls');
+  assert.ok(Math.abs(days(400, 429, 9).end - 678.6) < 0.01 && Math.abs(days(400, 430, 9).end - 684.2) < 0.01, 'Play is 58 pt tall under 430 pt, else 64');
+  ok('Play and the Daily Table');
+}
+{ // Learn where no grid fits: the strip stands from the first draw only where the tiles do overflow
+  const row = (width, next) => learnRow(7, 150, 16, width, next); // 13 lessons, 1130 pt with the sides
+  eq([row(852, 0), row(852, 5), row(852, 12), row(852, -1)], [{ x: 0, starts: 'more' }, { x: 158, starts: 'more' }, { x: 304, starts: 'end' }, { x: 0, starts: 'more' }], 'the next lesson in view, the end at most, all passed at the start');
+  eq([row(1128, 12), row(1129, 12), row(1140, 12)], [{ x: 28, starts: 'end' }, { x: 0, starts: undefined }, { x: 0, starts: undefined }], 'rows that fit: no strip, no scroll');
+  eq(row(360, 12), { x: 790, starts: 'end' }, '6 pt from the end counts as the end, as in Scroll');
+  eq([overflows(5, 100, 13, 532, 20), overflows(5, 100, 13, 531, 20), overflows(5, 100, 13, 552, 0), overflows(5, 100, 13, 551, 0)], [false, true, false, true], 'five rows and four gaps, 552 pt');
+  ok('Learn with no grid that fits');
+}
+{ eq([tabsH(9, 9), tabsH(9, 3), tabsH(10, 3)], [43, 139, 187], 'one row in landscape, rows of three in portrait'); ok('the pack tabs of Scenarios'); }
 // how many lines words take in a box w wide: mins = the narrowest box, at text 1, that holds them on 1, 2, 3 or 4 lines (the game's fonts in a browser, as every width of words below)
 const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0 ? 9 : n + 1; };
 { // the match setup: the parts fill the room and no more, at every window, text size and state

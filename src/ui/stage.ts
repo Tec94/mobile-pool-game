@@ -19,6 +19,9 @@ export const snap = (len: number, k: number) => Math.max(1, Math.round(len * k))
 // either way), so one measured threshold serves the web and a notched phone.
 export const room = (height: number, top: number, bottom: number) => height - top - Math.max(bottom, 16) + 16;
 
+// The body's height on a screen with a back key: under the strip (42 pt, portrait 40) and over the foot, the safe area or foot pt if that is more.
+export const bodyH = (land: boolean, height: number, top: number, bottom: number, foot = 16) => height - top - (land ? 42 : 40) - Math.max(bottom, foot);
+
 // The panel's width: at most 268 pt and 36% of the body in landscape (wide: 360 pt and 46%), the body's width in portrait.
 // Taller than 400 pt, a landscape panel grows 1.2 pt a point, to 360 pt at most, leaving the choices 520 pt.
 export function panelWidth(land: boolean, side: number, width: number, height: number, wide?: boolean) {
@@ -28,6 +31,27 @@ export function panelWidth(land: boolean, side: number, width: number, height: n
 
 // A MiniTable's height at width w: the cloth and its frame.
 export const miniH = (w: number) => w / 2 + Math.max(4, w * 0.06);
+
+// Play's body (screens/Home.tsx): h = the height it lays out in, under the strip and 12 pt; in portrait the strip's second row
+// (row pt) and its gap go too. lost = what the alert of a damaged save takes. least = the smallest body that holds its parts: a page shorter than that scrolls.
+// flat: a short landscape phone (568x320, the Career's short step, #414): the rows a size down and the foot 8 pt, so the body fits under the strip with no scroll and the hero's key shows (#422)
+export function homeSizes({ land, height, top, bottom, row, lost }: { land: boolean; height: number; top: number; bottom: number; row: number; lost: number }) {
+  const flat = land && room(height, top, bottom) < 350, foot = flat ? 8 : 16, least = !land ? 470 : flat ? 258 : 280; // 258 = 320 pt less the strip, the foot and the top padding
+  const free = bodyH(land, height, top, bottom, foot) - 12 - (land ? 0 : 8 + row) - lost;
+  return { flat, foot, least, h: Math.max(least, free), scrolls: free < least };
+}
+
+// The Daily Table (screens/Daily.tsx), weeks = the weeks of days it has. pic = in portrait its table's width, no wider than lets the panel (136 pt without
+// the table, 12 more with the run's chip) keep to its 60% of the body; rows = in portrait up to four weeks, as many as fit; th, gap = a row's height and the
+// space between rows; end = the offset that shows the last row, where the rows do not all fit (0 = they do). inner = the panel's width inside.
+export function dailySizes({ land, height, top, bottom, fs, inner, chip, weeks }: { land: boolean; height: number; top: number; bottom: number; fs: number; inner: number; chip: boolean; weeks: number }) {
+  const body = bodyH(land, height, top, bottom) - 12, pic = Math.min(inner, (0.6 * body - 136 - (chip ? 12 : 0)) / 0.56);
+  const panel = 24 + Math.max(20 * fs, chip ? 32 : 0) + 16 + miniH(pic) + (height >= 430 ? 64 : 58) + 5; // its padding, head, gaps, table, Play and lip
+  const box = land ? body : body - 16 - panel, room = box - 8; // the days' box, and less their padding
+  const rows = land ? weeks : Math.max(weeks, Math.min(4, Math.floor((room + 13) / (76 + 13)))), t0 = land ? 96 : 76, least = rows * t0 + (rows - 1) * 13;
+  const { th, gap } = !land && room >= least ? stretch(room, rows, t0, 13) : { th: t0, gap: 13 };
+  return { pic, rows, th, gap, end: least > room + 1 ? least - room + 24 : 0 }; // 24 = the strip of Scroll's own key
+}
 
 const NAME = 110; // a player's name of 14 ordinary letters at 13.5 pt ("Bartholomew Jr" is 101, "Montgomery Lee" 110)
 // shortcut: a wider name scrolls in its field (fourteen "W" are 205 pt); measure the names typed when players ask for it
@@ -148,6 +172,21 @@ export function stretch(h: number, rows: number, t0: number, gap: number, max = 
 export function spread(h: number, rows: number, t0: number, gap: number, max: number) {
   const th = Math.max(t0, Math.min(max, (h - (rows - 1) * gap) / rows)), top = Math.max(0, Math.min(40 - gap, (h - rows * th - (rows - 1) * gap) / (rows + 1)));
   return { th, gap: gap + top, top };
+}
+
+// The pack tabs of Scenarios, perRow in a row: each 40 pt and its 3 pt lip, 5 pt apart.
+export const tabsH = (packs: number, perRow: number) => 48 * Math.ceil(packs / perRow) - 5;
+
+// Do rows tiles, each th pt tall and gap apart, overflow a room by more than slack pt?
+export const overflows = (rows: number, th: number, gap: number, room: number, slack: number) => rows * (th + gap) - gap > room + slack;
+
+// Learn's two rows of cols tiles w wide (screens/Learn.tsx): x = the offset they open at, the next lesson in the second column in view, at the end at most
+// (beside them stands the 26 pt strip of Scroll's own key); starts = Scroll's, which says more over 6 pt from the end, undefined where they fit the width.
+export function learnRow(cols: number, w: number, side: number, width: number, next: number) {
+  const long = cols * (w + 8) - 8 + 2 * side, end = long - (width - 26);
+  if (long <= width + 1) return { x: 0, starts: undefined };
+  const x = Math.max(0, Math.min(end, (Math.floor(Math.max(0, next) / 2) - 1) * (w + 8)));
+  return { x, starts: end - x > 6 ? 'more' as const : 'end' as const };
 }
 
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.
