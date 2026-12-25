@@ -22,7 +22,7 @@ import { BallArt, feel, Slab, Txt } from './slab';
 
 const NAME: Record<Tool, string> = { ball: 'Ball', wall: 'Wall', gate: 'Gate', post: 'Post', bumper: 'Bumper', ramp: 'Ramp', track: 'Track' };
 
-export function BuilderHud({ sb, lay, pad, calm, pause, show, drag, onOpen }: { sb: Sb; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void }) {
+export function BuilderHud({ sb, sheet, lay, pad, calm, pause, show, drag, onOpen }: { sb: Sb; sheet: boolean; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void }) {
   const { now } = sb, { land, ox, oy, s } = lay.view, say = note(now), left = Math.max(pad.left, 8), right = Math.max(pad.right, 8);
   const test = () => { const no = whyNot(now.t); show(no ? sb.refuse(no) : sb.play()); };
   const keys = keysOf(now).map(([label, name, to]) => <Btn key={label} label={label} name={name} tight={land || label.length === 1} off={!to(now)} onPress={() => show(sb.set(to))} />);
@@ -34,7 +34,7 @@ export function BuilderHud({ sb, lay, pad, calm, pause, show, drag, onOpen }: { 
   return (
     <View style={[StyleSheet.absoluteFill, styles.all]}>
       <Cloth sb={sb} view={lay.view} show={show} drag={drag} />
-      <View style={[styles.strip, { top: pad.top + 4, left, right }]}>{pause}{land ? <><Note say={say} />{foot}</> : <><View style={styles.flex} />{keys}</>}</View>
+      <View style={[styles.strip, { top: pad.top + 4, left, right }]}>{pause}{land ? <>{sheet ? <View style={styles.flex} /> : <Note say={say} />}{foot}</> : <><View style={styles.flex} />{keys}</>}</View>
       {land ? <View style={[styles.column, { left: lay.tools.left, top: lay.spin.top }]}>{keys}</View> : <>
         {lay.note ? <Note say={say} box={lay.note} /> : <Note key={`${say}${sb.dead}`} say={say} pop={calm ? FADE : POP} box={{ top: oy - RAIL * s + 4, left: ox - RAIL * s, width: (P.W + 2 * RAIL) * s }} />}
         <View style={[styles.strip, { top: lay.dial.top - 4, left, right }]}>{foot}</View>

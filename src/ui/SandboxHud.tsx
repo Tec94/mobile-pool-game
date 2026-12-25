@@ -23,8 +23,8 @@ import { Slab, Txt } from './slab';
 
 export type Put = (t: Table) => void; // the table after an action goes on the screen
 
-// show = after an action; drag = while a finger moves something, or a replay runs; onSolve = to a stroke of the solution; onOpen = a sheet of the builder.
-export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, ...p }: { sb: Sb; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void; onBack: () => void; onWatch: () => void; onSolve: (k: number) => void; onDone: () => void }) {
+// show = after an action; drag = while a finger moves something, or a replay runs; onSolve = to a stroke of the solution; onOpen = a sheet of the builder, sheet = one is up.
+export function SandboxHud({ onOpen, onBack, onWatch, onSolve, onDone, ...p }: { sb: Sb; sheet: boolean; lay: ReturnType<typeof shotLayout>; pad: EdgeInsets; calm: boolean; pause: ReactNode; show: Put; drag: Put; onOpen: (o: Open) => void; onBack: () => void; onWatch: () => void; onSolve: (k: number) => void; onDone: () => void }) {
   const { sb, lay, pad, calm, pause, show, drag } = p, { now } = sb, { land, ox, oy, s } = lay.view, { dial } = lay;
   if (now.state === 'set') return <BuilderHud {...p} onOpen={onOpen} />;
   const say = note(now), film = now.state !== 'play' ? sb.replay : undefined, solve = now.state === 'solve';
