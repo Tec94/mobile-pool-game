@@ -78,13 +78,13 @@ function GoalSheet({ sb, close }: { sb: Sb; close: () => void }) {
 export const copyCode = (code: string, say: (text: string) => void) => { setStringAsync(code).then(ok => say(ok ? 'Code copied.' : 'The code could not be copied.'), () => say('The code could not be copied.')); };
 
 function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; onWall: () => void; onExit: () => void }) {
-  const [said, setSaid] = useState(''), post = usePost(sb, onWall, onExit), name = sb.name()!, word = (k: 0 | 1, list: string[]) => (
+  const [said, setSaid] = useState(''), post = usePost(sb, setSaid, onWall, onExit), name = sb.name()!, word = (k: 0 | 1, list: string[]) => (
     <Slab paint={SECOND} lip={3} radius={3} onPress={() => { sb.rename(k ? [name[0], (name[1] + 1) % 32] : [(name[0] + 1) % 32, name[1]]); setSaid(''); }} accessibilityLabel={`${list[name[k]]}. Next ${k ? 'second' : 'first'} word`} style={styles.word} face={styles.mid}>
       <Txt numberOfLines={1} adjustsFontSizeToFit style={styles.num}>{list[name[k]]}</Txt>
     </Slab>
   );
   const copy = () => { const no = whyNot(sb.now.t); if (no) setSaid(no); else copyCode(sb.code(), setSaid); };
-  const words = post.say || said || (sb.now.failed ? 'Not saved' : ''); // in place of the line under Post: both do not fit a phone on its side with large text
+  const words = said || (sb.now.failed ? 'Not saved' : ''); // in place of the line under Post: both do not fit a phone on its side with large text
   if (post.over) return post.over;
   return <>
     <Sheet title="Share" w={300} close={post.busy ? () => {} : close}>
