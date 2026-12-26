@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   beside: { flexDirection: 'row', gap: 16 },
   flex: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW, marginBottom: 5 },
-  tabs: { flexDirection: 'row', gap: 8 },
+  tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW },
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   turn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW },

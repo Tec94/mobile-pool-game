@@ -1,5 +1,6 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
 import { SAY } from '../online/shelf.ts';
 import { goalLine } from '../workshop/build.ts';
 import { FIRST, SECOND, wordsOf } from '../workshop/names.ts';
@@ -318,6 +319,8 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     assert.ok(linesOf(`Removed from the Shelf. ${SAY.ask}`, 'semi', 13 * fs, panel) <= 3, `${at}: the words of a removed table`);
     const key = (land ? (panelW - 24 - 8) / 2 : (panelW - 24 - 16) / 3) - 8; for (const text of ['Take off the Shelf', 'Tap again to remove', 'Tap again to remove.', 'Edit a copy', 'Copy link']) assert.ok(linesOf(text, 'bold', 13, key) <= 2 && text.split(' ').every(x => widthOf(x, 'bold', 13) <= key), `${at}: the key "${text}"`);
   }
+  const grid = readFileSync(new URL('./CardGrid.tsx', import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
+  once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
   const per = (w, h) => benchSizes({ land: w > h, width: w, height: h, side: 16, top: 0, bottom: 0, fs: 1, panelW: panelWidth(w > h, 16, w, h), n: 12, keys: 1, lines: 1 }).per;
   eq([per(320, 568), per(375, 667), per(390, 844), per(640, 360), per(852, 430)], [4, 9, 12, 6, 8]);
   ok('the Workshop');
