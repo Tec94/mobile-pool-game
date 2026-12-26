@@ -119,6 +119,16 @@ export function tourSizes({ land, width, height, side, top, bottom, fs, panelW }
   return { inner, left, foot, above, room, gap, pg, cta, over, row, text, show, headH, title, clock, medal, wonText, wonH, words, wordsH, note, beside, noteH, prizeH: prizeAt(note), tree, treeH, hand, cardW, nameSize, level, cup: cup < 14 ? 0 : cup };
 }
 
+// The room on the opponent's card (screens/Tournament.tsx) for what a style says (../tournament/bracket.ts TELL), in a text w wide: the lines of
+// the longest, kept for every player, so a tap on another one moves nothing. Never more than the card has room for over its keys.
+// shortcut: 256 and 132 are where the web build wraps the longest line, a phone's text may wrap elsewhere: measure on a device when a tap moves the card there
+// shortcut: a text the kept room is too short for still grows the card (a portrait window under about 520 pt tall, 560 at text 1.3, or a landscape one of 568 x 320), let the card scroll when a player reports it
+export function tellRoom({ land, height, top, bottom, fs, w }: { land: boolean; height: number; top: number; bottom: number; fs: number; w: number }) {
+  const card = (bodyH(land, height, top, bottom) - 12) * (land ? 1 : 0.6); // shell.tsx Split
+  const rest = (land ? 87 : 99) + (height >= 430 ? 64 : 58) + (78 + (w < 102 * fs ? 14 : 0)) * fs; // the card without it: 102 = "Next opponent" on one line
+  return 15 * fs * Math.max(0, Math.min(w >= 256 * fs ? 1 : w >= 132 * fs ? 2 : 3, Math.floor((card - rest) / (15 * fs))));
+}
+
 // The pay table of a match's end (MatchHud.tsx Results) in rows w wide. xp, coins = the totals as shown ("8,640"); label = the longest row name's
 // letters; twice = a row has the "x2" chip. Every row and the total share the two number columns, cell wide each. Where w is short the names lose
 // their spare width first (name), then the columns, then the total's letters (size), so the last coin stays in its row.
