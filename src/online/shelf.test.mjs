@@ -90,6 +90,14 @@ test('the player\'s own cards follow the server: one that is not in the answer i
   const now = follow(own, [at('A', A, 0), at('B', B, 2)]); assert.strictEqual(follow(now, [at('A', A, 0), at('B', B, 2)]), now, 'nothing changed: nothing to save'); assert.deepStrictEqual(follow(now, [at('A', A, 1), at('B', B, 2)]).map(o => o.state), [undefined, 1, 2]);
   assert.strictEqual(follow(own, Array.from({ length: 100 }, (_, k) => at(`${k}`, T, 1))), own);
 });
+test('an answer of the server that this app cannot read whole: a row with no id or no known state is left out, an unreadable code still names its card', async () => {
+  const good = at('A', A, 1), { c } = server(200, { rows: [null, 5, { ...good, id: 7 }, { ...good, state: 'boom' }, { ...good, state: 3 }, { id: 'B' }, good], pid: 'P' }); assert.deepStrictEqual((await c.mine('ME')).rows, [good]);
+  const own = [{ t: A, name: [1, 1], shelf: 'A', state: 0 }]; for (const code of ['nonsense', null, undefined]) assert.deepStrictEqual(follow(own, [{ ...good, code }]), [{ ...own[0], state: 1 }], 'the id is enough');
+});
+test('a full answer of 100 rows clears only a card whose own row is there with another table', () => {
+  const own = [{ t: A, name: [1, 1], shelf: 'A' }, { t: B, name: [2, 2], shelf: 'B' }], rows = [at('A', C, 1), ...Array.from({ length: 99 }, (_, k) => at(`${k}`, T, 1))];
+  assert.deepStrictEqual(follow(own, rows), [{ t: A, name: [1, 1] }, own[1]]);
+});
 test('a post the device did not learn of: the card finds its id again, by its table', () => {
   const plain = { t: A, name: [1, 1] }, lost = { ...plain, shelf: 'A', state: 0 }, rows = [at('A', other(2000, [{ ang: 1, speed: 2, a: 0, b: 0, elev: 0 }]), 0)];
   assert.deepStrictEqual(follow([{ t: B, name: [0, 0] }, plain], rows), [{ t: B, name: [0, 0] }, lost], 'also after another proof'); assert.strictEqual(cardOf(follow([plain], rows)[0]), 'Waiting for a look');

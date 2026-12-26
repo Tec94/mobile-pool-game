@@ -56,7 +56,7 @@ export function shelfCalls(api: Api, os: string) {
   return {
     // Waiting (rows with a state): what waits first, then what was reported on the Shelf.
     list: async (id: string, tab: 'shelf' | 'waiting', after?: After): Promise<{ rows: Shown[]; next?: After } | No> => { const r = await ask('tables', { id, tab, after }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows.flatMap(shown).sort((x: Shown, y: Shown) => (x.state ?? 0) - (y.state ?? 0)), ...r.b.next && { next: r.b.next } } : no(r); },
-    mine: async (id: string): Promise<Mine | No> => { const r = await ask('tables', { id, tab: 'mine' }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows, pid: r.b.pid, staff: r.b.staff === true } : no(r); },
+    mine: async (id: string): Promise<Mine | No> => { const r = await ask('tables', { id, tab: 'mine' }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows.filter((o: any) => typeof o?.id === 'string' && [0, 1, 2].includes(o.state)), pid: r.b.pid, staff: r.b.staff === true } : no(r); },
     // t = an id, or new. id = the account, only once it has a profile; one that was merged or deleted opens the link as a visitor.
     one: async (t: string, id?: string): Promise<Shown | 'none' | null> => { let r = await ask('table', { t, id }); if (r.status === 410) r = await ask('table', { t }); return r.status === 404 && r.b?.error === 'none' ? 'none' : r.status === 200 ? shown(r.b)[0] ?? null : null; },
     // rules = the server's number of the Shelf rules, not the one sent: the card shows again.
