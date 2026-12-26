@@ -5,7 +5,7 @@ import { SAY } from '../online/shelf.ts';
 import { goalLine } from '../workshop/build.ts';
 import { FIRST, SECOND, wordsOf } from '../workshop/names.ts';
 import { linesOf, widthOf } from './letters.mjs';
-import { answerH, benchSizes, bodyH, dailySizes, FIT, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tellRoom, tourSizes } from './stage.ts';
+import { answerH, benchSizes, bodyH, COUNT, dailySizes, FIT, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tellRoom, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -323,6 +323,8 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   const grid = readFileSync(new URL('./CardGrid.tsx', import.meta.url), 'utf8'), own = readFileSync(new URL('./BenchCards.tsx', import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
   once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
   once(grid, 'extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}', 'the strip has the row of the page keys from the first frame');
+  for (const fs of [1, 1.3]) for (const p of [1, 9, 88]) assert.ok(widthOf(`${p} / ${p}+`, 'semi', 12 * fs) <= COUNT * fs, `text ${fs}: "${p} / ${p}+" moves the keys beside it`);
+  once(grid, 'style={[styles.count, { minWidth: COUNT * fs }]}', 'the count has that room');
   once(grid, '(panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>', 'only a line that stands alone may wrap: a long name has no place to break');
   // The Share sheet: under its keys one room, as tall as the longest answer, so no key moves when words show. In landscape at the largest text all of it fits: its head, the words of the name, the two words, Copy code, Post and the room; under them its 16 pt of padding may go.
   const line = (text, fs, room = 300) => 17 * fs * linesOf(text, 'semi', 13 * fs, room), refusals = [`${SAY.locked} ${SAY.signin}`, `${SAY.locked} ${SAY.ask}`, SAY.proof, SAY.young, SAY.banned, SAY.gone, SAY.same, SAY.removed, SAY.full, SAY.day, SAY.failed, SAY.plays], plain = ['', 'Code copied.', 'The code could not be copied.', 'A ball sits in a wall or a post.', 'A track ends where a ball cannot lie.', 'Not saved'];

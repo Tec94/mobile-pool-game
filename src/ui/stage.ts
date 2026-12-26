@@ -59,6 +59,7 @@ const NAME = 110; // a player's name of 14 ordinary letters at 13.5 pt ("Barthol
 // room = the body under the strip (42 pt, portrait 40) and over the foot; left = the choices' width; inner = the panel's.
 export const KEY = 37; // a key and its lip
 export const ROW = 44; // a row of such keys: on a phone a key's touch (Btn hitSlop) ends where its row does
+export const COUNT = 48; // the room of "88 / 88+" between the keys of the pages of the Workshop, so they stay when a page or the + comes or goes
 export const FIT = 0.4; // how far a line of the Workshop may shrink to fit (FitTxt in slab.tsx): sixteen W of a maker's name on the narrowest card
 const rulesH = (fs: number) => Math.max(34, 27.5 * fs); // the Rules key's face, and the Chalk key's: two small lines (at text 1.3 a line box is 1 pt past it, its letters are not)
 export function setupSizes({ land, width, height, side, top, bottom, fs, panelW, quick, chalk }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; quick: boolean; chalk: boolean }) {

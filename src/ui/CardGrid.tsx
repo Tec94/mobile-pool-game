@@ -10,7 +10,7 @@ import { Card } from './Cards';
 import { benchOf, MiniTable } from './MiniTable';
 import { Shell, useFrame, usePanel } from './shell';
 import { FitTxt, Slab, Txt } from './slab';
-import { benchSizes, ROW } from './stage';
+import { benchSizes, COUNT, ROW } from './stage';
 
 export interface Tabs { all: Tab[]; at: Tab; to: (t: Tab) => void }
 // A key of the panel. warn = its second tap does it.
@@ -28,7 +28,7 @@ export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel
   const [turned, setPage] = useState(-1), page = Math.min(turned < 0 ? Math.floor(Math.max(0, at) / per) : turned, Math.max(0, pages - 1)), here = cards.slice(page * per, (page + 1) * per), own = cards[at]; // it opens on the page of the picked card
   const short = !!more && (page + 1) * per >= cards.length;
   useEffect(() => { if (short) load?.(); }, [short, cards.length]); // before the page after this one is turned to
-  const turn = <><Btn label="Back" name="The page before" off={page < 1} onPress={() => setPage(page - 1)} /><Txt style={styles.count}>{`${page + 1} / ${pages}${more ? '+' : ''}`}</Txt><Btn label="Next" name="The next page" off={page > pages - 2} onPress={() => setPage(page + 1)} /></>;
+  const turn = <><Btn label="Back" name="The page before" off={page < 1} onPress={() => setPage(page - 1)} /><Txt style={[styles.count, { minWidth: COUNT * fs }]}>{`${page + 1} / ${pages}${more ? '+' : ''}`}</Txt><Btn label="Next" name="The next page" off={page > pages - 2} onPress={() => setPage(page + 1)} /></>;
   const words = own && panel && <View style={styles.words}><FitTxt style={styles.name}>{own.name}</FitTxt>{panel.lines.map((l, i) => (panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>{l}</FitTxt> : <Txt key={i} numberOfLines={lines} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.line}>{l}</Txt>))}</View>;
   return (
     <Shell title="Workshop" back={back} extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}>
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   turn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW },
-  count: { color: C.chalk, fontFamily: FONT.semi, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  count: { color: C.chalk, fontFamily: FONT.semi, fontSize: 12, lineHeight: 16, textAlign: 'center', fontVariant: ['tabular-nums'] },
   cardName: { color: C.chalk, fontFamily: FONT.display, fontSize: 14, lineHeight: 17, marginTop: 2 },
   cardLine: { color: C.chalk + 'B3', fontFamily: FONT.semi, fontSize: 11, lineHeight: 14, marginTop: -4 },
   panel: { padding: 12, gap: 8 },
