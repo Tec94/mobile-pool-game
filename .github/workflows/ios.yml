@@ -55,6 +55,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - name: Use a RevenueCat key that is not real  # this checkout only: with the live key each fresh install counts as a new player. Not '': the SDK must still start
+        run: |
+          sed -i '' "s/ios: 'appl_[^']*'/ios: 'appl_ci'/" src/account/keys.ts
+          grep -q "ios: 'appl_ci'" src/account/keys.ts
       - name: Play menu taps after the launch  # this checkout only: nobody taps in CI, and sound starts at the first tap
         run: |
           cat >> index.ts <<'JS'
