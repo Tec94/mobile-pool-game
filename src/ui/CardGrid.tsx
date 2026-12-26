@@ -9,7 +9,7 @@ import { Btn } from './Btn';
 import { Card } from './Cards';
 import { benchOf, MiniTable } from './MiniTable';
 import { Shell, useFrame, usePanel } from './shell';
-import { Slab, Txt } from './slab';
+import { FitTxt, Slab, Txt } from './slab';
 import { benchSizes, ROW } from './stage';
 
 export interface Tabs { all: Tab[]; at: Tab; to: (t: Tab) => void }
@@ -29,7 +29,7 @@ export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel
   const short = !!more && (page + 1) * per >= cards.length;
   useEffect(() => { if (short) load?.(); }, [short, cards.length]); // before the page after this one is turned to
   const turn = <><Btn label="Back" name="The page before" off={page < 1} onPress={() => setPage(page - 1)} /><Txt style={styles.count}>{`${page + 1} / ${pages}${more ? '+' : ''}`}</Txt><Btn label="Next" name="The next page" off={page > pages - 2} onPress={() => setPage(page + 1)} /></>;
-  const words = own && panel && <View style={styles.words}><Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.name}>{own.name}</Txt>{panel.lines.map((l, i) => <Txt key={i} numberOfLines={i < panel.lines.length - 1 ? 1 : lines - i} style={styles.line}>{l}</Txt>)}</View>;
+  const words = own && panel && <View style={styles.words}><FitTxt style={styles.name}>{own.name}</FitTxt>{panel.lines.map((l, i) => (i === lines - 1 || i < panel.lines.length - 1 ? <FitTxt key={i} style={styles.line}>{l}</FitTxt> : <Txt key={i} numberOfLines={lines - i} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.line}>{l}</Txt>))}</View>;
   return (
     <Shell title="Workshop" back={back} extra={land && !none && pages > 1 && <View style={styles.turn}>{turn}</View>}>
       <View style={[styles.body, { paddingHorizontal: side, paddingTop: lead, paddingBottom: Math.max(pad.bottom, 16) }, land && styles.beside]} aria-hidden={hid && Platform.OS === 'web'}>
@@ -41,8 +41,8 @@ export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel
               <View key={i} style={{ width: cardW, height: cardH }}>
                 <Card id={`table-${i}`} name={`${o.name}, ${o.line}`} on={i === at} paint={DARK} onPress={() => pick(i)}>
                   <MiniTable width={cardW - 16} {...benchOf(o.t)} />
-                  <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.cardName}>{o.name}</Txt>
-                  <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.cardLine}>{o.line}</Txt>
+                  <FitTxt style={styles.cardName}>{o.name}</FitTxt>
+                  <FitTxt style={styles.cardLine}>{o.line}</FitTxt>
                 </Card>
               </View>
             ); })}

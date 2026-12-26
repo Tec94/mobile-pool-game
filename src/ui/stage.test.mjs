@@ -1,6 +1,10 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { benchSizes, bodyH, dailySizes, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tourSizes } from './stage.ts';
+import { SAY } from '../online/shelf.ts';
+import { goalLine } from '../workshop/build.ts';
+import { FIRST, SECOND, wordsOf } from '../workshop/names.ts';
+import { linesOf, widthOf } from './letters.mjs';
+import { benchSizes, bodyH, dailySizes, FIT, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -302,6 +306,17 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     assert.ok(z.per * z.pages >= n && (z.pages - 1) * z.per < Math.max(1, n), `${at}: every table is on a page`);
     if (n > 1) assert.ok(z.per >= 2, at); if (z.pages > 1 && !land) assert.ok(z.pageKeys, `${at}: no keys for its pages`); if (z.pages === 1) assert.ok(!z.pageKeys, at);
     if (land) assert.ok(z.pic > 90 && 29 + words * fs + 24 + 46 + 46 + miniH(z.pic) <= z.body + 1, `${at}: the panel, with a picture of ${z.pic}`);
+  }
+  // Nothing a player reads ends in "…": how small the widest texts get to stay on their line, at every size (1280x800 is drawn as 852 x 532.5).
+  const names = FIRST.flatMap((_, a) => SECOND.map((_, b) => wordsOf([a, b]))), maker = 'W'.repeat(16), widest = (all, font) => all.reduce((x, y) => (widthOf(y, font, 1) > widthOf(x, font, 1) ? y : x));
+  const goals = [0, 1].flatMap(kind => Array.from({ length: 9 }, (_, k) => goalLine({ kind, ball: 15, shots: k + 1 }))), name = widest(names, 'display'), lines = widest([...goals, 'Reported · Par 9', `By ${maker}`, 'Waiting for a look'], 'semi');
+  for (const [w, h] of [[320, 568], [390, 844], [667, 375], [852, 393], [852, 532.5]]) for (const fs of [1, 1.3]) {
+    const land = w > h, panelW = panelWidth(land, 16, w, h), z = benchSizes({ land, width: w, height: h, side: 16, top: 0, bottom: 0, fs, panelW, n: 12, keys: 1, lines: 2 }), card = z.cardW - 8, panel = panelW - 24 - (land ? 0 : 84 + 8), at = `${w}x${h}, text ${fs}`;
+    const size = (text, font, pt, room, least) => { const part = room / widthOf(text, font, pt * fs); assert.ok(part >= FIT, `${at}: "${text}" at ${part.toFixed(2)} of its size`); assert.ok(Math.min(1, part) * pt * fs >= least, `${at}: "${text}" at ${(part * pt * fs).toFixed(1)} pt`); };
+    size(name, 'display', 14, card, 12); size(name, 'display', 18, panel, 18); size(lines, 'semi', 13, panel, 9);
+    size(`Par 9 · By ${maker}`, 'semi', 11, card, 4.8); size('Par 9 · By Maximum Velocity', 'semi', 11, card, 7.8); size('Reported · Par 9', 'semi', 11, card, 11); size(`Par 9 · By ${maker}`, 'semi', 13, panel, 7.8); // sixteen W, and a wide name of words
+    assert.ok(linesOf(`Removed from the Shelf. ${SAY.ask}`, 'semi', 13 * fs, panel) <= 3, `${at}: the words of a removed table`);
+    const key = (land ? (panelW - 24 - 8) / 2 : (panelW - 24 - 16) / 3) - 8; for (const text of ['Take off the Shelf', 'Tap again to remove', 'Tap again to remove.', 'Edit a copy', 'Copy link']) assert.ok(linesOf(text, 'bold', 13, key) <= 2 && text.split(' ').every(x => widthOf(x, 'bold', 13) <= key), `${at}: the key "${text}"`);
   }
   const per = (w, h) => benchSizes({ land: w > h, width: w, height: h, side: 16, top: 0, bottom: 0, fs: 1, panelW: panelWidth(w > h, 16, w, h), n: 12, keys: 1, lines: 1 }).per;
   eq([per(320, 568), per(375, 667), per(390, 844), per(640, 360), per(852, 430)], [4, 9, 12, 6, 8]);

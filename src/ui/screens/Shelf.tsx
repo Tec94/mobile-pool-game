@@ -40,12 +40,12 @@ function List({ back, tabs, told, bench, first, frame }: Page & { first: ReactNo
     if (!keep && !sure) return setSure(true);
     const words = await rule(keep); setSure(false); if (words) say(words);
   };
-  const by = (r: Shown) => `Par ${r.par}${r.by ? ` · By ${r.by}` : ''}`, mark = (r: Shown) => (r.flag === 1 ? 'Reported · ' : ''); // Waiting: a table on the Shelf that was reported
+  const by = (r: Shown) => `Par ${r.par}${r.by ? ` · By ${r.by}` : ''}`, line = (r: Shown) => (r.flag === 1 ? `Reported · Par ${r.par}` : by(r)); // Waiting: a table on the Shelf that was reported, its maker on the panel's own line
   const copy = () => { const i = addTable({ t: row!.table, name: newName() }); if (typeof i === 'number') bench(i); else { setMenu(false); say(i); } };
   return (
-    <CardGrid back={back} tabs={tabs} label={waiting ? 'Tables that wait' : 'Tables on the Shelf'} cards={rows.map(r => ({ name: wordsOf(r.name), line: mark(r) ? `${mark(r)}Par ${r.par}` : by(r), t: r.table }))} at={at} pick={i => { setSure(false); pick(i); }} lines={2} more={next} load={more}
+    <CardGrid back={back} tabs={tabs} label={waiting ? 'Tables that wait' : 'Tables on the Shelf'} cards={rows.map(r => ({ name: wordsOf(r.name), line: line(r), t: r.table }))} at={at} pick={i => { setSure(false); pick(i); }} lines={waiting ? 3 : 2} more={next} load={more}
       tail={<View style={styles.tail}>{no === undefined ? <Words say={SAY.loading} /> : lost}</View>} hid={menu}
-      panel={row && { lines: [goalLine(row.table.goal), mark(row) + by(row)], keys: waiting ? <><Small label={sure ? 'Tap again to remove.' : 'Remove'} warn={sure} press={() => verdict(false)} /><Small label="Keep" press={() => verdict(true)} /></> : <Small label="Menu" press={() => setMenu(true)} />,
+      panel={row && { lines: [goalLine(row.table.goal), line(row), ...row.flag === 1 && row.by ? [`By ${row.by}`] : []], keys: waiting ? <><Small label={sure ? 'Tap again to remove.' : 'Remove'} warn={sure} press={() => verdict(false)} /><Small label="Keep" press={() => verdict(true)} /></> : <Small label="Menu" press={() => setMenu(true)} />,
         last: <View style={styles.flex}><Cta small label="Play" name={`Play ${wordsOf(row.name)}`} onPress={() => bench(row)} /></View> }}>
       {menu && row && <TableMenu title={wordsOf(row.name)} row={row} close={() => setMenu(false)} keys={[['Show the solution', () => bench({ ...row, solve: true })], ['Edit a copy', copy], ['Copy link', () => { setMenu(false); copyLink(row.id, say); }]]}
         left={(did, words) => { setMenu(false); drop(r => (did === 'block' ? r.pid === row.pid : r.id === row.id)); say(words); }} />}
