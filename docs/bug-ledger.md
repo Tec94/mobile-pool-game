@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-215 fixes. 191 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+216 fixes. 192 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
 - **R** (39): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (137): the code has moved on, so the same rule was broken again by hand.
+- **M** (138): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -32,6 +32,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A safety stays a safety; a fancy pot only when as good | `ai/tricks` | R 3885e73 d5d3475; M c13e342 f2aab07 |
 | A think that fails still plays a legal shot | `ai/turn` | M 7bfa7d4 |
 | One think for a table; a move that stops leaves no called pocket shown | `game/phase` | M bc06214 3714cbd |
+| The banner's hint goes at the strike, not at the ruling | `game/phase` | M 9ffba71 |
 | **Money, rewards and saves** | | |
 | A change is saved whole or not at all, whatever file call fails | `progress/jsonfile.prop`, `progress/progress.prop`, `daily/daily.prop`, `settings/settings` | R 8d0cbb3; M 42041a7 66df3e4 365a2fe 7feb6cb 130e279 4776ef0 2d3c5bc 5fb1139 00f259f 1744f7a 086092c |
 | A reward pays once, and never after a reset | `progress/progress.prop`, `saves`, `progress/progress` | R 659335c; M b1583d6 6127303 c402318 b603ecd |

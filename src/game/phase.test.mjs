@@ -93,6 +93,8 @@ test('the table screen and the AI turn give the phase the facts of this moment',
   once(ai, 'const t = table.current, may = mayAct(facts());\n    aiCall.current = shownCall(aiCall.current, may, stage, m.call);\n    if (!may) return;', 'a move that stops clears its called pocket first (3714cbd)');
   once(screen, "net.feed({ t: 'shown', turn: k, hash: stateHash(table.current.B, table.current.rules) }); } // before the unlock: until then the step counts as still to play\n    shot.set({ aim: firstAim(shot.get().aim), power: 0, fine: false, locked: shut() });", "a friend's step is reported before the lock is read, or the controls stay locked after it (b37d29e)");
   once(ai, 'asked.current = askOnce(asked.current, s, () => {', 'one think for a table (bc06214)');
+  once(screen, "wait={wait ?? (table.current.rec || stay.current ? '' : ", 'no hint while the balls roll: "Ball in hand" stood over the whole break (9ffba71)');
+  once(screen, 'if (t.rules.hand || t.push || yours.current) redraw();', 'the strike draws the banner again, or its hint stays until the ruling (9ffba71)');
 });
 
 test("the web's keys and wheel act only when a touch could: the player may aim, nothing lies over the table, no text field has the focus", () => {
