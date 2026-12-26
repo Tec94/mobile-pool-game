@@ -79,6 +79,7 @@ test('Waiting, a slow answer: the staff leave and come back before it, and the t
     const old = mount(() => shelf.useTables('waiting')); await answered(); old().pick(0); const said = old().rule(true); await answered();
     old.leave(); if (way !== 'Play and back') shelf.letGo(); const come = async () => { slow[0](); await said; await answered(); }; if (when === 'before the return') await come();
     const draw = mount(() => shelf.useTables('waiting')); await answered(); const seen = draw(), y = seen.rows.findIndex(r => r.id === 'Y');
+    if (way === 'Play and back') assert.strictEqual(seen.rows.length, when === 'before the return' ? 2 : 3, 'an answer that came while no screen showed the list takes the table off it');
     if (when === 'before the tap') await come(); assert.deepStrictEqual(draw().rows, seen.rows, 'the list stays as it is drawn'); seen.pick(y); if (when === 'after the tap') await come();
     assert.strictEqual(draw().rows[draw().at].id, 'Y', `${way}, the answer ${when}`); await draw().rule(true); assert.deepStrictEqual(judged, ['X', 'Y']); draw.leave();
   }
