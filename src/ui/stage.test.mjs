@@ -301,7 +301,8 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     const rows = Math.min(z.per / z.cols, Math.ceil(n / z.cols)), grid = rows * (z.cardH + 8) - 8, left = land ? w - 2 * side - panelW - 16 : w - 2 * side;
     assert.ok(z.cols * z.cardW + (z.cols - 1) * 8 <= left, `${at}: cards wider than their room`);
     assert.ok(z.cardW - 16 >= 88 * Math.min(1, fs), `${at}: a card of ${z.cardW}`);
-    const strip = land && z.pages > 1 ? ROW - 32 : 0; // the keys of the pages make Learn's 32 pt strip taller
+    const strip = land ? ROW - 32 : 0; // the row of the keys of the pages makes Learn's 32 pt strip taller, with one page too: nothing moves when more tables come
+    if (land) { const none = benchSizes({ land, width: w, height: h, side, top, bottom, fs, panelW, n: 0, keys, lines }); eq([z.lead, z.body, z.pic], [none.lead, none.body, none.pic], `${at}: the list moves the screen when it comes`); }
     assert.ok(z.lead + keys * (ROW + 5) + Math.max(0, grid) + (z.pageKeys ? 2 + ROW : 0) + (land ? 0 : 12 + z.panelH) <= bodyH(land, h, top, bottom) - strip + 0.01, `${at}: taller than the body`);
     assert.ok(z.lead + strip >= 8, `${at}: the keys touch the strip`);
     assert.ok(z.per * z.pages >= n && (z.pages - 1) * z.per < Math.max(1, n), `${at}: every table is on a page`);
@@ -321,6 +322,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   }
   const grid = readFileSync(new URL('./CardGrid.tsx', import.meta.url), 'utf8'), own = readFileSync(new URL('./BenchCards.tsx', import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
   once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
+  once(grid, 'extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}', 'the strip has the row of the page keys from the first frame');
   once(grid, '(panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>', 'only a line that stands alone may wrap: a long name has no place to break');
   // The Share sheet: under its keys one room, as tall as the longest answer, so no key moves when words show. In landscape at the largest text all of it fits: its head, the words of the name, the two words, Copy code, Post and the room; under them its 16 pt of padding may go.
   const line = (text, fs, room = 300) => 17 * fs * linesOf(text, 'semi', 13 * fs, room), refusals = [`${SAY.locked} ${SAY.signin}`, `${SAY.locked} ${SAY.ask}`, SAY.proof, SAY.young, SAY.banned, SAY.gone, SAY.same, SAY.removed, SAY.full, SAY.day, SAY.failed, SAY.plays], plain = ['', 'Code copied.', 'The code could not be copied.', 'A ball sits in a wall or a post.', 'A track ends where a ball cannot lie.', 'Not saved'];

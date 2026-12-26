@@ -31,7 +31,7 @@ export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel
   const turn = <><Btn label="Back" name="The page before" off={page < 1} onPress={() => setPage(page - 1)} /><Txt style={styles.count}>{`${page + 1} / ${pages}${more ? '+' : ''}`}</Txt><Btn label="Next" name="The next page" off={page > pages - 2} onPress={() => setPage(page + 1)} /></>;
   const words = own && panel && <View style={styles.words}><FitTxt style={styles.name}>{own.name}</FitTxt>{panel.lines.map((l, i) => (panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>{l}</FitTxt> : <Txt key={i} numberOfLines={lines} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.line}>{l}</Txt>))}</View>;
   return (
-    <Shell title="Workshop" back={back} extra={land && !none && pages > 1 && <View style={styles.turn}>{turn}</View>}>
+    <Shell title="Workshop" back={back} extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}>
       <View style={[styles.body, { paddingHorizontal: side, paddingTop: lead, paddingBottom: Math.max(pad.bottom, 16) }, land && styles.beside]} aria-hidden={hid && Platform.OS === 'web'}>
         <View style={styles.flex}>
           {tabbed && <View style={styles.top}><View accessibilityRole="radiogroup" accessibilityLabel="Tables" style={styles.tabs}>{tabs.all.map(t => <Btn key={t} label={t} on={t === tabs.at} onPress={() => tabs.to(t)} />)}</View>{one && top}</View>}
