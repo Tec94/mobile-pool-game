@@ -73,15 +73,15 @@ test('Waiting: the app picks no table, at the start or after a verdict, so a sec
 });
 test('Waiting, a slow answer: the staff leave and come back before it, and the table they tap is the one they get', async () => {
   const code = TABLE, rows = ['X', 'Y', 'Z'].map(id => ({ id, code, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
-  for (const way of ['to Shelf and back', 'Play and back']) for (const when of ['before the tap', 'after the tap', 'before the return']) {
+  for (const way of ['to Shelf and back', 'Play and back']) for (const when of ['before the tap', 'after the tap', 'before the return']) for (const status of [200, 409]) {
     const { shelf } = await app('web'), judged = [], slow = []; // each verdict is answered by hand
-    globalThis.fetch = async (to, init) => { const b = JSON.parse(init.body); if (to.endsWith('judge')) { judged.push(b.t); if (b.t === 'X') await new Promise(r => slow.push(r)); return { status: 200, json: async () => ({ ok: true }) }; } return { status: 200, json: async () => ({ rows }) }; };
+    globalThis.fetch = async (to, init) => { const b = JSON.parse(init.body); if (to.endsWith('judge')) { judged.push(b.t); if (b.t === 'X') { await new Promise(r => slow.push(r)); if (status === 409) return { status, json: async () => ({ error: 'gone' }) }; } return { status: 200, json: async () => ({ ok: true }) }; } return { status: 200, json: async () => ({ rows }) }; };
     const old = mount(() => shelf.useTables('waiting')); await answered(); old().pick(0); const said = old().rule(true); await answered();
     old.leave(); if (way !== 'Play and back') shelf.letGo(); const come = async () => { slow[0](); await said; await answered(); }; if (when === 'before the return') await come();
     const draw = mount(() => shelf.useTables('waiting')); await answered(); const seen = draw(), y = seen.rows.findIndex(r => r.id === 'Y');
-    if (way === 'Play and back') assert.strictEqual(seen.rows.length, when === 'before the return' ? 2 : 3, 'an answer that came while no screen showed the list takes the table off it');
+    if (way === 'Play and back') assert.strictEqual(seen.rows.length, when === 'before the return' && status === 200 ? 2 : 3, 'a verdict that came while no screen showed the list takes the table off it');
     if (when === 'before the tap') await come(); assert.deepStrictEqual(draw().rows, seen.rows, 'the list stays as it is drawn'); seen.pick(y); if (when === 'after the tap') await come();
-    assert.strictEqual(draw().rows[draw().at].id, 'Y', `${way}, the answer ${when}`); await draw().rule(true); assert.deepStrictEqual(judged, ['X', 'Y']); draw.leave();
+    assert.strictEqual(draw().rows[draw().at].id, 'Y', `${way}, the answer ${status} ${when}`); await draw().rule(true); assert.deepStrictEqual(judged, ['X', 'Y']); draw.leave();
   }
 });
 test('a tap on the tab that is open keeps its list, and counts as a pick by hand', async () => {
