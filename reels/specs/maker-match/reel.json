@@ -1,0 +1,594 @@
+{
+ "kit": 1,
+ "stem": "maker-match",
+ "template": "story",
+ "maker": true,
+ "notes": "Written by reels/story/maker/ch.py. Brief: reels/story/maker/BRIEF.md.",
+ "lines": [
+  "I built the AI in my pool game.",
+  "Then I made another AI play it.",
+  "Race to three.",
+  "Claude breaks.",
+  "Nothing drops.",
+  "So Master clears the table.",
+  "One nothing.",
+  "Next rack, Claude doesn't get a single shot.",
+  "Two nothing.",
+  "It sees the screen, and uses the same controls you do.",
+  "It breaks again.",
+  "Nothing.",
+  "And Master never misses.",
+  "Three nothing.",
+  "It beats me too.",
+  "It's Runout.",
+  "Play it on iPhone.",
+  "Could you do better?"
+ ],
+ "vo": "vo/match.mp3",
+ "words": "vo/match.json",
+ "hl": [
+  "AI",
+  "another",
+  "three.",
+  "Claude",
+  "Nothing",
+  "clears",
+  "One",
+  "single",
+  "Two",
+  "same",
+  "again.",
+  "never",
+  "Three",
+  "beats",
+  "Runout.",
+  "iPhone.",
+  "you"
+ ],
+ "tail": 1.5,
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_quiz-tick_4.mp3",
+  "in": 4.804
+ },
+ "brand": [],
+ "sfx": [
+  [
+   0.667,
+   "clack-4",
+   -8
+  ],
+  [
+   0.667,
+   "cue-2",
+   -9
+  ],
+  [
+   1.3,
+   "clack-3",
+   -10
+  ],
+  [
+   1.367,
+   "clack-1",
+   -10
+  ],
+  [
+   1.433,
+   "clack-2",
+   -10
+  ],
+  [
+   1.433,
+   "clack-3",
+   -10
+  ],
+  [
+   1.567,
+   "clack-2",
+   -10
+  ],
+  [
+   1.567,
+   "clack-3",
+   -10
+  ],
+  [
+   1.667,
+   "clack-1",
+   -10
+  ],
+  [
+   3.0,
+   "clack-3",
+   -10
+  ],
+  [
+   5.859,
+   "clack-4",
+   -8
+  ],
+  [
+   5.859,
+   "cue-2",
+   -9
+  ],
+  [
+   6.047,
+   "clack-3",
+   -10
+  ],
+  [
+   6.067,
+   "clack-1",
+   -10
+  ],
+  [
+   6.087,
+   "clack-2",
+   -10
+  ],
+  [
+   6.087,
+   "clack-3",
+   -10
+  ],
+  [
+   6.126,
+   "clack-2",
+   -10
+  ],
+  [
+   6.126,
+   "clack-3",
+   -10
+  ],
+  [
+   6.156,
+   "clack-1",
+   -10
+  ],
+  [
+   6.552,
+   "clack-3",
+   -10
+  ],
+  [
+   6.651,
+   "clack-2",
+   -10
+  ],
+  [
+   6.759,
+   "clack-4",
+   -10
+  ],
+  [
+   6.769,
+   "clack-1",
+   -10
+  ],
+  [
+   6.779,
+   "clack-2",
+   -10
+  ],
+  [
+   6.819,
+   "clack-2",
+   -10
+  ],
+  [
+   6.858,
+   "clack-1",
+   -10
+  ],
+  [
+   7.106,
+   "clack-2",
+   -10
+  ],
+  [
+   7.254,
+   "clack-2",
+   -10
+  ],
+  [
+   8.467,
+   "pocket-1",
+   -5
+  ],
+  [
+   8.833,
+   "pocket-2",
+   -5
+  ],
+  [
+   9.267,
+   "pocket-3",
+   -5
+  ],
+  [
+   9.767,
+   "pocket-4",
+   -5
+  ],
+  [
+   9.933,
+   "pocket-1",
+   -5
+  ],
+  [
+   10.3,
+   "pocket-2",
+   -5
+  ],
+  [
+   10.633,
+   "pocket-3",
+   -5
+  ],
+  [
+   11.033,
+   "pocket-4",
+   -5
+  ],
+  [
+   12.4,
+   "pocket-1",
+   -5
+  ],
+  [
+   12.767,
+   "pocket-2",
+   -5
+  ],
+  [
+   13.233,
+   "pocket-3",
+   -5
+  ],
+  [
+   13.633,
+   "pocket-4",
+   -5
+  ],
+  [
+   14.1,
+   "pocket-1",
+   -5
+  ],
+  [
+   14.533,
+   "pocket-2",
+   -5
+  ],
+  [
+   14.733,
+   "pocket-3",
+   -5
+  ],
+  [
+   15.2,
+   "pocket-4",
+   -5
+  ],
+  [
+   15.467,
+   "pocket-1",
+   -5
+  ],
+  [
+   19.867,
+   "clack-3",
+   -8
+  ],
+  [
+   19.867,
+   "cue-2",
+   -9
+  ],
+  [
+   19.889,
+   "clack-1",
+   -10
+  ],
+  [
+   19.889,
+   "clack-2",
+   -10
+  ],
+  [
+   19.889,
+   "clack-4",
+   -8
+  ],
+  [
+   19.911,
+   "clack-2",
+   -10
+  ],
+  [
+   20.378,
+   "clack-3",
+   -10
+  ],
+  [
+   20.467,
+   "clack-2",
+   -10
+  ],
+  [
+   20.756,
+   "clack-3",
+   -10
+  ],
+  [
+   20.911,
+   "clack-2",
+   -10
+  ],
+  [
+   21.133,
+   "clack-1",
+   -10
+  ],
+  [
+   21.378,
+   "clack-2",
+   -10
+  ],
+  [
+   21.622,
+   "clack-3",
+   -10
+  ],
+  [
+   21.967,
+   "pocket-1",
+   -5
+  ],
+  [
+   22.2,
+   "pocket-2",
+   -5
+  ],
+  [
+   22.7,
+   "pocket-3",
+   -5
+  ],
+  [
+   23.0,
+   "pocket-4",
+   -5
+  ],
+  [
+   23.433,
+   "pocket-1",
+   -5
+  ],
+  [
+   23.8,
+   "pocket-2",
+   -5
+  ],
+  [
+   24.333,
+   "pocket-3",
+   -5
+  ],
+  [
+   24.6,
+   "pocket-4",
+   -5
+  ],
+  [
+   29.41,
+   "logo",
+   -2
+  ]
+ ],
+ "ig_caption": "I built the AI in my pool game. Then I made another AI play it.\nRace to three. Claude got two shots, both breaks. My AI potted 25 balls and never missed.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #ai\nCould you do better?",
+ "scenes": [
+  {
+   "id": "break",
+   "at": "l0",
+   "src": "shots/break.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "break"
+  },
+  {
+   "id": "setup",
+   "at": "l2",
+   "src": "shots/setup.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "setup"
+  },
+  {
+   "id": "claude",
+   "at": "l3",
+   "src": "shots/claude.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "claude"
+  },
+  {
+   "id": "run1",
+   "at": "l5",
+   "src": "shots/run1.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "run1"
+  },
+  {
+   "id": "card1",
+   "at": "l6",
+   "src": "shots/card1.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "card1"
+  },
+  {
+   "id": "run2",
+   "at": "l7",
+   "src": "shots/run2.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "run2"
+  },
+  {
+   "id": "card2",
+   "at": "l8",
+   "src": "shots/card2.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "card2"
+  },
+  {
+   "id": "hands",
+   "at": "l9",
+   "src": "shots/hands.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1120,
+   "hud": false,
+   "game": "hands"
+  },
+  {
+   "id": "dry",
+   "at": "l10",
+   "src": "shots/dry.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "dry"
+  },
+  {
+   "id": "run3",
+   "at": "l12",
+   "src": "shots/run3.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "run3"
+  },
+  {
+   "id": "card3",
+   "at": "l13",
+   "src": "shots/card3.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "card3"
+  },
+  {
+   "id": "end",
+   "at": "l15",
+   "src": "shots/end.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "end"
+  },
+  {
+   "id": "ask",
+   "at": "l17",
+   "src": "shots/ask.mp4",
+   "in": 0,
+   "zoom": 1,
+   "focus": [
+    0.5,
+    0.5
+   ],
+   "move": "still",
+   "cap_y": 1400,
+   "hud": false,
+   "game": "ask"
+  }
+ ],
+ "cover": {
+  "at": 0.9,
+  "text": "Claude / vs my AI",
+  "y": 1180
+ }
+}

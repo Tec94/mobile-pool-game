@@ -52,6 +52,12 @@ def shot_at(part, s):
     f = round(n + 2 + (end - n - 2) * min(1, (s - a) / max(0.05, b - a - hold))); return f, n, p[0][1], had + (f >= p[0][0] + 2)
 
 
+def phone(film):
+    """the whole phone screen under who is who: the player's hands are the point here"""
+    im = np.full((H, W, 3), GROUND, np.uint8); k = 0.86; q = cv2.resize(film, (round(W * k), round(H * k)), interpolation=cv2.INTER_AREA)[:H - 296]; im[296:296 + len(q), 75:75 + q.shape[1]] = q
+    pi = Image.fromarray(im); ImageDraw.Draw(pi).text((258, 272), 'CLAUDE (plays as You)', font=font('display', 40), fill=COL['sky'], anchor='lm'); return np.array(pi)
+
+
 RACKS = [[s for s in MASTER if a < s[0] < b] for a, b in ((0, 2123), (2195, 4333), (4442, 6722))]
 HAD = [0, len(RACKS[0]), len(RACKS[0]) + len(RACKS[1])]
 
@@ -59,27 +65,34 @@ HAD = [0, len(RACKS[0]), len(RACKS[0]) + len(RACKS[1])]
 def card(film, s, last=False):
     """the app's own result card; after the last rack the match in numbers under it"""
     im = film.copy(); im[1075 if last else 1210:] = GROUND
-    if not last: return im
     pi = Image.fromarray(im); d = ImageDraw.Draw(pi)
+    if not last: d.text((96, 1262), 'You = CLAUDE', font=font('display', 50), fill=COL['sky'], anchor='lm'); return np.array(pi)
     for t0, y, x, c in ((0.25, 1150, f'MASTER: {len(POTS)} potted, 0 missed', 'yellow'), (0.7, 1230, 'CLAUDE: 2 shots, both breaks', 'sky')):
         if s >= t0: d.text((96, y), x, font=font('display', 62), fill=COL[c], anchor='lm')
     return np.array(pi)
 
 
+def setup(s):
+    """the app's own match setup, as it stood when the match began, with the race and the opponent ringed"""
+    im = np.full((H, W, 3), GROUND, np.uint8); im[290:1190] = cv2.cvtColor(cv2.imread(os.path.join(GAME, 'setup.png')), cv2.COLOR_BGR2RGB)[140:1040]
+    for t0, (x0, y0, x1, y1) in ((0.1, (384, 424, 516, 556)), (0.55, (903, 625, 1044, 775))):
+        if s >= t0: k = round(26 * max(0, 1 - (s - t0) / 0.15)); cv2.rectangle(im, (x0 - k, y0 - k), (x1 + k, y1 + k), COL['yellow'], 9, cv2.LINE_AA)
+    return im
+
+
 def ask(im, s):
     """the seven levels with Master lit, Claude's score against it, and an empty line for the viewer"""
-    d = ImageDraw.Draw(im); d.text((540, 330), 'RACE TO 3 AGAINST LEVEL 7', font=font('display', 66), fill=CHALK, anchor='mm')
+    d = ImageDraw.Draw(im); q = s > 1.0; d.text((540, 330), 'COULD YOU DO BETTER?' if q else 'RACE TO 3 AGAINST LEVEL 7', font=font('display', 80 if q else 66), fill=COL['yellow'] if q else CHALK, anchor='mm')   # the question is the last thing read
     for i, n in enumerate(('MASTER', 'LEGEND', 'PRO', 'SHARK', 'HUSTLER', 'REGULAR', 'ROOKIE')):
         y = 440 + 74 * i; on = i == 0; d.rounded_rectangle((300 - 14 * (6 - i), y - 31, 780 + 14 * (6 - i), y + 31), 14, fill=COL['yellow'] if on else (30, 54, 50)); d.text((540, y), f'{7 - i}  {n}', font=font('display', 46), fill=GROUND if on else CHALK, anchor='mm')
     for y, a, b, c in ((1040, 'CLAUDE', '0', 'sky'), (1180, 'YOU', '?', 'red')):
         k = 1 + (0.14 * max(0, 1 - (s % 0.6) / 0.3) if b == '?' else 0); d.rounded_rectangle((110, y - 58, 970, y + 58), 22, outline=COL[c], width=7); d.text((160, y), a, font=font('display', 78), fill=CHALK, anchor='lm'); d.text((900, y), b, font=font('display', round(96 * k)), fill=COL[c], anchor='mm')
-    if s > 1.2: d.text((540, 1330), 'RUNOUT.WIN', font=font('display', 72), fill=CHALK, anchor='mm')
 
 
 LINES = ['I built the AI in my pool game.', 'Then I made another AI play it.', 'Race to three.', 'Claude breaks.', 'Nothing drops.', 'So Master clears the table.', 'One nothing.', "Next rack, Claude doesn't get a single shot.", 'Two nothing.',
          'It sees the screen, and uses the same controls you do.', 'It breaks again.', 'Nothing.', 'And Master never misses.', 'Three nothing.', 'It beats me too.', "It's Runout.", 'Play it on iPhone.', 'Could you do better?']
-S = {'break': ('l0',), 'run1': ('l5',), 'card1': ('l6',), 'run2': ('l7',), 'card2': ('l8',), 'hands': ('l9',), 'dry': ('l10',), 'run3': ('l12',), 'card3': ('l13',), 'end': ('l15',), 'ask': ('l17',)}
-R = dict(stem='maker-match', vo='match', lines=LINES, hl=['AI', 'another', 'three.', 'Claude', 'Nothing', 'clears', 'One', 'single', 'Two', 'same', 'again.', 'never', 'Three', 'beats', 'Runout.', 'iPhone.', 'you'], shots=S, brand=[], quiet=(), tail=1.5,
+S = {'break': ('l0',), 'setup': ('l2',), 'claude': ('l3',), 'run1': ('l5',), 'card1': ('l6',), 'run2': ('l7',), 'card2': ('l8',), 'hands': ('l9',), 'dry': ('l10',), 'run3': ('l12',), 'card3': ('l13',), 'end': ('l15',), 'ask': ('l17',)}
+R = dict(stem='maker-match', vo='match', lines=LINES, hl=['AI', 'another', 'three.', 'Claude', 'Nothing', 'clears', 'One', 'single', 'Two', 'same', 'again.', 'never', 'Three', 'beats', 'Runout.', 'iPhone.', 'you'], shots=S, brand=[], quiet=(), tail=1.5, cap_y={'hands': 1120},
          cover={'at': 0.9, 'text': 'Claude / vs my AI', 'y': 1180},
          ig_caption="I built the AI in my pool game. Then I made another AI play it.\nRace to three. Claude got two shots, both breaks. My AI potted 25 balls and never missed.\nPlay it on iPhone. Link in bio.\n#pool #billiards #8ball #ai\nCould you do better?")
 TOUCH = [(4502, 148, 420), (4544, 148, 195.5)]                             # the match's own touches in rack 3 (css px, from its log): the drag of the cue ball, then the tap that aims
@@ -90,22 +103,22 @@ def frame_of(i, dur, s, t1):
     if i == 'break': return min(440, round(196 + s * FPS)), dict(title='CAN CLAUDE BEAT MY AI?' if s < t1 else None)
     if i[:3] == 'run': k = int(i[3]) - 1; f, n, b, had = shot_at(run(RACKS[k], dur, HAD[k]), s); return f, dict(hit=n, ball=b, potted=had)
     if i[:4] == 'card': return {1: 2085, 2: 4333, 3: 6730}[int(i[4])] + round(min(1.0, s) * FPS), {}
+    if i == 'claude': return min(424, round(210 + (424 - 210) * min(1, s / (dur - 0.35)))), {}   # the whole break, sped up, so that it lies still on 'Nothing drops'
     if i == 'hands': return min(4590, round(4594 - (dur - s) * FPS * (4594 - 4470) / (dur * FPS))), {}
     if i == 'dry': return round(4594 + s * FPS * 1.5), {}
     return round(6100 + s * FPS), {}
 
 
 def film(i, dur, t1):
-    out = os.path.join(work(R), 'shots', i + '.mp4'); N = round(dur * FPS); need = [frame_of(i, dur, k / FPS, t1) for k in range(N)]; lo, hi = min(f for f, _ in need), max(f for f, _ in need)
-    raw = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{max(0, lo / FPS - 0.001):.4f}', '-i', FILM, '-frames:v', str(hi - lo + 1), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, bufsize=10 ** 8)
-    keep, want = {}, {f for f, _ in need}
-    for f in range(lo, hi + 1):
-        b = raw.stdout.read(W * H * 3); assert len(b) == W * H * 3, (i, f)
-        if f in want: keep[f] = np.frombuffer(b, np.uint8).reshape(H, W, 3)
+    out = os.path.join(work(R), 'shots', i + '.mp4'); N = round(dur * FPS); need = [frame_of(i, dur, k / FPS, t1) for k in range(N)]; want = sorted({f for f, _ in need}); lo = want[0]
+    raw = subprocess.Popen(['ffmpeg', '-v', 'error', '-ss', f'{max(0, lo / FPS - 0.001):.4f}', '-i', FILM, '-vf', "select='" + '+'.join('(' + '+'.join(f'eq(n,{f - lo})' for f in want[k:k + 40]) + ')' for k in range(0, len(want), 40)) + "'", '-fps_mode', 'passthrough', '-frames:v', str(len(want)), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE, bufsize=10 ** 8)
+    keep = {}
+    for f in want: b = raw.stdout.read(W * H * 3); assert len(b) == W * H * 3, (i, f); keep[f] = np.frombuffer(b, np.uint8).reshape(H, W, 3)
     raw.wait(); enc = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '13', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
     for k, (f, o) in enumerate(need):
         s = k / FPS; im = keep[f]
-        if i == 'break' or i[:3] == 'run': im = table(im, f, **o)
+        if i in ('break', 'claude') or i[:3] == 'run': im = table(im, f, **o)
+        elif i == 'setup': im = setup(s)
         elif i[:4] == 'card': im = card(im, s, i == 'card3')
         elif i == 'hands':                                                 # the whole phone screen: the drag, the tap, the pull, each under its own finger
             x, y = None, None; lead = 0
@@ -114,6 +127,7 @@ def film(i, dur, t1):
             elif f >= 4561: u = min(1, (f - 4562) / 21); u = u * u * (3 - 2 * u); im = touch(im, (972, (90 + 410 * u) * 3), -0.02)
         elif i in ('end', 'ask'):
             im = (cv2.warpAffine(im, np.float32([[1.5, 0, -200], [0, 1.5, -400]]), (W, H)) * 0.2 + np.array(GROUND) * 0.8).astype(np.uint8); pi = Image.fromarray(im); (name if i == 'end' else ask)(pi, s); im = np.array(pi)
+        if i in ('hands', 'dry'): im = phone(im)
         enc.stdin.write(im.tobytes())
     enc.stdin.close(); assert enc.wait() == 0; return i
 
@@ -123,8 +137,8 @@ def sounds(st, durs, t1):
     for d in st.scenes:
         i, a = d['id'], d['f0'] / FPS
         if i[:3] == 'run': k = int(i[3]) - 1; out += [[round(a + next(x / FPS for x in range(10 ** 4) if shot_at(run(RACKS[k], durs[i], HAD[k]), x / FPS)[3] > had), 3), f'pocket-{1 + j % 4}', -5] for j, (_, _, _, had) in enumerate(run(RACKS[k], durs[i], HAD[k]))]
-        if i in ('break', 'dry'):
-            v = 1 if i == 'break' else 1.5; f0 = 196 if i == 'break' else 4594
+        if i in ('break', 'claude', 'dry'):
+            v, f0 = {'break': (1, 196), 'dry': (1.5, 4594), 'claude': ((424 - 210) / FPS / (durs[i] - 0.35), 210)}[i]
             for e in LOG:
                 if e['t'] == 'snd' and e['k'] in KIND and f0 <= e['n'] < f0 + 90 * v:
                     t = a + ((e['n'] - f0) / FPS + LAG) / v
