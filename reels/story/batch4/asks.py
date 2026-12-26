@@ -126,18 +126,18 @@ def rule_one_solid():
     """A real break drops only the 4: are you solids? 3-2-1, then the two rules over the open table it leaves."""
     b = SHOTS['rule-one-solid']; end = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {run,table,shotOf} from './reels/tools/sweep.mjs';import{readFileSync}from'node:fs';const s=JSON.parse(readFileSync('reels/story/batch4/shots.json'))['rule-one-solid'],sp={tip:[0,0],...s},t=table(sp),r=run(t.B,t.ids,shotOf(sp));console.log(JSON.stringify(Object.fromEntries(t.ids.map((i,k)=>[i,r.balls[k]]).filter(([,q])=>q.on).map(([i,q])=>[i,[+q.x.toFixed(4),+q.y.toFixed(4)]]))))"], capture_output=True, text=True, check=True).stdout)
     takes = {'B': dict(BREAK, balls=b['balls'], aim=b['aim'], speed=b['speed'], pre=2.2, pull=0.9, pull_s=0.5, post=1.0, max=14, aims=[[0, b['aim'] - 5], [1.1, b['aim'] + 4], [2.2, b['aim']]]),
-             'K': dict(TAKE, balls=end, aim=0, power=0.3, rules={'solids': -1}, pre=5.6, pull_s=0.4, post=0.1, max=10, aims=[[0, -70], [1.4, 60], [2.8, -40], [4.2, 80], [5.6, 0]])}
+             'K': dict(TAKE, balls=end, aim=0, power=0.3, rules={'solids': -1}, pre=8.8, pull_s=0.4, post=0.1, max=13, aims=[[0, -70], [1.8, 60], [3.6, -40], [5.4, 80], [7.2, -20], [8.8, 0]])}
     top = {'smin': 1, 'smax': 1, 'pts': [{'pocket': k} for k in (3, 1, 4, 5)], 'shift': [-40, 0]}
-    shots = [{'id': 'B', 'take': 'B', 'sync': ['pocket:4', 'b8'], 'frame': 'wide', 'freeze': [{'at': UI, 'frames': 60}], 'follow': {'at': 'pocket:4+4f', **top}, 'cut': {'type': 'beat', 'at': 'b15'}},
-             {'id': 'R', 'take': 'B', 'mute': True, 'sync': ['pocket:4', 'b17.5'], 'frame': close(5, [[1.1, 0.85]]), 'freeze': [{'at': 'pocket:4+7f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b19'}},
-             {'id': 'K', 'take': 'K', 'sync': ['strike', 'b33'], 'frame': top, 'cut': {'type': 'end', 'at': 'b31'}}]
+    shots = [{'id': 'B', 'take': 'B', 'sync': ['pocket:4', 'b8'], 'frame': 'wide', 'freeze': [{'at': 'rest-2f', 'frames': 60}], 'follow': {'at': 'pocket:4+4f', **top}, 'cut': {'type': 'beat', 'at': 'b17'}},
+             {'id': 'R', 'take': 'B', 'mute': True, 'sync': ['pocket:4', 'b19.5'], 'frame': close(5, [[1.1, 0.85]]), 'freeze': [{'at': 'pocket:4+7f', 'frames': 60}], 'cut': {'type': 'beat', 'at': 'b21'}},
+             {'id': 'K', 'take': 'K', 'sync': ['strike', 'b35'], 'frame': top, 'cut': {'type': 'end', 'at': 'b33'}}]
     slab = [{'at': 'B.pocket:4+4f', 'in': 'slam', 'face': {'kind': 'answer', 'tag': 'One solid on the break', 'h': 'Are you solids?', 'badge': '4'}},
-            {'at': 'b15', 'in': 'flip', 'face': {'kind': 'answer', 'tag': 'SOME LEAGUES', 'h': "You're solids.", 'badge': '\u2713'}},
-            {'at': 'b19', 'in': 'flip', 'face': {'kind': 'trap', 'tag': 'WORLD RULES', 'h': 'Still open.', 'sub': 'Take the easy ones.'}},
-            {'at': 'b26.5', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'YOUR BAR', 'h': 'Which do you play?', 'badge': '?'}}]
-    marks = [ring({'ball': 4, 'follow': True}, 'B.bb:0', 'B.pocket:4', 'B', r=34), ring({'ball': 4, 'follow': True}, 'b15', 'R.pocket:4', 'R', r=46)]
-    return base('rule-one-solid', ['You make a solid', 'on the break.', 'Are you solids?'], [444, 900], 'B.strike-1f', 'B.pocket:4+4f', shots, slab, marks, count([444, 1130], 11.5, 12.5, 13.5),
-                vo(('f0', 'One solid drops on the break.', 8), ('b15+4f', "In some leagues, yes. That's your group."), ('b19+4f', "World rules say no. The table's still open. Take the easy ones."), ('b26.5+4f', 'Which does your bar play?'), ('B.pocket:4+16f', "So you're solids, right?", 8)),
+            {'at': 'b17', 'in': 'flip', 'face': {'kind': 'answer', 'tag': 'SOME LEAGUES', 'h': "You're solids.", 'badge': '\u2713'}},
+            {'at': 'b21', 'in': 'flip', 'face': {'kind': 'trap', 'tag': 'WORLD RULES', 'h': 'Still open.', 'sub': 'Take the easy ones.'}},
+            {'at': 'b28.5', 'in': 'flip', 'face': {'kind': 'series', 'tag': 'YOUR BAR', 'h': 'Which do you play?', 'badge': '?'}}]
+    marks = [ring({'ball': 4, 'follow': True}, 'B.bb:0', 'B.pocket:4', 'B', r=34), ring({'ball': 4, 'follow': True}, 'b17', 'R.pocket:4', 'R', r=46)]
+    return base('rule-one-solid', ['One solid drops', 'on the break.', 'Are you solids?'], [444, 900], 'B.strike-1f', 'B.pocket:4+4f', shots, slab, marks, count([444, 1130], 13.5, 14.5, 15.5),
+                vo(('f0', 'One solid drops on the break.', 8), ('b17+4f', "In some leagues, yes. That's your group."), ('b21+4f', "World rules say no. The table's still open. Take the easy ones."), ('b28.5+4f', 'Which does your bar play?'), ('B.pocket:4+16f', "So you're solids, right?", 8)),
                 {'shot': 'B', 'at': 'pocket:4-6f', 'hook': 'One solid\non the break?', 'hook_top': 610, 'tag': 'House rules'}, 'A real break that drops only the 4; the open table is where that break stopped.', 'BK'), takes
 
 

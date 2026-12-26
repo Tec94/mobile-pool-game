@@ -17,7 +17,7 @@
  },
  "hook": {
   "lines": [
-   "You make a solid",
+   "One solid drops",
    "on the break.",
    "Are you solids?"
   ],
@@ -39,7 +39,7 @@
    "frame": "wide",
    "freeze": [
     {
-     "at": "ui#1-1f",
+     "at": "rest-2f",
      "frames": 60
     }
    ],
@@ -68,7 +68,7 @@
    },
    "cut": {
     "type": "beat",
-    "at": "b15"
+    "at": "b17"
    }
   },
   {
@@ -77,7 +77,7 @@
    "mute": true,
    "sync": [
     "pocket:4",
-    "b17.5"
+    "b19.5"
    ],
    "frame": {
     "smin": 1.45,
@@ -103,7 +103,7 @@
    ],
    "cut": {
     "type": "beat",
-    "at": "b19"
+    "at": "b21"
    }
   },
   {
@@ -111,7 +111,7 @@
    "take": "K",
    "sync": [
     "strike",
-    "b33"
+    "b35"
    ],
    "frame": {
     "smin": 1,
@@ -137,7 +137,7 @@
    },
    "cut": {
     "type": "end",
-    "at": "b31"
+    "at": "b33"
    }
   }
  ],
@@ -153,7 +153,7 @@
    }
   },
   {
-   "at": "b15",
+   "at": "b17",
    "in": "flip",
    "face": {
     "kind": "answer",
@@ -163,7 +163,7 @@
    }
   },
   {
-   "at": "b19",
+   "at": "b21",
    "in": "flip",
    "face": {
     "kind": "trap",
@@ -173,7 +173,7 @@
    }
   },
   {
-   "at": "b26.5",
+   "at": "b28.5",
    "in": "flip",
    "face": {
     "kind": "series",
@@ -202,7 +202,7 @@
     "ball": 4,
     "follow": true
    },
-   "t0": "b15",
+   "t0": "b17",
    "t1": "R.pocket:4",
    "shot": "R",
    "color": "chalk",
@@ -211,8 +211,8 @@
  ],
  "caps": [
   [
-   "b11.5",
-   "b12.5-4f",
+   "b13.5",
+   "b14.5-4f",
    [
     [
      "3",
@@ -229,8 +229,8 @@
    }
   ],
   [
-   "b12.5",
-   "b13.5-4f",
+   "b14.5",
+   "b15.5-4f",
    [
     [
      "2",
@@ -247,8 +247,8 @@
    }
   ],
   [
-   "b13.5",
-   "b14.5-4f",
+   "b15.5",
+   "b16.5-4f",
    [
     [
      "1",
@@ -274,17 +274,17 @@
   },
   {
    "n": 2,
-   "start": "b15+4f",
+   "start": "b17+4f",
    "text": "In some leagues, yes. That's your group."
   },
   {
    "n": 3,
-   "start": "b19+4f",
+   "start": "b21+4f",
    "text": "World rules say no. The table's still open. Take the easy ones."
   },
   {
    "n": 4,
-   "start": "b26.5+4f",
+   "start": "b28.5+4f",
    "text": "Which does your bar play?"
   },
   {
