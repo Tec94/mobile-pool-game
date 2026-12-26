@@ -17,7 +17,6 @@ import type { Table } from './GameScreen';
 // A table of the Shelf (src/online/shelf.ts Shown), in play. by, pid = its maker; link = opened by a link, not from the Shelf; solve = it opens on its solution.
 export interface Posted { id: string; code: string; name: Name; by?: string; pid?: string; link?: boolean; solve?: boolean }
 export type Bench = number | string | Posted; // the table to open: the place of an own one, in set up; a code that readCode takes, in play; one of the Shelf
-const SLICE = 4; // ms of a frame an opened table's proof may take
 
 export function useSandbox(bench?: Bench) {
   const mine = useRef<{ list: Own[]; at: number }>({ list: [], at: -1 }); // the saved tables, and which one is up (-1: an opened code)
@@ -35,7 +34,7 @@ export function useSandbox(bench?: Bench) {
   const at = useSharedValue(0), faces = useRef<number[][]>([]), [, redraw] = useReducer((n: number) => n + 1, 0); // the replay's: its place on the bar, 0 to 1; the faces of the leave it goes back to
   useEffect(() => { // the proof of an opened table, a part in each frame, while its table is already in play
     const s = cur.current; if (!s || s.own || !s.t.proof.length) return;
-    const r = newRun(s.t), go = () => { const k = proofFrame(cur.current, r, SLICE, () => performance.now()); if (k !== cur.current) { cur.current = k; setNow(k); } if (!r.over) raf = requestAnimationFrame(go); }; let raf = requestAnimationFrame(go);
+    const r = newRun(s.t), go = () => { const k = proofFrame(cur.current, r, () => performance.now()); if (k !== cur.current) { cur.current = k; setNow(k); } if (!r.over) raf = requestAnimationFrame(go); }; let raf = requestAnimationFrame(go);
     return () => cancelAnimationFrame(raf);
   }, []);
   if (!now) return undefined;

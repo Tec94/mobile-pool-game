@@ -33,6 +33,6 @@ test('a shot at rest goes to the Workshop table, and never to the rules, the led
   once(screen, 'const film = (t: Table) => { setSheet(false); table.current = t; paint(); shot.set({ locked: shut() }); };', 'a replay, and Done after it, keep the aim, the spin and the power');
   once(hook, 'return s === cur.current ? undefined : show(s, p.m);', 'nothing to take back: the table is not touched');
   once(hook, 'if (s === cur.current) return; faces.current = m; return reel(s, cue);', 'nothing to watch: the table is not touched');
-  once(hook, 'const k = proofFrame(cur.current, r, SLICE, () => performance.now());', 'the proof is played a part in each frame'); assert(!/\b(runOn|runFor|run)\b/.test(hook.match(/import [^;]*workshop\/level'/)[0]), 'and nowhere else');
+  once(hook, 'const k = proofFrame(cur.current, r, () => performance.now());', 'the proof is played a part in each frame'); assert(!/\b(runOn|runFor|run)\b/.test(hook.match(/import [^;]*workshop\/level'/)[0]), 'and nowhere else');
   once(app, '<Game key={typeof route.bench === \'object\' ? route.bench.id : `bench${route.bench}`} set={set} change={change} sandbox={route.bench} onBench={bench} onWall={postWall} onQuit={() => goTo(quit(route))} />', 'no onClear, onPass, onMatch, chalk or week: a way to another table, and the paywall, which leads back to the table');
 });

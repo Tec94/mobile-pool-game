@@ -231,7 +231,7 @@ test('a copy of an opened table is the player\'s own on the bench; its proof goe
 });
 
 // The proof of s on to the end of stroke k, in frames of 40 steps at most.
-const frames = (s, r, k) => { while (!r.over && s.solution.length <= k) { let c = 0; s = proofFrame(s, r, 4, () => c++ / 10); } return s; };
+const frames = (s, r, k) => { while (!r.over && s.solution.length <= k) { let c = 0; s = proofFrame(s, r, () => c++ / 10); } return s; };
 test('a table of the Shelf shows its par at once, and its solution stroke by stroke as this phone plays it', () => {
   const miss = { ang: Math.PI / 2, speed: 0.01, a: 0, b: 0 }; let w = shoot(openTable(AIMED), miss); w = shoot(w, toward(w, 1, 1.2));
   let o = openTable(w.t, false, true); eq(note(o), 'Pot the 5 · Shot 1 of 2 · Par 2'); eq(note(startPlay(o)), note(o), 'and after Again');
@@ -246,9 +246,15 @@ test('a table of the Shelf shows its par at once, and its solution stroke by str
 
 test('64 Shelf tables: no frame plays more of the proof than its time, each stroke shows once it is at rest, and all of it has the bits of run()', () => forAll(64, d => {
   const t = { ...rich(d, { kind: 1, ball: 0, shots: 9 }), proof: Array.from({ length: d.int(1, 3) }, () => stroke(d)) }, all = runOn(newRun(t), Infinity), r = newRun(t), steps = () => r.log.reduce((n, q) => n + q.ms, 0); let s = openTable(t, false, true);
-  while (!r.over) { const n = steps(), had = s.solution.length; let c = 0; s = proofFrame(s, r, 4, () => c++ / 10); assert(steps() - n <= 41, `${steps() - n} steps in a frame`); assert(s.solution.length - had <= 41 && s.solution.length === r.log.length - (r.rolls ? 1 : 0)); }
+  while (!r.over) { const n = steps(), had = s.solution.length; let c = 0; s = proofFrame(s, r, () => c++ / 10); assert(steps() - n <= 41, `${steps() - n} steps in a frame`); assert(s.solution.length - had <= 41 && s.solution.length === r.log.length - (r.rolls ? 1 : 0)); }
   eq([bits(r.T), r.T.gone, r.ok, r.used], [bits(all.T), all.T.gone, all.ok, all.used]); eq(s.solution, all.log.map(q => ({ ...q, x: true })));
 }));
+
+test('by the real clock a frame gives a heavy proof a few ms, not the whole of it', () => { // 16 balls, 24 bumpers, 9 hard strokes
+  const spot = (n, x0, y0, dx, dy, k) => Array.from({ length: n }, (_, i) => [x0 + (i % k) * dx, y0 + Math.floor(i / k) * dy]), t = { balls: [[0, 5588, 5588], ...spot(15, 12000, 3000, 700, 1200, 3).map(([x, y], i) => [i + 1, x, y])], pieces: spot(24, 8000, 1500, 2600, 1700, 4).map(at => ({ k: 'bumper', at: [at] })), goal: { kind: 1, ball: 0, shots: 9 }, proof: Array(9).fill({ ang: 0.1, speed: 9, a: 0, b: 0, elev: 0 }) };
+  const ms = f => { const from = performance.now(); f(); return performance.now() - from; }, all = ms(() => runOn(newRun(t), Infinity)), one = Math.min(...Array.from({ length: 5 }, () => { const s = openTable(t, false, true), r = newRun(t); return ms(() => proofFrame(s, r, () => performance.now())); }));
+  assert(one < 12 && one < all / 4, `a frame of ${one} ms, the whole proof ${all} ms`);
+});
 
 test('a new table is the cue ball on the head spot', () => { eq(CUE_ONLY, [[0, 5588, 5588]]); eq(open(CUE_ONLY).t.goal, FREE); });
 

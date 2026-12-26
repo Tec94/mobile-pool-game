@@ -51,8 +51,9 @@ export const copyOf = (s: Sandbox): Sandbox => setUp({ ...s, own: true, kept: fa
 // The proof of an opened code, played by itself (level.ts runOn): once it has cleared, its par and its solution show.
 export const proven = (s: Sandbox, r: Run): Sandbox => (!s.own && (r.ok || s.kept) ? { ...s, solution: r.log.slice(0, played(r)).map(q => ({ ...q, x: true })), stale: r.over && !r.ok } : s);
 const played = (r: Run) => r.log.length - (r.rolls ? 1 : 0); // the strokes that have come to rest
-// A frame's part of the proof, never more than ms of the caller's clock: a kept table shows each stroke as it comes to rest.
-export function proofFrame(s: Sandbox, r: Run, ms: number, clock: () => number): Sandbox { runFor(r, ms, clock); return r.over || (s.kept && played(r) > s.solution.length) ? proven(s, r) : s; }
+const SLICE = 4; // ms of a frame an opened table's proof may take
+// A frame's part of the proof, never more than SLICE ms of the caller's clock: a kept table shows each stroke as it comes to rest.
+export function proofFrame(s: Sandbox, r: Run, clock: () => number): Sandbox { runFor(r, SLICE, clock); return r.over || (s.kept && played(r) > s.solution.length) ? proven(s, r) : s; }
 const par = (s: Sandbox) => (s.own || s.kept ? s.t.proof.length : s.solution.length);
 
 // --- Playing
