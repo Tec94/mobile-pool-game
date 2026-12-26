@@ -9,14 +9,14 @@ import { codeOf } from '../workshop/format.ts';
 import { disk } from '../phone.mjs';
 
 const it = globalThis.__shelf = { os: 'web', local: {}, full: true, id: 'ME' }, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__shelf; ${js}`)}`, shortCircuit: true });
-const FAKES = { 'react-native': 'export const Platform = { OS: it.os };', 'expo-clipboard': 'export const setStringAsync = async () => true;', react: "const one = v => { const k = it.i++; if (!(k in it.slots)) it.slots[k] = v(); return k; }; export const useState = v => { const k = one(() => (typeof v === 'function' ? v() : v)); return [it.slots[k], x => { it.slots[k] = typeof x === 'function' ? x(it.slots[k]) : x; }]; }, useReducer = (f, v) => [v, () => {}], useRef = v => it.slots[one(() => ({ current: v }))], useEffect = f => { one(() => { it.after.push(f); return 1; }); };", '../online/device': 'export const loadLocal = () => it.local, blockCall = async () => ({});',
+const FAKES = { 'react-native': 'export const Platform = { OS: it.os };', 'expo-clipboard': 'export const setStringAsync = async () => true;', react: "const one = v => { const k = it.i++; if (!(k in it.slots)) it.slots[k] = v(); return k; }; export const useState = v => { const k = one(() => (typeof v === 'function' ? v() : v)), s = it.slots; return [s[k], x => { s[k] = typeof x === 'function' ? x(s[k]) : x; }]; }, useReducer = (f, v) => [v, () => {}], useRef = v => it.slots[one(() => ({ current: v }))], useEffect = f => { one(() => { it.after.push(f); return 1; }); };", '../online/device': 'export const loadLocal = () => it.local, blockCall = async () => ({});',
   '../account/device': "export const BASE = '', cloud = { account: () => ({ id: it.id }) }, unlock = { full: () => it.full };" };
 registerHooks({ resolve: (s, c, next) => (FAKES[s] ? url(`${FAKES[s]} // ${it.os}`) : next(s, c)) });
 
 const grown = { terms: TERMS, band: 'adult' }, staff = { rows: [], pid: 'P', staff: true };
 let n = 0;
-// A hook as a screen runs it, with the fake React above: each call of the answer draws it once more.
-const mount = hook => { it.slots = []; const draw = () => { it.i = 0; it.after = []; const now = hook(); it.after.forEach(f => f()); return now; }; draw(); return draw; }, tabsOf = shelf => mount(shelf.useTab)().all, answered = () => new Promise(r => setTimeout(r, 5));
+// A hook as a screen runs it, with the fake React above: each call of the answer draws it once more, and leave() takes it down.
+const mount = hook => { const slots = [], ends = [], draw = () => { it.slots = slots; it.i = 0; it.after = []; const now = hook(); ends.push(...it.after.map(f => f())); return now; }; draw(); draw.leave = () => ends.forEach(f => f?.()); return draw; }, tabsOf = shelf => mount(shelf.useTab)().all, answered = () => new Promise(r => setTimeout(r, 5));
 // The app started anew on a platform, for a player, over a server that gives these answers in turn (the last one again and again).
 async function app(os, local = grown, ...answers) {
   Object.assign(it, { os, local, full: true, id: 'ME' }); const sent = [];
@@ -65,6 +65,24 @@ test('Waiting: the app picks no table, at the start or after a verdict, so a sec
   assert.deepStrictEqual([await rule(true), await draw().rule(true), draw().rows.map(r => r.id), draw().at, judged()], ['', '', ['A', 'C'], -1, [['B', true]]], 'and a late one, on the old screen and on the new');
   draw().pick(1); assert.strictEqual(await draw().rule(false), 'Removed.'); assert.deepStrictEqual([draw().rows.map(r => r.id), draw().at, judged()], [['A'], -1, [['B', true], ['C', false]]]);
   draw().pick(0); await draw().rule(true); await answered(); assert.deepStrictEqual(sent.filter(s => s[0] === '/api/tables').length, 2, 'after the last one here the server is asked for more');
+});
+test('Waiting, a slow answer: the staff leave and come back before it, and the table they tap is the one they get', async () => {
+  const code = codeOf({ balls: [[0, 5588, 5588], [1, 2500, 2500]], pieces: [], goal: { kind: 0, ball: 1, shots: 3 }, proof: [{ ang: 0, speed: 1, a: 0, b: 0, elev: 0 }] }), rows = ['X', 'Y', 'Z'].map(id => ({ id, code, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
+  for (const way of ['to Shelf and back', 'Play and back']) for (const when of ['before the tap', 'after the tap', 'before the return']) {
+    const { shelf } = await app('web'), judged = [], slow = []; // each verdict is answered by hand
+    globalThis.fetch = async (to, init) => { const b = JSON.parse(init.body); if (to.endsWith('judge')) { judged.push(b.t); if (b.t === 'X') await new Promise(r => slow.push(r)); return { status: 200, json: async () => ({ ok: true }) }; } return { status: 200, json: async () => ({ rows }) }; };
+    const old = mount(() => shelf.useTables('waiting')); await answered(); old().pick(0); const said = old().rule(true); await answered();
+    old.leave(); if (way !== 'Play and back') shelf.letGo(); const come = async () => { slow[0](); await said; await answered(); }; if (when === 'before the return') await come();
+    const draw = mount(() => shelf.useTables('waiting')); await answered(); const seen = draw(), y = seen.rows.findIndex(r => r.id === 'Y');
+    if (when === 'before the tap') await come(); assert.deepStrictEqual(draw().rows, seen.rows, 'the list stays as it is drawn'); seen.pick(y); if (when === 'after the tap') await come();
+    assert.strictEqual(draw().rows[draw().at].id, 'Y', `${way}, the answer ${when}`); await draw().rule(true); assert.deepStrictEqual(judged, ['X', 'Y']); draw.leave();
+  }
+});
+test('Waiting: a tap between a change of the list and its next draw picks the table that was drawn there, or none', async () => {
+  const code = codeOf({ balls: [[0, 5588, 5588], [1, 2500, 2500]], pieces: [], goal: { kind: 0, ball: 1, shots: 3 }, proof: [{ ang: 0, speed: 1, a: 0, b: 0, elev: 0 }] }), rows = ['X', 'Y', 'Z'].map(id => ({ id, code, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
+  const { shelf, sent } = await app('web', grown, [200, { rows }], [200, { ok: true }]), draw = mount(() => shelf.useTables('waiting')); await answered(); draw().pick(0);
+  const drawn = draw(); drawn.pick(1); assert.strictEqual(await drawn.rule(true), '', 'the panel still showed X'); draw().pick(0); const before = draw(); await before.rule(true); before.pick(0); assert.strictEqual(draw().at, -1, 'X is gone');
+  before.pick(1); assert.strictEqual(draw().rows[draw().at].id, 'Y'); draw().drop(r => r.id === 'Z'); assert.strictEqual(draw().rows[draw().at].id, 'Y', 'the picked table stays the picked one'); assert.strictEqual(sent.filter(s => s[0].endsWith('judge')).length, 1);
 });
 test('Waiting: a table that changed under the screen loads the list again and says nothing; no answer says so', async () => {
   for (const [status, body, words] of [[409, { error: 'gone' }, ''], [503, { error: 'db' }, 'The Shelf is not here right now. Your tables and codes still work.']]) {

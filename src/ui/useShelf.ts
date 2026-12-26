@@ -46,6 +46,7 @@ export function useTab() {
 
 // The tables of the Shelf or of Waiting, 12 at a time. The pages loaded are kept while a table of them is played; again() starts over.
 let held: { key: string; rows: Shown[]; next?: After; at: number } | undefined; // at = the picked one, -1 = none
+let up = 0; // the screens that show it
 export const letGo = () => { held = undefined; };
 export function useTables(tab: 'shelf' | 'waiting') {
   const key = `${me()} ${tab}`, [, draw] = useReducer((n: number) => n + 1, 0), [no, setNo] = useState<No | undefined>(undefined), on = useRef(true), busy = useRef(false), judging = useRef(false), first = tab === 'waiting' ? -1 : 0; // the staff pick every table they judge by hand
@@ -57,16 +58,20 @@ export function useTables(tab: 'shelf' | 'waiting') {
     if (!on.current) return;
     if (r && typeof r === 'object') { held = { key, rows: [...(held?.key === key ? held.rows : []), ...r.rows], next: r.next, at: held?.key === key ? held.at : first }; draw(); } else setNo(r);
   };
-  useEffect(() => { on.current = true; if (!now) more(); return () => { on.current = false; }; }, []);
-  // The tables to leave the list at once: a reported or a judged one, or all of a blocked maker.
-  const drop = (gone: (r: Shown) => boolean) => { if (held) { const rows = held.rows.filter(r => !gone(r)); held = { ...held, rows, at: first < 0 ? first : Math.max(0, Math.min(held.at, rows.length - 1)) }; } draw(); };
-  const pick = (at: number) => { if (held) held = { ...held, at }; draw(); };
+  useEffect(() => { on.current = true; up++; if (!now) more(); return () => { on.current = false; up--; }; }, []);
+  // The tables to leave the list at once: a reported or a judged one, or all of a blocked maker. The picked
+  // one stays picked. An answer to a screen that was left changes no list another screen shows: a card would move under a finger.
+  const drop = (gone: (r: Shown) => boolean) => {
+    if (held?.key !== key || !on.current && up) return;
+    const rows = held.rows.filter(r => !gone(r)), at = rows.indexOf(held.rows[held.at]); held = { ...held, rows, at: at < 0 && !first ? Math.max(0, Math.min(held.at, rows.length - 1)) : at }; draw();
+  };
+  const pick = (at: number) => { if (held && now) held = { ...held, at: Math.max(first, held.rows.indexOf(now.rows[at])) }; draw(); }; // the table drawn there, if the list changed since
   const again = () => { letGo(); more(); draw(); };
   // The verdict of the staff on the picked table, and the words for it. The server gives 50 at the most: after the last one here it is asked again.
   const rule = async (keep: boolean) => {
-    const id = held?.key === key && held.rows[held.at]?.id; if (!id || judging.current) return '';
+    const r = now?.rows[now.at], id = r?.id; if (!id || held?.rows[held.at] !== r || judging.current) return ''; // the table on the panel
     judging.current = true; const ok = await calls.judge(me(), id, keep); judging.current = false;
-    if (held?.key === key) { if (ok === true) drop(r => r.id === id); if (on.current && !(ok === true && held.rows.length)) again(); } // not once the staff left the tab
+    if (ok === true) drop(r => r.id === id); if (on.current && !(ok === true && held?.rows.length)) again(); // not once the staff left the tab
     return ok === 'none' ? '' : !ok ? SAY.gone : keep ? 'Kept.' : 'Removed.';
   };
   return { rows: now?.rows, next: !!now?.next, at: now?.at ?? first, pick, no, more, drop, rule, again };
