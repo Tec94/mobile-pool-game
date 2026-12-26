@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { TERMS } from '../online/protocol.ts';
 import { codeOf } from '../workshop/format.ts';
-import '../phone.mjs';
+import { disk } from '../phone.mjs';
 
 const it = globalThis.__shelf = { os: 'web', local: {}, full: true, id: 'ME' }, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__shelf; ${js}`)}`, shortCircuit: true });
 const FAKES = { 'react-native': 'export const Platform = { OS: it.os };', 'expo-clipboard': 'export const setStringAsync = async () => true;', react: "const one = v => { const k = it.i++; if (!(k in it.slots)) it.slots[k] = v(); return k; }; export const useState = v => { const k = one(() => (typeof v === 'function' ? v() : v)); return [it.slots[k], x => { it.slots[k] = typeof x === 'function' ? x(it.slots[k]) : x; }]; }, useReducer = (f, v) => [v, () => {}], useRef = v => it.slots[one(() => ({ current: v }))], useEffect = f => { one(() => { it.after.push(f); return 1; }); };", '../online/device': 'export const loadLocal = () => it.local, blockCall = async () => ({});',
@@ -16,7 +16,7 @@ registerHooks({ resolve: (s, c, next) => (FAKES[s] ? url(`${FAKES[s]} // ${it.os
 const grown = { terms: TERMS, band: 'adult' }, staff = { rows: [], pid: 'P', staff: true };
 let n = 0;
 // A hook as a screen runs it, with the fake React above: each call of the answer draws it once more.
-const mount = hook => { it.slots = []; const draw = () => { it.i = 0; it.after = []; const now = hook(); it.after.forEach(f => f()); return now; }; draw(); return draw; }, answered = () => new Promise(r => setTimeout(r, 5));
+const mount = hook => { it.slots = []; const draw = () => { it.i = 0; it.after = []; const now = hook(); it.after.forEach(f => f()); return now; }; draw(); return draw; }, tabsOf = shelf => mount(shelf.useTab)().all, answered = () => new Promise(r => setTimeout(r, 5));
 // The app started anew on a platform, for a player, over a server that gives these answers in turn (the last one again and again).
 async function app(os, local = grown, ...answers) {
   Object.assign(it, { os, local, full: true, id: 'ME' }); const sent = [];
@@ -28,14 +28,14 @@ test('the phone apps: no call of any kind, only the tab Yours, and one line in p
   for (const os of ['ios', 'android']) {
     const { shelf, sent } = await app(os);
     const said = [await shelf.askMine(), await shelf.oneTable('new'), await shelf.reportTable('T'), await shelf.takeOff('T')]; await shelf.post.send({ t: { balls: [[0, 5588, 5588]], pieces: [], goal: { kind: 255, ball: 0, shots: 0 }, proof: [] }, name: [0, 0] }, 1);
-    assert.deepStrictEqual([sent, said, shelf.tabs(), shelf.profiled(), shelf.post.line()], [[], [null, null, null, null], ['Yours'], false, 'phone'], os);
+    assert.deepStrictEqual([sent, said, tabsOf(shelf), shelf.profiled(), shelf.post.line()], [[], [null, null, null, null], ['Yours'], false, 'phone'], os);
   }
 });
 test('the web game: the same calls go out, and the tabs follow the answer', async () => {
-  const { shelf, sent } = await app('web'); assert.deepStrictEqual([shelf.tabs(), shelf.post.line()], [['Yours', 'Shelf'], 'post']);
+  const { shelf, sent } = await app('web'); assert.deepStrictEqual([tabsOf(shelf), shelf.post.line()], [['Yours', 'Shelf'], 'post']);
   await shelf.askMine(); await shelf.takeOff('T'); assert.deepStrictEqual(sent, [['/api/tables', { id: 'ME', tab: 'mine' }], ['/api/table/remove', { id: 'ME', t: 'T' }]]);
-  assert.deepStrictEqual([shelf.tabs(), shelf.own('P'), shelf.own('Q'), shelf.own()], [['Yours', 'Shelf', 'Waiting'], true, false, false]);
-  it.id = 'YOU'; assert.deepStrictEqual([shelf.tabs(), shelf.own('P')], [['Yours', 'Shelf'], false], 'the answer was of another account');
+  assert.deepStrictEqual([tabsOf(shelf), shelf.own('P'), shelf.own('Q'), shelf.own()], [['Yours', 'Shelf', 'Waiting'], true, false, false]);
+  it.id = 'YOU'; assert.deepStrictEqual([tabsOf(shelf), shelf.own('P')], [['Yours', 'Shelf'], false], 'the answer was of another account');
 });
 test('a player with no online profile, or one under 13, is not asked about: no account id leaves the device', async () => {
   for (const local of [{ terms: 0, band: null }, { terms: TERMS, band: null }, { terms: TERMS, band: 'unknown' }, { terms: TERMS, band: 'under13' }]) {
@@ -47,6 +47,15 @@ test('a call with no answer leaves the last answer; a refusal takes its place an
   const { shelf } = await app('web', grown, [200, staff], [503, {}], [403, { error: 'banned' }]);
   await shelf.askMine(); assert.strictEqual(await shelf.askMine(), null); shelf.askAgain(); assert.deepStrictEqual(shelf.mineOf(), staff);
   await shelf.askMine(); assert.strictEqual(shelf.mineOf(), 'banned'); shelf.askAgain(); assert.strictEqual(shelf.mineOf(), undefined);
+});
+test('the tab used last opens again; Waiting, once the server named the player staff, and not after the player picked a tab or posted', async () => {
+  const start = async (tab, before = () => {}) => { disk.set('workshop.json', JSON.stringify({ tables: [], tab })); const { shelf } = await app('web'); before(shelf); return { shelf, draw: mount(() => shelf.useTab()) }; };
+  assert.strictEqual((await start('Shelf')).draw().at, 'Shelf'); assert.strictEqual((await start('x')).draw().at, 'Yours');
+  const { shelf, draw } = await start('Waiting'); assert.strictEqual(draw().at, 'Yours'); draw().told(); assert.strictEqual(draw().at, 'Yours', 'no answer yet');
+  await shelf.askMine(); draw().told(); assert.deepStrictEqual([draw().at, draw().all], ['Waiting', ['Yours', 'Shelf', 'Waiting']]);
+  for (const t of ['Shelf', 'Yours']) { draw().to(t); draw().told(); assert.strictEqual(draw().at, t); }
+  const picked = await start('Waiting'); picked.draw().to('Yours'); await picked.shelf.askMine(); picked.draw().told(); assert.strictEqual(picked.draw().at, 'Yours', 'the player picked it');
+  const posted = await start('Waiting', shelf => { shelf.landing.at = 0; }); posted.shelf.landing.at = -1; await posted.shelf.askMine(); posted.draw().told(); assert.strictEqual(posted.draw().at, 'Yours', 'after a post, the own tables');
 });
 test('Waiting: the app picks no table, at the start or after a verdict, so a second tap judges nothing', async () => {
   const code = codeOf({ balls: [[0, 5588, 5588], [1, 2500, 2500]], pieces: [], goal: { kind: 0, ball: 1, shots: 3 }, proof: [{ ang: 0, speed: 1, a: 0, b: 0, elev: 0 }] }), rows = ['A', 'B', 'C'].map(id => ({ id, code, a: 0, b: 0, par: 1, state: 0, flag: 0 }));

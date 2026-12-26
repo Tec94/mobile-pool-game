@@ -4,9 +4,9 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { BASE, cloud, unlock } from '../account/device';
 import { blockCall, loadLocal } from '../online/device';
-import { type After, first, isMine, type Mine, need, postLine, SAY, shelfCalls, shelfOn, type Shown, tabsOf } from '../online/shelf';
+import { type After, first, isMine, type Mine, need, postLine, SAY, shelfCalls, shelfOn, type Shown, type Tab, tabsOf } from '../online/shelf';
 import { codeOf } from '../workshop/format';
-import type { Own } from '../workshop/save';
+import { keepMore, keptOf, type Own } from '../workshop/save';
 
 const OS = Platform.OS, me = () => cloud.account().id;
 const calls = shelfCalls({ fetch: (url, init) => fetch(url, init), base: BASE }, OS); // a wrapper: see online/device.ts
@@ -22,7 +22,7 @@ export const own = (pid?: string) => { const m = mineOf(); return !!pid && isMin
 
 export const firstOf = () => first(loadLocal(), OS);
 export const profiled = () => shelfOn(OS) && !firstOf() && loadLocal().band !== 'under13'; // an online profile of 13 or older, as far as this device knows
-export const tabs = () => { const m = mineOf(); return tabsOf(OS, loadLocal().band, isMine(m) && m.staff); };
+const tabs = () => { const m = mineOf(); return tabsOf(OS, loadLocal().band, isMine(m) && m.staff); };
 export const post = {
   line: () => postLine(OS, loadLocal().band, unlock.full()),
   need: (rules: number) => need({ local: loadLocal(), os: OS, mine: mineOf(), full: unlock.full(), rules }),
@@ -36,6 +36,13 @@ export const copyLink = (id: string, say: (text: string) => void) => { const no 
 
 // What the Workshop opens with after a post: a line to say, and the own table it picks (its place in the list).
 export const landing: { say: string; at: number } = { say: '', at: -1 };
+
+// The Workshop's tabs: it opens on the one used last, after a post on the player's own. told = the server spoke on who the player
+// is, so Waiting may be there now: it opens if it was the last one and the player picked no tab since.
+export function useTab() {
+  const last = () => tabs().find(t => t === keptOf().tab), picked = useRef(landing.at >= 0), [at, setAt] = useState<Tab>(() => (!picked.current && last()) || 'Yours'), [, draw] = useReducer((n: number) => n + 1, 0);
+  return { all: tabs(), at, to: (t: Tab) => { picked.current = true; letGo(); keepMore({ tab: t }); setAt(t); }, told: () => { const t = last(); if (t && !picked.current) setAt(t); draw(); } }; // a tab that could not be kept is no progress: Yours opens next time
+}
 
 // The tables of the Shelf or of Waiting, 12 at a time. The pages loaded are kept while a table of them is played; again() starts over.
 let held: { key: string; rows: Shown[]; next?: After; at: number } | undefined; // at = the picked one, -1 = none

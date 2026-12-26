@@ -2,14 +2,14 @@
 // portrait under them. New table and Edit open the builder; a code opens its table in play and saves nothing. Where the Shelf
 // shows, it has two tabs, Yours and Shelf (./Shelf.tsx), and Waiting for the staff.
 import { getStringAsync } from 'expo-clipboard';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { cardOf, follow, isMine, SAY, seen, type Tab } from '../../online/shelf';
+import { cardOf, follow, isMine, SAY, seen } from '../../online/shelf';
 import { C, FONT, SECOND } from '../../theme';
 import { goalLine, whyNot } from '../../workshop/build';
 import { codeOf, playable, readCode } from '../../workshop/format';
 import { wordsOf } from '../../workshop/names';
-import { addTable, keepMore, keptOf, loadTables, saveTables } from '../../workshop/save';
+import { addTable, loadTables, saveTables } from '../../workshop/save';
 import { copyCode, newName, newTable } from '../BenchCards';
 import { Btn } from '../Btn';
 import { CardGrid, Small, type Tabs } from '../CardGrid';
@@ -17,16 +17,14 @@ import { Sheet } from '../Cards';
 import type { Props, WorkshopProps } from '../Menus';
 import { Cta, Field, useToast } from '../shell';
 import { Slab, Txt } from '../slab';
-import { askMine, copyLink, landing, letGo, tabs, takeOff } from '../useShelf';
+import { askMine, copyLink, landing, letGo, takeOff, useTab } from '../useShelf';
 import { Shelf } from './Shelf';
 
 let last = 0; // the card picked last, for the way back from its table
 
 export function Workshop({ go, bench }: Pick<Props, 'go'> & WorkshopProps) {
-  const [tab, setTab] = useState<Tab>(() => (landing.at < 0 && tabs().find(t => t === keptOf().tab)) || 'Yours'), [, told] = useReducer((n: number) => n + 1, 0); // the tab used last; after a post, the player's own
-  const all = tabs(), bar: Tabs = { all, at: tab, to: t => { letGo(); keepMore({ tab: t }); setTab(t); } }; // a tab that could not be kept is no progress: Yours opens next time
-  const p = { bench, back: () => { letGo(); go('learn'); }, tabs: bar, told };
-  return tab === 'Yours' ? <Yours {...p} /> : <Shelf key={tab} {...p} />;
+  const { told, ...tabs } = useTab(), p = { bench, back: () => { letGo(); go('learn'); }, tabs, told };
+  return tabs.at === 'Yours' ? <Yours {...p} /> : <Shelf key={tabs.at} {...p} />;
 }
 
 function Yours({ bench, back, tabs, told }: WorkshopProps & { back: () => void; tabs: Tabs; told: () => void }) {
