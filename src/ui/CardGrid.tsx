@@ -24,7 +24,7 @@ export function Small({ label, press, warn = false, off = false }: { label: stri
 export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel, empty, none, more, load, tail, hid, children }: { back: () => void; tabs: Tabs; label: string; cards: { name: string; line: string; t: Table }[]; at: number; pick: (i: number) => void;
   top?: ReactNode; lines: number; panel?: { lines: string[]; keys: ReactNode; last: ReactNode }; empty?: string; none?: ReactNode; more?: boolean; load?: () => void; tail?: ReactNode; hid?: boolean; children?: ReactNode }) {
   const { land, side, pad, width, height, fs } = useFrame(), panelW = usePanel(), tabbed = tabs.all.length > 1, one = !tabbed || !top || (land && width - 2 * side - panelW >= 440); // one row holds every key
-  const { cols, per, pages, cardW, cardH, pageKeys, panelH, lead, pic } = benchSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, n: cards.length + (more ? 1 : 0), keys: one ? 1 : 2, lines });
+  const { cols, per, pages, cardW, cardH, pageKeys, gridH, panelH, lead, pic } = benchSizes({ land, width, height, side, top: pad.top, bottom: pad.bottom, fs, panelW, n: cards.length + (more ? 1 : 0), keys: one ? 1 : 2, lines });
   const [turned, setPage] = useState(-1), page = Math.min(turned < 0 ? Math.floor(Math.max(0, at) / per) : turned, Math.max(0, pages - 1)), here = cards.slice(page * per, (page + 1) * per), own = cards[at]; // it opens on the page of the picked card
   const short = !!more && (page + 1) * per >= cards.length;
   useEffect(() => { if (short) load?.(); }, [short, cards.length]); // before the page after this one is turned to
@@ -36,7 +36,7 @@ export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel
         <View style={styles.flex}>
           {tabbed && <View style={styles.top}><View accessibilityRole="radiogroup" accessibilityLabel="Tables" style={styles.tabs}>{tabs.all.map(t => <Btn key={t} label={t} on={t === tabs.at} onPress={() => tabs.to(t)} />)}</View>{one && top && <View style={[styles.tabs, styles.end]}>{top}</View>}</View>}
           {top && !(tabbed && one) && <View style={styles.top}>{top}</View>}
-          {none ? <View style={styles.none}>{none}</View> : <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.grid}>
+          {none ? <View style={styles.none}>{none}</View> : <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.grid, { minHeight: gridH }]}>
             {here.map((o, k) => { const i = page * per + k; return (
               <View key={i} style={{ width: cardW, height: cardH }}>
                 <Card id={`table-${i}`} name={`${o.name}, ${o.line}`} on={i === at} paint={DARK} onPress={() => pick(i)}>

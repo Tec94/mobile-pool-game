@@ -304,6 +304,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     const strip = land ? ROW - 32 : 0; // the row of the keys of the pages makes Learn's 32 pt strip taller, with one page too: nothing moves when more tables come
     if (land) { const none = benchSizes({ land, width: w, height: h, side, top, bottom, fs, panelW, n: 0, keys, lines }); eq([z.lead, z.body, z.pic], [none.lead, none.body, none.pic], `${at}: the list moves the screen when it comes`); }
     assert.ok(z.lead + keys * (ROW + 5) + Math.max(0, grid) + (z.pageKeys ? 2 + ROW : 0) + (land ? 0 : 12 + z.panelH) <= bodyH(land, h, top, bottom) - strip + 0.01, `${at}: taller than the body`);
+    assert.strictEqual(z.gridH, z.pageKeys ? z.per / z.cols * (z.cardH + 8) - 8 : 0, `${at}: the keys under the cards move up on a page with fewer rows`);
     assert.ok(z.lead + strip >= 8, `${at}: the keys touch the strip`);
     assert.ok(z.per * z.pages >= n && (z.pages - 1) * z.per < Math.max(1, n), `${at}: every table is on a page`);
     if (n > 1) assert.ok(z.per >= 2, at); if (z.pages > 1 && !land) assert.ok(z.pageKeys, `${at}: no keys for its pages`); if (z.pages === 1) assert.ok(!z.pageKeys, at);
@@ -325,7 +326,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
   once(grid, 'extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}', 'the strip has the row of the page keys from the first frame');
   for (const fs of [1, 1.3]) for (const p of [1, 9, 88]) assert.ok(widthOf(`${p} / ${p}+`, 'semi', 12 * fs) <= COUNT * fs, `text ${fs}: "${p} / ${p}+" moves the keys beside it`);
-  once(grid, 'style={[styles.count, { minWidth: COUNT * fs }]}', 'the count has that room');
+  once(grid, 'style={[styles.count, { minWidth: COUNT * fs }]}', 'the count has that room'); once(grid, 'style={[styles.grid, { minHeight: gridH }]}', 'a page with fewer rows has the room of a full one');
   // On one row the tabs stand at its start and the keys at its end, so the Waiting tab moves none of them; with it they still fit.
   const key = (text, fs) => Math.max(56, 20 + widthOf(text, 'bold', 13) * fs);
   for (const [w, h] of [[852, 393], [852, 532.5]]) for (const fs of [1, 1.3]) assert.ok(['Yours', 'Shelf', 'Waiting', 'New table', 'Open a code'].reduce((sum, t) => sum + key(t, fs) + 8, -8) <= w - 32 - panelWidth(true, 16, w, h) - 16, `${w}x${h}, text ${fs}: the keys over the cards`);
