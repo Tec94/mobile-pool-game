@@ -19,7 +19,7 @@ export const tabsOf = (os: string, band: Band | null, staff: boolean): Tab[] => 
 export const postLine = (os: string, band: Band | null, full: boolean) => (band === 'under13' ? null : shelfOn(os) ? 'post' : full ? 'phone' : null);
 
 export const SAY = {
-  posted: 'Posted. We look at every table before it shows.', proof: 'Our server could not clear this table with your solution. Update the game and prove it again.',
+  posted: 'Posted. We look at every table before it shows.', unsaved: 'Posted, but this device could not save that.', proof: 'Our server could not clear this table with your solution. Update the game and prove it again.',
   same: 'This table is on the Shelf already.', removed: 'This table was removed from the Shelf.', full: '12 tables on the Shelf is the most.', day: '5 tables a day is the most.',
   locked: 'Posting needs the full game on this account.', signin: 'Bought it on your phone? Sign in here with the same account.', ask: 'Questions: support@runout.win',
   young: 'The Shelf is for players of 13 and older. You can still build tables and swap codes.', banned: 'You cannot use the Shelf. To appeal, write to support@runout.win.',

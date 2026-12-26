@@ -28,16 +28,17 @@ export function Workshop({ go, bench }: Pick<Props, 'go'> & WorkshopProps) {
 }
 
 function Yours({ bench, back, tabs, told }: WorkshopProps & { back: () => void; tabs: Tabs; told: () => void }) {
+  const opened = useRef(landing.say); // what the last post said
   const [toast, say] = useToast(() => { const { say, at } = landing; if (at >= 0) last = at; landing.say = ''; landing.at = -1; return say; });
   const [list, setList] = useState(loadTables), [at, setAt] = useState(Math.min(last, list.length - 1)), [sure, setSure] = useState(false), [open, setOpen] = useState(false);
   const cards = list.map(o => seen(o, Platform.OS)), own = cards[at];
   // Each time the tab opens. Only an answer with a list changes a card.
-  const on = useRef(true), ask = async () => {
+  const on = useRef(true), ask = async (words = '') => {
     const m = await askMine(); if (!on.current) return; told();
     if (!isMine(m)) return;
-    const was = loadTables(), now = follow(was, m.rows); if (now !== was) { if (saveTables(now)) setList(now); else say('Not saved'); }
+    const was = loadTables(), now = follow(was, m.rows); if (now !== was) { if (saveTables(now)) setList(now); else if (words !== SAY.unsaved) say('Not saved'); }
   };
-  useEffect(() => { on.current = true; ask(); return () => { on.current = false; }; }, []);
+  useEffect(() => { on.current = true; ask(opened.current); return () => { on.current = false; }; }, []);
   const pick = (i: number) => { last = i; setAt(i); setSure(false); }, to = (i: number | string) => { if (typeof i === 'string') return say(i); last = i; bench(i); };
   const remove = () => { if (!sure) return setSure(true); const left = list.filter((_, i) => i !== at); setSure(false); if (!saveTables(left)) return say('Not saved'); setList(left); pick(Math.max(0, Math.min(at, left.length - 1))); };
   const copy = () => { const no = whyNot(own.t); if (no) say(no); else copyCode(codeOf(own.t), say); };

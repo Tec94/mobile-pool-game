@@ -24,7 +24,7 @@ export function usePost(sb: Sb, setSay: (text: string) => void, wall: () => void
     if (next === 'mine') { await askMine(); next = post.need(keptOf().rules ?? 0); }
     if (next === 'send') {
       const r = await post.send({ t, name: sb.name()! }, keptOf().rules!);
-      if ('id' in r) { landing.at = sb.nth(); landing.say = sb.posted(r.id) ? SAY.posted : 'Posted, but this device could not save that.'; return home(); }
+      if ('id' in r) { landing.at = sb.nth(); landing.say = sb.posted(r.id) ? SAY.posted : SAY.unsaved; return home(); }
       setBusy(false);
       if ('say' in r) return setSay(r.say);
       latest.current = r.rules; return setAt('rules');

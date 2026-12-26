@@ -113,6 +113,6 @@ test('the Shelf tab first: the steps of a profile behind one line, the age step 
   assert.deepStrictEqual([at(0, null), at(TERMS, null), at(TERMS, 'unknown', 'ios'), at(TERMS, null, 'ios'), at(TERMS, 'adult'), at(TERMS, '13to15')], ['profile', 'age', 'age', 'age', null, null]);
 });
 test('the other words of the spec', () => {
-  assert.deepStrictEqual([SAY.posted, SAY.gone, SAY.empty, SAY.loading, SAY.copied, SAY.off, SAY.told, SAY.blocked], ['Posted. We look at every table before it shows.', 'The Shelf is not here right now. Your tables and codes still work.', 'No tables yet.',
-    'Loading the Shelf.', 'Link copied.', 'This table is not on the Shelf.', 'Reported. Thank you.', 'Blocked. Their tables are gone for you.']);
+  assert.deepStrictEqual([SAY.posted, SAY.gone, SAY.empty, SAY.loading, SAY.copied, SAY.off, SAY.told, SAY.blocked, SAY.unsaved], ['Posted. We look at every table before it shows.', 'The Shelf is not here right now. Your tables and codes still work.', 'No tables yet.',
+    'Loading the Shelf.', 'Link copied.', 'This table is not on the Shelf.', 'Reported. Thank you.', 'Blocked. Their tables are gone for you.', 'Posted, but this device could not save that.']);
 });

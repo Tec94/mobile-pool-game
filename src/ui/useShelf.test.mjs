@@ -111,7 +111,8 @@ test('Take off on a table that is not there any more says so and shows the fresh
 });
 test('a save that fails is told: the id of a posted table, the rules agreed to, and the cards after the server spoke', () => {
   const post = read('./ShelfPost.tsx'), own = read('./screens/Workshop.tsx');
-  once(post, "landing.say = sb.posted(r.id) ? SAY.posted : 'Posted, but this device could not save that.';", 'the id'); once(read('../game/useSandbox.ts'), 'cur.current = save(cur.current); return !cur.current.failed; },', 'and the table says if it was saved');
+  once(post, 'landing.say = sb.posted(r.id) ? SAY.posted : SAY.unsaved;', 'the id'); once(read('../game/useSandbox.ts'), 'cur.current = save(cur.current); return !cur.current.failed; },', 'and the table says if it was saved');
   once(post, "if (keepMore({ rules: latest.current || RULES })) go(); else { setAt(null); setSay('Not saved'); }", 'the rules: nothing is posted');
-  once(own, "if (saveTables(now)) setList(now); else say('Not saved');", 'the answer of mine'); once(own, "if (saveTables(left)) setList(left); else say('Not saved');", 'Take off');
+  once(own, "if (saveTables(now)) setList(now); else if (words !== SAY.unsaved) say('Not saved');", 'the answer of mine, but the words that the post went through stay');
+  once(own, 'useEffect(() => { on.current = true; ask(opened.current); return', 'only the first answer'); assert(own.indexOf('opened = useRef(landing.say)') < own.indexOf('useToast(() =>'), 'read before the toast takes them'); once(own, "if (saveTables(left)) setList(left); else say('Not saved');", 'Take off');
 });
