@@ -1,12 +1,12 @@
 // The hand design's pieces: a slab is a flat face on a solid lip of a darker colour (no border, no blur shadow). A press
 // moves the face down onto the lip, at once: no scale, no fade. Keys, chips, tiles and panels are slabs.
 import * as Haptics from 'expo-haptics';
-import type { ReactNode } from 'react';
+import { type ComponentRef, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { PixelRatio, Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { BALLS, C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { tap } from '../sound/play';
-import { snap } from './stage';
+import { FIT, snap } from './stage';
 
 const PRESS = 3; // pt the face moves down when pressed
 export const SLOP = { top: 9, bottom: 9, left: 5, right: 5 }; const BACK = { ...SLOP, left: 7, right: 7 }; // a 36 x 34 pt key or a 26 pt tall chip takes a 44 pt touch at least; the 30 pt wide back chip needs 7 at its sides
@@ -17,6 +17,17 @@ export const feel = (f: () => Promise<void>) => { if (Platform.OS !== 'web') f()
 
 // Text with the cap every label in the game has on the system text size.
 export const Txt = (p: TextProps) => <Text maxFontSizeMultiplier={1.3} {...p} />;
+// One line that shrinks to its room in place of an "…". The web has no adjustsFontSizeToFit: there it is measured before it shows,
+// at each draw. style = from a StyleSheet (a class on the web), so the size put on the element here is the only one there.
+export function FitTxt(p: TextProps) {
+  const el = useRef<ComponentRef<typeof Text>>(null);
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const e = el.current as unknown as HTMLElement; e.style.textOverflow = 'clip'; e.style.fontSize = '';
+    if (e.scrollWidth > e.clientWidth) e.style.fontSize = `${parseFloat(getComputedStyle(e).fontSize) * Math.max(FIT, (e.clientWidth - 1) / e.scrollWidth)}px`;
+  });
+  return <Text ref={el} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={FIT} {...p} />;
+}
 
 export { num, short } from './count'; // pure, so src/ui/count.test.mjs checks them
 

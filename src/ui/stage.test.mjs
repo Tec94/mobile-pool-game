@@ -1,6 +1,11 @@
 // Run: npm test   (the stage the menus lay out for, and the panel's width on it)
 import assert from 'node:assert';
-import { bodyH, dailySizes, fitGrid, homeSizes, KEY, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tellRoom, tourSizes } from './stage.ts';
+import { readFileSync } from 'node:fs';
+import { SAY } from '../online/shelf.ts';
+import { goalLine } from '../workshop/build.ts';
+import { FIRST, SECOND, wordsOf } from '../workshop/names.ts';
+import { linesOf, widthOf } from './letters.mjs';
+import { answerH, benchSizes, bodyH, COUNT, dailySizes, FIT, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tellRoom, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -288,6 +293,54 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   eq(listLinks(344, 1.3, 4).grow, 1.3, '376 wide: the full text size');
   assert.ok(listLinks(100, 1.3, 4).grow === 1, 'never under text size 1');
   ok('the links of the settings list');
+}
+{ // the Workshop: 12 cards with nothing cut and nothing that scrolls, at every window of its spec and at the largest text
+  assert.ok(ROW >= 44 && ROW >= KEY, 'on a phone a key takes no touch outside its row: a row of keys is 44 pt or more');
+  for (const [w, h, top, bottom] of [[320, 568, 20, 0], [320, 568, 0, 0], [375, 667, 20, 0], [390, 844, 47, 34], [430, 932, 59, 34], [640, 360, 0, 0], [667, 375, 0, 0], [852, 393, 0, 21], [852, 480, 0, 0]]) for (const fs of [1, 1.3]) for (const n of [0, 1, 5, 12]) for (const [keys, lines] of [[1, 1], [1, 2], [2, 2], [2, 3]]) {
+    const land = w > h, side = 16, panelW = panelWidth(land, side, w, h), z = benchSizes({ land, width: w, height: h, side, top, bottom, fs, panelW, n, keys, lines }), at = `${w}x${h}, text ${fs}, ${n} tables, ${keys} rows of keys`, words = 22 + 16 * lines;
+    const rows = Math.min(z.per / z.cols, Math.ceil(n / z.cols)), grid = rows * (z.cardH + 8) - 8, left = land ? w - 2 * side - panelW - 16 : w - 2 * side;
+    assert.ok(z.cols * z.cardW + (z.cols - 1) * 8 <= left, `${at}: cards wider than their room`);
+    assert.ok(z.cardW - 16 >= 88 * Math.min(1, fs), `${at}: a card of ${z.cardW}`);
+    const strip = land ? ROW - 32 : 0; // the row of the keys of the pages makes Learn's 32 pt strip taller, with one page too: nothing moves when more tables come
+    if (land) { const none = benchSizes({ land, width: w, height: h, side, top, bottom, fs, panelW, n: 0, keys, lines }); eq([z.lead, z.body, z.pic], [none.lead, none.body, none.pic], `${at}: the list moves the screen when it comes`); }
+    assert.ok(z.lead + keys * (ROW + 5) + Math.max(0, grid) + (z.pageKeys ? 2 + ROW : 0) + (land ? 0 : 12 + z.panelH) <= bodyH(land, h, top, bottom) - strip + 0.01, `${at}: taller than the body`);
+    assert.strictEqual(z.gridH, z.pageKeys ? z.per / z.cols * (z.cardH + 8) - 8 : 0, `${at}: the keys under the cards move up on a page with fewer rows`);
+    assert.ok(z.lead + strip >= 8, `${at}: the keys touch the strip`);
+    assert.ok(z.per * z.pages >= n && (z.pages - 1) * z.per < Math.max(1, n), `${at}: every table is on a page`);
+    if (n > 1) assert.ok(z.per >= 2, at); if (z.pages > 1 && !land) assert.ok(z.pageKeys, `${at}: no keys for its pages`); if (z.pages === 1) assert.ok(!z.pageKeys, at);
+    if (land) assert.ok(z.pic > 90 && 29 + words * fs + 24 + 46 + 46 + miniH(z.pic) <= z.body + 1, `${at}: the panel, with a picture of ${z.pic}`);
+  }
+  // Nothing a player reads ends in "…": how small the widest texts get to stay on their line, at every size (1280x800 is drawn as 852 x 532.5).
+  const names = FIRST.flatMap((_, a) => SECOND.map((_, b) => wordsOf([a, b]))), maker = 'W'.repeat(16), widest = (all, font) => all.reduce((x, y) => (widthOf(y, font, 1) > widthOf(x, font, 1) ? y : x));
+  const goals = [0, 1].flatMap(kind => Array.from({ length: 9 }, (_, k) => goalLine({ kind, ball: 15, shots: k + 1 }))), name = widest(names, 'display'), lines = widest([...goals, 'Reported · Par 9', `By ${maker}`, 'Waiting for a look'], 'semi');
+  for (const [w, h] of [[320, 568], [390, 844], [667, 375], [852, 393], [852, 532.5]]) for (const fs of [1, 1.3]) {
+    const land = w > h, panelW = panelWidth(land, 16, w, h), z = benchSizes({ land, width: w, height: h, side: 16, top: 0, bottom: 0, fs, panelW, n: 12, keys: 1, lines: 2 }), card = z.cardW - 8, panel = panelW - 24 - (land ? 0 : 84 + 8), at = `${w}x${h}, text ${fs}`;
+    const size = (text, font, pt, room, least) => { const part = room / widthOf(text, font, pt * fs); assert.ok(part >= FIT, `${at}: "${text}" at ${part.toFixed(2)} of its size`); assert.ok(Math.min(1, part) * pt * fs >= least, `${at}: "${text}" at ${(part * pt * fs).toFixed(1)} pt`); };
+    size(name, 'display', 14, card, 12); size(name, 'display', 18, panel, 18); size(lines, 'semi', 13, panel, 9);
+    size(`Par 9 · By ${maker}`, 'semi', 11, card, 4.8); size('Par 9 · By Maximum Velocity', 'semi', 11, card, 7.8); size('Reported · Par 9', 'semi', 11, card, 11); size(`Par 9 · By ${maker}`, 'semi', 13, panel, 7.8); // sixteen W, and a wide name of words
+    assert.ok(widthOf(SAY.look, 'semi', 13 * fs) <= panelW - 24, `${at}: "${SAY.look}"`);
+    assert.ok(linesOf(`Removed from the Shelf. ${SAY.ask}`, 'semi', 13 * fs, panel) <= 3, `${at}: the words of a removed table`);
+    const key = (land ? (panelW - 24 - 8) / 2 : (panelW - 24 - 16) / 3) - 8; for (const text of ['Take off the Shelf', SAY.sure, 'Tap again to remove', 'Tap again to remove.', 'Edit a copy', 'Copy link']) assert.ok(linesOf(text, 'bold', 13, key) <= 2 && text.split(' ').every(x => widthOf(x, 'bold', 13) <= key), `${at}: the key "${text}"`);
+  }
+  const grid = readFileSync(new URL('./CardGrid.tsx', import.meta.url), 'utf8'), own = readFileSync(new URL('./BenchCards.tsx', import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
+  once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
+  once(grid, 'extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}', 'the strip has the row of the page keys from the first frame');
+  for (const fs of [1, 1.3]) for (const p of [1, 9, 88]) assert.ok(widthOf(`${p} / ${p}+`, 'semi', 12 * fs) <= COUNT * fs, `text ${fs}: "${p} / ${p}+" moves the keys beside it`);
+  once(grid, 'style={[styles.count, { minWidth: COUNT * fs }]}', 'the count has that room'); once(grid, 'style={[styles.grid, { minHeight: gridH }]}', 'a page with fewer rows has the room of a full one');
+  // On one row the tabs stand at its start and the keys at its end, so the Waiting tab moves none of them; with it they still fit.
+  const key = (text, fs) => Math.max(56, 20 + widthOf(text, 'bold', 13) * fs);
+  for (const [w, h] of [[852, 393], [852, 532.5]]) for (const fs of [1, 1.3]) assert.ok(['Yours', 'Shelf', 'Waiting', 'New table', 'Open a code'].reduce((sum, t) => sum + key(t, fs) + 8, -8) <= w - 32 - panelWidth(true, 16, w, h) - 16, `${w}x${h}, text ${fs}: the keys over the cards`);
+  once(grid, '{one && top && <View style={[styles.tabs, styles.end]}>{top}</View>}', 'the keys at the end'); once(grid, "end: { marginLeft: 'auto' }", 'of the row');
+  once(grid, '(panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>', 'only a line that stands alone may wrap: a long name has no place to break');
+  // The Share sheet: under its keys one room, as tall as the longest answer, so no key moves when words show. In landscape at the largest text all of it fits: its head, the words of the name, the two words, Copy code, Post and the room; under them its 16 pt of padding may go.
+  const line = (text, fs, room = 300) => 17 * fs * linesOf(text, 'semi', 13 * fs, room), refusals = [`${SAY.locked} ${SAY.signin}`, `${SAY.locked} ${SAY.ask}`, SAY.proof, SAY.young, SAY.banned, SAY.gone, SAY.same, SAY.removed, SAY.full, SAY.day, SAY.failed, SAY.plays], plain = ['', 'Code copied.', 'The code could not be copied.', 'A ball sits in a wall or a post.', 'A track ends where a ball cannot lie.', 'Not saved'];
+  for (const room of [288, 300, 343, 358, 398]) for (const fs of [1, 1.3]) for (const post of [true, false]) for (const say of post ? [...plain, ...refusals] : plain) assert.ok((say && line(say, fs, room)) <= answerH(fs, post), `${room} wide, text ${fs}: "${say}" would move the keys`);
+  eq(answerH(1, false), 34, 'with no key to post, a line of room to spare');
+  for (const [h, bottom] of [[393, 21], [375, 0], [360, 0]]) for (const fs of [1, 1.3]) for (const under of [46 + 10 + answerH(fs, true), line(SAY.phone, fs) + 10 + answerH(fs, false)]) { const all = 10 + KEY + 10 + line('The name: tap a word for the next one.', fs) + 10 + 47 + 10 + 46 + 10 + under; assert.ok(all <= h - bottom, `${h} tall, text ${fs}: the sheet ends at ${all}`); }
+  once(own, "{post.line}\n      <View style={{ minHeight: answerH(fs, !!post.under) }}>{!words && post.under}<Txt accessibilityRole=\"alert\" style={styles.say}>{words}</Txt></View>\n    </Sheet>", 'the answer stands in place of the line under Post, in its room');
+  const per = (w, h) => benchSizes({ land: w > h, width: w, height: h, side: 16, top: 0, bottom: 0, fs: 1, panelW: panelWidth(w > h, 16, w, h), n: 12, keys: 1, lines: 1 }).per;
+  eq([per(320, 568), per(375, 667), per(390, 844), per(640, 360), per(852, 430)], [4, 9, 12, 6, 8]);
+  ok('the Workshop');
 }
 { // the opponent's card keeps the room of the longest line a style says, as far as it has it
   const TELL = [[168, 89, 58], [200, 105, 70], [198, 107, 75], [200, 108, 89], [256, 132, 88]]; // the width each line of TELL needs on 1, 2 and 3 lines, measured in the web build at text 1

@@ -13,8 +13,8 @@
   // guard well above a busy minute; limiters count per Cloudflare location, so the real bound is the 40,000 event rows a day in worker.js).
   // SAVES: every /api/save, /api/load, /api/forget and /api/link call (a session pushes a handful of times), and the online
   // /api/profile, /api/player, /api/friends (the Friends screen polls every 30 s), /api/friend, /api/invites (polled with the
-  // friends), /api/invite and /api/report. CREATE: a new save row or
-  // a new player, so one address cannot fill the tables. REDEEM: guesses at a link code or a friend code (/api/friend add, on top of SAVES; 40 bits: hopeless at 10 a minute).
+  // friends), /api/invite and /api/report, and the Shelf's /api/table paths. CREATE: a new save row,
+  // a new player or a posted table, so one address cannot fill the tables. REDEEM: guesses at a link code or a friend code (/api/friend add, on top of SAVES, as a report of a table; 40 bits: hopeless at 10 a minute).
   // Sign-in (#258): SIGNIN every /api/signin (a 6-digit code gets 5 tries anyway), SEND every /api/code (each one emails someone;
   // the worker also allows one a minute, five an hour and ten a day per address), SENDTOTAL the codes emailed in all, key 'all' like ETOTAL.
   "ratelimits": [
@@ -53,6 +53,8 @@
   // RC_PROJECT (unset: projd82ae39b) is the RevenueCat project; the unlock's entitlement id is fixed in worker.js (moveUnlock).
   // APPLE_KEY (the Sign in with Apple key's .p8 text), APPLE_KEY_ID and APPLE_TEAM (secrets, not here): the client secret of
   // Apple's token and revoke calls (worker.js appleCall, #259). Unset, no Apple token is kept, so a deletion revokes none.
+  // STAFF (a var, unset: nobody): the public player ids (never the secret account id) of who may keep and remove tables of the
+  // Workshop's Shelf, comma-separated (worker.js shelf). Their own tables show as by Runout.
   "vars": { "TURNSTILE": "on", "APPLE_AUD": "com.tec94.pool", "GOOGLE_AUD": "78803368148-c6v9n0il9cq60633elcs3g827772jlrq.apps.googleusercontent.com" },
   "observability": { "logs": { "enabled": true, "invocation_logs": true } }
 }

@@ -12,11 +12,12 @@ import type { Scenario } from '../scenarios/scenarios.ts';
 import { RIVAL, type Settings } from '../settings/settings.ts';
 import type { TourMatch } from './GameScreen.tsx';
 import type { CareerMatch } from './useCareerMatch.ts';
+import type { Bench } from './useSandbox.ts';
 
 export interface Week { week: string; seed: number; done: (plays: Play[], pts: number) => void }
 // quick: ai = the tier (index into TIERS) or RIVAL; unrated = the quick queue's AI match. stage = a Career stage's match,
 // run = its solo or arcade run. scenario: the Daily Table is one too, back = the page it returns to. live: again = a
-// ranked match's rematch, stakes = a friend cup's round. sandbox = the free table (useSandbox.ts).
+// ranked match's rematch, stakes = a friend cup's round. sandbox = a Workshop table (useSandbox.ts).
 export type Mode =
   | { kind: 'quick'; ai: number; unrated: boolean }
   | { kind: 'pass' }
@@ -30,13 +31,13 @@ export type Mode =
   | { kind: 'sandbox' };
 
 // The Mode of the table screen's props. Two kinds at once never come from App.tsx; the order is the one the table is laid in.
-export function modeOf({ net, friend = true, again = false, stakes, ai = -1, unrated = false, tour, career, lesson: n = -1, fresh = false, scen, back = 'Scenarios', week, sandbox }: { net?: Live; friend?: boolean; again?: boolean; stakes?: number; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; lesson?: number; fresh?: boolean; scen?: Scenario; back?: string; week?: Week; sandbox?: boolean }): Mode {
+export function modeOf({ net, friend = true, again = false, stakes, ai = -1, unrated = false, tour, career, lesson: n = -1, fresh = false, scen, back = 'Scenarios', week, sandbox }: { net?: Live; friend?: boolean; again?: boolean; stakes?: number; ai?: number; unrated?: boolean; tour?: TourMatch; career?: CareerMatch; lesson?: number; fresh?: boolean; scen?: Scenario; back?: string; week?: Week; sandbox?: Bench }): Mode {
   if (career?.stage.play.kind === 'run') return { kind: 'run', career };
   if (scen) return { kind: 'scenario', scen, back };
   if (LESSONS[n]) return { kind: 'lesson', n, lesson: LESSONS[n], fresh };
   if (net) return { kind: 'live', net, friend, again, stakes };
   if (week) return { kind: 'week', week };
-  if (sandbox) return { kind: 'sandbox' };
+  if (sandbox !== undefined) return { kind: 'sandbox' };
   if (career) return { kind: 'stage', career };
   if (tour) return { kind: 'cup', tour };
   return ai >= 0 ? { kind: 'quick', ai, unrated } : { kind: 'pass' };
@@ -67,7 +68,7 @@ export function setupOf(m: Mode, { set, live, tour, rating }: { set: Settings; l
     }
     case 'week': return { ...pass, game: 8, race: 1, callAll: true, bank: 0, names: ['You', 'Weekly table'], exit: 'Leaderboards', leave: { label: 'Leave table' } }; // as the server replays it (week.ts run)
     case 'run': return { ...pass, exit: 'Career', leave: { label: 'Leave stage' } };
-    case 'sandbox': return { ...pass, race: 1, exit: 'Learn', leave: { label: 'Leave table' } }; // no second tap: the layout is saved
+    case 'sandbox': return { ...pass, race: 1, exit: 'Workshop', leave: { label: 'Leave table' } }; // no second tap: the table is saved
     case 'lesson': return { ...pass, exit: 'Learn', leave: { label: 'Leave lesson' } };
     case 'scenario': return { ...pass, exit: m.back, leave: { label: m.back === 'Scenarios' ? 'Leave scenario' : 'Leave table' } };
     case 'quick': case 'pass': {

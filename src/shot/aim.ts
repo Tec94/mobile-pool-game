@@ -4,7 +4,7 @@
 // The aim is an angle in radians in the table frame. The screen shows the table mirrored (toScreen flips one axis in
 // both orientations), so a clockwise turn on the glass is a smaller angle here.
 import { P, POCKET, predict, STRAIGHT } from '../physics/engine.ts';
-import type { Ball, Cue, Shot } from '../physics/engine.ts';
+import type { Ball, Cue, Pieces, Shot } from '../physics/engine.ts';
 
 const TURN = 2 * Math.PI, DEG = Math.PI / 180;
 export const wrap = (a: number) => a - TURN * Math.round(a / TURN); // to -pi..pi: the held aim turns without end
@@ -99,11 +99,12 @@ export function nearest(B: Ball[], keep = 0, legal: (i: number) => boolean = () 
 //  'banker': on a bank (see BANK) the object ball's line runs to the cushion and BANK off it, or to the next thing it meets.
 //  'vernier': on a kick the cue ball's line runs on off 2 cushions to the ball, and stops at a third. No stub.
 // roll = how far the first ball hit would run on bare cloth with the speed the hit gives it, m (the Optic's ring).
+// pc = the walls and posts of a Workshop table: a line comes off them as off a cushion. Ramps and tracks: workshop/level.ts stopGuide.
 // base = the points of path up to the first thing the cue ball meets (a ball, or a cushion on a kick): the line always drawn.
-export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, stick?: Cue, real = false, scale = 1, trick = '') {
+export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, stick?: Cue, real = false, scale = 1, trick = '', pc?: Pieces) {
   const L = guideLen(aim) * scale, day = trick === 'daybreak', far = !day && (real || aim >= LONG);
-  const g = day ? predict(B, shot, Infinity, stick, undefined, budget, false, 1) : trick === 'banker' ? predict(B, shot, 2 * BANK, stick, undefined, budget, false, 2)
-    : predict(B, shot, L, stick, undefined, budget, real, undefined, trick === 'vernier' ? 2 : 0), k = g.split < 0 ? g.cue.length : g.split + 1;
+  const g = day ? predict(B, shot, Infinity, stick, undefined, budget, false, 1, 0, pc) : trick === 'banker' ? predict(B, shot, 2 * BANK, stick, undefined, budget, false, 2, 0, pc)
+    : predict(B, shot, L, stick, undefined, budget, real, undefined, trick === 'vernier' ? 2 : 0, pc), k = g.split < 0 ? g.cue.length : g.split + 1;
   // predict runs until both balls have gone the length, so the faster one overshoots it: cut each path to the length.
   const clip = (p: number[][], len: number) => {
     const out = p.slice(0, 1);
@@ -137,6 +138,7 @@ export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, st
     const s = Math.max(-1, Math.min(1, ((O.y - h.y) * ux - (O.x - h.x) * uy) / R2)), c = Math.sqrt(1 - s * s), sg = s < 0 ? -1 : 1;
     const ex = sg * (s * ux + c * uy), ey = sg * (s * uy - c * ux);
     let t = STUB * Math.min(1, Math.abs(s) / 0.5); // it grows with the cut, whole from a 30 degree cut: no pop as it shows
+    // shortcut: a wall or a post of a Workshop table does not stop the stub (11 cm at most); cut it there if players see it cross one.
     if (ex) t = Math.min(t, ((ex > 0 ? P.L - P.R : P.R) - h.x) / ex); // and stops where the cue ball meets a cushion
     if (ey) t = Math.min(t, ((ey > 0 ? P.W - P.R : P.R) - h.y) / ey);
     const ahead = (O.x - h.x) * ux + (O.y - h.y) * uy > 0; // the ball lies ahead of the line: a kick whose line was cut at a near miss gets no stub, not a wrong one

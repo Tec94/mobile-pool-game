@@ -5,16 +5,19 @@ import { Skia, type SkPicture } from '@shopify/react-native-skia';
 import { cancelAnimation, Easing, useAnimatedReaction, useDerivedValue, useFrameCallback, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
-import { type Ball, type Cue, P, type Shot } from '../physics/engine';
+import { type Ball, type Cue, type Ev, P, type Shot } from '../physics/engine';
 import { advance, drawBalls, makeKit, SKIP } from '../render/balls';
 import { drawMarks, SETTLE } from '../render/marks';
 import { drawBank } from '../render/bank';
 import { frameOf, newPace, nextFrame, type Pace, refresh, type Slot, spent } from '../render/pace';
 import { drawCue } from '../render/cue';
+import { drawPieces } from '../render/pieces';
 import { drawAim, toScreen, type View } from '../render/table';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, type Rec, record, type State } from '../rules/rules';
-import { play, type Replay, rolls } from '../workshop/sandbox';
+import type { Piece } from '../workshop/format';
+import { type Level, stopGuide } from '../workshop/level';
+import { play, type Replay, rolls, shownBalls } from '../workshop/sandbox';
 import { crossed, type Mark, touches } from '../career/run';
 import { deadStop } from '../career/boss';
 import { candsFor, potPay } from '../ai/turn';
@@ -47,6 +50,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // record in place of the rules; the record gains the gates the cue ball crossed before its first hit, frame by frame (run.ts crossed),
 // and every ball the cue ball hit (touch: Hazard Balls); its ball marks draw those balls grey or gold (balls.ts).
 // The free table (useSandbox.ts) has the same seam, with no marks but a ring round the ball picked in set up (zone);
+// level = its table with the balls on tracks, go = its own step for a table with pieces or a goal, and pieces, pick and bad = what is drawn under the balls (render/pieces.ts);
 // while it is watched, replay = the shot that is played again, whose balls and look are the table's (no record, so nothing follows its end), and ran = a step of it was made, and its picture is next; the record also counts the engine steps the shot ran (ms), for its replay.
 // S = the player's own cue with its tricks off and no opponent (a scenario, the free table): its stats, its stick, and the guide can be off.
 // Every shot's record gains stop when its first hit was straight on the cloth (boss.ts deadStop): Dez's token reads it.
@@ -58,7 +62,7 @@ export interface LoopCtx {
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
   shotOf: (power: number) => Shot; struck: () => Cue; foe: () => Vs; mustCall: (s: State) => boolean; dark: (pull: number) => boolean;
   tr: ReturnType<typeof trickFor>; rule: (s: State, r: Rec, push: boolean) => State; stay: RefObject<State | null>; own: CueId; lv: number; S: boolean; L?: Lesson; vs: boolean; me: number; lines?: string; pen: boolean; optic: boolean; free: boolean; hind: boolean;
-  run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[]; replay?: Replay; ran?: () => void }>;
+  run?: RefObject<{ marks: Mark[]; step: (r: Rec) => void; zone?: number[]; replay?: Replay; ran?: () => void; level?: Level; go?: (B: Ball[], ev: Ev[]) => boolean; pieces?: Piece[]; pick?: Piece; bad?: number[][] }>;
   pockets?: () => Mark[]; // a Career match's own marks (career/sheet.ts lastMarks: each side's last pocket), drawn as a run's are
   cut?: () => number | undefined; // the player's guide limit now, metres past the first contact (career/sheet.ts guideCap: Lights Low)
   fast?: RefObject<boolean>; // Skip (#323): the AI's shots run to rest in SKIP chunks, muted, and only the table at rest is drawn
@@ -66,22 +70,23 @@ export interface LoopCtx {
 }
 
 export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, stay, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
+  const cueNow = useRef({ own, pen }); cueNow.current = { own, pen }; // the loop runs from the first render's functions, and a Workshop table can change cues when its goal does
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
   const wake = useRef(() => {}), dirty = () => { stale.current = true; wake.current(); };
   // line = the newest guide; redo = it or the stick must be drawn again; took = what it took and where; gap = the longest wait between two turns of the JS thread (readout)
   const line = useRef<Guide | null>(null), bare = useRef(false), redo = useRef(false), took = useRef<[number, boolean]>([0, false]), gap = useRef(0);
-  const guides = useRef(guidePacer<GuideAsk, Guide>(nearGuide, farGuide(), (g, ms, off) => { line.current = g; redo.current = true; took.current = [ms, off]; wake.current(); })).current;
+  const guides = useRef(guidePacer<GuideAsk, Guide>(nearGuide, farGuide(), (g, ms, off) => { const l = run?.current.level; line.current = l ? stopGuide(g, l) : g; redo.current = true; took.current = [ms, off]; wake.current(); })).current;
   const [hud, setHud] = useState(false), [rates, setRates] = useState(''); // frame rate readout, dev builds only: hold the Rack button to show or hide it
   // The balls and the aim guide are Skia pictures, recorded on the JS thread and handed to the canvas through shared
   // values, so a frame of play or of aiming never re-renders React.
   // The marks (src/render/marks.ts) are a picture of their own: the pulse of the ring round the cue ball in hand
   // redraws them alone, not the 16 balls (4 canvas calls a frame in place of about 190, scripts/draw-bench.mjs).
-  const picture = useSharedValue(EMPTY), guide = useSharedValue(EMPTY), marks = useSharedValue(EMPTY);
+  const picture = useSharedValue(EMPTY), guide = useSharedValue(EMPTY), marks = useSharedValue(EMPTY), pieces = useSharedValue(EMPTY);
   const draw = useRef(() => EMPTY), mark = useRef(() => EMPTY);
   draw.current = () => {
     const rec = Skia.PictureRecorder(), { B, ids, look } = table.current;
-    drawBalls(kit, rec.beginRecording(), B, ids, look, view, run?.current.marks);
+    drawBalls(kit, rec.beginRecording(), run?.current.level ? shownBalls(run.current.level) : B, ids, look, view, run?.current.marks);
     return rec.finishRecordingAsPicture();
   };
   mark.current = () => {
@@ -89,6 +94,12 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
     drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
+    return rec.finishRecordingAsPicture();
+  };
+  const under = useRef((): SkPicture | undefined => undefined);
+  under.current = () => { // a Workshop table's pieces: they change only when the table does
+    const l = run?.current; if (!l?.pieces) return;
+    const rec = Skia.PictureRecorder(); drawPieces(Skia, rec.beginRecording(), view, l.pieces, l.pick, l.bad);
     return rec.finishRecordingAsPicture();
   };
   // Frames of play wait in queue and the UI thread shows one on each display refresh (see src/render/pace.ts).
@@ -115,7 +126,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // mk = the marks for the shot in play, with its first frame (they do not change while balls move)
   const push = (pic: SkPicture, ms: number, first: boolean, mk: SkPicture | null) => { 'worklet'; queue.value = first ? [{ pic, ms }] : [...queue.value, { pic, ms }]; if (first) { left.value = 0; ringOn.value = 0; } if (mk) marks.value = mk; }; // a shot in play has no ring
   const setRing = (at: number[], on: number) => { 'worklet'; ring.value = at; ringOn.value = on; };
-  const still = (pic: SkPicture, mk: SkPicture, at: number[], on: number) => { 'worklet'; queue.value = []; left.value = STILL; picture.value = pic; marks.value = mk; setRing(at, on); };
+  const still = (pic: SkPicture, mk: SkPicture, at: number[], on: number, low?: SkPicture) => { 'worklet'; queue.value = []; left.value = STILL; picture.value = pic; marks.value = mk; if (low) pieces.value = low; setRing(at, on); };
   // Where the ring is and whether it pulses: the player's own ball in hand, at rest, not paused, motion not reduced.
   const ringOf = (): [number[], number] => { const { B, rules: s, rec } = table.current, v = map.current, c = toScreen(v, B[0].x, B[0].y); return [[c.x, c.y, P.R * v.s], !v.calm && !held.current && !rec && !bot() && !s.choice && s.hand ? 1 : 0]; };
   const setMarks = (mk: SkPicture) => { 'worklet'; marks.value = mk; };
@@ -123,7 +134,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // The table as it is now, shown at once in place of any frames that wait. Play that goes on starts its frames again.
   // A ball the rules or a finger moved did not travel there: no speed streak.
   // again = the guide is drawn again too; a ball the AI carries does not need that.
-  const paint = (again = true) => { const { B, look } = table.current; look.last.set(B.flatMap(b => [b.x, b.y])); pace.current = null; if (again) { dirty(); guides.drop(); line.current = null; } scheduleOnUI(still, draw.current(), mark.current(), ...ringOf()); }; // a guide for the table as it was is not drawn
+  const paint = (again = true) => { const { B, look } = table.current; look.last.set(B.flatMap(b => [b.x, b.y])); pace.current = null; if (again) { dirty(); guides.drop(); line.current = null; } scheduleOnUI(still, draw.current(), mark.current(), ...ringOf(), under.current()); }; // a guide for the table as it was is not drawn
   useEffect(() => { touch.current = null; paint(); }, where); // a drag measured in the old layout ends when the window turns
   useEffect(() => { const off = [shot.sub(dirty), tip.sub(dirty)]; return () => off.forEach(f => f()); }, []);
   useEffect(() => () => guides.drop(), []); // leaving the match: a guide still away is not shown on a table that is gone
@@ -148,8 +159,8 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
       if (stale.current) { // one guide a frame, however many touches came. While a shot can be made the guide and the cue stick are always there: for the pull on the rail, or for a firm shot without one
         stale.current = false; redo.current = true;
         const { power } = shot.get();
-        const ai = lining.current, stat = ai ? GUIDE_AIM : S || me >= 0 ? inPlay.current.stats.aim : L ? 10 : GUIDE_AIM, trick = ai || off ? undefined : lines, sketched = !ai && !off && pen; // the AI's line-up shows the House Cue's guide, no cue tricks
-        if (!shut() || watching() || ai) guides.ask({ B, shot: shotOf(previewPower(power)), aim: off ? 0 : stat, budget: trick === 'daybreak' ? DAY_WORK : trick === 'banker' || guideLen(stat) > 0.45 ? LONG_WORK : GUIDE_WORK, stick: ai ? STICK : struck(), real: !off && (watching() || sketched), scale: sketched ? guideScale(own, lv) : 1, trick }, power > 0.05); // lessons use the full guide; watch shows the real path, as the shot plays next; so does the Surveyor, on a shorter guide
+        const ai = lining.current, stat = ai ? GUIDE_AIM : S || me >= 0 ? inPlay.current.stats.aim : L ? 10 : GUIDE_AIM, trick = ai || off ? undefined : lines, sketched = !ai && !off && cueNow.current.pen; // the AI's line-up shows the House Cue's guide, no cue tricks
+        if (!shut() || watching() || ai) guides.ask({ B, shot: shotOf(previewPower(power)), aim: off ? 0 : stat, budget: trick === 'daybreak' ? DAY_WORK : trick === 'banker' || guideLen(stat) > 0.45 ? LONG_WORK : GUIDE_WORK, stick: ai ? STICK : struck(), real: !off && (watching() || sketched), scale: sketched ? guideScale(own, lv) : 1, trick, pc: run?.current.level?.pc }, power > 0.05); // lessons use the full guide; watch shows the real path, as the shot plays next; so does the Surveyor, on a shorter guide
         else { guides.drop(); line.current = null; }
       }
       if (redo.current) { // the stick follows the finger every frame; the line is the newest guide there is, a few frames old when it came from the other thread
@@ -162,7 +173,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
               const ranged = optic && !lining.current, far = ranged && g.first > 0 && 2 * g.roll > 2.5;
               drawAim(Skia, c, map.current, g.path, g.ghost, g.lands, g.lost, g.ob, bad, g.stub, { fill: g.dead, gold: tr.k.omen.open && tr.k.omen.gold, ...(ranged && { mark: pointAt(g.path, rollOut(shotOf(previewPower(power)).speed)), ring: g.first > 0 && !far ? [B[g.first].x, B[g.first].y, g.roll] : null, note: far ? `${g.roll.toFixed(1)} m` : '', font: RAIL_FONT }) });
             } }
-          if (!grab.current || grab.current === 'call') drawCue(Skia, c, map.current, B[0].x, B[0].y, aim, power, (S || vs) && !lining.current ? own : undefined); // no stick while a finger carries the cue ball in hand; the player's own cue where it counts, the plain stick for the AI and for matched games
+          if (!grab.current || grab.current === 'call') drawCue(Skia, c, map.current, B[0].x, B[0].y, aim, power, (S || vs) && !lining.current ? cueNow.current.own : undefined); // no stick while a finger carries the cue ball in hand; the player's own cue where it counts, the plain stick for the AI and for matched games
         }
         guide.value = rec.finishRecordingAsPicture(); redo.current = false;
       }
@@ -182,7 +193,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
           if (rp && !rp.ms && rp.speed === 1) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0)));
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
           if (rp) play(rp, ms, ev => { if (rp.speed === 1) hear(ev, look.pre, B, k++, hits); });
-          else moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const r = rec as Rec & { ms?: number }, t = touches(ev, ids); r.ms = (r.ms ?? 0) + 1; if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } });
+          else moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const r = rec as Rec & { ms?: number }, t = touches(ev, ids); r.ms = (r.ms ?? 0) + 1; if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } }, run?.current.go);
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
           sound.table(mixFrame(hits), p.next - ms - t); // the frame's play starts on screen at p.next - ms
@@ -235,5 +246,5 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     }, 500);
     return () => clearInterval(id);
   }, [hud]);
-  return { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, ringX, ringY, ringR, ringO, ringW };
+  return { wake, dirty, paint, draw, mark, queue, pace, still, ringOf, hud, setHud, rates, picture, guide, marks, pieces, ringX, ringY, ringR, ringO, ringW };
 }

@@ -58,6 +58,9 @@ const NAME = 110; // a player's name of 14 ordinary letters at 13.5 pt ("Barthol
 // The sizes of the match setup (screens/Setup.tsx) from the window alone, so nothing there moves on a tap. top, bottom = the safe area; panelW = its panel.
 // room = the body under the strip (42 pt, portrait 40) and over the foot; left = the choices' width; inner = the panel's.
 export const KEY = 37; // a key and its lip
+export const ROW = 44; // a row of such keys: on a phone a key's touch (Btn hitSlop) ends where its row does
+export const COUNT = 48; // the room of "88 / 88+" between the keys of the pages of the Workshop, so they stay when a page or the + comes or goes
+export const FIT = 0.4; // how far a line of the Workshop may shrink to fit (FitTxt in slab.tsx): sixteen W of a maker's name on the narrowest card
 const rulesH = (fs: number) => Math.max(34, 27.5 * fs); // the Rules key's face, and the Chalk key's: two small lines (at text 1.3 a line box is 1 pt past it, its letters are not)
 export function setupSizes({ land, width, height, side, top, bottom, fs, panelW, quick, chalk }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; quick: boolean; chalk: boolean }) {
   const inner = panelW - 24, left = width - 2 * side - (land ? panelW + 16 : 0);
@@ -201,3 +204,19 @@ export function learnRow(cols: number, w: number, side: number, width: number, n
 
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.
 export const levelAt = (x: number, bar: number, grip: number) => Math.max(0, Math.min(10, Math.round((x - grip / 2) / (bar - grip) * 10)));
+
+// The room under the keys of the Share sheet (BenchCards.tsx) for the line under Post and the answer in its place: three lines hold
+// the longest refusal of a post, two every other answer, so no key moves when words show.
+export const answerH = (fs: number, post: boolean) => 17 * fs * (post ? 3 : 2);
+
+// The Workshop (screens/Workshop.tsx) with n tables: its cards under a row of keys, as many as fit, the rest on pages; the
+// panel beside them, in portrait under them (panelH tall, its picture small beside the name). A card = its picture, a name and a line, and its slab.
+// pageKeys = the keys of the pages stand under the cards (landscape has them in the strip, 12 pt taller for them with one page too, so nothing moves when more tables come); gridH = the room of the cards over them, a full page's on each page; lead = the space over the first row, whose keys stand 3.5 pt inside it; keys = the rows of keys over the cards (the Shelf's tabs are one); lines = the lines under the panel's name; pic = the panel's picture, pt wide.
+export function benchSizes({ land, width, height, side, top, bottom, fs, panelW, n, keys, lines }: { land: boolean; width: number; height: number; side: number; top: number; bottom: number; fs: number; panelW: number; n: number; keys: number; lines: number }) {
+  const words = (22 + 16 * lines) * fs, all = bodyH(land, height, top, bottom), left = width - 2 * side - (land ? panelW + 16 : 0), panelH = Math.max(miniH(84), words) + 83, under = keys * (ROW + 5) + (land ? 0 : panelH + 12), lead = land ? 0 : 8;
+  const cols = Math.max(2, Math.floor((left + 8) / (104 * fs + 8))), cardW = Math.floor((left - (cols - 1) * 8) / cols), cardH = Math.ceil(27 + miniH(cardW - 16) + 31 * fs);
+  const rows = (room: number) => Math.max(1, Math.floor((room + 8) / (cardH + 8))), turns = n > cols * rows(all - 8 - under), pageKeys = turns && !land;
+  const body = all - lead - (land ? ROW - 32 : 0), h = body - under, per = cols * rows(pageKeys ? h - ROW - 2 : h);
+  const spare = body - 29 - words - 24 - 46 - 46; // landscape: the panel's room for its picture, less its padding and lip, its words, three gaps, a row of keys and Edit
+  return { cols, per, pages: Math.ceil(n / per), cardW, cardH, pageKeys, gridH: pageKeys ? per / cols * (cardH + 8) - 8 : 0, panelH, lead, body, h, pic: land ? Math.floor(Math.min(panelW - 24, spare / 0.56)) : 84 };
+}

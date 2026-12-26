@@ -2,7 +2,7 @@
 //   npm run flags                 the flagged players and their ranked stats, for review
 //   npm run wipe -- <pid>         their ranked ratings (8- and 9-ball) back to the start, off the ranked boards, their stats cleared
 //   npm run ban -- <pid>          no online play: the account's secret id and every login of it (Apple, Google, email),
-//                                 so signing in again on a new install comes back banned; off every board
+//                                 so signing in again on a new install comes back banned; off every board and the Shelf
 //   npm run unban -- <pid>        the ban lifted
 //   npm run costs                 the cost guard's daily projections of the month's bill
 //   npm run feedback              the last 200 in-game feedback notes, newest first
@@ -45,11 +45,12 @@ export function sql(cmd, arg, now = Date.now()) {
 }
 
 // wipe, ban or unban of player p. The scores triggers take a deleted row out of the board's buckets.
+// An unban does not put the tables of the player back on the Shelf.
 // shortcut: unban lifts the id and the logins on it now; a banned login that has since moved to another install's id stays
 // banned until that player is unbanned too, look the moved login up in bans if an appeal ever needs it.
 function change(cmd, p, now) {
   if (cmd === 'wipe') return `UPDATE ratings SET r = ${START.r}, rd = ${START.rd}, vol = ${START.vol}, pts = ${START.r} WHERE pid = '${p}'; DELETE FROM scores WHERE pid = '${p}' AND board LIKE 'ranked%'; DELETE FROM accuracy WHERE pid = '${p}';`;
-  if (cmd === 'ban') return `INSERT OR IGNORE INTO bans (kind, key, at) SELECT *, ${now} FROM (${keys(p)}); DELETE FROM scores WHERE pid = '${p}';`;
+  if (cmd === 'ban') return `INSERT OR IGNORE INTO bans (kind, key, at) SELECT *, ${now} FROM (${keys(p)}); DELETE FROM scores WHERE pid = '${p}'; UPDATE tables SET state = 2 WHERE pid = '${p}';`;
   return `DELETE FROM bans WHERE (kind, key) IN (${keys(p)});`;
 }
 // What a wipe, ban or unban says, from wrangler's JSON: one result a statement, the first sql()'s count.

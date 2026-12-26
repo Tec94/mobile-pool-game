@@ -38,7 +38,7 @@ const ALL = {
   scenario: [{ scen: SCENARIOS[0] }, {}, { kind: 'scenario', scen: SCENARIOS[0], back: 'Scenarios' }, { ...PASS, exit: 'Scenarios', leave: { label: 'Leave scenario' } }],
   'Daily Table': [{ scen: SCENARIOS[1], back: 'Daily Table' }, {}, { kind: 'scenario', scen: SCENARIOS[1], back: 'Daily Table' }, { ...PASS, exit: 'Daily Table', leave: { label: 'Leave table' } }],
   'weekly table': [{ week }, {}, { kind: 'week', week }, { game: 8, race: 1, callAll: true, bank: 0, names: ['You', 'Weekly table'], me: -1, vs: false, breaker: 0, exit: 'Leaderboards', leave: { label: 'Leave table' } }],
-  'free table': [{ sandbox: true }, {}, { kind: 'sandbox' }, { ...PASS, race: 1, exit: 'Learn', leave: { label: 'Leave table' } }],
+  'Workshop table': [{ sandbox: 0 }, {}, { kind: 'sandbox' }, { ...PASS, race: 1, exit: 'Workshop', leave: { label: 'Leave table' } }],
   'friend match': [{ net: host, again: false }, { live: host.now() }, { kind: 'live', net: host, friend: true, again: false, stakes: undefined }, HOST],
   'queue match, as the guest': [{ net: guest, friend: false }, { live: guest.now() }, { kind: 'live', net: guest, friend: false, again: false, stakes: undefined }, { ...HOST, game: 8, race: 1, callAll: false, me: 1, ...online('Host') }],
   'ranked rematch': [{ net: host, friend: false, again: true }, { live: host.now() }, { kind: 'live', net: host, friend: false, again: true, stakes: undefined }, HOST],

@@ -4,14 +4,15 @@ import { locked, type What } from './account/unlock.ts';
 import { wallOf } from './career/progress.ts';
 import type { TourMatch } from './game/GameScreen.tsx';
 import type { CareerMatch } from './game/useCareerMatch.ts';
+import type { Bench } from './game/useSandbox.ts';
 import type { Week } from './online/protocol.ts';
 import { RIVAL, type Settings } from './settings/settings.ts';
 import type { Screen } from './ui/Menus.tsx';
 
-// The tables. tries = a new table for each start of a stage; stakes = a friend cup's round stakes; sandbox = the free table (src/workshop).
+// The tables. tries = a new table for each start of a stage; stakes = a friend cup's round stakes; sandbox = a Workshop table (src/game/useSandbox.ts Bench).
 export type Table = { at: 'match' } | { at: 'ai' } | { at: 'lesson'; lesson: number } | { at: 'scenario'; scen: number } | { at: 'daily' }
   | { at: 'tourMatch'; tour: TourMatch } | { at: 'stage'; career: CareerMatch; tries: number } | { at: 'week'; week: Week }
-  | { at: 'live'; code: string; friend: boolean; stakes?: number } | { at: 'quickAi'; game: 8 | 9 } | { at: 'sandbox' };
+  | { at: 'live'; code: string; friend: boolean; stakes?: number } | { at: 'quickAi'; game: 8 | 9 } | { at: 'sandbox'; bench: Bench };
 // open = the board Online opens on, after the weekly table or a friend cup's match; it goes as Online is left.
 export type Menu = { at: Exclude<Screen, 'online' | 'paywall'> } | { at: 'online'; open?: 'week' | 'cups' };
 // back = where closing it leads; what = the locked thing it names (none: the whole game).
@@ -21,10 +22,12 @@ export type Route = Menu | Paywall | Table;
 // The menu each table is left to: also the list of what is a table. A friend cup's live match goes to Cups (quit).
 export const QUIT: Record<Table['at'], Menu> = {
   match: { at: 'home' }, ai: { at: 'home' }, lesson: { at: 'learn' }, scenario: { at: 'scenarios' }, daily: { at: 'calendar' }, tourMatch: { at: 'tour' },
-  stage: { at: 'career' }, week: { at: 'online', open: 'week' }, live: { at: 'online' }, quickAi: { at: 'online' }, sandbox: { at: 'learn' },
+  stage: { at: 'career' }, week: { at: 'online', open: 'week' }, live: { at: 'online' }, quickAi: { at: 'online' }, sandbox: { at: 'workshop' },
 };
 export const playing = (r: Route): r is Table => r.at in QUIT;
-export const quit = (r: Table): Menu => (r.at === 'live' && r.stakes ? { at: 'online', open: 'cups' } : QUIT[r.at]);
+export const quit = (r: Table): Menu => (r.at === 'live' && r.stakes ? { at: 'online', open: 'cups' } : onLink(r) ? { at: 'home' } : QUIT[r.at]);
+// The table of a link (runout.win/t/<id>) is loading or up: the address keeps the link, so a reload opens it again.
+export const onLink = (r: Route) => r.at === 'linked' || (r.at === 'sandbox' && typeof r.bench === 'object' && !!r.bench.link);
 
 // What the gate is asked before a place opens. A stage and a cup match are asked by less than their route: the gate comes before the match is made.
 type To = Exclude<Route, { at: 'stage' | 'tourMatch' }> | { at: 'tourMatch' } | { at: 'stage'; career: { stage: { c: number } } };

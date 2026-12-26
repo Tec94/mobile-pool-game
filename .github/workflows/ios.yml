@@ -71,7 +71,9 @@ jobs:
           import { aimGuide } from './src/shot/aim';
           import { stick } from './src/progress/cues';
           import { newGame } from './src/rules/rules';
-          import { CORPUS, corpus } from './src/physics/corpus';
+          import { CORPUS, corpus, PIECES, pieces } from './src/physics/corpus';
+          import { HOUSE, type Piece } from './src/workshop/format';
+          import { lay, stepX, stopGuide } from './src/workshop/level';
           if (Settings.get('speed')) setTimeout(async () => { try {
             const rt = createWorkletRuntime({ name: 'speed' }), S = stick('house', true), row = (name: string, a: number[]) => { a.sort((x, y) => x - y); console.error(`SPEED ${name}: p50 ${a[a.length >> 1].toFixed(1)} ms, max ${a[a.length - 1].toFixed(1)} ms (${a.length})`); };
             const table = (rnd: () => number) => { const { cue, balls } = randomLayout(rnd, 7), mk = (b: { x: number; y: number }) => ({ x: b.x / 1000, y: b.y / 1000, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }); return { B: [cue, ...balls].map(mk), ids: [0, ...balls.map(b => b.id)] }; };
@@ -81,6 +83,14 @@ jobs:
             for (const level of [0, 2, 4, 5, 7]) { const rnd = rng(1), a: number[] = [];
               for (let i = 0; i < 8; i++) { const { B, ids } = table(rnd), s = { ...newGame(8, 0, true), phase: 'play' as const, hand: false as const }, t = performance.now(); await runOnRuntimeAsync(rt, think, B, ids, s, level, i, 0, undefined, Infinity); a.push(performance.now() - t); }
               row(`AI level ${level} think`, a); }
+            { // the fullest Workshop table: 16 balls that all roll, 24 pieces. A drawn frame of 60 Hz is 16 steps; the guide goes to its runtime with the pieces and is cut here, as in the app
+              const line = (k: Piece['k'], x: number, y: number): Piece => ({ k, at: [[x, y], [x + 1500, y + 900]] }), at = (n: number, y: number) => 1800 + 2500 * n + y / 8;
+              const list = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((n): Piece[] => [line(n % 2 ? 'gate' : 'wall', at(n, 0), 1200), n % 2 ? { k: 'post', at: [[at(n, 0), 5000]] } : { k: 'bumper', at: [[at(n, 0), 5000]] }, line(n < 4 ? 'wall' : n < 6 ? 'ramp' : 'track', at(n, 0), 8600)]);
+              const full = () => lay({ balls: Array.from({ length: 16 }, (_, i): [number, number, number] => [i, 1700 + 2500 * (i % 8), i < 8 ? 3600 : 7200]), pieces: list }), a: number[] = [], g: number[] = []; let same = true;
+              for (let k = 0; k < 10; k++) { const T = full(); T.B.forEach((b, i) => { b.vx = 2.5 * Math.cos(i + k); b.vy = 2.5 * Math.sin(i + k); }); for (let f = 0; f < 12; f++) { const t = performance.now(); for (let i = 0; i < 16; i++) stepX(T, []); a.push(performance.now() - t); } }
+              for (let k = 0; k < 40; k++) { const T = full(), shot = { ang: 0.157 * k, speed: 2, a: 0, b: 0 }, t = performance.now(), w = await runOnRuntimeAsync(rt, aimGuide, T.B, shot, 5, 3200, HOUSE, false, 1, '', T.pc); stopGuide(w, T); g.push(performance.now() - t); same = same && JSON.stringify(w) === JSON.stringify(aimGuide(full().B, shot, 5, 3200, HOUSE, false, 1, '', T.pc)); }
+              row('frame of a full Workshop table', a); row('guide on a full Workshop table', g); console.error(`SPEED full frame ${a[a.length >> 1] <= 4 ? 'inside' : 'over'} 4 ms: median ${a[a.length >> 1].toFixed(2)} ms, max ${a[a.length - 1].toFixed(2)} ms`); console.error(`SPEED pieces guide ${same ? 'equal' : 'differs'} on its runtime`);
+              const t = performance.now(), h = pieces(); console.error(`SPEED pieces ${h} ${h === PIECES ? 'match' : 'differ from'} ${PIECES} in ${(performance.now() - t).toFixed(0)} ms`); }
             const t = performance.now(), h = corpus(); // Hermes on arm64 must move the balls bit for bit as npm test's Node does
             console.error(`SPEED bits ${h} ${h === CORPUS ? 'equal' : 'differ from'} ${CORPUS} in ${(performance.now() - t).toFixed(0)} ms`);
             console.error('SPEED done');
@@ -120,6 +130,10 @@ jobs:
               grep -o 'SPEED .*' out/speed.txt || true
               grep -q 'SPEED done' out/speed.txt || { echo "::error::the AI or the aim guide does not run on its worklet runtime"; bad=1; }
               grep -q 'SPEED bits .* equal' out/speed.txt || { echo "::error::the shot corpus (src/physics/corpus.ts) does not give the same bits on Hermes as on Node, or did not run"; bad=1; }
+              grep -q 'SPEED pieces .* match' out/speed.txt || { echo "::error::the Workshop tables with pieces (src/physics/corpus.ts PIECES) do not give the same bits on Hermes as on Node, or did not run"; bad=1; }
+              grep -q 'SPEED pieces guide equal' out/speed.txt || { echo "::error::the aim guide with pieces does not run on its worklet runtime as on the JS thread"; bad=1; }
+              over=$(grep -o 'SPEED full frame over.*' out/speed.txt | head -1 || true)
+              [ -z "$over" ] || echo "::warning::$over. The limit of 24 pieces is a rule of the format, so its change is the owner's choice" # a CI Mac is slow at times: no failure
               xcrun simctl terminate "$u" $id 2>/dev/null || true
             fi
             xcrun simctl shutdown "$u"

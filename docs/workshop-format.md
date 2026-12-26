@@ -1,7 +1,7 @@
 # Runout table and replay format, version 1 (2026-12-25)
 
-Status: version 1. The free table (`src/workshop/`) saves its layout as this text code; the rest (pieces, goals, sharing) is not in the app yet.
-Working code of the draft is not in the tree: see `prototypes/workshop/` at commit 756a14d (`spike/level.mjs`: lay, stepX, encode, decode, hash; `spike/patch.mjs`: the engine change; `proto/`: the demo).
+Status: version 1, in the app: `src/workshop/format.ts` writes and reads the text code, `src/workshop/level.ts` plays a table. Release 1 of the Workshop wrote codes with balls only; they still read.
+The prototype it came from is not in the tree: see `prototypes/workshop/` at commit 756a14d (`spike/level.mjs`: lay, stepX, encode, decode, hash; `spike/patch.mjs`: the engine change; `proto/`: the demo).
 
 ## The one rule
 
@@ -29,18 +29,30 @@ The game must strike with the shot **after** it is rounded to these units (`roun
   proof:  [[aim, speed, a, b, lift], ...] }   // the maker's own clearing strokes; its length is the par
 ```
 
+The app holds the same table with names in place of letters and whole points: `Table` in `src/workshop/format.ts`.
+
 Pieces:
 
 | Kind | Numbers | What it does | Where it lives |
 |---|---|---|---|
 | `w` wall | x0 y0 x1 y1 | Cushion-like line, both faces. A ball in the air (above rail height 40 mm) passes over. | engine (segment list) |
 | `g` gate | x0 y0 x1 y1 | Wall with one face: a ball passes from the left side of x0,y0 -> x1,y1 | engine |
-| `p` post | x y r | Round pin | engine |
-| `b` bumper | x y r | Post that adds 1.2 m/s outward | engine |
+| `p` post | x y r (always 220) | Round pin | engine |
+| `b` bumper | x y r (always 300) | Post that adds 1.2 m/s outward | engine |
 | `r` ramp | x0 y0 x1 y1 | Lip. A ball that crosses from the left side leaves at 25 degrees (vz = 0.42 v, flat speed x 0.9075), then the engine's own flight and landing | layer around step() |
-| `t` track | x0 y0 x1 y1 ... (2..n points) | A ball that rolls into the first point (within 50 mm, moving along the first stretch) leaves the cloth, rides the line at no less than 0.7 m/s, rolls off at the last point | layer around step() |
+| `t` track | x0 y0 x1 y1 ... (2 to 6 points) | A ball that rolls into the first point (within 50 mm, moving along the first stretch) leaves the cloth, rides the line at no less than 0.7 m/s, rolls off at the last point. One ball at a time; it waits at the end while a ball is within 2R of the last point | layer around step() |
 
-Goal kinds: 0 pot ball `ball` (pocket 255 = any), 1 pot every ball, 255 free table (sandbox, cannot be posted). A scratch fails. Kinds for "first contact", "kick", "zone" exist in the app's lessons (`src/learn/lessons.ts` Goal) and get numbers when they are needed.
+"Engine" is the optional parameter `pc` of `step`, `quiet` and `predict` (`src/physics/engine.ts`); "layer" is `stepX` in `src/workshop/level.ts`.
+
+Goal kinds: 0 pot ball `ball`, 1 pot every ball, 255 free table (no goal, cannot be posted). A scratch fails. A goal always holds all its bytes; those its kind does not use have one fixed value, and a reader refuses any other:
+
+| Kind | ball | pocket | shots | zone |
+|---|---|---|---|---|
+| 0 | the ball's number, on the table | 255 (any) | 1 to 9 | 0 0 0 |
+| 1 | 0 | 255 | 1 to 9 | 0 0 0 |
+| 255 | 0 | 255 | 1 | 0 0 0 |
+
+A table with a goal is played with the House Cue: a stroke is struck, and stored, as `houseStroke(shot)` gives it (rounded, and still inside the cue's top speed and tip ring). Kinds for "first contact", "kick", "zone" exist in the app's lessons (`src/learn/lessons.ts` Goal) and get numbers when they are needed.
 
 ## The text code
 
@@ -53,33 +65,27 @@ Bytes, then base64url without padding:
 [n shots] n x [aim u24, speed u16, a i16, b i16, lift u16]
 ```
 
-Little endian. Measured on 200 random tables (6 balls, 2 to 9 pieces, 2 strokes): 108 to 208 characters, middle 154. A reader must refuse a format number it does not know and a code with bytes left over.
+Little endian. Measured on 200 random tables (6 balls, 2 to 9 pieces, 2 strokes): 108 to 208 characters, middle 154.
+
+## What a reader refuses
+
+`readCode(text)` gives the table or null, and never throws. A good code is the very text the writer makes of its table. It refuses:
+
+- more than 1,100 characters (the longest legal code has 1,091), anything that is not base64url, an unknown format number, a table size other than 8, bytes left over;
+- no ball, more than 16, a first ball that is not the cue ball, a number outside 0 to 15 or used twice, a ball too near a cushion or in another ball (`maySit` in `src/rules/rules.ts`);
+- more than 24 pieces, an unknown kind, a point off the cloth, a wall, gate or ramp shorter than 30 mm, a track with fewer than 2 or more than 6 points or a stretch shorter than 30 mm, a post or bumper of another radius;
+- a goal outside the table above, "every ball" with no object ball;
+- more than 9 strokes, a stroke on a free table, a stroke with no speed or one the House Cue cannot play (`fits` in `src/online/replay.ts`).
+
+A table it accepts can still be a draft that nobody can play. `playable(table)` is false when a ball's centre is within R of a wall or gate, or within R plus the radius of a post or bumper; or when a track's last point is too near a cushion for a ball, within those same distances of a piece, or within 2R of another track's last point. The app saves such a table, but does not play or share it.
 
 A **replay** is the same code: the table plus the strokes that were played. No video, no ball paths.
 
 Not in version 1 (add as new format numbers, never by changing 1): maker name, table name (two indexes into word lists), cue id, rule set, engine version. The server record carries those today.
 
-## The engine change (spike/patch.mjs, about 12 lines on src/physics/engine.ts)
+## The same result everywhere
 
-- `WALLS`, `POSTS`, `setPieces(walls, posts)`, `near(x, y)`.
-- The cushion pass also runs over `WALLS` (with the one-face check) and `POSTS` (with the kick).
-- The "ball is far from every cushion" early exit is off while pieces are set.
-- `quiet()` (the look-ahead that makes simulate() fast) also stops short of the nearest piece.
-
-Checked in node 22 (`spike/check.mjs`, all pass):
-
-1. Box of 4 walls holds a ball: 3000 strokes up to 12 m/s with spin, 11.4 million steps, never out.
-2. Gate passes one way only.
-3. Bumper sends the ball out faster than a post (2.06 against 0.86 m/s).
-4. Ramp clears a ball and a wall (top 77 mm).
-5. Track takes a ball in, lets it out, and it hits a ball after.
-6. No pieces set: bit-identical to the unchanged engine, step() and simulate(), 40 of 40 breaks.
-7. 200 random tables: code round trip is exact, a second run gives the same hash, simulate() equals step() with pieces (91 of 91).
-8. Cost of a break: step() 8 ms with no walls, 25 ms with 36; simulate() 2 to 7 ms; aim guide 0.3 to 0.9 ms.
-
-Also: headless Chromium gives the same 200 hashes as node (the prototype page with `#selftest`).
-
-Not checked: Hermes or JavaScriptCore on a phone, the AI's own look-ahead in `src/ai`, the app's test suite (no app file was changed), any phone.
+`npm test` plays the prototype's checks on the app's engine (`src/workshop/level.test.mjs`, `src/physics/pieces.test.mjs`) and compares one hash over 64 seeded tables with every piece (`PIECES`, `src/physics/corpus.ts`). The iOS launch job plays the same tables on Hermes.
 
 ## What this format cannot hold
 

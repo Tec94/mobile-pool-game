@@ -148,6 +148,8 @@ export function parse(v: unknown): Msg | string {
 // The online profile endpoints (site/worker.js), JSON over POST like the saves API: the secret id only ever in a body.
 // TERMS = the version of runout.win/terms: raise it when the text changes, and every player is asked again.
 export const TERMS = 1;
+// RULES = the version of runout.win/shelf-rules, sent with each table a maker posts: raise it when that page changes, and the card shows again.
+export const RULES = 1;
 // POST /api/profile { id, terms?, band?, name? }: the owner's own profile, made on the first call that accepts the terms.
 // code = the friend code to share (runout.win/f/<code>); name = the name shown to others (src/online/names.ts shown);
 // named = no name to ask for: a typed one is stored, or names are off (muted by reports, site/worker.js report).

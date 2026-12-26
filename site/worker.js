@@ -1,4 +1,4 @@
-import { AIM_MS, BOARDS, CUP_MAX, CUP_MIN, current, EQUAL, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, SAY_MS, SHOT_MS, GRACE_MS, statsFor, TERMS, TO_QUEUE, TURN_MS, VIEWS, WIDE_MS } from '../src/online/protocol.ts';
+import { AIM_MS, BOARDS, CUP_MAX, CUP_MIN, current, EQUAL, FROM_CLIENT, GOLDEN, parse, PROTOCOL, ROWS, RULES, SAY_MS, SHOT_MS, GRACE_MS, statsFor, TERMS, TO_QUEUE, TURN_MS, VIEWS, WIDE_MS } from '../src/online/protocol.ts';
 import { begin, matchOver, play, stateHash } from '../src/online/replay.ts';
 import { checkChat, checkName, shown } from '../src/online/names.ts';
 import { BANDS } from '../src/online/age.ts';
@@ -12,6 +12,8 @@ import { CUPS } from '../src/tournament/bracket.ts';
 import { results, seeded, SHOW_MS, sideOf, sizeOf, walkover } from '../src/online/cup.ts';
 import { FEATS, levelOf } from '../src/progress/profile.ts';
 import { CARD, STEPS } from '../src/account/funnel.ts';
+import { codeOf, playable, readCode } from '../src/workshop/format.ts';
+import { run as prove } from '../src/workshop/level.ts';
 export { replay } from '../src/online/replay.ts'; // the match server's shot check: site/test/online.test.mjs runs it from the bundle
 
 // The waitlist endpoint. POST /api/join { email, name?, ref? } as JSON (the page) or as a plain form post (no script).
@@ -222,7 +224,7 @@ async function saves(req, env, ctx) {
   if (origin && origin !== url.origin) return say({ error: 'origin' }, 403);
   const ip = { key: req.headers.get('cf-connecting-ip') || 'none' };
   if (!(await env[LIMITS[path] ?? 'SAVES'].limit(ip)).success) return say({ error: 'slow' }, 429);
-  const max = path === '/api/save' ? SAVE_MAX : path === '/api/signin' ? MAX : path === '/api/score' ? SCORE_MAX : SMALL; // an ID token is 1 to 2 KB
+  const max = path === '/api/save' ? SAVE_MAX : path === '/api/signin' ? MAX : path === '/api/score' ? SCORE_MAX : path === '/api/table/post' ? 2 * SMALL : SMALL; // an ID token is 1 to 2 KB, a table with its proof up to 1.2 KB
   if (+req.headers.get('content-length') > max) return say({ error: 'size' }, 413);
   const bytes = await read(req.body, max).catch(() => null);
   if (bytes === false) return say({ error: 'size' }, 413);
@@ -242,6 +244,7 @@ async function saves(req, env, ctx) {
     if (path === '/api/cup' || path === '/api/cups') return await cups(path, body, env, ip, say, ctx);
     if (path === '/api/score' || path === '/api/board' || path === '/api/week') return await boards(path, body, env, say);
     if (path === '/api/gift') return await gift(body, env, say);
+    if (path.startsWith('/api/table')) return await shelf(path, body, env, ip, say, now);
     if (path === '/api/redeem') {
       const code = upper(body.code, CODE);
       if (!code) return say({ error: 'code' }, 400);
@@ -294,6 +297,8 @@ async function saves(req, env, ctx) {
 // shortcut: the RevenueCat customer (the id is its app user id) is kept: it holds the purchase records, and a restore
 // from the store finds the unlock again; delete it through RevenueCat's API if a player asks for that too.
 const PAIRS = [['friends', 'a', 'b'], ['blocks', 'pid', 'blocked'], ['reports', 'pid', 'by'], ['rated', 'a', 'b']];
+// A maker's tables, their reports and the reports the player made (a deletion, and a merge under its guard).
+const UNSHELVE = ['DELETE FROM table_reports WHERE (by = ?1 OR id IN (SELECT id FROM tables WHERE pid = ?1))', 'DELETE FROM tables WHERE pid = ?1'];
 async function forget(id, env, say, ctx) {
   const DB = env.DB, pid = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(id).first('pid'), now = Date.now();
   const open = 'cup IN (SELECT code FROM cups WHERE started IS NULL)';
@@ -303,7 +308,7 @@ async function forget(id, env, say, ctx) {
   await batch(DB, [DB.prepare("DELETE FROM email_codes WHERE email IN (SELECT subject FROM logins WHERE id = ? AND provider = 'email')").bind(id),
     DB.prepare('INSERT INTO deleted (id, at) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, new Date(now).toISOString()),
     ...['codes', 'saves', 'push', 'logins', 'players', 'gifts'].map(t => DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id)),
-    ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)),
+    ...!pid ? [] : [...PAIRS.map(([t, a, b]) => DB.prepare(`DELETE FROM ${t} WHERE ${a} = ?1 OR ${b} = ?1`).bind(pid)), ...UNSHELVE.map(q => DB.prepare(q).bind(pid)),
       ...['scores', 'clears', 'zones', 'ratings', 'badges', 'accuracy'].map(t => DB.prepare(`DELETE FROM ${t} WHERE pid = ?`).bind(pid)), // the buckets' triggers count the scores out
       DB.prepare('DELETE FROM matches WHERE cup IS NULL AND (host = ?1 OR guest = ?1)').bind(pid),
       // The open cup it hosts goes, as when its host leaves; in another's open cup, its place.
@@ -596,7 +601,9 @@ async function signin(body, env, say, now) {
     await swap();
     // One batch: every login of the dropped id (this one too, on keep device) now signs in to the kept id. Each statement
     // holds only while the kept id is not itself dropped, so two opposite merges at once never drop both ids.
-    await batch(DB, [DB.prepare(`UPDATE logins SET id = ? WHERE id = ? ${live}`).bind(kept, dropped, kept),
+    // shortcut: the dropped id's tables on the Shelf go, not moved: the kept id may be at its limit. The player posts again from the app's own copy.
+    const lost = await DB.prepare('SELECT pid FROM players WHERE id = ?').bind(dropped).first('pid');
+    await batch(DB, [DB.prepare(`UPDATE logins SET id = ? WHERE id = ? ${live}`).bind(kept, dropped, kept), ...UNSHELVE.map(q => DB.prepare(`${q} ${live}`).bind(lost, kept)),
       DB.prepare(`INSERT INTO merged (id, at) SELECT ?, ? WHERE 1 ${live} ON CONFLICT DO NOTHING`).bind(dropped, new Date(now).toISOString(), kept),
       DB.prepare(`DELETE FROM codes WHERE id = ? ${live}`).bind(dropped, kept),
       // The dropped id's phones are pushed as the kept id (#254); the kept id's next /api/push trims them to its PUSHES newest.
@@ -694,6 +701,96 @@ async function report(body, env, say) {
     WHERE EXISTS (SELECT 1 FROM matches WHERE accepted IS NOT NULL AND ((host = ?1 AND guest = ?2) OR (host = ?2 AND guest = ?1)))`).bind(them, me.pid, Date.now()),
     DB.prepare(`UPDATE players SET name = NULL, muted = 1 ${OVER}`).bind(them, REPORTS), DB.prepare(`DELETE FROM reports ${OVER}`).bind(them, REPORTS)]);
   return say({ ok: true });
+}
+// The Workshop's Shelf (docs/workshop-release-2.md): tables players post, each looked at by the staff before it shows. Called
+// from saves(), like friends(). STAFF (a var) = the public ids of the staff, comma-separated; none when it is not set.
+// shortcut: a list reads every shown row, no index beyond the maker's: add one on (state, t) at some thousands of tables.
+const staffOf = env => JSON.stringify(list(env.STAFF)), STAFF = 'IN (SELECT value FROM json_each(?))'; // an empty list works too
+const PAGE = 12, WAITING = 50, OWN = 100, HELD = 12, DAILY = 5; // rows a shelf page, waiting, mine; a maker's limits: on the Shelf or waiting, posted in 24 h
+const HELD_BY = '(SELECT COUNT(*) FROM tables WHERE pid = ? AND state < 2)', DAY_BY = '(SELECT COUNT(*) FROM tables WHERE pid = ? AND t > ?)';
+const TABLE = 'SELECT t.id, t.code, t.a, t.b, t.par, t.t, t.state, t.flag, t.pid, p.name, p.band FROM tables t JOIN players p ON p.pid = t.pid';
+async function shelf(path, body, env, ip, say, now) {
+  const DB = env.DB, id = upper(body.id, ID), t = upper(body.t, PID), staff = staffOf(env), none = () => say({ error: 'none' }, 404);
+  if (!id && (body.id !== undefined || !['/api/table', '/api/table/report'].includes(path))) return say({ error: 'id' }, 400);
+  if (path === '/api/table' && !t && body.t !== 'new') return none(); // no database read
+  if (path === '/api/tables' && !['shelf', 'mine', 'waiting'].includes(body.tab)) return say({ error: 'body' }, 400);
+  if (path === '/api/table/judge' && typeof body.keep !== 'boolean') return say({ error: 'body' }, 400);
+  if (path === '/api/table/post') {
+    const { a, b, rules, code } = body, word = n => Number.isInteger(n) && n >= 0 && n < 32;
+    if (typeof code !== 'string' || !word(a) || !word(b) || typeof rules !== 'number') return say({ error: 'body' }, 400);
+    if (rules !== RULES) return say({ error: 'rules', rules: RULES }, 400); // the app shows the card again and sends this number
+  }
+  const second = { '/api/table/post': 'CREATE', '/api/table/report': 'REDEEM' }[path];
+  if (second && !(await env[second].limit(ip)).success) return say({ error: 'slow' }, 429);
+  if (id && await gone(DB, id)) return say(MERGED, 410);
+  if (id && await deleted(DB, id)) return say(DELETED, 410);
+  const me = id && await DB.prepare(`SELECT pid, band, terms, ${BANNED('p.id')} AS banned FROM players p WHERE id = ?`).bind(id).first();
+  // shortcut: STAFF is compared as typed (capitals), and a ban or old terms do not end a staff place; read both here when more than Jack is staff.
+  const boss = !!me && list(env.STAFF).includes(me.pid), grown = me?.terms === TERMS && TEENS.includes(me.band); // a profile of 13 or more
+  const rowOf = r => ({ id: r.id, code: r.code, a: r.a, b: r.b, par: r.par, t: r.t, by: list(env.STAFF).includes(r.pid) ? 'Runout' : shown(r), pid: r.pid });
+
+  if (path === '/api/table') {
+    const r = await DB.prepare(`${TABLE} WHERE t.state = 1 AND NOT ${BANNED('p.id')} AND ${t ? 't.id = ?' : `t.pid ${STAFF}`} ORDER BY t.t DESC, t.id LIMIT 1`).bind(t ?? staff).first();
+    if (!r) return none();
+    const { by, pid, ...row } = rowOf(r); return say(grown ? { ...row, by, pid } : row);
+  }
+  if (path === '/api/table/report') {
+    // Always the same answer, so a caller cannot probe ids. The row counts toward the hide (scheduled): none for a banned caller.
+    if (t) await batch(DB, [...grown && !me.banned ? [DB.prepare(`INSERT OR IGNORE INTO table_reports (id, by, t) SELECT id, ?, ? FROM tables WHERE id = ? AND state = 1 ${live}`).bind(me.pid, now, t, id)] : [],
+      DB.prepare('UPDATE tables SET flag = 1, ft = ? WHERE id = ? AND state = 1 AND flag = 0').bind(now, t)]);
+    return say({ ok: true });
+  }
+  if (path === '/api/table/remove') {
+    if (!t || !me) return none();
+    const own = 'FROM tables WHERE id = ? AND pid = ? AND state < 2';
+    const [, row] = await batch(DB, [DB.prepare(`DELETE FROM table_reports WHERE id IN (SELECT id ${own})`).bind(t, me.pid), DB.prepare(`DELETE ${own}`).bind(t, me.pid)]);
+    return row.meta.changes ? say({ ok: true }) : none();
+  }
+  if (path === '/api/table/judge') {
+    if (!boss) return none();
+    const set = body.keep ? 'state = 1, flag = CASE flag WHEN 1 THEN 2 ELSE flag END, ft = 0' : 'state = 2';
+    return (await run(DB.prepare(`UPDATE tables SET ${set} WHERE id = ? AND state < 2`).bind(t))).meta.changes ? say({ ok: true }) : say({ error: 'gone' }, 409);
+  }
+  if (path === '/api/tables' && body.tab === 'waiting') {
+    if (!boss) return none();
+    const { results } = await DB.prepare(`${TABLE} WHERE (t.state = 0 OR (t.state = 1 AND t.flag = 1)) AND NOT ${BANNED('p.id')} ORDER BY t.t, t.id LIMIT ?`).bind(WAITING).all();
+    return say({ rows: results.map(r => ({ ...rowOf(r), state: r.state, flag: r.flag })) });
+  }
+  if (me?.banned || (!me && await banned(DB, id))) return say({ error: 'banned' }, 403);
+  if (me?.terms !== TERMS) return say({ error: 'profile' }, 403);
+  if (path === '/api/tables' && body.tab === 'mine') {
+    const { results } = await DB.prepare('SELECT id, state, flag, CASE WHEN state < 2 THEN code END AS code FROM tables WHERE pid = ? ORDER BY t DESC, id LIMIT ?').bind(me.pid, OWN).all();
+    return say({ rows: results, pid: me.pid, ...boss && { staff: true } });
+  }
+  if (!grown) return say({ error: 'age' }, 403);
+  if (path === '/api/tables') {
+    const [at, to] = Array.isArray(body.after) ? body.after : [], last = upper(to, PID);
+    if (body.after !== undefined && !(Number.isSafeInteger(at) && last)) return say({ error: 'body' }, 400);
+    const { results } = await DB.prepare(`${TABLE} WHERE t.state = 1 AND NOT ${BANNED('p.id')}
+      AND NOT EXISTS (SELECT 1 FROM blocks WHERE (pid = ?1 AND blocked = t.pid) OR (pid = t.pid AND blocked = ?1)) AND NOT EXISTS (SELECT 1 FROM table_reports r WHERE r.id = t.id AND r.by = ?1)
+      AND (?2 IS NULL OR t.t < ?2 OR (t.t = ?2 AND t.id > ?3)) ORDER BY t.t DESC, t.id LIMIT ?4`).bind(me.pid, at ?? null, last, PAGE + 1).all();
+    const rows = results.slice(0, PAGE).map(rowOf), end = rows.at(-1);
+    return say({ rows, ...results.length > PAGE && { next: [end.t, end.id] } });
+  }
+  // Post, cheap checks first: the store and the proof (up to about 1 s of CPU) come last.
+  const table = readCode(body.code);
+  if (!table || !playable(table) || !table.proof.length) return say({ error: 'code' }, 400); // a free table has no proof
+  const hash = await hex(codeOf({ ...table, proof: [] })), taken = () => DB.prepare('SELECT state FROM tables WHERE hash = ?').bind(hash).first('state');
+  const state = await taken();
+  if (state !== null) return say({ error: state === 2 ? 'removed' : 'same' }, 409);
+  if (!boss) {
+    const n = await DB.prepare(`SELECT ${HELD_BY} AS held, ${DAY_BY} AS day`).bind(me.pid, me.pid, now - DAY).first();
+    if (n.held >= HELD) return say({ error: 'full' }, 409);
+    if (n.day >= DAILY) return say({ error: 'day' }, 429);
+  }
+  if (!(await unlocked(env, id))) return say({ error: 'locked' }, 403);
+  if (!prove(table).ok) return say({ error: 'proof' }, 400);
+  const to = random(12);
+  // The limits once more in the write itself, so two posts at once cannot both pass.
+  const put = await run(DB.prepare(`INSERT INTO tables (id, pid, code, hash, a, b, par, rules, t, state, flag, ft) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0 WHERE 1 ${live}
+    ${boss ? '' : `AND ${HELD_BY} < ${HELD} AND ${DAY_BY} < ${DAILY}`} ON CONFLICT (hash) DO NOTHING`)
+    .bind(to, me.pid, body.code, hash, body.a, body.b, table.proof.length, body.rules, now, id, ...boss ? [] : [me.pid, me.pid, now - DAY]));
+  return put.meta.changes ? say({ id: to }) : say({ error: await taken() === null ? 'full' : 'same' }, 409);
 }
 // a and b are friends (public ids): one row each way, so either order.
 const friendly = async (DB, a, b) => !!(await DB.prepare('SELECT 1 AS k FROM friends WHERE a = ? AND b = ?').bind(a, b).first('k'));
@@ -1781,29 +1878,33 @@ const ASSETLINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], 
 // runout.win/f/<code>: a friend's link. With the app installed the phone opens it there and never asks for this page;
 // without, it sends the visitor on to the web game, which opens the Friends screen with the code (the unlock and the first
 // run still come first). Only the code checked for its shape is in it: no database read, so it tells nothing.
-const friendPage = code => new Response(`<!doctype html>
+const friendPage = code => onward('Add me on Runout', `My friend code is ${code}. Play pool with me online.`, `/play/?f=${code}`, 'Open Runout', `<p>Friend code <strong>${code}</strong></p>\n`);
+const onward = (title, about, to, key, more = '') => new Response(`<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Add me on Runout</title>
-<meta property="og:title" content="Add me on Runout">
-<meta property="og:description" content="My friend code is ${code}. Play pool with me online.">
+<title>${title}</title>
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${about}">
 <meta property="og:image" content="https://runout.win/og.png">
-<meta http-equiv="refresh" content="0; url=/play/?f=${code}">
+<meta http-equiv="refresh" content="0; url=${to}">
 <link rel="icon" href="/icon.png">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="doc">
 <main>
-<h1>Add me on Runout</h1>
-<p>Friend code <strong>${code}</strong></p>
-<p><a href="/play/?f=${code}">Open Runout</a></p>
+<h1>${title}</h1>
+${more}<p><a href="${to}">${key}</a></p>
 </main>
 </body>
 </html>
 `, { headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer' } });
-const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/gift': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/push': ['POST'], '/api/games': ['POST'], '/api/cup': ['POST'], '/api/cups': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'] };
+// runout.win/t/<id>: the link of a table on the Workshop's Shelf; /t alone (new) is the staff's newest, for a reel. As
+// friendPage: no database read, so a table taken off leaves nothing behind in a preview.
+const tablePage = t => onward('A pool table on Runout', 'A table someone built. Can you clear it?', `/play/?t=${t}`, 'Play this table');
+const SAVE_PATHS = { '/api/save': ['PUT'], '/api/load': ['POST'], '/api/forget': ['POST'], '/api/link': ['POST'], '/api/redeem': ['POST'], '/api/gift': ['POST'], '/api/profile': ['POST'], '/api/player': ['POST'], '/api/friends': ['POST'], '/api/friend': ['POST'], '/api/report': ['POST'], '/api/invites': ['POST'], '/api/invite': ['POST'], '/api/push': ['POST'], '/api/games': ['POST'], '/api/cup': ['POST'], '/api/cups': ['POST'], '/api/code': ['POST'], '/api/signin': ['POST'], '/api/score': ['POST'], '/api/board': ['POST'], '/api/week': ['POST'],
+  ...Object.fromEntries(['/api/tables', '/api/table', '/api/table/post', '/api/table/report', '/api/table/remove', '/api/table/judge'].map(p => [p, ['POST']])) };
 
 const PAGES = ['/', '/play/'];
 // runout.win/get?ref=<Ref>, the one link for the bio and the reels: since 2026-12-10 every sale came from the iOS app, so an
@@ -1888,6 +1989,15 @@ async function guard(env, now) {
   for (const r of said) if (r.status === 'rejected') throw r.reason;
 }
 
+// The daily word to the staff of the tables that wait for a look, none when nothing does. A mail that fails is logged: the
+// Waiting tab holds the truth.
+// shortcut: nothing remembers that a day was told, so a second run of the job that day mails again; keep the day when the cron is ever retried.
+async function looks(env) {
+  const { wait, told } = await env.DB.prepare(`SELECT COUNT(*) FILTER (WHERE t.state = 0) AS wait, COUNT(*) FILTER (WHERE t.state = 1 AND t.flag = 1) AS told FROM tables t JOIN players p ON p.pid = t.pid WHERE NOT ${BANNED('p.id')}`).first();
+  if (wait + told) try { await env.EMAIL.send({ to: env.ALERT_TO || 'support@runout.win', from: { email: 'alerts@runout.win', name: 'Runout' }, subject: 'Runout: tables wait for a look',
+    text: `${wait === 1 ? '1 table waits' : `${wait} tables wait`}, ${told} reported.` }); } catch (e) { console.error('shelf: mail not sent:', e?.message); } // a missing binding too
+}
+
 export default {
   // The daily cron (wrangler.jsonc triggers, 00:00 UTC). The weekly boards older than last week go, their scores first
   // (the triggers count them out of the buckets), then their buckets. 'week:' and an ISO date sort as dates.
@@ -1896,13 +2006,15 @@ export default {
   // score first, while the row still has its old points. The rating itself is kept. Both only change anything on a
   // Monday (on other days nothing is that old), so they run every day: a Monday missed heals the next day, once.
   // The rated pairs of days before yesterday go: a pair is looked up for today, and for yesterday by a result written
-  // late (rated). And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
+  // late (rated). A table of the Workshop's Shelf that two profiles or more reported 48 hours ago waits for a look again,
+  // never one of the staff's; then the staff are told what waits (looks). And the cost guard (#260, guard). Each in its own transaction, run whether or not the others fail;
   // a failure of any fails the run, so it is seen.
   async scheduled(controller, env) {
     const DB = env.DB, now = controller.scheduledTime, last = `week:${weekKey(now - WEEK)}`, season = seasonOf(now);
     flagRule(env); // said in the cron's log too when unset
     const old = "FROM ratings r WHERE r.pid = scores.pid AND scores.board = 'ranked' || r.game AND r.season < ?1";
-    const done = await Promise.allSettled([batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
+    const hide = run(DB.prepare(`UPDATE tables SET state = 0 WHERE state = 1 AND flag = 1 AND ft < ? AND pid NOT ${STAFF} AND 2 <= (SELECT COUNT(*) FROM table_reports r WHERE r.id = tables.id)`).bind(now - 2 * DAY, staffOf(env)));
+    const done = await Promise.allSettled([hide, hide.catch(() => {}).then(() => looks(env)), batch(DB, ['scores', 'buckets'].map(t => DB.prepare(`DELETE FROM ${t} WHERE board >= 'week:' AND board < ?`).bind(last))),
       batch(DB, [DB.prepare('INSERT OR IGNORE INTO badges (pid, game, season, pts) SELECT pid, game, season, pts FROM ratings WHERE season < ?').bind(season),
       DB.prepare(`UPDATE scores SET score = (SELECT round(1500 + (r.pts - 1500) / 2) ${old}) WHERE board LIKE 'ranked%' AND EXISTS (SELECT 1 ${old})`).bind(season),
       DB.prepare('UPDATE ratings SET pts = 1500 + (pts - 1500) / 2, season = ?1 WHERE season < ?1').bind(season)]),
@@ -1915,9 +2027,10 @@ export default {
     if (pathname === '/.well-known/apple-app-site-association') return Response.json(AASA, { headers: SAFE });
     if (pathname === '/.well-known/assetlinks.json') return Response.json(ASSETLINKS, { headers: SAFE });
     if (MOVED.test(url.hostname) && (req.method === 'GET' || req.method === 'HEAD')) return new Response(null, { status: 301, headers: { ...SAFE, location: `https://${HOME}${pathname}${url.search}` } });
-    if (pathname.startsWith('/f/')) {
+    if (/^\/(f\/|t(\/|$))/.test(pathname)) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('GET or HEAD only', { status: 405, headers: { ...SAFE, allow: 'GET, HEAD' } });
-      const code = upper(pathname.slice(3), CODE); return code ? friendPage(code) : new Response('Not found', { status: 404, headers: SAFE });
+      const at = pathname.slice(3), code = pathname[1] === 'f' ? upper(at, CODE) : at ? upper(at, PID) : 'new';
+      return code ? (pathname[1] === 'f' ? friendPage : tablePage)(code) : new Response('Not found', { status: 404, headers: SAFE });
     }
     if (pathname === '/api/join') return req.method === 'POST' ? join(req, env) : new Response('POST only', { status: 405, headers: { ...API, allow: 'POST' } });
     const methods = SAVE_PATHS[pathname];

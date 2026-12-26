@@ -223,8 +223,19 @@ function touch(B:Ball[],i:number,j:number,C:Contact[]|null):Contact[]|null{
   (C||(C=[])).push({i,j,nx:px/d,ny:py/d,nz:pz/d,tb,cut:0,jn:0,goal:0,f:null});return C;
 }
 
+// What a Workshop table has on its cloth, as plain numbers, made once by lay() (src/workshop/level.ts) and never changed: the aim guide's
+// runtime gets it inside the ask. A wall is a cushion segment (SEGS), a row for each direction, with an eighth number: 0 stops a
+// ball from both sides, 1 or -1 only a ball on that side of it (a gate). A post is [x, y, radius, the speed it adds on the way out (a bumper)].
+export interface Pieces{walls:number[][];posts:number[][]}
+// How far a point is from the nearest piece.
+function near(x:number,y:number,{walls,posts}:Pieces):number{let d=1e9;
+  for(let i=0;i<walls.length;i+=2){const s=walls[i],ex=s[2]-s[0],ey=s[3]-s[1],qx=x-s[0],qy=y-s[1],t=(qx*ex+qy*ey)*s[6],u=t<0?0:t>1?1:t,dx=qx-ex*u,dy=qy-ey*u,e=Math.sqrt(dx*dx+dy*dy);if(e<d)d=e;}
+  for(let i=0;i<posts.length;i++){const p=posts[i],dx=x-p[0],dy=y-p[1],e=Math.sqrt(dx*dx+dy*dy)-p[2];if(e<d)d=e;}
+  return d;
+}
+
 // Advance every ball by one timestep. Returns true while anything is still travelling.
-export function step(B:Ball[],ev?:Ev[]):boolean{
+export function step(B:Ball[],ev?:Ev[],pc?:Pieces):boolean{
   const {R,L,W,h,g}=P,n=B.length;let moving=false;
   for(let i=0;i<n;i++){const b=B[i];
     if(!b.on||!(b.vx||b.vy||b.wx||b.wy||b.wz||b.vz))continue;
@@ -283,23 +294,24 @@ export function step(B:Ball[],ev?:Ev[]):boolean{
   }
   // Rails, pocket points and pockets. The path of the ball over the step is swept, and what it met first is handled
   // first, at the instant it met it, so a clip of a pocket point does not depend on where the steps fall.
+  const walls=pc?pc.walls:[],posts=pc?pc.posts:[],Q=SEGS.length+walls.length;
   const Rc=R*Math.sqrt(1-P.nose*P.nose); // the nose touches the ball above its centre, so the centre comes closer to the nose line than one radius: 0.963 R
   for(let i=0;i<n;i++){const b=B[i];if(!b.on||!(b.vx||b.vy))continue;
-    const m=R+(Math.abs(b.vx)+Math.abs(b.vy))*h;if(b.x>m&&b.x<L-m&&b.y>m&&b.y<W-m)continue;
+    const m=R+(Math.abs(b.vx)+Math.abs(b.vy))*h;const inner=b.x>m&&b.x<L-m&&b.y>m&&b.y<W-m;if(inner&&!walls.length&&!posts.length)continue;
     if((b.z??0)>P.railH){ // above the cushion: no rail or pocket can stop it, and once past the nose line it has left the table
       if(b.x<0||b.x>L||b.y<0||b.y>W){b.on=false;b.vx=b.vy=b.wx=b.wy=b.wz=b.z=b.vz=0;if(ev)ev.push({t:'off',a:i,x:b.x,y:b.y});}
       continue;}
     let pot=b.x<-0.012||b.x>L+0.012||b.y<-0.012||b.y>W+0.012;
     for(let win=T?T[i]??h:h,pass=0;!pot&&pass<4;pass++){ // a pass for each cushion the ball can meet in one step (the two jaws of a pocket)
-      let tb=-1,nx=0,ny=0;
+      let tb=-1,nx=0,ny=0,kick=0;
       for(let q=0;q<HOLES.length;q++){const H=HOLES[q],hx=b.x-H[0],hy=b.y-H[1],in2=H[2]+m;if(hx*hx+hy*hy>=in2*in2)continue; // out of reach
         let t=since(hx,hy,0,b.vx,b.vy,0,H[2],win);
         if(t<0&&hx*hx+hy*hy<H[2]*H[2])t=win; // over the hole and on its way out after a hit in this step: it still drops
         if(t>tb){tb=t;pot=true;}}
-      for(let q=0;q<SEGS.length;q++){const s=SEGS[q];
+      for(let q=inner?SEGS.length:0;q<Q;q++){const s=q<SEGS.length?SEGS[q]:walls[q-SEGS.length]; // the cushions, then the walls
         const qx=b.x-s[0],qy=b.y-s[1],sd=qx*s[4]+qy*s[5],sg=sd<0?-1:1,a=sg*sd;if(a>=m)continue; // too far from its line to have met it
         const vn=sg*(b.vx*s[4]+b.vy*s[5]);
-        if(a<Rc&&vn<0){ // the face: the ball is into it and still going in. It counts if the ball came in between the two ends
+        if(a<Rc&&vn<0&&(!s[7]||s[7]===sg)){ // the face: the ball is into it and still going in. It counts if the ball came in between the two ends
           const t=Math.min(win,(Rc-a)/-vn),u=((qx-b.vx*t)*(s[2]-s[0])+(qy-b.vy*t)*(s[3]-s[1]))*s[6];
           if(t>tb&&u>=-1e-9&&u<=1+1e-9){tb=t;nx=sg*s[4];ny=sg*s[5];pot=false;}}
         // the point at the start of the segment: every pocket point starts a jaw, and the far end of a jaw is inside the hole
@@ -307,10 +319,13 @@ export function step(B:Ball[],ev?:Ev[]):boolean{
         const t=since(qx,qy,0,b.vx,b.vy,0,Rc,win);
         if(t>tb){const px=qx-b.vx*t,py=qy-b.vy*t,d=hyp(px,py);if(d>0){tb=t;nx=px/d;ny=py/d;pot=false;}}
       }
+      for(let q=0;q<posts.length;q++){const p=posts[q],qx=b.x-p[0],qy=b.y-p[1],rr=Rc+p[2];if(qx*qx+qy*qy>=(rr+m)*(rr+m))continue;
+        const t=since(qx,qy,0,b.vx,b.vy,0,rr,win);
+        if(t>tb){const px=qx-b.vx*t,py=qy-b.vy*t,d=hyp(px,py);if(d>0){tb=t;nx=px/d;ny=py/d;pot=false;kick=p[3];}}}
       if(tb<0||pot)break;
       b.x-=b.vx*tb;b.y-=b.vy*tb;
       const ux=b.vx,uy=b.vy;
-      cushion(b,-nx,-ny);if(b.glide)b.glide=0;
+      cushion(b,-nx,-ny);if(b.glide)b.glide=0;if(kick){b.vx+=nx*kick;b.vy+=ny*kick;}
       if(ev)ev.push({t:'rail',a:i,x:b.x,y:b.y,turn:Math.abs(atan2(ux*b.vy-uy*b.vx,ux*b.vx+uy*b.vy))});
       b.x+=b.vx*tb;b.y+=b.vy*tb;win=tb;
     }
@@ -334,7 +349,7 @@ function room(b:Ball):number{
 // Friction only draws a ball's velocity v and its rolling velocity r = (R wy, -R wx) together, so in any direction n the ball
 // never goes faster than the larger of v.n and r.n. No contact, then, for as long as that cannot close the gap to a cushion
 // or to another ball, along the line between them now. 0 = the next step needs step().
-export function quiet(B:Ball[]):number{
+export function quiet(B:Ball[],pc?:Pieces):number{
   const {R,L,W,h}=P,n=B.length,Rc=R*Math.sqrt(1-P.nose*P.nose)+1e-9,D=2*R+1e-9;let k=1e9;
   for(let i=0;i<n;i++){const b=B[i];if(!b.on)continue;
     if(b.z||b.vz)return 0;
@@ -346,6 +361,7 @@ export function quiet(B:Ball[]):number{
     else{
     if(x1>0&&(t=(L-x-Rc)/(x1*h)-1)<c)c=t;if(x0<0&&(t=(Rc-x)/(x0*h)-1)<c)c=t;
     if(y1>0&&(t=(W-y-Rc)/(y1*h)-1)<c)c=t;if(y0<0&&(t=(Rc-y)/(y0*h)-1)<c)c=t;}
+    if(pc){t=(near(x,y,pc)-Rc)/(Math.sqrt(Math.max(vx*vx+vy*vy,rx*rx+ry*ry))*h)-1;if(t<c)c=t;}
     if(c<k){if(c<1)return 0;k=c;}
     for(let j=0;j<n;j++){const o=B[j];if(j===i||!o.on)continue;
       const dx=o.x-x,dy=o.y-y,ox=R*o.wy,oy=-R*o.wx,a1=dx*vx+dy*vy,a2=dx*rx+dy*ry,still=!(o.vx||o.vy||ox||oy);let a=a1>a2?a1:a2;if(a<0)a=0; // times the distance
@@ -406,8 +422,8 @@ export function coast(B:Ball[],n:number,s:number,t:number,w:Watch,both=false):nu
 // follow = false: once the cue ball meets a ball, only that ball is followed on (the guide draws no more of the cue ball).
 // For the guides of some cues: ends = stop when the first ball hit has met this many things after the hit (a ball, a
 // cushion, a pocket); kick = before its first hit the cue ball's path has no length limit until it has come off more
-// than this many cushions.
-export function predict(B:Ball[],shot:Shot,len:number,stick?:Cue,maxSteps=25000,budget=Infinity,follow=true,ends=Infinity,kick=0){
+// than this many cushions. pc = the pieces on the table.
+export function predict(B:Ball[],shot:Shot,len:number,stick?:Cue,maxSteps=25000,budget=Infinity,follow=true,ends=Infinity,kick=0,pc?:Pieces){
   const S=B.map(b=>({...b})),ev:Ev[]=[],c=S[0],cue:number[][]=[[c.x,c.y,0]],ob:number[][]=[];
   strike(c,shot,stick);
   let split=-1,hit:Ev|null=null,o:Ball|null=null,cl=0,ol=0,scratch=false,apex=0,rails=0,at=-1,ov=[0,0];const lands:number[][]=[],met:number[][]=[];
@@ -416,10 +432,10 @@ export function predict(B:Ball[],shot:Shot,len:number,stick?:Cue,maxSteps=25000,
   const w:Watch={on:false,x:0,y:0,d2:0,miss:0,went:0};let free=0; // the quiet steps ahead
   for(let i=1;i<=maxSteps;i++){
     ev.length=0;let mv=true,ce=false,oe=false,ne:Ev|null=null;
-    if(free<=0)free=quiet(S);
+    if(free<=0)free=quiet(S,pc);
     const m=Math.min(free,4-(i-1)%4,maxSteps-i+1),far=m>0&&budget>4*S.length; // to the next point of the path, and the budget cannot run out inside
     if(far){const io=o?S.indexOf(o):0,k=coast(S,m,o&&!follow?io:0,io,w,true);mv=k>0;free-=Math.abs(k);i+=Math.abs(k)-1;
-    }else{free--;mv=step(S,ev);}
+    }else{free--;mv=step(S,ev,pc);}
     if((c.z??0)>apex)apex=c.z!;
     for(const e of ev){
       if(e.t==='land'){if(e.a===0&&split<0)lands.push([e.x,e.y]);continue;}

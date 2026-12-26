@@ -38,12 +38,14 @@ import type { Kind } from './src/account/walls';
 import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
 import { codeOf, dropCode } from './src/online/friends';
+import { dropLink, linkOf } from './src/online/shelf';
 import { scoreCall, sendClears } from './src/online/device';
 import type { Week } from './src/online/protocol';
 import { type Shot } from './src/physics/engine';
 import { freeMatch, locked, type What } from './src/account/unlock';
 import { type Clear, Game } from './src/game/GameScreen';
-import { back, paywall, type Paywall, playing, quit, refunded, type Route, sellFrom, still, tableSet, whatOf } from './src/route';
+import type { Bench } from './src/game/useSandbox';
+import { back, onLink, paywall, type Paywall, playing, quit, refunded, type Route, sellFrom, still, tableSet, whatOf } from './src/route';
 import { Live } from './src/ui/screens/Live';
 
 export default function App() {
@@ -71,6 +73,8 @@ const MENU_LOCKS = [ScreenOrientation.OrientationLock.LANDSCAPE, ScreenOrientati
 // The code of a runout.win/f/<code> link that opened the app (the web's /play/?f=<code>), until the Friends screen has it.
 // Outside Root, which a cloud pull mounts again: the launch link is read once, and a code not yet taken survives.
 const link = { code: '', read: false };
+// The table of a runout.win/t/<id> link that opened the web game (/play/?t=<id>), until it is left. Outside Root, as link is.
+let shelfLink = linkOf(Platform.OS, globalThis.location?.search);
 // A fresh web player's first match (Root): Rookie, 8-ball, one rack. Once a page load, for the same reason as link.
 const FIRST = { tier: 0, aiGame: 8, aiRace: 1 } as const;
 let began = false;
@@ -87,11 +91,11 @@ function Root({ full }: { full: boolean }) {
   // A fresh player (progress.ts firstRun: no XP and no Career try yet) who opens /play/ without ?checkout starts in that
   // match, calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
   const [intro, setIntro] = useState<Partial<Settings> | null>(() => {
-    const on = !began && Platform.OS === 'web' && !checkoutLink.state && firstRun(); began = true;
+    const on = !began && Platform.OS === 'web' && !checkoutLink.state && !shelfLink && firstRun(); began = true;
     return on ? { ...FIRST, callAll: false } : null;
   });
   // The App Clip plays one quick match against the Regular tier, calling only the 8, and has no menus.
-  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [route, setRoute] = useState<Route>(() => CLIP || intro ? { at: 'ai' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : { at: 'home' }); // runout.win's Buy starts on the paywall
+  const [set, setSet] = useState((): Settings => CLIP ? { ...loadSettings(), tier: CLIP_TIER, aiGame: 8, aiRace: 1, callAll: false } : freeMatch(loadSettings(), full)), [route, setRoute] = useState<Route>(() => CLIP || intro ? { at: 'ai' } : shelfLink ? { at: 'linked' } : checkoutLink.state === 'open' && !full ? (checkoutLink.state = 'buy', { at: 'paywall', back: { at: 'home' } }) : { at: 'home' }); // runout.win's Buy starts on the paywall
   useEffect(() => { if (route.at !== 'ai') setIntro(null); }, [route.at]);
   // A match against the AI starts (no won) or ends: the web funnel's step. At its end a rematch of the first calls as the
   // player set it, and the apps may ask for a rating (review.ts).
@@ -139,7 +143,9 @@ function Root({ full }: { full: boolean }) {
   const tab = useRef<Tab>('home'); if (route.at === 'home' || route.at === 'cues' || route.at === 'shop') tab.current = route.at; // the tab last on show: Settings, which every tab opens, goes back to it
   const goTo = (r: Route) => open(whatOf(r, set), () => setRoute(r));
   // The paywall asked for by name (Home's Unlock key, and its week pass line, for the upgrade): the screen a locked tile opens, and it leads back to where it was asked.
-  const go = (to: Screen | 'match' | 'ai' | 'sandbox') => { if (to === 'paywall') { gate.current = { to: paywall(route), then: () => {} }; return wallUp('tap'); } goTo({ at: to }); };
+  const go = (to: Screen | 'match' | 'ai') => { if (to === 'paywall') { gate.current = { to: paywall(route), then: () => {} }; return wallUp('tap'); } goTo({ at: to }); };
+  // "Post to the Shelf" without the full game: the paywall leads back to that table in the builder.
+  const postWall = (own: number) => { gate.current = { to: paywall({ at: 'sandbox', bench: own }), then: () => {} }; wallUp('tap'); };
   const leave = (bought: boolean) => { setRoute(gate.current.to.back); if (bought) gate.current.then(); };
   // A quick match result offers the whole game to a player without it, as the web's old one-match demo did: the paywall, then Home.
   const more = !full ? () => { wall.shown(); gate.current = { to: { at: 'paywall', back: { at: 'home' } }, then: () => {} }; wallUp('won'); } : undefined;
@@ -181,6 +187,7 @@ function Root({ full }: { full: boolean }) {
   }, [daily]);
   // The Shop opened a case: the Fresh Chalk it gave moves to the daily save now, as at launch, so Setup shows it at once.
   const stowChalk = () => { if (dayHurt.current) return; const g = moveChalk(daily, saveDaily); if (g !== daily) setDaily(g); };
+  const bench = (b: Bench) => goTo({ at: 'sandbox', bench: b });
   const playDay = (k: string) => open('daily', () => { setDay(k); setRoute({ at: 'daily' }); });
   const arm = (on: boolean) => { const g = armChalk(daily, on); if (g !== daily && saveDaily(g)) setDaily(g); };
   // A quick match ended: an armed charge pays the match pay again on a win, only when its spending is saved. unchalk
@@ -279,6 +286,8 @@ function Root({ full }: { full: boolean }) {
     if (Platform.OS !== 'web') return; // the web's ?f=<code> leaves the address, so a reload does not open Friends with it again
     history.replaceState(history.state, '', dropCode(location.href));
   };
+  const linked = onLink(route);
+  useEffect(() => { if (shelfLink && !linked) { shelfLink = ''; history.replaceState(history.state, '', dropLink(location.href)); } }, [linked]); // left: a reload does not open it again
   const playLive = (code: string, friend = true, stakes?: number) => goTo({ at: 'live', code, friend, stakes }); // a live match by its code: a friend's (#249), else the quick queue's (#255); stakes = a friend cup's round stakes (#262)
   const playQuickAi = (game: 8 | 9 = 8) => goTo({ at: 'quickAi', game }); // a queue's AI match, in the queue's game (#255, #264)
   const latest = useRef({ goTo, route }); latest.current = { goTo, route };
@@ -302,10 +311,10 @@ function Root({ full }: { full: boolean }) {
       : route.at === 'tourMatch' ? <Game key="tour" set={set} change={change} tour={route.tour} onMatch={played} onQuit={() => { setRun(runRef.current); goTo(quit(route)); }} />
       : route.at === 'stage' ? <Game key={`stage${route.tries}`} set={set} change={change} career={route.career} onMatch={played} onQuit={() => goTo(quit(route))} />
       : route.at === 'week' ? <Game key="week" set={set} change={change} week={{ week: route.week.week, seed: route.week.seed, done: (plays, pts) => scoreCall({ week: route.week.week, plays }, pts) }} onQuit={() => goTo(quit(route))} />
-      : route.at === 'sandbox' ? <Game key="sandbox" set={set} change={change} sandbox onQuit={() => goTo(quit(route))} />
+      : route.at === 'sandbox' ? <Game key={typeof route.bench === 'object' ? route.bench.id : `bench${route.bench}`} set={set} change={change} sandbox={route.bench} onBench={bench} onWall={postWall} onQuit={() => goTo(quit(route))} />
       : route.at === 'live' ? <Live key={route.code} code={route.code} friend={route.friend} stakes={route.stakes} set={set} change={change} onQuit={() => goTo(quit(route))} />
       : route.at === 'quickAi' ? <Game key="quickAi" {...tableSet(route, set, intro)} change={change} onMatch={played} onQuit={() => goTo(quit(route))} />
       : route.at === 'daily' ? <Game key={`d${day}`} set={set} change={change} scen={dayScen} back="Daily Table" onClear={dayCleared} onQuit={() => goTo(quit(route))} />
-      : <Menus screen={route.at} set={set} change={change} go={go} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open(whatOf({ at: 'tourMatch' }, set), () => { const tour = tourMatch(); if (tour) setRoute({ at: 'tourMatch', tour }); })} full={full} wall={open} leave={leave} what={route.at === 'paywall' ? route.what : undefined} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={route.at === 'online' && route.open === 'week'} cupped={route.at === 'online' && route.open === 'cups'} quickAi={playQuickAi} playStage={playStage} stowChalk={stowChalk} tab={tab.current} />}
+      : <Menus screen={route.at} set={set} change={change} go={go} bench={bench} shelf={shelfLink} done={done} learn={learn} stars={stars} play={play} daily={daily} today={today} day={day} playDay={playDay} arm={arm} run={run} unread={lostLine(damagedSaves(), hurt.learn, hurt.stars)} diamondsOnly={!damagedSaves().profile && damagedSaves().stash} startFresh={startFresh} damaged={loaded.damaged} startRun={startRun} abandon={() => tourMatch()?.forfeit()} playTour={() => open(whatOf({ at: 'tourMatch' }, set), () => { const tour = tourMatch(); if (tour) setRoute({ at: 'tourMatch', tour }); })} full={full} wall={open} leave={leave} what={route.at === 'paywall' ? route.what : undefined} link={friend} took={took} live={playLive} playWeek={playWeek} weekly={route.at === 'online' && route.open === 'week'} cupped={route.at === 'online' && route.open === 'cups'} quickAi={playQuickAi} playStage={playStage} stowChalk={stowChalk} tab={tab.current} />}
   </>;
 }

@@ -2,24 +2,24 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { locked } from '../../account/unlock';
 import { LESSONS } from '../../learn/lessons';
-import { P } from '../../physics/engine';
 import { C, CREAM, DARK, FONT, inkOn, MODE } from '../../theme';
-import { breaking, open } from '../../workshop/sandbox';
-import { loadLayout } from '../../workshop/save';
+import { freeTable } from '../../workshop/format';
+import { STARTER } from '../../workshop/sandbox';
+import { loadTables } from '../../workshop/save';
 import { Glyph } from '../Glyph';
 import type { LearnProps, Props, UnlockProps } from '../Menus';
-import { MiniTable, miniH, SpinDot, tableOf } from '../MiniTable';
+import { benchOf, MiniTable, miniH, SpinDot, tableOf } from '../MiniTable';
 import { Scroll, Shell, Tile, useFrame } from '../shell';
 import { Txt } from '../slab';
 import { bodyH, fitGrid, learnRow, overflows, spread, stretch } from '../stage';
 import { short } from './Home';
 
-const N = LESSONS.length + 1; // the lessons' tiles, and the free table's after them
+const N = LESSONS.length + 1; // the lessons' tiles, and the Workshop's after them
 
 // Every lesson is open from the start: a tap starts it. Each tile draws its table, the pocket, the ring and where to hit
 // the cue ball. Purple = passed, cream = the next one, dark = not yet; a lock in place of the cue ball = the unlock opens
 // it (a tap opens the paywall). Landscape: the largest tiles that fit the screen, rows top-anchored, else two rows that
-// run off the right edge. The last tile is the free table, with the layout saved on this phone: no lesson, so the pips and the count leave it out.
+// run off the right edge. The last tile opens the Workshop, with the first table saved on this phone: no lesson, so the pips and the count leave it out.
 export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps & Pick<UnlockProps, 'full'>) {
   const { land, side, pad, width, height, fs } = useFrame(), next = LESSONS.findIndex(l => !done.includes(l.id)), scroll = useRef<ScrollViewInstance>(null);
   // Landscape: the grid with the largest tiles at least 84 pt wide that fits the room (a tile: padding, table, name on two
@@ -35,12 +35,12 @@ export function Learn({ go, done, learn, full }: Pick<Props, 'go'> & LearnProps 
   // tiles keep their three-across width: smaller ones crowd the name), else three across that scroll
   const top = 12 + (wide ? 0 : 30), gp = !land ? fitGrid(N, width - 2 * side, room - top, 8, 13, th, wide ? 84 : (width - 2 * side - 16) / 3 - 0.01) : null;
   const rowH = Math.min(200, (room - 13) / 2), tw = land ? W : gp ? gp.w : (width - 2 * side - 16) / 3, fit = g ?? gp, rows = fit && (g?.rows === 2 ? spread(room, 2, th(tw), 13, 160) : { ...stretch(g ? room : room - top, fit.rows, th(tw), 13, 160), top: 0 });
-  const [free] = useState(() => open(loadLayout())), size = { width: tw, height: rows ? rows.th : land ? rowH : undefined };
+  const [bench] = useState(() => benchOf(loadTables()[0]?.t ?? freeTable(STARTER))), size = { width: tw, height: rows ? rows.th : land ? rowH : undefined };
   const tile = (i: number) => {
     if (i === LESSONS.length) return (
-      <Tile key="free" paint={DARK} name="Free table" onPress={() => go('sandbox')} style={size} face={[styles.tile, styles.outline]}>
-        <MiniTable width={tw - 16} cue={[free.B[0].x, P.W - free.B[0].y]} balls={free.T.slice(1).map(([n], k) => [n, free.B[k + 1].x, P.W - free.B[k + 1].y])} packed={breaking(free)} />{/* the small table is drawn with y down, the table in play with y up: turned over, so it is the picture the player set up */}
-        <View style={styles.row}><Txt numberOfLines={2} style={[styles.name, tw < 130 && styles.nameSmall, { color: C.chalk }]}>Free table</Txt></View>
+      <Tile key="workshop" paint={DARK} name="Workshop" onPress={() => go('workshop')} style={size} face={[styles.tile, styles.outline]}>
+        <MiniTable width={tw - 16} {...bench} />
+        <View style={[styles.row, { paddingRight: 0 }]}><Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.name, tw < 130 && styles.nameSmall, { color: C.chalk }]}>Workshop</Txt></View>
       </Tile>
     );
     const l = LESSONS[i], passed = done.includes(l.id), paint = passed ? MODE.learn : i === next ? CREAM : DARK, ink = { color: inkOn(paint) }, lock = locked({ lesson: i }, full);

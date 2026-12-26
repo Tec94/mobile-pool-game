@@ -46,7 +46,7 @@ export function LiveChat({ live, open, close, hide, table, at }: Props) {
         </Animated.View>
       </View>
     )}
-    {open && !hide && ( // above the keyboard, as Online.tsx: padding on iOS, no behavior elsewhere
+    {open && !hide && ( // above the keyboard, as FirstSteps.tsx: padding on iOS, no behavior elsewhere
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.sheet, at]} pointerEvents="box-none">
         <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
           <Txt accessibilityRole="header" style={styles.title}>{`Chat with ${name}`}</Txt>

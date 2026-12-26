@@ -8,6 +8,7 @@ import { C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { whole } from './setupText';
 import { useFrame, usePanel } from './shell';
 import { BallArt, feel, Keys, Slab, SLOP, Txt } from './slab';
+import { KEY, ROW } from './stage';
 
 // One card of a hand (a radio): as tall as its row. Picked = CHOSEN round it, so a pick moves nothing in it. closed = a tap picks nothing: no haptic.
 export function Card({ id, name, on, closed, paint = DARK, width, onPress, children }: { id: string; name: string; on: boolean; closed?: boolean; paint?: Paint; width?: number; onPress: () => void; children: ReactNode }) {
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
   label: { ...TERM.cap, width: LABEL },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.panel, paddingTop: 12, gap: 10 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: ROW, marginVertical: (KEY - ROW) / 2 }, // Done takes a 44 pt touch, and nothing moves
   title: { fontFamily: FONT.display, fontSize: 18, lineHeight: 22, color: C.chalk },
   done: { height: 34, paddingHorizontal: 14, justifyContent: 'center' },
   doneText: { fontFamily: FONT.bold, fontSize: 13.5, lineHeight: 17, color: C.ink },
