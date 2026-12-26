@@ -31,7 +31,6 @@ export const post = {
 export const oneTable = (t: string) => calls.one(t, profiled() ? me() : undefined);
 export const reportTable = (t: string) => calls.report(t, profiled() ? me() : undefined);
 export const takeOff = (t: string) => calls.remove(me(), t);
-export const judge = (t: string, keep: boolean) => calls.judge(me(), t, keep);
 export const block = async (pid: string) => typeof await blockCall(pid) !== 'string'; // the block of Friends
 export const copyLink = (id: string, say: (text: string) => void) => { const no = () => say('The link could not be copied.'); setStringAsync(`https://runout.win/t/${id}`).then(ok => (ok ? say(SAY.copied) : no()), no); };
 
@@ -39,21 +38,29 @@ export const copyLink = (id: string, say: (text: string) => void) => { const no 
 export const landing: { say: string; at: number } = { say: '', at: -1 };
 
 // The tables of the Shelf or of Waiting, 12 at a time. The pages loaded are kept while a table of them is played; again() starts over.
-let held: { key: string; rows: Shown[]; next?: After; at: number } | undefined; // at = the picked one
+let held: { key: string; rows: Shown[]; next?: After; at: number } | undefined; // at = the picked one, -1 = none
 export const letGo = () => { held = undefined; };
 export function useTables(tab: 'shelf' | 'waiting') {
-  const key = `${me()} ${tab}`, [, draw] = useReducer((n: number) => n + 1, 0), [no, setNo] = useState<No | undefined>(undefined), on = useRef(true), busy = useRef(false);
+  const key = `${me()} ${tab}`, [, draw] = useReducer((n: number) => n + 1, 0), [no, setNo] = useState<No | undefined>(undefined), on = useRef(true), busy = useRef(false), judging = useRef(false), first = tab === 'waiting' ? -1 : 0; // the staff pick every table they judge by hand
   const now = held?.key === key ? held : undefined;
   const more = async () => {
     if (busy.current || (held?.key === key && !held.next)) return;
     busy.current = true; setNo(undefined);
     const r = await calls.list(me(), tab, held?.key === key ? held.next : undefined); busy.current = false;
     if (!on.current) return;
-    if (r && typeof r === 'object') { held = { key, rows: [...(held?.key === key ? held.rows : []), ...r.rows], next: r.next, at: held?.key === key ? held.at : 0 }; draw(); } else setNo(r);
+    if (r && typeof r === 'object') { held = { key, rows: [...(held?.key === key ? held.rows : []), ...r.rows], next: r.next, at: held?.key === key ? held.at : first }; draw(); } else setNo(r);
   };
   useEffect(() => { on.current = true; if (!now) more(); return () => { on.current = false; }; }, []);
   // The tables to leave the list at once: a reported or a judged one, or all of a blocked maker.
-  const drop = (gone: (r: Shown) => boolean) => { if (held) { const rows = held.rows.filter(r => !gone(r)); held = { ...held, rows, at: Math.max(0, Math.min(held.at, rows.length - 1)) }; } draw(); };
+  const drop = (gone: (r: Shown) => boolean) => { if (held) { const rows = held.rows.filter(r => !gone(r)); held = { ...held, rows, at: first < 0 ? first : Math.max(0, Math.min(held.at, rows.length - 1)) }; } draw(); };
   const pick = (at: number) => { if (held) held = { ...held, at }; draw(); };
-  return { rows: now?.rows, next: !!now?.next, at: now?.at ?? 0, pick, no, more, drop, again: () => { letGo(); more(); draw(); } };
+  const again = () => { letGo(); more(); draw(); };
+  // The verdict of the staff on the picked table, and the words for it. The server gives 50 at the most: after the last one here it is asked again.
+  const rule = async (keep: boolean) => {
+    const id = held?.key === key && held.rows[held.at]?.id; if (!id || judging.current) return '';
+    judging.current = true; const ok = await calls.judge(me(), id, keep); judging.current = false;
+    if (held?.key === key) { if (ok) drop(r => r.id === id); if (on.current && !(ok && held.rows.length)) again(); } // not once the staff left the tab
+    return ok ? (keep ? 'Kept.' : 'Removed.') : SAY.gone;
+  };
+  return { rows: now?.rows, next: !!now?.next, at: now?.at ?? first, pick, no, more, drop, rule, again };
 }

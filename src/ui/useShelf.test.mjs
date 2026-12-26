@@ -5,15 +5,18 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { TERMS } from '../online/protocol.ts';
+import { codeOf } from '../workshop/format.ts';
 import '../phone.mjs';
 
 const it = globalThis.__shelf = { os: 'web', local: {}, full: true, id: 'ME' }, url = js => ({ url: `data:text/javascript,${encodeURIComponent(`const it = globalThis.__shelf; ${js}`)}`, shortCircuit: true });
-const FAKES = { 'react-native': 'export const Platform = { OS: it.os };', 'expo-clipboard': 'export const setStringAsync = async () => true;', '../online/device': 'export const loadLocal = () => it.local, blockCall = async () => ({});',
+const FAKES = { 'react-native': 'export const Platform = { OS: it.os };', 'expo-clipboard': 'export const setStringAsync = async () => true;', react: "const one = v => { const k = it.i++; if (!(k in it.slots)) it.slots[k] = v(); return k; }; export const useState = v => { const k = one(() => (typeof v === 'function' ? v() : v)); return [it.slots[k], x => { it.slots[k] = typeof x === 'function' ? x(it.slots[k]) : x; }]; }, useReducer = (f, v) => [v, () => {}], useRef = v => it.slots[one(() => ({ current: v }))], useEffect = f => { one(() => { it.after.push(f); return 1; }); };", '../online/device': 'export const loadLocal = () => it.local, blockCall = async () => ({});',
   '../account/device': "export const BASE = '', cloud = { account: () => ({ id: it.id }) }, unlock = { full: () => it.full };" };
 registerHooks({ resolve: (s, c, next) => (FAKES[s] ? url(`${FAKES[s]} // ${it.os}`) : next(s, c)) });
 
 const grown = { terms: TERMS, band: 'adult' }, staff = { rows: [], pid: 'P', staff: true };
 let n = 0;
+// A hook as a screen runs it, with the fake React above: each call of the answer draws it once more.
+const mount = hook => { it.slots = []; const draw = () => { it.i = 0; it.after = []; const now = hook(); it.after.forEach(f => f()); return now; }; draw(); return draw; }, answered = () => new Promise(r => setTimeout(r, 5));
 // The app started anew on a platform, for a player, over a server that gives these answers in turn (the last one again and again).
 async function app(os, local = grown, ...answers) {
   Object.assign(it, { os, local, full: true, id: 'ME' }); const sent = [];
@@ -24,13 +27,13 @@ async function app(os, local = grown, ...answers) {
 test('the phone apps: no call of any kind, only the tab Yours, and one line in place of the key to post', async () => {
   for (const os of ['ios', 'android']) {
     const { shelf, sent } = await app(os);
-    const said = [await shelf.askMine(), await shelf.oneTable('new'), await shelf.reportTable('T'), await shelf.takeOff('T'), await shelf.judge('T', true)]; await shelf.post.send({ t: { balls: [[0, 5588, 5588]], pieces: [], goal: { kind: 255, ball: 0, shots: 0 }, proof: [] }, name: [0, 0] }, 1);
-    assert.deepStrictEqual([sent, said, shelf.tabs(), shelf.profiled(), shelf.post.line()], [[], [null, null, false, false, false], ['Yours'], false, 'phone'], os);
+    const said = [await shelf.askMine(), await shelf.oneTable('new'), await shelf.reportTable('T'), await shelf.takeOff('T')]; await shelf.post.send({ t: { balls: [[0, 5588, 5588]], pieces: [], goal: { kind: 255, ball: 0, shots: 0 }, proof: [] }, name: [0, 0] }, 1);
+    assert.deepStrictEqual([sent, said, shelf.tabs(), shelf.profiled(), shelf.post.line()], [[], [null, null, false, false], ['Yours'], false, 'phone'], os);
   }
 });
 test('the web game: the same calls go out, and the tabs follow the answer', async () => {
   const { shelf, sent } = await app('web'); assert.deepStrictEqual([shelf.tabs(), shelf.post.line()], [['Yours', 'Shelf'], 'post']);
-  await shelf.askMine(); await shelf.judge('T', true); assert.deepStrictEqual(sent, [['/api/tables', { id: 'ME', tab: 'mine' }], ['/api/table/judge', { id: 'ME', t: 'T', keep: true }]]);
+  await shelf.askMine(); await shelf.takeOff('T'); assert.deepStrictEqual(sent, [['/api/tables', { id: 'ME', tab: 'mine' }], ['/api/table/remove', { id: 'ME', t: 'T' }]]);
   assert.deepStrictEqual([shelf.tabs(), shelf.own('P'), shelf.own('Q'), shelf.own()], [['Yours', 'Shelf', 'Waiting'], true, false, false]);
   it.id = 'YOU'; assert.deepStrictEqual([shelf.tabs(), shelf.own('P')], [['Yours', 'Shelf'], false], 'the answer was of another account');
 });
@@ -45,6 +48,15 @@ test('a call with no answer leaves the last answer; a refusal takes its place an
   await shelf.askMine(); assert.strictEqual(await shelf.askMine(), null); shelf.askAgain(); assert.deepStrictEqual(shelf.mineOf(), staff);
   await shelf.askMine(); assert.strictEqual(shelf.mineOf(), 'banned'); shelf.askAgain(); assert.strictEqual(shelf.mineOf(), undefined);
 });
+test('Waiting: the app picks no table, at the start or after a verdict, so a second tap judges nothing', async () => {
+  const code = codeOf({ balls: [[0, 5588, 5588], [1, 2500, 2500]], pieces: [], goal: { kind: 0, ball: 1, shots: 3 }, proof: [{ ang: 0, speed: 1, a: 0, b: 0, elev: 0 }] }), rows = ['A', 'B', 'C'].map(id => ({ id, code, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
+  const { shelf, sent } = await app('web', grown, [200, { rows }], [200, { ok: true }]), draw = mount(() => shelf.useTables('waiting')), judged = () => sent.filter(s => s[0].endsWith('judge')).map(s => [s[1].t, s[1].keep]); await answered();
+  assert.deepStrictEqual([draw().rows.length, draw().at, await draw().rule(true), judged()], [3, -1, '', []], 'nothing is picked');
+  draw().pick(1); const { rule } = draw(); assert.deepStrictEqual(await Promise.all([rule(true), rule(true)]), ['Kept.', ''], 'two taps at once');
+  assert.deepStrictEqual([await rule(true), await draw().rule(true), draw().rows.map(r => r.id), draw().at, judged()], ['', '', ['A', 'C'], -1, [['B', true]]], 'and a late one, on the old screen and on the new');
+  draw().pick(1); assert.strictEqual(await draw().rule(false), 'Removed.'); assert.deepStrictEqual([draw().rows.map(r => r.id), draw().at, judged()], [['A'], -1, [['B', true], ['C', false]]]);
+  draw().pick(0); await draw().rule(true); await answered(); assert.deepStrictEqual(sent.filter(s => s[0] === '/api/tables').length, 2, 'after the last one here the server is asked for more');
+});
 
 // App.tsx and the screens are React Native, so their wiring is read, not run.
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
@@ -53,11 +65,10 @@ test('App: a link is read on the platform the app runs on, opens in place of a f
   once(app, 'let shelfLink = linkOf(Platform.OS, globalThis.location?.search);', 'the platform decides'); once(app, '!checkoutLink.state && !shelfLink && firstRun()', 'no first match');
   once(app, "useEffect(() => { if (shelfLink && !linked) { shelfLink = ''; history.replaceState(history.state, '', dropLink(location.href)); } }, [linked]);", 'left');
 });
-test('Waiting: after the last table here is judged, the server is asked for more', () => { once(read('./screens/Shelf.tsx'), 'drop(x => x.id === r.id); if (rows.length === 1) again();', 'the staff see "No tables yet." only when none wait'); });
 test('a second tap on "Post to the Shelf" in the same frame posts nothing', () => { once(read('./ShelfPost.tsx'), 'const go = () => { if (sent.current) return; sent.current = true; run().finally(() => { sent.current = false; }); };', 'a state would still be the old one'); });
 test('what cannot be undone asks a second tap: report, block and take off in the menu, Take off and Remove on an own card, Remove of the staff', () => {
   once(read('./TableMenu.tsx'), "if (busy) return; if (sure !== did) { setSaid(''); return setSure(did); }\n", 'the menu');
-  once(read('./screens/Shelf.tsx'), 'if (busy) return; if (!keep && !sure) return setSure(true);\n', 'the staff');
+  once(read('./screens/Shelf.tsx'), 'if (!keep && !sure) return setSure(true);\n', 'the staff');
   const own = read('./screens/Workshop.tsx'); once(own, 'const remove = () => { if (!sure) return setSure(true);', 'Remove'); once(own, 'const off = async () => {\n    if (!sure) return setSure(true); setSure(false);\n', 'Take off');
 });
 test('a save that fails is told: the id of a posted table, the rules agreed to, and the cards after the server spoke', () => {
