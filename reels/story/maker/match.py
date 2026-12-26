@@ -67,14 +67,17 @@ def table(film, f, hit=None, ball=None, potted=0, title=None):
     pi = Image.fromarray(im); d = ImageDraw.Draw(pi); fn = font('display', 100); fn = font('display', int(100 * min(1, 960 / fn.getlength(title)))); d.text((540, 350), title, font=fn, fill=COL['yellow'], anchor='mm'); return np.array(pi)
 
 
+BREAK = next(n for n, who, _ in STROKES if who and n > 2195)              # Master's break, rack 2 (racks 1 and 3 are Claude's)
+
+
 def run(strokes, dur, first):
-    """[(s, stroke, balls potted before it)]: a rack's strokes share dur, a longer roll gets a little more of it"""
-    w = np.array([(p[0][0] - n) ** 0.4 for n, _, p in strokes]); t = np.r_[0, np.cumsum(w / w.sum() * dur)]; return [(t[i], t[i + 1], s, first + i) for i, s in enumerate(strokes)]
+    """[(s, stroke, balls potted before it)]: a rack's strokes share dur, a longer roll gets a little more of it, and Master's break gets time to be seen"""
+    w = np.array([(p[0][0] - n) ** 0.4 * (2.6 if n == BREAK else 1) for n, _, p in strokes]); t = np.r_[0, np.cumsum(w / w.sum() * dur)]; return [(t[i], t[i + 1], s, first + i) for i, s in enumerate(strokes)]
 
 
 def shot_at(part, s):
     a, b, (n, _, p), had = next((x for x in part if s < x[1] - 1e-6), part[-1]); end = p[0][0] + 7; hold = 0.3 if n == part[-1][2][0] else 0.07   # the 8 is seen to drop
-    f = round(n + 2 + (end - n - 2) * min(1, (s - a) / max(0.05, b - a - hold))); return f, n, p[0][1], had + (f >= p[0][0] + 3)
+    f = round(n + 2 + (end - n - 2) * min(1, (s - a) / max(0.05, b - a - hold)) ** (1.7 if n == BREAK else 1)); return f, n, p[0][1], had + (f >= p[0][0] + 3)
 
 
 def phone(film):
