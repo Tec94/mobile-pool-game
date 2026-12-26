@@ -204,6 +204,10 @@ export function learnRow(cols: number, w: number, side: number, width: number, n
 // A slider's value, 0 to 10, for a finger at x on a bar pt track: the centre of its handle (grip pt wide) goes to the finger, and past an end is that end.
 export const levelAt = (x: number, bar: number, grip: number) => Math.max(0, Math.min(10, Math.round((x - grip / 2) / (bar - grip) * 10)));
 
+// The room under the keys of the Share sheet (BenchCards.tsx) for the line under Post and the answer in its place: three lines hold
+// the longest refusal of a post, two every other answer, so no key moves when words show.
+export const answerH = (fs: number, post: boolean) => 17 * fs * (post ? 3 : 2);
+
 // The Workshop (screens/Workshop.tsx) with n tables: its cards under a row of keys, as many as fit, the rest on pages; the
 // panel beside them, in portrait under them (panelH tall, its picture small beside the name). A card = its picture, a name and a line, and its slab.
 // pageKeys = the keys of the pages stand under the cards (landscape has them in the strip, which they make 12 pt taller); lead = the space over the first row, whose keys stand 3.5 pt inside it; keys = the rows of keys over the cards (the Shelf's tabs are one); lines = the lines under the panel's name; pic = the panel's picture, pt wide.

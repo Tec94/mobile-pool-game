@@ -5,7 +5,7 @@ import { SAY } from '../online/shelf.ts';
 import { goalLine } from '../workshop/build.ts';
 import { FIRST, SECOND, wordsOf } from '../workshop/names.ts';
 import { linesOf, widthOf } from './letters.mjs';
-import { benchSizes, bodyH, dailySizes, FIT, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tellRoom, tourSizes } from './stage.ts';
+import { answerH, benchSizes, bodyH, dailySizes, FIT, fitGrid, homeSizes, KEY, ROW, learnRow, levelAt, listLinks, listNames, miniH, overflows, panelWidth, paySizes, room, setupSizes, snap, spread, stage, stretch, stripTitle, tabsH, tellRoom, tourSizes } from './stage.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 
@@ -322,10 +322,11 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   const grid = readFileSync(new URL('./CardGrid.tsx', import.meta.url), 'utf8'), own = readFileSync(new URL('./BenchCards.tsx', import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
   once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
   once(grid, '(panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>', 'only a line that stands alone may wrap: a long name has no place to break');
-  // The Share sheet in landscape at the largest text: its head, the words of the name, the two words, Copy code, Post, and the longest refusal in place of the line under Post; under them its 16 pt of padding may go.
-  const line = (text, fs) => 17 * fs * linesOf(text, 'semi', 13 * fs, 300), refusals = [`${SAY.locked} ${SAY.signin}`, `${SAY.locked} ${SAY.ask}`, SAY.proof, SAY.young, SAY.banned, SAY.gone, SAY.plays];
-  for (const [h, bottom] of [[393, 21], [375, 0], [360, 0]]) for (const fs of [1, 1.3]) for (const say of refusals) { const all = 10 + KEY + 10 + line('The name: tap a word for the next one.', fs) + 10 + 47 + 10 + 46 + 10 + 46 + 10 + line(say, fs); assert.ok(all <= h - bottom, `${h} tall, text ${fs}: "${say}" ends at ${all}`); }
-  once(own, "{post.line}\n      {!words && post.under}\n", 'the answer stands in place of the line under Post');
+  // The Share sheet: under its keys one room, as tall as the longest answer, so no key moves when words show. In landscape at the largest text all of it fits: its head, the words of the name, the two words, Copy code, Post and the room; under them its 16 pt of padding may go.
+  const line = (text, fs, room = 300) => 17 * fs * linesOf(text, 'semi', 13 * fs, room), refusals = [`${SAY.locked} ${SAY.signin}`, `${SAY.locked} ${SAY.ask}`, SAY.proof, SAY.young, SAY.banned, SAY.gone, SAY.same, SAY.removed, SAY.full, SAY.day, SAY.failed, SAY.plays], plain = ['', 'Code copied.', 'The code could not be copied.', 'A ball sits in a wall or a post.', 'A track ends where a ball cannot lie.', 'Not saved'];
+  for (const room of [288, 300, 343, 358, 398]) for (const fs of [1, 1.3]) for (const post of [true, false]) for (const say of post ? [...plain, ...refusals] : plain) assert.ok((say && line(say, fs, room)) <= answerH(fs, post), `${room} wide, text ${fs}: "${say}" would move the keys`);
+  for (const [h, bottom] of [[393, 21], [375, 0], [360, 0]]) for (const fs of [1, 1.3]) for (const under of [46 + 10 + answerH(fs, true), line(SAY.phone, fs) + 10 + answerH(fs, false)]) { const all = 10 + KEY + 10 + line('The name: tap a word for the next one.', fs) + 10 + 47 + 10 + 46 + 10 + under; assert.ok(all <= h - bottom, `${h} tall, text ${fs}: the sheet ends at ${all}`); }
+  once(own, "{post.line}\n      <View style={{ minHeight: answerH(fs, !!post.under) }}>{!words && post.under}<Txt accessibilityRole=\"alert\" style={styles.say}>{words}</Txt></View>\n    </Sheet>", 'the answer stands in place of the line under Post, in its room');
   const per = (w, h) => benchSizes({ land: w > h, width: w, height: h, side: 16, top: 0, bottom: 0, fs: 1, panelW: panelWidth(w > h, 16, w, h), n: 12, keys: 1, lines: 1 }).per;
   eq([per(320, 568), per(375, 667), per(390, 844), per(640, 360), per(852, 430)], [4, 9, 12, 6, 8]);
   ok('the Workshop');

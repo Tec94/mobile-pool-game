@@ -17,7 +17,8 @@ import { Sheet } from './Cards';
 import { Act } from './MatchHud';
 import { FADE, POP } from './motion';
 import { usePost } from './ShelfPost';
-import { Cta } from './shell';
+import { Cta, useFrame } from './shell';
+import { answerH } from './stage';
 import { BallArt, Keys, Slab, Txt } from './slab';
 import { TableMenu } from './TableMenu';
 
@@ -78,7 +79,7 @@ function GoalSheet({ sb, close }: { sb: Sb; close: () => void }) {
 export const copyCode = (code: string, say: (text: string) => void) => { setStringAsync(code).then(ok => say(ok ? 'Code copied.' : 'The code could not be copied.'), () => say('The code could not be copied.')); };
 
 function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; onWall: () => void; onExit: () => void }) {
-  const [said, setSaid] = useState(''), post = usePost(sb, setSaid, onWall, onExit), name = sb.name()!, word = (k: 0 | 1, list: string[]) => (
+  const { fs } = useFrame(), [said, setSaid] = useState(''), post = usePost(sb, setSaid, onWall, onExit), name = sb.name()!, word = (k: 0 | 1, list: string[]) => (
     <Slab paint={SECOND} lip={3} radius={3} onPress={() => { sb.rename(k ? [name[0], (name[1] + 1) % 32] : [(name[0] + 1) % 32, name[1]]); setSaid(''); }} accessibilityLabel={`${list[name[k]]}. Next ${k ? 'second' : 'first'} word`} style={styles.word} face={styles.mid}>
       <Txt numberOfLines={1} adjustsFontSizeToFit style={styles.num}>{list[name[k]]}</Txt>
     </Slab>
@@ -92,8 +93,7 @@ function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; 
       <View style={styles.words}>{word(0, FIRST)}{word(1, LAST)}</View>
       {post.on ? <View style={styles.words}><Small label="Copy code" press={copy} /></View> : <Cta small label="Copy code" onPress={copy} />}{/* one cream key a sheet */}
       {post.line}
-      {!words && post.under}
-      <Txt accessibilityRole="alert" style={styles.say}>{words || ' '}</Txt>
+      <View style={{ minHeight: answerH(fs, !!post.under) }}>{!words && post.under}<Txt accessibilityRole="alert" style={styles.say}>{words}</Txt></View>
     </Sheet>
     {post.busy && <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} />}{/* the table that is sent stays as it is */}
   </>;
