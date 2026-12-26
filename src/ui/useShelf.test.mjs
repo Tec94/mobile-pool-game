@@ -84,6 +84,16 @@ test('Waiting, a slow answer: the staff leave and come back before it, and the t
     assert.strictEqual(draw().rows[draw().at].id, 'Y', `${way}, the answer ${when}`); await draw().rule(true); assert.deepStrictEqual(judged, ['X', 'Y']); draw.leave();
   }
 });
+test('a tap on the tab that is open keeps its list, and counts as a pick by hand', async () => {
+  const rows = ['X', 'Y', 'Z'].map(id => ({ id, code: TABLE, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
+  for (const [name, tab] of [['Shelf', 'shelf'], ['Waiting', 'waiting']]) {
+    const { shelf, sent } = await app('web', grown, [200, staff], [200, { rows }]); await shelf.askMine(); const bar = mount(shelf.useTab); bar().to(name);
+    const list = mount(() => shelf.useTables(tab)); await answered(); list().pick(1); bar().to(name); await answered();
+    assert.deepStrictEqual([bar().at, list().rows?.length, list().at, sent.filter(s => s[1].tab === tab).length], [name, 3, 1, 1]);
+  }
+  disk.set('workshop.json', JSON.stringify({ tables: [], tab: 'Waiting' })); const { shelf } = await app('web', grown, [200, staff]), bar = mount(shelf.useTab);
+  bar().to('Yours'); await shelf.askMine(); bar().told(); assert.strictEqual(bar().at, 'Yours');
+});
 test('Waiting: a tap between a change of the list and its next draw picks the table that was drawn there, or none', async () => {
   const code = TABLE, rows = ['X', 'Y', 'Z'].map(id => ({ id, code, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
   const { shelf, sent } = await app('web', grown, [200, { rows }], [200, { ok: true }]), draw = mount(() => shelf.useTables('waiting')); await answered(); draw().pick(0);

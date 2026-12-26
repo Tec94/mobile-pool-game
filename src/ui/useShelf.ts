@@ -41,7 +41,7 @@ export const landing: { say: string; at: number } = { say: '', at: -1 };
 // is, so Waiting may be there now: it opens if it was the last one and the player picked no tab since.
 export function useTab() {
   const last = () => tabs().find(t => t === keptOf().tab), picked = useRef(landing.at >= 0), [at, setAt] = useState<Tab>(() => (!picked.current && last()) || 'Yours'), [, draw] = useReducer((n: number) => n + 1, 0);
-  return { all: tabs(), at, to: (t: Tab) => { picked.current = true; letGo(); keepMore({ tab: t }); setAt(t); }, told: () => { const t = last(); if (t && !picked.current) setAt(t); draw(); } }; // a tab that could not be kept is no progress: Yours opens next time
+  return { all: tabs(), at, to: (t: Tab) => { picked.current = true; if (t !== at) letGo(); keepMore({ tab: t }); setAt(t); }, told: () => { const t = last(); if (t && !picked.current) setAt(t); draw(); } }; // the open tab keeps its list: its screen is not built again, so nothing would load it; a tab that could not be kept is no progress: Yours opens next time
 }
 
 // The tables of the Shelf or of Waiting, 12 at a time. The pages loaded are kept while a table of them is played; again() starts over.
