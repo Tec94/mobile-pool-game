@@ -49,7 +49,7 @@ function Yours({ bench, back, tabs, told }: WorkshopProps & { back: () => void; 
   const edit = <Small label="Edit a copy" press={() => to(addTable({ t: own.t, name: newName() }))} />, gone = <Small label={sure ? 'Tap again to remove' : 'Remove'} warn={sure} press={remove} />;
   const panel = own && (!own.shelf ? { lines: [goalLine(own.t.goal)], keys: <><Small label="Copy code" press={copy} />{gone}</>, last: <View style={styles.flex}><Cta small label="Edit" name={`Edit ${wordsOf(own.name)}`} onPress={() => to(at)} /></View> }
     : own.state === 2 ? { lines: [`Removed from the Shelf. ${SAY.ask}`], keys: edit, last: gone }
-    : { lines: [goalLine(own.t.goal), cardOf(own)], keys: <>{edit}{own.state === 1 && <Small label="Copy link" press={() => copyLink(own.shelf!, say)} />}</>, last: <Small label={sure ? 'Tap again to take off' : 'Take off the Shelf'} warn={sure} press={off} /> });
+    : { lines: [goalLine(own.t.goal), cardOf(own)], keys: <>{edit}{own.state === 1 && <Small label="Copy link" press={() => copyLink(own.shelf!, say)} />}</>, last: <Small label={sure ? SAY.sure : 'Take off the Shelf'} warn={sure} press={off} /> });
   return (
     <CardGrid back={back} tabs={tabs} label="Your tables" cards={cards.map(o => ({ name: wordsOf(o.name), line: cardOf(o), t: o.t }))} at={at} pick={pick} lines={cards.some(o => o.state === 2) ? 3 : cards.some(o => o.shelf) ? 2 : 1} panel={panel} empty="No tables yet. Tap “New table”." hid={open}
       top={<><Btn label="New table" onPress={() => to(newTable())} /><Btn label="Open a code" onPress={() => setOpen(true)} /></>}>

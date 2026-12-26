@@ -23,7 +23,7 @@ export const SAY = {
   same: 'This table is on the Shelf already.', removed: 'This table was removed from the Shelf.', full: '12 tables on the Shelf is the most.', day: '5 tables a day is the most.',
   locked: 'Posting needs the full game on this account.', signin: 'Bought it on your phone? Sign in here with the same account.', ask: 'Questions: support@runout.win',
   young: 'The Shelf is for players of 13 and older. You can still build tables and swap codes.', banned: 'You cannot use the Shelf. To appeal, write to support@runout.win.',
-  loading: 'Loading the Shelf.', gone: 'The Shelf is not here right now. Your tables and codes still work.', empty: 'No tables yet.', copied: 'Link copied.', off: 'This table is not on the Shelf.',
+  loading: 'Loading the Shelf.', gone: 'The Shelf is not here right now. Your tables and codes still work.', empty: 'No tables yet.', copied: 'Link copied.', off: 'This table is not on the Shelf.', sure: 'Tap again to take off',
   told: 'Reported. Thank you.', blocked: 'Blocked. Their tables are gone for you.', failed: 'Could not post. Try again.',
   phone: 'To post this table, copy its code and open it at runout.win/play. Sign in there first.', plays: 'Our server plays your solution. Then we look at the table before it shows.',
   rules: 'Tables are public, with your player name. No rude or hateful shapes. We remove tables and makers that break this.',

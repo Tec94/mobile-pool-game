@@ -9,7 +9,7 @@ import { Sheet } from './Cards';
 import { Txt } from './slab';
 import { askMine, block, mineOf, own, reportTable, takeOff } from './useShelf';
 
-const WORDS = { report: ['Report this table', 'Tap again to report.', SAY.told], block: ['Block maker', 'Tap again to block. This also ends a friendship with them.', SAY.blocked], off: ['Take off the Shelf', 'Tap again to take it off.', 'Taken off the Shelf.'] };
+const WORDS = { report: ['Report this table', 'Tap again to report.', SAY.told], block: ['Block maker', 'Tap again to block. This also ends a friendship with them.', SAY.blocked], off: ['Take off the Shelf', SAY.sure, 'Taken off the Shelf.'] };
 type Did = keyof typeof WORDS;
 
 // row.pid = its maker, known to a player with a profile. say = what a key of the place answered. left = told that the table

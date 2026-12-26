@@ -317,7 +317,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     size(name, 'display', 14, card, 12); size(name, 'display', 18, panel, 18); size(lines, 'semi', 13, panel, 9);
     size(`Par 9 · By ${maker}`, 'semi', 11, card, 4.8); size('Par 9 · By Maximum Velocity', 'semi', 11, card, 7.8); size('Reported · Par 9', 'semi', 11, card, 11); size(`Par 9 · By ${maker}`, 'semi', 13, panel, 7.8); // sixteen W, and a wide name of words
     assert.ok(linesOf(`Removed from the Shelf. ${SAY.ask}`, 'semi', 13 * fs, panel) <= 3, `${at}: the words of a removed table`);
-    const key = (land ? (panelW - 24 - 8) / 2 : (panelW - 24 - 16) / 3) - 8; for (const text of ['Take off the Shelf', 'Tap again to remove', 'Tap again to remove.', 'Edit a copy', 'Copy link']) assert.ok(linesOf(text, 'bold', 13, key) <= 2 && text.split(' ').every(x => widthOf(x, 'bold', 13) <= key), `${at}: the key "${text}"`);
+    const key = (land ? (panelW - 24 - 8) / 2 : (panelW - 24 - 16) / 3) - 8; for (const text of ['Take off the Shelf', SAY.sure, 'Tap again to remove', 'Tap again to remove.', 'Edit a copy', 'Copy link']) assert.ok(linesOf(text, 'bold', 13, key) <= 2 && text.split(' ').every(x => widthOf(x, 'bold', 13) <= key), `${at}: the key "${text}"`);
   }
   const grid = readFileSync(new URL('./CardGrid.tsx', import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
   once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
