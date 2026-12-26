@@ -83,10 +83,15 @@ export function need({ local, os, mine, full, rules }: { local: Local; os: strin
 }
 
 const CAP = 100; // rows of mine at the most (worker.js OWN): a full answer may leave some out
-// The player's own cards after the server's answer: one it does not name is off the Shelf. The same list = nothing changed.
-export const follow = (list: Own[], rows: Mine['rows']) => { const off = (o: Own) => !!o.shelf && rows.length < CAP && !rows.some(r => r.id === o.shelf); return list.some(off) ? list.map(o => (off(o) ? { t: o.t, name: o.name } : o)) : list; };
-// The line of an own card. state = its row's (undefined: the server has not said yet).
-export const cardOf = (o: Own, state?: number) => (!o.shelf ? cardLine(o.t) : state === undefined ? 'Posted' : ['Waiting for a look', 'On the Shelf', 'Removed'][state]);
+// The player's own cards after the server's answer, each with its state on the Shelf: one the server does not name is off it. The same list = nothing changed.
+export function follow(list: Own[], rows: Mine['rows']) {
+  const now = list.map((o): Own => { const r = o.shelf && rows.find(r => r.id === o.shelf); return r ? (r.state === o.state ? o : { ...o, state: r.state }) : o.shelf && rows.length < CAP ? { t: o.t, name: o.name } : o; });
+  return now.some((o, i) => o !== list[i]) ? now : list;
+}
+// An own card as the player sees it: while the switch is off, one that was posted is a plain table (the file keeps its id).
+export const seen = (o: Own, os: string): Own => (o.shelf && !shelfOn(os) ? { t: o.t, name: o.name } : o);
+// The line of an own card: the last state the server gave, and a wait straight after the post.
+export const cardOf = (o: Own) => (o.shelf ? ['Waiting for a look', 'On the Shelf', 'Removed'][o.state ?? 0] : cardLine(o.t));
 
 // The table a link opened the web game with (runout.win/t/<id> leads to ?t=<id>): its id, new, '' = no such link or a phone app, none = a bad id.
 export const linkOf = (os: string, search?: string) => { const t = os === 'web' && new URLSearchParams(search).get('t'); return !t ? '' : t === 'new' ? t : /^[0-9A-HJKMNP-TV-Z]{12}$/i.test(t) ? t.toUpperCase() : 'none'; };

@@ -4,7 +4,7 @@
 import { getStringAsync } from 'expo-clipboard';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { cardOf, follow, isMine, SAY, type Tab } from '../../online/shelf';
+import { cardOf, follow, isMine, SAY, seen, type Tab } from '../../online/shelf';
 import { C, FONT, SECOND } from '../../theme';
 import { goalLine, whyNot } from '../../workshop/build';
 import { codeOf, playable, readCode } from '../../workshop/format';
@@ -32,12 +32,11 @@ export function Workshop({ go, bench }: Pick<Props, 'go'> & WorkshopProps) {
 function Yours({ bench, back, tabs, told }: WorkshopProps & { back: () => void; tabs: Tabs; told: () => void }) {
   const [toast, say] = useToast(() => { const { say, at } = landing; if (at >= 0) last = at; landing.say = ''; landing.at = -1; return say; });
   const [list, setList] = useState(loadTables), [at, setAt] = useState(Math.min(last, list.length - 1)), [sure, setSure] = useState(false), [open, setOpen] = useState(false);
-  const [states, setStates] = useState<Record<string, number>>({}), own = list[at], state = own?.shelf ? states[own.shelf] : undefined; // what the server says of the posted ones
+  const cards = list.map(o => seen(o, Platform.OS)), own = cards[at];
   // Each time the tab opens. Only an answer with a list changes a card.
   const on = useRef(true), ask = async () => {
     const m = await askMine(); if (!on.current) return; told();
     if (!isMine(m)) return;
-    setStates(Object.fromEntries(m.rows.map(r => [r.id, r.state])));
     const was = loadTables(), now = follow(was, m.rows); if (now !== was) { if (saveTables(now)) setList(now); else say('Not saved'); }
   };
   useEffect(() => { on.current = true; ask(); return () => { on.current = false; }; }, []);
@@ -51,10 +50,10 @@ function Yours({ bench, back, tabs, told }: WorkshopProps & { back: () => void; 
   };
   const edit = <Small label="Edit a copy" press={() => to(addTable({ t: own.t, name: newName() }))} />, gone = <Small label={sure ? 'Tap again to remove' : 'Remove'} warn={sure} press={remove} />;
   const panel = own && (!own.shelf ? { lines: [goalLine(own.t.goal)], keys: <><Small label="Copy code" press={copy} />{gone}</>, last: <View style={styles.flex}><Cta small label="Edit" name={`Edit ${wordsOf(own.name)}`} onPress={() => to(at)} /></View> }
-    : state === 2 ? { lines: [`Removed from the Shelf. ${SAY.ask}`], keys: edit, last: gone }
-    : { lines: [goalLine(own.t.goal), cardOf(own, state)], keys: <>{edit}{state === 1 && <Small label="Copy link" press={() => copyLink(own.shelf!, say)} />}</>, last: <Small label={sure ? 'Tap again to take off' : 'Take off the Shelf'} warn={sure} press={off} /> });
+    : own.state === 2 ? { lines: [`Removed from the Shelf. ${SAY.ask}`], keys: edit, last: gone }
+    : { lines: [goalLine(own.t.goal), cardOf(own)], keys: <>{edit}{own.state === 1 && <Small label="Copy link" press={() => copyLink(own.shelf!, say)} />}</>, last: <Small label={sure ? 'Tap again to take off' : 'Take off the Shelf'} warn={sure} press={off} /> });
   return (
-    <CardGrid back={back} tabs={tabs} label="Your tables" cards={list.map(o => ({ name: wordsOf(o.name), line: cardOf(o, states[o.shelf ?? '']), t: o.t }))} at={at} pick={pick} lines={list.some(o => states[o.shelf ?? ''] === 2) ? 3 : list.some(o => o.shelf) ? 2 : 1} panel={panel} empty="No tables yet. Tap “New table”." hid={open}
+    <CardGrid back={back} tabs={tabs} label="Your tables" cards={cards.map(o => ({ name: wordsOf(o.name), line: cardOf(o), t: o.t }))} at={at} pick={pick} lines={cards.some(o => o.state === 2) ? 3 : cards.some(o => o.shelf) ? 2 : 1} panel={panel} empty="No tables yet. Tap “New table”." hid={open}
       top={<><Btn label="New table" onPress={() => to(newTable())} /><Btn label="Open a code" onPress={() => setOpen(true)} /></>}>
       {open && <OpenCode close={() => setOpen(false)} bench={bench} />}
       {toast}

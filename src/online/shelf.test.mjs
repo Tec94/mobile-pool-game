@@ -3,7 +3,7 @@
 import assert from 'node:assert';
 import test from 'node:test';
 import { codeOf } from '../workshop/format.ts';
-import { cardOf, dropLink, first, isMine, follow, linkOf, need, postLine, SAY, shelfCalls, shelfOn, tabsOf } from './shelf.ts';
+import { cardOf, dropLink, first, isMine, follow, linkOf, need, postLine, SAY, seen, shelfCalls, shelfOn, tabsOf } from './shelf.ts';
 import { RULES, TERMS } from './protocol.ts';
 
 const T = { balls: [[0, 5588, 5588], [1, 2500, 2500]], pieces: [], goal: { kind: 0, ball: 1, shots: 3 }, proof: [{ ang: 0, speed: 1, a: 0, b: 0, elev: 0 }] };
@@ -84,14 +84,15 @@ test('a post asks one thing at a time: the profile, the ban, the full game, the 
 
 test('the player\'s own cards follow the server: one that is not in the answer is off the Shelf, but not with 100 rows', () => {
   const own = [{ t: T, name: [0, 0] }, { t: T, name: [1, 1], shelf: 'A' }, { t: T, name: [2, 2], shelf: 'B' }], rows = [{ id: 'A', state: 1, flag: 0 }, { id: 'C', state: 0, flag: 0 }];
-  assert.deepStrictEqual(follow(own, rows).map(o => o.shelf), [undefined, 'A', undefined]); assert.strictEqual(follow(own, rows).length, 3, 'no new card');
-  assert.strictEqual(follow(own, [{ id: 'A' }, { id: 'B' }]), own, 'nothing changed: nothing to save');
+  assert.deepStrictEqual(follow(own, rows), [{ t: T, name: [0, 0] }, { t: T, name: [1, 1], shelf: 'A', state: 1 }, { t: T, name: [2, 2] }], 'the last state is kept, and there is no new card');
+  const now = follow(own, [{ id: 'A', state: 0 }, { id: 'B', state: 2 }]); assert.strictEqual(follow(now, [{ id: 'A', state: 0 }, { id: 'B', state: 2 }]), now, 'nothing changed: nothing to save'); assert.deepStrictEqual(follow(now, [{ id: 'A', state: 1 }, { id: 'B', state: 2 }]).map(o => o.state), [undefined, 1, 2]);
   assert.strictEqual(follow(own, Array.from({ length: 100 }, (_, k) => ({ id: `${k}` }))), own);
 });
 test('no answer and a refusal are no list of the player\'s own tables', () => { assert.deepStrictEqual([undefined, null, 'banned', 'profile', { rows: [], pid: 'P', staff: false }].map(isMine), [false, false, false, false, true]); });
-test('the line of an own card', () => {
-  const o = { t: T, name: [0, 0], shelf: 'A' };
-  assert.deepStrictEqual([cardOf({ t: T, name: [0, 0] }, 0), cardOf(o, 0), cardOf(o, 1), cardOf(o, 2), cardOf(o, undefined)], ['Proven · Par 1', 'Waiting for a look', 'On the Shelf', 'Removed', 'Posted']);
+test('the line of an own card: its last known state, a wait straight after the post, and a plain proven card while the switch is off', () => {
+  const o = { t: T, name: [0, 0], shelf: 'A' }, all = [{ t: T, name: [0, 0] }, o, { ...o, state: 0 }, { ...o, state: 1 }, { ...o, state: 2 }];
+  assert.deepStrictEqual(all.map(o => cardOf(seen(o, 'web'))), ['Proven · Par 1', 'Waiting for a look', 'Waiting for a look', 'On the Shelf', 'Removed']);
+  assert.deepStrictEqual(all.map(o => seen(o, 'ios')), all.map(() => ({ t: T, name: [0, 0] })));
 });
 test('the id of a link in the address, and the address without it', () => {
   assert.deepStrictEqual(['?t=0123456789ab', '?ref=x&t=new', '?t=', '?f=ABC', '?t=zz'].map(s => linkOf('web', s)), ['0123456789AB', 'new', '', '', 'none']);

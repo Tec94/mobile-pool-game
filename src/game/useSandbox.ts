@@ -64,7 +64,7 @@ export function useSandbox(bench?: Bench) {
     rename: (name: Own['name']) => { const { list, at } = mine.current; list[at] = { ...list[at], name }; cur.current = save(cur.current); setNow(cur.current); redraw(); },
     code: () => codeOf(cur.current.t),
     // The table is on the Shelf with this id: false = that is not saved.
-    posted: (shelf: string) => { const { list, at } = mine.current; list[at] = { ...list[at], shelf }; cur.current = save(cur.current); return !cur.current.failed; },
+    posted: (shelf: string) => { const { list, at } = mine.current; list[at] = { ...list[at], shelf, state: 0 }; cur.current = save(cur.current); return !cur.current.failed; },
     nth: () => mine.current.at, // in the list of the player's own
     shelf: typeof bench === 'object' && mine.current.at < 0 ? bench : undefined, // the table of the Shelf that is up, till it is copied
     setUp: () => show(setUp(cur.current)),
