@@ -59,8 +59,8 @@ export function useTables(tab: 'shelf' | 'waiting') {
   const rule = async (keep: boolean) => {
     const id = held?.key === key && held.rows[held.at]?.id; if (!id || judging.current) return '';
     judging.current = true; const ok = await calls.judge(me(), id, keep); judging.current = false;
-    if (held?.key === key) { if (ok) drop(r => r.id === id); if (on.current && !(ok && held.rows.length)) again(); } // not once the staff left the tab
-    return ok ? (keep ? 'Kept.' : 'Removed.') : SAY.gone;
+    if (held?.key === key) { if (ok === true) drop(r => r.id === id); if (on.current && !(ok === true && held.rows.length)) again(); } // not once the staff left the tab
+    return ok === 'none' ? '' : !ok ? SAY.gone : keep ? 'Kept.' : 'Removed.';
   };
   return { rows: now?.rows, next: !!now?.next, at: now?.at ?? first, pick, no, more, drop, rule, again };
 }

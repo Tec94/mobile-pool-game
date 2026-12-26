@@ -64,8 +64,8 @@ test('a link: the table, not on the Shelf, or not here; a dropped account opens 
   const sent = [], c = shelfCalls({ base: '', fetch: async (_, i) => { const b = JSON.parse(i.body); sent.push(b); return b.id ? { status: 410, json: async () => ({ error: 'merged' }) } : { status: 200, json: async () => bare }; } }, 'web');
   assert.strictEqual((await c.one('T', 'ME')).id, row.id); assert.deepStrictEqual(sent, [{ t: 'T', id: 'ME' }, { t: 'T' }]);
 });
-test('report, take off and judge: true only on the server\'s own yes', async () => {
-  for (const [status, body, want] of [[200, { ok: true }, true], [200, {}, false], [404, { error: 'none' }, false], [503, { error: 'db' }, false], [0, Error('x'), false]]) {
+test('report, take off and judge: true only on the server\'s own yes, none when the table changed under the screen, null for no answer', async () => {
+  for (const [status, body, want] of [[200, { ok: true }, true], [200, {}, null], [404, { error: 'none' }, 'none'], [409, { error: 'gone' }, 'none'], [404, undefined, null], [410, { error: 'merged' }, null], [503, { error: 'db' }, null], [0, Error('x'), null]]) {
     const { sent, c } = server(status, body);
     assert.deepStrictEqual([await c.report('T', 'ME'), await c.remove('ME', 'T'), await c.judge('ME', 'T', false)], [want, want, want]);
     assert.deepStrictEqual(sent, [['/api/table/report', { t: 'T', id: 'ME' }], ['/api/table/remove', { id: 'ME', t: 'T' }], ['/api/table/judge', { id: 'ME', t: 'T', keep: false }]]);

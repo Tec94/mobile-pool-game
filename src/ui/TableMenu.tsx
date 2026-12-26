@@ -22,8 +22,9 @@ export function TableMenu({ title, row, keys, say = '', close, left }: { title: 
     setBusy(true); setSure('');
     const ok = await (did === 'report' ? reportTable(row.id) : did === 'off' ? takeOff(row.id) : block(row.pid!)); setBusy(false);
     if (!ok) return setSaid(SAY.gone);
-    if (left) return left(did, WORDS[did][2]);
-    setSaid(WORDS[did][2]); setDone(d => [...d, did]);
+    const words = ok === 'none' ? SAY.off : WORDS[did][2];
+    if (left) return left(did, words);
+    setSaid(words); setDone(d => [...d, did]);
   };
   const key = (did: Did) => !done.includes(did) && <Small key={did} label={WORDS[did][sure === did ? 1 : 0]} warn={sure === did} press={() => go(did)} />, mine = own(row.pid);
   const rows = keys.flatMap((_, i) => (i % 2 ? [] : [keys.slice(i, i + 2)]));

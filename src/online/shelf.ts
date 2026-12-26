@@ -51,7 +51,8 @@ export function shelfCalls(api: Api, os: string) {
     } catch { return { status: 0, b: null }; } finally { clearTimeout(late); }
   };
   const no = ({ status, b }: { status: number; b: any }): No => (status === 410 || status === 403 && (b?.error === 'profile' || b?.error === 'age') ? 'profile' : status === 403 && b?.error === 'banned' ? 'banned' : null);
-  const yes = async (path: string, body: object) => { const { status, b } = await ask(path, body); return status === 200 && b?.ok === true; };
+  // none = the table is not there any more, or not in that state; null = no answer.
+  const yes = async (path: string, body: object) => { const { status, b } = await ask(path, body); return status === 200 && b?.ok === true ? true : b?.error === 'none' || b?.error === 'gone' ? 'none' : null; };
   return {
     // Waiting (rows with a state): what waits first, then what was reported on the Shelf.
     list: async (id: string, tab: 'shelf' | 'waiting', after?: After): Promise<{ rows: Shown[]; next?: After } | No> => { const r = await ask('tables', { id, tab, after }); return r.status === 200 && Array.isArray(r.b?.rows) ? { rows: r.b.rows.flatMap(shown).sort((x: Shown, y: Shown) => (x.state ?? 0) - (y.state ?? 0)), ...r.b.next && { next: r.b.next } } : no(r); },

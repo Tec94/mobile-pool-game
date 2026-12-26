@@ -28,7 +28,7 @@ test('the phone apps: no call of any kind, only the tab Yours, and one line in p
   for (const os of ['ios', 'android']) {
     const { shelf, sent } = await app(os);
     const said = [await shelf.askMine(), await shelf.oneTable('new'), await shelf.reportTable('T'), await shelf.takeOff('T')]; await shelf.post.send({ t: { balls: [[0, 5588, 5588]], pieces: [], goal: { kind: 255, ball: 0, shots: 0 }, proof: [] }, name: [0, 0] }, 1);
-    assert.deepStrictEqual([sent, said, shelf.tabs(), shelf.profiled(), shelf.post.line()], [[], [null, null, false, false], ['Yours'], false, 'phone'], os);
+    assert.deepStrictEqual([sent, said, shelf.tabs(), shelf.profiled(), shelf.post.line()], [[], [null, null, null, null], ['Yours'], false, 'phone'], os);
   }
 });
 test('the web game: the same calls go out, and the tabs follow the answer', async () => {
@@ -57,6 +57,13 @@ test('Waiting: the app picks no table, at the start or after a verdict, so a sec
   draw().pick(1); assert.strictEqual(await draw().rule(false), 'Removed.'); assert.deepStrictEqual([draw().rows.map(r => r.id), draw().at, judged()], [['A'], -1, [['B', true], ['C', false]]]);
   draw().pick(0); await draw().rule(true); await answered(); assert.deepStrictEqual(sent.filter(s => s[0] === '/api/tables').length, 2, 'after the last one here the server is asked for more');
 });
+test('Waiting: a table that changed under the screen loads the list again and says nothing; no answer says so', async () => {
+  for (const [status, body, words] of [[409, { error: 'gone' }, ''], [503, { error: 'db' }, 'The Shelf is not here right now. Your tables and codes still work.']]) {
+    const code = codeOf({ balls: [[0, 5588, 5588], [1, 2500, 2500]], pieces: [], goal: { kind: 0, ball: 1, shots: 3 }, proof: [{ ang: 0, speed: 1, a: 0, b: 0, elev: 0 }] }), row = { id: 'A', code, a: 0, b: 0, par: 1, state: 0, flag: 0 };
+    const { shelf } = await app('web', grown, [200, { rows: [row, { ...row, id: 'B' }] }], [status, body], [200, { rows: [row] }]), draw = mount(() => shelf.useTables('waiting')); await answered();
+    draw().pick(1); assert.strictEqual(await draw().rule(true), words); await answered(); assert.deepStrictEqual([draw().rows.map(r => r.id), draw().at], [['A'], -1]);
+  }
+});
 
 // App.tsx and the screens are React Native, so their wiring is read, not run.
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
@@ -70,6 +77,10 @@ test('what cannot be undone asks a second tap: report, block and take off in the
   once(read('./TableMenu.tsx'), "if (busy) return; if (sure !== did) { setSaid(''); return setSure(did); }\n", 'the menu');
   once(read('./screens/Shelf.tsx'), 'if (!keep && !sure) return setSure(true);\n', 'the staff');
   const own = read('./screens/Workshop.tsx'); once(own, 'const remove = () => { if (!sure) return setSure(true);', 'Remove'); once(own, 'const off = async () => {\n    if (!sure) return setSure(true); setSure(false);\n', 'Take off');
+});
+test('Take off on a table that is not there any more says so and shows the fresh state', () => {
+  once(read('./TableMenu.tsx'), "if (!ok) return setSaid(SAY.gone);\n    const words = ok === 'none' ? SAY.off : WORDS[did][2];\n", 'the menu');
+  once(read('./screens/Workshop.tsx'), "if (!done) return say(SAY.gone); if (done === 'none') { say(SAY.off); return ask(); }\n", 'the own card');
 });
 test('a save that fails is told: the id of a posted table, the rules agreed to, and the cards after the server spoke', () => {
   const post = read('./ShelfPost.tsx'), own = read('./screens/Workshop.tsx');

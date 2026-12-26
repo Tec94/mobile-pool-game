@@ -2,7 +2,7 @@
 // portrait under them. New table and Edit open the builder; a code opens its table in play and saves nothing. Where the Shelf
 // shows, it has two tabs, Yours and Shelf (./Shelf.tsx), and Waiting for the staff.
 import { getStringAsync } from 'expo-clipboard';
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { cardOf, follow, isMine, SAY, type Tab } from '../../online/shelf';
 import { C, FONT, SECOND } from '../../theme';
@@ -34,22 +34,19 @@ function Yours({ bench, back, tabs, told }: WorkshopProps & { back: () => void; 
   const [list, setList] = useState(loadTables), [at, setAt] = useState(Math.min(last, list.length - 1)), [sure, setSure] = useState(false), [open, setOpen] = useState(false);
   const [states, setStates] = useState<Record<string, number>>({}), own = list[at], state = own?.shelf ? states[own.shelf] : undefined; // what the server says of the posted ones
   // Each time the tab opens. Only an answer with a list changes a card.
-  useEffect(() => {
-    let on = true;
-    askMine().then(m => {
-      if (!on) return; told();
-      if (!isMine(m)) return;
-      setStates(Object.fromEntries(m.rows.map(r => [r.id, r.state])));
-      const was = loadTables(), now = follow(was, m.rows); if (now !== was) { if (saveTables(now)) setList(now); else say('Not saved'); }
-    });
-    return () => { on = false; };
-  }, []);
+  const on = useRef(true), ask = async () => {
+    const m = await askMine(); if (!on.current) return; told();
+    if (!isMine(m)) return;
+    setStates(Object.fromEntries(m.rows.map(r => [r.id, r.state])));
+    const was = loadTables(), now = follow(was, m.rows); if (now !== was) { if (saveTables(now)) setList(now); else say('Not saved'); }
+  };
+  useEffect(() => { on.current = true; ask(); return () => { on.current = false; }; }, []);
   const pick = (i: number) => { last = i; setAt(i); setSure(false); }, to = (i: number | string) => { if (typeof i === 'string') return say(i); last = i; bench(i); };
   const remove = () => { if (!sure) return setSure(true); const left = list.filter((_, i) => i !== at); setSure(false); if (!saveTables(left)) return say('Not saved'); setList(left); pick(Math.max(0, Math.min(at, left.length - 1))); };
   const copy = () => { const no = whyNot(own.t); if (no) say(no); else copyCode(codeOf(own.t), say); };
   const off = async () => {
     if (!sure) return setSure(true); setSure(false);
-    const id = own.shelf!; if (!await takeOff(id)) return say(SAY.gone);
+    const id = own.shelf!, done = await takeOff(id); if (!done) return say(SAY.gone); if (done === 'none') { say(SAY.off); return ask(); }
     const left = loadTables().map(o => (o.shelf === id ? { t: o.t, name: o.name } : o)); if (saveTables(left)) setList(left); else say('Not saved');
   };
   const edit = <Small label="Edit a copy" press={() => to(addTable({ t: own.t, name: newName() }))} />, gone = <Small label={sure ? 'Tap again to remove' : 'Remove'} warn={sure} press={remove} />;
