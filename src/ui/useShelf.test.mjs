@@ -94,6 +94,12 @@ test('a tap on the tab that is open keeps its list, and counts as a pick by hand
   disk.set('workshop.json', JSON.stringify({ tables: [], tab: 'Waiting' })); const { shelf } = await app('web', grown, [200, staff]), bar = mount(shelf.useTab);
   bar().to('Yours'); await shelf.askMine(); bar().told(); assert.strictEqual(bar().at, 'Yours');
 });
+test('a late answer to the Shelf changes nothing of the list of Waiting that is kept while a table is played', async () => {
+  const rows = ['X', 'Y', 'Z'].map(id => ({ id, code: TABLE, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
+  const { shelf } = await app('web', grown, [200, { rows }]), old = mount(() => shelf.useTables('shelf')); await answered(); const { drop } = old(); old.leave(); shelf.letGo();
+  const wait = mount(() => shelf.useTables('waiting')); await answered(); wait.leave(); drop(r => r.id === 'X');
+  const back = mount(() => shelf.useTables('waiting')); assert.deepStrictEqual([back().rows.map(r => r.id), back().at], [['X', 'Y', 'Z'], -1]);
+});
 test('Waiting: a tap between a change of the list and its next draw picks the table that was drawn there, or none', async () => {
   const code = TABLE, rows = ['X', 'Y', 'Z'].map(id => ({ id, code, a: 0, b: 0, par: 1, state: 0, flag: 0 }));
   const { shelf, sent } = await app('web', grown, [200, { rows }], [200, { ok: true }]), draw = mount(() => shelf.useTables('waiting')); await answered(); draw().pick(0);
