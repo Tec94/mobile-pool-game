@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw
 from reels.kit.draw import font
 from reels.kit.story import Story
 from reels.kit.tokens import CHALK, FPS, GROUND
-from reels.story.batch4.table_sfx import KIND, LAG
+from reels.story.batch4.table_sfx import KIND
 from .reel import REPO, name, spec, work
 from .shots import H, W, line, touch
 from .trail import COL
@@ -57,7 +57,7 @@ def bar(im, film, f, potted):
 
 def table(film, f, hit=None, ball=None, potted=0, title=None):
     im = cv2.warpAffine(film, np.float32([[Z, 0, 540 - CX * Z], [0, Z, 960 - CY * Z]]), (W, H), flags=cv2.INTER_AREA, borderValue=GROUND); im[:TOP] = GROUND; im[:, round(scr((864, 0))[0]):] = GROUND; clean = im
-    if hit:                                                                # the paths of the white and of the ball that drops, under the balls
+    if hit and not (hit == BREAK and f > 2350):                              # a break's paths go while it rolls out; the paths of the white and of the ball that drops, under the balls
         rows = [SEEN(k) for k in range(hit + 3, f + 1)]
         for b, c in ((0, 'white'), (ball, f'b{ball}' if ball != 8 else 'white')): im = line(im, [scr(px(r[b])) for r in rows if b in r], COL[c], 7)
         m = np.zeros((H, W), np.uint8)
@@ -72,11 +72,11 @@ BREAK = next(n for n, who, _ in STROKES if who and n > 2195)              # Mast
 
 def run(strokes, dur, first):
     """[(s, stroke, balls potted before it)]: a rack's strokes share dur, a longer roll gets a little more of it, and Master's break gets time to be seen"""
-    w = np.array([(p[0][0] - n) ** 0.4 * (2.6 if n == BREAK else 1) for n, _, p in strokes]); t = np.r_[0, np.cumsum(w / w.sum() * dur)]; return [(t[i], t[i + 1], s, first + i) for i, s in enumerate(strokes)]
+    w = np.array([(p[0][0] - n) ** 0.4 * (4.2 if n == BREAK else 1) for n, _, p in strokes]); t = np.r_[0, np.cumsum(w / w.sum() * dur)]; return [(t[i], t[i + 1], s, first + i) for i, s in enumerate(strokes)]
 
 
 def shot_at(part, s):
-    a, b, (n, _, p), had = next((x for x in part if s < x[1] - 1e-6), part[-1]); end = p[0][0] + 7; hold = 0.3 if n == part[-1][2][0] else 0.07   # the 8 is seen to drop
+    a, b, (n, _, p), had = next((x for x in part if s < x[1] - 1e-6), part[-1]); end = 2496 if n == BREAK else p[0][0] + 7; hold = 0.3 if n == part[-1][2][0] else 0.07   # the 8 is seen to drop
     f = round(n + 2 + (end - n - 2) * min(1, (s - a) / max(0.05, b - a - hold)) ** (1.7 if n == BREAK else 1)); return f, n, p[0][1], had + (f >= p[0][0] + 3)
 
 
@@ -128,12 +128,12 @@ TOUCH = [(4502, 148, 420), (4544, 148, 195.5)]                             # the
 
 def frame_of(i, dur, s, t1):
     """the film's frame at s of a scene, and what to draw with it"""
-    if i == 'break': return min(440, round(196 + s * FPS)), dict(title='CAN CLAUDE BEAT MY AI?' if s < t1 else None)
+    if i == 'break': return round(196 + FPS * (min(s, 0.7) + 0.72 * max(0, s - 0.7))), dict(title='CAN CLAUDE BEAT MY AI?' if s < t1 else None)
     if i[:3] == 'run': k = int(i[3]) - 1; f, n, b, had = shot_at(run(RACKS[k], dur, HAD[k]), s); return f, dict(hit=n, ball=b, potted=had)
     if i[:4] == 'card': return {1: 2085, 2: 4333, 3: 6730}[int(i[4])] + round(min(1.0, s) * FPS), {}
-    if i == 'claude': return round(338 + (424 - 338) * min(1, s / (dur - 0.4))), {}   # the same break rolls on, and lies still on 'Nothing drops'
+    if i == 'claude': return round(304 + (424 - 304) * min(1, s / (dur - 0.4))), {}   # the same break rolls on, and lies still on 'Nothing drops'
     if i == 'hands': return min(4590, round(4594 - (dur - s) * FPS * (4594 - 4470) / (dur * FPS))), {}
-    if i == 'dry': return round(4594 + s * FPS * 1.5), {}
+    if i == 'dry': return round(4594 + (4850 - 4594) * min(1, s / (dur - 0.1)) ** 1.25), {}   # rolls out: run3 starts from this layout
     return round(6100 + s * FPS), {}
 
 
@@ -169,11 +169,11 @@ def sounds(st, durs, t1):
         i, a = d['id'], d['f0'] / FPS
         if i[:3] == 'run': k = int(i[3]) - 1; out += [[round(a + next(x / FPS for x in range(10 ** 4) if shot_at(run(RACKS[k], durs[i], HAD[k]), x / FPS)[3] > had), 3), f'pocket-{1 + j % 4}', -5] for j, (_, _, _, had) in enumerate(run(RACKS[k], durs[i], HAD[k]))]
         if i in ('break', 'claude', 'dry'):
-            v, f0 = {'break': (1, 196), 'dry': (1.5, 4594), 'claude': ((424 - 338) / FPS / (durs[i] - 0.4), 338)}[i]
+            seen = [frame_of(i, durs[i], k / FPS, t1)[0] for k in range(d['f1'] - d['f0'] - 1)]; last = -9
             for e in LOG:
-                if e['t'] == 'snd' and e['k'] in KIND and f0 <= e['n'] < f0 + 90 * v:
-                    t = a + ((e['n'] - f0) / FPS + LAG) / v
-                    if t < d['f1'] / FPS - 0.05: k, g = KIND[e['k']]; out.append([round(t, 3), f'{k}-{e["take"] or 1}', g])
+                if e['t'] == 'snd' and e['k'] in KIND and seen[0] <= e['n'] + 3 <= seen[-1]:
+                    k = next(k for k, f in enumerate(seen) if f >= e['n'] + 3)
+                    if k - last >= 2: q, g = KIND[e['k']]; out.append([round(a + k / FPS, 3), f'{q}-{e["take"] or 1}', g]); last = k   # sped up, clicks pile up: one in two frames is enough
     return sorted(out)
 
 
