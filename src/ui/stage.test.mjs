@@ -321,6 +321,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   }
   const grid = readFileSync(new URL('./CardGrid.tsx', import.meta.url), 'utf8'), own = readFileSync(new URL('./BenchCards.tsx', import.meta.url), 'utf8'), once = (src, line, why) => assert.strictEqual(src.split(line).length - 1, 1, why);
   once(grid, "tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW }", 'a tab key has its 44 pt touch inside its own row');
+  once(grid, '(panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>', 'only a line that stands alone may wrap: a long name has no place to break');
   // The Share sheet in landscape at the largest text: its head, the words of the name, the two words, Copy code, Post, and the longest refusal in place of the line under Post; under them its 16 pt of padding may go.
   const line = (text, fs) => 17 * fs * linesOf(text, 'semi', 13 * fs, 300), refusals = [`${SAY.locked} ${SAY.signin}`, `${SAY.locked} ${SAY.ask}`, SAY.proof, SAY.young, SAY.banned, SAY.gone, SAY.plays];
   for (const [h, bottom] of [[393, 21], [375, 0], [360, 0]]) for (const fs of [1, 1.3]) for (const say of refusals) { const all = 10 + KEY + 10 + line('The name: tap a word for the next one.', fs) + 10 + 47 + 10 + 46 + 10 + 46 + 10 + line(say, fs); assert.ok(all <= h - bottom, `${h} tall, text ${fs}: "${say}" ends at ${all}`); }

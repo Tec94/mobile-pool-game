@@ -29,7 +29,7 @@ export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel
   const short = !!more && (page + 1) * per >= cards.length;
   useEffect(() => { if (short) load?.(); }, [short, cards.length]); // before the page after this one is turned to
   const turn = <><Btn label="Back" name="The page before" off={page < 1} onPress={() => setPage(page - 1)} /><Txt style={styles.count}>{`${page + 1} / ${pages}${more ? '+' : ''}`}</Txt><Btn label="Next" name="The next page" off={page > pages - 2} onPress={() => setPage(page + 1)} /></>;
-  const words = own && panel && <View style={styles.words}><FitTxt style={styles.name}>{own.name}</FitTxt>{panel.lines.map((l, i) => (i === lines - 1 || i < panel.lines.length - 1 ? <FitTxt key={i} style={styles.line}>{l}</FitTxt> : <Txt key={i} numberOfLines={lines - i} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.line}>{l}</Txt>))}</View>;
+  const words = own && panel && <View style={styles.words}><FitTxt style={styles.name}>{own.name}</FitTxt>{panel.lines.map((l, i) => (panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>{l}</FitTxt> : <Txt key={i} numberOfLines={lines} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.line}>{l}</Txt>))}</View>;
   return (
     <Shell title="Workshop" back={back} extra={land && !none && pages > 1 && <View style={styles.turn}>{turn}</View>}>
       <View style={[styles.body, { paddingHorizontal: side, paddingTop: lead, paddingBottom: Math.max(pad.bottom, 16) }, land && styles.beside]} aria-hidden={hid && Platform.OS === 'web'}>
