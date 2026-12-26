@@ -14,9 +14,9 @@ import { Cta } from './shell';
 import { Txt } from './slab';
 import { askAgain, askMine, landing, post } from './useShelf';
 
-// wall = to the paywall, which leads back here; home = to the Workshop. on = the table can be posted; line = what the Share sheet shows, say = the words
-// for it, over = what stands in place of the sheet.
-export function usePost(sb: Sb, wall: () => void, home: () => void): { on: boolean; line: ReactNode; say: string; over: ReactNode; busy: boolean } {
+// wall = to the paywall, which leads back here; home = to the Workshop. on = the table can be posted; line = what the Share sheet shows, under = the words under its key, say = the answer
+// that stands in their place, over = what stands in place of the sheet.
+export function usePost(sb: Sb, wall: () => void, home: () => void): { on: boolean; line: ReactNode; under: ReactNode; say: string; over: ReactNode; busy: boolean } {
   const [at, setAt] = useState<'steps' | 'rules' | null>(null), [busy, setBusy] = useState(false), [say, setSay] = useState(''), latest = useRef(0), sent = useRef(false); // latest = the server's number of the Shelf rules, when it is not this app's
   const { t } = sb.now, kind = post.line(), on = kind === 'post' && t.goal.kind !== 255 && !!t.proof.length;
   const run = async () => {
@@ -39,7 +39,8 @@ export function usePost(sb: Sb, wall: () => void, home: () => void): { on: boole
   const link = (label: string, url: string) => <Txt accessibilityRole="link" onPress={() => { Linking.openURL(url).catch(() => {}); }} style={styles.link}>{label}</Txt>;
   return {
     on, say, busy,
-    line: kind === 'phone' ? <Txt style={styles.say}>{SAY.phone}</Txt> : kind && <><Cta small label={busy ? 'Posting…' : 'Post to the Shelf'} off={!on || busy} onPress={tap} /><Txt style={styles.say}>{SAY.plays}</Txt></>,
+    line: kind === 'phone' ? <Txt style={styles.say}>{SAY.phone}</Txt> : kind && <Cta small label={busy ? 'Posting…' : 'Post to the Shelf'} off={!on || busy} onPress={tap} />,
+    under: kind === 'post' && <Txt style={styles.say}>{SAY.plays}</Txt>,
     over: at === 'steps' ? <View style={StyleSheet.absoluteFill} accessibilityViewIsModal onStartShouldSetResponder={() => true}><FirstSteps title="Workshop" back={() => setAt(null)} done={tap} young={() => { setAt(null); setSay(SAY.young); }} /></View>
       : at === 'rules' ? <Sheet title="Shelf rules" w={300} close={() => setAt(null)}><Txt style={styles.say}>{SAY.rules}</Txt>{link('Read the Shelf rules', 'https://runout.win/shelf-rules')}<Cta small label="I agree" name="I agree to the Shelf rules" onPress={agree} /></Sheet> : null,
   };

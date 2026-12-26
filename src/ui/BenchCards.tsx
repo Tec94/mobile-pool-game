@@ -84,6 +84,7 @@ function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; 
     </Slab>
   );
   const copy = () => { const no = whyNot(sb.now.t); if (no) setSaid(no); else copyCode(sb.code(), setSaid); };
+  const words = post.say || said || (sb.now.failed ? 'Not saved' : ''); // in place of the line under Post: both do not fit a phone on its side with large text
   if (post.over) return post.over;
   return <>
     <Sheet title="Share" w={300} close={post.busy ? () => {} : close}>
@@ -91,7 +92,8 @@ function ShareSheet({ sb, close, onWall, onExit }: { sb: Sb; close: () => void; 
       <View style={styles.words}>{word(0, FIRST)}{word(1, LAST)}</View>
       {post.on ? <View style={styles.words}><Small label="Copy code" press={copy} /></View> : <Cta small label="Copy code" onPress={copy} />}{/* one cream key a sheet */}
       {post.line}
-      <Txt accessibilityRole="alert" style={styles.say}>{post.say || said || (sb.now.failed ? 'Not saved' : ' ')}</Txt>
+      {!words && post.under}
+      <Txt accessibilityRole="alert" style={styles.say}>{words || ' '}</Txt>
     </Sheet>
     {post.busy && <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} />}{/* the table that is sent stays as it is */}
   </>;
