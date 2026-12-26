@@ -24,7 +24,7 @@ export function FitTxt(p: TextProps) {
   useLayoutEffect(() => {
     if (Platform.OS !== 'web') return;
     const e = el.current as unknown as HTMLElement; e.style.textOverflow = 'clip'; e.style.fontSize = '';
-    if (e.scrollWidth > e.clientWidth) e.style.fontSize = `${parseFloat(getComputedStyle(e).fontSize) * (e.clientWidth - 1) / e.scrollWidth}px`;
+    if (e.scrollWidth > e.clientWidth) e.style.fontSize = `${parseFloat(getComputedStyle(e).fontSize) * Math.max(FIT, (e.clientWidth - 1) / e.scrollWidth)}px`;
   });
   return <Text ref={el} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={FIT} {...p} />;
 }
