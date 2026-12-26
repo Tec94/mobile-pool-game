@@ -184,7 +184,7 @@ test('the pages: 12 rows, newest first, each table once', async () => {
 });
 test('mine: the maker\'s own rows in every state, 100 at the most, and the staff told so', async () => {
   const { db, env, p } = await setup(), rows = [put(db, p[A], 0), put(db, p[A], 1, { flag: 1, ft: 1 }), put(db, p[A], 2)]; put(db, p[B]);
-  assert.deepEqual(await list(env, A, 'mine'), [200, { pid: p[A], rows: [{ id: rows[2], state: 2, flag: 0 }, { id: rows[1], state: 1, flag: 1 }, { id: rows[0], state: 0, flag: 0 }] }]);
+  assert.deepEqual(await list(env, A, 'mine'), [200, { pid: p[A], rows: [[rows[2], 2, 0], [rows[1], 1, 1], [rows[0], 0, 0]].map(([id, state, flag]) => ({ id, state, flag, code: db.prepare('SELECT code FROM tables WHERE id = ?').get(id).code })) }]);
   assert.deepEqual(await list(env, J, 'mine'), [200, { pid: p[J], rows: [], staff: true }]);
   for (let k = 0; k < 101; k++) put(db, p[C], 2);
   assert.equal(ids(await list(env, C, 'mine')).length, 100);
@@ -200,7 +200,7 @@ test('waiting: what waits and what is reported, the oldest first, 50 at the most
 test('with no STAFF set nobody is staff and the Shelf works', async () => {
   const { db, env, p } = await setup({ STAFF: '' }), id = put(db, p[J]);
   assert.deepEqual((await list(env, B, 'shelf'))[1].rows.map(r => [r.id, r.by]), [[id, 'Jack']]);
-  assert.deepEqual(await list(env, J, 'mine'), [200, { pid: p[J], rows: [{ id, state: 1, flag: 0 }] }]);
+  assert.deepEqual(await list(env, J, 'mine'), [200, { pid: p[J], rows: [{ id, state: 1, flag: 0, code: db.prepare('SELECT code FROM tables WHERE id = ?').get(id).code }] }]);
   assert.equal((await list(env, J, 'waiting'))[0], 404); assert.equal((await call(env, '/api/table', { t: 'new' }))[0], 404);
 });
 

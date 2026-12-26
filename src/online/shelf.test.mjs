@@ -82,12 +82,21 @@ test('a post asks one thing at a time: the profile, the ban, the full game, the 
   assert.strictEqual(at({ mine: 'profile' }), 'steps'); assert.strictEqual(at({ full: false, rules: 0 }), 'wall'); assert.strictEqual(at({ rules: 0 }), 'rules'); assert.strictEqual(at(), 'send');
 });
 
+// One proof or another, the table is the same one to the server.
+const other = (x, proof = T.proof) => ({ ...T, balls: [T.balls[0], [1, x, 2500]], proof }), [A, B, C] = [other(2000), other(3000), other(4000)], at = (id, t, state) => ({ id, state, flag: 0, code: codeOf(t) });
 test('the player\'s own cards follow the server: one that is not in the answer is off the Shelf, but not with 100 rows', () => {
-  const own = [{ t: T, name: [0, 0] }, { t: T, name: [1, 1], shelf: 'A' }, { t: T, name: [2, 2], shelf: 'B' }], rows = [{ id: 'A', state: 1, flag: 0 }, { id: 'C', state: 0, flag: 0 }];
-  assert.deepStrictEqual(follow(own, rows), [{ t: T, name: [0, 0] }, { t: T, name: [1, 1], shelf: 'A', state: 1 }, { t: T, name: [2, 2] }], 'the last state is kept, and there is no new card');
-  const now = follow(own, [{ id: 'A', state: 0 }, { id: 'B', state: 2 }]); assert.strictEqual(follow(now, [{ id: 'A', state: 0 }, { id: 'B', state: 2 }]), now, 'nothing changed: nothing to save'); assert.deepStrictEqual(follow(now, [{ id: 'A', state: 1 }, { id: 'B', state: 2 }]).map(o => o.state), [undefined, 1, 2]);
-  assert.strictEqual(follow(own, Array.from({ length: 100 }, (_, k) => ({ id: `${k}` }))), own);
+  const own = [{ t: C, name: [0, 0] }, { t: A, name: [1, 1], shelf: 'A' }, { t: B, name: [2, 2], shelf: 'B' }], rows = [at('A', A, 1), at('D', T, 0)];
+  assert.deepStrictEqual(follow(own, rows), [{ t: C, name: [0, 0] }, { t: A, name: [1, 1], shelf: 'A', state: 1 }, { t: B, name: [2, 2] }], 'the last state is kept, and there is no new card');
+  const now = follow(own, [at('A', A, 0), at('B', B, 2)]); assert.strictEqual(follow(now, [at('A', A, 0), at('B', B, 2)]), now, 'nothing changed: nothing to save'); assert.deepStrictEqual(follow(now, [at('A', A, 1), at('B', B, 2)]).map(o => o.state), [undefined, 1, 2]);
+  assert.strictEqual(follow(own, Array.from({ length: 100 }, (_, k) => at(`${k}`, T, 1))), own);
 });
+test('a post the device did not learn of: the card finds its id again, by its table', () => {
+  const plain = { t: A, name: [1, 1] }, lost = { ...plain, shelf: 'A', state: 0 }, rows = [at('A', other(2000, [{ ang: 1, speed: 2, a: 0, b: 0, elev: 0 }]), 0)];
+  assert.deepStrictEqual(follow([{ t: B, name: [0, 0] }, plain], rows), [{ t: B, name: [0, 0] }, lost], 'also after another proof'); assert.strictEqual(cardOf(follow([plain], rows)[0]), 'Waiting for a look');
+  assert.deepStrictEqual(follow([plain, lost], rows), [plain, lost], 'a copy stays a copy while the posted card is here'); assert.deepStrictEqual(follow([plain, plain], rows), [lost, plain], 'one card for one id');
+  const draft = [{ t: { ...A, proof: [] }, name: [1, 1] }]; assert.strictEqual(follow(draft, rows), draft, 'a draft was never posted'); assert.deepStrictEqual(follow([plain], [at('A', A, 2)]), [plain], 'a removed one can be edited and proven anew');
+});
+test('a posted card that was changed while the switch was off is another table: the id is not its own any more', () => { assert.deepStrictEqual(follow([{ t: B, name: [1, 1], shelf: 'A', state: 1 }], [at('A', A, 1)]), [{ t: B, name: [1, 1] }]); });
 test('no answer and a refusal are no list of the player\'s own tables', () => { assert.deepStrictEqual([undefined, null, 'banned', 'profile', { rows: [], pid: 'P', staff: false }].map(isMine), [false, false, false, false, true]); });
 test('the line of an own card: its last known state, a wait straight after the post, and a plain proven card while the switch is off', () => {
   const o = { t: T, name: [0, 0], shelf: 'A' }, all = [{ t: T, name: [0, 0] }, o, { ...o, state: 0 }, { ...o, state: 1 }, { ...o, state: 2 }];

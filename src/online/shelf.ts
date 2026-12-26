@@ -2,7 +2,7 @@
 // the words for every answer, and what a tap on "Post to the Shelf" asks first. Pure, with fetch passed in (src/ui/useShelf.ts
 // gives the real one). No call throws.
 import { cardLine } from '../workshop/build.ts';
-import { playable, readCode, type Table } from '../workshop/format.ts';
+import { codeOf, playable, readCode, type Table } from '../workshop/format.ts';
 import { isName, type Name } from '../workshop/names.ts';
 import type { Own } from '../workshop/save.ts';
 import type { Band } from './age.ts';
@@ -32,7 +32,7 @@ export const SAY = {
 // A table of the Shelf: by and pid = its maker (a link opened with no profile has none); state and flag = in Waiting only.
 export interface Shown { id: string; code: string; table: Table; name: Name; par: number; by?: string; pid?: string; state?: number; flag?: number }
 export type After = [t: number, id: string];
-export interface Mine { rows: { id: string; state: number; flag: number }[]; pid: string; staff: boolean }
+export interface Mine { rows: { id: string; state: number; flag: number; code: string }[]; pid: string; staff: boolean }
 export const isMine = (m: Mine | No | undefined): m is Mine => !!m && typeof m === 'object';
 type No = 'profile' | 'banned' | null; // profile = the first steps (or the sign-in after a merge) come first; null = the Shelf is not here right now
 
@@ -83,9 +83,16 @@ export function need({ local, os, mine, full, rules }: { local: Local; os: strin
 }
 
 const CAP = 100; // rows of mine at the most (worker.js OWN): a full answer may leave some out
-// The player's own cards after the server's answer, each with its state on the Shelf: one the server does not name is off it. The same list = nothing changed.
+const bare = (t: Table) => codeOf({ ...t, proof: [] }); // what makes two tables the same one to the server
+// The player's own cards after the server's answer, each with its state on the Shelf: one the server does not name, or that was
+// changed since, is off it. A proven card whose post this device did not learn of finds its id by its table. The same list = nothing changed.
 export function follow(list: Own[], rows: Mine['rows']) {
-  const now = list.map((o): Own => { const r = o.shelf && rows.find(r => r.id === o.shelf); return r ? (r.state === o.state ? o : { ...o, state: r.state }) : o.shelf && rows.length < CAP ? { t: o.t, name: o.name } : o; });
+  const all = rows.map(r => { const t = typeof r.code === 'string' && readCode(r.code); return { ...r, is: t && bare(t) }; }), held = new Set(list.map(o => o.shelf));
+  const now = list.map((o): Own => {
+    const is = bare(o.t), r = all.find(r => (o.shelf ? r.id === o.shelf && (!r.is || r.is === is) : r.is === is && r.state < 2 && o.t.proof.length && !held.has(r.id)));
+    if (!r) return o.shelf && (rows.length < CAP || rows.some(r => r.id === o.shelf)) ? { t: o.t, name: o.name } : o;
+    held.add(r.id); return r.id === o.shelf && r.state === o.state ? o : { ...o, shelf: r.id, state: r.state };
+  });
   return now.some((o, i) => o !== list[i]) ? now : list;
 }
 // An own card as the player sees it: while the switch is off, one that was posted is a plain table (the file keeps its id).
