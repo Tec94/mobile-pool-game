@@ -32,7 +32,7 @@ export const SAY = {
 // A table of the Shelf: by and pid = its maker (a link opened with no profile has none); state and flag = in Waiting only.
 export interface Shown { id: string; code: string; table: Table; name: Name; par: number; by?: string; pid?: string; state?: number; flag?: number }
 export type After = [t: number, id: string];
-export interface Mine { rows: { id: string; state: number; flag: number; code: string }[]; pid: string; staff: boolean }
+export interface Mine { rows: { id: string; state: number; flag: number; code: string | null }[]; pid: string; staff: boolean }
 export const isMine = (m: Mine | No | undefined): m is Mine => !!m && typeof m === 'object';
 type No = 'profile' | 'banned' | null; // profile = the first steps (or the sign-in after a merge) come first; null = the Shelf is not here right now
 

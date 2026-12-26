@@ -759,7 +759,7 @@ async function shelf(path, body, env, ip, say, now) {
   if (me?.banned || (!me && await banned(DB, id))) return say({ error: 'banned' }, 403);
   if (me?.terms !== TERMS) return say({ error: 'profile' }, 403);
   if (path === '/api/tables' && body.tab === 'mine') {
-    const { results } = await DB.prepare('SELECT id, state, flag, code FROM tables WHERE pid = ? ORDER BY t DESC, id LIMIT ?').bind(me.pid, OWN).all();
+    const { results } = await DB.prepare('SELECT id, state, flag, CASE WHEN state < 2 THEN code END AS code FROM tables WHERE pid = ? ORDER BY t DESC, id LIMIT ?').bind(me.pid, OWN).all();
     return say({ rows: results, pid: me.pid, ...boss && { staff: true } });
   }
   if (!grown) return say({ error: 'age' }, 403);

@@ -184,7 +184,7 @@ test('the pages: 12 rows, newest first, each table once', async () => {
 });
 test('mine: the maker\'s own rows in every state, 100 at the most, and the staff told so', async () => {
   const { db, env, p } = await setup(), rows = [put(db, p[A], 0), put(db, p[A], 1, { flag: 1, ft: 1 }), put(db, p[A], 2)]; put(db, p[B]);
-  assert.deepEqual(await list(env, A, 'mine'), [200, { pid: p[A], rows: [[rows[2], 2, 0], [rows[1], 1, 1], [rows[0], 0, 0]].map(([id, state, flag]) => ({ id, state, flag, code: db.prepare('SELECT code FROM tables WHERE id = ?').get(id).code })) }]);
+  assert.deepEqual(await list(env, A, 'mine'), [200, { pid: p[A], rows: [[rows[2], 2, 0], [rows[1], 1, 1], [rows[0], 0, 0]].map(([id, state, flag]) => ({ id, state, flag, code: state < 2 ? db.prepare('SELECT code FROM tables WHERE id = ?').get(id).code : null })) }], 'a removed one without its code: no card is matched to it');
   assert.deepEqual(await list(env, J, 'mine'), [200, { pid: p[J], rows: [], staff: true }]);
   for (let k = 0; k < 101; k++) put(db, p[C], 2);
   assert.equal(ids(await list(env, C, 'mine')).length, 100);
