@@ -34,7 +34,7 @@ export function CardGrid({ back, tabs, label, cards, at, pick, top, lines, panel
     <Shell title="Workshop" back={back} extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}>
       <View style={[styles.body, { paddingHorizontal: side, paddingTop: lead, paddingBottom: Math.max(pad.bottom, 16) }, land && styles.beside]} aria-hidden={hid && Platform.OS === 'web'}>
         <View style={styles.flex}>
-          {tabbed && <View style={styles.top}><View accessibilityRole="radiogroup" accessibilityLabel="Tables" style={styles.tabs}>{tabs.all.map(t => <Btn key={t} label={t} on={t === tabs.at} onPress={() => tabs.to(t)} />)}</View>{one && top}</View>}
+          {tabbed && <View style={styles.top}><View accessibilityRole="radiogroup" accessibilityLabel="Tables" style={styles.tabs}>{tabs.all.map(t => <Btn key={t} label={t} on={t === tabs.at} onPress={() => tabs.to(t)} />)}</View>{one && top && <View style={[styles.tabs, styles.end]}>{top}</View>}</View>}
           {top && !(tabbed && one) && <View style={styles.top}>{top}</View>}
           {none ? <View style={styles.none}>{none}</View> : <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.grid}>
             {here.map((o, k) => { const i = page * per + k; return (
@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW, marginBottom: 5 },
   tabs: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW },
+  end: { marginLeft: 'auto' },
   none: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   turn: { flexDirection: 'row', alignItems: 'center', gap: 8, height: ROW },

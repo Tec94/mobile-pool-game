@@ -325,6 +325,10 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
   once(grid, 'extra={land && <View style={styles.turn}>{!none && pages > 1 && turn}</View>}', 'the strip has the row of the page keys from the first frame');
   for (const fs of [1, 1.3]) for (const p of [1, 9, 88]) assert.ok(widthOf(`${p} / ${p}+`, 'semi', 12 * fs) <= COUNT * fs, `text ${fs}: "${p} / ${p}+" moves the keys beside it`);
   once(grid, 'style={[styles.count, { minWidth: COUNT * fs }]}', 'the count has that room');
+  // On one row the tabs stand at its start and the keys at its end, so the Waiting tab moves none of them; with it they still fit.
+  const key = (text, fs) => Math.max(56, 20 + widthOf(text, 'bold', 13) * fs);
+  for (const [w, h] of [[852, 393], [852, 532.5]]) for (const fs of [1, 1.3]) assert.ok(['Yours', 'Shelf', 'Waiting', 'New table', 'Open a code'].reduce((sum, t) => sum + key(t, fs) + 8, -8) <= w - 32 - panelWidth(true, 16, w, h) - 16, `${w}x${h}, text ${fs}: the keys over the cards`);
+  once(grid, '{one && top && <View style={[styles.tabs, styles.end]}>{top}</View>}', 'the keys at the end'); once(grid, "end: { marginLeft: 'auto' }", 'of the row');
   once(grid, '(panel.lines.length > 1 || lines < 2 ? <FitTxt key={i} style={styles.line}>', 'only a line that stands alone may wrap: a long name has no place to break');
   // The Share sheet: under its keys one room, as tall as the longest answer, so no key moves when words show. In landscape at the largest text all of it fits: its head, the words of the name, the two words, Copy code, Post and the room; under them its 16 pt of padding may go.
   const line = (text, fs, room = 300) => 17 * fs * linesOf(text, 'semi', 13 * fs, room), refusals = [`${SAY.locked} ${SAY.signin}`, `${SAY.locked} ${SAY.ask}`, SAY.proof, SAY.young, SAY.banned, SAY.gone, SAY.same, SAY.removed, SAY.full, SAY.day, SAY.failed, SAY.plays], plain = ['', 'Code copied.', 'The code could not be copied.', 'A ball sits in a wall or a post.', 'A track ends where a ball cannot lie.', 'Not saved'];
