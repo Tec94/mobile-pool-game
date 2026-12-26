@@ -317,6 +317,7 @@ const lines = (w, mins) => { const n = mins.findIndex(m => w >= m); return n < 0
     const size = (text, font, pt, room, least) => { const part = room / widthOf(text, font, pt * fs); assert.ok(part >= FIT, `${at}: "${text}" at ${part.toFixed(2)} of its size`); assert.ok(Math.min(1, part) * pt * fs >= least, `${at}: "${text}" at ${(part * pt * fs).toFixed(1)} pt`); };
     size(name, 'display', 14, card, 12); size(name, 'display', 18, panel, 18); size(lines, 'semi', 13, panel, 9);
     size(`Par 9 · By ${maker}`, 'semi', 11, card, 4.8); size('Par 9 · By Maximum Velocity', 'semi', 11, card, 7.8); size('Reported · Par 9', 'semi', 11, card, 11); size(`Par 9 · By ${maker}`, 'semi', 13, panel, 7.8); // sixteen W, and a wide name of words
+    assert.ok(widthOf(SAY.look, 'semi', 13 * fs) <= panelW - 24, `${at}: "${SAY.look}"`);
     assert.ok(linesOf(`Removed from the Shelf. ${SAY.ask}`, 'semi', 13 * fs, panel) <= 3, `${at}: the words of a removed table`);
     const key = (land ? (panelW - 24 - 8) / 2 : (panelW - 24 - 16) / 3) - 8; for (const text of ['Take off the Shelf', SAY.sure, 'Tap again to remove', 'Tap again to remove.', 'Edit a copy', 'Copy link']) assert.ok(linesOf(text, 'bold', 13, key) <= 2 && text.split(' ').every(x => widthOf(x, 'bold', 13) <= key), `${at}: the key "${text}"`);
   }

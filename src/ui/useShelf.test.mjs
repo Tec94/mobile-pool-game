@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { TERMS } from '../online/protocol.ts';
+import { SAY } from '../online/shelf.ts';
 import { codeOf } from '../workshop/format.ts';
 import { disk } from '../phone.mjs';
 
@@ -109,6 +110,7 @@ test('Take off on a table that is not there any more says so and shows the fresh
   once(read('./TableMenu.tsx'), "if (!ok) return setSaid(SAY.gone);\n    const words = ok === 'none' ? SAY.off : WORDS[did][2];\n", 'the menu');
   once(read('./screens/Workshop.tsx'), "if (!done) return say(SAY.gone); if (done === 'none') { say(SAY.off); return ask(); }\n", 'the own card');
 });
+test('Waiting: with no table picked its panel says what to do', () => { assert.strictEqual(SAY.look, 'Tap a table to look at it.'); once(read('./screens/Shelf.tsx'), 'hid={menu} empty={SAY.look}\n', 'the words of the panel'); });
 test('a save that fails is told: the id of a posted table, the rules agreed to, and the cards after the server spoke', () => {
   const post = read('./ShelfPost.tsx'), own = read('./screens/Workshop.tsx');
   once(post, 'landing.say = sb.posted(r.id) ? SAY.posted : SAY.unsaved;', 'the id'); once(read('../game/useSandbox.ts'), 'cur.current = save(cur.current); return !cur.current.failed; },', 'and the table says if it was saved');
