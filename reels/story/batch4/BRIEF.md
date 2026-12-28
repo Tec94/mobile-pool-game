@@ -47,7 +47,7 @@ Slot = 01:00Z on that date = 7 PM Central the evening before. One a day. Jan 6 b
 | Jan 19 + | quiz-eleven-back | Quiz | shots.json | One of these is a foul. Which pocket? |
 | Jan 20 + | story-one-shot-year | Table story | T4 | You practiced one shot for a whole year. |
 | Jan 21 + | drop-long-way | Does it drop | shots.json | Does it drop? |
-| Jan 22 + | story-last-ball | Drawn story | S3 | This is the last ball on this table. |
+| Jan 22 | story-last-ball | Drawn story | S3 | This is the last ball on this table. |
 | Jan 23 + | quiz-hanger-2 | Quiz | shots.json | Which pocket? A, B or C |
 | Jan 24 + | drop-count | Does it drop | shots.json | How many drop? |
 | Jan 25 + | rule-one-solid | House rule | H3 | You make a solid on the break. Are you solids? |
@@ -100,11 +100,11 @@ Jack picks on a card. Until he answers, build to the recommended one: **same as 
 
 ## Profile-line test (E-04, Jan 15 to 30)
 
-One on-screen line that ties the shot to the game: does it bring more people to the profile? Four-day blocks: 15-18 without, 19-22 with, 23-26 with, 27-30 without. 1.5 times the expected visits keeps it, under 1.2 drops it. Each block has a quiz, a table story or "drop", and a drawn story or house rule, so the sides match. **Jan 26 to 30 is open on purpose (5 slots):** chosen from what the first reels show. Reels in those slots: Jan 26 with, the rest without.
+One on-screen line that ties the shot to the game: does it bring more people to the profile? Blocks: 15-18 without, 19-27 with except Jan 22, 28-30 without. Jan 22 (story-last-ball) has no room for the line, so it goes without it and is not counted; Jan 27 takes its place. 1.5 times the expected visits keeps it, under 1.2 drops it. Each block has a quiz, a table story or "drop", and a drawn story or house rule, so the sides match. **Jan 26 to 30 is open on purpose (5 slots):** chosen from what the first reels show. Reels in those slots: Jan 26 and 27 with, the rest without.
 
 **The line (final, Dec 28):** two lines on screen, "This is my pool game, Runout." / "It's on my profile." Text only: no voice, no caption change, no "free", no price.
 
-- On these reels only: Jan 19, 20, 21, 22, 23, 24, 25 and 26. Jan 21 (drop-long-way) included.
+- On these reels only: Jan 19, 20, 21, 23, 24, 25, 26 and 27. Jan 21 (drop-long-way) included, Jan 22 (story-last-ball) not.
 - 2.0 s, right after the payoff (the ball drops, or the answer is shown), over the live table or its replay, in the reel's own caption style. In a drawn story, over the last shot of the real table, not over a drawing.
 - Never in the first 5 s, never over a moving ball or a label, and at least 2 s before the closing line if that wins on Jan 7.
 - Do not make a reel longer for it. If there is no free 2 s after the payoff, tell me which reel.
