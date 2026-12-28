@@ -60,7 +60,7 @@ Bold = profile-line test, without the line. `+` = with the line (see below). 13 
 2. **Wait for the Dec 27 read of the story-opening test (3):** S1, S2, S3. Prepare drawings and voice now; the first 3 seconds follow the verdict, which I send. Default if the test is unclear: open on the table, as in nobody-saw.
 3. **Wait for gate-shot's own result (1):** gate-shot posts Dec 28. gate-shot-2 is built only if gate-shot ends at 23% skip or less on Dec 30. Otherwise Jan 14 gets a spare quiz from `search.mjs`.
 4. **House rules and "does it drop" are new.** Finish the first two of each. Finish the third (rule-one-solid, drop-count) only if the first of its type passes (below), which I read on Jan 13. Fallback: a spare quiz from `search.mjs`.
-5. **Lines go on last, as a separate export step.** Keep every reel buildable both ways from one spec. The closing line has its verdict about Jan 7: Jan 5, 7 and 8 go without it (the verdict comes after Jan 7 posts), Jan 9 and later take the winner. **Never say or show "free" (Jack, Dec 25).** The line is "Play it on iPhone. Link in bio.", and the caption's last line is "Runout: play it on iPhone. Link in bio." No price either. The profile line's wording comes from me by Jan 10.
+5. **Lines go on last, as a separate export step.** Keep every reel buildable both ways from one spec. The closing line has its verdict about Jan 7: Jan 5, 7 and 8 go without it (the verdict comes after Jan 7 posts), Jan 9 and later take the winner. **Never say or show "free" (Jack, Dec 25).** The line is "Play it on iPhone. Link in bio.", and the caption's last line is "Runout: play it on iPhone. Link in bio." No price either. The profile line's wording is below, under E-04.
 
 Finish Jan 5 to 14 first and book it, then Jan 15 to 25. A reel that is late moves its slot to the next ready one of the same side; never move one across Jan 15, 19 without asking me. No filler.
 
@@ -101,6 +101,14 @@ Jack picks on a card. Until he answers, build to the recommended one: **same as 
 ## Profile-line test (E-04, Jan 15 to 30)
 
 One on-screen line that ties the shot to the game: does it bring more people to the profile? Four-day blocks: 15-18 without, 19-22 with, 23-26 with, 27-30 without. 1.5 times the expected visits keeps it, under 1.2 drops it. Each block has a quiz, a table story or "drop", and a drawn story or house rule, so the sides match. **Jan 26 to 30 is open on purpose (5 slots):** chosen from what the first reels show. Reels in those slots: Jan 26 with, the rest without.
+
+**The line (final, Dec 28):** two lines on screen, "This is my pool game, Runout." / "It's on my profile." Text only: no voice, no caption change, no "free", no price.
+
+- On these reels only: Jan 19, 20, 21, 22, 23, 24, 25 and 26. Jan 21 (drop-long-way) included.
+- 2.0 s, right after the payoff (the ball drops, or the answer is shown), over the live table or its replay, in the reel's own caption style. In a drawn story, over the last shot of the real table, not over a drawing.
+- Never in the first 5 s, never over a moving ball or a label, and at least 2 s before the closing line if that wins on Jan 7.
+- Do not make a reel longer for it. If there is no free 2 s after the payoff, tell me which reel.
+- Add it after the Jan 7 verdict, in the same export as the closing line, so each booked file changes once.
 
 ## Booking
 
