@@ -2,7 +2,7 @@
 // and Send feedback (the feedback page, whose back key comes back here). It never asks for a rating: that is the store's own
 // sheet, after a won match (review.ts), which no key may call.
 // Comes in with POP, leaves at once (motion rules); Android's back closes it.
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { launch, NEWS, type NewsMark, readSeen } from '../account/news';
@@ -19,32 +19,43 @@ import { Txt } from './slab';
 const Art = ({ mark }: { mark: NewsMark }) => mark === 'career' ? <VenueMark i={0} size={28} color={C.gold} />
   : mark === 'piece' ? <Piece size={28} /> : mark === 'case' ? <CaseArt id="tour" size={36} /> : <TabIcon id="cues" size={28} color={C.chalk} />;
 
+// A card over the tabs: its title, what it says and its keys; shut = Android's back. Comes in with POP, or is just there (still).
+export function OverCard({ title, tag, still, shut, children, keys }: { title: string; tag?: string; still?: boolean; shut?: () => void; children: ReactNode; keys: ReactNode }) {
+  const calm = useReducedMotion(), { land } = useFrame(), [enter] = useState(!still);
+  useEffect(() => { // a tick late: after the tabs' cover handler (TabNav.tsx), which eats back, so this one runs first
+    if (!shut) return;
+    let b: { remove: () => void } | undefined; const t = setTimeout(() => { b = BackHandler.addEventListener('hardwareBackPress', () => { shut(); return true; }); });
+    return () => { clearTimeout(t); b?.remove(); };
+  }, []);
+  return (
+    <View style={styles.sheet} accessibilityViewIsModal>{/* also here: over a page that is not under the tabs' cover (Account) */}
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, enter && FADE]} />
+      <Animated.View style={[styles.card, { width: land ? 600 : 420 }, enter && (calm ? FADE : POP)]} accessibilityViewIsModal>
+        <View style={styles.head}><Txt accessibilityRole="header" style={styles.title}>{title}</Txt>{!!tag && <Txt style={styles.tag}>{tag}</Txt>}</View>
+        {children}
+        <View style={[styles.foot, land && styles.flip]}>{keys}</View>{/* landscape: the first key at the far right, as the results lay it */}
+      </Animated.View>
+    </View>
+  );
+}
+
 let met = false; // shown before in this run: back from the feedback page it is just there, no entrance again
 // done = close it; feedback = open the feedback page.
 export function NewsCard({ done, feedback }: { done: () => void; feedback: () => void }) {
-  const calm = useReducedMotion(), { land } = useFrame(), items = NEWS.items, [enter] = useState(!met);
+  const { land } = useFrame(), items = NEWS.items, [still] = useState(met);
   useEffect(() => { met = true; }, []);
-  useEffect(() => { // a tick late: after the tabs' cover handler (TabNav.tsx), which eats back, so this one runs first
-    let b: { remove: () => void } | undefined; const t = setTimeout(() => { b = BackHandler.addEventListener('hardwareBackPress', () => { done(); return true; }); });
-    return () => { clearTimeout(t); b?.remove(); };
-  }, []);
   // landscape: two columns of two; portrait: one column
   const rows = items.map(it => <View key={it.title} accessible accessibilityLabel={`${it.title}: ${it.line}`} style={[styles.row, { width: land ? '48.5%' : '100%' }]}>
     <View style={styles.well}><Art mark={it.mark} /></View>
     <View style={{ flex: 1 }}><Txt style={styles.name}>{it.title}</Txt><Txt style={styles.line}>{it.line}</Txt></View>
   </View>);
   return (
-    <View style={styles.sheet}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dim, enter && FADE]} />
-      <Animated.View style={[styles.card, { width: land ? 600 : 420 }, enter && (calm ? FADE : POP)]} accessibilityViewIsModal>
-        <View style={styles.head}><Txt accessibilityRole="header" style={styles.title}>What's new</Txt><Txt style={styles.tag}>Runout {NEWS.release}</Txt></View>
-        <View style={styles.grid}>{rows}</View>
-        <View style={[styles.foot, land && styles.flip]}>{/* landscape: Got it at the far right, as the results lay it */}
-          <View style={{ minWidth: 120 }}><Act paint={CREAM} label="Got it" onPress={done} /></View>
-          <Act label="Send feedback" onPress={feedback} />
-        </View>
-      </Animated.View>
-    </View>
+    <OverCard title="What's new" tag={`Runout ${NEWS.release}`} still={still} shut={done} keys={<>
+      <View style={{ minWidth: 120 }}><Act paint={CREAM} label="Got it" onPress={done} /></View>
+      <Act label="Send feedback" onPress={feedback} />
+    </>}>
+      <View style={styles.grid}>{rows}</View>
+    </OverCard>
   );
 }
 
