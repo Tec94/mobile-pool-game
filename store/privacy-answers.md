@@ -2,7 +2,7 @@
 
 For Google Play Data Safety and the App Store privacy label. Same facts as `PRIVACY.md`. "CHECK" = not confirmed from the code.
 
-What leaves the device (the native apps have no analytics, ads or tracking SDK; Sentry's SDK sends crash reports only, `src/crash.ts`; the iPhone app's own play counts are `src/account/counts.ts`):
+What leaves the device (no SDK for analytics, ads or tracking is in the native apps; Sentry's SDK sends crash reports only, `src/crash.ts`; the iPhone app's own play counts are `src/account/counts.ts`):
 
 | Data | Play type | App Store type | When | Sent to |
 | --- | --- | --- | --- | --- |
