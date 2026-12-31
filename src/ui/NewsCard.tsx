@@ -71,6 +71,8 @@ export function newsAtBoot() {
     due = mark && saveJson('news', { seen: NEWS.release }, false) && show;
   } catch {}
 }
+// No launch before this one: every launch since 1.4 left news.json. Asked before newsAtBoot.
+export const neverRan = () => { try { return (require('../progress/save') as typeof import('../progress/save')).loadJson('news') === null; } catch { return false; } };
 // Due until the player closes it or sends feedback from it (newsShut): back from the feedback page, or after a cloud pull
 // remounts the menus (App.tsx Root key), the card is there again.
 export const newsDue = () => !!due, newsShut = () => { due = false; };

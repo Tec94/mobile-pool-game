@@ -38,6 +38,17 @@ try again later when the app is newer than the server); a hello of another proto
 `test/do.mjs` runs a Durable Object in node (storage, alarms, hibernatable WebSockets) for the match server's tests;
 `npm test` needs this folder's packages (`npm ci` here) to bundle the Worker.
 
+Play counts of the iPhone app (`src/account/counts.ts`; off until its `LIVE`): rows in `events` with name `ios`, no id. k =
+`load`, `match` (against the AI), `paywall` or `bought`, each at most once a day from a phone; v = days since the phone's first
+day, null for a player from before the counts. Only players who said yes are in them. New players, and the share that comes back
+the next day, starts a match on day 0, sees the full game offer and buys:
+
+```sql
+WITH n AS (SELECT k, v, COUNT(*) c FROM events WHERE name = 'ios' AND bot = 0 AND v >= 0 GROUP BY k, v)
+SELECT SUM(c * (k = 'load' AND v = 0)) new, SUM(c * (k = 'load' AND v = 1)) next_day, SUM(c * (k = 'match' AND v = 0)) match_day_0,
+  SUM(c * (k = 'paywall' AND v = 0)) paywall_day_0, SUM(c * (k = 'bought')) bought FROM n
+```
+
 The tables on the page run `src/physics/engine.ts` of the game. The three starting shots are in `src/presets.mjs`;
 `npm test` at the repo root checks that each still pots its ball.
 

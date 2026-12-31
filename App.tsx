@@ -27,13 +27,13 @@ import * as sound from './src/sound/play';
 import { type Settings } from './src/settings/settings';
 import { useFontsReady } from './src/ui/fonts';
 import { Menus, type Screen } from './src/ui/Menus';
-import { newsAtBoot } from './src/ui/NewsCard';
+import { neverRan, newsAtBoot } from './src/ui/NewsCard';
 import { Oops } from './src/ui/Oops';
 import type { Tab } from './src/ui/TabNav';
 import { checkoutLink } from './src/ui/screens/Paywall';
 import { softWall } from './src/ui/screens/gate';
 import { CLIP, CLIP_TIER } from './src/clip';
-import { atMenu, cloud, native, sell, tabOld, unlock } from './src/account/device';
+import { atMenu, cloud, counts, native, sell, tabOld, unlock } from './src/account/device';
 import type { Kind } from './src/account/walls';
 import { funnel } from './src/account/funnel';
 import { rated } from './src/account/review';
@@ -61,6 +61,7 @@ export default function App() {
     const sub = AppState.addEventListener('change', a => { if (a === 'active') cloud.wake(); });
     return () => sub.remove();
   }, []);
+  useState(() => counts.on && counts.boot(firstRun() && neverRan())); // here, not in Root: before the load step below, and before the news marks this device as one that ran
   const ready = useFontsReady();
   useLayoutEffect(() => { if (ready) funnel('load'); }, [ready]); // a layout effect: before the first match's (a passive one)
   if (!ready) return null;
