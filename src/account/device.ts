@@ -13,7 +13,7 @@ import { staleTab } from './tab';
 import { type Info, type Sdk, unlocker, WEEK } from './unlock';
 import { screens } from './screens';
 import { walls } from './walls';
-import { card, funnel, logged } from './funnel';
+import { card, deviceOf, funnel, logged } from './funnel';
 
 export const BASE = Platform.OS === 'web' ? '' : 'https://runout.win'; // the web app is served by the same Worker
 export const cloud = syncer({
@@ -113,7 +113,9 @@ unlock.buy = async o => { funnel('buy'); const r = await buy(o); if (r === 'done
 export const APPLE = Platform.OS === 'ios' && !CLIP; // Sign in with Apple: iOS only (not Android or the web, #258), never the App Clip
 // Google: the web only (Google Identity Services, src/ui/screens/SignIn.tsx), once its client id is set. The apps need a
 // native Google module and a dev build that proves it (#258 follow-up); the server already checks their tokens.
-export const GOOGLE_ON = Platform.OS === 'web' && !!GOOGLE.web;
+// Not in the desktop app (deviceOf 3): Google refuses to sign in inside an app's own browser window, so its button is a dead end there.
+// shortcut: hidden until sign-in from the desktop app is tried with a real Google account, then show it or send it to the player's browser.
+export const GOOGLE_ON = Platform.OS === 'web' && !!GOOGLE.web && deviceOf(navigator.userAgent, true) !== 3;
 // The authorization code goes with it: the server swaps it for the token it revokes when the account is deleted (#259).
 export async function appleToken() {
   const A = require('expo-apple-authentication') as typeof import('expo-apple-authentication');

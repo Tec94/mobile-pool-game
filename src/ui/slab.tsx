@@ -1,12 +1,12 @@
 // The hand design's pieces: a slab is a flat face on a solid lip of a darker colour (no border, no blur shadow). A press
 // moves the face down onto the lip, at once: no scale, no fade. Keys, chips, tiles and panels are slabs.
 import * as Haptics from 'expo-haptics';
-import type { ReactNode } from 'react';
+import { type ComponentRef, type ReactNode, useLayoutEffect, useRef } from 'react';
 import { PixelRatio, Platform, Pressable, type StyleProp, StyleSheet, Text, type TextProps, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
 import { BALLS, C, CREAM, DARK, FONT, type Paint } from '../theme';
 import { tap } from '../sound/play';
-import { snap } from './stage';
+import { FIT, snap } from './stage';
 
 const PRESS = 3; // pt the face moves down when pressed
 export const SLOP = { top: 9, bottom: 9, left: 5, right: 5 }; const BACK = { ...SLOP, left: 7, right: 7 }; // a 36 x 34 pt key or a 26 pt tall chip takes a 44 pt touch at least; the 30 pt wide back chip needs 7 at its sides
@@ -17,6 +17,17 @@ export const feel = (f: () => Promise<void>) => { if (Platform.OS !== 'web') f()
 
 // Text with the cap every label in the game has on the system text size.
 export const Txt = (p: TextProps) => <Text maxFontSizeMultiplier={1.3} {...p} />;
+// One line that shrinks to its room in place of an "…". The web has no adjustsFontSizeToFit: there it is measured before it shows,
+// at each draw. style = from a StyleSheet (a class on the web), so the size put on the element here is the only one there.
+export function FitTxt(p: TextProps) {
+  const el = useRef<ComponentRef<typeof Text>>(null);
+  useLayoutEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const e = el.current as unknown as HTMLElement; e.style.textOverflow = 'clip'; e.style.fontSize = '';
+    if (e.scrollWidth > e.clientWidth) e.style.fontSize = `${parseFloat(getComputedStyle(e).fontSize) * Math.max(FIT, (e.clientWidth - 1) / e.scrollWidth)}px`;
+  });
+  return <Text ref={el} maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={FIT} {...p} />;
+}
 
 export { num, short } from './count'; // pure, so src/ui/count.test.mjs checks them
 
@@ -24,15 +35,17 @@ type A11y = Pick<React.ComponentProps<typeof Pressable>, 'accessible' | 'accessi
 export interface SlabProps extends A11y {
   paint: Paint; lip?: number; radius?: number;
   onPress?: () => void; onLongPress?: () => void; disabled?: boolean; down?: boolean; // down = a static slab drawn pressed (a parent takes the press)
+  chosen?: boolean;                 // the picked card: CHOSEN round it
   style?: StyleProp<ViewStyle>;     // the outer box: size, margins, position
   face?: StyleProp<ViewStyle>;      // the face: padding, layout of the children
   move?: StyleProp<AnimatedStyle<ViewStyle>>; // an animated style on the face: a landing presses it onto the lip
   children?: ReactNode;
 }
 // A face on a lip. Static without onPress. Disabled = 40% opacity. A press taps (src/sound/play.ts).
-export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, down, style, face: faceStyle, move, children, ...a11y }: SlabProps) {
+export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLongPress, disabled, down, chosen, style, face: faceStyle, move, children, ...a11y }: SlabProps) {
   const body = (down: boolean) => { const f = [{ flexGrow: 1, marginBottom: h, backgroundColor: face, borderRadius: radius, overflow: 'hidden' } as const, faceStyle, down && { transform: [{ translateY: PRESS }] }];
     return <>
+      {chosen && <View style={[StyleSheet.absoluteFill, CHOSEN]} />}{/* its own box: on the pressable it would take the place of the web's focus ring */}
       <View style={[StyleSheet.absoluteFill, { top: h, backgroundColor: lip, borderRadius: radius }]} />
       {move ? <Animated.View style={[f, move]}>{children}</Animated.View> : <View style={f}>{children}</View>}
     </>; };
@@ -41,29 +54,32 @@ export function Slab({ paint: [face, lip], lip: h = 5, radius = 5, onPress, onLo
   return (
     <Pressable onPress={() => { tap(); onPress(); }} onLongPress={onLongPress} disabled={disabled} accessibilityRole="button" pressRetentionOffset={16} {...a11y}
       accessibilityState={{ disabled: !!disabled, ...a11y.accessibilityState }} style={box}
-      onKeyDown={Platform.OS === 'web' && a11y.accessibilityRole === 'radio' ? e => { if (e.nativeEvent.key === ' ' && !disabled && !e.nativeEvent.repeat) { e.preventDefault(); tap(); onPress(); } } : undefined}>{/* the web presses a radio on Enter only */}
+      onKeyDown={Platform.OS === 'web' && (a11y.accessibilityRole === 'radio' || a11y.accessibilityRole === 'switch') ? e => { if (e.nativeEvent.key === ' ' && !disabled && !e.nativeEvent.repeat) { e.preventDefault(); tap(); onPress(); } } : undefined}>{/* the web presses a radio or a switch on Enter only */}
       {({ pressed }) => body(pressed)}
     </Pressable>
   );
 }
 
+// The picked card: a chalk outline round its slab (a picked key is cream). 4 pt outside the box: a parent that clips needs that much room.
+export const CHOSEN = { outlineColor: C.chalk, outlineWidth: 2, outlineOffset: 2, outlineStyle: 'solid', borderRadius: 5 } as const;
+
 // A key of a key group (a radio): 34 pt, off = flat chalk at 11%, on = cream on its lip. name = what a screen reader says.
-// fill = it takes an even share of its row.
-export function Key({ label, name, on, off, onPress, icon, fill }: { label: string; name?: string; on: boolean; off?: boolean; onPress: () => void; icon?: ReactNode; fill?: boolean }) {
+// fill = it takes an even share of its row; 'snug' = a share by its text, with 4 pt at its sides at least.
+export function Key({ label, name, on, off, onPress, icon, fill }: { label: string; name?: string; on: boolean; off?: boolean; onPress: () => void; icon?: ReactNode; fill?: boolean | 'snug' }) {
   return (
     <Slab paint={on ? CREAM : [C.keyOff, 'transparent']} lip={on ? PRESS : 0} radius={3} onPress={() => { if (!on) feel(Haptics.selectionAsync); onPress(); }} disabled={off} hitSlop={SLOP}
       accessibilityRole="radio" accessibilityLabel={name ?? label} accessibilityState={{ checked: on, disabled: !!off }} aria-checked={on}
-      style={[{ marginBottom: on ? 0 : PRESS }, fill && { flex: 1 }]} face={styles.key}>
+      style={[{ marginBottom: on ? 0 : PRESS }, fill && (fill === 'snug' ? { flexGrow: 1 } : { flex: 1 })]} face={[styles.key, fill === 'snug' && { paddingHorizontal: 4 }]}>
       {icon}<Txt style={[styles.keyText, { color: on ? C.ink : C.chalk }]}>{label}</Txt>
     </Slab>
   );
 }
 
 // A radio group of keys. label = the group's name for a screen reader; show = an optional small label in front;
-// fill = the keys share the group's width evenly.
-export function Keys<T>({ label, show, value, pick, options, fill }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[]; fill?: boolean }) {
+// fill = the keys share the group's width evenly; 'snug' = by their text, on one line.
+export function Keys<T>({ label, show, value, pick, options, fill }: { label: string; show?: string; value: T; pick: (v: T) => void; options: ([string, T] | [string, T, string])[]; fill?: boolean | 'snug' }) {
   return (
-    <View style={styles.keys} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={[styles.keys, fill === 'snug' && { flexWrap: 'nowrap' }]} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {show && <Txt style={styles.keyLabel}>{show}</Txt>}
       {options.map(([text, v, name]) => <Key key={text} label={text} name={name} on={v === value} onPress={() => pick(v)} fill={fill} />)}
     </View>

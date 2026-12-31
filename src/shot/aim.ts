@@ -4,7 +4,7 @@
 // The aim is an angle in radians in the table frame. The screen shows the table mirrored (toScreen flips one axis in
 // both orientations), so a clockwise turn on the glass is a smaller angle here.
 import { P, POCKET, predict, STRAIGHT } from '../physics/engine.ts';
-import type { Ball, Cue, Shot } from '../physics/engine.ts';
+import type { Ball, Cue, Pieces, Shot } from '../physics/engine.ts';
 
 const TURN = 2 * Math.PI, DEG = Math.PI / 180;
 export const wrap = (a: number) => a - TURN * Math.round(a / TURN); // to -pi..pi: the held aim turns without end
@@ -22,6 +22,17 @@ export function dialTurn(aim: number, px: number, sens = 1) {
   return { aim: to, tick: Math.floor(to / (0.5 * DEG)) !== Math.floor(aim / (0.5 * DEG)) };
 }
 export const nudge = (aim: number, side: number) => aim - side * 0.1 * DEG; // a tap on the dial: side 1 = its right or lower half
+// The web's mouse wheel as the px and sens of dialTurn: a notch (100 px) is 0.2 degrees, a trackpad's small steps are in
+// proportion, and Shift turns 10 times as far. Down is the dial's right: clockwise on the glass. mode = the event's
+// deltaMode: 0 px, 1 lines (Firefox, 3 a notch), 2 pages. Some browsers turn a wheel held with Shift sideways, so x counts then.
+export const WHEEL = 0.2 * DEG / (100 * 0.0012);
+export const wheelPx = (x: number, y: number, mode: number, shift: boolean) => (shift ? 10 * (y || x) : y) * (mode === 1 ? 100 / 3 : mode === 2 ? 100 : 1);
+// The power after a press of Up (side 1) or Down (-1) on the web: 5%, or further until a cue's snap lets go of the step it is on.
+export function keyPower(power: number, side: number, snap?: (pull: number) => number) {
+  let to = power;
+  do to = Math.min(1, Math.max(0, Math.round((to + side * 0.05) * 100) / 100)); while (snap && snap(to) === power && to > 0 && to < 1);
+  return to;
+}
 // The power rail: dy = px the finger is below where it went down, pull = px of pull for full power, from = the power it had.
 export const pullPower = (dy: number, pull: number, from = 0) => Math.min(1, Math.max(0, from + dy / pull));
 // What the hand feels for a change of power: 1 = a tick at a 10% line, 2 = the heavy one on reaching full power.
@@ -57,10 +68,16 @@ export const BANK = 0.6, JAW = 0.15;
 const BEND = 20 * DEG;
 const offJaws = (x: number, y: number) => { const { cc, sc } = POCKET, end = Math.min(x, P.L - x) < Math.min(y, P.W - y);
   return end ? y > cc + JAW && y < P.W - cc - JAW : Math.abs(x - P.L / 2) > sc + JAW && x > cc + JAW && x < P.L - cc - JAW; };
-// The angle from the cue ball to the nearest object ball, or `keep` when the table has none.
-export function nearest(B: Ball[], keep = 0) {
-  let best = Infinity, ang = keep;
-  B.forEach((b, i) => { const d = Math.hypot(b.x - B[0].x, b.y - B[0].y); if (i && b.on && d < best) { best = d; ang = Math.atan2(b.y - B[0].y, b.x - B[0].x); } });
+// The angle from the cue ball to the nearest object ball, or `keep` when the table has none. legal = whether the shot may
+// hit ball i first: only those count, and one that another ball stands in front of comes after every one in the open.
+export function nearest(B: Ball[], keep = 0, legal: (i: number) => boolean = () => true) {
+  const c = B[0]; let best = Infinity, ang = keep;
+  B.forEach((b, i) => {
+    if (!i || !b.on || !legal(i)) return;
+    const x = b.x - c.x, y = b.y - c.y, d = Math.hypot(x, y);
+    const hid = B.some((o, k) => { if (!k || k === i || !o.on) return false; const u = ((o.x - c.x) * x + (o.y - c.y) * y) / d; return u > 0 && u < d && Math.abs((o.x - c.x) * y - (o.y - c.y) * x) / d < 2 * P.R; });
+    const far = d + (hid ? 2 * P.L : 0); if (far < best) { best = far; ang = Math.atan2(y, x); }
+  });
   return ang;
 }
 // What drawAim needs for a shot: the cue ball's path, the object ball's path, the ghost ball at the first contact,
@@ -82,11 +99,12 @@ export function nearest(B: Ball[], keep = 0) {
 //  'banker': on a bank (see BANK) the object ball's line runs to the cushion and BANK off it, or to the next thing it meets.
 //  'vernier': on a kick the cue ball's line runs on off 2 cushions to the ball, and stops at a third. No stub.
 // roll = how far the first ball hit would run on bare cloth with the speed the hit gives it, m (the Optic's ring).
+// pc = the walls and posts of a Workshop table: a line comes off them as off a cushion. Ramps and tracks: workshop/level.ts stopGuide.
 // base = the points of path up to the first thing the cue ball meets (a ball, or a cushion on a kick): the line always drawn.
-export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, stick?: Cue, real = false, scale = 1, trick = '') {
+export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, stick?: Cue, real = false, scale = 1, trick = '', pc?: Pieces) {
   const L = guideLen(aim) * scale, day = trick === 'daybreak', far = !day && (real || aim >= LONG);
-  const g = day ? predict(B, shot, Infinity, stick, undefined, budget, false, 1) : trick === 'banker' ? predict(B, shot, 2 * BANK, stick, undefined, budget, false, 2)
-    : predict(B, shot, L, stick, undefined, budget, real, undefined, trick === 'vernier' ? 2 : 0), k = g.split < 0 ? g.cue.length : g.split + 1;
+  const g = day ? predict(B, shot, Infinity, stick, undefined, budget, false, 1, 0, pc) : trick === 'banker' ? predict(B, shot, 2 * BANK, stick, undefined, budget, false, 2, 0, pc)
+    : predict(B, shot, L, stick, undefined, budget, real, undefined, trick === 'vernier' ? 2 : 0, pc), k = g.split < 0 ? g.cue.length : g.split + 1;
   // predict runs until both balls have gone the length, so the faster one overshoots it: cut each path to the length.
   const clip = (p: number[][], len: number) => {
     const out = p.slice(0, 1);
@@ -120,6 +138,7 @@ export function aimGuide(B: Ball[], shot: Shot, aim: number, budget?: number, st
     const s = Math.max(-1, Math.min(1, ((O.y - h.y) * ux - (O.x - h.x) * uy) / R2)), c = Math.sqrt(1 - s * s), sg = s < 0 ? -1 : 1;
     const ex = sg * (s * ux + c * uy), ey = sg * (s * uy - c * ux);
     let t = STUB * Math.min(1, Math.abs(s) / 0.5); // it grows with the cut, whole from a 30 degree cut: no pop as it shows
+    // shortcut: a wall or a post of a Workshop table does not stop the stub (11 cm at most); cut it there if players see it cross one.
     if (ex) t = Math.min(t, ((ex > 0 ? P.L - P.R : P.R) - h.x) / ex); // and stops where the cue ball meets a cushion
     if (ey) t = Math.min(t, ((ey > 0 ? P.W - P.R : P.R) - h.y) / ey);
     const ahead = (O.x - h.x) * ux + (O.y - h.y) * uy > 0; // the ball lies ahead of the line: a kick whose line was cut at a near miss gets no stub, not a wrong one

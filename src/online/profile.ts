@@ -1,4 +1,4 @@
-// The Online screen's logic (src/ui/screens/Online.tsx): the first-run steps, what the device keeps, and the calls to
+// The first steps of an online profile (src/ui/FirstSteps.tsx): their order, what the device keeps, and the calls to
 // /api/profile (site/worker.js). Pure, with fetch passed in (src/online/device.ts gives the real one), so profile.test.mjs
 // runs it. Every failure is a sentence for the player and a retry, never a throw.
 import { TERMS, type Me } from './protocol.ts';

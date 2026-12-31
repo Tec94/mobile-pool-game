@@ -1,0 +1,7 @@
+{
+  "dsn": "https://cbf152f9544bc477679e60a89293a8ae@o4512271574761472.ingest.us.sentry.io/4512650458890240",
+  "sendDefaultPii": false,
+  "maxBreadcrumbs": 0,
+  "enableAutoSessionTracking": false,
+  "enableAppHangTracking": false
+}

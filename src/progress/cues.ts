@@ -138,5 +138,3 @@ export function specs(id: CueId, stats: Pick<CueInfo, 'power' | 'spin' | 'aim'> 
   const s = stick(id, false, stats);
   return { shot: s.maxSpeed, brk: s.breakSpeed, tipMm: s.tipLimit * P.R * 1000, guideCm: Math.round(guideLen(stats.aim) * guideScale(id, lv) * 100) };
 }
-export const specLine = ({ shot, brk, tipMm, guideCm }: ReturnType<typeof specs>) =>
-  `Power: ${shot.toFixed(2)} m/s top shot, ${brk.toFixed(1)} m/s break\nSpin: tip up to ${tipMm.toFixed(1)} mm off centre\nAim: guide ${guideCm} cm past contact`;

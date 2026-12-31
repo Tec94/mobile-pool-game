@@ -121,6 +121,7 @@ def test_question_rows_break_by_sense():
     assert ST.q_rows('Would you sink it, or go home?'.split(), fits) == [['Would', 'you', 'sink', 'it,'], ['or', 'go', 'home?']]
     assert ST.q_rows('Would you want the line?'.split(), fits) == [['Would', 'you'], ['want', 'the', 'line?']]   # no orphan word
     assert ST.q_rows('Paid him?'.split(), fits) == [['Paid', 'him?']]
+    assert ST.q_rows('Would you play doubles with your ex?'.split(), fits) == [['Would', 'you', 'play'], ['doubles', 'with'], ['your', 'ex?']]   # three rows: no orphan either
 
 
 def test_hud_has_a_backing_box(tmp_path):
@@ -158,6 +159,20 @@ def test_hud_hides_on_a_game_scene_until_a_counter_ticks(tmp_path):
     assert probe(f0 + 1) == 0                                   # game scene, no tick yet: the action stays clear
     assert probe(round((tick + 0.3) * FPS)) > 100               # the tick shows the HUD
     assert probe(st.scenes[1]['f0'] + 2) > 100                  # drawn scenes keep it
+
+
+def test_game_scene_can_keep_the_hud(tmp_path):
+    scenes = [dict(id='s1', at='l0', src='s0.png'), dict(id='s2', at='l1', src='s1.png'),
+              dict(id='s3', at='l2', src='s1.png', game='the 8 drops', hud=True), dict(id='s4', at='l3', src='s0.png')]
+    st = make(tmp_path, scenes=scenes, hud=dict(label='Times', steps=[['l0', 3]]))
+    f0 = next(d['f0'] for d in st.scenes if d['id'] == 's3')
+    assert st.overlay(f0 + 1)[0][330, 52, 3] > 100              # hud: true keeps it on a game scene (its plate clears every ball)
+
+
+def test_hud_plate_fits_its_counters(tmp_path):
+    st = make(tmp_path, hud=dict(label='Times', steps=[['l0', 3], ['l1', 12]]))
+    ov = st.overlay(next(d['f0'] for d in st.scenes if d['id'] == 's3') + 1)[0]
+    assert ov[330, 52, 3] > 100 and ov[330, 400, 3] == 0              # a short counter gets a plate its size, not a dark slab out to x 620
 
 
 def test_story_mix_has_room_tone_after_the_last_word(tmp_path):
@@ -420,6 +435,7 @@ def test_close_holds_the_last_frame_and_shows_its_card_after_everything(tmp_path
     assert np.array_equal(st.plate(last - 20), plain.plate(last - 20))                    # the reel before it is unchanged
     assert 'close' not in kinds(st, last) and {'dilemma', 'send'} <= set(kinds(st, plain.N))   # the close starts over the end card
     assert set(kinds(st, st.N - 1)) == {'close'}                                        # which fades out under it: no text on text
+    assert 'close' not in kinds(st, plain.N + 3) and 'close' in kinds(st, plain.N + 8)   # the card pops only once the old text is gone
     _, stems, _ = st.mix(); a = int(plain.N / FPS * SR)
     assert not np.abs(stems['voice'][a:]).any() and np.sqrt(np.mean(stems['music'][a:a + SR // 2] ** 2)) > 1e-3   # no voice; the bed plays on
     r = qa_of(st); assert r['close: text in safe zones'] == 'PASS' and r['no CTA, app or price'] == 'PASS' and r['dilemma: in safe zones'] == 'PASS'   # read before the close
@@ -440,3 +456,40 @@ def test_close_line_may_end_the_caption_after_the_question(tmp_path):
     assert qa_of(make(tmp_path, ig_caption=f'One ball left.\n{ST.CLOSE_LINE}\nWould you take the shot?'))['no CTA, app or price'] == 'FAIL'
     assert qa_of(make(tmp_path, ig_caption=q + 'Runout: free on iPhone. Link in bio!'))['no CTA, app or price'] == 'FAIL'
     assert ST.CLOSE_LINE == 'Runout: free on iPhone. Link in bio.'
+
+
+def test_the_hook_line_does_not_return_as_a_caption(tmp_path):
+    """the hook card is line 0: once it has left, no caption of that line flashes in the frames before line 1"""
+    st = opened(tmp_path, open=dict(hold=0.0)); f1 = round(st.words[1][0][1] * FPS)
+    assert f1 > st.open['exit'] and not [f for f in range(f1) if 'caption' in kinds(st, f)]
+    assert 'caption' in kinds(st, f1 + 2)
+
+
+def test_open_full_shows_the_whole_hook_on_frame_0(tmp_path):
+    """opt-in open.full: the card is at rest, full size and opacity, from frame 0; without it the card still pops in. open.cx moves it aside"""
+    st = opened(tmp_path, open=dict(full=True)); o0, b0 = st.overlay(0); o1, b1 = st.overlay(30)
+    hook = lambda b: [x for x in b if x[0] == 'hook']
+    y0, y1 = int(hook(b0)[0][2]), int(hook(b0)[-1][4]); assert hook(b0) == hook(b1) and np.array_equal(o0[y0:y1], o1[y0:y1]) and o0[y0:y1, :, 3].max() == 255
+    pop = opened(tmp_path, open={}); assert pop.overlay(0)[0][y0:y1, :, 3].max() < 128
+    left = hook(opened(tmp_path, open=dict(full=True, cx=400, maxw=600)).overlay(0)[1]); mid = [(x[1] + x[3]) / 2 for x in left]
+    assert all(abs(m - 400) < 1 for m in mid)
+
+
+def test_open_full_draws_no_caption_band_under_the_hook(tmp_path):
+    """with open.full the dark caption band waits for the first caption: under the hook card it is a stripe across the table"""
+    y = round(ST.CAP['cy']); st = opened(tmp_path, open=dict(full=True)); f1 = round(st.words[1][0][1] * FPS) + 3
+    assert st.overlay(0)[0][y, 5, 3] == 0 and st.overlay(f1)[0][y, 5, 3] > 90
+    assert opened(tmp_path, open={}).overlay(0)[0][y, 5, 3] > 90            # other reels keep it
+
+
+def test_cover_dim_is_a_setting(tmp_path):
+    """cover.dim: how far the cover picture is darkened under its text (default 0.8)"""
+    px = lambda **c: np.asarray(Image.open(make(tmp_path, cover=dict(at='l0', src='s1.png', text='', **c)).cover(str(tmp_path))))[5, 5]
+    assert list(px()) == [64, 32, 24] and list(px(dim=1.0)) == [80, 40, 30]
+
+
+def test_card_dim_is_a_setting(tmp_path):
+    """card_dim: how far the picture is darkened behind the question card and the close card (default 0.55)"""
+    def dims(**kw):
+        st = make(tmp_path, close=CLOSE, **kw); f = st.cl['f']; return [int(st.overlay(k)[0][500, 5, 3]) for k in (f - 1, st.N - 1)]
+    assert dims() == [140, 140] and dims(card_dim=0.3) == [76, 76]

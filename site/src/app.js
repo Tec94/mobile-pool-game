@@ -531,6 +531,7 @@ document.fonts.ready.then(() => { pics.clear(); for (const sc of scenes) sc.dirt
     const note = f.querySelector('.note'), email = f.elements.email, btn = f.querySelector('button');
     f.elements.ref.value = ref; f.elements.pid.value = pid;
     const bad = text => { note.textContent = text; email.setAttribute('aria-invalid', 'true'); email.focus(); };
+    f.addEventListener('focusin', () => track.add('cta', 'join_focus'), { once: true });
     email.addEventListener('input', () => { note.textContent = ''; email.removeAttribute('aria-invalid'); });
     f.addEventListener('submit', async e => {
       e.preventDefault(); track.add('cta', 'join');

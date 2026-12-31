@@ -5,6 +5,7 @@
 // lost post is a few counts less. Not tracker itself: the /play build copies no site/ (scripts/demo-web.mjs).
 // The apps send nothing: they declare no analytics.
 // boot: the game's JavaScript runs (demo/index.ts), before CanvasKit: boot without load = left while the table loaded.
+// boot's v = what the visit plays on: 1 a touch device, 2 a desktop browser, 3 the desktop app (deviceOf).
 // fail = a purchase ended in an error, not a cancel (v: RevenueCat's error code, PURCHASES_ERROR_CODE: 6 already owned,
 // 20 pending, 10 network...); nooffer = the paywall got no price (v: the error code, none when the store has no package).
 // site/worker.js takes these and CARD as its allowlists.
@@ -16,6 +17,8 @@ export type Step = typeof STEPS[number];
 // the card or close it, which RevenueCat calls a cancel), so they are sent as they happen; any other code is other.
 export const CARD = ['card_declined', 'expired_card', 'incorrect_cvc', 'incorrect_number', 'incorrect_zip', 'invalid_cvc', 'invalid_expiry_month',
   'invalid_expiry_year', 'invalid_number', 'processing_error', 'authentication_required', 'payment_intent_authentication_failure', 'other'];
+// ua = the user agent, where the desktop app adds its token; fine = the main pointer is a mouse or a trackpad.
+export const deviceOf = (ua: string, fine: boolean) => (ua.includes('RunoutDesktop') ? 3 : fine ? 2 : 1);
 const web = typeof document !== 'undefined'; // React Native has no document: only the web game has one
 // Read at each post, not at import: demo/index.ts imports this before it keeps the visit's ref.
 const ref = () => { try { return sessionStorage.getItem('ref') || new URLSearchParams(location.search).get('ref'); } catch { return null; } }; // storage blocked: no Ref

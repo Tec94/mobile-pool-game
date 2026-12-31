@@ -57,7 +57,7 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
         const on = i === c, ok = chapterOpen(k, i) && !locked({ chapter: i }, full), got = chapterStars(k, i);
         return (
           <Slab key={x.id} paint={on ? DONE : DARK} lip={4} radius={4} onPress={() => pick(i)} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on}
-            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : 'locked'}`} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, land && listW < 110 && styles.chapterNarrow, on && styles.chosen]}>
+            accessibilityLabel={`Chapter ${i + 1}, ${x.name}, ${ok ? `${got} of ${3 * x.stages.length} stars` : 'locked'}`} chosen={on} style={{ flex: 1 }} face={[styles.chapter, !land && styles.chapterTall, land && listW < 110 && styles.chapterNarrow]}>
             <Txt style={[styles.num, !ok && !on && { opacity: 0.6 }]}>{i + 1}</Txt>
             <View style={land ? { flex: 1 } : { alignItems: 'center' }}>
               {land && <Txt numberOfLines={2} style={[styles.chapterName, listW < 124 && styles.chapterNameSmall, listW < 110 && styles.chapterNameNarrow, !ok && !on && { opacity: 0.6 }]}>{x.name}</Txt>}
@@ -232,15 +232,14 @@ export function Career({ go, full, wall, playStage }: Pick<Props, 'go'> & Pick<U
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
-  chapter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9, borderWidth: 2, borderColor: 'transparent' },
-  chapterTall: { flexDirection: 'column', justifyContent: 'center', gap: 2, paddingHorizontal: 2, height: 50 },
-  chosen: { borderColor: C.chalk },
+  chapter: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11 },
+  chapterTall: { flexDirection: 'column', justifyContent: 'center', gap: 2, paddingHorizontal: 4, height: 50 },
   num: { fontFamily: FONT.display, fontSize: 18, lineHeight: 21, color: C.chalk, ...TYPE.num },
   chapterName: { fontFamily: FONT.bold, fontSize: 12.5, lineHeight: 14, color: C.chalk },
   // a narrow list (667x375): a step smaller, so "Tournament" breaks between words
   chapterNameSmall: { fontSize: 11.5, lineHeight: 13 },
   // narrower still (640x360, 568x320): the row's padding and gap and the name a step down again, so "Tournament" and "Penthouse" stay whole (#422)
-  chapterNarrow: { paddingHorizontal: 5, gap: 5 },
+  chapterNarrow: { paddingHorizontal: 7, gap: 5 },
   // shortcut: under about 550 pt wide (narrower than 568x320) it breaks inside the word again; fit the size to listW if such a phone is supported.
   chapterNameNarrow: { fontSize: 10.5, lineHeight: 12 },
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },

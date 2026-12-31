@@ -1,0 +1,358 @@
+{
+ "kit": 1,
+ "stem": "story-rafe",
+ "template": "story",
+ "lines": [
+  "Would you bank an eight this straight?",
+  "Rafe does.",
+  "Every time. Even a foot from the pocket.",
+  "Everybody thinks he's showing off. You know why.",
+  "Nine years ago, league final. Straight in for the win.",
+  "It rattled out.",
+  "He hasn't shot one straight since.",
+  "League night, you draw him. First to two.",
+  "He banks the eight. One, nothing.",
+  "You take the next.",
+  "Last rack. He's on the eight.",
+  "But your nine and eleven block his banks.",
+  "All he's got, is the straight one.",
+  "He looks at the table. Then at you.",
+  "You could've made either one.",
+  "You left them there.",
+  "He gets down. He shoots it, straight.",
+  "It drops.",
+  "You lose. Loser racks. He racks for you.",
+  "Next night, he's banking it again.",
+  "Rafe's real. He's the first boss in Runout.",
+  "Would you have left him the straight one?"
+ ],
+ "vo": "vo.mp3",
+ "words": "words.json",
+ "scenes": [
+  {
+   "id": "s01",
+   "at": "l0",
+   "src": "../story-game/R-open.mp4",
+   "in": 1.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Cold open: the 8 a foot in front of the side pocket, the cue ball straight behind it; the aim sits on the straight pot, then swings off it to the bank off the near rail. No stroke.",
+   "hud": false
+  },
+  {
+   "id": "s02",
+   "at": "l1",
+   "src": "stills/s02.png",
+   "move": "push",
+   "prompt": "Mid, the Runout: Rafe (green shirt, grey hair, the Banker cue) side-on, down on a shot, the cue ball ahead of the tip."
+  },
+  {
+   "id": "s03",
+   "at": "l2",
+   "src": "../story-game/R-bank.mp4",
+   "in": 3.2,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "The bank: he cuts the 8 into the far rail; it crosses the table into the far corner.",
+   "hud": false
+  },
+  {
+   "id": "s04",
+   "at": "l3",
+   "src": "stills/s04.png",
+   "move": "push",
+   "prompt": "Wide: Rafe upright at the right end, the Banker planted; two regulars at the left end, backs to us, heads turned to him."
+  },
+  {
+   "id": "s05",
+   "at": "l4",
+   "src": "stills/s05.png",
+   "move": "push",
+   "prompt": "Memory (Amber and Ink): the league final nine years ago, young Rafe down on the shot, side-on."
+  },
+  {
+   "id": "s06",
+   "at": "l5",
+   "src": "../story-game/R-rattle.mp4",
+   "in": 2.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Memory, desaturated: the straight 8 hits both jaws of the side pocket and rattles out.",
+   "grade": "mono",
+   "hud": false
+  },
+  {
+   "id": "s07",
+   "at": "l6.w2",
+   "src": "stills/s07.png",
+   "move": "push",
+   "prompt": "Mid: Rafe alone, three-quarter back, both hands on the planted Banker, head down."
+  },
+  {
+   "id": "s08",
+   "at": "l7",
+   "src": "stills/s08.png",
+   "move": "still",
+   "prompt": "Insert, bar wood: the scoresheet, your name and his on one row; an Ink hand with a pencil."
+  },
+  {
+   "id": "s09",
+   "at": "l8",
+   "src": "../story-game/R-bank.mp4",
+   "in": 4.2,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "He banks the 8 again: across the table into the far corner. RAFE 1.",
+   "rate": 1.2,
+   "hud": false
+  },
+  {
+   "id": "s10",
+   "at": "l9",
+   "src": "../story-game/G2A-straight-eight-follow.mp4",
+   "in": 3.6,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Your rack: the 8 runs into the corner and drops. YOU 1.",
+   "hud": true,
+   "rate": 1.0
+  },
+  {
+   "id": "s11",
+   "at": "l10",
+   "src": "../story-game/R-leave.mp4",
+   "in": 0.0,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Last rack: the 8 in front of the side pocket, your 9 and 11 either side of its lane; the aim leaves the straight pot for a bank.",
+   "hud": true
+  },
+  {
+   "id": "s11b",
+   "at": "l11",
+   "src": "../story-game/R-leave-b1.mp4",
+   "in": 1.75,
+   "zoom": 2.2,
+   "focus": [
+    0.66,
+    0.48
+   ],
+   "move": "still",
+   "game": "Punched in: his bank line runs the 8 straight into your 9. Chalk line: the 8's bank path stops at your 9 (ringed red).",
+   "hud": true
+  },
+  {
+   "id": "s11c",
+   "at": "l11.w4",
+   "src": "../story-game/R-leave-b2.mp4",
+   "in": 3.45,
+   "zoom": 2.2,
+   "focus": [
+    0.66,
+    0.48
+   ],
+   "move": "still",
+   "game": "The other bank: the 8 runs into your 11. Chalk line: the bank path stops at your 11 (ringed red).",
+   "hud": true
+  },
+  {
+   "id": "s12",
+   "at": "l11.w6",
+   "src": "../story-game/R-leave.mp4",
+   "in": 5.2,
+   "zoom": 1.9,
+   "focus": [
+    0.6,
+    0.48
+   ],
+   "move": "still",
+   "game": "Punched in: the aim comes back to the straight pot between your 9 and 11 and stays (balls at rest; slowed only to hold).",
+   "rate": 0.7,
+   "hud": true
+  },
+  {
+   "id": "s13",
+   "at": "l13",
+   "src": "stills/s13.png",
+   "move": "still",
+   "prompt": "Mid: Rafe upright beside the table, head down toward your two balls."
+  },
+  {
+   "id": "s14",
+   "at": "l13.w5",
+   "src": "stills/s14.png",
+   "move": "still",
+   "prompt": "Mid: Rafe turned square to you, chin level, both hands on the planted Banker."
+  },
+  {
+   "id": "s15",
+   "at": "l14",
+   "src": "../story-game/R-leave-could.mp4",
+   "in": 6.0,
+   "zoom": 1.9,
+   "focus": [
+    0.6,
+    0.48
+   ],
+   "move": "still",
+   "game": "Punched in: the 8 between your 9 and 11; red dashed chalk lines show your 9 and 11 each an easy pot into the side pocket (you could have made either).",
+   "hud": true
+  },
+  {
+   "id": "s16",
+   "at": "l15",
+   "src": "../story-game/R-hold.mp4",
+   "in": 0.0,
+   "zoom": 1.9,
+   "focus": [
+    0.6,
+    0.48
+   ],
+   "move": "still",
+   "game": "Hold on the leave: your 9 and 11 ringed red; his two bank lines stop at them, a red X on each (one frame, held).",
+   "hud": true
+  },
+  {
+   "id": "s17",
+   "at": "l16",
+   "src": "../story-game/R-leave-end2.mp4",
+   "in": 5.5,
+   "zoom": 2.0,
+   "focus": [
+    0.62,
+    0.48
+   ],
+   "move": "still",
+   "game": "Punched in on the straight shot: the 8 runs between your two balls into the side pocket on \"It drops\" (clip ends before the app result screen; its last frame holds). RAFE 2. Once the 8 is in: a yellow chalk line straight from the cue ball to the pocket, the pocket ringed yellow.",
+   "hud": true
+  },
+  {
+   "id": "s18",
+   "at": "l17.w1+0.6",
+   "src": "stills/s18.png",
+   "move": "still",
+   "prompt": "Insert, felt: the full rack in the triangle, Rafe's green-sleeved hands either side of it, setting it."
+  },
+  {
+   "id": "s19",
+   "at": "l19",
+   "src": "../story-game/R-bank.mp4",
+   "in": 3.3,
+   "rate": 1.3,
+   "zoom": 1.25,
+   "focus": [
+    0.1,
+    0.4
+   ],
+   "move": "still",
+   "game": "Next night: the bank again, into the far corner.",
+   "hud": false
+  },
+  {
+   "id": "s20",
+   "at": "l20",
+   "src": "stills/boss2.png",
+   "move": "still",
+   "hud": false,
+   "game": "The app: Career, Garage stage 10, the real boss card. Rafe, Banker, Bent rule: Rafe never shoots the 8 straight. He banks it. Top row and the Play card (Race to 1) painted out: the story says first to two.",
+   "cap_y": 1400
+  },
+  {
+   "id": "s21",
+   "at": "l21",
+   "src": "stills/s21.png",
+   "move": "push",
+   "prompt": "Insert, felt: the 8 a few inches from a corner pocket cut into the rails, the cue ball behind it on the same line; all above the question card.",
+   "hud": false
+  }
+ ],
+ "open": {
+  "cy": 680,
+  "full": true
+ },
+ "hud": {
+  "label": "RAFE",
+  "steps": [
+   [
+    "l7",
+    0
+   ],
+   [
+    "l8.w4+0.2",
+    1
+   ],
+   [
+    "l17.w1",
+    2
+   ]
+  ],
+  "second": {
+   "label": "YOU",
+   "color": "red",
+   "steps": [
+    [
+     "l7",
+     0
+    ],
+    [
+     "l10",
+     1
+    ]
+   ]
+  }
+ },
+ "hl": [
+  "straight",
+  "banks",
+  "drops"
+ ],
+ "music": {
+  "file": "C:/Users/caoda/Downloads/runout-music_tips-lofi_2.mp3",
+  "in": 0,
+  "out": [
+   [
+    "l16-0.1",
+    "l17+1.0"
+   ]
+  ]
+ },
+ "question": "Would you have left him the straight one?",
+ "tail": 1.5,
+ "card_dim": 0.3,
+ "ig_caption": "He never shoots the eight straight. He banks it.\nLeague night, first to two. You know why he does it. #pool #billiards #8ball #poolleague\nWould you have left him the straight one?\nRunout: free on iPhone. Link in bio.",
+ "cover": {
+  "at": "l0",
+  "src": "stills/cover.png",
+  "dim": 1.0,
+  "text": "HE ONLY / BANKS THE 8"
+ },
+ "close": {
+  "text": "Free on iPhone. Link in bio.",
+  "dur": 1.5
+ },
+ "notes": "next10 New 1 (story-rafe), arm A, closing card on. 139 words. Drawn stills: reels/story/art/scenes/rafe.py in the shared checkout (10). Game takes: reels/specs/story-rafe/takes (R-open, R-bank, R-rattle, R-leave), copied to reels/work/story-game/. s20 is a capture of the real Career screen (Garage stage 10 boss card)."
+}

@@ -48,6 +48,9 @@ jobs:
           cat > "$RUNNER_TEMP/smoke.sh" <<'EOF'
           set -u
           mkdir -p smoke
+          # Offline: the .apk keeps the live RevenueCat key for phones, so an online launch would count as a new player.
+          adb shell cmd connectivity airplane-mode enable
+          [ "$(adb shell cmd connectivity airplane-mode | tr -d '\r')" = enabled ] || { echo '::error::airplane mode is not on'; exit 1; }
           adb install -r Runout.apk
           adb logcat -c
           adb shell am start -W -n com.tec94.pool/.MainActivity

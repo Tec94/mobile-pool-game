@@ -1,9 +1,11 @@
 // Run: npm test   (checks the shot controls: what a touch does to the aim and the power, and what the guide shows)
 import assert from 'node:assert';
 import { CUE, P, predict, step, strike } from '../physics/engine.ts';
+import { forAll } from '../forall.mjs';
 import { DIAL, shotLayout } from '../render/cue.ts';
+import { ratchet, STEPS } from '../progress/tricks.ts';
 import { RAIL } from '../render/table.ts';
-import { aimGuide, dialTurn, guideLen, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim } from './aim.ts';
+import { aimGuide, dialTurn, guideLen, keyPower, nearest, nudge, pointAt, powerTick, previewPower, pullPower, railLabel, release, rollOut, shorten, swing, tapAim, WHEEL, wheelPx } from './aim.ts';
 const mk = (x, y, on = true) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on });
 const near = (a, b, tol, msg) => assert(Math.abs(a - b) < tol, `${msg}: ${a} vs ${b}`);
 const len = p => p.slice(1).reduce((s, q, i) => s + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
@@ -27,6 +29,17 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   near(nudge(0, 1), -0.1 * DEG, 1e-12, 'right or lower half'); near(nudge(0, -1), 0.1 * DEG, 1e-12, 'left or upper half');
   ok('the dial turns 0.0012 rad per px with a tick each half degree, a tap nudges 0.1 degree');
 }
+{ // The web's wheel and keys.
+  const turn = (...e) => dialTurn(0, wheelPx(...e), WHEEL).aim / DEG;
+  near(turn(0, 100, 0, false), -0.2, 1e-12, 'a notch down, as the dial to the right'); near(turn(0, -4, 0, false), 0.008, 1e-12, 'a trackpad step up');
+  near(turn(0, 100, 0, true), -2, 1e-12, 'Shift'); near(turn(100, 0, 0, true), -2, 1e-12, 'Shift, turned sideways by the browser'); near(turn(100, 0, 0, false), 0, 1e-12, 'a sideways swipe turns nothing');
+  near(turn(0, 3, 1, false), -0.2, 1e-12, 'a notch in lines'); near(turn(0, 1, 2, false), -0.2, 1e-12, 'a page');
+  const walk = (p, side, snap) => { const out = []; for (let i = 0; i < 30 && p !== (side > 0 ? 1 : 0); i++) { const q = keyPower(p, side, snap); out.push(p = snap ? snap(q) : q); } return out; };
+  assert.deepStrictEqual(walk(0, 1), Array.from({ length: 20 }, (_, i) => (i + 1) * 5 / 100), 'up in steps of 5%'); assert(walk(1, -1).length === 20 && keyPower(1, 1) === 1 && keyPower(0, -1) === 0, 'down, and held in 0..1');
+  assert.deepStrictEqual(walk(0, 1, ratchet), STEPS, 'the Ratchet: a press is one of its steps, up'); assert.deepStrictEqual(walk(1, -1, ratchet), [...STEPS.slice(0, -1).reverse(), 0.03, 0], 'and down');
+  assert(keyPower(1, 1, ratchet) === 1 && keyPower(0, -1, ratchet) === 0, 'the Ratchet at an end stays there (the search for its next step ends)');
+  ok('a wheel notch turns 0.2 degrees, an arrow moves the power by 5% or one Ratchet step');
+}
 { // The rail: full power over 75% of its height, from the power it had when the finger went down.
   near(pullPower(150, 300), 0.5, 1e-12, 'half'); assert(pullPower(400, 300) === 1 && pullPower(-20, 300) === 0, 'held in 0..1');
   near(pullPower(30, 300, 0.3), 0.4, 1e-12, 'a pull goes on from the set power');
@@ -48,6 +61,13 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   for (let a = 1; a < 10; a++) assert(guideLen(a + 1) > guideLen(a), `Aim ${a + 1} shows more than Aim ${a}`);
   near(nearest([mk(0.5, 0.5), mk(1, 0.5, false), mk(0.5, 1.2), mk(2, 0.5)]), Math.PI / 2, 1e-12, 'nearest ball on the table');
   assert(nearest([mk(0.5, 0.5)], 1.5) === 1.5, 'no ball: the aim stays');
+  { // the ball a shot may hit first: 1 is not legal and nearest; 2 is legal and hides behind it; 3 is legal, further, in the open
+    const T = [mk(0.5, 0.5), mk(0.8, 0.5), mk(1.1, 0.5), mk(0.5, 1.2)], legal = i => i > 1;
+    near(nearest(T, 0, legal), Math.PI / 2, 1e-12, 'the nearest legal ball with a clear line');
+    near(nearest(T.slice(0, 3), 1, legal), 0, 1e-12, 'every legal ball hidden: the nearest legal one');
+    near(nearest(T, 0, i => i === 2), 0, 1e-12, 'a hidden legal ball, not an open illegal one');
+    assert(nearest(T, 1.5, () => false) === 1.5, 'no legal ball: the aim stays');
+  }
   const B = [mk(0.5, mid), mk(1, mid + 0.03)], shot = { ang: 0, speed: 2, a: 0, b: 0 };
   const m = aimGuide(B, shot, 5), end = m.path[m.path.length - 1];
   near(Math.hypot(end[0] - 1, end[1] - mid - 0.03), 2 * P.R, 2e-3, 'Aim 5: the cue line stops at the first contact');
@@ -133,6 +153,66 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   }
   ok('the controls and the table fit the window without overlap');
 }
+{ // The low portrait controls, on whatever LOW says: the table and the rail as before, the note's band under the table, the dial as wide as the
+  // table, the tools button over the spin button under the rail. Under 100 pt below the table, or switched off: the row.
+  const box = (left, top, width, height) => ({ left, top, width, height }), ends = b => [b.left, b.top, b.left + b.width, b.top + b.height];
+  const row = (w, h, [t, r, b, l], v) => { const foot = v.oy + (P.L + RAIL) * v.s, y = Math.min(h - b - 64, foot + 6); return { rail: box(w - r - 56, t, 56, foot - t), tools: box(l, y + 10, 56, 44), dial: box(l + 68, y + 14, w - r - l - 128, 36), spin: box(w - r - 48, y + 8, 48, 48) }; }; // the layout before
+  const ground = room => { const k = Math.min(1, (room - 100) / 12); return [2 + 4 * k, 4 + 4 * k]; }; // over the tools button, under the spin button
+  let lows = 0, rows = 0;
+  for (let w = 320; w <= 480; w += 7) for (let h = 480; h <= 1000; h += 9) for (const [top, bottom] of [[0, 0], [24, 0], [59, 34], [62, 34], [24, 48]]) for (const hud of [56, 80, 92]) {
+    if (w >= h) continue;
+    const pad = { top: top + hud, right: 0, bottom, left: 0 }, e = [pad.top, 8, Math.max(bottom, 8), 8], at = `${w}x${h} ${top} ${bottom} ${hud}`;
+    const { view: v, ...ui } = shotLayout(w, h, pad, 1, true), off = shotLayout(w, h, pad, 1, false), { view: ov, ...was } = off, foot = v.oy + (P.L + RAIL) * v.s, room = h - e[2] - foot;
+    assert.deepStrictEqual([ov, was], [v, row(w, h, e, v)], `off: the row, to the number, at ${at}`);
+    if (room < 100) { rows++; assert.deepStrictEqual(ui, was, `no room (${room}): the row at ${at}`); continue; }
+    lows++;
+    assert.deepStrictEqual(ui.rail, was.rail, `the rail stays at ${at}`);
+    const table = box(v.ox - RAIL * v.s, v.oy - RAIL * v.s, (P.W + 2 * RAIL) * v.s, (P.L + 2 * RAIL) * v.s), touch = box(ui.dial.left, ui.dial.top - 4, ui.dial.width, 44);
+    assert(ui.dial.left === table.left && Math.abs(ui.dial.width - table.width) < 1e-9 && ui.dial.height === DIAL, `the dial spans the table at ${at}`);
+    assert(ui.note.left === table.left && Math.abs(ui.note.width - table.width) < 1e-9 && ui.note.height === 44, `the band spans the table at ${at}`);
+    assert(ui.tools.top + 44 <= ui.spin.top && Math.abs(ui.spin.left + 24 - ui.rail.left - 28) < 1e-9 && ui.tools.left === ui.rail.left, `the tools over the spin button, under the rail at ${at}`);
+    const [over, under] = ground(room);
+    assert(Math.abs(ui.spin.top + 48 + under - (h - e[2])) < 1e-9 && Math.abs(ui.tools.top - foot - over) < 1e-9 && ui.note.top === ui.tools.top, `the ground over and under the controls (${room}) at ${at}`);
+    assert(ui.spin.top - ui.tools.top - 44 >= 2 - 1e-9 && Math.abs(ui.dial.top + DIAL / 2 - ui.spin.top - 24) < 1e-9, `the ground between the buttons, the dial level with the spin button at ${at}`);
+    const all = Object.entries({ ...ui, dial: touch, table });
+    for (const [n, a] of all) {
+      const [x0, y0, x1, y1] = ends(a); assert(x0 >= e[3] - 1e-9 && x1 <= w - e[1] + 1e-9 && y0 >= pad.top - 1e-9 && y1 <= h - e[2] + 1e-9, `${n} inside the safe area at ${at}`);
+      for (const [m, b] of all) { const [u0, t0, u1, t1] = ends(b); assert(n === m || x1 <= u0 + 1e-9 || u1 <= x0 + 1e-9 || y1 <= t0 + 1e-9 || t1 <= y0 + 1e-9, `${n} and ${m} overlap at ${at}`); }
+    }
+  }
+  assert(lows > 500 && rows > 500, `both layouts are checked: ${lows}, ${rows}`);
+  for (const [w, h, top, bottom, low] of [[390, 844, 47, 34, true], [393, 852, 59, 34, true], [440, 956, 62, 34, true], [375, 812, 50, 34, true], [360, 800, 0, 0, true], [375, 667, 20, 0, false], [320, 568, 20, 0, false]])
+    for (const hud of [56, 80]) assert.strictEqual(!!shotLayout(w, h, { top: top + hud, right: 0, bottom, left: 0 }, 1, true).note, low, `${w}x${h}, 8-ball and 9-ball (${hud})`);
+  // Large text: the band grows for its two lines, and the room it needs with it; nothing else moves.
+  for (const fs of [0.8, 1, 1.15, 1.3, 2]) for (let h = 600; h <= 1000; h++) {
+    const pad = { top: 80, right: 0, bottom: 34, left: 0 }, a = shotLayout(393, h, pad, 1, true), b = shotLayout(393, h, pad, fs, true), off = shotLayout(393, h, pad, 1, false), H = Math.max(44, Math.ceil(32 * Math.min(1.3, fs) + 11)), room = h - 34 - b.view.oy - (P.L + RAIL) * b.view.s;
+    assert.strictEqual(!!b.note, room >= 100 && room >= ground(room)[0] + H + 46 + ground(room)[1], `the room rule at ${h}, text ${fs}`);
+    if (!b.note) assert.deepStrictEqual(b, off, `the row at ${h}, text ${fs}`);
+    else { assert.deepStrictEqual({ ...b, note: a.note }, a, `only the band changes at ${h}, text ${fs}`); assert(b.note.height === H && b.note.top + H <= b.dial.top - 4 + 1e-9, `the band clears the dial's touch at ${h}, text ${fs}`); }
+  }
+  // One layout on a phone, in every mode: 8-ball (56), 9-ball (80), a lesson, a scenario or a solo stage (92). At a larger text a mode may keep the row.
+  const PHONES = [['iPhone 14', 390, 844, 47, 34, true], ['iPhone 16', 393, 852, 59, 34, true], ['iPhone 16 Pro', 402, 874, 62, 34, true], ['iPhone 13 mini', 375, 812, 50, 34, true], ['iPhone 16 Plus', 430, 932, 59, 34, true], ['iPhone 16 Pro Max', 440, 956, 62, 34, true],
+    ['Android', 360, 800, 24, 0, true], ['Android', 384, 832, 24, 0, true], ['Android', 412, 915, 24, 0, true], ['iPhone SE', 375, 667, 20, 0, false], ['Android small', 360, 640, 24, 0, false]];
+  const falls = [];
+  for (const [phone, w, h, t, b, low] of PHONES) for (const fs of [1, 1.15, 1.3]) for (const hud of [56, 80, 92]) {
+    const pad = { top: t + hud, right: 0, bottom: b, left: 0 }, { view: v, note, ...ui } = shotLayout(w, h, pad, fs, true), at = `${phone}, ${hud}, text ${fs}`, foot = v.oy + (P.L + RAIL) * v.s;
+    if (process.env.TABLE) console.log([phone, hud, fs, (h - Math.max(b, 8) - foot).toFixed(1), note ? 'low' : 'row'].join('\t'));
+    if (fs === 1) assert.strictEqual(!!note, low, at); else if (low && !note) falls.push(`${phone} ${hud} ${fs}`);
+    if (!note) continue;
+    const table = box(v.ox - RAIL * v.s, v.oy - RAIL * v.s, (P.W + 2 * RAIL) * v.s, (P.L + 2 * RAIL) * v.s);
+    assert(ui.dial.left === table.left && Math.abs(ui.dial.width - table.width) < 1e-9, `the dial spans the table: ${at}`);
+    const all = Object.entries({ ...ui, dial: box(ui.dial.left, ui.dial.top - 4, ui.dial.width, 44), table, band: box(note.left + 44, note.top, note.width - 88, note.height), clock: box(note.left, note.top + (note.height - 44) / 2, 40, 44) });
+    for (const [n, a] of all) {
+      const [x0, y0, x1, y1] = ends(a); assert(x0 >= 8 - 1e-9 && x1 <= w - 8 + 1e-9 && y0 >= pad.top - 1e-9 && y1 <= h - Math.max(b, 8) + 1e-9, `${n} inside the safe area: ${at}`);
+      for (const [m, c] of all) { const [u0, t0, u1, t1] = ends(c); assert(n === m || x1 <= u0 + 1e-9 || u1 <= x0 + 1e-9 || y1 <= t0 + 1e-9 || t1 <= y0 + 1e-9, `${n} and ${m} overlap: ${at}`); }
+    }
+  }
+  assert.deepStrictEqual(falls, ['iPhone 16 92 1.3', 'iPhone 16 Pro 92 1.3', 'iPhone 13 mini 92 1.3'], 'the phones and modes that keep the row at a larger text');
+  for (const pad of [{ top: 56, right: 59, bottom: 21, left: 59 }, { top: 80, right: 0, bottom: 0, left: 24 }]) assert.deepStrictEqual(shotLayout(852, 393, pad, 1, true), shotLayout(852, 393, pad, 1, false), 'landscape is the same on and off');
+  const r1 = n => Math.round(n * 10) / 10, { view: lv, ...land } = shotLayout(852, 393, { top: 56, right: 59, bottom: 21, left: 59 });
+  assert.deepStrictEqual([lv.s, lv.ox, lv.oy, ...Object.values(land).flatMap(b => [b.left, b.top, b.width, b.height])].map(r1), [226.1, 173.3, 87.7, 721.8, 56, 56, 316, 78.2, 56, 48, 48, 84.2, 116, 36, 200, 74.2, 328, 56, 44], 'landscape, to the tenth: the view, then the rail, the spin button, the dial and the tools');
+  ok('the low portrait controls');
+}
 { // the Coil's guide with the cue raised: the first 20 cm of the path
   assert.deepStrictEqual(shorten([[0, 0], [0.1, 0], [0.1, 0.3], [0.5, 0.3]], 0.2), [[0, 0], [0.1, 0], [0.1, 0.1, 0]], 'cut inside the second piece');
   assert.deepStrictEqual([shorten([[0, 0], [0.1, 0]], 0.2), shorten([], 0.2)], [[[0, 0], [0.1, 0]], []], 'a shorter path is kept; no path stays none');
@@ -172,4 +252,22 @@ let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
   near(g.roll, S[1].x - 0.9, 0.01 * g.roll, 'the ring of the first ball is how far the engine rolls it');
   assert.deepStrictEqual([pointAt([[0, 0], [1, 0], [1, 1]], 1.5), pointAt([[0, 0], [1, 0]], 1.5)], [[1, 0.5], null], 'the mark is on the path, or nowhere past its end');
   ok('the roll of a ball on bare cloth');
+}
+{ // Any guide (bounded: seeds): it names the ball the engine hits, and its stub leaves square to that ball. In half the cases
+  // the ball stands less than 2 mm off the line of a kick, so the cue ball goes by it and may come back to it (9f2ff18).
+  let kicks = 0, stubs = 0;
+  forAll(1500, d => {
+    const c = [d.real(0.05, 0.8), d.real(0.05, 0.8)], s = { ang: d.real(-3.1, 3.1), speed: d.real(0.8, 5), a: d.real(-0.4, 0.4), b: d.real(-0.4, 0.4) };
+    const line = aimGuide([mk(...c)], s, 10, 20000, undefined, false, 1, 'vernier').path, rail = p => Math.min(p[0], P.L - p[0], p[1], P.W - p[1]) < P.R + 2e-3;
+    const i = d.bool() ? line.findIndex((p, j) => j && rail(p)) + d.int(3, 60) : d.int(20, line.length - 2), [p, q] = [line[i], line[i + 1]]; if (!q) return;
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, off = (d.bool() ? 1 : -1) * (2 * P.R + d.of([d.real(0, 2e-3), d.real(-2 * P.R, 0)])), O = mk(p[0] - (q[1] - p[1]) / l * off, p[1] + (q[0] - p[0]) / l * off);
+    if (O.x < P.R || O.y < P.R || O.x > P.L - P.R || O.y > P.W - P.R || Math.hypot(O.x - c[0], O.y - c[1]) < 0.06) return;
+    const B = [mk(...c), O], g = aimGuide(B, s, 10), S = B.map(b => ({ ...b })); strike(S[0], s); let hit = false; for (let t = 0; t < 40000 && !hit && step(S); t++) hit = !!(S[1].vx || S[1].vy);
+    if (g.first === 1) assert(hit, 'the guide names a ball that the engine does not hit');
+    if (!g.stub.length) return; stubs++; const at = g.path[g.base - 1]; if (Math.hypot(at[0] - g.ghost[0], at[1] - g.ghost[1]) > 1e-6) kicks++;
+    const [a, b] = g.stub, n = Math.hypot(b[0] - a[0], b[1] - a[1]), r = Math.hypot(O.x - a[0], O.y - a[1]), dot = ((b[0] - a[0]) * (O.x - a[0]) + (b[1] - a[1]) * (O.y - a[1])) / n / r;
+    assert(Math.abs(dot) < 0.12 && n <= 4 * P.R + 1e-9, `the stub is ${dot.toFixed(3)} off square to the ball`);
+  });
+  assert(process.env.SEED || kicks > 20 && stubs > 200, `too few cases: ${kicks} kicks of ${stubs} stubs`);
+  ok('any guide: the ball it names is the ball the engine hits, and the stub leaves square to it');
 }

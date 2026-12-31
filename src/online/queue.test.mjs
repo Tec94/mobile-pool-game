@@ -71,3 +71,25 @@ test('no answer to the leave in LEAVE_MS: the AI match starts (the app then clos
   assert.strictEqual(feed(leaving, { t: 'tick', at: T + AI_OFFER_MS + 100 + LEAVE_MS - 1 }).q.phase, 'leaving');
   assert.strictEqual(feed(leaving, { t: 'tick', at: T + AI_OFFER_MS + 100 + LEAVE_MS }).q.phase, 'ai');
 });
+
+test('every state the search can reach (all walked): it ends once, asks to leave once, and a wait is never stuck', () => {
+  const times = [0, AI_OFFER_MS - 1, AI_OFFER_MS, AI_OFFER_MS + LEAVE_MS - 1, AI_OFFER_MS + LEAVE_MS, AI_OFFER_MS + 2 * LEAVE_MS].map(t => T + t), rank = { search: 0, leaving: 1, ai: 2, match: 2 };
+  const seen = new Map(), key = (q, i) => JSON.stringify([q.phase, q.asked, q.offer, q.up, q.stop, q.match, q.error, i]), first = start(hello, T), todo = [[first, 0]]; seen.set(key(first, 0), first);
+  while (todo.length) {
+    const [q, i] = todo.pop(), at = times[i];
+    // What can come: the socket opens only when it is down and not stopped for good, and the server speaks only while it is up.
+    const msgs = [{ t: 'tick', at }, { t: 'ai', at }, ...(q.up ? [match, left, { t: 'error', error: 'busy', message: 'x' }, { t: 'closed', code: 1006 }, { t: 'closed', code: 4400 }] : q.stop ? [] : [{ t: 'open' }, { t: 'closed', code: 1006 }])];
+    for (const [m, j] of [...msgs.map(m => [m, i]), ...(i + 1 < times.length ? [[{ t: 'tick', at: times[i + 1] }, i + 1]] : [])]) {
+      const { q: n, send } = step(q, m), why = `${q.phase} + ${m.t} -> ${n.phase}`;
+      assert(rank[n.phase] >= rank[q.phase], `${why}: goes back`); if (rank[q.phase] === 2) assert(n === q && !send.length, `${why}: an ended search moves`);
+      assert.equal(n.phase === 'match', !!n.match, `${why}: a match without its code`); if (m === match && rank[q.phase] < 2) assert.equal(n.phase, 'match', `${why}: a player found is lost`);
+      if (n.phase === 'ai' && q.phase === 'search') assert(m.t === 'ai' && !q.up && (q.offer || q.stop), `${why}: an AI match while the server still holds the player`);
+      if (n.phase === 'leaving') assert(n.up && n.asked, `${why}: waits for an answer with no socket`);
+      assert.deepEqual(send, m.t === 'open' && rank[q.phase] < 2 ? [hello] : q.phase === 'search' && n.phase === 'leaving' ? [{ t: 'leave' }] : [], why);
+      if (n.phase === 'leaving') assert.equal(step(n, { t: 'tick', at: n.asked + LEAVE_MS }).q.phase, 'ai', `${why}: stuck`);
+      if (n.phase === 'search') assert.notEqual(step(step(n, { t: 'tick', at: T + AI_OFFER_MS }).q, { t: 'ai', at: T + AI_OFFER_MS }).q.phase, 'search', `${why}: no way to the AI match`);
+      if (!seen.has(key(n, j))) { seen.set(key(n, j), n); todo.push([n, j]); }
+    }
+  }
+  assert(new Set([...seen.values()].map(q => q.phase)).size === 4 && seen.size > 50, `${seen.size} states`);
+});

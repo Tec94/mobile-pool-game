@@ -2,8 +2,8 @@
 // and the other ways to play on the left: Quick match, which plays in one tap, Learn, and five small tiles that each
 // open their screen and show its state as a small picture. Those five are the paid modes: without the unlock they are
 // dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
-import { type ReactNode, useContext, useEffect, useState } from 'react';
-import { type LayoutChangeEvent, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type HostInstance, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { cloud, unlock } from '../../account/device';
 import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
@@ -22,9 +22,9 @@ import { dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot } from '../MiniTable';
 import { NewsCard, newsDue, newsShut } from '../NewsCard';
-import { Scroll, Shell, useFrame } from '../shell';
+import { Scroll, Shell, useFrame, useToast } from '../shell';
 import { Cover } from '../TabNav';
-import { room } from '../stage';
+import { homeSizes } from '../stage';
 import { BallArt, Slab, Txt, TYPE } from '../slab';
 import { tap } from '../../sound/play';
 import { FRAME, FRAME_PAD, NAME_W, passTag, playRows, playSizes, TILE_GAP, TILE_PAD } from './hero';
@@ -34,22 +34,28 @@ type HomeProps = Props & LearnProps & ScenarioProps & SaveProps & Omit<DailyProp
 export const short = (l: { id: string; title: string }) => (l.id === 'bank' ? 'Banks' : l.title.split(/:| and /)[0]);
 
 export function Home({ set, go, done, stars, daily, today, run: tourRun, unread, startFresh, diamondsOnly, full, wall, playStage }: HomeProps) {
-  const { land, side, pad, width, height, fs } = useFrame(), [box, setBox] = useState({ w: width - 2 * side, h: 300 }), [sure, setSure] = useState(false), [linked, setLinked] = useState(cloud.takeLinked); // once, after a link remounts the app
-  useEffect(() => { if (!linked) return; const t = setTimeout(() => setLinked(false), 3000); return () => clearTimeout(t); }, [linked]);
+  const { land, side, pad, width, height, fs, scale } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
   const cover = useContext(Cover);
   useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); }, []);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;
-  // Sizes (hero.ts): landscape the hero on the right and the keys on the left, from the body's measured row, so the tab
-  // rail beside it counts; portrait the hero on top and the keys under it, across the column.
-  const sz = playSizes(land ? box.w : width - 2 * side, land, full ? 0 : FRAME), quickW = land ? sz.left : (sz.hero - 8) * 0.62;
-  // flat: a short landscape phone (568x320, the Career's short step, #414): the rows a size down and the foot 8 pt, so the body fits under the strip with no scroll and the hero's key shows (#422)
-  const flat = land && room(height, pad.top, pad.bottom) < 350, { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(box.h, land, full, flat);
+  // Sizes (hero.ts): landscape the hero on the right and the keys on the left, in the room the tab rail
+  // leaves; portrait the hero on top and the keys under it, across the column.
+  const sz = playSizes(width - 2 * side, land, full ? 0 : FRAME), quickW = land ? sz.left : (sz.hero - 8) * 0.62;
+  // row = the strip's second row (shell.tsx Strip): the level's ball on the web, on a phone the XP's line; lostH = the alert of a damaged save with its gap
+  // shortcut: the XP's line counts as 15 pt at text 1, but iOS draws 14.6 and Android about 16 with its font padding (h is then about 1 pt over the body), give that text a lineHeight when an Android portrait phone shows a cut or a scroll
+  // Its height hangs on how its text wraps beside its key, which only the renderer knows: measured before the frame is drawn, on a tap of the key too. 54 = the least, the 44 pt key's
+  const lostBox = useRef<HostInstance>(null), [lostH, setLostH] = useState(unread ? 54 : 0);
+  useLayoutEffect(() => { const b = lostBox.current?.getBoundingClientRect(), n = b ? b.height / scale + 10 : 0; if (n !== lostH) setLostH(n); }); // on the web the stage is scaled
+  const { flat, foot, least, h, scrolls } = homeSizes({ land, height, top: pad.top, bottom: pad.bottom, row: Platform.OS === 'web' ? 30 : 15 * fs, lost: lostH });
+  const keyed = useRef(scrolls); if (!sure) keyed.current = scrolls; // Scroll's key below: held between the alert's two taps, so its key is not mounted again and keeps the focus
+  const { gap, learnH, headH, tileH, groupH, quickH, tight, bare } = playRows(h, land, full, flat);
   // Quick match's play mark and its race go on a narrow card (a 667 pt landscape phone); the table shows where it clears the title and the Change key.
   // Two lines under its name where a wide card has their height, none where they would run under the Change key.
-  const wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
+  // low: a card too narrow for the key beside its middle (a small landscape phone with a navigation bar): the key a size down, so all over it plays. Under 174 its touch keeps 2 pt on the left, not 8, for the same.
+  const low = quickW < 162, wide = quickW >= 200, lines = quickW < 190 && quickH < 96 ? 0 : wide && quickH >= 83 ? 2 : 1, table = Math.min(150, quickW - 56 - TITLE * 20 * fs, (quickH - 63) * 1.75);
   const font = bare ? sz.names : sz.font, label = { fontSize: font, lineHeight: Math.round(font * 1.25) };
   const wordW = (i: number) => (bare ? { flexGrow: 1, flexBasis: font * NAME_W[i] + 2 * TILE_PAD } : { flex: 1 }); // names alone: a tile as wide as its word
 
@@ -64,7 +70,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
         {table >= 56 && <View style={styles.quickTable}><MiniTable width={table} {...rackOf(set.aiGame)} cloth={set.cloth} /></View>}
       </Slab>
       {/* Change and the week pass's tag take their touch from padding, not a hitSlop, which the web does not take: a miss here starts a match */}
-      <Pressable onPress={() => { tap(); go('setup'); }} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={styles.change}>{({ pressed }) => <SmallKey title="Change" height={34} down={pressed} />}</Pressable>
+      <Pressable onPress={() => { tap(); go('setup'); }} accessibilityRole="button" accessibilityLabel={`Change match setup, ${set.aiGame}-ball, race to ${set.aiRace}, ${opp}`} style={[styles.change, low && styles.changeLow, { right: Math.min(2, quickW - 81), paddingLeft: quickW < 174 ? 2 : 8 }]}>{({ pressed }) => <SmallKey title="Change" height={low ? 28 : 34} down={pressed} />}</Pressable>
       {tag && <Pressable onPress={() => { tap(); go('paywall'); }} accessibilityRole="button" accessibilityLabel={`Week pass, ${pass!.days} ${pass!.days === 1 ? 'day' : 'days'} left. Keep the whole game for good`} style={({ pressed }) => [styles.pass, { top: tag.y - 10, paddingBottom: tag.below }, pressed && { opacity: 0.5 }]}>
         <View style={styles.passFace}><Txt numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.tagText, { color: inkOn(CREAM) }]}>{tag.text}</Txt></View>
       </Pressable>}
@@ -73,8 +79,8 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const nextLesson = LESSONS.findIndex(l => !done.includes(l.id));
   const learn = (
     <Slab paint={MODE.learn} onPress={() => go('learn')} accessibilityLabel={`Learn, ${done.length} of ${LESSONS.length} passed${nextLesson >= 0 ? `, next ${LESSONS[nextLesson].title}` : ''}`} style={land ? { height: learnH } : { flex: 1 }} face={[styles.learn, !land && styles.learnTall]}>
-      <Txt numberOfLines={1} style={styles.learnTitle}>Learn</Txt>
-      <SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} />
+      <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.learnTitle}>Learn</Txt>
+      <View style={styles.learnCount}><Txt numberOfLines={1} style={styles.countText}>{`${done.length} / ${LESSONS.length}`}</Txt><SpinDot tip={nextLesson >= 0 ? LESSONS[nextLesson].ref.tip : { x: 0, y: 0 }} size={24} /></View>
     </Slab>
   );
   // The tournament: a run in play by its round, else the trophy of the strongest cup open.
@@ -121,16 +127,15 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
     </View>
   );
   const hero = <PlayHero go={go} full={full} wall={wall} playStage={playStage} />;
-  const measure = { onLayout: (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== box.w || h !== box.h) setBox({ w, h }); } };
   const body = land ? (
-    <View style={[styles.pair, { flex: 1, minHeight: flat ? 258 : 280 }]} {...measure}>{/* flat: 320 pt less the strip, the foot and the top padding */}
+    <View style={[styles.pair, { flex: 1, minHeight: least }]}>
       <View style={{ width: sz.left, gap }}>
         {quick}{learn}{group}
       </View>
       <View style={{ width: sz.hero, minHeight: 0 }}>{hero}</View>
     </View>
   ) : (
-    <View style={{ flex: 1, gap: 8, minHeight: 470 }} {...measure}>
+    <View style={{ flex: 1, gap: 8, minHeight: least }}>
       <View style={{ flex: 1, minHeight: 0 }}>{hero}</View>
       <View style={[styles.pair, { height: quickH }]}>{quick}{learn}</View>
       {group}
@@ -138,7 +143,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   );
   // A damaged save stays on the phone until the player asks, twice, to start again over it.
   const lost = !!unread && (
-    <View style={styles.lost}>
+    <View ref={lostBox} style={styles.lost}>
       <Txt accessibilityRole="alert" style={styles.lostText}>{unread}</Txt>
       <Slab paint={sure ? [C.warn, '#A33A30'] : DARK} lip={4} radius={4} onPress={() => { if (sure) startFresh(); setSure(!sure); }} accessibilityLabel={diamondsOnly ? (sure ? 'Tap again to reset the diamonds: coins, XP and cues stay' : 'Start again with no diamonds') : sure ? 'Tap again to start again: the saved progress is lost' : 'Start again from nothing'}
         style={{ height: 44 }} face={styles.fresh}><Txt style={[styles.freshText, sure && { color: C.ink }]}>{sure ? (diamondsOnly ? 'Tap again: reset' : 'Tap again: lose it') : 'Start again'}</Txt></Slab>
@@ -147,9 +152,9 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   // Everything on one screen; a window too short for even the smallest layout scrolls, and says so.
   return (
     <Shell settings={() => go('settings')} shop={() => go('shop')}>
-      <Scroll style={{ flex: 1, marginBottom: Math.max(pad.bottom, flat ? 8 : 16) }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
-      {/* over the XP bar for 3 s, where nothing takes a tap, so the screen still fits without scrolling */}
-      {linked && <View pointerEvents="none" style={[styles.toast, { top: pad.top + (land ? 8 : 40) }]}><Txt accessibilityRole="alert" style={styles.toastText}>Linked. Progress loaded.</Txt></View>}
+      {/* the key: starts counts at the mount only, and the alert's height can change it before the first draw */}
+      <Scroll key={`${keyed.current}`} style={{ flex: 1, marginBottom: Math.max(pad.bottom, foot) }} starts={scrolls ? 'more' : undefined} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: side, paddingTop: 12 }}>{lost}{body}</Scroll>
+      {toast}
     </Shell>
   );
 }
@@ -168,14 +173,16 @@ const styles = StyleSheet.create({
   facts: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 16, color: C.chalk, opacity: 0.75 },
   quickTable: { position: 'absolute', top: 10, right: 10 },
   // over Quick match's corner, not in it: a key in a key is no key to a screen reader
-  change: { position: 'absolute', right: 2, bottom: 5, paddingTop: 4, paddingBottom: 6, paddingHorizontal: 8 },
+  change: { position: 'absolute', bottom: 5, paddingTop: 4, paddingBottom: 6, paddingRight: 8 },
+  changeLow: { bottom: -5, paddingTop: 0, paddingBottom: 16 }, // its 44 pt touch goes down into the gap under the card, not up over its middle
   changeFace: { paddingHorizontal: 12, justifyContent: 'center' },
   tagText: { fontFamily: FONT.bold, fontSize: 12, lineHeight: 15, color: C.chalk },
   pass: { position: 'absolute', left: 4, paddingLeft: 8, paddingTop: 10 },
   passFace: { backgroundColor: CREAM[0], borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6 },
   learn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   learnTall: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', paddingVertical: 10 },
-  learnTitle: { fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
+  learnCount: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  learnTitle: { flexShrink: 1, fontFamily: FONT.display, fontSize: 20, lineHeight: 23, color: C.chalk },
   frame: { padding: FRAME_PAD, borderRadius: 6, borderWidth: 1.5, borderColor: '#EEF2EA40' },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 6, margin: -FRAME_PAD, marginBottom: -3, padding: FRAME_PAD, paddingLeft: FRAME_PAD + 3, paddingBottom: 3 }, // over the frame's padding, so its touch is taller than its key
   groupTitle: { flex: 1, fontFamily: FONT.display, fontSize: 15, lineHeight: 18, color: C.chalk },
@@ -191,8 +198,6 @@ const styles = StyleSheet.create({
   count: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   countText: { fontFamily: FONT.display, fontSize: 16, lineHeight: 19, color: C.chalk, ...TYPE.num },
   lost: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  toast: { position: 'absolute', alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 16, borderRadius: 4, backgroundColor: CREAM[0], borderBottomWidth: 3, borderBottomColor: CREAM[1] },
-  toastText: { fontFamily: FONT.bold, fontSize: 14, lineHeight: 18, color: C.ink },
   lostText: { flex: 1, fontFamily: FONT.semi, fontSize: 13, lineHeight: 17, color: C.chalk },
   fresh: { paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   freshText: { fontFamily: FONT.bold, fontSize: 13, lineHeight: 16, color: C.chalk, opacity: 0.85 },

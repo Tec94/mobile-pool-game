@@ -50,3 +50,14 @@ test('a nudged win owes one soft paywall: none to a player who bought since, non
   const second = softWall(); second.won(); second.due(false); second.won();
   assert.strictEqual(second.due(false), false, 'the second win of the session owes none');
 });
+
+test('the soft paywall, every order of 8 wins, result cards left and paywalls shown: at most one for each nudged win, none after a purchase (8e681c7)', () => {
+  for (let k = 0; k < 4 ** 8; k++) {
+    const w = softWall(); let wins = 0, owed = false;
+    for (let i = 0, c = k; i < 8; i++, c >>= 2) {
+      if ((c & 3) === 0) { w.won(); wins++; owed = owed || nudge(wins); } // a debt not paid yet stays through the next win
+      else if ((c & 3) === 1) { w.shown(); owed = false; }
+      else { const full = (c & 3) === 3; assert.strictEqual(w.due(full), owed && !full, `order ${k}, step ${i}`); owed = false; }
+    }
+  }
+});

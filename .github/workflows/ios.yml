@@ -1,6 +1,10 @@
 # Builds an unsigned iPhone .ipa on a macOS runner. xtool signs it with your Apple ID and installs it (see README).
+# launch opens a Release build on simulators and checks for a crash, and that Hermes moves the balls bit for bit as Node
+# does; a pull request that changes this file, the app's config or the physics runs only that.
 name: iOS build
 on:
+  pull_request:
+    paths: [.github/workflows/ios.yml, app.json, package.json, package-lock.json, 'targets/**', 'src/physics/**']
   workflow_dispatch:
     inputs:
       configuration:
@@ -8,8 +12,10 @@ on:
         type: choice
         options: [Release, Debug]
         default: Release
+concurrency: { group: 'ios-${{ github.event_name }}-${{ github.ref }}', cancel-in-progress: "${{ github.event_name == 'pull_request' }}" }
 jobs:
   ipa:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,3 +45,106 @@ jobs:
           name: Pool-${{ inputs.configuration }}-ipa
           path: Pool.ipa
           retention-days: 14
+  # Launch proof: fresh installs on an iPhone and an iPad, with the game's own sounds in the first seconds, then the
+  # background and back. Fails if the app is gone. A simulator has no phone audio hardware: also open each build on a phone.
+  launch:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Use a RevenueCat key that is not real  # this checkout only: with the live key each fresh install counts as a new player. Not '': the SDK must still start
+        run: |
+          sed -i '' "s/ios: 'appl_[^']*'/ios: 'appl_ci'/" src/account/keys.ts
+          grep -q "ios: 'appl_ci'" src/account/keys.ts
+      - name: Play menu taps after the launch  # this checkout only: nobody taps in CI, and sound starts at the first tap
+        run: |
+          cat >> index.ts <<'JS'
+          import { tap } from './src/sound/play';
+          for (const t of [50, 400, 420, 440, 900, 1500, 1520, 2500, 2510, 4000]) setTimeout(tap, t);
+          JS
+          cat >> index.ts <<'JS'
+          // Opened with `-speed 1`: the AI and the aim guide on their worklet runtimes, no wall clock limit, each table once.
+          // A worklet that throws there has no other symptom: the app thinks on the JS thread instead, and freezes.
+          import { Settings } from 'react-native';
+          import { createWorkletRuntime, runOnRuntimeAsync } from 'react-native-worklets';
+          import { think } from './src/ai/turn';
+          import { randomLayout, rng } from './src/ai/shot-ai';
+          import { aimGuide } from './src/shot/aim';
+          import { stick } from './src/progress/cues';
+          import { newGame } from './src/rules/rules';
+          import { CORPUS, corpus, PIECES, pieces } from './src/physics/corpus';
+          import { HOUSE, type Piece } from './src/workshop/format';
+          import { lay, stepX, stopGuide } from './src/workshop/level';
+          if (Settings.get('speed')) setTimeout(async () => { try {
+            const rt = createWorkletRuntime({ name: 'speed' }), S = stick('house', true), row = (name: string, a: number[]) => { a.sort((x, y) => x - y); console.error(`SPEED ${name}: p50 ${a[a.length >> 1].toFixed(1)} ms, max ${a[a.length - 1].toFixed(1)} ms (${a.length})`); };
+            const table = (rnd: () => number) => { const { cue, balls } = randomLayout(rnd, 7), mk = (b: { x: number; y: number }) => ({ x: b.x / 1000, y: b.y / 1000, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }); return { B: [cue, ...balls].map(mk), ids: [0, ...balls.map(b => b.id)] }; };
+            for (const power of [0.08, 0.2, 0.5, 0.9]) { const rnd = rng(3), a: number[] = [];
+              for (let i = 0; i < 40; i++) { const { B } = table(rnd), shot = { ang: rnd() * 6.283, speed: power * S.maxSpeed, a: 0, b: 0 }, t = performance.now(); await runOnRuntimeAsync(rt, aimGuide, B, shot, 5, 3200, S, false, 1, ''); a.push(performance.now() - t); }
+              row(`guide at power ${power}`, a); }
+            for (const level of [0, 2, 4, 5, 7]) { const rnd = rng(1), a: number[] = [];
+              for (let i = 0; i < 8; i++) { const { B, ids } = table(rnd), s = { ...newGame(8, 0, true), phase: 'play' as const, hand: false as const }, t = performance.now(); await runOnRuntimeAsync(rt, think, B, ids, s, level, i, 0, undefined, Infinity); a.push(performance.now() - t); }
+              row(`AI level ${level} think`, a); }
+            { // the fullest Workshop table: 16 balls that all roll, 24 pieces. A drawn frame of 60 Hz is 16 steps; the guide goes to its runtime with the pieces and is cut here, as in the app
+              const line = (k: Piece['k'], x: number, y: number): Piece => ({ k, at: [[x, y], [x + 1500, y + 900]] }), at = (n: number, y: number) => 1800 + 2500 * n + y / 8;
+              const list = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((n): Piece[] => [line(n % 2 ? 'gate' : 'wall', at(n, 0), 1200), n % 2 ? { k: 'post', at: [[at(n, 0), 5000]] } : { k: 'bumper', at: [[at(n, 0), 5000]] }, line(n < 4 ? 'wall' : n < 6 ? 'ramp' : 'track', at(n, 0), 8600)]);
+              const full = () => lay({ balls: Array.from({ length: 16 }, (_, i): [number, number, number] => [i, 1700 + 2500 * (i % 8), i < 8 ? 3600 : 7200]), pieces: list }), a: number[] = [], g: number[] = []; let same = true;
+              for (let k = 0; k < 10; k++) { const T = full(); T.B.forEach((b, i) => { b.vx = 2.5 * Math.cos(i + k); b.vy = 2.5 * Math.sin(i + k); }); for (let f = 0; f < 12; f++) { const t = performance.now(); for (let i = 0; i < 16; i++) stepX(T, []); a.push(performance.now() - t); } }
+              for (let k = 0; k < 40; k++) { const T = full(), shot = { ang: 0.157 * k, speed: 2, a: 0, b: 0 }, t = performance.now(), w = await runOnRuntimeAsync(rt, aimGuide, T.B, shot, 5, 3200, HOUSE, false, 1, '', T.pc); stopGuide(w, T); g.push(performance.now() - t); same = same && JSON.stringify(w) === JSON.stringify(aimGuide(full().B, shot, 5, 3200, HOUSE, false, 1, '', T.pc)); }
+              row('frame of a full Workshop table', a); row('guide on a full Workshop table', g); console.error(`SPEED full frame ${a[a.length >> 1] <= 4 ? 'inside' : 'over'} 4 ms: median ${a[a.length >> 1].toFixed(2)} ms, max ${a[a.length - 1].toFixed(2)} ms`); console.error(`SPEED pieces guide ${same ? 'equal' : 'differs'} on its runtime`);
+              const t = performance.now(), h = pieces(); console.error(`SPEED pieces ${h} ${h === PIECES ? 'match' : 'differ from'} ${PIECES} in ${(performance.now() - t).toFixed(0)} ms`); }
+            const t = performance.now(), h = corpus(); // Hermes on arm64 must move the balls bit for bit as npm test's Node does
+            console.error(`SPEED bits ${h} ${h === CORPUS ? 'equal' : 'differ from'} ${CORPUS} in ${(performance.now() - t).toFixed(0)} ms`);
+            console.error('SPEED done');
+          } catch (e) { console.error('SPEED failed ' + e); } }, 3000);
+          JS
+          # the error screen would hide a throw from the check below: here it closes the app
+          sed -i '' 's/getDerivedStateFromError() { return { broke: true }; }/getDerivedStateFromError(e: unknown): never { throw e; }/' src/ui/Oops.tsx
+          grep -q 'never { throw e; }' src/ui/Oops.tsx
+      - run: npx expo prebuild -p ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/Runout.xcworkspace -scheme Runout -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -60
+      - name: Launch
+        run: |
+          mkdir -p out; app=build/Build/Products/Release-iphonesimulator/Runout.app; id=com.tec94.pool; bad=0
+          for kind in iPhone iPad; do
+            # the last one of that kind: the newest iOS
+            u=$(xcrun simctl list devices available -j | jq -r --arg k "$kind" '[.devices | to_entries | sort_by(.key | split("-") | map(tonumber? // 0))[] | .value[] | select(.name | startswith($k))] | last.udid // empty')
+            [ -n "$u" ] || { echo "::error::no $kind simulator"; bad=1; continue; }
+            xcrun simctl list devices | grep "$u"; xcrun simctl boot "$u"; xcrun simctl bootstatus "$u" -b > /dev/null; sleep 20
+            for i in 1 2 3 4 5; do
+              xcrun simctl uninstall "$u" $id 2>/dev/null || true; xcrun simctl install "$u" "$app"
+              pid=$(xcrun simctl launch --stderr="$PWD/out/$kind-$i.err" "$u" $id | awk '{print $2}'); sleep 10
+              xcrun simctl io "$u" screenshot "out/$kind-$i.png" > /dev/null 2>&1 || true
+              if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then echo "::error::$kind launch $i: the app is gone"; bad=1; continue; fi
+              xcrun simctl launch "$u" com.apple.Preferences > /dev/null; sleep 2; xcrun simctl launch "$u" $id > /dev/null; sleep 3
+              if kill -0 "$pid" 2>/dev/null; then echo "OK $kind launch $i"; else echo "::error::$kind launch $i: gone after the background"; bad=1; fi
+              xcrun simctl terminate "$u" $id 2>/dev/null || true
+            done
+            if [ $kind = iPhone ]; then # the numbers are a Mac's: compare runs, not phones
+              t0=$(date '+%Y-%m-%d %H:%M:%S'); xcrun simctl launch "$u" $id -speed 1
+              for i in $(seq 30); do sleep 10; xcrun simctl spawn "$u" log show --start "$t0" --style compact --predicate 'eventMessage CONTAINS "SPEED"' > out/speed.txt 2>&1 || true; grep -q 'SPEED done\|SPEED failed' out/speed.txt && break; done
+              grep -o 'SPEED .*' out/speed.txt || true
+              grep -q 'SPEED done' out/speed.txt || { echo "::error::the AI or the aim guide does not run on its worklet runtime"; bad=1; }
+              grep -q 'SPEED bits .* equal' out/speed.txt || { echo "::error::the shot corpus (src/physics/corpus.ts) does not give the same bits on Hermes as on Node, or did not run"; bad=1; }
+              grep -q 'SPEED pieces .* match' out/speed.txt || { echo "::error::the Workshop tables with pieces (src/physics/corpus.ts PIECES) do not give the same bits on Hermes as on Node, or did not run"; bad=1; }
+              grep -q 'SPEED pieces guide equal' out/speed.txt || { echo "::error::the aim guide with pieces does not run on its worklet runtime as on the JS thread"; bad=1; }
+              over=$(grep -o 'SPEED full frame over.*' out/speed.txt | head -1 || true)
+              [ -z "$over" ] || echo "::warning::$over. The limit of 24 pieces is a rule of the format, so its change is the owner's choice" # a CI Mac is slow at times: no failure
+              xcrun simctl terminate "$u" $id 2>/dev/null || true
+            fi
+            xcrun simctl shutdown "$u"
+          done
+          sleep 8; cp ~/Library/Logs/DiagnosticReports/Runout* out/ 2>/dev/null || true
+          for f in out/*.ips; do [ -e "$f" ] && { echo "== $f"; head -c 6000 "$f"; }; done
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios-launch, path: out/, retention-days: 14 }
