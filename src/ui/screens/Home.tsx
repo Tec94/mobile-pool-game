@@ -4,7 +4,7 @@
 // dimmed in one frame, Full game, with one Unlock key (Jack 2026-12-22). Nothing scrolls on a phone; nothing animates.
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type HostInstance, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { cloud, unlock } from '../../account/device';
+import { cloud, counts, unlock } from '../../account/device';
 import { locked } from '../../account/unlock';
 import { TIERS } from '../../ai/shot-ai';
 import { streak, weekday } from '../../daily/daily';
@@ -21,6 +21,7 @@ import { Glyph, Trophy } from '../Glyph';
 import { dateOf, THEMES } from '../days';
 import type { DailyProps, LearnProps, Props, SaveProps, ScenarioProps, UnlockProps } from '../Menus';
 import { MiniTable, rackOf, SpinDot } from '../MiniTable';
+import { CountsCard } from '../CountsCard';
 import { NewsCard, newsDue, newsShut } from '../NewsCard';
 import { Scroll, Shell, useFrame, useToast } from '../shell';
 import { Cover } from '../TabNav';
@@ -37,7 +38,7 @@ export function Home({ set, go, done, stars, daily, today, run: tourRun, unread,
   const { land, side, pad, width, height, fs, scale } = useFrame(), [sure, setSure] = useState(false), [toast] = useToast(() => (cloud.takeLinked() ? 'Linked. Progress loaded.' : '')); // once, after a link remounts the app
   // What's New, over the tabs at a release's first launch (NewsCard.tsx): its feedback key opens the feedback page.
   const cover = useContext(Cover);
-  useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); }, []);
+  useEffect(() => { if (newsDue()) cover(<NewsCard done={() => { newsShut(); cover(null); }} feedback={() => go('newsFeedback')} />); else if (counts.asks()) cover(<CountsCard done={() => cover(null)} />); }, []);
   const me = profile(), wd = weekday(today), k = starCount(daily.stars[today]), run = streak(daily.stars, today).current;
   const total = totalStars(stars), all = 3 * SCENARIOS.length;
   const opp = set.tier === RIVAL ? `Rival ${shown(me.rival[set.aiGame].rating)}` : TIERS[set.tier].name;
