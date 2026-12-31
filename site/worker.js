@@ -11,6 +11,7 @@ import { dailyPick, isDay } from '../src/daily/daily.ts';
 import { CUPS } from '../src/tournament/bracket.ts';
 import { results, seeded, SHOW_MS, sideOf, sizeOf, walkover } from '../src/online/cup.ts';
 import { FEATS, levelOf } from '../src/progress/profile.ts';
+import { COUNTED } from '../src/account/counts.ts';
 import { CARD, STEPS } from '../src/account/funnel.ts';
 import { codeOf, playable, readCode } from '../src/workshop/format.ts';
 import { run as prove } from '../src/workshop/level.ts';
@@ -37,9 +38,9 @@ const GRAMMAR = new RegExp(`^(?:${REFS.join('|')}|r-(?:${WORDS.join('|')})|comme
 export const refOf = v => typeof v !== 'string' || !v ? null : v.length <= 40 && GRAMMAR.test(v) ? v : 'other';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // The k each page event may carry (no prototype: the name is anyone's text). v is only a short number. game and card: the
-// web game's funnel and its refused cards (src/account/funnel.ts).
+// web game's funnel and its refused cards (src/account/funnel.ts). ios: the iPhone app's play counts (src/account/counts.ts).
 const KINDS = { __proto__: null, section_view: SECTIONS, scroll_depth: ['25', '50', '75', '100'], cta: ['join_focus', 'join', 'play', 'share', 'ios', 'buy'], demo: ['shoot'],
-  game: STEPS, card: CARD };
+  game: STEPS, card: CARD, ios: COUNTED };
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i;
 const BUDGET = 40000; // event rows a UTC day (D1's 100,000 written rows reset then): the rest stays for signups
 const EMAX = 2048;
@@ -62,18 +63,21 @@ async function record(env, rows) {
 
 // POST /api/e from the page and the web game (fetch with keepalive): { pid, ref, e: [[name, k, v?], ...] }. Same origin only, 6 posts a minute from one
 // address and 600 from all (a burst guard), at most 2 KB and 5 events; anything outside the allowlists is dropped.
+// The iPhone app sends no origin: such a post may hold ios events only, a page's never does, and no pid or ref is kept with them.
 export async function events(req, env) {
   const say = status => new Response(null, { status, headers: API });
-  if (req.headers.get('origin') !== new URL(req.url).origin) return say(403);
+  const origin = req.headers.get('origin'), app = origin === null;
+  if (!app && origin !== new URL(req.url).origin) return say(403);
   if (!(await env.ELIMIT.limit({ key: req.headers.get('cf-connecting-ip') || 'none' })).success || !(await env.ETOTAL.limit({ key: 'all' })).success) return say(429);
   if (+req.headers.get('content-length') > EMAX) return say(413);
   const bytes = await read(req.body, EMAX).catch(() => null);
   if (bytes === false) return say(413);
   const body = await bytes?.text().then(JSON.parse).catch(() => null);
   if (!body || typeof body !== 'object') return say(400);
-  const pid = UUID.test(body.pid) ? body.pid : null, ref = refOf(body.ref);
-  const list = (Array.isArray(body.e) ? body.e.slice(0, 5) : []).filter(e => Array.isArray(e) && KINDS[e[0]]?.includes(e[1]))
+  const pid = !app && UUID.test(body.pid) ? body.pid : null, ref = app ? null : refOf(body.ref);
+  const list = (Array.isArray(body.e) ? body.e.slice(0, 5) : []).filter(e => Array.isArray(e) && (e[0] === 'ios') === app && KINDS[e[0]]?.includes(e[1]))
     .map(([name, k, v]) => row(req, pid, name, k, Number.isInteger(v) && Math.abs(v) < 1e6 ? v : null, ref));
+  if (app && !list.length) return say(403);
   return say(!list.length || await record(env, list) ? 204 : 503);
 }
 

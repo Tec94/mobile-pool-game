@@ -3,7 +3,7 @@
 // The endpoint takes 6 posts a minute from an address, which the landing page spends from too: the steps go together,
 // at most 5 a post, a second after the first one or at once when the page goes (a checkout that leaves it). No retry: a
 // lost post is a few counts less. Not tracker itself: the /play build copies no site/ (scripts/demo-web.mjs).
-// The apps send nothing: they declare no analytics.
+// The apps send none of this. The iPhone app hands its steps to its own counts (toApp, counts.ts), which send nothing before the player says yes.
 // boot: the game's JavaScript runs (demo/index.ts), before CanvasKit: boot without load = left while the table loaded.
 // boot's v = what the visit plays on: 1 a touch device, 2 a desktop browser, 3 the desktop app (deviceOf).
 // fail = a purchase ended in an error, not a cancel (v: RevenueCat's error code, PURCHASES_ERROR_CODE: 6 already owned,
@@ -32,8 +32,10 @@ const flush = () => {
 };
 if (web) { addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); }); }
 const send = (e: [string, string, number?]) => { if (!web) return; q.push(e); timer ??= setTimeout(flush, 1000); };
+let app = (_: Step) => {};
+export const toApp = (f: typeof app) => { app = f; };
 // v: a whole number only (the endpoint drops anything else), e.g. fail's error code.
-export const funnel = (k: Step, v?: number) => send(Number.isInteger(v) ? ['game', k, v] : ['game', k]);
+export const funnel = (k: Step, v?: number) => { try { app(k); } catch {} send(Number.isInteger(v) ? ['game', k, v] : ['game', k]); };
 export const card = (code: unknown) => send(['card', CARD.includes(code as string) ? code as string : 'other']);
 // The SDK with the funnel's steps of what did not sell: a purchase that ended in an error (a cancel is unlock.buy's in
 // device.ts), and a paywall with no price. The error's code only: RevenueCat's message can hold the player's email.

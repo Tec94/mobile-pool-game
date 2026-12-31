@@ -196,3 +196,14 @@ test('the web game\'s failed purchases are stored with their error code, and a r
     assert.equal(events(env).length, 7, 'free text never stored');
   } finally { globalThis.fetch = was; for (const k of ['document', 'addEventListener', 'location', 'sessionStorage']) delete globalThis[k]; }
 });
+test("the iPhone app's play counts are stored with the time and the country alone; a page cannot send them, and a post with no origin holds nothing else", async () => {
+  const env = fresh();
+  const app = (e, more = {}) => { const req = new Request('https://runout.win/api/e', { method: 'POST', headers: { 'user-agent': 'Runout/27 CFNetwork/3826 Darwin/25' }, body: JSON.stringify({ e, ...more }) });
+    Object.defineProperty(req, 'cf', { value: { country: 'GB', asn: 1 } }); return worker.fetch(req, env); };
+  assert.equal((await app([['ios', 'load', 0], ['ios', 'match', null], ['ios', 'win', 0], ['cta', 'play']], { pid: PID, ref: 'bio' })).status, 204);
+  assert.deepEqual(all(env, 'SELECT name, k, v, ref, pid, country, bot FROM events'), [
+    { name: 'ios', k: 'load', v: 0, ref: null, pid: null, country: 'GB', bot: 0 }, { name: 'ios', k: 'match', v: null, ref: null, pid: null, country: 'GB', bot: 0 }]);
+  assert.equal((await app([['cta', 'play']])).status, 403);
+  assert.equal((await beacon(env, { e: [['ios', 'load', 0]] })).status, 204);
+  assert.equal(events(env).length, 2);
+});
