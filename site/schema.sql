@@ -123,7 +123,8 @@ CREATE TABLE IF NOT EXISTS zones (pid TEXT PRIMARY KEY, tz INTEGER NOT NULL, t I
 -- (accepted = ms since 1970, NULL before): a host has one open invite, a newer one replaces it, and a declined or taken
 -- back one is deleted. created = ms since 1970: an open invite older than an hour is no longer shown.
 -- winner = the seat that won the match (0 the host, 1 the guest), score = the frames as "host-guest", ended = ms since
--- 1970: written by the match server when the match ends (or by a block, which ends a running turn-by-turn game).
+-- 1970: written by the match server when the match ends (or by a block, which ends a running turn-by-turn game). A live
+-- match both players left for an hour ends with no winner and no score.
 -- Turn by turn (#254): async 1 = a friend game played a turn at a time (each turn 24 h, its invite open 24 h); a host's
 -- open async invites to other friends stay when a new invite is sent. turn = the seat to play, due = ms since 1970 when
 -- that turn runs out: both written at the accept (the host's break) and by the match server at each turn, so the Games

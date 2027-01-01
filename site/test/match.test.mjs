@@ -719,3 +719,32 @@ test('an account deleted in the middle of a match ends it: the other player wins
   assert.deepEqual(take(a), [{ t: 'end', winner: 0, why: 'forfeit' }]);
   assert.deepEqual([await s.h.storage.getAlarm(), await s.h.storage.get('names')], [null, ['Alice', '']], 'no clock runs on, and the name is gone here too');
 });
+
+test('both gone for an hour: the match is over with no winner, its storage let go, and a player back is told', async t => {
+  const s = await setup(t), { a, b } = await both(s);
+  await say(a, LIVE.log[0]);
+  await a.drop(); await b.drop();
+  await s.h.advance(3600_000 - 1);
+  assert.deepEqual(row(s), { winner: null, score: null, ended: null });
+  await s.h.advance(1);
+  assert.deepEqual([row(s), (await s.h.storage.list()).size, await s.h.storage.getAlarm()], [{ winner: null, score: null, ended: 1 }, 0, null]);
+  const late = await back(s, A);
+  assert.deepEqual([got(late), late.closeCode], [[{ t: 'error', error: 'gone', message: 'This match is over.' }], 4400]);
+});
+
+test('a player back within the hour stops the count, and D1 down at its end is tried again', async t => {
+  const s = await setup(t), { a, b } = await both(s), prepare = s.DB.prepare;
+  await a.drop(); await b.drop();
+  await s.h.advance(50 * 60_000);
+  const again = await back(s, A);
+  await s.h.advance(30_000);
+  await again.drop();
+  await s.h.advance(50 * 60_000);
+  assert.equal(row(s).ended, null, 'an hour from when the last one left');
+  s.DB.prepare = () => { throw Error('D1 down'); };
+  await s.h.advance(10 * 60_000);
+  s.DB.prepare = prepare;
+  assert.equal(row(s).ended, null);
+  await s.h.advance(10_000);
+  assert.equal(row(s).ended, 1);
+});

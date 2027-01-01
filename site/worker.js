@@ -1295,6 +1295,7 @@ const STALE_MS = 35_000; // a socket with no sign of life this long is taken as 
 // shortcut: a web tab hidden long throttles its timers to about one a minute, so it pings too rarely to count as live
 // (unjoined when the friend comes, closed when its clock runs out); ping on visibilitychange, or give web a longer
 // window, if web players report it.
+const GONE_MS = 60 * 60_000;
 const OPEN = 1; // WebSocket.OPEN
 // Two players, each with a socket that may not have closed yet: more than this is not a player reconnecting.
 const SOCKETS = 8;
@@ -1311,9 +1312,10 @@ const seatOf = w => w.deserializeAttachment()?.seat ?? -1;
 // already that UTC day when it was laid (the result says for sure: rated() reads the day the match ends); rated = the
 // result's 'rated' message.
 // over = when the match ended (ms), kept with end: the result is written, and rated, as of then, however late the write.
+// gone = when a live match both players left is over (0 = one is here): GONE_MS after the last one went.
 // Ranked only (#260): since = when the step owed now could first be played (its clock's start, once the last shot's balls
 // rest); times = each player's decision times, [seat, ms] a shot after the break, for their stats (tally).
-const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'cup', 'wo', 'ranked', 'unrated', 'rated', 'over', 'since', 'times'];
+const KEYS = ['code', 'setup', 'names', 'pids', 'chat', 'muted', 'joined', 'log', 'table', 'refused', 'ended', 'shot', 'left', 'away', 'grace', 'idle', 'end', 'offers', 'next', 'async', 'cup', 'wo', 'ranked', 'unrated', 'rated', 'over', 'since', 'times', 'gone'];
 const send = (w, m) => { if (w.readyState === OPEN) w.send(JSON.stringify(m)); }, err = (w, error) => send(w, { t: 'error', error, message: ERR[error] });
 // A sign of life from the socket in the last STALE_MS: a ping the runtime answered, or its last hello (attachment at). A
 // phone off its network keeps its socket open here, with no close, for minutes. ctx = the Durable Object's (Match, Queue).
@@ -1434,7 +1436,7 @@ export class Match {
         // A friend cup's match over before both came (a walkover, #262) is the cup's to tell, for either player.
         if (!(st.joined?.[0] && st.joined?.[1]) && Date.now() - checked >= CHECK_MS) {
           const o = await this.open(st.code);
-          if (!o?.k) { if (o?.cup) return cupGone(ws); err(ws, 'gone'); return ws.close(4400, 'gone'); }
+          if (!o?.k) { if (o?.cup) return cupGone(ws); if (o?.over) return this.over(ws); err(ws, 'gone'); return ws.close(4400, 'gone'); }
           checked = Date.now();
         }
         if (!had && await gone(this.env.DB, upper(m.id, ID) ?? '')) { err(ws, 'merged'); return ws.close(4400, 'merged'); } // as /api/invite
@@ -1548,7 +1550,7 @@ export class Match {
   clocks(st) { const left = at => (at ? Math.max(0, at - Date.now()) : 0); return { t: 'clock', left: left(st.shot), away: (st.away ?? [0, 0]).map(left) }; }
   // The clocks kept, sent to both players, and the alarm set to the first deadline.
   async tick(st) {
-    await this.ctx.storage.put({ shot: st.shot, left: st.left, away: st.away, grace: st.grace });
+    await this.ctx.storage.put({ shot: st.shot, left: st.left, away: st.away, grace: st.grace, gone: st.gone });
     for (const w of this.seated()) send(w, this.clocks(st));
     await this.arm(st);
   }
@@ -1590,7 +1592,7 @@ export class Match {
   unmade(why, seat) { for (const w of this.seated()) if (seat === undefined || seatOf(w) === seat) send(w, { t: 'error', error: 'down', message: ERR[why] }); }
   // The alarm at the first deadline. None once the match is over: finish() sets its own for a result D1 did not take.
   async arm(st) {
-    const at = [st.shot, ...(st.away ?? [])].filter(Boolean);
+    const at = st.end ? [] : [st.shot, st.gone, ...(st.away ?? [])].filter(Boolean);
     if (at.length) await this.ctx.storage.setAlarm(Math.min(...at)); else await this.ctx.storage.deleteAlarm();
   }
   // The match result into D1 now, else from the alarm.
@@ -1614,8 +1616,7 @@ export class Match {
   // told): GRACE_MS over the whole match, so dropping and coming back buys no time. Both gone, neither grace runs until one
   // is back. The shot clock stops while the player to step is gone and goes on from there when they are back, for the same
   // reason. A stopped clock with no time kept (left 0) stays stopped: the alarm's own step was refused.
-  // shortcut: both gone, the match waits for ever (no clock runs; its DO and row stay, as the cost-guard shortcut says);
-  // end it as abandoned after a day when stale live matches pile up.
+  // Both gone for GONE_MS, the match is over (abandon). Not a cup's: its bracket decides that one a day on (cup.ts walkover).
   // Turn by turn: no grace, and the clock runs whoever is there.
   present(st) {
     const now = Date.now(), owner = toPlay(st.table.s), away = st.away ?? [0, 0], grace = st.grace ?? [GRACE_MS, GRACE_MS];
@@ -1626,12 +1627,13 @@ export class Match {
     }
     if (st.shot && !st.async && !this.here(owner)) { st.left = Math.max(1, st.shot - now); st.shot = 0; } // 1: due, the alarm not run yet
     else if (!st.shot && st.left && (st.async || this.here(owner))) { st.shot = now + st.left; st.left = 0; }
-    Object.assign(st, { away, grace, left: st.left ?? 0 });
+    const gone = st.async || st.cup || this.here(0) || this.here(1) ? 0 : st.gone || now + GONE_MS;
+    Object.assign(st, { away, grace, gone, left: st.left ?? 0 });
     return st;
   }
   // k: the match is under way, or its invite is still there to take; not ended before both came (a cup's walkover,
-  // #262); cup: its cup's code. null = no such match.
-  open(code) { return this.env.DB.prepare(`SELECT ended IS NULL AND (accepted IS NOT NULL OR ${OPENED}) AS k, cup FROM matches WHERE code = ?`).bind(...opened(Date.now()), code).first(); }
+  // #262); over: it ended; cup: its cup's code. null = no such match.
+  open(code) { return this.env.DB.prepare(`SELECT ended IS NULL AND (accepted IS NOT NULL OR ${OPENED}) AS k, ended IS NOT NULL AS over, cup FROM matches WHERE code = ?`).bind(...opened(Date.now()), code).first(); }
   // A live cup match's seat gone before it began (#262): no longer counted as come, so came says who is there for the
   // walkover (cup.ts walkover), as joined does here. Failed, a pair who came at different times waits the day's stall.
   unseat(st, seat) { return st.wo ? run(this.env.DB.prepare('UPDATE matches SET came = came & ~? WHERE code = ? AND ended IS NULL').bind(1 << seat, st.code)).catch(() => {}) : null; }
@@ -1676,6 +1678,7 @@ export class Match {
   async alarm() {
     const st = await this.read(), now = Date.now();
     if (st.wo && !st.end && !(st.joined?.[0] && st.joined?.[1])) return this.walk(st);
+    if (!st.end && st.gone && st.gone <= now) return this.abandon(st);
     let out = -1; // the seat whose shot clock ran out, its step played here
     if (!st.end && st.shot && st.shot <= now && st.async) await this.end(st, 1 - toPlay(st.table.s), 'forfeit'); // a turn missed: the game is lost
     else if (!st.end && st.shot && st.shot <= now) {
@@ -1696,6 +1699,16 @@ export class Match {
     for (const w of this.seated()) if (seatOf(w) === out && !alive(this.ctx, w)) w.close(4000, 'timeout');
     await this.tick(this.present(st)); // also when nothing was due (a run twice) or the table refused the step: the alarm set again
   }
+  // A live match both players left, GONE_MS on: over in D1 with no winner (so not rated), and this object's storage let go.
+  // A player back later finds the row ended, and is told at the hello. D1 down: again 10 s on.
+  async abandon(st) {
+    try { await run(this.env.DB.prepare('UPDATE matches SET ended = ? WHERE code = ? AND ended IS NULL').bind(Date.now(), st.code)); }
+    catch { return this.ctx.storage.setAlarm(Date.now() + 10_000); }
+    for (const w of this.seated()) this.over(w); // back while D1 answered
+    await this.ctx.storage.delete(KEYS);
+  }
+  // Told, and closed for good: the match was ended with nobody here. gone: the code every app takes as the end of the wait.
+  over(w) { send(w, { t: 'error', error: 'gone', message: ERR.over }); w.close(4400, 'gone'); }
   // A live cup match not begun at its walkover time (#262): came set to who is here first (this object's word, over a
   // seat() or unseat() that raced a close or failed), the cup moved on (cup.ts walkover, by who came), and the match over
   // here as D1 has it: the winner told, any other socket told the match is gone. Not over (a hello came in meanwhile):
