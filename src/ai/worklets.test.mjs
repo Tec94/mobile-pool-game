@@ -45,22 +45,27 @@ ok(`the worklets plugin compiles think() and ${seen.size - 1} more worklets, non
 const heads = [...seen].flatMap(f => { const { code } = f.__initData, names = code.match(/const\s*\[([^\]]*)\]\s*=\s*this\.__closure/)?.[1].split(',') ?? [], head = code.slice(0, code.search(/\)\s*\{/));
   return names.filter(k => new RegExp(`=[^,]*(?<![\\w$.])${k.trim().replace(/\$/g, '\\$')}(?![\\w$])`).test(head)).map(k => `${f.name}: ${k}`); });
 assert.deepStrictEqual(heads, [], 'no default parameter uses a captured name');
+// Each function is made once, but a captured object or array is copied for every function that captures it (react-native-worklets
+// SerializableObject::toJSValue), so === on one is false there though true on the JS thread.
 const bare = vm.createContext({ performance }), made = new Map();
-const conv = v => typeof v === 'function' && v.__workletHash ? asPhone(v) : v && typeof v === 'object' ? made.get(v) ?? (o => { made.set(v, o); for (const k in v) o[k] = conv(v[k]); return o; })(Array.isArray(v) ? [] : {}) : v;
+const conv = v => typeof v === 'function' && v.__workletHash ? asPhone(v) : Array.isArray(v) ? v.map(conv) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conv(x)])) : v;
 const asPhone = f => made.get(f) ?? (o => { const g = vm.runInContext(f.__initData.code, bare).bind(o); made.set(f, o._recur = g); o.__closure = (f.__closure ?? []).map(conv); return g; })({});
 
 // A rack on the compiled code, which is also what the JS thread runs: think() for both seats, to the end, at a rating
-// between tiers (the Rival's aiParams) and at the Chinese Masters' (its tricks; its first shots only).
+// between tiers (the Rival's aiParams) and at the Chinese Masters' (its tricks; its first shots only). Rookie's rack is
+// thought out from the code strings alone too, as on a phone: each move is the same.
 const E = load('physics/engine'), Ru = load('rules/rules');
 const mk = (x, y) => ({ x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, on: true }), [bx, by] = E.breakSpot();
-for (const rating of [2.5, 7]) {
+const phone = asPhone(turn.think);
+for (const rating of [1, 2.5, 7]) {
   const t0 = performance.now(), cap = rating < 7 ? 150 : 4; // a few shots prove the Masters' compiled search: a whole rack of it takes ~10 s
   let s = Ru.newGame(8, 0, true), B = [mk(bx - 1e-3, by), ...E.rack(8).map(([, x, y]) => mk(x, y))], shots = 0;
   const ids = [0, ...E.rack(8).map(([id]) => id)];
   while (s.phase !== 'over' && shots < cap && !(s.phase === 'break' && shots)) { // a rack started over ends the check too
     if (s.choice) { s = Ru.choose(s, turn.choiceFor(s)); continue; }
     shots++;
-    const m = turn.think(B.map(b => ({ ...b })), ids, s, rating, shots, 0, undefined, Infinity);
+    const go = f => f(B.map(b => ({ ...b })), ids, s, rating, shots, 0, undefined, Infinity), m = go(turn.think);
+    if (rating === 1) assert.strictEqual(JSON.stringify(go(phone)), JSON.stringify(m), `shot ${shots}: a phone plays another move than the JS thread`);
     if (m.at) Ru.moveCue(B, m.at[0], m.at[1], s.hand); if (m.call >= 0) s = Ru.setCall(s, m.call);
     const r = Ru.newRec(), ev = []; E.strike(B[0], m.shot);
     for (let k = 0; k < 60000 && (ev.length = 0, E.step(B, ev)); k++) Ru.record(r, ev, B, ids);
