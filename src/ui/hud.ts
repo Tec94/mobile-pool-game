@@ -55,13 +55,12 @@ export function told(s: State) {
   const not = s.game === 9 ? 'not the lowest' : s.solids < 0 ? 'the 8 is last' : !own.length ? '' : s.solids === by ? 'not a solid' : 'not a stripe';
   return s.note.replace(/^(Foul|Illegal break): ([^.]+)/, (_, head, why) => `${head}: ${why === 'wrong ball first' ? [why, not].filter(Boolean).join(', ') : PLAIN[why] ?? why}`);
 }
-// The ruling that sets the groups says only the shooter's ("Solids."): here whose they are, from the side of "You" when one
-// of the names is. novice = no XP yet: the words "solids" and "stripes" may be new to them too.
-const whose = (s: State, names: readonly string[], novice?: boolean) => {
+// The ruling that sets the groups says only the shooter's ("Solids."): here whose they are, from the side of the player at the
+// phone (seat; -1 = both are). novice = no XP yet: the words "solids" and "stripes" may be new to them too.
+const whose = (s: State, names: readonly string[], seat: number, novice?: boolean) => {
   if (!names.length || (s.note !== 'Solids.' && s.note !== 'Stripes.')) return told(s);
-  const you = names.indexOf('You');
-  if (you < 0) return `${names[s.turn]} has ${s.note.toLowerCase()}`;
-  return s.solids === you ? `Solids are yours${novice ? ': the full-colour balls' : ''}.` : `Stripes are yours${novice ? ': the banded balls' : ''}.`;
+  if (seat < 0) return `${names[s.turn]} has ${s.note.toLowerCase()}`;
+  return s.solids === seat ? `Solids are yours${novice ? ': the full-colour balls' : ''}.` : `Stripes are yours${novice ? ': the banded balls' : ''}.`;
 };
 
 // The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named. An 8 that fell with balls of that side still up was early, foul or not.
@@ -80,9 +79,9 @@ export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, wi
 // does not say that it passed, before, during and after their stroke. names = the players: after a foul the note says that the cue ball is theirs, unless it says more already (at 320 wide a third sentence is cut). cheer = a
 // new player's first pots: the rules write no note on a pot that keeps the turn, so this says it. came = this ruling gave it to them: `turn` says so
 // after the note, for as long as the note shows, until they strike.
-export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, names: readonly string[] = [], novice = false, cheer = false) {
+export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, names: readonly string[] = [], novice = false, cheer = false, seat = -1) {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  const line = whose(s, names, novice) || (cheer && novice && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && names[s.turn] && !/\. ./.test(line) ? `${line} Ball in hand: ${names[s.turn]}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
+  const line = whose(s, names, seat, novice) || (cheer && novice && mine && s.phase === 'play' && !canCall(s) ? 'Potted. Shoot again.' : ''), note = mine ? cause(line) : s.foul && s.hand && names[s.turn] && !/\. ./.test(line) ? `${line} Ball in hand: ${names[s.turn]}.` : line, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
   if (wait !== undefined) return { note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' '), ...turn };
   const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do
