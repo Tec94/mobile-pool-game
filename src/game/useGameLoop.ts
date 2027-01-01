@@ -39,7 +39,7 @@ import type { Table } from './GameScreen';
 import { GUIDE_AIM, STICK } from './stick';
 
 const GUIDE_WORK = 3200, LONG_WORK = 8000, DAY_WORK = 12000; // ball-steps the aim guide may follow after first contact: a guide of 45 cm or less past the hit, a longer one (3,200 cuts a 60 cm line short on most soft shots), and the Daybreak's. The steps before it are not capped: a slow guide is worked out off the JS thread (src/shot/pacer.ts)
-const KINDS = [['kick', 'Kick'], ['bank', 'Bank'], ['combo', 'Combo'], ['sharp', 'Sharp'], ['spin', 'Spin']] as const; // the hard pots, by what their feats count (ai/turn.ts potPay)
+const KINDS = [['kick', 'Kick'], ['bank', 'Bank'], ['combo', 'Combo'], ['sharp', 'Hard pot'], ['spin', 'Spin']] as const; // the hard pots, by what their feats count (ai/turn.ts potPay)
 const STILL = 1e9; // ms: a picture that stays on screen until the next one comes (the table at rest, the last frame of a shot)
 const kit = makeKit(Skia);
 const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording(); return rec.finishRecordingAsPicture(); })();
