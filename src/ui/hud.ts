@@ -37,9 +37,9 @@ export const strip = (s: State) => (s.game === 9 ? range(1, 9).map(id => ({ id, 
 // A side's name and its verb, as the cards say it: "You win", "Dez wins".
 export const does = (who: string, verb: string) => `${who} ${who === 'You' ? verb : `${verb}s`}`;
 
-// A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The rail is pulled
+// A player new to the game (no XP) before their first stroke: how to shoot, in place of ball in hand. The cue on the power bar is pulled
 // down in portrait and landscape alike (ShotControls.tsx PowerRail).
-export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
+export const FIRST_SHOT = 'Drag to aim. Pull the cue down, let go to shoot.';
 
 // Why the turn passed, without the words that it did (rules.ts rule).
 export const cause = (note: string) => note.replace(': the turn passes.', '.');
