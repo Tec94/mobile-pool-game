@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url), root = path.resolve(import.meta.
 const babel = require('@babel/core'), preset = require.resolve('babel-preset-expo', { paths: [require.resolve('expo')] });
 const files = ['App.tsx', ...fs.readdirSync(path.join(root, 'src'), { recursive: true }).map(f => path.join('src', f))].filter(f => /\.tsx?$/.test(f) && !f.endsWith('.d.ts'));
 const codes = files.flatMap(file => { // the code string of each worklet the plugin makes of a file
-  const { ast } = babel.transformFileSync(path.join(root, file), { presets: [preset], babelrc: false, configFile: false, envName: 'production', ast: true, code: false, caller: { name: 'metro', platform: 'ios', bundler: 'metro' } });
+  const { ast } = babel.transformFileSync(path.join(root, file), { presets: [preset], babelrc: false, configFile: false, envName: 'production', ast: true, code: false, caller: { name: 'metro', platform: 'ios', bundler: 'metro', engine: 'hermes', isDev: false } });
   const out = [];
   babel.types.traverseFast(ast, n => { if (n.type === 'ObjectProperty' && n.key.name === 'code' && n.value.type === 'StringLiteral' && n.value.value.includes('function')) out.push({ file, code: n.value.value }); });
   return out;
