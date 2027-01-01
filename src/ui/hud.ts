@@ -76,6 +76,8 @@ export const noteKey = (note: string, came = false) => (note && came ? `${note} 
 export const fresh = (last: { note: string; balls: number[] } | null, note: string, balls: number[]) => !!note && (!last || last.note !== note || last.balls !== balls);
 
 // What VoiceOver says after a shot: the new ruling, and the plate of the player to shoot when it changed (was = as last said).
+// 9-ball: toShoot adds the ball to hit and the count to that plate, which a pot does not change.
+export const toShoot = (s: State, label: string) => (s.game === 9 ? `${label}, ball ${lowest(s)} to hit, ${s.balls.length} left` : label);
 export const spoken = (note: string, was: string, label: string) => [note, label !== was && label].filter(Boolean).join(' ');
 
 // Whether a ruling buzzes the table (a Warning haptic, useGameLoop.ts): a foul with the rack still on. A finished rack
