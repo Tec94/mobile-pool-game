@@ -216,7 +216,7 @@ export function candsFor(B: Ball[], ids: number[], s: State): Cand[] {
 // plain = the Seer's eye opened for this shot: each pot pays as a plain pot with no run bonus, adds nothing to the run
 // and counts for no feat.
 const TOUGH = 0.4; // a chance in the Tough band (pay.ts band)
-export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: number, vs: Vs, lim = CUE.tipLimit, aura?: Aura, flukes?: { left: number }, plain = false): { pay: Pay; run: number; own: number; feats: FeatId[]; mine: number[]; held?: boolean; cut?: number } {
+export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: number, vs: Vs, lim?: number, aura?: Aura, flukes?: { left: number }, plain = false): { pay: Pay; run: number; own: number; feats: FeatId[]; mine: number[]; held?: boolean; cut?: number } {
   const pay = { xp: 0, coins: 0 }, foul = after.foul, me = before.turn, brk = before.phase === 'break', feats: FeatId[] = [];
   const mine = (id: number) => before.game === 9 || after.solids < 0 || id === 8 || (id < 8) === (after.solids === me);
   const pots = r.pots.filter(p => p.id), counts = !foul && !brk && (after.turn === me || (after.phase === 'over' && after.winner === me));
@@ -233,7 +233,7 @@ export function potPay(cands: Cand[], r: Rec, before: State, after: State, run: 
   const au = aura && hustler(vs) && !brk ? aura : null, zero = { xp: 0, coins: 0 };
   const fl = flukes && hustler(vs) && !brk ? flukes : null;
   const flat = (xp: number, coins: number): Pay => ({ xp: Math.round(xp * (vs.cut ?? 1)), coins: Math.round(coins * (vs.cut ?? 1)) }); // a trick's flat pay: no tier, run or cup round scales it, the rank cut does (pay.ts Vs.cut)
-  const odd = jumped(r) || massed(r), sh = r.shot, spun = !!sh && hustler(vs) && Math.hypot(sh.a, Math.min(0, sh.b)) >= lim / 2 - 1e-9;
+  const odd = jumped(r) || massed(r), sh = r.shot, spun = !!sh && hustler(vs) && Math.hypot(sh.a, Math.min(0, sh.b)) >= (lim ?? CUE.tipLimit) / 2 - 1e-9;
   for (const p of pots) {
     const best = cands.reduce<Cand | null>((a, k) => (k.ball === p.id && holeOf(k) === p.pocket && (!a || k.tol > a.tol) ? k : a), null), k = potKind(r, p);
     const pRef = plain ? null : best ? makeProb(best.tol, SIGMA_REF) : odd || k.kicks >= 2 ? TOUGH : null;
