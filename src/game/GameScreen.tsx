@@ -17,7 +17,7 @@ import { newLook } from '../render/balls';
 import { shotLayout } from '../render/cue';
 import { drawTable, onTable, toScreen, toTable } from '../render/table';
 import { LEVEL, shotTip, tipOf } from '../render/tip';
-import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
+import { type Lesson, LESSONS, lessonTable, type LessonRec, newLessonRec, setsSpin, SOLO_RUN, soloTable, type Stage, verdict } from '../learn/lessons';
 import { choose, handCue, hooked, legalFirst, moveCue, newGame, newRec, ranOut, Rec, setCall, spotBall, State, timeUp } from '../rules/rules';
 import { type Move, type Safeties } from '../ai/turn';
 import { hustler, matchFeats, newLedger, newRack, noteHook, online, type Pay, rackOver, settle, type Settled, timedOut, type Vs } from '../progress/pay';
@@ -478,14 +478,14 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     onPanResponderTerminate: () => { if (grab.current) dirty(); touch.current = grab.current = null; },
   })).current;
 
-  // A lesson: the table is set again for every shot, and in solo it is a new table each shot. Guided sets the reference
-  // spin; watch lines up the reference shot and plays it after a moment.
+  // A lesson: the table is set again for every shot, and in solo it is a new table each shot. Guided sets the cue
+  // angle of a jump or a massé, never the spin of a spin lesson; watch lines up the reference shot and plays it after a moment.
   const reset = (to: Stage) => {
     peeked.current = false;
     const was = les.current.stage; // a try on the same table keeps the aim of the last try; after watch or on a new table it starts fresh
     const prev = at.current; at.current = to === 'solo' && !S ? soloTable(L!, prev) : L!;
     table.current = newLesson(at.current); moving.current = false; setSaid(null); les.current = { ...les.current, stage: to, said: null }; setStage(to);
-    tip.set(to === 'solo' ? LEVEL : L!.ref.tip);
+    tip.set(to === 'solo' || (to === 'guided' && setsSpin(L!)) ? LEVEL : L!.ref.tip);
     shot.set(to === 'watch' ? { aim: L!.ref.ang, power: L!.ref.power, fine: false, locked: true } : { aim: was === 'watch' || at.current !== prev ? nearest(table.current.B) : shot.get().aim, power: 0, fine: false, locked: false });
     paint(); redraw();
   };

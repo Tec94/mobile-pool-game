@@ -1,6 +1,6 @@
 // Learn mode (screens spec, s-learn and the lesson screen): thirteen lessons, all open from the start. Each is a fixed
 // table and one goal, played in three steps: watch (the reference shot plays itself), guided (its spin and power are
-// set and named), solo (three passes in a row). Pure TS: the screen feeds the engine's events in and draws the verdict.
+// named), solo (three passes in a row). Pure TS: the screen feeds the engine's events in and draws the verdict.
 // The reference shot of every lesson is checked to pass on the engine (lessons.test.mjs), so watch never fails.
 import { type Ball, CUE, type Ev, type Shot, step, strike } from '../physics/engine.ts';
 import { ENDS, newRec, type Rec, record } from '../rules/rules.ts';
@@ -58,6 +58,15 @@ export const LESSONS: Lesson[] = [
   { id: 'masse', title: 'Massé: curve the cue ball', say: 'Curve the cue ball around the 2 to hit the 1 first.', how: 'Raise the cue into the massé zone and hit to one side of the cue ball. It curves toward that side.', watch: 'Watch the cue ball curve around the 2.',
     cue: [0.9, 0.56], balls: [[2, 1.1, 0.56], [1, 1.45, 0.56]], goal: { first: 1 }, ref: { ang: -0.524, power: 0.5, tip: { x: 0.6, y: 0, elev: 65 } } },
 ];
+
+// A lesson of the red dot alone: the player sets it in the guided step. The raised cue of a jump or a massé is set for
+// them, as a few degrees off misses.
+export const setsSpin = ({ ref: { tip } }: Lesson) => !!(tip.x || tip.y) && !tip.elev;
+// What to do in the guided step, on one line of the strip.
+export function guidedLine(l: Lesson) {
+  const { tip, power } = l.ref, m = Math.abs(tip.y || tip.x), dot = m ? `dot ${m > 0.6 ? 'well' : 'halfway'} ${tip.y ? (tip.y > 0 ? 'up' : 'down') : tip.x > 0 ? 'right' : 'left'}` : '';
+  return `${tip.elev ? `Cue at ${tip.elev}°${dot && `, ${dot}`}` : dot ? `Spin ball: ${dot}` : 'No spin'}. Power ${Math.round(power * 100)}%.`;
+}
 
 // The table of a lesson: ball 0 is the cue ball. ids[i] = the number of ball i.
 export function lessonTable(l: Lesson): { B: Ball[]; ids: number[] } {
@@ -124,7 +133,7 @@ function fix({ ref: { power, tip } }: Lesson, sh?: Shot) {
 export function verdict(l: Lesson, r: LessonRec, cue: Ball, sh?: Shot): { ok: boolean; say: string } {
   const g = l.goal, want = g.first ?? g.pot ?? -1, no = (say: string) => ({ ok: false, say });
   // a spin lesson struck at centre ball: that comes before any other advice. A scenario is a puzzle, and keeps its spin to itself.
-  const t = l.ref.tip, flat = !!sh && !sh.a && !sh.b && !!(t.x || t.y) && !t.elev && !('pack' in l);
+  const t = l.ref.tip, flat = !!sh && !sh.a && !sh.b && setsSpin(l) && !('pack' in l);
   const bad = (what: string, to: string) => no(flat ? `No spin on that one. ${what} Open the spin ball and hit ${t.y ? (t.y > 0 ? 'high' : 'low') : t.x > 0 ? 'on the right' : 'on the left'}.` : `${what} ${to}`.trim());
   if (r.pots.some(p => !p.id) || r.off.includes(0)) return bad('The cue ball went in.', fix(l, sh) || 'Change the spin or the power.');
   if (r.first < 0) return no('The cue ball hit nothing. Use more power, or follow the guide to the ghost ball.');
