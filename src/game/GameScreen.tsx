@@ -565,7 +565,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const choosing = !!rules.choice && !(vs && rules.turn === 1) && !(net && bot()) && !wk; // a decision card is up: on the AI's choice there is none, and the banner has the ruling
   // A card over the match: the HUD and the controls under it are hidden from a screen reader (not under a Workshop table's own card, which leaves Pause in use).
   const under = paused || !!(L && said) || !!stay.current || offered.length > 0 || choosing || over || !!cut || !!sr?.over || (!!wk && visited(rules));
-  useEffect(() => { if (under && Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur(); }, [under]); // the focus leaves the hidden keys: Chrome drops aria-hidden over a focused one
+  useEffect(() => { if (under && Platform.OS === 'web' && document.activeElement?.closest('[aria-hidden="true"]')) (document.activeElement as HTMLElement).blur(); }, [under]); // the focus leaves the hidden keys (not the chat's field): Chrome drops aria-hidden over a focused one
   const layer = { style: StyleSheet.absoluteFill, pointerEvents: 'box-none', collapsable: false, 'aria-hidden': under } as const; // collapsable: a flattened layer would mount its canvases again as a card comes up
   // The live chat card goes over the results (a "Good game" after the match), not over a pause or a choice: those close
   // it, and the Chat button does nothing under them, so it never opens later on its own.
