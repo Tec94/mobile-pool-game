@@ -11,7 +11,7 @@ import { type Pay } from './src/progress/pay';
 import { medalOf, type Opts, type Run } from './src/tournament/bracket';
 import { loadRun, saveRun } from './src/tournament/save';
 import { startRun as newCup, tourMatch as tm } from './src/tournament/match';
-import { award, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
+import { award, bossCues, careerDone, careerLive, cueDrop, damagedSaves, firstRun, keep, matchLeft, moveChalk, payRun, profile, profileDamaged, resetProfile, stash, unlockCue } from './src/progress';
 import { followUp, leftRun, payable, picked } from './src/career/progress';
 import { stage as careerStage } from './src/career/stages';
 import { starter } from './src/progress/profile';
@@ -278,6 +278,7 @@ function Root({ full }: { full: boolean }) {
   useEffect(() => { if (done.length >= PENCIL_AT) unlockCue('surveyor'); }, []); // also at launch: lessons passed before cues existed still count
   useEffect(matchLeft, []); // the app was closed in a match that counts for the Unbeaten streak: a loss, as leaving it is
   // The lock follows the place: the menus are one way up (settings.menus), a match, lesson or table its own (settings.orient).
+  useEffect(() => { if (!table && !tabOld()) bossCues(); }, [table]); // at launch too: the app died on the results, or Home left them before the boss's reward
   useEffect(() => atMenu(!table), [table]); // the cloud save pushes and pulls only from a menu: a pushed open match would be scored as left
   useEffect(() => { ScreenOrientation.lockAsync(table ? LOCKS[set.orient] : MENU_LOCKS[set.menus]).catch(() => {}); }, [table, set.orient, set.menus]);
   // A friend link opens Online, which shows Friends with the code once the unlock and the first run are done. Never in a

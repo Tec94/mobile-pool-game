@@ -2,11 +2,11 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-216 fixes. 192 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+219 fixes. 195 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
 - **R** (39): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
-- **M** (138): the code has moved on, so the same rule was broken again by hand.
+- **M** (141): the code has moved on, so the same rule was broken again by hand.
 
 A file ending in `.prop` holds properties: seeded random cases, or every state. The others are examples, some with a property among them. `SEED=<n> node <file>` runs one case of a property again.
 
@@ -40,8 +40,10 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | Any damaged or older save reads as a good one, and unknown fields stay | `saves.prop`, `progress/progress.prop` | M 65dd53b 2459261 28343d4 |
 | What the card shows is what was paid | `progress/progress.prop` (grant), `progress/cases`, `career/progress` | r 21bd800; M d93708a aa92aaa 94616b9 8b75162 4ac74c6 0969c24 |
 | Match pay by tier, result and cap | `progress/progress`, `progress/economy`, `progress/pay`, `game/mode` | R e3cb2a9; r 80db878; M 44154dd 4378f19 e42e551 4674f97 8e2ab30 bb38346 f03d971 eea7af3 |
+| A beaten boss's cue comes, also when his reward screen never opened | `progress/progress`, `route` | M 08b3f38 |
 | The move from tuning loses nothing | `progress/levels`, `progress/progress` | r 6b4f772; M 21c204f 107434b 90b1223 1513c4b |
-| The rating sheet asks once a release | `account/review` | M 527d43e |
+| A phone clock that falls back takes no day and no star from the Daily Table, and adds no 20,000 days | `daily/daily` | M 9e5ba1f |
+| The rating sheet asks once a release, and a release it did not ask in is not marked | `account/review` | M 527d43e 67a503e |
 | **Cloud save, account, unlock** | | |
 | Phones on one account never lose the most progress, and end the same | `site/test/sync.prop`, `account/sync`, `progress/jsonfile.prop`, `account/account`, `progress/progress.prop`, `online/boards` | R f22db4b 9a14c2b 76148b8; r 2ad98cc; M e81844f 817d41f f87b471 008d6ca 796475f |
 | A deleted account stays deleted until its player taps | `site/test/sync.prop`, `site/test/forget`, `account/sync`, `site/test/cups`, `site/test/signin` | R ae57476 91aa91a 09a2961; r 1939f5e; M ecf6814 07d3f5e |

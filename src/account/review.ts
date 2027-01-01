@@ -15,16 +15,17 @@ export function readReview(t: string | null | undefined): Review {
   return { n: Number.isInteger(o?.n) && o.n >= 0 ? o.n : 0, asked: str(o?.asked), rated: str(o?.rated) };
 }
 export const asks = (r: Review, won: boolean, version: string, os: string) => (os === 'ios' || os === 'android') && won && r.n >= ASK_AT && !!version && release(r.asked) !== release(version) && r.rated !== release(version);
-// A finished match: the file to save (one more match, and the version when it asks) and whether to ask.
+// A finished match: the file to save (one more match) and whether to ask. The version is marked later, with the sheet (rated).
 export function counted(was: Review, won: boolean, version: string, os: string) {
-  const r = { ...was, n: was.n + 1 }, ask = asks(r, won, version, os);
-  return { save: ask ? { ...r, asked: version } : r, ask };
+  const save = { ...was, n: was.n + 1 };
+  return { save, ask: asks(save, won, version, os) };
 }
 
 // The last finished match as rated() saw it: the count, and whether the sheet was asked for (feedback.ts nudges: never on that match).
 export const last = { n: 0, asked: false };
-// A match against the AI is finished: count it, and ask when asks() says so and the count is saved (else it could ask
-// again). The sheet only where the store says it can show; any failure is swallowed.
+// A match against the AI is finished: count it, and ask when asks() says so and the count is saved. The release
+// is marked 2 s later, as the sheet is asked for (not marked = no sheet, else it could ask again), so an app that stops in
+// between asks at the next win. The sheet only where the store says it can show; any failure is swallowed.
 export function rated(won: boolean, os: string) {
   last.asked = false;
   if (os !== 'ios' && os !== 'android') return;
@@ -36,7 +37,7 @@ export function rated(won: boolean, os: string) {
     last.n = save.n; last.asked = ask;
     if (!ask) return;
     const S = require('expo-store-review') as typeof import('expo-store-review');
-    setTimeout(() => S.isAvailableAsync().then(ok => { if (ok) return S.requestReview(); }).catch(() => {}), 2000);
+    setTimeout(() => saveJson('review', { ...readReview(loadJson('review')), asked: version }, false) && S.isAvailableAsync().then(ok => { if (ok) return S.requestReview(); }).catch(() => {}), 2000);
   } catch {}
 }
 

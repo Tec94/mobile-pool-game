@@ -99,4 +99,5 @@ test('the root calls these rules where the fixes were made', () => {
   assert.ok(app.includes("history.replaceState(history.state, '', dropCode(location.href));"), 'a used friend code leaves the address (2e8bdc4)');
   assert.ok(app.includes("goTo({ at: 'quickAi', game })"), "the queue's game goes to its AI match (552a63a)");
   eq(app.split('{...tableSet(route, set, intro)}').length - 1, 2, 'a quick match and the queue\'s AI match get their settings from tableSet');
+  assert.ok(app.includes('useEffect(() => { if (!table && !tabOld()) bossCues(); }, [table]);'), "each menu, the launch's too, gives the cue of a beaten boss whose reward screen never opened");
 });
