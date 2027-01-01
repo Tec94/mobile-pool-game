@@ -15,7 +15,8 @@ import { toScreen, type View } from './table.ts';
 // side's colour, outside the call rings, the player's wider than the opponent's so both show in one pocket), a gate (two
 // gold posts and a line) and a ring (Hot Felt's zones: the lesson ring in gold or red). A rect is not drawn yet; a hazard
 // ball is (balls.ts drawBalls).
-export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; pulse?: boolean; stage?: Mark[]; font?: SkFont | null }
+// mine = the balls the player may hit first once the groups are set, each underlined: a stripe can roll to look white or solid.
+export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; pulse?: boolean; stage?: Mark[]; font?: SkFont | null; mine?: { x: number; y: number }[] }
 const SIDE = [C.accent, C.gold]; // the player's colour (the blue of its cue ball in hand), the opponent's (gold: clear on the hole, apart from the chalk and red call rings)
 export const SETTLE = 240; // ms the called pocket takes to close its ring: the frame loop redraws the marks that long
 export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks) {
@@ -25,6 +26,10 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
   const zone = ([x, y, rad]: number[], hex: string) => { const c = toScreen(v, x, y); p.setStyle(0); p.setColor(api.Color(hex)); p.setAlphaf(0.1); canvas.drawCircle(c.x, c.y, rad * v.s, p); ring(c.x, c.y, rad * v.s, hex, 0.8, 2); };
   if (m.zone) zone(m.zone, C.chalk);
   for (const k of m.stage ?? []) if (k.t === 'ring') zone(k.at, k.tone === 'gold' ? C.gold : C.warn);
+  for (const b of m.mine ?? []) { // an arc, not a ring: a ring is a ghost ball, a landing or the ball in hand
+    const c = toScreen(v, b.x, b.y), R = 1.5 * r; p.setStyle(1); p.setStrokeCap(1); p.setColor(api.Color(C.chalk)); p.setAlphaf(0.8); p.setStrokeWidth(Math.max(1, 0.2 * r));
+    canvas.drawArc(api.XYWHRect(c.x - R, c.y - R, 2 * R, 2 * R), 50, 80, false, p);
+  }
   if (m.hand === 'kitchen') { // the cue ball may only go above the head string: light that part of the cloth and the line
     const a = toScreen(v, 0, 0), b = toScreen(v, P.L / 4, P.W), h = toScreen(v, P.L / 4, 0);
     p.setStyle(0); p.setColor(api.Color(C.chalk)); p.setAlphaf(0.08);

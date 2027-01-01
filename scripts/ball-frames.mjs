@@ -123,6 +123,9 @@ for (const [name, t, speed, ang, B] of [['jump', { x: 0, y: 0, elev: 40 }, 3.2, 
 for (const land of [true, false]) { const B = [ball(P.L / 4 - 0.001, mid)], ids = [0]; for (const [id, x, y] of rack(8)) { ids.push(id); B.push(ball(x, y)); }
   strip('hand-' + (land ? 'land' : 'port'), { B, ids, shots: [], n: 1, land, marks: { hand: 'kitchen' } }); }
 strip('hand-pulse', { B: [ball(1.2, mid), ball(1.3, mid + 0.03)], ids: [0, 6], shots: [], n: 5, w: 0.3, h: 0.24, at: [1.2, mid], marks: { hand: 'any' } });
+// the balls of the shooter's group, underlined: stripes that show white or solid, beside a solid and the cue ball
+{ const B = [ball(0.5, mid), ball(0.6, mid - 0.08), ball(0.7, mid + 0.02), ball(0.76, mid + 0.05), ball(0.82, mid - 0.06)];
+  strip('mine', { B, ids: [0, 9, 14, 3, 12], shots: [[1, { ang: 0.4, speed: 0.16, a: 0, b: 0.4 }], [2, { ang: 2, speed: 0.13, a: 0, b: 0.4 }]], n: 1, w: 0.55, h: 0.45, at: [0.68, mid], skip: 400, marks: { mine: [B[1], B[2], B[4]] } }); }
 // The pockets: every one asks for a call (a still chalk ring), one called while the others fall back,
 // and a called or marked pocket alone with a ball on its way in; then the settle of a call, 50 ms a cell, at a corner
 // and at a side pocket; then the whole window, both ways up and on the blue cloth.
