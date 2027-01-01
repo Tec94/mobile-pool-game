@@ -24,7 +24,7 @@ function Match({ code, friend, again, stakes, set, change, onQuit, onNext }: Pro
   const live = useNet(code, { friend, stakes }), { side, pad } = useFrame();
   useEffect(() => { if (live.net.next) onNext(live.net.next, again || !!live.net.ranked); }, [live.net.next]);
   if (live.net.seat >= 0) return <Game net={live} friend={friend} again={again} stakes={stakes} set={set} change={change} onQuit={onQuit} />;
-  const leave = stakes === undefined ? () => { invitesCall(code).finally(onQuit); } : onQuit; // a cup match has no invite to take back
+  const leave = stakes === undefined ? () => { invitesCall(code); onQuit(); } : onQuit; // not after the answer: on a dead network it takes 15 s. A cup match has no invite to take back
   return (
     <Shell title="Live match" back={leave}>
       <View style={[styles.body, { paddingHorizontal: side, paddingBottom: Math.max(pad.bottom, 16) }]}>
