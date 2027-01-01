@@ -14,7 +14,7 @@ const ABOVE = 680; // pt the nine rows take with their names above them and 12 p
 // Portrait, where the rows fit with their names above them in the room under the strip (40 pt) and over the foot gap (16 pt).
 function useAbove() {
   const { land, height, pad, fs } = useFrame();
-  return !land && height - pad.top - pad.bottom - 56 >= ABOVE * fs;
+  return !land && height - pad.top - pad.bottom - 56 >= ABOVE * Math.max(1, fs); // the keys and the bars do not shrink with smaller text
 }
 // The width of the names beside the keys (a stage under 700 pt wide: the small names); snug = one list on a narrow phone, where the keys need part of the names' room.
 function useNames() {
