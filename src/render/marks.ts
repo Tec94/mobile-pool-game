@@ -15,10 +15,17 @@ import { toScreen, type View } from './table.ts';
 // side's colour, outside the call rings, the player's wider than the opponent's so both show in one pocket), a gate (two
 // gold posts and a line) and a ring (Hot Felt's zones: the lesson ring in gold or red). A rect is not drawn yet; a hazard
 // ball is (balls.ts drawBalls).
-// mine = the balls the player may hit first once the groups are set, each underlined: a stripe can roll to look white or solid.
-export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; pulse?: boolean; stage?: Mark[]; font?: SkFont | null; mine?: { x: number; y: number }[] }
+// mine = the balls the player may hit first once the groups are set, each with an arc: a stripe can roll to look white or solid;
+// balls = every ball on the table, which an arc keeps clear of (sides).
+export interface Marks { hand: false | 'any' | 'kitchen'; x: number; y: number; call: number; ask: boolean; ms: number; at?: number; zone?: number[] | null; pulse?: boolean; stage?: Mark[]; font?: SkFont | null; mine?: { x: number; y: number }[]; balls?: { x: number; y: number }[] }
 const SIDE = [C.accent, C.gold]; // the player's colour (the blue of its cue ball in hand), the opponent's (gold: clear on the hole, apart from the chalk and red call rings)
 export const SETTLE = 240; // ms the called pocket takes to close its ring: the frame loop redraws the marks that long
+// Where the arc of a ball at c starts, in degrees on the screen: below it, or when a ball lies there above it, then left, then right; with no free side below and above, so what shows of them still marks it. on = the balls, r = their radius, all in screen units.
+export const sides = (c: { x: number; y: number }, on: { x: number; y: number }[], r: number) => {
+  const free = (from: number) => [0, 40, 80].every(d => { const a = (from + d) * Math.PI / 180; return on.every(q => Math.hypot(c.x + 1.5 * r * Math.cos(a) - q.x, c.y + 1.5 * r * Math.sin(a) - q.y) > r); });
+  const at = [50, 230, 140, 320].find(free);
+  return at === undefined ? [50, 230] : [at];
+};
 export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks) {
   const r = P.R * v.s, p = api.Paint(); p.setAntiAlias(true);
   const ring = (x: number, y: number, rad: number, hex: string, a: number, w: number) => { p.setStyle(1); p.setColor(api.Color(hex)); p.setAlphaf(a); p.setStrokeWidth(w); canvas.drawCircle(x, y, rad, p); }; // 1 = PaintStyle.Stroke
@@ -26,9 +33,10 @@ export function drawMarks(api: typeof Skia, canvas: SkCanvas, v: View, m: Marks)
   const zone = ([x, y, rad]: number[], hex: string) => { const c = toScreen(v, x, y); p.setStyle(0); p.setColor(api.Color(hex)); p.setAlphaf(0.1); canvas.drawCircle(c.x, c.y, rad * v.s, p); ring(c.x, c.y, rad * v.s, hex, 0.8, 2); };
   if (m.zone) zone(m.zone, C.chalk);
   for (const k of m.stage ?? []) if (k.t === 'ring') zone(k.at, k.tone === 'gold' ? C.gold : C.warn);
+  const on = m.mine?.length ? (m.balls ?? []).map(b => toScreen(v, b.x, b.y)) : [];
   for (const b of m.mine ?? []) { // an arc, not a ring: a ring is a ghost ball, a landing or the ball in hand
     const c = toScreen(v, b.x, b.y), R = 1.5 * r; p.setStyle(1); p.setStrokeCap(1); p.setColor(api.Color(C.chalk)); p.setAlphaf(0.8); p.setStrokeWidth(Math.max(1, 0.2 * r));
-    canvas.drawArc(api.XYWHRect(c.x - R, c.y - R, 2 * R, 2 * R), 50, 80, false, p);
+    for (const from of sides(c, on, r)) canvas.drawArc(api.XYWHRect(c.x - R, c.y - R, 2 * R, 2 * R), from, 80, false, p);
   }
   if (m.hand === 'kitchen') { // the cue ball may only go above the head string: light that part of the cloth and the line
     const a = toScreen(v, 0, 0), b = toScreen(v, P.L / 4, P.W), h = toScreen(v, P.L / 4, 0);

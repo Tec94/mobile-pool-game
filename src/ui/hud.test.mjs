@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { newGame, newRec, judge, setCall, timeUp } from '../rules/rules.ts';
-import { banner, briefScore, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, spoken, strip, told, warns } from './hud.ts';
+import { banner, briefScore, cause, clockText, does, FIRST_SHOT, fresh, lostNote, noteKey, plates, spoken, strip, told, toShoot, warns } from './hud.ts';
 let n = 0; const ok = name => console.log(`ok ${++n} ${name}`);
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
 const rec = (first, pots = [], more = {}) => ({ ...newRec(), first, pots: pots.map(([id, pocket = 0]) => ({ id, pocket })), railAfter: true, crossed: true, ...more });
@@ -153,6 +153,8 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(say(before, judge(before, rec(-1))), 'Foul: no ball hit. Rookie, to shoot, stripes, 7 left', 'the ruling, then whose turn it is');
   eq(say(before, judge(before, rec(1, [[1, 0]]))), 'You, to shoot, solids, 6 left', 'a pot that keeps the turn has no ruling: the balls left');
   eq([spoken('', 'You, to shoot', 'You, to shoot'), spoken('Push out.', 'You, to shoot', 'You, to shoot')], ['', 'Push out.'], 'nothing new, nothing said; the same shooter is not said again');
+  const nine = s => toShoot(s, shooter(s)), on = { ...newGame(9), phase: 'play' }, pot = (id, hit = 1) => spoken('', nine(on), nine(judge(on, rec(hit, [[id, 0]]))));
+  eq([pot(1), pot(5), toShoot(before, 'You')], ['You, to shoot, ball 2 to hit, 8 left', 'You, to shoot, ball 1 to hit, 8 left', 'You'], '9-ball: each pot says the ball to hit, also when it stays the same');
   ok('spoken on iOS');
 }
 { // the table's haptic at a ruling: a foul warns; a finished rack has none here, as the results sheet owns it (a win only)
