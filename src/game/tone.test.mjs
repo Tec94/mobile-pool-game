@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { ruled } from '../career/sheet.ts';
 import { whatever } from '../progress/tricks.ts';
 import { judge, newGame, newRec } from '../rules/rules.ts';
-import { newlyOwn, goalTone, potTone } from './tone.ts';
+import { goalTone, newlyOwn, potStep, potTone, visitOn } from './tone.ts';
 
 const ALL = Array.from({ length: 15 }, (_, i) => i + 1), NINE = ALL.slice(0, 9);
 const at = o => ({ ...newGame(o.game ?? 8), phase: 'play', hand: false, callAll: false, ...o });
@@ -59,4 +59,16 @@ test('a lesson: its ball in its pocket, whatever the cue ball does after; no oth
   const l = { cue: [0.5, 0.5], balls: [], how: '', ref: { ang: 0, power: 0.5, tip: { x: 0, y: 0, elev: 0 } }, goal: { pot: 3, pocket: 1, zone: [1, 0.5, 0.1] } }, rec = (first, ...pots) => ({ ...newRec(), first, pots, kick: false });
   const tone = (first, ...pots) => goalTone(l, rec(first, ...pots), pots.at(-1), { x: 0, y: 0 });
   assert.deepStrictEqual([tone(3, { id: 3, pocket: 1 }), tone(3, { id: 3, pocket: 2 }), tone(4, { id: 3, pocket: 1 }), tone(3, { id: 4, pocket: 1 }), tone(3, { id: 0, pocket: 1 })], ['good', undefined, undefined, undefined, 'bad']);
+});
+test('the pot sound climbs a step with each ball of the player in one visit, and starts again on a miss, a foul or a new rack', () => {
+  const table = {}, s = at({ solids: 0 }), foul = { ...s, foul: true }, theirs = { ...s, turn: 1 };
+  const steps = (...shots) => { let v = { of: null, turn: 0, from: 0, pots: 0 }; return shots.map(([on, of, ...pots]) => { v = visitOn(v, of, on); return pots.map(p => potStep(v, p === 'bad', p === 'own')); }); };
+  assert.deepStrictEqual(steps([s, table, 'own'], [s, table, 'own', 'own'], [s, table, 'own']), [[0], [1, 2], [3]], 'shot after shot, and two on one shot');
+  assert.deepStrictEqual(steps([s, table, 'own'], [s, table], [s, table, 'own']), [[0], [], [0]], 'a miss that keeps the turn (the weekly table)');
+  assert.deepStrictEqual(steps([s, table, 'own'], [s, table], [theirs, table, 'other'], [s, table, 'own']), [[0], [], [0], [0]], 'the opponent climbs nothing');
+  assert.deepStrictEqual(steps([s, table, 'own'], [theirs, table, 'own']), [[0], [0]], 'pass and play: each player has their own');
+  assert.deepStrictEqual(steps([s, table, 'own', 'bad'], [s, table, 'own']), [[0, 0], [0]], 'the cue ball fell');
+  assert.deepStrictEqual(steps([s, table, 'own'], [foul, table, 'own']), [[0], [0]], 'a foul that only the ruling tells');
+  assert.deepStrictEqual(steps([s, table, 'own'], [s, {}, 'own']), [[0], [0]], 'a new rack');
+  assert.deepStrictEqual(steps([s, table, 'own'], [s, table, 'other', 'own']), [[0], [0, 1]], 'a ball of the other group is not a step');
 });

@@ -66,20 +66,20 @@ const ASK_MS = 500, STOPPED_MS = 10_000, HELD_MS = 60_000;
 let asked = -Infinity, wait = STOPPED_MS;
 const over = () => { asked = -Infinity; wait = STOPPED_MS; };
 
-function play(name: Name, take: number, gain: number, delay = 0) {
+function play(name: Name, take: number, gain: number, delay = 0, rate = 1) {
   if (muted || !start() || ctx.state === 'closed') return;
   const stopped = Platform.OS === 'ios' && ctx.state === 'running' && ctx.baseLatency === 0;
   if ((stopped || ctx.state === 'suspended') && Math.abs(Date.now() - asked) > (stopped ? wait : ASK_MS)) { asked = Date.now(); ctx.resume?.().catch(() => {}); }
   const b = bufs[name]?.[take]; if (!b || stopped) return;
   try {
     const src = ctx.createBufferSource(), g = ctx.createGain();
-    src.buffer = b; g.gain.value = gain; src.connect(g); g.connect(TABLE.includes(name) ? buses!.table : buses!.taps);
+    src.buffer = b; if (rate !== 1) src.playbackRate.value = rate; g.gain.value = gain; src.connect(g); g.connect(TABLE.includes(name) ? buses!.table : buses!.taps);
     src.start(ctx.currentTime + Math.max(0, delay) / 1000);
   } catch {}
 }
 
 // Table sounds of one frame (src/sound/mix.ts), lead = ms from now to the frame's start on screen.
-export const table = (hits: Hit[], lead: number) => { for (const h of hits) play(h.k as Kind, h.take, h.gain, lead + h.at); };
+export const table = (hits: Hit[], lead: number) => { for (const h of hits) play(h.k as Kind, h.take, h.gain, lead + h.at, h.rate); };
 export const one = (h: Hit | null) => { if (h) play(h.k, h.take, h.gain); };
 // A menu press, a control tick (power steps, dial, spin, elevation), the firm tick at full power. Takes alternate.
 export const tap = () => play('tap', turn++ & 1, 1);

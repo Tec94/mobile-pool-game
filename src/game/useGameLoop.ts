@@ -13,7 +13,7 @@ import { frameOf, leadOf, newPace, nextFrame, type Pace, refresh, type Slot, spe
 import { drawCue } from '../render/cue';
 import { drawPieces } from '../render/pieces';
 import { drawAim, toScreen, type View } from '../render/table';
-import { goalTone, potTone } from './tone';
+import { goalTone, potStep, potTone, type Visit, visitOn } from './tone';
 import { type Lesson, type LessonRec, litCushions, noteLesson, type Stage } from '../learn/lessons';
 import { legalFirst, marked, type Rec, record, type State } from '../rules/rules';
 import type { Piece } from '../workshop/format';
@@ -33,7 +33,7 @@ import { RAIL_FONT, type ShotStore } from '../ui/ShotControls';
 import type { TipStore } from '../ui/TipControl';
 import { feel } from '../ui/slab';
 import { warns } from '../ui/hud';
-import { hear, type Hit, mixFrame, strikeHit } from '../sound/mix';
+import { climb, hear, type Hit, mixFrame, strikeHit } from '../sound/mix';
 import * as sound from '../sound/play';
 import type { Table } from './GameScreen';
 import { GUIDE_AIM, STICK } from './stick';
@@ -134,7 +134,7 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   // Where the ring is and whether it pulses: the player's own ball in hand, at rest, not paused, motion not reduced.
   const ringOf = (): [number[], number] => { const { B, rules: s, rec } = table.current, v = map.current, c = toScreen(v, B[0].x, B[0].y); return [[c.x, c.y, P.R * v.s], !v.calm && !held.current && !rec && !bot() && !s.choice && s.hand ? 1 : 0]; };
   const setMarks = (mk: SkPicture) => { 'worklet'; marks.value = mk; };
-  const pace = useRef<Pace | null>(null), made = useRef([0, 0]), heard = useRef<object | null>(null); // heard = the shot record whose strike was played // made = frames made and the ms they took, for the readout
+  const pace = useRef<Pace | null>(null), made = useRef([0, 0]), heard = useRef<object | null>(null), visit = useRef<Visit>({ of: null, turn: 0, from: 0, pots: 0 }); // heard = the shot record whose strike was played // made = frames made and the ms they took, for the readout
   // The table as it is now, shown at once in place of any frames that wait. Play that goes on starts its frames again.
   // A ball the rules or a finger moved did not travel there: no speed streak.
   // again = the guide is drawn again too; a ball the AI carries does not need that.
@@ -196,14 +196,13 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
         const quick = !!fast?.current && !!rec && bot(), from = performance.now();
         for (let n = 0, ms; (quick ? !n || performance.now() - from < 12 : n < 4) && busy() && (ms = quick ? SKIP : nextFrame(p, t)); n++) { // at most 4 frames a turn, so a late JS thread still answers touches
           const t0 = performance.now(), hits: Hit[] = [], lead = leadOf(p, ms, t); let k = 0;
-          if (rec && rec !== heard.current) { heard.current = rec; if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
+          if (rec && rec !== heard.current) { heard.current = rec; visit.current = visitOn(visit.current, table.current, s); if (!quick) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0))); } // a new shot's record: the strike (a cue ball the Airbrake killed is silent)
           if (rp && !rp.ms && rp.speed === 1) sound.one(strikeHit(Math.hypot(B[0].vx, B[0].vy, B[0].vz ?? 0)));
           const x0 = B[0].x, y0 = B[0].y, unhit = !!rec && rec.first < 0; // where the cue ball starts the frame, and before its first hit: a run counts the gates it crosses then (run.ts crossed)
           if (rp) play(rp, ms, ev => { if (rp.speed === 1) hear(ev, look.pre, B, k++, hits); });
           else moving.current = advance(B, look, ms, moving.current, ev => { hear(ev, look.pre, B, k++, hits); if (rec && rec.first < 0 && ev.some(deadStop)) (rec as Rec & { stop?: boolean }).stop = true; if (rec) L ? noteLesson(rec as LessonRec, ev, B, ids) : record(rec, ev, B, ids); if (rec && run) { const r = rec as Rec & { ms?: number }, t = touches(ev, ids); r.ms = (r.ms ?? 0) + 1; if (t.length) ((rec as Rec & { touch?: number[] }).touch ??= []).push(...t); } }, run?.current.go);
           if (rec && run && unhit && B[0].on) { const r = rec as Rec & { cross?: number }; r.cross = (r.cross ?? 0) + crossed(run.current.marks, x0, y0, B[0].x, B[0].y); }
           if (quick) continue; // no sound, no frame: the table at rest is painted below
-          sound.table(mixFrame(hits), lead);
           if (rec && unhit && rec.first >= 0 && !L && !run && !pushOut && !legalFirst(s, rec.first)) { look.fx.push({ t: 'bad', i: ids.indexOf(rec.first), age: 0, x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0 }); alarm(rec, peek(s, rec, pushOut), lead); } // the foul, on the frame it is made
           if (rec) for (const f of look.fx) { // a ball that fell in this frame: what it was, before its first picture
             const p = f.t === 'pocket' && f.age === ms && rec.pots.find(q => q.id === ids[f.i]); if (!p) continue;
@@ -211,7 +210,10 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
             if (p.id && !L && !run && (s.game === 9 || s.solids >= 0)) setTimeout(() => drop.current(), lead); // an open table shows no pips
             if (f.tone === 'bad' && !L && !run) alarm(rec, peek(s, rec, pushOut), lead);
             const once = rec as Rec & { felt?: boolean }; if (f.tone === 'good' && !L && !once.felt) { once.felt = true; setTimeout(() => feel(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft)), lead); } // the first good pot of a shot, with its frame; a lesson buzzes at its verdict
+            const own = f.tone === 'good' || !!p.id && (run ? true : !L && !f.tone && (me < 0 || s.turn === me) && peek(s, rec, pushOut).winner === s.turn); // the 8 or the 9 that wins gets no ring, and climbs too
+            const up = climb(potStep(visit.current, f.tone === 'bad', own)), h = hits.find(h => h.k === 'pocket' && h.key === f.i); if (h) h.rate = up;
           }
+          sound.table(mixFrame(hits), lead);
           // shortcut: sounds of frames the Airbrake drops still play; cancel them by frame if anyone hears it.
           if (tr.k.brake.live && rec) { const fr = tr.k.brake.frames; fr.push({ B: B.map(b => ({ ...b })), m: look.m.map(m => [...m]), fx: look.fx.map(f => ({ ...f })), rec: JSON.parse(JSON.stringify(rec)) }); if (fr.length > KEEP) fr.shift(); } // the Airbrake: a copy of the table for this frame
           if (rp) run!.current.ran!();
