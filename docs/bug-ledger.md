@@ -2,9 +2,9 @@
 
 Read this before you delete or move code. Every logic fix in the history of dev, up to 2026-12-24, is here once, under the rule it broke. New fix: add its hash to a row, or add a row.
 
-218 fixes. 194 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
+225 fixes. 201 have a test that was seen to fail with the bug back in today's code. 24 do not (reasons below). How the bug was put back:
 
-- **R** (40): the whole fix commit taken out.
+- **R** (47): the whole fix commit taken out.
 - **r** (15): the parts of the fix that still fit today's code taken out.
 - **M** (139): the code has moved on, so the same rule was broken again by hand.
 
@@ -25,9 +25,12 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | An iOS audio interruption (a call, an alarm) cannot freeze the match, and the sound comes back within a minute of its end | `sound/play` | M d037499 |
 | A cue trick acts, and only where it should | `progress/tricks.prop`, `physics/engine` | r 99131f5; M 948cf6b |
 | **Rules of play** | | |
+| The HUD says only what the rules state knows: no guess at the 8 in a foul, the 9 stays full until the ruling, the pocket is asked for before how to shoot | `ui/hud` | R 78f0261 5fdac45 01866d1 |
+| A friend link waits until the first table is over | `account/unlock` | R 1a67de8 |
 | Every ruling, in every state | `rules/rules.prop` (every state), `rules/rules` | r 06cf19f; M 49c7b75 b63b39e |
 | Lit cushions belong to the table, not to its id | `learn/lessons` | M 4dc71ce |
-| A lesson's verdict names the right fault | `learn/lessons` | M 9820bf5 |
+| A lesson's verdict names the right fault, and the control that made it | `learn/lessons` | R d8fc9a8 df866de; M 9820bf5 |
+| "Tomorrow" on a cleared Daily Table names the pack of tomorrow's own pick | `daily/daily` | R 3d8c3ed |
 | **AI** | | |
 | Its shots change only when someone means it | `ai/golden` | R e142ec1 73bdba1; M 8bb4ed8 a57c25a |
 | It aims only at a ball it may hit, and counts a pot only as the rules do | `ai/turn`, `ai/aim`, `rules/rules.prop` (AI legal = rules legal) | r 385430f; M 7eb2e4d 0ac1dc6 92b06a5 488b577 1d74840 |
