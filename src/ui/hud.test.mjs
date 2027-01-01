@@ -36,6 +36,15 @@ const play8 = (more = {}) => ({ ...newGame(8, 0, false), phase: 'play', hand: fa
   eq(plates(play8({ turn: 1 })).map(q => q.fouls), [0, 0], 'no counter off the rule');
   ok('three-fouls counter');
 }
+{ // the ruling that sets the groups names the player whose they are
+  const say = (note, solids, turn, names, novice) => banner(play8({ note, solids, turn }), false, 'x', false, '', false, false, names, novice).note, you = ['You', 'Rookie'];
+  eq([say('Solids.', 0, 0, you), say('Stripes.', 1, 0, you)], ['Solids are yours.', 'Stripes are yours.'], 'the player potted');
+  eq([say('Solids.', 1, 1, you), say('Stripes.', 0, 1, you)], ['Stripes are yours.', 'Solids are yours.'], 'the computer potted: still from the player\'s side');
+  eq([say('Solids.', 0, 0, you, true), say('Stripes.', 1, 0, you, true)], ['Solids are yours: the full-colour balls.', 'Stripes are yours: the banded balls.'], 'a player with no XP is told which balls those are');
+  eq([say('Solids.', 0, 0, ['Ann', 'Bob'], true), say('Stripes.', 0, 1, ['Ann', 'Bob'])], ['Ann has solids.', 'Bob has stripes.'], 'nobody is You: the player who potted is named');
+  eq(say('No pot: the turn passes.', 0, 1, you), 'No pot: the turn passes.', 'any other ruling as it is');
+  ok('whose balls');
+}
 { // a ball that fell in the shot in play: its pip goes hollow at once, and nothing else moves before the ruling
   const s = play8({ solids: 0, balls: [3, 8, 9, 10], turn: 0 }), now = plates(s, undefined, undefined, [3, 9]), was = plates(s), nine = { ...newGame(9), phase: 'play', balls: [3, 5, 9] };
   eq(now.map(p => p.pips.filter(q => !q.gone).map(q => q.id)), [[], [10]], 'the 3 and the 9 are hollow');

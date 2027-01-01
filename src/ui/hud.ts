@@ -44,6 +44,15 @@ export const FIRST_SHOT = 'Drag to aim. Pull the rail down, let go to shoot.';
 // Why the turn passed, without the words that it did (rules.ts rule).
 export const cause = (note: string) => note.replace(': the turn passes.', '.');
 
+// The ruling that sets the groups says only the shooter's ("Solids."): here whose they are, from the side of "You" when one
+// of the names is. novice = no XP yet: the words "solids" and "stripes" may be new to them too.
+const whose = (s: State, names: readonly string[], novice?: boolean) => {
+  if (s.note !== 'Solids.' && s.note !== 'Stripes.') return s.note;
+  const you = names.indexOf('You');
+  if (you < 0) return `${names[s.turn]} has ${s.note.toLowerCase()}`;
+  return s.solids === you ? `Solids are yours${novice ? ': the full-colour balls' : ''}.` : `Stripes are yours${novice ? ': the banded balls' : ''}.`;
+};
+
 // The note on the result card: the rules write a lost rack from the shooter's side and name nobody, so the side that lost it is named.
 export const lostNote = (s: State, names: readonly string[]) => s.note.replace(/^Lost the rack/, () => `${names[1 - s.winner]} lost the rack`).replace(/^Three fouls in a row/, () => `${names[1 - s.winner]} fouled three times in a row`);
 
@@ -57,9 +66,9 @@ export const briefScore = (m: { long: boolean; tour: boolean; net: boolean }, wi
 // added after the hint either way (a ranked match that is unrated). mine = the player at the phone has the turn: the note
 // does not say that it passed, before, during and after their stroke. came = this ruling gave it to them: `turn` says so
 // after the note, for as long as the note shows, until they strike.
-export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came) {
+export function banner(s: State, push: boolean, wait?: string, free = false, tag = '', came = false, mine = came, names?: readonly string[], novice?: boolean) {
   if (s.phase === 'over' || (s.choice && wait === undefined)) return { note: '', foul: false, hint: '' };
-  const note = mine ? cause(s.note) : s.note, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
+  const ruled = names ? whose(s, names, novice) : s.note, note = mine ? cause(ruled) : ruled, turn = came && (wait ?? FIRST_SHOT) === FIRST_SHOT && { turn: 'Your turn.' };
   if (wait !== undefined) return { note, foul: s.foul, hint: [wait && tag && !/[.…!?]$/.test(wait) ? `${wait}.` : wait, tag].filter(Boolean).join(' '), ...turn };
   const ask = !free && canCall(s) && s.call < 0;
   const said = /ball in hand/i.test(note); // the ruling already says it: the hint only says what to do

@@ -7,7 +7,7 @@ import { scheduleOnUI } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { type Ball, type Cue, type Ev, P, type Shot } from '../physics/engine';
 import { advance, drawBalls, makeKit, SKIP } from '../render/balls';
-import { drawMarks, SETTLE } from '../render/marks';
+import { drawMarks, OWN, SETTLE } from '../render/marks';
 import { drawBank } from '../render/bank';
 import { frameOf, leadOf, newPace, nextFrame, type Pace, refresh, type Slot, spent } from '../render/pace';
 import { drawCue } from '../render/cue';
@@ -58,7 +58,7 @@ const EMPTY = (() => { const rec = Skia.PictureRecorder(); rec.beginRecording();
 // Every shot's record gains stop when its first hit was straight on the cloth (boss.ts deadStop): Dez's token reads it.
 export interface LoopCtx {
   table: RefObject<Table>; view: View; where: unknown[]; map: RefObject<View>; held: RefObject<boolean>; paused: boolean; touch: RefObject<object | null>;
-  shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>;
+  shot: ShotStore; tip: TipStore; moving: RefObject<boolean>; grab: RefObject<{ x: number; y: number } | 'call' | null>; called: RefObject<number>; given: RefObject<{ at: number; ids: number[] }>;
   at: RefObject<Lesson | undefined>; les: RefObject<{ stage: Stage; said: object | null; guideOff: boolean }>; peeked: RefObject<boolean>;
   lining: RefObject<boolean>; aiCall: RefObject<number>; inPlay: RefObject<{ stats: { aim: number }; cue: Cue }>; pre: RefObject<Ball[]>; won: RefObject<Ledger>; snooker: RefObject<boolean>;
   apply: RefObject<(s: State) => void>; ended: RefObject<(r: LessonRec) => void>; redraw: () => void; bot: () => boolean; shut: () => boolean;
@@ -71,7 +71,7 @@ export interface LoopCtx {
   coil?: () => boolean; // the AI plays the Coil (Juno's curve, #332): her raised line-up's guide pays the Coil's price too
 }
 
-export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, peek, stay, drop, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
+export function useGameLoop({ table, view, where, map, held, paused, touch, shot, tip, moving, grab, called, given, at, les, peeked, lining, aiCall, inPlay, pre, won, snooker, apply, ended, redraw, bot, shut, shotOf, struck, foe, mustCall, dark, tr, rule, peek, stay, drop, own, lv, S, L, vs, me, lines, pen, optic, free, hind, run, pockets, cut, fast, coil }: LoopCtx) {
   const cueNow = useRef({ own, pen }); cueNow.current = { own, pen }; // the loop runs from the first render's functions, and a Workshop table can change cues when its goal does
   const stale = useRef(true); // the guide must be worked out again: the aim, the power, the tip or the table changed
   // The frame loop on the JS thread sleeps while nothing changes (a phone that stays cool keeps its clock up); wake starts it.
@@ -92,10 +92,10 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
     return rec.finishRecordingAsPicture();
   };
   mark.current = () => {
-    const rec = Skia.PictureRecorder(), { B, rules: s, rec: shot } = table.current;
+    const rec = Skia.PictureRecorder(), { B, ids, rules: s, rec: shot } = table.current;
     const me = !shot && !bot(); // on the AI's turn the human's marks stay off
     const c = rec.beginRecording(); drawBank(Skia, c, view, at.current ? litCushions(at.current) : s.lit); // a bank table's lit cushions, worked out once per table, or the bank shots of a match
-    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
+    drawMarks(Skia, c, view, { hand: me && !s.choice && s.hand, x: B[0].x, y: B[0].y, call: s.call >= 0 ? s.call : aiCall.current, ask: me && mustCall(s), ms: performance.now(), at: called.current, zone: at.current?.goal.zone ?? run?.current.zone, own: shot ? undefined : B.filter((b, i) => b.on && given.current.ids.includes(ids[i])).map(b => [b.x, b.y]), since: given.current.at, pulse: false, stage: run?.current.marks ?? pockets?.(), font: RAIL_FONT }); // the growing ring is the <Circle> on the UI thread
     return rec.finishRecordingAsPicture();
   };
   const under = useRef((): SkPicture | undefined => undefined);
@@ -140,10 +140,10 @@ export function useGameLoop({ table, view, where, map, held, paused, touch, shot
   useEffect(() => { touch.current = null; paint(); }, where); // a drag measured in the old layout ends when the window turns
   useEffect(() => { const off = [shot.sub(dirty), tip.sub(dirty)]; return () => off.forEach(f => f()); }, []);
   useEffect(() => () => guides.drop(), []); // leaving the match: a guide still away is not shown on a table that is gone
-  useEffect(() => { held.current = paused; scheduleOnUI(setRing, ...ringOf()); wake.current(); }, [paused]); // the marks and the ring stop under the pause card, and move again after it
-  // The marks move while a called pocket settles. At rest they do not, and the ring round the cue ball in hand pulses on the UI thread.
+  useEffect(() => { held.current = paused; scheduleOnUI(setMarks, mark.current()); scheduleOnUI(setRing, ...ringOf()); wake.current(); }, [paused]); // the marks and the ring stop under the pause card, and move again after it
+  // The marks change while a called pocket settles and while the player's new balls are ringed. At rest they do not, and the ring round the cue ball in hand pulses on the UI thread.
   // Not under the pause card, which hides the table: the loop sleeps there.
-  const beats = () => !map.current.calm && !held.current && performance.now() - called.current < SETTLE;
+  const beats = () => !held.current && (!map.current.calm && performance.now() - called.current < SETTLE || performance.now() - given.current.at < OWN);
   const watching = () => !!L && les.current.stage === 'watch' && !les.current.said && !moving.current && !table.current.rec; // the reference shot is lined up: its guide shows
   useEffect(() => {
     let raf = 0, on = true; // on = the UI thread's frame callback runs. It stops between shots: it keeps the display at full rate

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { ruled } from '../career/sheet.ts';
 import { whatever } from '../progress/tricks.ts';
 import { judge, newGame, newRec } from '../rules/rules.ts';
-import { goalTone, potTone } from './tone.ts';
+import { newlyOwn, goalTone, potTone } from './tone.ts';
 
 const ALL = Array.from({ length: 15 }, (_, i) => i + 1), NINE = ALL.slice(0, 9);
 const at = o => ({ ...newGame(o.game ?? 8), phase: 'play', hand: false, callAll: false, ...o });
@@ -48,6 +48,13 @@ for (const [name, want, ...x] of [
   ['a last pocket sheet: the 8 in another pocket', ['bad'], eight, 8, [[8, 2]], { by: (s, r) => ruled({ bent: { rule: 'lastPocket', binds: 'both' } }, { fouls: [0, 0], last: [1, 1] }, s, r).s }],
 ]) test(name, () => assert.deepStrictEqual(tones(...x), want));
 
+test('the balls that became the player\'s: the group when it is set, the 8 when the group is down', () => {
+  const from = (was, now, side = 0) => newlyOwn(at(was), at(now), side), left = [3, 5, 8, 9, 12];
+  assert.deepStrictEqual([from({ balls: left }, { balls: left, solids: 0 }), from({ balls: left }, { balls: left, solids: 0, turn: 0 }, 1)], [[3, 5], [9, 12]]);
+  assert.deepStrictEqual(from({ balls: left, solids: 0 }, { balls: [5, 8, 9, 12], solids: 0 }), [], 'a ball fewer is nothing new');
+  assert.deepStrictEqual([from({ balls: [3, 8, 9], solids: 0 }, { balls: [8, 9], solids: 0, turn: 1 }), from({ balls: [3, 8, 9], solids: 0 }, { balls: [8, 9], solids: 0 }, 1)], [[8], []]);
+  assert.deepStrictEqual([from({ game: 9, balls: NINE }, { game: 9, balls: [2, 3] }), from({ balls: [3, 8], solids: 0 }, { balls: [8], solids: 0, phase: 'over' })], [[], []]);
+});
 test('a lesson: its ball in its pocket, whatever the cue ball does after; no other ball', () => {
   const l = { cue: [0.5, 0.5], balls: [], how: '', goal: { pot: 3, pocket: 1, zone: [1, 0.5, 0.1] } }, rec = (first, ...pots) => ({ ...newRec(), first, pots, kick: false });
   const tone = (first, ...pots) => goalTone(l, rec(first, ...pots), pots.at(-1), { x: 0, y: 0 });
