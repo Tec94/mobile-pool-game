@@ -557,7 +557,7 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   eq([live.saved, a.stash().pieces, a.stash().meter, live.drops.filter(d => d.kind === 'piece')], [true, { ironwood: 1 }, { ironwood: 50 }, [{ kind: 'piece', id: 'ironwood', n: 1, rarity: CUES.ironwood.rarity }]], 'the held cue gets the piece, a drop for the card');
   ok('a live match\'s play pieces go to the held cue');
 }
-{ // what a strike saves, as the next launch reads it
+{ // what a strike saves, as the next launch reads it, and a friend cup's prize
   const disk = globalThis.__disk; disk.clear();
   let fresh = 0; const app = () => import(`../progress.ts?left${++fresh}`);
   const won = a => [featCount(a.profile(), 'unbeaten'), a.profile().open];
@@ -567,7 +567,8 @@ ok('levels: 200 + 50 per level to leave it, cap 50');
   a.matchLeft(); eq(won(await app()), [0, undefined], 'the launch after it scores that match as left: the streak is over, once');
   a.ramOwed(true); a = await app(); eq(a.profile().ram, true, 'the Ram\'s shot with no guide is still owed after a relaunch');
   a.ramOwed(false); eq((await app()).profile().ram, undefined, 'and paid off stays paid off');
-  ok('a match left by closing the app is a loss, and the Ram\'s debt outlives the app');
+  const coins = a.profile().coins; eq([a.payCup('AB12CD34', { xp: 0, coins: 40 }).saved, (await app()).profile().coins - coins], [true, 40], 'a friend cup pays its prize'); // that it pays once: progress.prop
+  ok('a match left by closing the app is a loss, the Ram\'s debt outlives the app, and a cup pays');
 }
 { // the player's cue in a match against the AI: its own level when owned; a loaned cue (not owned) plays at level 1, stats and dials
   const disk = globalThis.__disk; disk.clear();

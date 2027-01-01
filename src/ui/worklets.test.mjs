@@ -38,17 +38,20 @@ console.log(`ok 1 the parameters of ${codes.length} worklets in ${files.length} 
 // A plain function reaches the UI thread as a reference: to call it there throws and closes the app, and the web runs it.
 // Seen: a call by name of a function of the same file or of a named or default import, and a call through a namespace
 // (P.third(x)). Not seen: a renamed export or a re-export, a local alias (const f = third), a function inside an object
-// or handed over as an argument, and a function of a package.
+// or handed over as an argument, a function of a package, and a name that its file gives to two things.
 const plain = new Map(); // file -> the functions in it with no 'worklet' directive, and where its imports come from
 const look = file => plain.get(file) ?? (o => {
   plain.set(file, o);
   const tree = babel.parseSync(read(file), OPTS(file)), all = tree.program.directives.some(d => d.value.value === 'worklet'); // a directive at the top of a file makes each of its functions one
   const add = (name, f) => { if (!all && name && /^(Arrow)?Function/.test(f?.type) && !f.body.directives?.some(d => d.value.value === 'worklet')) o.names.add(name); };
+  const bound = new Map(), bind = n => { for (const k in babel.types.getBindingIdentifiers(n)) bound.set(k, (bound.get(k) ?? 0) + 1); };
   babel.types.traverseFast(tree, n => {
+    if (n.type === 'VariableDeclarator') bind(n.id); else if (babel.types.isFunction(n)) { n.params.forEach(bind); if (n.type === 'FunctionDeclaration' && n.id) bind(n.id); }
     if (n.type === 'VariableDeclarator') add(n.id.name, n.init); else if (n.type === 'FunctionDeclaration') add(n.id?.name, n);
     else if (n.type === 'ExportDefaultDeclaration') { add('default', n.declaration); o.main = n.declaration.name; }
     else if (n.type === 'ImportDeclaration' && n.source.value.startsWith('.')) for (const s of n.specifiers) o.from[s.local.name] = [path.join(path.dirname(file), n.source.value).replace(/\.tsx?$/, ''), s.type === 'ImportNamespaceSpecifier' ? '*' : s.imported?.name ?? 'default'];
   });
+  for (const [k, times] of bound) if (times > 1) o.names.delete(k); // which of them a worklet calls is not known here
   return o;
 })({ names: new Set(), from: {}, main: undefined });
 const isPlain = (file, call) => {
