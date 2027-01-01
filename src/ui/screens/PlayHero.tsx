@@ -112,7 +112,7 @@ export function PlayHero({ go, full, wall, playStage }: HeroProps) {
     <View style={[styles.row, flat && { minHeight: 22 }]}>{/* flat: a taller middle would grow a run's table and cut the rule beside it */}
       <Txt numberOfLines={1} style={[parts.label, { flex: 1 }]} accessibilityRole={bare ? 'text' : undefined} accessibilityLabel={bare ? `Stage ${h.n + 1} of ${ch.stages.length}, ${st!.type}. ${passed(k, c)}` : undefined}>{`Stage ${h.n + 1} of ${ch.stages.length} · ${st!.type}`}</Txt>{/* bare: the track's words */}
       {/* the failed tries since the last pass: after enough, Sit one out beside Play */}
-      {h.fails > 0 && <Txt style={[parts.label, styles.fails]}>{`${h.fails} ${h.fails === 1 ? 'try' : 'tries'} failed`}</Txt>}
+      {h.fails > 0 && <Txt style={[parts.label, styles.fails]}>{`${h.fails} ${h.fails === 1 ? 'try' : 'tries'} so far`}</Txt>}
       {!!bits && <Stars n={starCount(bits)} size={11} />}
     </View>
     {/* the stage's name; a boss's is his own, on his card */}
