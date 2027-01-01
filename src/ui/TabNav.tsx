@@ -39,7 +39,7 @@ export function Tabs({ tab, go, children }: { tab: Tab; go: (to: Tab) => void; c
     const on = id === tab, mark = id === 'shop' && free;
     return (
       <Slab key={id} paint={on ? DARK : OFF} lip={on ? 4 : 0} radius={4} onPress={() => { if (!on) { feel(Haptics.selectionAsync); go(id); } }}
-        accessibilityRole="tab" aria-selected={on} accessibilityLabel={mark ? `${name}, a free case to open` : name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
+        accessibilityRole="tab" aria-selected={on} accessibilityLabel={mark ? `${name}, a free case to open` : name} accessibilityShowsLargeContentViewer accessibilityLargeContentTitle={name} style={styles.key} face={[styles.face, !land && styles.row, !on && { marginBottom: 4 }]}>
         <View style={!on && styles.dim}><TabIcon id={icon} size={24} color={C.chalk} /></View>
         <Txt numberOfLines={1} style={[styles.label, !on && styles.dim]}>{name}</Txt>
         {mark && <View style={[styles.free, !land && styles.corner]}><Txt maxFontSizeMultiplier={1} style={styles.freeText}>Free</Txt></View>}

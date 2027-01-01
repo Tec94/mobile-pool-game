@@ -137,11 +137,13 @@ export function AimClock({ clock, def, calm, onExtend }: { clock: RefObject<Cloc
 }
 
 // Line 1 the name; line 2 the group's pips (hollow once potted), or Open table / To break / On the 8, or the 9-ball foul warning.
-// The player to shoot is a cream slab with ink text, the other a dark one.
+// The player to shoot is a cream slab with ink text, the other a dark one. Its text stops at 1.2 times, so at the largest
+// iOS text sizes a long press shows the plate in the middle of the screen (the large content viewer). The banner takes no touch: it has none.
 function PlateView({ p, land, style, trick }: { p: Plate; land: boolean; style?: StyleId; trick?: Trick | null }) {
   const ink = p.on ? C.ink : C.chalk, red = p.on ? FOUL.cream : FOUL.dark, edge = p.on ? C.ink + '8C' : LINE; // ink at 55%: 3.7 : 1 on cream
+  const label = [p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ');
   return (
-    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={[p.label, style && NICK[style], trick?.label].filter(Boolean).join(', ')} style={land ? styles.plateLand : styles.plate}>
+    <View accessible accessibilityLiveRegion="polite" accessibilityLabel={label} accessibilityShowsLargeContentViewer accessibilityLargeContentTitle={label} style={land ? styles.plateLand : styles.plate}>
       <Slab paint={p.on ? CREAM : DARK} lip={LIP} radius={3} style={{ flex: 1 }} face={[styles.plateFace, !p.pips.length && (!p.text || p.warn) && { paddingBottom: 5 }]}>
         <View style={styles.l1}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.name, { color: ink, flexShrink: 1 }]}>{p.name}</Text>{style && <Glyph id={style} size={12} color={ink} />}{!!trick?.text && <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.l2Text, { color: ink, opacity: trick.dim ? 0.4 : 0.85 }]}>{trick.text}</Text>}</View>
         {p.fouls > 0 && <View aria-hidden pointerEvents="none" style={styles.fouls}>{Array.from({ length: Math.min(2, p.fouls) }, (_, i) => <Text key={i} maxFontSizeMultiplier={1.2} style={[styles.foul, { color: red }]}>✕</Text>)}</View>}{/* fouls in a row under the three-fouls rule, one over the other in the plate's right padding: neither line has room on a portrait plate (the label reads them; the second foul's ruling warns) */}
