@@ -18,7 +18,7 @@ export interface Foe { name: string; style?: StyleId; mood?: MoodDef; tell: Tell
 // ledger; 'hookBlind', 'spendEarly': progress.ts dared); star3 = a third star of the stage's own in place of the margin
 // ('nomiss' = no miss by the player, from the ledger). spots = a Getting Weight stage's three sheets (full spot,
 // half spot, even): the spot picked is the star earned; sheet = the rule sheet of a stage with one of its own (On Loan:
-// the player's cue on loan; Closing Time: its set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
+// the player's cue on loan; First Rack, Closing Time: a set start). boss = a boss stage's boss (boss.ts): his bent rule, power and token.
 // foe = a list: one opponent a rack (Winner Stays, #329; racks.ts rackAt). 'run5', 'run6' = the player potted five, six
 // of their own in one visit (the ledger's best, chapters 5 and 6's themes); 'plumb' = the player won a rack Vesper played with the Plumb (racks.ts
 // plumbed); 'sweep' = every rack of the sheet's racks won. picks = Vesper's: the boss stages whose cue she may play a rack,
@@ -43,8 +43,8 @@ const SPOTS: [Sheet, Sheet, Sheet] = [{ sides: [{ race: 1 }, { race: 2 }], break
 const WEIGHT: StageDef['goals'] = ['Win with the full spot', 'Win with half the spot', 'Win even'];
 // Chapter 1 calls the 8 only, as a new player's first match does (App.tsx FIRST).
 export const STAGES: StageDef[] = [
-  { id: 'garage-1', type: 'match', name: 'First Rack', line: '8-ball. Pot your seven, then the 8.', goals: GARAGE,
-    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Benji', tell: 'plain', say: 'He leaves shots. Take them.' }, star2: 'bank' } },
+  { id: 'garage-1', type: 'match', name: 'First Rack', line: 'Benji missed. Two balls and the 8 to go. Your shot.', goals: GARAGE,
+    play: { kind: 'match', game: 8, callAll: false, foe: { name: 'Benji', tell: 'plain', say: 'He leaves shots. Take them.' }, star2: 'bank', sheet: { sides: [{ race: 1 }, { race: 1 }], breaks: 'alternate', from: 'first-rack' } } },
   // Targets are first values, tuned in the content tickets (SPEC "Stage table").
   { id: 'garage-2', type: 'solo', name: 'Three-Ball', line: 'Three balls, fewest shots. The break counts.', goals: ['7 shots', '6 shots', '5 shots'],
     play: { kind: 'run', table: { rack: 3, racked: true }, rule: 'count', marks: [], targets: [7, 6, 5] } },

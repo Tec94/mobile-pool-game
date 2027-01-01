@@ -89,6 +89,9 @@ function Root({ full }: { full: boolean }) {
   useState(newsAtBoot); // What's New: decided before any play (NewsCard.tsx)
   // The web game's welcome gift, once per save (profile.ts starter).
   useState(() => { if (Platform.OS === 'web' && !CLIP && !profile().starter) keep(starter(profile())); });
+  // A fresh player's phone opens on Career stage 1 in place of Home (below playStage). Once: the stage saves its try as it
+  // opens, which ends firstRun. Not over a damaged save: Home has its alert.
+  const opener = useRef(!began && Platform.OS !== 'web' && !CLIP && firstRun() && !profileDamaged());
   // A fresh player (progress.ts firstRun: no XP and no Career try yet) who opens /play/ without ?checkout starts in that
   // match, calling only the 8 as the App Clip does, and goes on to the menus after it. The saved settings stay as they are.
   const [intro, setIntro] = useState<Partial<Settings> | null>(() => {
@@ -263,6 +266,7 @@ function Root({ full }: { full: boolean }) {
     const live = picked(stash().career.live, st), spot = live ? live.spot ?? 0 : pick;
     setRoute({ at: 'stage', tries: ++tries.current, career: { stage: st, spot, live, save: l => !tabOld() && careerLive({ ...l, id, ...(st.play.kind === 'match' && st.play.spots && { spot }) }), done: (bits, pay, cue) => careerDone(id, bits, pay, cue), home: () => go('home'), next: () => { const to = followUp(stash().career, id, unlock.full(), careerStage); return to ? () => playStage(to) : null; }, beaten: Object.keys(stash().career.stars).filter(b => stash().career.stars[b] & 1) } }); // beaten: the stages passed (Vesper's pick card offers the bosses among them)
   }); };
+  if (opener.current) { opener.current = false; playStage('garage-1'); } // in the render, not an effect: no menu is drawn first, and none turns the screen to its own way up
   const change = (p: Partial<Settings>) => setSet(s => ({ ...s, ...p }));
   const table = playing(route);
   // A refund on a menu: a locked saved opponent or 9-ball falls back to Rookie and 8-ball, and a locked menu goes home
@@ -294,9 +298,9 @@ function Root({ full }: { full: boolean }) {
   const latest = useRef({ goTo, route }); latest.current = { goTo, route };
   useEffect(() => {
     if (CLIP) return;
-    const open = () => { const { goTo, route } = latest.current; if (link.code && !playing(route)) goTo(route.at === 'online' ? route : { at: 'online' }); }; // on Online already: it stays as it opened
-    const take = (url?: string | null) => { const c = url && codeOf(url); if (c) { link.code = c; setFriend(c); open(); } };
-    if (link.read) open(); else { link.read = true; Linking.getInitialURL().then(take, () => {}); }
+    const open = (launch = false) => { const { goTo, route } = latest.current; if (link.code && (launch || !playing(route))) goTo(route.at === 'online' ? route : { at: 'online' }); }; // on Online already: it stays as it opened
+    const take = (url?: string | null, launch = false) => { const c = url && codeOf(url); if (c) { link.code = c; setFriend(c); open(launch); } }; // launch: the link opened the app, so it goes before a fresh phone's first table
+    if (link.read) open(); else { link.read = true; Linking.getInitialURL().then(u => take(u, Platform.OS !== 'web'), () => {}); }
     const sub = Linking.addEventListener('url', e => take(e.url));
     return () => sub.remove();
   }, []);
