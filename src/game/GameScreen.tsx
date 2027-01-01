@@ -594,7 +594,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const tag = net && (net.net.rated === false ? 'Unrated today.' : again ? 'Unrated rematch.' : ''), opening = tag && !over && !net!.net.steps.length ? tag : '';
   // Skip (#323): on the HUD row in landscape, where it takes the spacer's place. Portrait: in the tools slot under the table,
   // instead of a trick key (shut on the AI's turn), as the row has no width to spare beside the plates' balls. Shown on until the turn passes.
-  const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn label={skip ? 'Skip\non' : 'Skip'} name={skip ? "Skip on: the opponent's turn plays at once" : "Skip the opponent's turn"} on={skip} onPress={() => setSkip(true)} />;
+  const skipKey = !!stg && rules.turn === 1 && !over && !offered.length && <Btn tight label={skip ? 'Skip\non' : 'Skip\nturn'} name={skip ? `Skip on: ${names[1]}'s turn plays at once` : `Skip turn: ${names[1]}'s, it plays at once`} on={skip} onPress={() => setSkip(true)} />;
   const taught = green && !!L && !S && stage === 'guided'; // a lesson's first stroke of a new player: how to shoot
   const guest = fresher && !!sb?.shelf?.link, unshot = guest && green && sb!.now.state === 'play'; // a new player on a table a link opened, and before their first stroke there
   const tool = view.land || !skipKey; // a trick key in the tools slot
