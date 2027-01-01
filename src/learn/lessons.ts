@@ -2,7 +2,7 @@
 // table and one goal, played in three steps: watch (the reference shot plays itself), guided (its spin and power are
 // named), solo (three passes in a row). Pure TS: the screen feeds the engine's events in and draws the verdict.
 // The reference shot of every lesson is checked to pass on the engine (lessons.test.mjs), so watch never fails.
-import { type Ball, CUE, type Ev, type Shot, step, strike } from '../physics/engine.ts';
+import { type Ball, CUE, type Ev, P, type Shot, step, strike } from '../physics/engine.ts';
 import { ENDS, newRec, type Rec, record } from '../rules/rules.ts';
 import { shotTip, type Tip } from '../render/tip.ts';
 import { wrap } from '../shot/aim.ts';
@@ -143,6 +143,13 @@ function wide(l: Lesson, sh: Shot, land: boolean) {
   const { p, x, y } = off(l, sh), d = wrap(sh.ang - l.ref.ang), far = Math.abs(d) > 0.0175; // 1 degree: 15 px of the bar
   if (Math.abs(p) > 0.1 || Math.abs(x) > 0.15 || Math.abs(y) > 0.15 || Math.abs(d) < 0.0002 || !aimed(l, sh)) return null;
   return [`The ${l.goal.pot} went ${far ? 'well' : 'just'} wide.`, `Slide the fine-aim bar ${far ? '' : 'a touch '}${d > 0 ? (land ? 'down' : 'right') : land ? 'up' : 'left'}.`] as const;
+}
+
+// The half of the table with no ball at rest, where the card of a miss goes: 0 = the half at x = 0, 1 = the other. Where
+// the balls stopped is what the player learns from. null = both halves have one.
+export function freeHalf(B: Pick<Ball, 'x' | 'on'>[]) {
+  const on = B.filter(b => b.on), m = P.L / 2;
+  return !on.length ? null : on.every(b => b.x > m) ? 0 : on.every(b => b.x < m) ? 1 : null;
 }
 
 // Did the shot pass, and if not, what to change. cue = the cue ball at rest; sh = the stroke, where the words matter;
