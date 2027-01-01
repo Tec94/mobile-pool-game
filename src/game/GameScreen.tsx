@@ -6,7 +6,7 @@
 // scenario (src/scenarios): a lesson table played solo with tries, stars and the player's own cue. The weekly table
 // (src/online/week.ts) is pass and play's table solo: the week's rack, one visit from the break, then its score.
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BackHandler, PanResponder, PixelRatio, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, PanResponder, PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Canvas, Circle, Group, Picture, Skia } from '@shopify/react-native-skia';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
@@ -562,6 +562,11 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
   const aimable = () => !shut() && !paused && !sheet && !talk; // for the web's keys and wheel (ShotControls.tsx): what lies over the table stops a touch, not a key. Every other card over it is shut()
   const card = !!(L && said) || !!sr?.over || (!!sb && sb.now.end !== 'on') || !!rules.choice || !!stay.current || over || !!cut || paused; // a card or the results are up: the tip sheet closes, as it would lie over them
   useEffect(() => { if (card) setSheet(false); }, [card]);
+  const choosing = !!rules.choice && !(vs && rules.turn === 1) && !(net && bot()) && !wk; // a decision card is up: on the AI's choice there is none, and the banner has the ruling
+  // A card over the match: the HUD and the controls under it are hidden from a screen reader (not under a Workshop table's own card, which leaves Pause in use).
+  const under = paused || !!(L && said) || !!stay.current || offered.length > 0 || choosing || over || !!cut || !!sr?.over || (!!wk && visited(rules));
+  useEffect(() => { if (under && Platform.OS === 'web') (document.activeElement as HTMLElement | null)?.blur(); }, [under]); // the focus leaves the hidden keys: Chrome drops aria-hidden over a focused one
+  const layer = { style: StyleSheet.absoluteFill, pointerEvents: 'box-none', collapsable: false, 'aria-hidden': under } as const; // collapsable: a flattened layer would mount its canvases again as a card comes up
   // The live chat card goes over the results (a "Good game" after the match), not over a pause or a choice: those close
   // it, and the Chat button does nothing under them, so it never opens later on its own.
   const noTalk = card && (paused || !(over || cut));
@@ -610,6 +615,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         <Picture picture={picture} />
       </Canvas>
       {hud && <Text pointerEvents="none" style={[styles.rates, { top: pad.top + HUD, left: pad.left + 8 }]}>{rates}</Text>}
+      <View {...layer}>
       {L && <LessonHud pause={<Btn label="II" name="Pause" onPress={() => { setPaused(true); setSheet(false); }} />} lesson={L} n={n} stage={stage} run={run} land={view.land} pad={pad} head={S && `${S.title} · par ${par(S)}`} line={S && `Try ${tries} · ${tries > par(S) ? 'over par' : `a star within ${par(S)} tries`}`}>
         {S && <Btn label={guideOff ? 'Aim guide\noff' : 'Aim guide\non'} name="Aim guide" on={!guideOff} onPress={() => showGuide(guideOff)} />}
       </LessonHud>}
@@ -623,6 +629,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         {net && <Btn label="Chat" name="Chat, mute, report or block" onPress={() => { if (!noTalk) { setTalk(!talk); setSheet(false); } }} />}
         {view.land && (skipKey || clockKey)}
       </MatchHud>}
+      </View>
       {/* A lesson's verdict on the last shot, and where to go from it. The cards over the table pop in as the tip sheet and
           the banner do (src/ui/motion.ts). */}
       {L && said && !paused && (
@@ -676,12 +683,12 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         </View>
       )}
       {/* A decision the rules hand to a player: a card over the table, and play waits for it. */}
-      {rules.choice && !paused && !(vs && rules.turn === 1) && !(net && bot()) && !wk && (
+      {choosing && !paused && (
         <View style={[styles.sheet, cardAt]} pointerEvents="box-none">
           <Animated.View style={[styles.card, calm ? FADE : POP]} accessibilityViewIsModal>
             <Text maxFontSizeMultiplier={1.3} accessibilityRole="header" style={styles.cardTitle}>{names[rules.turn] === 'You' ? 'Your call' : `${names[rules.turn]}, your call`}</Text>
             {!!rules.note && <Text maxFontSizeMultiplier={1.3} style={styles.cardNote}>{rules.note}</Text>}
-            {rules.choice.map((o, i) => <Act key={o.label} label={o.label} onPress={() => {
+            {rules.choice!.map((o, i) => <Act key={o.label} label={o.label} onPress={() => {
               if (net) { stepping.current = net.now().steps.length; net.feed({ t: 'mine', step: { t: 'pick', turn: 0, i } }); }
               apply.current(choose(rules, i));
             }} />)}
@@ -689,6 +696,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
         </View>
       )}
       {/* The shot controls sit inside the safe area where shotLayout puts them. */}
+      <View {...layer}>
       {(!sb || sb.now.state === 'play') && <><PowerRail store={shot} box={lay.rail} live={aimable} onStrike={fire} wait={!bot() && mustCall(rules) && rules.call < 0} {...(sb && { marks: backAt })} {...tr.rail(powerOf, () => table.current.rules.turn)} {...(ruleSheet?.limit?.power && { shown: powerOf, marks: () => { const at = capAt(); return at ? [at] : []; }, fill: (pull: number) => Math.min(pull, capAt() ?? 1) })} {...(optic && { note: (pull: number) => `${rollOut(shotOf(pull).speed).toFixed(1)} m` })} />
       <AimDial store={shot} box={dial} live={aimable} />
       {!(L && stage === 'watch') && <View style={[styles.at, lay.spin]}><TipButton store={tip} land={view.land} onPress={() => { setSheet(!sheet); setTools(false); setTalk(false); }} /></View>}</>}
@@ -713,6 +721,7 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
           }} />
         </View>
       )}
+      </View>
       {/* The tip and cue angle sheet, at the centre of the window. A touch outside it closes it and does nothing else; the rail still shoots. */}
       {sheet && !card && <TipSheet store={tip} land={view.land} keep={width - lay.rail.left} calm={calm} felt={CLOTHS[cloth].felt} blend={set.zones} low={vs && own === 'star' ? lowTip(lv) : 1} onDone={() => setSheet(false)} />}
       {/* The end of the rack: the frame score in a race, the pay at the end of the match. Over the controls, which wait. */}
