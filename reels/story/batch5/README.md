@@ -1,0 +1,33 @@
+# Batch 5 reels: how to make one
+
+One file `r/<stem_with_underscores>.py` with a dict `R`; `python -m reels.story.batch5.film <stem> [takes|draft|final|sheet|cover]` from the repo root. Copy `r/quiz_white_follows.py` or `r/soft_or_hard.py`. Brief and rules: `/mnt/project-files/reels/batch-5/BRIEF.md`.
+
+- Before filming: `bash reels/tools/build-web.sh` once, then serve `/tmp/capture-build/app/dist` on port 8766.
+- Filming is slow (about 7 s a second of take): run `takes` in the background with a log, then `draft` (20 s), look at the `.draft.sheet.jpg` sheet, fix, `final`.
+- `CAPS` = takes at once, `JOBS` = shots rendered at once.
+
+## Table
+Metres: x 0 to 2.2352 runs UP the screen, y 0 to 1.1176 runs from RIGHT to LEFT. Ball radius 0.0286. Pockets: 0 bottom right, 1 top right, 2 bottom left, 3 top left, 4 right side, 5 left side. Aim in degrees: 0 = straight up the screen, + = to the left. `power` 0 to 1 = the app's rail (3.9 m/s at 1); breaks use `speed` 9.3 to 10.3. `tip` [side, up] within 0.33 (up + = follow, - = draw). `elev` degrees raises the cue (jump, masse).
+
+## Finding shots
+Write a small node script that imports `reels/tools/sweep.mjs` (`run, noisy, table, shotOf, grid, aimOf`) as `hunt/speed.mjs` and `../batch4/search.mjs` do. Same engine as the app, so a take lands where the search says (capture checks it to 5 mm). Prefer shots that still work with a little aim noise. Keep every search under 60 s; run seeds side by side.
+
+## R
+| Key | What |
+|---|---|
+| `takes` | `{name: spec}`: `balls {id: (x, y)}`, `aim`, `power` or `speed`, `tip`, `elev`, `aims [[t, deg], ...]` (the aim line swings in the pre-roll), `pre` s before the pull, `pull_s`, `post` s after rest, `max` s, `dt` + `frameMs`: both 16 = half speed, both 8 = quarter speed (real slow motion), `guide`, `game` 8 or 9, `rules` (e.g. `{'solids': 0}` you are solids, `{'call': 3}` rings a pocket), `mode: 'quick'` + `tier` + `shooter: 'ai'` for an AI's own shot |
+| `film` | the shots in order, below |
+| `line` | `(from s, y)`: where a closing line may be put later (last 2 s, empty felt) |
+| `cover` | `shot`, `at`, `text`, `xy`, `size`: words on the 3:4 middle of the frame (y 240 to 1680) |
+| `caption`, `comment` | post text and first comment |
+| `bed` | optional `bpm`, `scale` minor/dorian/major, `db` |
+
+A shot: `t` take; `T [(s out, moment), ...]` straight between keys, so a steeper pair is faster; moments are seconds or `strike`, `rest`, `end`, `pot3`, `hit3` (ball 3's first touch), `rail3`, with `#2` for the second and `+0.4`/`-1`. Two keys at the same s out = a jump cut. In `say`, `chips`, `labels`, `cam`, times may be `'@pot3'` (when the picture shows it) or `'@pot3~+0.2'`.
+`cam`: `(cx, cy, zoom)`, keys `[(s, cx, cy, zoom), ...]`, or `dict(ball=8, z=2.2, box=(x0, y0, x1, y1))` to follow. `FULL` = the whole app screen, `TABLE` = the table edge to edge. The app's controls fade out past zoom 1.0. In take px a table point is `x = 780-ish - ...`: read it off a sheet, or `take.m2w(x, y)`.
+`say [(from, until, text, style, {at, size}), ...]`: `*word*` is yellow. Styles: `hook` (dark slab), `mid`, `big` (numbers), `line`, `end`, `small`. `count {at, name, keys [(s, '3'), ...]}`, `chips [(letter, pocket or point, [(lit from, until)], (dx, dy))]`, `labels`, `rings`, `marks` (ghost ball), `dashes`, `trails [(ball, colour)]`, `ghosts [(other take, ball, colour, until)]`, `taps`, `dim`, `jolt`, `sfx`.
+`beat`: `tick` (a clock: thinking time), `low`, `full` (payoff, close), `hold` (a held breath before the stroke), `none`.
+
+## Learned
+- Words never cover a ball that matters, the aim line's end, a pocket in play, or each other. Empty felt first; then move the camera.
+- A chip for a side pocket sits under or over the pocket, never on the ball beside it.
+- Keep words inside x 40 to 1000 and y 250 to 1450 (Instagram's own buttons and caption cover the rest; the right edge below y 1000 is theirs too).
