@@ -52,15 +52,16 @@ const PLAIN: Record<string, string> = {
   scratch: 'scratch, the cue ball dropped', 'no rail after contact': 'no ball reached a cushion after the hit',
   'fewer than four balls to a rail': 'under 4 balls hit a cushion', 'ball behind the head string played from behind it': 'first hit was behind the line',
 };
-export function told(s: State) {
+// seat = the player at the phone while they are new to the game: "solid" and "stripe" are not explained yet.
+export function told(s: State, seat = -1) {
   const by = 1 - s.turn, own = s.balls.filter(id => id !== 8 && id < 8 === (s.solids === by)); // the side that fouled: the turn has passed. None left: it was on the 8, or this shot took its last ball, and the state does not say which
-  const not = s.game === 9 ? 'not the lowest' : s.solids < 0 ? 'the 8 is last' : !own.length ? '' : s.solids === by ? 'not a solid' : 'not a stripe';
+  const not = s.game === 9 ? 'not the lowest' : s.solids < 0 ? 'the 8 is last' : !own.length ? '' : seat >= 0 ? `not one of ${by === seat ? 'yours' : 'theirs'}` : s.solids === by ? 'not a solid' : 'not a stripe';
   return s.note.replace(/^(Foul|Illegal break): ([^.]+)/, (_, head, why) => `${head}: ${why === 'wrong ball first' ? [why, not].filter(Boolean).join(', ') : PLAIN[why] ?? why}`);
 }
 // The ruling that sets the groups says only the shooter's ("Solids."): here whose they are, from the side of the player at the
 // phone (seat; -1 = both are). novice = no XP yet: the words "solids" and "stripes" may be new to them too.
 const whose = (s: State, names: readonly string[], seat: number, novice?: boolean) => {
-  if (!names.length || (s.note !== 'Solids.' && s.note !== 'Stripes.')) return told(s);
+  if (!names.length || (s.note !== 'Solids.' && s.note !== 'Stripes.')) return told(s, novice ? seat : -1);
   if (seat < 0) return `${names[s.turn]} has ${s.note.toLowerCase()}`;
   return s.solids === seat ? `Solids are yours${novice ? ': the full-colour balls' : ''}.` : `Stripes are yours${novice ? ': the banded balls' : ''}.`;
 };
