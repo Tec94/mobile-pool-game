@@ -31,7 +31,7 @@ export const LESSON_PAY = { xp: 50, coins: 0 }; // the first pass only; replays 
 
 // Table frame: x along the table from the head rail (0) to the foot rail (P.L = 2.2352), y across it (P.W = 1.1176).
 export const LESSONS: Lesson[] = [
-  { id: 'aim', title: 'Aim and the ghost ball', say: 'Pot the 1 in the marked corner.', how: 'Aim the cue ball at the ghost ball the guide draws, the spot it must reach to send the 1 in.', watch: 'Watch the 1\'s line to the pocket.',
+  { id: 'aim', title: 'Aim and the ghost ball', say: 'Pot the 1 in the marked corner.', how: 'Turn the 1\'s line to the pocket. The circle, the ghost ball, is where the cue ball hits.', watch: 'Watch the 1\'s line to the pocket.',
     cue: [1.0, 0.45], balls: [[1, 1.8, 0.8]], goal: { pot: 1, pocket: 3 }, ref: { ang: 0.398, power: 0.4, tip: { x: 0, y: 0, elev: 0 } } },
   { id: 'power', title: 'Power control', say: 'Pot the 1 and stop the cue ball in the ring.', how: 'Soft power. The cue ball only has to roll as far as the ring.', watch: 'Watch where the cue ball stops.',
     cue: [0.9, 0.56], balls: [[1, 1.7, 0.9]], goal: { pot: 1, pocket: 3, zone: [1.971, 1.079, 0.16] }, ref: { ang: 0.4067, power: 0.3, tip: { x: 0, y: 0, elev: 0 } } },
