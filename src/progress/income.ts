@@ -3,7 +3,7 @@
 // so nothing pays twice. A mode's mark starts at -1 (stash.ts): a save from before it starts at what it had already
 // done, so the modes pay nothing back (SPEC open call 11). Pure: the callers read the clock and the saves.
 import { dropWords } from '../career/progress.ts';
-import { addDays } from '../daily/daily.ts';
+import { addDays, dayKey } from '../daily/daily.ts';
 import { due } from './cases.ts';
 import { CASES, FAUCETS } from './economy.ts';
 import { type CaseId, type Drop, FREE_CASE } from './loot.ts';
@@ -42,11 +42,15 @@ export function firstWin(s: Stash, today: string): Income {
   const winDays = s.winDays + 1;
   return { drops: [{ kind: 'coins', n: FAUCETS.firstWin.coins }, ...diamonds(FAUCETS.firstWin.diamonds), ...(winDays % FAUCETS.weekCard.days ? [] : held(FAUCETS.weekCard.cases))], mark: { lastDay: today, winDays } };
 }
-// The results card's line on the first win, at most once a day each: won = what a win tomorrow pays, and the day's first match
+// The hour the game's day starts, read from dayKey: the first hour that is on its own calendar day.
+const DAY_START = Array.from({ length: 24 }, (_, h) => h).find(h => dayKey(new Date(2026, 0, 2, h)) === '2026-01-02')!;
+// The results card's line on the first win, at most once a day each: won = what a win on the next day pays, and the day's first match
 // lost = what a win today still pays. c, w = what the match paid (progress.ts dayCase, dayWin), s = the stash after it.
-export function dayNote(s: Stash, today: string, c: Drop[], w: Drop[]) {
-  const pays = dropWords({ kind: 'coins', n: FAUCETS.firstWin.coins });
-  return w.length ? `Win tomorrow: ${pays}, a ${FREE_CASE}.` : c.length && due(s.lastDay, today) ? `A win today still pays ${pays}.` : '';
+// It names the AI: no other win pays this. The day's case is not in it: a match lost gives it too, and the line must fit 256 pt (320 wide).
+// From 20:00 to the day's start the line gives that hour: at midnight "tomorrow" is no longer the next day of the game.
+export function dayNote(s: Stash, now: Date, c: Drop[], w: Drop[]) {
+  const pays = dropWords({ kind: 'coins', n: FAUCETS.firstWin.coins }), h = now.getHours();
+  return w.length ? `Win against the AI ${h >= 20 || h < DAY_START ? `after ${DAY_START} am` : 'tomorrow'}: ${pays}.` : c.length && due(s.lastDay, dayKey(now)) ? `Win against the AI today: ${pays}.` : '';
 }
 // A Daily Table clear of `day`: diamonds for today's table only, its first clear, on its own day mark (dailyDay). The
 // streak is the run of those clears (dailyRun: one more when the last was yesterday, else 1), so past days filled in

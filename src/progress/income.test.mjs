@@ -1,6 +1,7 @@
 // Run: npm test   (income: what play pays beside its pay, src/progress/income.ts)
 import assert from 'node:assert';
 import test from 'node:test';
+import { dayKey } from '../daily/daily.ts';
 import { dailyPay, dayNote, dropsRow, featsPay, firstWin, levelCases, lessonsPay, medalPay, NONE, resultsRow, ROW, starsPay } from './income.ts';
 import { readStash } from './stash.ts';
 const eq = (a, b, msg) => assert.deepStrictEqual(a, b, msg);
@@ -27,11 +28,14 @@ test('the first win of the day: 1,000 coins and 3 diamonds once a day by its own
 });
 
 test('the results card\'s day line: after the first win what a win tomorrow pays, after a day\'s first match lost what a win today still pays, else nothing', () => {
-  const t = '2026-12-14', win = firstWin(S({ lastDay: '2026-12-13' }), t).drops, soft = [{ kind: 'case', case: 'soft', n: 1 }];
-  eq(dayNote(S({ lastDay: t }), t, soft, win), 'Win tomorrow: 1,000 coins, a Daily Case.', 'the first win, with the day\'s case');
-  eq(dayNote(S({ lastDay: t }), t, [], win), 'Win tomorrow: 1,000 coins, a Daily Case.', 'the first win, after a match lost');
-  eq(dayNote(S({ lastDay: '2026-12-13' }), t, soft, []), 'A win today still pays 1,000 coins.', 'the day\'s first match, lost');
-  eq([dayNote(S({ lastDay: '2026-12-13' }), t, [], []), dayNote(S({ lastDay: t }), t, [], []), dayNote(S({ lastDay: '2026-12-20' }), t, soft, [])], ['', '', ''], 'a second loss, a match after the win, and a device day set back: nothing');
+  const t = '2026-12-14', win = firstWin(S({ lastDay: '2026-12-13' }), t).drops, noon = new Date(2026, 11, 14, 12), soft = [{ kind: 'case', case: 'soft', n: 1 }];
+  eq(dayNote(S({ lastDay: t }), noon, soft, win), 'Win against the AI tomorrow: 1,000 coins.', 'the first win, with the day\'s case');
+  eq(dayNote(S({ lastDay: t }), noon, [], win), 'Win against the AI tomorrow: 1,000 coins.', 'the first win, after a match lost');
+  eq(dayNote(S({ lastDay: '2026-12-13' }), noon, soft, []), 'Win against the AI today: 1,000 coins.', 'the day\'s first match, lost');
+  eq([dayNote(S({ lastDay: '2026-12-13' }), noon, [], []), dayNote(S({ lastDay: t }), noon, [], []), dayNote(S({ lastDay: '2026-12-20' }), noon, soft, [])], ['', '', ''], 'a second loss, a match after the win, and a device day set back: nothing');
+  // every hour from Monday 04:00 to Tuesday 03:00: the hour named is the one where the next win pays
+  for (let i = 4; i < 28; i++) eq(dayNote(S({ lastDay: t }), new Date(2026, 11, 14, i, 59), [], win), `Win against the AI ${i < 20 ? 'tomorrow' : 'after 4 am'}: 1,000 coins.`, `a win at ${i % 24}:59`);
+  eq([[3, 59], [4, 0]].map(([h, m]) => firstWin(S({ lastDay: t }), dayKey(new Date(2026, 11, 15, h, m))).drops.length > 0), [false, true], 'a win pays again from 04:00, not before');
 });
 
 test('the Daily Table: today\'s first clear pays 3 diamonds by its own day mark; the run of today-clears pays 15 each time floor(run / 7) passes the best paid', async () => {

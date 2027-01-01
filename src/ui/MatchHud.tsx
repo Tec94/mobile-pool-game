@@ -244,7 +244,7 @@ function Banner({ rules, shooter, told, push, calm, wait, tag, free, rule, came,
 // time (a guard against a tap meant for the table), or 90 ms after a skip's tap.
 export type PayLines = { rows: { label: string; xp: number; coins: number; twice?: boolean }[]; total: { xp: number; coins: number } };
 export function Results({ rules, title, kind = 'Pass and play', bare, gold, score, brief, names, foot, pay, level, drops, why, onSlab, children }: { rules: State; title: string; kind?: string; bare?: boolean; gold: boolean; score?: readonly number[]; brief?: boolean; names: string[]; foot?: string; pay?: PayLines; level?: { from: number; to: number }; drops?: TileDrop[]; why?: string[]; onSlab?: ReactNode; children: ReactNode }) {
-  const { land, width, fs } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
+  const { land, width, fs, pad } = useFrame(), ink = gold ? C.ink : C.chalk, calm = useReducedMotion(), narrow = width < 800;
   const band = width >= 852 ? 700 : Math.min(640, width - 32), side = land && width >= 600 ? 16 : 8; // the mosaic's width; the rows' side padding
   const rows = pay?.rows.filter(r => r.xp || r.coins) ?? [], a = level && levelOf(level.from), b = level && levelOf(level.to), up = !!a && !!b && b.level > a.level;
   const real = drops ?? [], lvTile = up && real.length > 0; // alone, a level-up adds no row: the level row says it, and the sheet with its notes must fit a 393 pt landscape phone
@@ -269,6 +269,8 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
   const tx = pay?.total.xp ?? 0, tc = pay?.total.coins ?? 0; // the columns are sized for the end values
   const slabW = band >= 700 ? 280 : 240, col = land ? band - slabW - 24 : Math.min(361, width - 32); // 24 = styles.wide's gap
   const { gap, cell: cw, name, size } = paySizes(col - 2 * side, fs, fmt(tx), fmt(tc), Math.max(...rows.map(r => r.label.length)), rows.some(r => r.twice)), cell = { width: cw };
+  // portrait: the last child, the key row, stands at the foot, at the thumb, as Home's tabs do. It takes only free room, half from over the rest, so the rest stays where it was and a full sheet is no taller
+  const notes = Children.toArray(children), keys = land ? [] : notes.splice(-1), edge = !land && <View style={{ flexGrow: 1, maxHeight: Math.max(0, pad.bottom - 8) }} />;
   const counted = (n: number) => { return (x: number) => { 'worklet'; return fmt(w ? n * eo(seg(x, w.count.at, w.count.d)) : n); }; };
   // the XP bar and its label ride the count. A level-up: the bar fills to its end in the first 160 ms, the ball and the
   // level swap on that frame, and the rest of the XP runs into the new bar in the last 200 ms
@@ -296,6 +298,7 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
     <View style={StyleSheet.absoluteFill} onStartShouldSetResponder={() => true} onResponderRelease={p.kind === 'quiet' ? undefined : skip}>{/* the catcher: never on a view that fades from 0 */}
       <Animated.View style={[StyleSheet.absoluteFill, styles.sheet, sheet]} needsOffscreenAlphaCompositing={!still} renderToHardwareTextureAndroid={!still}>
         <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={styles.scroll} accessibilityViewIsModal>
+          {edge}
           <View style={land ? [styles.wide, { width: band }] : [styles.mosaic, { width: col }]}>
             <Animated.View style={[land && { width: slabW }, slab]}>
               <Slab paint={gold ? [GOLD[0], GOLD[1]] : DARK} style={land && { flex: 1 }} face={styles.win} move={w ? press : undefined}>
@@ -351,10 +354,12 @@ export function Results({ rules, title, kind = 'Pass and play', bare, gold, scor
                 <Deal t={t} at={w ? w.dropsAt : -1} d={w?.tileD ?? 0} to={0.7}><Txt style={[TYPE.body, styles.label, narrow && { minWidth: 64 }]}>Drops</Txt>{why?.map(x => <Txt key={x} maxFontSizeMultiplier={1} style={styles.why}>{x}</Txt>)}</Deal>
                 {tiles.map((d, i) => w?.lv && i === tiles.length - 1 ? <LevelTile key={i} t={t} lv={w.lv} drop={d} /> : <Deal key={i} t={t} at={w ? w.starts[i] : -1} d={w?.tileD ?? 0} y><DropTile drop={d} size={68} /></Deal>)}
               </View>}
-              <View style={[styles.kids, land && styles.acts]} pointerEvents={live ? 'auto' : 'none'}>{children}</View>
+              {notes.length > 0 && <View style={[styles.kids, land && styles.acts]} pointerEvents={live ? 'auto' : 'none'}>{notes}</View>}
               {w && tc > 0 && w.coins.map((at, i) => <Coin key={i} t={t} at={at} d={w.flight} right={side + 4} dy={rows.length * (ROW + 8) + 8.5} />)}
             </View>
           </View>
+          {keys.length > 0 && <View style={{ width: col, paddingTop: 8 }} pointerEvents={live ? 'auto' : 'none'}>{keys}</View>}
+          {edge}
         </ScrollView>
       </Animated.View>
     </View>
@@ -427,7 +432,7 @@ const styles = StyleSheet.create({
   why: { fontFamily: FONT.semi, fontSize: 11, lineHeight: 14, color: C.chalk },
   sheet: { backgroundColor: C.menu }, // opaque: a screen of its own, not a card over the table
   scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
-  mosaic: { gap: 16 },
+  mosaic: { gap: 16, flexGrow: 1, justifyContent: 'center' },
   wide: { flexDirection: 'row', alignItems: 'stretch', gap: 24 }, // the slab as tall as the pay beside it
   win: { padding: 16 },
   title: { fontFamily: FONT.display, fontSize: 30, lineHeight: 32, letterSpacing: -0.5, marginTop: 6, writingDirection: 'ltr' }, // ltr: a right-to-left name must not turn the sentence round

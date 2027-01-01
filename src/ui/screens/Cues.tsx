@@ -95,7 +95,7 @@ export function Cues({ go, done }: Pick<Props, 'go'> & { done: string[] }) {
             <Txt numberOfLines={1} style={[TYPE.small, styles.family, { marginLeft: -3 }]}>{`· ${family}`}</Txt>
             <View style={{ flex: 1 }} />
             {/* no piece yet: where they come from, in the room of four zeros */}
-            {none ? <Txt style={[TYPE.small, styles.bold]}>{roomy ? 'Play and cases give pieces' : 'Play for pieces'}</Txt> : <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
+            {none ? <Txt style={[TYPE.small, styles.bold]}>{roomy ? 'Play and cases give pieces' : 'Play gives pieces'}</Txt> : <View style={styles.line} accessible accessibilityLabel={`Wild pieces: ${s.wild.map((w, r) => `${n(w)} ${RARITY[r].name}`).join(', ')}`}>
               <Txt style={[TYPE.small, { opacity: 0.6 }]}>{roomy ? 'Wild pieces' : 'Wild'}</Txt>
               {s.wild.map((w, r) => <View key={r} style={styles.wild}><Piece size={14} rarity={r as typeof R} ring /><Txt style={[TYPE.small, TYPE.num, styles.bold]}>{roomy ? `×${n(w)}` : n(w)}</Txt></View>)}
             </View>}
