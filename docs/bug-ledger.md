@@ -20,7 +20,7 @@ A file ending in `.prop` holds properties: seeded random cases, or every state. 
 | A drag round the elevation ring adds up | `render/tip` | M 78b7bd3 |
 | Frames keep pace: none lost, no catching up, the display's own rate | `render/pace` | R 229d4cc; M 31bced5 a255fd5 85391e2 |
 | The newest aim guide shows; a failure never stops the pacer | `shot/pacer` | M a10b884 2ad22bd |
-| A worklet runs from its code alone: no default parameter names something from outside it | `ui/worklets` | R 53fef98 |
+| A worklet runs from its code alone: no captured name in a default parameter, and it calls only worklets | `ui/worklets`, `ai/worklets` | R 53fef98 |
 | Sound starts once a burst | `sound/play` | R e6c7999; M 008c64f |
 | An iOS audio interruption (a call, an alarm) cannot freeze the match, and the sound comes back within a minute of its end | `sound/play` | M d037499 |
 | A cue trick acts, and only where it should | `progress/tricks.prop`, `physics/engine` | r 99131f5; M 948cf6b |
