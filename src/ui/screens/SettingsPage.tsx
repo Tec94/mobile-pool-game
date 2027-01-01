@@ -79,10 +79,10 @@ export function SettingsPage({ set, change, go, back }: Props & { back: () => vo
   </Line>;
   // the recording's credit (CC BY 4.0) is on the Account screen
   const table = <Line key="table" label="Table sounds">
-    <Level bar={bar} label="Table sounds" value={set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
+    <Level bar={bar} label="Table sounds" value={set.mute ? 0 : set.table} pick={table => change({ table, mute: false })} hear={v => preview('table', v)} />
   </Line>;
   const taps = <Line key="taps" label="Button sounds">
-    <Level bar={bar} label="Button sounds" value={set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
+    <Level bar={bar} label="Button sounds" value={set.mute ? 0 : set.taps} pick={taps => change({ taps, mute: false })} hear={v => preview('taps', v)} />
   </Line>;
   // #252: no one reads chat or reports; an appeal or a problem with a player is an email.
   // One list: the mail is "Email", so four links fit one line on a 320 pt phone, spread beside the name (../stage.ts listLinks; the address is in the mail it opens).
