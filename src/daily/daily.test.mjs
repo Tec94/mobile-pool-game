@@ -3,6 +3,7 @@ process.env.TZ = 'America/New_York'; // a zone with DST, set before any Date is 
 import assert from 'node:assert';
 import { addDays, armChalk, chalkResult, dailyClear, dailyPick, dayKey, grantChalk, readDaily, resumeDay, streak, themePacks } from './daily.ts';
 import { runLine } from '../ui/days.ts';
+import { SCENARIOS } from '../scenarios/data.ts';
 
 { // the day runs 04:00 to 04:00 local
   assert.strictEqual(dayKey(new Date(2026, 10, 11, 3, 59)), '2026-11-10', '03:59 is still yesterday');
@@ -49,7 +50,10 @@ import { runLine } from '../ui/days.ts';
   assert.deepStrictEqual(streak({}, today), { current: 0, best: 0 }, 'nothing played');
   assert.strictEqual(runLine({ '2026-11-10': 1, '2026-11-11': 1 }, '2026-11-11', '2026-11-11'), '2-day run. Tomorrow: Position.', 'the card of a clear: a Wednesday, so the tables of Thursday come next');
   assert.strictEqual(runLine({ '2026-11-10': 1 }, '2026-11-10', '2026-11-11'), '', 'a past day says nothing of tomorrow');
-  assert.strictEqual(runLine({ '2027-01-01': 1 }, '2027-01-01', '2027-01-01'), '1-day run. Tomorrow: Kicks.', 'the long theme, in short');
+  assert.strictEqual(runLine({ '2027-01-01': 1 }, '2027-01-01', '2027-01-01'), '1-day run. Tomorrow: Kicks.', 'a Saturday of kicks');
+  const short = ['Pots', 'Cut shots', 'Banks', 'Position', '9-ball', 'Combos', 'Kicks', 'Safeties', 'Trick shots'], said = new Set();
+  for (let i = 0; i < 366; i++) { const k = addDays('2027-01-01', i), next = SCENARIOS[dailyPick(addDays(k, 1), SCENARIOS)]; said.add(next.pack); assert.strictEqual(runLine({ [k]: 1 }, k, k), `1-day run. Tomorrow: ${short[next.pack]}.`, `${k}: tomorrow deals ${next.id}`); }
+  assert(said.has(6) && said.has(7), 'a year of Saturdays has kicks and safeties');
   assert.deepStrictEqual(streak(s(['2026-11-09', '2026-11-10', '2026-11-11']), today), { current: 3, best: 3 }, 'three days to today');
   assert.deepStrictEqual(streak(s(['2026-11-09', '2026-11-10']), today), { current: 2, best: 2 }, 'today unplayed keeps the run to yesterday');
   assert.deepStrictEqual(streak(s(['2026-11-08', '2026-11-09']), today), { current: 0, best: 2 }, 'a missed yesterday ends it');
