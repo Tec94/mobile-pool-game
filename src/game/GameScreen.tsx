@@ -110,7 +110,7 @@ const newLesson = (l: Lesson) => {
   return { B, ids, look: newLook(B), rules, rec: null as Rec | null, push: false };
 };
 
-export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award> };
+export type Clear = ReturnType<typeof clear> & { saved: boolean; gained?: ReturnType<typeof award>; run?: string }; // run = the Daily Table's line (days.ts runLine)
 // A lesson's or a scenario's card: its verdict, a clear's stars, a pay's XP and coins (chips), and its drops row (cardDrops).
 type Said = { title: string; say: string; ok: boolean; stars?: number; pay?: Drop[]; drops?: TileDrop[] };
 // A pay's drops on that card, as Results lays its drops row: the tiles (income.ts resultsRow), a level-up's own tile last,
@@ -501,14 +501,14 @@ function Screen({ net, friend = true, again, stakes, set, change, ai = -1, unrat
     if (st !== 'watch') feel(() => Haptics.notificationAsync(v.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Warning));
     let out: Said = { title: v.ok ? 'Nice' : 'Not this time', say: v.say, ok: v.ok };
     if (S) { // a miss is one more try; a clear says its stars, its pay, the level and the star still to get
-      // (the drops past the tiles ride the level's line: a line of their own is more than a 393 pt phone's card holds)
+      // (the drops past the tiles, and in landscape the run of the Daily Table, ride the level's line: a line of their own is more than a 393 pt phone's card holds)
       if (!v.ok) setTries(les.current.tries + 1);
       else {
         const c = onClear!(les.current.tries, !peeked.current, last.current!), k = starCount(c.bits);
         const left = !(c.bits & 2) ? `Next star: clear it within ${par(S)} tries.` : !(c.bits & 4) ? 'Next star: clear it with the aim guide off.' : '';
         const got = cardDrops(c.saved ? c.gained : undefined), pay = c.saved ? payDrops(c.pay).filter(d => d.n) : [];
         const note = !c.n ? 'No new stars.' : !c.saved ? 'The stars could not be saved, so they pay nothing yet.' : c.gained ? levelNote(c.gained) : 'Saved. These stars paid before you started again.';
-        out = { title: 'Cleared', stars: k, pay, say: [[note, got.rest].filter(Boolean).join(' · '), left].filter(Boolean).join('\n'), ok: true, drops: got.drops };
+        out = { title: 'Cleared', stars: k, pay, say: [[note, got.rest, view.land && c.run].filter(Boolean).join(' · '), left, !view.land && c.run].filter(Boolean).join('\n'), ok: true, drops: got.drops };
       }
       les.current = { ...les.current, said: out }; setSaid(out); paint(); redraw(); return;
     }
