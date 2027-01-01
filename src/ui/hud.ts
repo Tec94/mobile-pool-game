@@ -94,9 +94,9 @@ export function banner(s: State, push: boolean, wait?: string, free = false, tag
   return { note, foul: s.foul, hint, ...turn };
 }
 
-// When a match shows FIRST_SHOT to a player who has not aimed yet. struck = they took a stroke: before it the line takes the place
-// of ball in hand, after it whatever the table asks for comes first.
-export const firstShot = (s: State, struck: boolean, push: boolean, free = false) => (s.choice || (struck && banner(s, push, undefined, free).hint) ? undefined : FIRST_SHOT);
+// When a match shows FIRST_SHOT to a player who has not aimed yet. struck = they took a stroke here: before it the line takes the
+// place of ball in hand for the break; after it, and on a table set or resumed past the break, what the table asks for comes first.
+export const firstShot = (s: State, struck: boolean, push: boolean, free = false) => (s.choice || ((struck || s.phase !== 'break') && banner(s, push, undefined, free).hint) ? undefined : FIRST_SHOT);
 
 // What the banner compares: the note, and whether the turn came with it, so a push out passed back pops its note again.
 export const noteKey = (note: string, came = false) => (note && came ? `${note} ` : note);
