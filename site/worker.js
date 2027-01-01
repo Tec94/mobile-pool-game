@@ -1472,7 +1472,8 @@ export class Match {
         for (const k of [0, 1]) if (st.offers?.[k]) send(ws, { t: 'rematch', seat: k });
         if (st.next) send(ws, { t: 'rematch', code: st.next });
         if (!st.ended) await this.finish();
-        return st.offers?.[0] && st.offers[1] ? this.rematch(st, seat) : undefined; // both asked, one while the other was gone
+        // Their ask still stands: made now if both asked, or told again that the other is gone. Read again: D1 was waited on.
+        return st.offers?.[seat] ? this.rematch(await this.read(), seat) : undefined;
       }
       return this.tick(this.present(st)); // back in time: no forfeit
     }

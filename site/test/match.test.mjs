@@ -693,9 +693,12 @@ test('a rematch asked of a player who has left is answered so, at the ask and wh
   assert.deepEqual(take(a), [LEFT]);
   await say(a, { t: 'rematch' });
   assert.deepEqual(take(a), [LEFT], 'asked again');
+  await a.drop();
+  const alone = await back(s, A);
+  assert.deepEqual(take(alone).slice(1), [{ t: 'end', winner: 1, why: 'concede' }, { t: 'rematch', seat: 0 }, LEFT], 'told at a reconnect too: the ask the server sends back is not left waiting');
   const again = await back(s, B);
   assert.deepEqual(take(again).slice(1), [{ t: 'end', winner: 1, why: 'concede' }, { t: 'rematch', seat: 0 }]);
-  await a.close();
+  await alone.close();
   await say(again, { t: 'rematch' });
   assert.deepEqual([take(again), n()], [[{ t: 'rematch', seat: 1 }, LEFT], 1], 'no match to wait alone in');
   const alice = await back(s, A), code = take(alice).at(-1).code;
